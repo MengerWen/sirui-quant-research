@@ -1,0 +1,2823 @@
+{
+  "reference": "/home/wenjie/hdd-store/outputs/sirui/open5m-queue-f16-dm-20261021/market/full.json.gz",
+  "reference_sha256": "620cbf9350f04c0aa59dc1f67e981ae55f18a82d8891ca72480fab458d06e05d",
+  "columns": [
+    "f03_curg_hybrid_c__side_buy__den_all_orders__win_0930_0935",
+    "f03_curg_hybrid_c__side_sell__den_all_orders__win_0930_0935",
+    "f04_fastcancel_1s_c__side_buy__den_all_orders__win_0930_0935",
+    "f04_fastcancel_1s_c__side_sell__den_all_orders__win_0930_0935",
+    "f05_fleet_c__side_buy__den_all_orders__win_0930_0935",
+    "f05_fleet_c__side_sell__den_all_orders__win_0930_0935",
+    "f06_touchfleet_c__side_buy__den_all_orders__win_0930_0935",
+    "f06_touchfleet_c__side_sell__den_all_orders__win_0930_0935",
+    "f07_pfexit_c__side_buy__den_all_orders__win_0930_0935",
+    "f07_pfexit_c__side_sell__den_all_orders__win_0930_0935",
+    "f10_repost_cf_c__side_buy__den_all_orders__win_0930_0935",
+    "f10_repost_cf_c__side_sell__den_all_orders__win_0930_0935",
+    "f10_repost_rf_c__side_buy__den_all_orders__win_0930_0935",
+    "f10_repost_rf_c__side_sell__den_all_orders__win_0930_0935",
+    "f10_repost_both_c__side_buy__den_all_orders__win_0930_0935",
+    "f10_repost_both_c__side_sell__den_all_orders__win_0930_0935",
+    "f11_urgentrep_c__side_buy__den_all_orders__win_0930_0935",
+    "f11_urgentrep_c__side_sell__den_all_orders__win_0930_0935",
+    "f12_residrep_c__side_buy__den_all_orders__win_0930_0935",
+    "f12_residrep_c__side_sell__den_all_orders__win_0930_0935",
+    "f13_refresh_c__side_buy__den_all_orders__win_0930_0935",
+    "f13_refresh_c__side_sell__den_all_orders__win_0930_0935",
+    "f14_pricesave_c__side_buy__den_all_orders__win_0930_0935",
+    "f14_pricesave_c__side_sell__den_all_orders__win_0930_0935",
+    "f15_aggrep_c__side_buy__den_all_orders__win_0930_0935",
+    "f15_aggrep_c__side_sell__den_all_orders__win_0930_0935",
+    "f16_queueimp_same_c__side_buy__den_all_orders__win_0930_0935",
+    "f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935",
+    "f16_priceprio_c__side_buy__den_all_orders__win_0930_0935",
+    "f16_priceprio_c__side_sell__den_all_orders__win_0930_0935",
+    "f16_frontkeep_c__side_buy__den_all_orders__win_0930_0935",
+    "f16_frontkeep_c__side_sell__den_all_orders__win_0930_0935",
+    "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+    "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+    "f19_c2mkt_c__side_buy__den_all_orders__win_0930_0935",
+    "f19_c2mkt_c__side_sell__den_all_orders__win_0930_0935",
+    "f51_revcycle_c__side_buy__den_all_orders__win_0930_0935",
+    "f51_revcycle_c__side_sell__den_all_orders__win_0930_0935",
+    "f26_aggburst_c__side_buy__den_all_orders__win_0930_0935",
+    "f26_aggburst_c__side_sell__den_all_orders__win_0930_0935",
+    "f27_childseq_c__side_buy__den_all_orders__win_0930_0935",
+    "f27_childseq_c__side_sell__den_all_orders__win_0930_0935",
+    "f28_liqswitch_c__side_buy__den_all_orders__win_0930_0935",
+    "f28_liqswitch_c__side_sell__den_all_orders__win_0930_0935",
+    "f29_softrun_c__side_buy__den_all_orders__win_0930_0935",
+    "f29_softrun_c__side_sell__den_all_orders__win_0930_0935",
+    "f30_longrun_c__side_buy__den_all_orders__win_0930_0935",
+    "f30_longrun_c__side_sell__den_all_orders__win_0930_0935",
+    "f31_hcrun_c__side_buy__den_all_orders__win_0930_0935",
+    "f31_hcrun_c__side_sell__den_all_orders__win_0930_0935",
+    "f32_reprice_c__side_buy__den_all_orders__win_0930_0935",
+    "f32_reprice_c__side_sell__den_all_orders__win_0930_0935",
+    "f33_bbofollow_c__side_buy__den_all_orders__win_0930_0935",
+    "f33_bbofollow_c__side_sell__den_all_orders__win_0930_0935",
+    "f34_queueopt_c__side_buy__den_all_orders__win_0930_0935",
+    "f34_queueopt_c__side_sell__den_all_orders__win_0930_0935",
+    "f35_costsave_c__side_buy__den_all_orders__win_0930_0935",
+    "f35_costsave_c__side_sell__den_all_orders__win_0930_0935",
+    "f36_escalate_c__side_buy__den_all_orders__win_0930_0935",
+    "f36_escalate_c__side_sell__den_all_orders__win_0930_0935",
+    "f37_complete_c__side_buy__den_all_orders__win_0930_0935",
+    "f37_complete_c__side_sell__den_all_orders__win_0930_0935",
+    "f38_adaptive_c__side_buy__den_all_orders__win_0930_0935",
+    "f38_adaptive_c__side_sell__den_all_orders__win_0930_0935",
+    "f40_iceberg_c__side_buy__den_all_orders__win_0930_0935",
+    "f40_iceberg_c__side_sell__den_all_orders__win_0930_0935",
+    "f41_reactive_c__side_buy__den_all_orders__win_0930_0935",
+    "f41_reactive_c__side_sell__den_all_orders__win_0930_0935",
+    "f42_bq_own_c__side_buy__den_all_orders__win_0930_0935",
+    "f42_bq_own_c__side_sell__den_all_orders__win_0930_0935",
+    "f42_bq_opp_c__side_buy__den_all_orders__win_0930_0935",
+    "f42_bq_opp_c__side_sell__den_all_orders__win_0930_0935",
+    "f42_bq_own_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f42_bq_own_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f42_bq_opp_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f42_bq_opp_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f42_bq_own_targetrepair_c__side_buy__den_all_orders__win_0930_0935",
+    "f42_bq_own_targetrepair_c__side_sell__den_all_orders__win_0930_0935",
+    "f42_bq_opp_targetrepair_c__side_buy__den_all_orders__win_0930_0935",
+    "f42_bq_opp_targetrepair_c__side_sell__den_all_orders__win_0930_0935",
+    "f43_qdformal_c__side_buy__den_all_orders__win_0930_0935",
+    "f43_qdformal_c__side_sell__den_all_orders__win_0930_0935",
+    "f43_qdformal_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f43_qdformal_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f44_deplete_c__side_buy__den_all_orders__win_0930_0935",
+    "f44_deplete_c__side_sell__den_all_orders__win_0930_0935",
+    "f44_deplete_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f44_deplete_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f45_spread_nar_c__side_buy__den_all_orders__win_0930_0935",
+    "f45_spread_nar_c__side_sell__den_all_orders__win_0930_0935",
+    "f45_spread_wid_c__side_buy__den_all_orders__win_0930_0935",
+    "f45_spread_wid_c__side_sell__den_all_orders__win_0930_0935",
+    "f45_spread_nar_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f45_spread_nar_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f45_spread_wid_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f45_spread_wid_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f46_imbflip_c__side_buy__den_all_orders__win_0930_0935",
+    "f46_imbflip_c__side_sell__den_all_orders__win_0930_0935",
+    "f46_imbflip_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f46_imbflip_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f47_voljump_c__side_buy__den_all_orders__win_0930_0935",
+    "f47_voljump_c__side_sell__den_all_orders__win_0930_0935",
+    "f47_voljump_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f47_voljump_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f81_algo_recent_jump_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f81_algo_recent_jump_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f66_algo_ofi8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f66_algo_ofi8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f67_algo_ofi8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f67_algo_ofi8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f68_algo_ofi32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f68_algo_ofi32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f69_algo_ofi32_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f69_algo_ofi32_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f70_algo_tradeflow8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f70_algo_tradeflow8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f71_algo_tradeflow8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f71_algo_tradeflow8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f76_algo_trend8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f76_algo_trend8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f77_algo_trend8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f77_algo_trend8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f78_algo_trend32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f78_algo_trend32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f79_algo_trend32_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f79_algo_trend32_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f02_cfrac_c__side_buy__den_all_orders__win_0930_0935",
+    "f02_cfrac_c__side_sell__den_all_orders__win_0930_0935",
+    "f04_fastcancel_3s_c__side_buy__den_all_orders__win_0930_0935",
+    "f04_fastcancel_3s_c__side_sell__den_all_orders__win_0930_0935",
+    "f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935",
+    "f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935",
+    "f55_algo_family_breadth__side_buy__den_all_orders__win_0930_0935",
+    "f55_algo_family_breadth__side_sell__den_all_orders__win_0930_0935",
+    "f56_algo_second_strongest_family__side_buy__den_all_orders__win_0930_0935",
+    "f56_algo_second_strongest_family__side_sell__den_all_orders__win_0930_0935",
+    "f57_algo_third_strongest_family__side_buy__den_all_orders__win_0930_0935",
+    "f57_algo_third_strongest_family__side_sell__den_all_orders__win_0930_0935",
+    "f58_algo_spread_wide__side_buy__den_all_orders__win_0930_0935",
+    "f58_algo_spread_wide__side_sell__den_all_orders__win_0930_0935",
+    "f59_algo_queue_crowded__side_buy__den_all_orders__win_0930_0935",
+    "f59_algo_queue_crowded__side_sell__den_all_orders__win_0930_0935",
+    "f60_algo_opponent_thin__side_buy__den_all_orders__win_0930_0935",
+    "f60_algo_opponent_thin__side_sell__den_all_orders__win_0930_0935",
+    "f61_algo_book_align__side_buy__den_all_orders__win_0930_0935",
+    "f61_algo_book_align__side_sell__den_all_orders__win_0930_0935",
+    "f62_algo_book_oppose__side_buy__den_all_orders__win_0930_0935",
+    "f62_algo_book_oppose__side_sell__den_all_orders__win_0930_0935",
+    "f63_algo_passive_neartouch__side_buy__den_all_orders__win_0930_0935",
+    "f63_algo_passive_neartouch__side_sell__den_all_orders__win_0930_0935",
+    "f64_algo_stale_quote_250ms__side_buy__den_all_orders__win_0930_0935",
+    "f64_algo_stale_quote_250ms__side_sell__den_all_orders__win_0930_0935",
+    "f65_algo_stale_quote_1000ms__side_buy__den_all_orders__win_0930_0935",
+    "f65_algo_stale_quote_1000ms__side_sell__den_all_orders__win_0930_0935",
+    "f66_algo_ofi8_align__side_buy__den_all_orders__win_0930_0935",
+    "f66_algo_ofi8_align__side_sell__den_all_orders__win_0930_0935",
+    "f67_algo_ofi8_oppose__side_buy__den_all_orders__win_0930_0935",
+    "f67_algo_ofi8_oppose__side_sell__den_all_orders__win_0930_0935",
+    "f68_algo_ofi32_align__side_buy__den_all_orders__win_0930_0935",
+    "f68_algo_ofi32_align__side_sell__den_all_orders__win_0930_0935",
+    "f69_algo_ofi32_oppose__side_buy__den_all_orders__win_0930_0935",
+    "f69_algo_ofi32_oppose__side_sell__den_all_orders__win_0930_0935",
+    "f70_algo_tradeflow8_align__side_buy__den_all_orders__win_0930_0935",
+    "f70_algo_tradeflow8_align__side_sell__den_all_orders__win_0930_0935",
+    "f71_algo_tradeflow8_oppose__side_buy__den_all_orders__win_0930_0935",
+    "f71_algo_tradeflow8_oppose__side_sell__den_all_orders__win_0930_0935",
+    "f72_algo_aggressive__side_buy__den_all_orders__win_0930_0935",
+    "f72_algo_aggressive__side_sell__den_all_orders__win_0930_0935",
+    "f73_algo_depth_consuming__side_buy__den_all_orders__win_0930_0935",
+    "f73_algo_depth_consuming__side_sell__den_all_orders__win_0930_0935",
+    "f74_algo_multilevel_sweep__side_buy__den_all_orders__win_0930_0935",
+    "f74_algo_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+    "f75_algo_instant_fill__side_buy__den_all_orders__win_0930_0935",
+    "f75_algo_instant_fill__side_sell__den_all_orders__win_0930_0935",
+    "f76_algo_trend8_align__side_buy__den_all_orders__win_0930_0935",
+    "f76_algo_trend8_align__side_sell__den_all_orders__win_0930_0935",
+    "f77_algo_trend8_oppose__side_buy__den_all_orders__win_0930_0935",
+    "f77_algo_trend8_oppose__side_sell__den_all_orders__win_0930_0935",
+    "f78_algo_trend32_align__side_buy__den_all_orders__win_0930_0935",
+    "f78_algo_trend32_align__side_sell__den_all_orders__win_0930_0935",
+    "f79_algo_trend32_oppose__side_buy__den_all_orders__win_0930_0935",
+    "f79_algo_trend32_oppose__side_sell__den_all_orders__win_0930_0935",
+    "f80_algo_short_volatility__side_buy__den_all_orders__win_0930_0935",
+    "f80_algo_short_volatility__side_sell__den_all_orders__win_0930_0935",
+    "f81_algo_recent_jump__side_buy__den_all_orders__win_0930_0935",
+    "f81_algo_recent_jump__side_sell__den_all_orders__win_0930_0935",
+    "f82_algo_same_book_frontloaded__side_buy__den_all_orders__win_0930_0935",
+    "f82_algo_same_book_frontloaded__side_sell__den_all_orders__win_0930_0935",
+    "f83_algo_opponent_book_frontloaded__side_buy__den_all_orders__win_0930_0935",
+    "f83_algo_opponent_book_frontloaded__side_sell__den_all_orders__win_0930_0935",
+    "f84_algo_same_best_thickness__side_buy__den_all_orders__win_0930_0935",
+    "f84_algo_same_best_thickness__side_sell__den_all_orders__win_0930_0935",
+    "f85_algo_opponent_best_thickness__side_buy__den_all_orders__win_0930_0935",
+    "f85_algo_opponent_best_thickness__side_sell__den_all_orders__win_0930_0935",
+    "f87_algo_return_excess_kurtosis__side_buy__den_all_orders__win_0930_0935",
+    "f87_algo_return_excess_kurtosis__side_sell__den_all_orders__win_0930_0935",
+    "f88_algo_realized_semivariance_balance__side_buy__den_all_orders__win_0930_0935",
+    "f88_algo_realized_semivariance_balance__side_sell__den_all_orders__win_0930_0935",
+    "f89_algo_contiguous_path_efficiency__side_buy__den_all_orders__win_0930_0935",
+    "f89_algo_contiguous_path_efficiency__side_sell__den_all_orders__win_0930_0935",
+    "f90_algo_max_drawdown_strength__side_buy__den_all_orders__win_0930_0935",
+    "f90_algo_max_drawdown_strength__side_sell__den_all_orders__win_0930_0935",
+    "f135_algo_max_runup_strength__side_buy__den_all_orders__win_0930_0935",
+    "f135_algo_max_runup_strength__side_sell__den_all_orders__win_0930_0935",
+    "f91_algo_trade_price_concentration__side_buy__den_all_orders__win_0930_0935",
+    "f91_algo_trade_price_concentration__side_sell__den_all_orders__win_0930_0935",
+    "f92_algo_trade_direction_price_change_alignment__side_buy__den_all_orders__win_0930_0935",
+    "f92_algo_trade_direction_price_change_alignment__side_sell__den_all_orders__win_0930_0935",
+    "f93_algo_spread_normalized_realized_volatility__side_buy__den_all_orders__win_0930_0935",
+    "f93_algo_spread_normalized_realized_volatility__side_sell__den_all_orders__win_0930_0935",
+    "f94_algo_detected_jump_path_share__side_buy__den_all_orders__win_0930_0935",
+    "f94_algo_detected_jump_path_share__side_sell__den_all_orders__win_0930_0935",
+    "f95_algo_trade_count_impact_illiquidity__side_buy__den_all_orders__win_0930_0935",
+    "f95_algo_trade_count_impact_illiquidity__side_sell__den_all_orders__win_0930_0935",
+    "f96_algo_time_weighted_spread_wide__side_buy__den_all_orders__win_0930_0935",
+    "f96_algo_time_weighted_spread_wide__side_sell__den_all_orders__win_0930_0935",
+    "f97_algo_time_weighted_two_sided_depth_thinness__side_buy__den_all_orders__win_0930_0935",
+    "f97_algo_time_weighted_two_sided_depth_thinness__side_sell__den_all_orders__win_0930_0935",
+    "f98_maker_wide_spread__side_buy__den_all_orders__win_0930_0935",
+    "f98_maker_wide_spread__side_sell__den_all_orders__win_0930_0935",
+    "f99_maker_refresh__side_buy__den_all_orders__win_0930_0935",
+    "f99_maker_refresh__side_sell__den_all_orders__win_0930_0935",
+    "f100_maker_depletion_refill__side_buy__den_all_orders__win_0930_0935",
+    "f100_maker_depletion_refill__side_sell__den_all_orders__win_0930_0935",
+    "f101_maker_against_book__side_buy__den_all_orders__win_0930_0935",
+    "f101_maker_against_book__side_sell__den_all_orders__win_0930_0935",
+    "f103_maker_balanced_sides__side_buy__den_all_orders__win_0930_0935",
+    "f103_maker_balanced_sides__side_sell__den_all_orders__win_0930_0935",
+    "f104_stale_quote_refresh__side_buy__den_all_orders__win_0930_0935",
+    "f104_stale_quote_refresh__side_sell__den_all_orders__win_0930_0935",
+    "f105_queue_competition__side_buy__den_all_orders__win_0930_0935",
+    "f105_queue_competition__side_sell__den_all_orders__win_0930_0935",
+    "f106_taker_aggressive__side_buy__den_all_orders__win_0930_0935",
+    "f106_taker_aggressive__side_sell__den_all_orders__win_0930_0935",
+    "f107_taker_depth_consuming__side_buy__den_all_orders__win_0930_0935",
+    "f107_taker_depth_consuming__side_sell__den_all_orders__win_0930_0935",
+    "f108_taker_multilevel_sweep__side_buy__den_all_orders__win_0930_0935",
+    "f108_taker_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+    "f109_taker_child_execution__side_buy__den_all_orders__win_0930_0935",
+    "f109_taker_child_execution__side_sell__den_all_orders__win_0930_0935",
+    "f110_taker_buy_pressure__side_buy__den_all_orders__win_0930_0935",
+    "f110_taker_buy_pressure__side_sell__den_all_orders__win_0930_0935",
+    "f111_taker_sell_pressure__side_buy__den_all_orders__win_0930_0935",
+    "f111_taker_sell_pressure__side_sell__den_all_orders__win_0930_0935",
+    "f112_trend_execution_buy__side_buy__den_all_orders__win_0930_0935",
+    "f112_trend_execution_buy__side_sell__den_all_orders__win_0930_0935",
+    "f113_trend_execution_sell__side_buy__den_all_orders__win_0930_0935",
+    "f113_trend_execution_sell__side_sell__den_all_orders__win_0930_0935",
+    "f114_counterflow_buy_liquidity__side_buy__den_all_orders__win_0930_0935",
+    "f114_counterflow_buy_liquidity__side_sell__den_all_orders__win_0930_0935",
+    "f115_counterflow_sell_liquidity__side_buy__den_all_orders__win_0930_0935",
+    "f115_counterflow_sell_liquidity__side_sell__den_all_orders__win_0930_0935",
+    "f118_withdraw_spread_widening__side_buy__den_all_orders__win_0930_0935",
+    "f118_withdraw_spread_widening__side_sell__den_all_orders__win_0930_0935",
+    "f119_withdraw_volatility_jump__side_buy__den_all_orders__win_0930_0935",
+    "f119_withdraw_volatility_jump__side_sell__den_all_orders__win_0930_0935",
+    "f120_withdraw_imbalance_flip__side_buy__den_all_orders__win_0930_0935",
+    "f120_withdraw_imbalance_flip__side_sell__den_all_orders__win_0930_0935",
+    "f121_cancel_impact_signed_250ms__side_buy__den_all_orders__win_0930_0935",
+    "f121_cancel_impact_signed_250ms__side_sell__den_all_orders__win_0930_0935",
+    "f122_cancel_impact_abs_250ms__side_buy__den_all_orders__win_0930_0935",
+    "f122_cancel_impact_abs_250ms__side_sell__den_all_orders__win_0930_0935",
+    "f123_algo_refill_100ms__side_buy__den_all_orders__win_0930_0935",
+    "f123_algo_refill_100ms__side_sell__den_all_orders__win_0930_0935",
+    "f124_algo_refill_500ms__side_buy__den_all_orders__win_0930_0935",
+    "f124_algo_refill_500ms__side_sell__den_all_orders__win_0930_0935",
+    "f125_algo_refill_1000ms__side_buy__den_all_orders__win_0930_0935",
+    "f125_algo_refill_1000ms__side_sell__den_all_orders__win_0930_0935",
+    "f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935",
+    "f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935",
+    "f127_algo_herding_follow__side_buy__den_all_orders__win_0930_0935",
+    "f127_algo_herding_follow__side_sell__den_all_orders__win_0930_0935",
+    "f128_algo_herding_contrarian__side_buy__den_all_orders__win_0930_0935",
+    "f128_algo_herding_contrarian__side_sell__den_all_orders__win_0930_0935",
+    "f129_high_algo_illiquid__side_buy__den_all_orders__win_0930_0935",
+    "f129_high_algo_illiquid__side_sell__den_all_orders__win_0930_0935",
+    "f130_low_algo_illiquid__side_buy__den_all_orders__win_0930_0935",
+    "f130_low_algo_illiquid__side_sell__den_all_orders__win_0930_0935",
+    "f131_maker_minus_taker__side_buy__den_all_orders__win_0930_0935",
+    "f131_maker_minus_taker__side_sell__den_all_orders__win_0930_0935",
+    "f132_refill_minus_withdrawal__side_buy__den_all_orders__win_0930_0935",
+    "f132_refill_minus_withdrawal__side_sell__den_all_orders__win_0930_0935",
+    "f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935",
+    "f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_event_pairs__win_0930_0935__side_buy",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_event_pairs__win_0930_0935__side_buy",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_event_pairs__win_0930_0935__side_buy",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_event_pairs__win_0930_0935__side_buy",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935__side_buy",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935__side_buy",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935__side_buy",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935__side_buy",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935__side_buy",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935__side_buy",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935__side_buy",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935__side_buy",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935__side_buy",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935__side_buy",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935__side_buy",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935__side_buy",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935__side_buy",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935__side_buy",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935__side_buy",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935__side_buy",
+    "cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935__side_buy",
+    "cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935__side_buy",
+    "cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935__side_buy",
+    "cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935__side_buy",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_event_pairs__win_0930_0935__side_sell",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_event_pairs__win_0930_0935__side_sell",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_event_pairs__win_0930_0935__side_sell",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_event_pairs__win_0930_0935__side_sell",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935__side_sell",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935__side_sell",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935__side_sell",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935__side_sell",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935__side_sell",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935__side_sell",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935__side_sell",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935__side_sell",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935__side_sell",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935__side_sell",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935__side_sell",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935__side_sell",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935__side_sell",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935__side_sell",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935__side_sell",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935__side_sell",
+    "cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935__side_sell",
+    "cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935__side_sell",
+    "cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935__side_sell",
+    "cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935__side_sell",
+    "dm01_exact_buy",
+    "dm01_exact_sell",
+    "dm02_confirmed_buy",
+    "dm02_confirmed_sell",
+    "dm05_lot_floor_buy",
+    "dm05_lot_floor_sell",
+    "dm06_soft_under_buy",
+    "dm06_soft_under_sell",
+    "dm07_fresh_match_buy",
+    "dm07_fresh_match_sell",
+    "dm08_adaptive_repeat_buy",
+    "dm08_adaptive_repeat_sell",
+    "dm09_two_level_buy",
+    "dm09_two_level_sell",
+    "dm10_excess_cancel_buy",
+    "dm10_excess_cancel_sell",
+    "dm11_recent_buy",
+    "dm11_recent_sell",
+    "dm12_persistent_buy",
+    "dm12_persistent_sell"
+  ],
+  "selected": [
+    {
+      "code": "000001",
+      "reasons": [
+        "fixed"
+      ],
+      "orders": 5828,
+      "trade_count": 3005,
+      "trade_quantity": 4856838.0
+    },
+    {
+      "code": "000055",
+      "reasons": [
+        "f36_escalate_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 1727,
+      "trade_count": 1130,
+      "trade_quantity": 777650.0
+    },
+    {
+      "code": "000555",
+      "reasons": [
+        "f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 3037,
+      "trade_count": 1720,
+      "trade_quantity": 1649100.0
+    },
+    {
+      "code": "000617",
+      "reasons": [
+        "f40_iceberg_c: trade activity >= market P75; nearest median difference among eligible stocks"
+      ],
+      "orders": 4975,
+      "trade_count": 3000,
+      "trade_quantity": 5318600.0
+    },
+    {
+      "code": "000930",
+      "reasons": [
+        "f36_escalate_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 1670,
+      "trade_count": 1060,
+      "trade_quantity": 1916746.0
+    },
+    {
+      "code": "001299",
+      "reasons": [
+        "f42_bq_opp_targetrepair_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 768,
+      "trade_count": 487,
+      "trade_quantity": 203485.0
+    },
+    {
+      "code": "002012",
+      "reasons": [
+        "f33_bbofollow_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 1881,
+      "trade_count": 1066,
+      "trade_quantity": 1103100.0
+    },
+    {
+      "code": "002366",
+      "reasons": [
+        "f45_spread_wid_c: trade activity >= market P75; nearest median difference among eligible stocks"
+      ],
+      "orders": 8966,
+      "trade_count": 5702,
+      "trade_quantity": 12653122.0
+    },
+    {
+      "code": "002407",
+      "reasons": [
+        "fixed",
+        "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 122796,
+      "trade_count": 80675,
+      "trade_quantity": 54908331.0
+    },
+    {
+      "code": "002852",
+      "reasons": [
+        "f33_bbofollow_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 560,
+      "trade_count": 270,
+      "trade_quantity": 203700.0
+    },
+    {
+      "code": "300193",
+      "reasons": [
+        "f42_bq_own_targetrepair_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 529,
+      "trade_count": 183,
+      "trade_quantity": 183400.0
+    },
+    {
+      "code": "300577",
+      "reasons": [
+        "fixed"
+      ],
+      "orders": 461,
+      "trade_count": 196,
+      "trade_quantity": 126700.0
+    },
+    {
+      "code": "300631",
+      "reasons": [
+        "f42_bq_own_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 737,
+      "trade_count": 334,
+      "trade_quantity": 104400.0
+    },
+    {
+      "code": "300691",
+      "reasons": [
+        "f47_voljump_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 2634,
+      "trade_count": 1440,
+      "trade_quantity": 795940.0
+    },
+    {
+      "code": "300750",
+      "reasons": [
+        "fixed"
+      ],
+      "orders": 34201,
+      "trade_count": 15938,
+      "trade_quantity": 3417200.0
+    },
+    {
+      "code": "300903",
+      "reasons": [
+        "f47_voljump_c: trade activity >= market P75; nearest median difference among eligible stocks"
+      ],
+      "orders": 7893,
+      "trade_count": 4178,
+      "trade_quantity": 1041600.0
+    },
+    {
+      "code": "300950",
+      "reasons": [
+        "f13_refresh_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 1287,
+      "trade_count": 700,
+      "trade_quantity": 395200.0
+    },
+    {
+      "code": "301001",
+      "reasons": [
+        "f45_spread_wid_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 998,
+      "trade_count": 416,
+      "trade_quantity": 117900.0
+    },
+    {
+      "code": "301003",
+      "reasons": [
+        "f40_iceberg_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 1673,
+      "trade_count": 689,
+      "trade_quantity": 141800.0
+    },
+    {
+      "code": "301059",
+      "reasons": [
+        "f42_bq_own_targetrepair_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 601,
+      "trade_count": 296,
+      "trade_quantity": 136200.0
+    },
+    {
+      "code": "301076",
+      "reasons": [
+        "f13_refresh_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference",
+        "f16_queueimp_same_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 1567,
+      "trade_count": 794,
+      "trade_quantity": 279100.0
+    },
+    {
+      "code": "301107",
+      "reasons": [
+        "f42_bq_opp_targetrepair_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 724,
+      "trade_count": 402,
+      "trade_quantity": 225180.0
+    },
+    {
+      "code": "301173",
+      "reasons": [
+        "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 460,
+      "trade_count": 199,
+      "trade_quantity": 52000.0
+    },
+    {
+      "code": "301208",
+      "reasons": [
+        "f47_voljump_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 816,
+      "trade_count": 351,
+      "trade_quantity": 112400.0
+    },
+    {
+      "code": "301210",
+      "reasons": [
+        "f45_spread_wid_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 2617,
+      "trade_count": 1123,
+      "trade_quantity": 327253.0
+    },
+    {
+      "code": "301580",
+      "reasons": [
+        "f40_iceberg_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 6516,
+      "trade_count": 4574,
+      "trade_quantity": 1736693.0
+    },
+    {
+      "code": "301616",
+      "reasons": [
+        "f42_bq_own_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference"
+      ],
+      "orders": 308,
+      "trade_count": 125,
+      "trade_quantity": 21400.0
+    }
+  ],
+  "replacement_ranks": [
+    {
+      "column": "f40_iceberg_c__side_buy__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "301580",
+          "relative": 0.4822972969500042
+        },
+        {
+          "code": "300797",
+          "relative": 0.47780577891143194
+        },
+        {
+          "code": "300721",
+          "relative": 0.46192815820323196
+        },
+        {
+          "code": "002197",
+          "relative": 0.4596998568333951
+        },
+        {
+          "code": "301013",
+          "relative": 0.43918664990998546
+        },
+        {
+          "code": "300632",
+          "relative": 0.43084979379085653
+        },
+        {
+          "code": "301137",
+          "relative": 0.42390165861063184
+        },
+        {
+          "code": "002517",
+          "relative": 0.42363141055766107
+        },
+        {
+          "code": "301073",
+          "relative": 0.4205792378882908
+        },
+        {
+          "code": "300409",
+          "relative": 0.420241091478085
+        },
+        {
+          "code": "300930",
+          "relative": 0.41873226442312556
+        },
+        {
+          "code": "300599",
+          "relative": 0.4162894853639071
+        },
+        {
+          "code": "000055",
+          "relative": 0.41551918244622293
+        },
+        {
+          "code": "000756",
+          "relative": 0.41245411441404456
+        },
+        {
+          "code": "001223",
+          "relative": 0.40965271593286695
+        },
+        {
+          "code": "300034",
+          "relative": 0.4074112211733322
+        },
+        {
+          "code": "301002",
+          "relative": 0.40699153941243665
+        },
+        {
+          "code": "001218",
+          "relative": 0.40635824777678614
+        },
+        {
+          "code": "000799",
+          "relative": 0.4060841022401261
+        },
+        {
+          "code": "300478",
+          "relative": 0.4050385019034297
+        }
+      ]
+    },
+    {
+      "column": "f40_iceberg_c__side_sell__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "301003",
+          "relative": 0.5623615568267598
+        },
+        {
+          "code": "002242",
+          "relative": 0.4942439341759236
+        },
+        {
+          "code": "000637",
+          "relative": 0.48112710430338357
+        },
+        {
+          "code": "002425",
+          "relative": 0.4618882498412024
+        },
+        {
+          "code": "300805",
+          "relative": 0.4573560991178108
+        },
+        {
+          "code": "300340",
+          "relative": 0.44666039425726045
+        },
+        {
+          "code": "301317",
+          "relative": 0.43828342544798315
+        },
+        {
+          "code": "002440",
+          "relative": 0.4342790482561617
+        },
+        {
+          "code": "002890",
+          "relative": 0.4277666392624566
+        },
+        {
+          "code": "000428",
+          "relative": 0.42660194408587276
+        },
+        {
+          "code": "300490",
+          "relative": 0.42656630176032456
+        },
+        {
+          "code": "300410",
+          "relative": 0.42579771862038823
+        },
+        {
+          "code": "301379",
+          "relative": 0.41336436773445595
+        },
+        {
+          "code": "300732",
+          "relative": 0.4129251337851733
+        },
+        {
+          "code": "002396",
+          "relative": 0.40999335715517904
+        },
+        {
+          "code": "002823",
+          "relative": 0.40874998147425506
+        },
+        {
+          "code": "002443",
+          "relative": 0.4074051739920924
+        },
+        {
+          "code": "301248",
+          "relative": 0.4063862433281218
+        },
+        {
+          "code": "002983",
+          "relative": 0.4047175446624429
+        },
+        {
+          "code": "300583",
+          "relative": 0.40459829661452207
+        }
+      ]
+    },
+    {
+      "column": "f13_refresh_c__side_buy__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "301076",
+          "relative": 0.4418908092873271
+        },
+        {
+          "code": "300081",
+          "relative": 0.39191186124173677
+        },
+        {
+          "code": "002516",
+          "relative": 0.3488855434606127
+        },
+        {
+          "code": "301276",
+          "relative": 0.3200132454556396
+        },
+        {
+          "code": "002705",
+          "relative": 0.30608682159109285
+        },
+        {
+          "code": "002162",
+          "relative": 0.2916825822720406
+        },
+        {
+          "code": "300079",
+          "relative": 0.28895749177795976
+        },
+        {
+          "code": "300288",
+          "relative": 0.2820087785510035
+        },
+        {
+          "code": "300978",
+          "relative": 0.2667336322449554
+        },
+        {
+          "code": "002644",
+          "relative": 0.2599273091584555
+        },
+        {
+          "code": "300205",
+          "relative": 0.25076496289078054
+        },
+        {
+          "code": "002597",
+          "relative": 0.23094177877878203
+        },
+        {
+          "code": "002296",
+          "relative": 0.22434866109040796
+        },
+        {
+          "code": "301309",
+          "relative": 0.22283480336472164
+        },
+        {
+          "code": "300732",
+          "relative": 0.22029613470143075
+        },
+        {
+          "code": "002065",
+          "relative": 0.2182511276959988
+        },
+        {
+          "code": "300530",
+          "relative": 0.20355336042408906
+        },
+        {
+          "code": "002104",
+          "relative": 0.1977429241072886
+        },
+        {
+          "code": "000421",
+          "relative": 0.1896659054471145
+        },
+        {
+          "code": "000796",
+          "relative": 0.18865453945124624
+        }
+      ]
+    },
+    {
+      "column": "f13_refresh_c__side_sell__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "300950",
+          "relative": 0.36021174030191316
+        },
+        {
+          "code": "002127",
+          "relative": 0.32219614425011167
+        },
+        {
+          "code": "300188",
+          "relative": 0.3209693167052599
+        },
+        {
+          "code": "300150",
+          "relative": 0.3113852113081396
+        },
+        {
+          "code": "000709",
+          "relative": 0.28893273235822226
+        },
+        {
+          "code": "001266",
+          "relative": 0.2783978562348695
+        },
+        {
+          "code": "300509",
+          "relative": 0.27206020996092134
+        },
+        {
+          "code": "002168",
+          "relative": 0.2598351817893178
+        },
+        {
+          "code": "300230",
+          "relative": 0.24414711667647446
+        },
+        {
+          "code": "001227",
+          "relative": 0.24221369705556467
+        },
+        {
+          "code": "002278",
+          "relative": 0.23879991185338464
+        },
+        {
+          "code": "300639",
+          "relative": 0.2290664152269084
+        },
+        {
+          "code": "002748",
+          "relative": 0.21080712449037892
+        },
+        {
+          "code": "000555",
+          "relative": 0.20540747726795777
+        },
+        {
+          "code": "300788",
+          "relative": 0.1954910821491925
+        },
+        {
+          "code": "300493",
+          "relative": 0.1933085039325727
+        },
+        {
+          "code": "000669",
+          "relative": 0.19188384501166716
+        },
+        {
+          "code": "300822",
+          "relative": 0.19181732510814614
+        },
+        {
+          "code": "002707",
+          "relative": 0.18717631680678404
+        },
+        {
+          "code": "000517",
+          "relative": 0.18627615969718742
+        }
+      ]
+    },
+    {
+      "column": "f33_bbofollow_c__side_buy__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "002012",
+          "relative": 9.381597969476939
+        },
+        {
+          "code": "300621",
+          "relative": 5.212510811024284
+        },
+        {
+          "code": "300366",
+          "relative": 3.675517108860764
+        },
+        {
+          "code": "300235",
+          "relative": 3.6723931975723003
+        },
+        {
+          "code": "300958",
+          "relative": 3.6589326284227246
+        },
+        {
+          "code": "002649",
+          "relative": 3.4908004647629296
+        },
+        {
+          "code": "300541",
+          "relative": 3.2410911407812417
+        },
+        {
+          "code": "002404",
+          "relative": 2.9136223367870886
+        },
+        {
+          "code": "000679",
+          "relative": 2.856253257002235
+        },
+        {
+          "code": "002724",
+          "relative": 2.8337767301957486
+        },
+        {
+          "code": "002992",
+          "relative": 2.3032528487272956
+        },
+        {
+          "code": "000868",
+          "relative": 2.2833548369628893
+        },
+        {
+          "code": "002110",
+          "relative": 2.177502416669491
+        },
+        {
+          "code": "301039",
+          "relative": 2.167303587870431
+        },
+        {
+          "code": "002184",
+          "relative": 2.049427521962789
+        },
+        {
+          "code": "002207",
+          "relative": 2.0446741682296223
+        },
+        {
+          "code": "300341",
+          "relative": 2.0054812713721764
+        },
+        {
+          "code": "301575",
+          "relative": 1.9538460203685104
+        },
+        {
+          "code": "002592",
+          "relative": 1.8319390850628974
+        },
+        {
+          "code": "000631",
+          "relative": 1.8104222354331125
+        }
+      ]
+    },
+    {
+      "column": "f33_bbofollow_c__side_sell__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "002852",
+          "relative": 9.527006200273329
+        },
+        {
+          "code": "300822",
+          "relative": 6.121446939105279
+        },
+        {
+          "code": "002576",
+          "relative": 4.317611594490509
+        },
+        {
+          "code": "001326",
+          "relative": 3.394623359437363
+        },
+        {
+          "code": "001234",
+          "relative": 2.79244765181527
+        },
+        {
+          "code": "002877",
+          "relative": 2.472026538818075
+        },
+        {
+          "code": "001255",
+          "relative": 2.434600355131523
+        },
+        {
+          "code": "300360",
+          "relative": 2.305042693797654
+        },
+        {
+          "code": "000755",
+          "relative": 2.206153293104029
+        },
+        {
+          "code": "300931",
+          "relative": 2.1216034186561723
+        },
+        {
+          "code": "300298",
+          "relative": 2.0825834438287814
+        },
+        {
+          "code": "002945",
+          "relative": 1.9758541223475088
+        },
+        {
+          "code": "002271",
+          "relative": 1.91071688814367
+        },
+        {
+          "code": "002539",
+          "relative": 1.8579438913334059
+        },
+        {
+          "code": "000850",
+          "relative": 1.8471408220189476
+        },
+        {
+          "code": "300601",
+          "relative": 1.7969058097434565
+        },
+        {
+          "code": "301192",
+          "relative": 1.7359504408410165
+        },
+        {
+          "code": "000718",
+          "relative": 1.7063749526349157
+        },
+        {
+          "code": "002486",
+          "relative": 1.6757684419674754
+        },
+        {
+          "code": "002036",
+          "relative": 1.6560994719208162
+        }
+      ]
+    },
+    {
+      "column": "f42_bq_own_targetrepair_c__side_buy__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "301059",
+          "relative": 0.5380630886452163
+        },
+        {
+          "code": "300428",
+          "relative": 0.5256673206129377
+        },
+        {
+          "code": "001299",
+          "relative": 0.5163696423846682
+        },
+        {
+          "code": "002078",
+          "relative": 0.5030044410845808
+        },
+        {
+          "code": "002827",
+          "relative": 0.4918954324472501
+        },
+        {
+          "code": "300755",
+          "relative": 0.48986556338221865
+        },
+        {
+          "code": "300414",
+          "relative": 0.4892780921148068
+        },
+        {
+          "code": "000014",
+          "relative": 0.47993848382584453
+        },
+        {
+          "code": "000628",
+          "relative": 0.46979728352036215
+        },
+        {
+          "code": "000153",
+          "relative": 0.46845025483813474
+        },
+        {
+          "code": "300931",
+          "relative": 0.45822972420530406
+        },
+        {
+          "code": "002589",
+          "relative": 0.44463092963214423
+        },
+        {
+          "code": "300719",
+          "relative": 0.4404706167176721
+        },
+        {
+          "code": "301289",
+          "relative": 0.40997516368199394
+        },
+        {
+          "code": "301010",
+          "relative": 0.39719537860347476
+        },
+        {
+          "code": "300572",
+          "relative": 0.38555279509101453
+        },
+        {
+          "code": "002476",
+          "relative": 0.3810353219250935
+        },
+        {
+          "code": "001358",
+          "relative": 0.378596979498916
+        },
+        {
+          "code": "002823",
+          "relative": 0.3717206996089727
+        },
+        {
+          "code": "300380",
+          "relative": 0.36976763536927326
+        }
+      ]
+    },
+    {
+      "column": "f42_bq_own_targetrepair_c__side_sell__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "300193",
+          "relative": 0.773216913835222
+        },
+        {
+          "code": "301296",
+          "relative": 0.686488807086754
+        },
+        {
+          "code": "301286",
+          "relative": 0.6812551108674285
+        },
+        {
+          "code": "002829",
+          "relative": 0.6669151860154834
+        },
+        {
+          "code": "001220",
+          "relative": 0.5986621127166446
+        },
+        {
+          "code": "002561",
+          "relative": 0.5940573523401835
+        },
+        {
+          "code": "301361",
+          "relative": 0.5816555547952239
+        },
+        {
+          "code": "000948",
+          "relative": 0.5770143466039234
+        },
+        {
+          "code": "002010",
+          "relative": 0.5475155006817164
+        },
+        {
+          "code": "301608",
+          "relative": 0.5198534764363624
+        },
+        {
+          "code": "301006",
+          "relative": 0.5044905572530148
+        },
+        {
+          "code": "001205",
+          "relative": 0.48524609195521123
+        },
+        {
+          "code": "000049",
+          "relative": 0.4709960801678606
+        },
+        {
+          "code": "301590",
+          "relative": 0.46836498864214887
+        },
+        {
+          "code": "301338",
+          "relative": 0.44269963311771626
+        },
+        {
+          "code": "002037",
+          "relative": 0.4249497772233037
+        },
+        {
+          "code": "002816",
+          "relative": 0.4219405565728959
+        },
+        {
+          "code": "002732",
+          "relative": 0.40047384576438017
+        },
+        {
+          "code": "301167",
+          "relative": 0.3984082058277274
+        },
+        {
+          "code": "002899",
+          "relative": 0.37977624306197805
+        }
+      ]
+    },
+    {
+      "column": "f42_bq_opp_targetrepair_c__side_buy__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "001299",
+          "relative": 0.7707269052983226
+        },
+        {
+          "code": "300414",
+          "relative": 0.5483319480554519
+        },
+        {
+          "code": "300785",
+          "relative": 0.5192999424204288
+        },
+        {
+          "code": "300220",
+          "relative": 0.5116657965033539
+        },
+        {
+          "code": "002476",
+          "relative": 0.49557490637845775
+        },
+        {
+          "code": "002799",
+          "relative": 0.49407468482738054
+        },
+        {
+          "code": "002697",
+          "relative": 0.48848714547368716
+        },
+        {
+          "code": "301065",
+          "relative": 0.48375202544424517
+        },
+        {
+          "code": "002078",
+          "relative": 0.4784636989116315
+        },
+        {
+          "code": "000796",
+          "relative": 0.47752253068166856
+        },
+        {
+          "code": "300415",
+          "relative": 0.4542162050121728
+        },
+        {
+          "code": "300940",
+          "relative": 0.44255330626818995
+        },
+        {
+          "code": "000679",
+          "relative": 0.44000952027661355
+        },
+        {
+          "code": "301584",
+          "relative": 0.4363989663767186
+        },
+        {
+          "code": "300535",
+          "relative": 0.41426150988595534
+        },
+        {
+          "code": "300313",
+          "relative": 0.40947002673986566
+        },
+        {
+          "code": "000906",
+          "relative": 0.4088118704598955
+        },
+        {
+          "code": "002197",
+          "relative": 0.4051647713403938
+        },
+        {
+          "code": "300926",
+          "relative": 0.3998526305042554
+        },
+        {
+          "code": "002440",
+          "relative": 0.38940708921205675
+        }
+      ]
+    },
+    {
+      "column": "f42_bq_opp_targetrepair_c__side_sell__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "301107",
+          "relative": 0.8086481591733791
+        },
+        {
+          "code": "301296",
+          "relative": 0.7772655280029154
+        },
+        {
+          "code": "000049",
+          "relative": 0.7379786259180978
+        },
+        {
+          "code": "002561",
+          "relative": 0.6483928674689238
+        },
+        {
+          "code": "002010",
+          "relative": 0.624753931218406
+        },
+        {
+          "code": "000679",
+          "relative": 0.5428187043006271
+        },
+        {
+          "code": "001368",
+          "relative": 0.5115723392413285
+        },
+        {
+          "code": "301006",
+          "relative": 0.45839253278571884
+        },
+        {
+          "code": "002313",
+          "relative": 0.4338147633987173
+        },
+        {
+          "code": "001239",
+          "relative": 0.42687460688577
+        },
+        {
+          "code": "002091",
+          "relative": 0.42109850387220266
+        },
+        {
+          "code": "002352",
+          "relative": 0.4091560822679982
+        },
+        {
+          "code": "000718",
+          "relative": 0.4076287790203269
+        },
+        {
+          "code": "300140",
+          "relative": 0.40342277430685786
+        },
+        {
+          "code": "301590",
+          "relative": 0.39677774376996205
+        },
+        {
+          "code": "001230",
+          "relative": 0.39668942922235745
+        },
+        {
+          "code": "000950",
+          "relative": 0.38630940364563865
+        },
+        {
+          "code": "300512",
+          "relative": 0.38287015394722596
+        },
+        {
+          "code": "301399",
+          "relative": 0.37633213380301495
+        },
+        {
+          "code": "301317",
+          "relative": 0.3723843311956465
+        }
+      ]
+    },
+    {
+      "column": "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "301173",
+          "relative": 1.7485452432876378
+        },
+        {
+          "code": "301120",
+          "relative": 1.5898878681209039
+        },
+        {
+          "code": "002065",
+          "relative": 1.5811949956845848
+        },
+        {
+          "code": "002032",
+          "relative": 1.2052533168660877
+        },
+        {
+          "code": "001380",
+          "relative": 1.1979460797330694
+        },
+        {
+          "code": "300015",
+          "relative": 1.078096644499745
+        },
+        {
+          "code": "002939",
+          "relative": 1.011382081089807
+        },
+        {
+          "code": "000581",
+          "relative": 0.9015861137055728
+        },
+        {
+          "code": "301525",
+          "relative": 0.8994124707503776
+        },
+        {
+          "code": "300667",
+          "relative": 0.8838199976367446
+        },
+        {
+          "code": "000166",
+          "relative": 0.7837923653498114
+        },
+        {
+          "code": "000058",
+          "relative": 0.7242061259311406
+        },
+        {
+          "code": "301662",
+          "relative": 0.7110306241505077
+        },
+        {
+          "code": "300331",
+          "relative": 0.7058215564678394
+        },
+        {
+          "code": "002799",
+          "relative": 0.6903729802006292
+        },
+        {
+          "code": "002491",
+          "relative": 0.6900523090914095
+        },
+        {
+          "code": "001278",
+          "relative": 0.6795477279191631
+        },
+        {
+          "code": "002025",
+          "relative": 0.6728645233061419
+        },
+        {
+          "code": "000536",
+          "relative": 0.6705102169416267
+        },
+        {
+          "code": "002869",
+          "relative": 0.6672447224386001
+        }
+      ]
+    },
+    {
+      "column": "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "002407",
+          "relative": 1.216485044009821
+        },
+        {
+          "code": "300493",
+          "relative": 1.1967086724329474
+        },
+        {
+          "code": "003000",
+          "relative": 1.17860585144474
+        },
+        {
+          "code": "300765",
+          "relative": 0.9262421148473302
+        },
+        {
+          "code": "301060",
+          "relative": 0.8600480657209753
+        },
+        {
+          "code": "000665",
+          "relative": 0.7613947990728424
+        },
+        {
+          "code": "300508",
+          "relative": 0.7573255947957338
+        },
+        {
+          "code": "300619",
+          "relative": 0.7513692718833381
+        },
+        {
+          "code": "300905",
+          "relative": 0.7059272365898865
+        },
+        {
+          "code": "000810",
+          "relative": 0.7015624399633158
+        },
+        {
+          "code": "300910",
+          "relative": 0.6993016588414027
+        },
+        {
+          "code": "300403",
+          "relative": 0.6958410799312096
+        },
+        {
+          "code": "001369",
+          "relative": 0.6953166920179578
+        },
+        {
+          "code": "001270",
+          "relative": 0.691993889688613
+        },
+        {
+          "code": "300457",
+          "relative": 0.6909624269715366
+        },
+        {
+          "code": "003007",
+          "relative": 0.688304864520011
+        },
+        {
+          "code": "300408",
+          "relative": 0.6876675988235583
+        },
+        {
+          "code": "002378",
+          "relative": 0.6679826835226708
+        },
+        {
+          "code": "002409",
+          "relative": 0.666685442570604
+        },
+        {
+          "code": "300413",
+          "relative": 0.6603911937017191
+        }
+      ]
+    },
+    {
+      "column": "f16_queueimp_same_c__side_buy__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "301076",
+          "relative": 69.21382925845116
+        },
+        {
+          "code": "301207",
+          "relative": 9.491931594282718
+        },
+        {
+          "code": "301129",
+          "relative": 8.106534143952018
+        },
+        {
+          "code": "301390",
+          "relative": 6.569217077192225
+        },
+        {
+          "code": "001323",
+          "relative": 6.4139835794693525
+        },
+        {
+          "code": "301255",
+          "relative": 6.080206360108905
+        },
+        {
+          "code": "300940",
+          "relative": 5.685467522624861
+        },
+        {
+          "code": "301299",
+          "relative": 5.650036545253301
+        },
+        {
+          "code": "300414",
+          "relative": 5.233101702368623
+        },
+        {
+          "code": "300437",
+          "relative": 4.671417938474879
+        },
+        {
+          "code": "301151",
+          "relative": 4.1751892122654315
+        },
+        {
+          "code": "002109",
+          "relative": 3.9070188128082495
+        },
+        {
+          "code": "300837",
+          "relative": 3.716493583776203
+        },
+        {
+          "code": "301035",
+          "relative": 3.5821504707008316
+        },
+        {
+          "code": "300452",
+          "relative": 3.4255340519572073
+        },
+        {
+          "code": "301302",
+          "relative": 3.323821970973442
+        },
+        {
+          "code": "002651",
+          "relative": 3.1595869618042642
+        },
+        {
+          "code": "300637",
+          "relative": 3.1296171803682693
+        },
+        {
+          "code": "300752",
+          "relative": 3.069549328631577
+        },
+        {
+          "code": "002393",
+          "relative": 2.912335737739522
+        }
+      ]
+    },
+    {
+      "column": "f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "000555",
+          "relative": 21.749954108245525
+        },
+        {
+          "code": "300917",
+          "relative": 11.473793027768487
+        },
+        {
+          "code": "002877",
+          "relative": 11.46709299673597
+        },
+        {
+          "code": "300640",
+          "relative": 9.452325557411942
+        },
+        {
+          "code": "002483",
+          "relative": 8.897511651542885
+        },
+        {
+          "code": "002019",
+          "relative": 8.197499702431918
+        },
+        {
+          "code": "002574",
+          "relative": 7.235443255914008
+        },
+        {
+          "code": "002953",
+          "relative": 7.218602413058868
+        },
+        {
+          "code": "300457",
+          "relative": 5.899040218112172
+        },
+        {
+          "code": "300141",
+          "relative": 5.678214969563383
+        },
+        {
+          "code": "300055",
+          "relative": 5.340835592760235
+        },
+        {
+          "code": "301518",
+          "relative": 4.923838974764249
+        },
+        {
+          "code": "001210",
+          "relative": 4.8141189151150705
+        },
+        {
+          "code": "300988",
+          "relative": 4.803563795563834
+        },
+        {
+          "code": "300440",
+          "relative": 4.571746564223614
+        },
+        {
+          "code": "002521",
+          "relative": 3.8817933227363226
+        },
+        {
+          "code": "301667",
+          "relative": 3.8387996685041847
+        },
+        {
+          "code": "300867",
+          "relative": 3.5401050874319653
+        },
+        {
+          "code": "001379",
+          "relative": 3.5242667968350365
+        },
+        {
+          "code": "301336",
+          "relative": 3.427009631234984
+        }
+      ]
+    },
+    {
+      "column": "f36_escalate_c__side_buy__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "000055",
+          "relative": 0.6708998875569685
+        },
+        {
+          "code": "002880",
+          "relative": 0.6199313731026711
+        },
+        {
+          "code": "002162",
+          "relative": 0.6146354730110936
+        },
+        {
+          "code": "000069",
+          "relative": 0.6124749914440679
+        },
+        {
+          "code": "002296",
+          "relative": 0.6024684450930752
+        },
+        {
+          "code": "300800",
+          "relative": 0.5953633823805357
+        },
+        {
+          "code": "002389",
+          "relative": 0.5355640430680069
+        },
+        {
+          "code": "002012",
+          "relative": 0.5344204307503078
+        },
+        {
+          "code": "300341",
+          "relative": 0.5244907838998194
+        },
+        {
+          "code": "301048",
+          "relative": 0.5231852474160935
+        },
+        {
+          "code": "000166",
+          "relative": 0.518346836791296
+        },
+        {
+          "code": "002734",
+          "relative": 0.5133234474783296
+        },
+        {
+          "code": "301103",
+          "relative": 0.5070828521268579
+        },
+        {
+          "code": "300153",
+          "relative": 0.5022245446829596
+        },
+        {
+          "code": "300827",
+          "relative": 0.4940368495086228
+        },
+        {
+          "code": "300377",
+          "relative": 0.4915671237392152
+        },
+        {
+          "code": "002939",
+          "relative": 0.4877009177073275
+        },
+        {
+          "code": "300660",
+          "relative": 0.4779058653537329
+        },
+        {
+          "code": "301120",
+          "relative": 0.47194965931856214
+        },
+        {
+          "code": "300667",
+          "relative": 0.470985392276826
+        }
+      ]
+    },
+    {
+      "column": "f36_escalate_c__side_sell__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "000930",
+          "relative": 0.5788719799959859
+        },
+        {
+          "code": "000948",
+          "relative": 0.5496110933352677
+        },
+        {
+          "code": "300493",
+          "relative": 0.5462594069342137
+        },
+        {
+          "code": "300188",
+          "relative": 0.5374411354741
+        },
+        {
+          "code": "300059",
+          "relative": 0.5283037787341749
+        },
+        {
+          "code": "300771",
+          "relative": 0.48973976376026285
+        },
+        {
+          "code": "001296",
+          "relative": 0.48559104113263585
+        },
+        {
+          "code": "000987",
+          "relative": 0.48542794522900445
+        },
+        {
+          "code": "300193",
+          "relative": 0.4802963816686361
+        },
+        {
+          "code": "002590",
+          "relative": 0.4754349640096845
+        },
+        {
+          "code": "300425",
+          "relative": 0.4704804771461923
+        },
+        {
+          "code": "002304",
+          "relative": 0.4650568913815835
+        },
+        {
+          "code": "002560",
+          "relative": 0.4579505898379007
+        },
+        {
+          "code": "002882",
+          "relative": 0.4536212946718146
+        },
+        {
+          "code": "000860",
+          "relative": 0.45358859090851517
+        },
+        {
+          "code": "002758",
+          "relative": 0.452099526243673
+        },
+        {
+          "code": "300452",
+          "relative": 0.44969841461073917
+        },
+        {
+          "code": "300932",
+          "relative": 0.4452696680581405
+        },
+        {
+          "code": "301665",
+          "relative": 0.44521092612343355
+        },
+        {
+          "code": "300601",
+          "relative": 0.44300541564536483
+        }
+      ]
+    },
+    {
+      "column": "f42_bq_own_c__side_buy__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "300631",
+          "relative": 2.8576148499078085
+        },
+        {
+          "code": "301063",
+          "relative": 2.0726194293551576
+        },
+        {
+          "code": "002732",
+          "relative": 1.9356002988714258
+        },
+        {
+          "code": "002677",
+          "relative": 1.7800057449575653
+        },
+        {
+          "code": "300886",
+          "relative": 1.7095275835888522
+        },
+        {
+          "code": "300598",
+          "relative": 1.4676440643160595
+        },
+        {
+          "code": "301059",
+          "relative": 1.4563575523827523
+        },
+        {
+          "code": "300755",
+          "relative": 1.428993752947068
+        },
+        {
+          "code": "300597",
+          "relative": 1.4183299845159265
+        },
+        {
+          "code": "300447",
+          "relative": 1.4174981161051272
+        },
+        {
+          "code": "301381",
+          "relative": 1.401589983961055
+        },
+        {
+          "code": "300550",
+          "relative": 1.3887283412434233
+        },
+        {
+          "code": "300517",
+          "relative": 1.3801161069120316
+        },
+        {
+          "code": "002951",
+          "relative": 1.3759509199833886
+        },
+        {
+          "code": "300970",
+          "relative": 1.3720496062552752
+        },
+        {
+          "code": "002148",
+          "relative": 1.3617955698705402
+        },
+        {
+          "code": "301595",
+          "relative": 1.3582676087827603
+        },
+        {
+          "code": "300691",
+          "relative": 1.3047686807157253
+        },
+        {
+          "code": "300958",
+          "relative": 1.2899646588269822
+        },
+        {
+          "code": "002996",
+          "relative": 1.2762356856414785
+        }
+      ]
+    },
+    {
+      "column": "f42_bq_own_c__side_sell__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "301616",
+          "relative": 1.57303953027082
+        },
+        {
+          "code": "000620",
+          "relative": 1.5509242618040016
+        },
+        {
+          "code": "300977",
+          "relative": 1.3469044731525168
+        },
+        {
+          "code": "300833",
+          "relative": 1.2620146116921689
+        },
+        {
+          "code": "301320",
+          "relative": 1.2148193511035894
+        },
+        {
+          "code": "300979",
+          "relative": 1.2142200103211358
+        },
+        {
+          "code": "300922",
+          "relative": 1.1927987047616995
+        },
+        {
+          "code": "001205",
+          "relative": 1.1781271271021776
+        },
+        {
+          "code": "301153",
+          "relative": 1.1728642773254518
+        },
+        {
+          "code": "002626",
+          "relative": 1.1672392178055162
+        },
+        {
+          "code": "300823",
+          "relative": 1.1642951291727444
+        },
+        {
+          "code": "000923",
+          "relative": 1.1449660777681874
+        },
+        {
+          "code": "002802",
+          "relative": 1.1440403338620326
+        },
+        {
+          "code": "002887",
+          "relative": 1.1391899580465996
+        },
+        {
+          "code": "002933",
+          "relative": 1.1376023557485133
+        },
+        {
+          "code": "001260",
+          "relative": 1.122229379438539
+        },
+        {
+          "code": "301103",
+          "relative": 1.110772228377376
+        },
+        {
+          "code": "300512",
+          "relative": 1.0873245784753311
+        },
+        {
+          "code": "301102",
+          "relative": 1.0790557516884918
+        },
+        {
+          "code": "301267",
+          "relative": 1.0503382644770156
+        }
+      ]
+    },
+    {
+      "column": "f45_spread_wid_c__side_buy__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "301210",
+          "relative": 12.839507377856886
+        },
+        {
+          "code": "300691",
+          "relative": 12.778002203200531
+        },
+        {
+          "code": "300681",
+          "relative": 12.64124614284636
+        },
+        {
+          "code": "300550",
+          "relative": 11.501021544705136
+        },
+        {
+          "code": "301010",
+          "relative": 10.54297428751301
+        },
+        {
+          "code": "002880",
+          "relative": 10.288317689736166
+        },
+        {
+          "code": "000928",
+          "relative": 9.933008377214051
+        },
+        {
+          "code": "300885",
+          "relative": 9.867689965233788
+        },
+        {
+          "code": "002675",
+          "relative": 9.654459564100891
+        },
+        {
+          "code": "001308",
+          "relative": 9.551000525903099
+        },
+        {
+          "code": "301279",
+          "relative": 9.35749305440395
+        },
+        {
+          "code": "000586",
+          "relative": 9.258551812515499
+        },
+        {
+          "code": "300911",
+          "relative": 9.077854338224055
+        },
+        {
+          "code": "002823",
+          "relative": 8.8718759309966
+        },
+        {
+          "code": "002995",
+          "relative": 8.780375309080073
+        },
+        {
+          "code": "300711",
+          "relative": 8.698574384305203
+        },
+        {
+          "code": "300862",
+          "relative": 8.61636541040598
+        },
+        {
+          "code": "300752",
+          "relative": 8.61158305064137
+        },
+        {
+          "code": "000932",
+          "relative": 8.320673260268999
+        },
+        {
+          "code": "002045",
+          "relative": 8.224884652403084
+        }
+      ]
+    },
+    {
+      "column": "f45_spread_wid_c__side_sell__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "301001",
+          "relative": 12.978624376768302
+        },
+        {
+          "code": "301318",
+          "relative": 12.316226565098527
+        },
+        {
+          "code": "301102",
+          "relative": 12.044918728768929
+        },
+        {
+          "code": "300991",
+          "relative": 12.03355344582634
+        },
+        {
+          "code": "300970",
+          "relative": 11.85444131895867
+        },
+        {
+          "code": "301378",
+          "relative": 11.326802228903805
+        },
+        {
+          "code": "301129",
+          "relative": 10.339344942076448
+        },
+        {
+          "code": "002887",
+          "relative": 10.066447668355679
+        },
+        {
+          "code": "001288",
+          "relative": 9.993025375181652
+        },
+        {
+          "code": "301068",
+          "relative": 9.89200974646915
+        },
+        {
+          "code": "301449",
+          "relative": 9.732338722216186
+        },
+        {
+          "code": "300880",
+          "relative": 9.518979610759212
+        },
+        {
+          "code": "301006",
+          "relative": 9.392037633475118
+        },
+        {
+          "code": "301057",
+          "relative": 9.247088254274011
+        },
+        {
+          "code": "300983",
+          "relative": 9.233220987623552
+        },
+        {
+          "code": "300642",
+          "relative": 9.132706321669925
+        },
+        {
+          "code": "300452",
+          "relative": 9.096341697419497
+        },
+        {
+          "code": "301036",
+          "relative": 9.046614626318728
+        },
+        {
+          "code": "300791",
+          "relative": 9.036057644518364
+        },
+        {
+          "code": "300839",
+          "relative": 8.951075636840942
+        }
+      ]
+    },
+    {
+      "column": "f47_voljump_c__side_buy__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "300691",
+          "relative": 13.946821370300341
+        },
+        {
+          "code": "002880",
+          "relative": 11.80392763639016
+        },
+        {
+          "code": "002045",
+          "relative": 11.089662133557995
+        },
+        {
+          "code": "300681",
+          "relative": 10.557332277785154
+        },
+        {
+          "code": "301210",
+          "relative": 10.554154839812226
+        },
+        {
+          "code": "300810",
+          "relative": 10.39183938474641
+        },
+        {
+          "code": "000932",
+          "relative": 9.781440426119156
+        },
+        {
+          "code": "002162",
+          "relative": 9.530406781539646
+        },
+        {
+          "code": "300897",
+          "relative": 9.198447095772584
+        },
+        {
+          "code": "300911",
+          "relative": 9.128030716898722
+        },
+        {
+          "code": "301020",
+          "relative": 9.012130622806282
+        },
+        {
+          "code": "300550",
+          "relative": 8.985012957256068
+        },
+        {
+          "code": "002675",
+          "relative": 8.971161453697519
+        },
+        {
+          "code": "300862",
+          "relative": 8.922292268646673
+        },
+        {
+          "code": "301325",
+          "relative": 8.896195908319736
+        },
+        {
+          "code": "300752",
+          "relative": 8.83555700155298
+        },
+        {
+          "code": "301169",
+          "relative": 8.669641988542173
+        },
+        {
+          "code": "300129",
+          "relative": 8.59434700265842
+        },
+        {
+          "code": "002700",
+          "relative": 8.436377965031076
+        },
+        {
+          "code": "002995",
+          "relative": 8.232586743577695
+        }
+      ]
+    },
+    {
+      "column": "f47_voljump_c__side_sell__den_all_orders__win_0930_0935",
+      "candidates": [
+        {
+          "code": "301208",
+          "relative": 13.415023382827695
+        },
+        {
+          "code": "301103",
+          "relative": 10.979625201018237
+        },
+        {
+          "code": "300491",
+          "relative": 10.815180985593138
+        },
+        {
+          "code": "300055",
+          "relative": 10.188150463632144
+        },
+        {
+          "code": "301273",
+          "relative": 9.955329407623816
+        },
+        {
+          "code": "300579",
+          "relative": 9.868973769884995
+        },
+        {
+          "code": "301122",
+          "relative": 9.430589211418964
+        },
+        {
+          "code": "301129",
+          "relative": 9.35756323658837
+        },
+        {
+          "code": "002722",
+          "relative": 9.343176374059718
+        },
+        {
+          "code": "300880",
+          "relative": 9.321651307047702
+        },
+        {
+          "code": "301001",
+          "relative": 8.89951798889837
+        },
+        {
+          "code": "300970",
+          "relative": 8.810847000525738
+        },
+        {
+          "code": "002034",
+          "relative": 8.79666631780696
+        },
+        {
+          "code": "001358",
+          "relative": 8.79120171019781
+        },
+        {
+          "code": "300991",
+          "relative": 8.767891070529734
+        },
+        {
+          "code": "001378",
+          "relative": 8.68932819789022
+        },
+        {
+          "code": "002811",
+          "relative": 8.605100559006447
+        },
+        {
+          "code": "002887",
+          "relative": 8.582834707556632
+        },
+        {
+          "code": "002458",
+          "relative": 8.520485254681876
+        },
+        {
+          "code": "301449",
+          "relative": 8.447935253505106
+        }
+      ]
+    }
+  ],
+  "certified_shards": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0000.parquet",
+      "sha256": "4e3bb663be1138a01aa88daf487e3cfdd17c87093b81b343baf3c0f8ed9df646",
+      "bytes": 13241645
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0001.parquet",
+      "sha256": "76b903182dad59ff2b7a875dcd9f5a0f63aab93cc63faf507360e91853704884",
+      "bytes": 5675400
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0002.parquet",
+      "sha256": "6f6700918f86c978d4466bbfc7e7cf18b1f0957c5f05e23265cac372920333b2",
+      "bytes": 21505548
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0003.parquet",
+      "sha256": "eb77a738adab9d3bff86243e2aecdce88411154db19a10d2c5a9e3ef58eea47e",
+      "bytes": 3831932
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0004.parquet",
+      "sha256": "ea58015dd19dcf66309d594594a9a5ae05b369bef061024fe2bd2fc328fcf677",
+      "bytes": 7690263
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0005.parquet",
+      "sha256": "70de8c58ea955191705f8ea7d5099413abbc5022ef330093caac0fa20bfa326d",
+      "bytes": 12968839
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0006.parquet",
+      "sha256": "24fa9d0549e2462e7f679aaa77e73a99fb775aa782ad53926fd5d366b7a62a60",
+      "bytes": 12345145
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0007.parquet",
+      "sha256": "b6c1c8ae83ece92b73ffdf9f8f17d3b3175b9fea5c9d12a521e6eaa559f29bef",
+      "bytes": 10332203
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0008.parquet",
+      "sha256": "579b4ec5a6e41d93da14456082c2185626f272178a8d886dd6f05f5baac7f5ad",
+      "bytes": 16624359
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0009.parquet",
+      "sha256": "04598e1de3ed10992e44d6d4172e4087c9176a23f3081e17cb766d246a01f3e9",
+      "bytes": 4367847
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0010.parquet",
+      "sha256": "95ee76834d317bd4479126ee3b8b8883dc573c0244042b414f6e3032c81fa563",
+      "bytes": 10298447
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0011.parquet",
+      "sha256": "1ab9fa1c5567b46a1611a947dcc8e835172f3b72c6fdef84d4120bbf08390fdf",
+      "bytes": 14575577
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0012.parquet",
+      "sha256": "9a870c675b64a55b8676858a152b66835f2539931f18b114d59c486cd3160b7f",
+      "bytes": 6965394
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0013.parquet",
+      "sha256": "afa50f6d3f755830e84a5fc441568a2e24115f03d0a5c1e848194bc9b22948b5",
+      "bytes": 6016703
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0014.parquet",
+      "sha256": "e7d308321aea62736302a7aeda327b10c3144c67c35030c82a8554a75a96dadb",
+      "bytes": 13968690
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0015.parquet",
+      "sha256": "c8e5dfe4c647e3a1eb9e6f6f5e5f851086e48417c5220061e0b4a9df2b73bfb0",
+      "bytes": 7024816
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0016.parquet",
+      "sha256": "be6752d6a20c15cf8ae547e7bca20292c43cbfedaba3bcb6f29679b25bfcc2f0",
+      "bytes": 10403684
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0017.parquet",
+      "sha256": "55d447901d8ad658290d005442900d1cb206bab8cd8a8b24ed08a6f6f7715d4b",
+      "bytes": 9800589
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0018.parquet",
+      "sha256": "10d6889e5f518d91f142debd16d8ff2cb32b83bba2abde10121a035ee98cfc84",
+      "bytes": 12979130
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0019.parquet",
+      "sha256": "0e55d4ba759ad0b54238cfe538034babaad4b9ca744d5496cb67790ca339be8b",
+      "bytes": 12979102
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0020.parquet",
+      "sha256": "eced7a7eee5c3f23fb5926112ad434d64c8b3256b59892ec4c8cc4606718d5ab",
+      "bytes": 8687425
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0021.parquet",
+      "sha256": "d569ae3317df6aef48edc4ae12c9df6eeda801516c862580726c1e7692540c4d",
+      "bytes": 14016664
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0022.parquet",
+      "sha256": "1a3a2118c94472b01fb8aeeaa584ea0bce305a9fc12c1bca52339bcb940e2877",
+      "bytes": 6536067
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0023.parquet",
+      "sha256": "01f528f7fc4f108e32b280eb0d9b7a90f75b520abe66ffcaf2c20bef0da583f6",
+      "bytes": 9007320
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0024.parquet",
+      "sha256": "4590d698de49950c4082b408cb98ef7085503f944375ca6a77413e8341a4286f",
+      "bytes": 7292616
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0025.parquet",
+      "sha256": "197c5b32616f8c90d2d9cd9d8e8f81ffd486031d015a1d9becc5dde350ce7352",
+      "bytes": 13175290
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0026.parquet",
+      "sha256": "8c92bfe02f129fc3994279abf36ec15d1b6fd5a0bc8564bde081df8d6b8f9bf0",
+      "bytes": 10950225
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0027.parquet",
+      "sha256": "531230f64495864521aef6ae126a8c5d2f265a171d21e3b6ee61af86c3fcc3ff",
+      "bytes": 6461032
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0028.parquet",
+      "sha256": "5b0cdd08f0eed83c565fe5cf743fc4d97b3d964f55eb4ee58495e9e6ceeb869c",
+      "bytes": 9653853
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0029.parquet",
+      "sha256": "0dc08d8f37903d77fd62c004d5769d49e7bfde65ae37ea30fc644b1ff32da430",
+      "bytes": 11848802
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0030.parquet",
+      "sha256": "3bb562357ac10c15f287cc835ad36f3c49d80ef0feed4f130a50518aad2cf1fd",
+      "bytes": 13454414
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0031.parquet",
+      "sha256": "1bfb7652813fbd14e2f3575efcb713401ab19e285784122f3a5af0e4651cd1e2",
+      "bytes": 4777987
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0000.parquet",
+      "sha256": "943de000e3c3dd6fcb4e0d9798473cd8abbc55f8c0e5a4d0dbaab46322722bbe",
+      "bytes": 7566524
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0001.parquet",
+      "sha256": "0f5886d7dac2639c6ee3eac1cdd2a8e81713032e23e5fdf30c6a00c0be529ae1",
+      "bytes": 5566421
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0002.parquet",
+      "sha256": "cbcf7b1075b58b11dc74d60214e30754e8a846376a9413e896c284b5a585035c",
+      "bytes": 13995955
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0003.parquet",
+      "sha256": "94251d87e524970f6004c390cab532aa6fafb979200b97518a83737516c231cd",
+      "bytes": 5126887
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0004.parquet",
+      "sha256": "d9172655e3b3a7094ca558a4a35863935882b49bf0eca5c7289a6a1ea07614ec",
+      "bytes": 6987806
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0005.parquet",
+      "sha256": "a3b851b0d27f1188fe8931cb1a2ed6cd48672c2991f4cb2f470da6370e2e7d52",
+      "bytes": 14525183
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0006.parquet",
+      "sha256": "c0f11588350884fc91b2fdbce049cd7dde1d51f678ec6f4e0aa9391524d21f0b",
+      "bytes": 4812229
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0007.parquet",
+      "sha256": "6aaf06efa10d3e9c7f3f1da4edc107fe8fb54b15ced34124dad968521c3fd4b1",
+      "bytes": 12029227
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0008.parquet",
+      "sha256": "01a47e7738c04ac28a1d56530ef3d0519fc463298e63104ff8cd9f770b074319",
+      "bytes": 5767392
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0009.parquet",
+      "sha256": "3a4295c5ce5492edd0d0b106f44a877822558dd38fa0efdce01d1ec50affce5c",
+      "bytes": 7153537
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0010.parquet",
+      "sha256": "bf65fea89c4ca41a8189c69e348ed8bb7adb4fedb20d3d179877a945ce7b88e6",
+      "bytes": 8354314
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0011.parquet",
+      "sha256": "048eefe2d1db5433ce2e7feff945417d23407d92b174f853fe58b87f5bb913a6",
+      "bytes": 6880747
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0012.parquet",
+      "sha256": "d8522e74ec6284dd017c290d2a3cbf2301348a97d1b75466c47a51f6e39a2f13",
+      "bytes": 12732541
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0013.parquet",
+      "sha256": "ed8ec8037f48db56f7e9ed712c521aea23a767477e7578aae4099142c692549b",
+      "bytes": 5802418
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0014.parquet",
+      "sha256": "c8d3866794cac364bf24073616ba673c0d5b595c34e3e85eb6deb5590e124d32",
+      "bytes": 11175641
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0015.parquet",
+      "sha256": "e088375c9341cc9dff1635c9525a7145cb09c0c0b20c73afbce7e31f587e8062",
+      "bytes": 8118642
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0016.parquet",
+      "sha256": "5561c57a47f2a1d10bf1921091ce7d61e3278b705bd6bc52efd126afa233bd9d",
+      "bytes": 9437914
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0017.parquet",
+      "sha256": "c38be97fd4437c72df1d46d15ffc7912050e105a2a55dbf1c190ddf7ad407554",
+      "bytes": 8530124
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0018.parquet",
+      "sha256": "0b58d417c15920bbdbed296238dfb2e1f262e1823b401c43bd5752f689a73735",
+      "bytes": 6299254
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0019.parquet",
+      "sha256": "c2e98305c7cf62c4b01539753813643c1a868301931f7b950b79f4694319db7c",
+      "bytes": 12725971
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0020.parquet",
+      "sha256": "1c9024f26d19643bd6a08649832780dd85369de50104bf7dc84d5a57525958fb",
+      "bytes": 1970307
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-page-0000.parquet",
+      "sha256": "1a0711ca635086eec63bb4a22e720136c88b3db43a67020f05577f570e662e29",
+      "bytes": 2882674
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-page-0001.parquet",
+      "sha256": "b70e40be3a9d82d2d3d8e4e718ebe933534d85f6de8fb1af231c3a231a7dc762",
+      "bytes": 8551798
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-page-0002.parquet",
+      "sha256": "3f9aac482af549a686bcc050ce343963bcd519d9525ad0d20ec70c397dd97c11",
+      "bytes": 13446091
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-page-0003.parquet",
+      "sha256": "c1aa417368a2b74441e74a1a5b42c782aabe861383e82ce48f485a9618b87728",
+      "bytes": 8998048
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-page-0004.parquet",
+      "sha256": "a792bb65f2e53251ab610e4fdf14e0f09ab8d92b92595943e35e0bebdd710d3f",
+      "bytes": 10867194
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-page-0005.parquet",
+      "sha256": "fbaaa003c1e7ad4d65ed77c6ff1d669e9ceddd23f05f0cdce49f7d893c676779",
+      "bytes": 9892157
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-page-0006.parquet",
+      "sha256": "7c50e89456f6f06979a8144c29402f3024ba0d6bf6d465e87d86977df8328d03",
+      "bytes": 8016428
+    }
+  ],
+  "fields": {
+    "order": [
+      "seq",
+      "channel_no",
+      "code",
+      "qty",
+      "price",
+      "data_time",
+      "received_time",
+      "side",
+      "order_id",
+      "ord_type"
+    ],
+    "trade": [
+      "seq",
+      "channel_no",
+      "code",
+      "qty",
+      "price",
+      "data_time",
+      "received_time",
+      "side",
+      "bid_id",
+      "ask_id"
+    ],
+    "cancel": [
+      "seq",
+      "channel_no",
+      "code",
+      "qty",
+      "data_time",
+      "received_time",
+      "side",
+      "order_id"
+    ]
+  },
+  "inspection_seconds": 8.7581267952919,
+  "revision": "bb18b4a5b7c4219bea73841bfd534e1c30b8b870",
+  "trade_activity": {
+    "window": "[09:30:00,09:35:00)",
+    "metric": "certified execution row count",
+    "market_p75": 2644.5,
+    "reference_stocks": 2887
+  }
+}

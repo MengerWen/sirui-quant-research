@@ -1,0 +1,11 @@
+{
+  "previous_revision": "9f060b7d35de92c0794e6a1fd8c86ac567430116",
+  "previous_diagnostic_sha256": "a428432388d4a49ac00649536ae899d2be559296cff1f377143f426215fb95c0",
+  "current_diagnostic_sha256": "3392022ec4651d799671115f4d1339366a24ebc47d3c1b66a3ebe92e252c8252",
+  "changed_helpers": [
+    "BookFacts",
+    "summarize_stock"
+  ],
+  "scoring_observer_ast_equal": true,
+  "reason": "Successful completed receipts traversed all positive-order book stories; nullable BBO conversion would have raised there. Finite quote values, Boolean display flags and integer identity membership retain identical semantics. Missing post-window BBO remains JSON null."
+}

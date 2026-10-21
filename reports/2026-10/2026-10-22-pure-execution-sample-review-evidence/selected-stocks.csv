@@ -1,0 +1,28 @@
+code,reasons,orders,trade_count,trade_quantity
+000001,['fixed'],5828,3005,4856838.0
+000055,['f36_escalate_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference'],1727,1130,777650.0
+000555,['f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference'],3037,1720,1649100.0
+000617,['f40_iceberg_c: trade activity >= market P75; nearest median difference among eligible stocks'],4975,3000,5318600.0
+000930,['f36_escalate_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference'],1670,1060,1916746.0
+001299,['f42_bq_opp_targetrepair_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference'],768,487,203485.0
+002012,['f33_bbofollow_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference'],1881,1066,1103100.0
+002366,['f45_spread_wid_c: trade activity >= market P75; nearest median difference among eligible stocks'],8966,5702,12653122.0
+002407,"['fixed', 'f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference']",122796,80675,54908331.0
+002852,['f33_bbofollow_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference'],560,270,203700.0
+300193,['f42_bq_own_targetrepair_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference'],529,183,183400.0
+300577,['fixed'],461,196,126700.0
+300631,['f42_bq_own_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference'],737,334,104400.0
+300691,['f47_voljump_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference'],2634,1440,795940.0
+300750,['fixed'],34201,15938,3417200.0
+300903,['f47_voljump_c: trade activity >= market P75; nearest median difference among eligible stocks'],7893,4178,1041600.0
+300950,['f13_refresh_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference'],1287,700,395200.0
+301001,['f45_spread_wid_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference'],998,416,117900.0
+301003,['f40_iceberg_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference'],1673,689,141800.0
+301059,['f42_bq_own_targetrepair_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference'],601,296,136200.0
+301076,"['f13_refresh_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference', 'f16_queueimp_same_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference']",1567,794,279100.0
+301107,['f42_bq_opp_targetrepair_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference'],724,402,225180.0
+301173,['f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference'],460,199,52000.0
+301208,['f47_voljump_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference'],816,351,112400.0
+301210,['f45_spread_wid_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference'],2617,1123,327253.0
+301580,['f40_iceberg_c__side_buy__den_all_orders__win_0930_0935: maximum relative difference'],6516,4574,1736693.0
+301616,['f42_bq_own_c__side_sell__den_all_orders__win_0930_0935: maximum relative difference'],308,125,21400.0

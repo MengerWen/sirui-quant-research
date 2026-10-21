@@ -1,0 +1,15 @@
+code,absolute_score_difference,member,missing,ord_type,orders
+000555,6.2472945207632335,f16_queueimp_same_c,both_missing,L,8
+000555,1.9963923497598484,f16_frontkeep_c,both_missing,L,2
+000930,0.14859087919665193,f16_queueimp_same_c,both_missing,M,1
+002012,0.24770118970759317,f16_frontkeep_c,both_missing,L,1
+002407,0.5952923678895278,f16_queueimp_same_c,both_missing,L,1
+300750,0.3773542066039446,f16_queueimp_same_c,both_missing,L,1
+300903,1.082949397636933,f16_queueimp_same_c,both_missing,L,3
+300903,1.4697880414528788,f16_frontkeep_c,both_missing,L,2
+300950,0.9527498562005896,f16_queueimp_same_c,both_missing,L,2
+301001,0.8188772162231645,f16_frontkeep_c,both_missing,L,1
+301003,2.1092216853769803,f16_queueimp_same_c,both_missing,L,3
+301076,0.7244377203317169,f16_queueimp_same_c,both_missing,L,1
+301076,0.9237789540192973,f16_frontkeep_c,both_missing,L,1
+301580,0.18222460680906485,f16_queueimp_same_c,both_missing,L,1

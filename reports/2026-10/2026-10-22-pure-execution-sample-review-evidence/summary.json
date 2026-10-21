@@ -1,0 +1,283 @@
+{
+  "stocks": 27,
+  "engine_runs": 81,
+  "bitwise_compared_values": 28512,
+  "bitwise_all_passed": true,
+  "w1": [
+    {
+      "member": "f40_iceberg_c",
+      "pure_orders": 18915,
+      "pure_score": 7623.2388769052795,
+      "all_score": 38714.0194679407,
+      "pure_score_share": 0.19691158349543444,
+      "main_cases": "\u66f4\u6fc0\u8fdb\u30011\u6863\u3001\u5bf9\u624b\u65b9\u65e0\u4e3b\u52a8\u4f59\u91cf\u6807\u8bb0\uff1a37.51%\uff1b\u540c\u4ef7\u30011\u6863\u3001\u5bf9\u624b\u65b9\u65e0\u4e3b\u52a8\u4f59\u91cf\u6807\u8bb0\uff1a27.78%\uff1b\u540c\u4ef7\u30011\u6863\u3001\u649e\u4e0a\u4e3b\u52a8\u5355\u4f59\u91cf\uff1a13.69%"
+    },
+    {
+      "member": "f13_refresh_c",
+      "pure_orders": 1218,
+      "pure_score": 91.32658585216595,
+      "all_score": 16593.990782521327,
+      "pure_score_share": 0.005503593864133121,
+      "main_cases": "\u66f4\u6fc0\u8fdb\u30011\u6863\u3001\u5bf9\u624b\u65b9\u65e0\u4e3b\u52a8\u4f59\u91cf\u6807\u8bb0\uff1a38.43%\uff1b\u540c\u4ef7\u30011\u6863\u3001\u5bf9\u624b\u65b9\u65e0\u4e3b\u52a8\u4f59\u91cf\u6807\u8bb0\uff1a25.74%\uff1b\u540c\u4ef7\u30011\u6863\u3001\u649e\u4e0a\u4e3b\u52a8\u5355\u4f59\u91cf\uff1a19.17%"
+    },
+    {
+      "member": "f33_bbofollow_c",
+      "pure_orders": 4816,
+      "pure_score": 16.89601972900067,
+      "all_score": 329.6014989054608,
+      "pure_score_share": 0.051261962658267324,
+      "main_cases": "\u66f4\u6fc0\u8fdb\u30011\u6863\u3001\u5bf9\u624b\u65b9\u65e0\u4e3b\u52a8\u4f59\u91cf\u6807\u8bb0\uff1a81.13%\uff1b\u66f4\u6fc0\u8fdb\u30011\u6863\u3001\u649e\u4e0a\u4e3b\u52a8\u5355\u4f59\u91cf\uff1a18.87%\uff1b\u540c\u4ef7\u30011\u6863\u3001\u649e\u4e0a\u4e3b\u52a8\u5355\u4f59\u91cf\uff1a0.00%"
+    },
+    {
+      "member": "f42_bq_own_targetrepair_c",
+      "pure_orders": 3141,
+      "pure_score": 625.8753899608597,
+      "all_score": 3631.041279198044,
+      "pure_score_share": 0.17236801838261978,
+      "main_cases": "\u66f4\u6fc0\u8fdb\u30011\u6863\u3001\u5bf9\u624b\u65b9\u65e0\u4e3b\u52a8\u4f59\u91cf\u6807\u8bb0\uff1a76.83%\uff1b\u66f4\u6fc0\u8fdb\u30011\u6863\u3001\u649e\u4e0a\u4e3b\u52a8\u5355\u4f59\u91cf\uff1a16.73%\uff1b\u66f4\u6fc0\u8fdb\u30012\u6863\u3001\u5bf9\u624b\u65b9\u65e0\u4e3b\u52a8\u4f59\u91cf\u6807\u8bb0\uff1a4.49%"
+    },
+    {
+      "member": "f42_bq_opp_targetrepair_c",
+      "pure_orders": 2161,
+      "pure_score": 601.653586695837,
+      "all_score": 3050.703858022802,
+      "pure_score_share": 0.1972179584437855,
+      "main_cases": "\u66f4\u6fc0\u8fdb\u30011\u6863\u3001\u5bf9\u624b\u65b9\u65e0\u4e3b\u52a8\u4f59\u91cf\u6807\u8bb0\uff1a80.09%\uff1b\u66f4\u6fc0\u8fdb\u30011\u6863\u3001\u649e\u4e0a\u4e3b\u52a8\u5355\u4f59\u91cf\uff1a13.21%\uff1b\u66f4\u6fc0\u8fdb\u30012\u6863\u3001\u5bf9\u624b\u65b9\u65e0\u4e3b\u52a8\u4f59\u91cf\u6807\u8bb0\uff1a5.02%"
+    },
+    {
+      "member": "f16_priorityworse_c",
+      "pure_orders": 17,
+      "pure_score": 4.47869350149723,
+      "all_score": 6840.252203837317,
+      "pure_score_share": 0.0006547556095935652,
+      "main_cases": "\u66f4\u4fdd\u5b88\u30011\u6863\u3001\u649e\u4e0a\u4e3b\u52a8\u5355\u4f59\u91cf\uff1a64.88%\uff1b\u66f4\u4fdd\u5b88\u30011\u6863\u3001\u5bf9\u624b\u65b9\u65e0\u4e3b\u52a8\u4f59\u91cf\u6807\u8bb0\uff1a35.12%"
+    },
+    {
+      "member": "f36_escalate_c",
+      "pure_orders": 14770,
+      "pure_score": 9206.131912877916,
+      "all_score": 32384.664811023118,
+      "pure_score_share": 0.2842744232987808,
+      "main_cases": "\u66f4\u6fc0\u8fdb\u30011\u6863\u3001\u5bf9\u624b\u65b9\u65e0\u4e3b\u52a8\u4f59\u91cf\u6807\u8bb0\uff1a80.50%\uff1b\u66f4\u6fc0\u8fdb\u30011\u6863\u3001\u649e\u4e0a\u4e3b\u52a8\u5355\u4f59\u91cf\uff1a12.98%\uff1b\u66f4\u6fc0\u8fdb\u30012\u6863\u3001\u5bf9\u624b\u65b9\u65e0\u4e3b\u52a8\u4f59\u91cf\u6807\u8bb0\uff1a4.53%"
+    }
+  ],
+  "retreat_reconstruction_mismatch": 0,
+  "f16": [
+    {
+      "member": "f16_frontkeep_c",
+      "ord_type": "L",
+      "missing": "both_missing",
+      "orders": 7
+    },
+    {
+      "member": "f16_queueimp_same_c",
+      "ord_type": "L",
+      "missing": "both_missing",
+      "orders": 20
+    },
+    {
+      "member": "f16_queueimp_same_c",
+      "ord_type": "M",
+      "missing": "both_missing",
+      "orders": 1
+    }
+  ],
+  "queue": {
+    "removed_events": 61379,
+    "also_f44_pressure_events": 61377
+  },
+  "samples": {
+    "w1": 1859,
+    "w3": 240,
+    "w4": 40
+  },
+  "engine_cpu_seconds": 658.9853035799999,
+  "performance": {
+    "stocks": [
+      {
+        "code": "000001",
+        "status": "completed",
+        "wall_seconds": 10.938904924318194,
+        "reused": true
+      },
+      {
+        "code": "000055",
+        "status": "completed",
+        "wall_seconds": 3.544872649013996,
+        "reused": true
+      },
+      {
+        "code": "000555",
+        "status": "completed",
+        "wall_seconds": 7.122375085949898,
+        "reused": true
+      },
+      {
+        "code": "000617",
+        "status": "completed",
+        "wall_seconds": 8.85947134718299,
+        "reused": true
+      },
+      {
+        "code": "000930",
+        "status": "completed",
+        "wall_seconds": 4.071351485326886,
+        "reused": true
+      },
+      {
+        "code": "001299",
+        "status": "completed",
+        "wall_seconds": 2.164985217154026,
+        "reused": true
+      },
+      {
+        "code": "002012",
+        "status": "completed",
+        "wall_seconds": 4.862655928358436,
+        "reused": true
+      },
+      {
+        "code": "002366",
+        "status": "completed",
+        "wall_seconds": 15.66950293444097,
+        "reused": true
+      },
+      {
+        "code": "002852",
+        "status": "completed",
+        "wall_seconds": 1.9165625516325235,
+        "reused": true
+      },
+      {
+        "code": "300193",
+        "status": "completed",
+        "wall_seconds": 1.6338113471865654,
+        "reused": true
+      },
+      {
+        "code": "300577",
+        "status": "completed",
+        "wall_seconds": 1.8416577763855457,
+        "reused": true
+      },
+      {
+        "code": "300631",
+        "status": "completed",
+        "wall_seconds": 2.4688602052628994,
+        "reused": true
+      },
+      {
+        "code": "300691",
+        "status": "completed",
+        "wall_seconds": 6.808374827727675,
+        "reused": true
+      },
+      {
+        "code": "300750",
+        "status": "completed",
+        "wall_seconds": 105.25617162510753,
+        "reused": true
+      },
+      {
+        "code": "300903",
+        "status": "completed",
+        "wall_seconds": 19.616175275295973,
+        "reused": true
+      },
+      {
+        "code": "300950",
+        "status": "completed",
+        "wall_seconds": 4.033633956685662,
+        "reused": true
+      },
+      {
+        "code": "301001",
+        "status": "completed",
+        "wall_seconds": 3.0291101578623056,
+        "reused": true
+      },
+      {
+        "code": "301003",
+        "status": "completed",
+        "wall_seconds": 5.073732594028115,
+        "reused": true
+      },
+      {
+        "code": "301059",
+        "status": "completed",
+        "wall_seconds": 2.2384397499263287,
+        "reused": true
+      },
+      {
+        "code": "301076",
+        "status": "completed",
+        "wall_seconds": 4.368676487356424,
+        "reused": true
+      },
+      {
+        "code": "301107",
+        "status": "completed",
+        "wall_seconds": 2.2588410060852766,
+        "reused": true
+      },
+      {
+        "code": "301173",
+        "status": "completed",
+        "wall_seconds": 1.8169300463050604,
+        "reused": true
+      },
+      {
+        "code": "301208",
+        "status": "completed",
+        "wall_seconds": 2.8305165600031614,
+        "reused": true
+      },
+      {
+        "code": "301210",
+        "status": "completed",
+        "wall_seconds": 7.422224877402186,
+        "reused": true
+      },
+      {
+        "code": "301580",
+        "status": "completed",
+        "wall_seconds": 15.59912322461605,
+        "reused": true
+      },
+      {
+        "code": "301616",
+        "status": "completed",
+        "wall_seconds": 1.420984473079443,
+        "reused": true
+      },
+      {
+        "code": "002407",
+        "status": "completed",
+        "wall_seconds": 946.9323856066912
+      }
+    ],
+    "workers": 1,
+    "parent_cpu_seconds": 102.533588056,
+    "wall_seconds": 1067.962264880538,
+    "pool_seconds": 950.465129725635,
+    "diagnostic_sha256": "3392022ec4651d799671115f4d1339366a24ebc47d3c1b66a3ebe92e252c8252",
+    "successful_stock_cpu_seconds": 1193.435909299
+  },
+  "average_pool_cores": 0.9976936460423065,
+  "run_revision": "fce967a8804059d738d4055b6d79f766ba087aad",
+  "reference_sha256": "620cbf9350f04c0aa59dc1f67e981ae55f18a82d8891ca72480fab458d06e05d",
+  "f16_missing_overview": [
+    {
+      "member": "f16_queueimp_same_c",
+      "changed_orders_in_missing_bucket": 21,
+      "native_non_L_orders": 1,
+      "non_L_share": 0.047619047619047616
+    },
+    {
+      "member": "f16_frontkeep_c",
+      "changed_orders_in_missing_bucket": 7,
+      "native_non_L_orders": 0,
+      "non_L_share": 0.0
+    }
+  ]
+}

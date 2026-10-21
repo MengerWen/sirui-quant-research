@@ -1,0 +1,190 @@
+code,hypothetical_matched_edges,market_order_types,member,positive_market_order_count,scope,orders,score,types
+000001,1191.0,{'M': 10},f40_iceberg_c,10.0,positive_effective_matched_path,,,
+000001,,,f13_refresh_c,,positive_effective_order_score,3.0,0.026398394447139952,{'M': 3}
+000001,,,f33_bbofollow_c,,positive_effective_order_score,5.0,1.886205990641345e-11,{'M': 5}
+000001,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+000001,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+000001,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+000001,,,f36_escalate_c,,positive_effective_order_score,5.0,0.4514072660654975,{'M': 5}
+000055,0.0,{},f40_iceberg_c,0.0,positive_effective_matched_path,,,
+000055,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+000055,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+000055,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+000055,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+000055,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+000055,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}
+000555,720.0,{'M': 1},f40_iceberg_c,1.0,positive_effective_matched_path,,,
+000555,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+000555,,,f33_bbofollow_c,,positive_effective_order_score,2.0,5.409629898388677e-08,{'M': 2}
+000555,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+000555,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+000555,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+000555,,,f36_escalate_c,,positive_effective_order_score,2.0,1.765338941302713,{'M': 2}
+000617,1400.0,{'M': 3},f40_iceberg_c,3.0,positive_effective_matched_path,,,
+000617,,,f13_refresh_c,,positive_effective_order_score,2.0,0.07492518563501191,{'M': 2}
+000617,,,f33_bbofollow_c,,positive_effective_order_score,2.0,7.2173545554544955e-31,{'M': 2}
+000617,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+000617,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+000617,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+000617,,,f36_escalate_c,,positive_effective_order_score,2.0,0.47143698175139126,{'M': 2}
+000930,412.0,{'M': 4},f40_iceberg_c,4.0,positive_effective_matched_path,,,
+000930,,,f13_refresh_c,,positive_effective_order_score,1.0,0.189925905117875,{'M': 1}
+000930,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+000930,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+000930,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+000930,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+000930,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}
+001299,153.0,{},f40_iceberg_c,0.0,positive_effective_matched_path,,,
+001299,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+001299,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+001299,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+001299,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+001299,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+001299,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}
+002012,445.0,{'M': 1},f40_iceberg_c,1.0,positive_effective_matched_path,,,
+002012,,,f13_refresh_c,,positive_effective_order_score,1.0,0.008980362409585349,{'M': 1}
+002012,,,f33_bbofollow_c,,positive_effective_order_score,6.0,0.47997520327784227,{'M': 6}
+002012,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+002012,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+002012,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+002012,,,f36_escalate_c,,positive_effective_order_score,6.0,3.1538133276617333,{'M': 6}
+002366,2991.0,{'M': 5},f40_iceberg_c,5.0,positive_effective_matched_path,,,
+002366,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+002366,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+002366,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+002366,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+002366,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+002366,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}
+002407,29050.0,{'M': 119},f40_iceberg_c,119.0,positive_effective_matched_path,,,
+002407,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+002407,,,f33_bbofollow_c,,positive_effective_order_score,60.0,4.581081170600396e-41,{'M': 60}
+002407,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,24.0,7.977158979036963,{'M': 24}
+002407,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,20.0,5.734780602462978,{'M': 20}
+002407,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+002407,,,f36_escalate_c,,positive_effective_order_score,124.0,88.22988054510273,{'M': 124}
+002852,115.0,{},f40_iceberg_c,0.0,positive_effective_matched_path,,,
+002852,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+002852,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+002852,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+002852,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+002852,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+002852,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}
+300193,0.0,{},f40_iceberg_c,0.0,positive_effective_matched_path,,,
+300193,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+300193,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+300193,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+300193,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+300193,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+300193,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}
+300577,93.0,{},f40_iceberg_c,0.0,positive_effective_matched_path,,,
+300577,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+300577,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+300577,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+300577,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+300577,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+300577,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}
+300631,173.0,{'M': 1},f40_iceberg_c,1.0,positive_effective_matched_path,,,
+300631,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+300631,,,f33_bbofollow_c,,positive_effective_order_score,2.0,5.300118450336449e-21,{'M': 2}
+300631,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+300631,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+300631,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+300631,,,f36_escalate_c,,positive_effective_order_score,2.0,0.8974053069024585,{'M': 2}
+300691,739.0,{'M': 1},f40_iceberg_c,1.0,positive_effective_matched_path,,,
+300691,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+300691,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+300691,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+300691,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+300691,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+300691,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}
+300750,9384.0,{'M': 16},f40_iceberg_c,16.0,positive_effective_matched_path,,,
+300750,,,f13_refresh_c,,positive_effective_order_score,1.0,3.596815880478045e-09,{'M': 1}
+300750,,,f33_bbofollow_c,,positive_effective_order_score,3.0,2.2044396337976452e-107,{'M': 3}
+300750,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+300750,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,1.0,0.3808681074741865,{'M': 1}
+300750,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+300750,,,f36_escalate_c,,positive_effective_order_score,14.0,9.396405551084,{'M': 14}
+300903,2587.0,{'M': 2},f40_iceberg_c,2.0,positive_effective_matched_path,,,
+300903,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+300903,,,f33_bbofollow_c,,positive_effective_order_score,2.0,8.343493057350033e-63,{'M': 2}
+300903,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+300903,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+300903,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+300903,,,f36_escalate_c,,positive_effective_order_score,2.0,1.5538578755765093,{'M': 2}
+300950,0.0,{},f40_iceberg_c,0.0,positive_effective_matched_path,,,
+300950,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+300950,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+300950,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+300950,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+300950,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+300950,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}
+301001,0.0,{},f40_iceberg_c,0.0,positive_effective_matched_path,,,
+301001,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+301001,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+301001,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301001,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301001,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+301001,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}
+301003,0.0,{},f40_iceberg_c,0.0,positive_effective_matched_path,,,
+301003,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+301003,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+301003,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301003,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301003,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+301003,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}
+301059,0.0,{},f40_iceberg_c,0.0,positive_effective_matched_path,,,
+301059,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+301059,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+301059,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301059,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301059,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+301059,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}
+301076,443.0,{},f40_iceberg_c,0.0,positive_effective_matched_path,,,
+301076,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+301076,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+301076,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301076,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301076,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+301076,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}
+301107,149.0,{},f40_iceberg_c,0.0,positive_effective_matched_path,,,
+301107,,,f13_refresh_c,,positive_effective_order_score,1.0,0.00012018689074323909,{'M': 1}
+301107,,,f33_bbofollow_c,,positive_effective_order_score,1.0,2.3016835630463658e-36,{'M': 1}
+301107,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301107,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,1.0,0.128344626550337,{'M': 1}
+301107,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+301107,,,f36_escalate_c,,positive_effective_order_score,1.0,0.48969538556264564,{'M': 1}
+301173,117.0,{'M': 1},f40_iceberg_c,1.0,positive_effective_matched_path,,,
+301173,,,f13_refresh_c,,positive_effective_order_score,1.0,0.04885011420559121,{'M': 1}
+301173,,,f33_bbofollow_c,,positive_effective_order_score,1.0,0.6202245382740541,{'M': 1}
+301173,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301173,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301173,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+301173,,,f36_escalate_c,,positive_effective_order_score,1.0,0.2514368213666628,{'M': 1}
+301208,0.0,{},f40_iceberg_c,0.0,positive_effective_matched_path,,,
+301208,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+301208,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+301208,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301208,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301208,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+301208,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}
+301210,637.0,{},f40_iceberg_c,0.0,positive_effective_matched_path,,,
+301210,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+301210,,,f33_bbofollow_c,,positive_effective_order_score,1.0,2.488923104789415e-71,{'M': 1}
+301210,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301210,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301210,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+301210,,,f36_escalate_c,,positive_effective_order_score,1.0,0.42481329755067676,{'M': 1}
+301580,2307.0,{'M': 7},f40_iceberg_c,7.0,positive_effective_matched_path,,,
+301580,,,f13_refresh_c,,positive_effective_order_score,2.0,8.545831271128327e-05,{'M': 2}
+301580,,,f33_bbofollow_c,,positive_effective_order_score,3.0,2.4571787187341444e-61,{'M': 3}
+301580,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301580,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,1.0,0.1003763840899974,{'M': 1}
+301580,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+301580,,,f36_escalate_c,,positive_effective_order_score,5.0,2.1688387188140648,{'M': 5}
+301616,0.0,{},f40_iceberg_c,0.0,positive_effective_matched_path,,,
+301616,,,f13_refresh_c,,positive_effective_order_score,0.0,0.0,{}
+301616,,,f33_bbofollow_c,,positive_effective_order_score,0.0,0.0,{}
+301616,,,f42_bq_own_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301616,,,f42_bq_opp_targetrepair_c,,positive_effective_order_score,0.0,0.0,{}
+301616,,,f16_priorityworse_c,,positive_effective_order_score,0.0,0.0,{}
+301616,,,f36_escalate_c,,positive_effective_order_score,0.0,0.0,{}

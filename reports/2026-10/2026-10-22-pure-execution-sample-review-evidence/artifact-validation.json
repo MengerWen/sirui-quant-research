@@ -1,0 +1,9 @@
+{
+  "bitwise_values": 28512,
+  "bitwise_all_passed": true,
+  "retreat_reconstruction_mismatch": 0,
+  "w1_score_conservation": true,
+  "sampled_counterparty_clocks": 7135,
+  "sampled_counterparty_clocks_nonnegative": true,
+  "validation_scope": "stored selected-stock receipts and bounded samples; no engine calls"
+}

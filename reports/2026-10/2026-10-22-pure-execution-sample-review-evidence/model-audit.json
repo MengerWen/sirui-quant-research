@@ -1,0 +1,13 @@
+{
+  "thread_id": "01a15f33-a557-7390-9f14-b947ac7869b1",
+  "actual_model": "gpt-6.1-sol",
+  "actual_effort": "xhigh",
+  "source_session": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\22\\rollout-2026-10-22T00-03-02-01a15f33-a557-7390-9f14-b947ac7869b1.jsonl",
+  "config_path": "C:\\Users\\19927\\.codex\\config.toml",
+  "configured_model": "gpt-6.1-sol",
+  "configured_effort": "xhigh",
+  "subagents_started": 0,
+  "diagnostic_business_model_calls": 0,
+  "model_research": false,
+  "auxiliary_scope": "No additional model entry points were invoked. Application-internal auxiliary calls without per-call overrides are outside this audit; defaults are not an enforced allowlist."
+}
