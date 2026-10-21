@@ -168,7 +168,8 @@ def szse_cancel_adjacency(order, trade, cancel, *, day):
 
 def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', anomalies='raise',
                         capture_price_context=False, cutoff=None, cancel_classification=None,
-                        terminal_closure=None, _initial_processing=None, _source_events=None):
+                        terminal_closure=None, _initial_processing=None, _source_events=None,
+                        _accelerated=True):
     """按通道处理块和盘口约束变换，b类与异常的情景开关独立登记。"""
     if ambiguous not in ('automatic', 'manual') or anomalies not in ('raise', 'automatic', 'manual'):
         raise ValueError('explicit automatic/manual scenario or fail-closed anomalies required')
@@ -183,6 +184,17 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
         szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff))
     if summary.attrs['trade_messages_with_unknown_order_reference']:
         raise ValueError('initial processing has unknown order references')
+    if (_accelerated and anomalies == 'automatic' and not capture_price_context
+            and cancel_classification == OBSERVABLE_IMMEDIATE_RESIDUAL):
+        from .visible_numeric import numeric_visible_evidence
+        native = build_event_stream(order, trade, cancel) if _source_events is None else _source_events
+        numeric = numeric_visible_evidence(summary, order, trade, cancel, native,
+            terminal_contract=terminal_closure)
+        if numeric is not None:
+            return _finish_visible_tables(order, trade, cancel, day=day, ambiguous=ambiguous,
+                anomalies=anomalies, cancel_classification=cancel_classification,
+                terminal_closure=terminal_closure, price_contexts={}, rule_supported_cancels=0,
+                **numeric)
     first = {int(row.order_id): row for row in
         cancel.sort_values('seq', kind='stable').drop_duplicates('order_id').itertuples(index=False)}
     last_seq = max(int(f.seq.max()) for f in (order, trade, cancel) if len(f))
@@ -358,6 +370,20 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
     evidence = pd.DataFrame([{k: v for k, v in r.items() if k != 'removed_cancel_seq'} for r in records])
     evidence['removed_cancel_seq'] = pd.array([r['removed_cancel_seq'] for r in records], dtype='Int64')
     evidence = evidence.set_index('order_id')
+    return _finish_visible_tables(order, trade, cancel, evidence=evidence, day=day,
+        ambiguous=ambiguous, anomalies=anomalies, cancel_classification=cancel_classification,
+        terminal_closure=terminal_closure, price_contexts=price_contexts,
+        terminal_price_proofs=terminal_price_proofs, rule_supported_cancels=rule_supported_cancels,
+        immediate_residual_orders=immediate_residual_orders,
+        immediate_residual_removed_quantity=immediate_residual_removed_quantity,
+        source_live_quantity=sum(int(state.remaining) for state in book.orders.values()))
+
+
+def _finish_visible_tables(order, trade, cancel, *, evidence, day, ambiguous, anomalies,
+        cancel_classification, terminal_closure, price_contexts, terminal_price_proofs,
+        rule_supported_cancels, immediate_residual_orders, immediate_residual_removed_quantity,
+        source_live_quantity):
+    """公共数量账和输出合同同时约束数值分类与逐消息分类。"""
     visible = order.copy()
     values = evidence.reindex(visible.order_id)
     visible['qty'] = values.visible_quantity.to_numpy(np.int64)
@@ -391,7 +417,7 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
         diagnostics.update(terminal_price_closure_contract=terminal_closure,
             terminal_price_closed=len(terminal_price_proofs))
     diagnostics['trade_quantity'] = int(trade.qty.sum())
-    diagnostics['source_live_quantity'] = sum(int(state.remaining) for state in book.orders.values())
+    diagnostics['source_live_quantity'] = source_live_quantity
     diagnostics['cutoff_unpublished_quantity'] = int((evidence.original_quantity - evidence.initial_quantity)
         .loc[evidence.terminal_incomplete].sum())
     open_ids = cancel.loc[pd.to_datetime(cancel.data_time).ge(day + ' 09:30:00'), 'order_id'].unique()
