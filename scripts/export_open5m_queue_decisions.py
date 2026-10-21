@@ -159,8 +159,12 @@ def export(root):
         stock_000725=[r for r in tasks if r['code']=='000725'],
         computation_guard=manifest_from_pointer(root/'market-resume-guard-pointer.txt'),
         reconciliation_guard=reconciliation,attempts=attempts,
-        all_market_scope_cpu_seconds=sum(row['resource_usage']['cpu_usage_seconds'] for row in attempts if row['resource_usage']),
-        all_market_scope_wall_seconds=sum(row['resource_usage']['wall_seconds'] for row in attempts if row['resource_usage'])))
+        measured_market_scope_cpu_seconds=sum(row['resource_usage']['cpu_usage_seconds'] for row in attempts
+            if row['resource_usage'] and row['resource_usage'].get('cpu_usage_seconds') is not None),
+        measured_market_scope_wall_seconds=sum(row['resource_usage']['wall_seconds'] for row in attempts
+            if row['resource_usage'] and row['resource_usage'].get('wall_seconds') is not None),
+        attempts_without_measured_scope=[row['pointer'] for row in attempts
+            if not row['resource_usage'] or row['resource_usage'].get('cpu_usage_seconds') is None]))
     write(delivery/'execution.json',dict(identity=receipt['identity'],engine_runs=receipt['engine_runs'],
         execution_revisions={revision:sum(r.get('execution_revisions',{}).get(variant)==revision
             for r in records for variant in ('native','px','act')) for revision in
