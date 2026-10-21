@@ -3,15 +3,21 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from contextlib import ExitStack
+from dataclasses import replace
+import multiprocessing
 import json
 import os
 from pathlib import Path
 import subprocess
 import time
+import traceback
+from unittest.mock import patch
 
 import run_sse_visible_substitution_acceptance as prior
 from algobench.audits.server_inputs import sha, write
-from algobench.audits.visible_factors import read_receipt
+from algobench.audits.visible_factors import read_receipt, save_receipt
 
 common = prior.common
 REFERENCE = Path('/home/wenjie/hdd-store/outputs/sirui/open5m-queue-f16-dm-20261021/market/full.json.gz')
@@ -19,6 +25,8 @@ MEMBERS = ('f40_iceberg_c', 'f13_refresh_c', 'f33_bbofollow_c',
     'f42_bq_own_targetrepair_c', 'f42_bq_opp_targetrepair_c',
     'f16_priorityworse_c', 'f16_queueimp_same_c', 'f36_escalate_c',
     'f42_bq_own_c', 'f45_spread_wid_c', 'f47_voljump_c')
+EXPECTED = {}
+OUTPUT = None
 
 
 def inspect(output):
@@ -92,15 +100,110 @@ def inspect(output):
     print(json.dumps(dict(selected=selected,shards=len(checked),bytes=sum(r['bytes'] for r in checked)),ensure_ascii=False),flush=True)
 
 
+def review_stock(code):
+    import numpy as np
+    from types import SimpleNamespace
+    import algobench.formal_engine as engine
+    from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.event_windows import canonicalize_event_block,split_event_windows
+    from algobench.sse_visible_input import substitute_public_input
+    from _pure_execution_evidence import (Observer,BookFacts,summarize_stock,retreat_review,
+        passivity_review,queue_review)
+    from summarize_sse_substitution_acceptance_r2 import exact_equal
+    start,cpu = time.perf_counter(),time.process_time()
+    try:
+        raw,events,plan,facts,baselines = prior.source.stock_inputs(code)
+        prior.validate_stock_day(raw,events,plan,prior.source.REPLAY,common.DAY)
+        windows = split_event_windows(canonicalize_event_block(events,window_spec=common.WINDOW))
+        replay = build_formal_event_replay(windows,mode='fused',replay_options=prior.source.REPLAY,replay_plan=plan)
+        public = {v:substitute_public_input(events,replay,facts,variant=v) for v in ('px','act')}
+        native_dm,public_dm,depth = common.depth_projection(events,facts,plan)
+        observers,captures,vectors,timings,checks = {},{},{},{},[]
+        market_ids = set(raw[0].loc[raw[0].ord_type.ne('L'),'order_id']) & set(facts.index[(facts.initial_quantity>0)&~facts.has_add])
+        for variant in ('native','px','act'):
+            observer = Observer(facts,variant)
+            observer.native_market_ids = market_ids
+            with ExitStack() as stack:
+                stack.enter_context(observer.activate())
+                if variant=='native':
+                    stack.enter_context(patch.object(engine,'build_formal_event_replay',lambda *a,**k:replay))
+                values,capture,timing = common.evaluate(events if variant=='native' else public[variant].events,
+                    baselines,plan if variant=='native' else None,
+                    factor_input=None if variant=='native' else public[variant])
+            vectors[variant] = common.aligned_values({**values,**(native_dm if variant=='native' else public_dm)}).tolist()
+            equal = exact_equal(vectors[variant],EXPECTED[code]['values'][variant])
+            checks.append(dict(variant=variant,columns=len(equal),bitwise_equal=bool(equal.all()),
+                mismatches=[column for column,same in zip(common.COLUMNS,equal) if not same]))
+            if not equal.all():
+                raise AssertionError('DIAGNOSTIC_VECTOR_MISMATCH: '+code+'/'+variant+' '+str(checks[-1]))
+            observers[variant],captures[variant],timings[variant] = observer,capture,timing
+        book = BookFacts(raw,events,plan,facts,replay)
+        summary = summarize_stock(code,book,captures,observers,vectors)
+        retreat_review(summary,book,captures,observers)
+        passivity_review(summary,book,captures,observers)
+        queue_review(summary,book)
+        summary.update(status='completed',checks=checks,timings=timings,depth=depth,
+            native_market_pure_orders=len(market_ids),offline_batches={v:o.offline_batches for v,o in observers.items()},
+            potential_market=[dict(signature=k,orders=len(v)) for k,v in observers['px'].potential_market.items()])
+    except prior.UnavailableStockDay as error:
+        summary = dict(code=code,status='unavailable',reason=str(error),evidence=error.evidence)
+    except Exception as error:
+        summary = dict(code=code,status='error',reason=str(error),traceback=traceback.format_exc())
+    summary.update(wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu)
+    save_receipt(OUTPUT/'stocks'/(code+'.json.gz'),summary)
+    print(json.dumps(dict(code=code,status=summary['status'],wall_seconds=summary['wall_seconds'],
+        reason=summary.get('reason')),ensure_ascii=False),flush=True)
+    return dict(code=code,status=summary['status'],wall_seconds=summary['wall_seconds'])
+
+
+def run_review(args):
+    global OUTPUT,EXPECTED
+    started,cpu = time.perf_counter(),time.process_time()
+    selection = json.loads((args.output/'selection.json').read_text())
+    if sha(REFERENCE)!=selection['reference_sha256']:
+        raise ValueError('reference header identity changed')
+    reference = prior.read_acceptance_receipt(REFERENCE)
+    EXPECTED = {r['code']:r for r in reference['records'] if r['status']=='completed'}
+    codes = args.codes or [r['code'] for r in selection['selected']]
+    if '000725' in codes or not set(codes).issubset({r['code'] for r in selection['selected']}):
+        raise ValueError('stock scope differs from saved selection')
+    identity = common.prepare()
+    common.ENGINE.config = replace(common.ENGINE.config,replay_options=prior.source.REPLAY)
+    if prior.source.REPLAY.version!='szse-matching-episodes-v6':
+        raise ValueError('fixed v6 replay is required')
+    identity.update(replay=prior.source.REPLAY.metadata(),reference=str(REFERENCE),
+        reference_sha256=sha(REFERENCE),codes=codes,raw_queries=0)
+    # Global channel closure evidence is already built; retain only sampled rows for fork.
+    for table in common.TABLES:
+        common.TABLES[table] = common.TABLES[table].loc[common.TABLES[table].code.astype(str).isin(codes)].copy()
+        common.INDICES[table] = common.TABLES[table].groupby('code',sort=False).indices
+    OUTPUT = args.output
+    (OUTPUT/'stocks').mkdir(exist_ok=True)
+    save_receipt(OUTPUT/'run-identity.json.gz',identity)
+    workers = min(16,len(codes))
+    with ProcessPoolExecutor(max_workers=workers,mp_context=multiprocessing.get_context('fork')) as pool:
+        futures = {pool.submit(review_stock,code):code for code in sorted(codes,key=lambda c:-max(EXPECTED[c]['timing'][v]['cpu_seconds'] for v in ('native','px','act')))}
+        results = [future.result() for future in as_completed(futures)]
+    write(OUTPUT/'run-summary.json',dict(stocks=results,workers=workers,
+        parent_cpu_seconds=time.process_time()-cpu,wall_seconds=time.perf_counter()-started,
+        successful_stock_cpu_seconds=sum(read_receipt(OUTPUT/'stocks'/(r['code']+'.json.gz'))['cpu_seconds'] for r in results)))
+    if any(r['status']!='completed' for r in results):
+        raise RuntimeError('Review contains unavailable or failed stocks; inspect bounded receipts')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,required=True)
-    parser.add_argument('--mode',choices=('inspect',),default='inspect')
+    parser.add_argument('--mode',choices=('inspect','run'),default='inspect')
+    parser.add_argument('--codes',nargs='+')
     args = parser.parse_args()
     if os.name!='posix' or os.environ.get('USER')!='wenjie':
         parser.error('Only the wenjie account is authorized')
     args.output.mkdir(parents=True,exist_ok=True)
-    inspect(args.output)
+    if args.mode=='inspect':
+        inspect(args.output)
+    else:
+        run_review(args)
 
 
 if __name__=='__main__':
