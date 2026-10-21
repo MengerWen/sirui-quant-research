@@ -257,6 +257,7 @@ def test_campaign_uses_one_full_period_runner_and_preserves_signed_dates(tmp_pat
         scratch_root=tmp_path/'scratch', work_hot=tmp_path/'work', reference_root=tmp_path/'reference',
         reuse_root=[], reuse_compatible_revision=[])
     campaign = module.Campaign(args)
+    campaign.check_performance_admission = lambda science: dict(date='2026-04-22', whole_command_seconds=59.)
     campaign.save = lambda name, value: saved.update({name: dict(value)})
     checks = []
     def check(*args, **kwargs):

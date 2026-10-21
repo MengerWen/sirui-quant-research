@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import select
@@ -29,6 +30,47 @@ NONDATE_OUTPUTS = ('RESEARCH_MANIFEST.json', 'SOURCE_UNIVERSE.parquet', 'progres
     'scheduler_progress.checkpoint.json', 'performance/query_telemetry.jsonl',
     'SELECTED_RUN_COMPLETE.json', 'date_medians.parquet', 'FROZEN_KERNEL_SCALE_BUNDLE.json',
     'OPEN5M_KERNEL_CALIBRATION_RESULT.json')
+P75_REFERENCE_DATE = '2026-04-22'
+
+
+def validate_p75_performance(proof, guard, receipt, expected):
+    """完整命令、完整总体和当前科学身份必须同时达到准入条件。"""
+    valid = (proof.get('schema_version') == 'open5m-kernel-p75-admission-v1'
+        and proof.get('date') == receipt.get('date') == P75_REFERENCE_DATE
+        and all(proof.get(name) is True for name in ('fresh_empty_numba_cache',
+            'statistics_exact', 'input_identity_exact', 'candidate_fingerprints_exact'))
+        and proof.get('reused_daily_results') is False
+        and receipt.get('status') == 'complete'
+        and receipt.get('candidate_retention_policy') == 'none'
+        and receipt.get('archive_retained') is False
+        and proof.get('revision') == receipt.get('revision') == guard.get('git_revision')
+        and receipt.get('calibration_lineage', {}).get('scientific_code_sha256') == expected['scientific_code_sha256']
+        and all(receipt.get(name) == expected[name] for name in
+            ('config_hash', 'source_universe_sha256', 'stock_day_count'))
+        and guard.get('exit_code') == 0 and guard.get('killed_by_guard') is False
+        and guard.get('guard_error') is None and not guard.get('watchdog', {}).get('triggered', True)
+        and guard.get('cpu_quota') == '1600%' and guard.get('memory_max') == '100G')
+    usage = guard.get('resource_usage', {})
+    seconds = usage.get('wall_seconds')
+    if (not valid or not isinstance(seconds, (int, float)) or isinstance(seconds, bool)
+            or not math.isfinite(seconds) or not 0 < seconds < 60
+            or usage.get('swap_peak_bytes') != 0
+            or not 0 < usage.get('memory_peak_bytes', 0) <= 100*1024**3
+            or any(guard.get('scope', {}).get('events_delta', {}).get(name, -1) != 0
+                for name in ('oom', 'oom_kill', 'max'))):
+        raise ValueError('P75完整冷启动60秒准入未通过：计时、结果、资源或身份不符')
+    command = guard.get('argv', [])
+    options = {'--start-date': P75_REFERENCE_DATE, '--end-date': P75_REFERENCE_DATE,
+        '--compute-workers': '12', '--compute-workers-after-extraction': '16',
+        '--parser-threads': '4', '--materialized-day-limit': '1',
+        '--candidate-retention': 'none', '--large-stock-shards': '16',
+        '--compute-memory-budget-gib': '64'}
+    if (any(value in command for value in ('--codes', '--reuse-root', '--manifest-only'))
+            or any(command.count(name) != 1 or command.index(name)+1 >= len(command)
+                or command[command.index(name)+1] != value for name, value in options.items())):
+        raise ValueError('P75测速命令与正式计算配置或日期范围不符')
+    return dict(date=P75_REFERENCE_DATE, whole_command_seconds=float(seconds),
+        measured_revision=proof['revision'], scientific_code_sha256=expected['scientific_code_sha256'])
 
 
 class Campaign:
@@ -87,6 +129,29 @@ class Campaign:
                 self.progress['storage_retry_count'] = self.progress.get('storage_retry_count', 0)+1
                 print(json.dumps(dict(storage_read_retry=attempt, status=error.status, code=error.code)), flush=True)
                 time.sleep(attempt)
+
+    def check_performance_admission(self, science):
+        path = getattr(self.args, 'performance_admission', None)
+        if path is None:
+            raise ValueError('正式计算需要P75完整冷启动60秒准入凭证')
+        proof, proof_sha = self.publication.read_json(path, with_sha256=True)
+        guard, guard_sha = self.publication.read_json(proof['guard_path'], with_sha256=True)
+        receipt, receipt_sha = self.publication.read_json(proof['receipt_path'], with_sha256=True)
+        if guard_sha != proof['guard_sha256'] or receipt_sha != proof['receipt_sha256']:
+            raise ValueError('P75原始guard或日期收据哈希不符')
+        config = kernel.load_full_period_calibration_config(self.args.config)
+        universe = kernel.load_cancel_lag_universe(self.args.reference_root, (P75_REFERENCE_DATE,))
+        codes = sorted(universe.loc[universe.market.astype(str).eq('szse')
+            & universe.code.astype(str).str.fullmatch(config.code_pattern), 'code'].astype(str))
+        if not codes or len(set(codes)) != len(codes):
+            raise ValueError('P75完整参照总体为空或重复')
+        expected = dict(scientific_code_sha256=science, config_hash=config.config_hash,
+            stock_day_count=len(codes), source_universe_sha256=kernel.sequence_hash(
+                [P75_REFERENCE_DATE+'|'+code for code in codes]))
+        result = validate_p75_performance(proof, guard, receipt, expected)
+        subprocess.run(['git', 'merge-base', '--is-ancestor', proof['revision'],
+            self.args.expected_revision], check=True, capture_output=True)
+        return {**result, 'proof_path': str(path), 'proof_sha256': proof_sha}
 
     def account_date_publication(self, objects, day, receipt, receipt_sha256):
         """按日期收据核对唯一产物及字节数，不枚举对象前缀。"""
@@ -155,12 +220,14 @@ class Campaign:
             if revision != self.args.expected_revision:
                 raise ValueError('campaign revision differs from admission')
             science = scientific_code_identity()['content_sha256']
+            performance = self.check_performance_admission(science)
             dates = list(load_history_dates(self.args.reference_root))
             if len(dates) != 601:
                 raise ValueError('campaign requires the exact 601-date source calendar')
             common = self.command()
             self.save('schedule.json', dict(dates=dates, dispatch_order=dates, common_command=common,
-                scientific_code_sha256=science, revision=revision, old_contract_reuse=False))
+                scientific_code_sha256=science, revision=revision, old_contract_reuse=False,
+                performance_admission=performance))
             objects = Objects(timeout=20)
             last_account_check = 0.
 
@@ -261,6 +328,7 @@ def parse_args():
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--reuse-root', type=Path, action='append', default=[])
     parser.add_argument('--reuse-compatible-revision', action='append', default=[])
+    parser.add_argument('--performance-admission', type=Path)
     parser.add_argument('--guard-pid', type=int)
     parser.add_argument('--guard-start-ticks')
     parser.add_argument('--guard-path', type=Path)
