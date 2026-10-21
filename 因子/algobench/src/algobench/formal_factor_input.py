@@ -42,7 +42,7 @@ def parameters_for_input(params, base_logic, options):
     if not options.public_order_behavior:
         return params
     displayed = base_logic in ('same_level_refresh', 'bbo_following_run', 'iceberg_like_replenishment')
-    displayed |= base_logic == 'queue_priority_component' and params.registered_logic != 'priceprio'
+    displayed |= base_logic == 'queue_priority_component' and params.registered_logic == 'priorityworse'
     displayed |= base_logic == 'best_quote_response' and 'targetrepair' in params.registered_logic
     return replace(params, display_only=displayed)
 

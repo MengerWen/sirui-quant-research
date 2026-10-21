@@ -52,6 +52,12 @@ def registration_rows(columns):
                 cancel_classification='szse-observable-immediate-residual-v1',
                 engine_input='public-input-substitution-v1',
                 parameter_contract='current frozen bundle; no refitting')
+            from .formal_definition_versions import column_definition
+            changed = column_definition(source['column'])
+            if changed:
+                payload['scientific_definition'] = changed
+            if source['column'].startswith(('f16_queueimp_same_', 'f16_frontkeep_')):
+                payload['same_price_definition'] = 'pX_equals_old_price_immediate_ahead_zero_v2'
             definition = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
             digest = hashlib.sha256(definition.encode()).hexdigest()
             suffix = '' if version == 'shared' else '_'+version
