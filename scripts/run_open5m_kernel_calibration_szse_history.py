@@ -429,7 +429,32 @@ def build_calibration_event_block(
     )
 
 
+@lru_cache(maxsize=1)
+def _kernel_object_publication():
+    from algobench.artifact_io import ObjectPublication
+    return ObjectPublication('/home/wangly/hdd-store', 'sirui-wangly/wangly', native_control_reads=True)
+
+
+def _object_publication_for(path):
+    value = os.path.abspath(os.path.expanduser(os.fspath(path)))
+    return (_kernel_object_publication() if os.name == 'posix'
+        and value.startswith('/home/wangly/hdd-store/') else None)
+
+
+def _artifact_path(path):
+    path = Path(path).expanduser()
+    return Path(os.path.abspath(path)) if _object_publication_for(path) is not None else path.resolve()
+
+
+def _publish_object_file(source, target, **kwargs):
+    from algobench.artifact_io import publish_file
+    return publish_file(source, target, **kwargs)
+
+
 def sha256_file(path: Path) -> str:
+    publication = _object_publication_for(path)
+    if publication is not None:
+        return publication.readback_sha256(path)
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
@@ -516,17 +541,23 @@ def resolve_calibration_hot_root(
 
 
 def atomic_publish_bytes(path: str | Path, payload: bytes) -> Path:
-    target = Path(path).expanduser().resolve()
-    target.parent.mkdir(parents=True, exist_ok=True)
+    target = _artifact_path(path)
+    publication = _object_publication_for(target)
+    if publication is None:
+        target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(
-        dir=target.parent, prefix=f".{target.name}.", suffix=".tmp", delete=False
+        dir=target.parent if publication is None else None,
+        prefix=f".{target.name}.", suffix=".tmp", delete=False
     ) as handle:
         temporary = Path(handle.name)
         handle.write(payload)
         handle.flush()
         os.fsync(handle.fileno())
     try:
-        os.replace(temporary, target)
+        if publication is None:
+            os.replace(temporary, target)
+        else:
+            _publish_object_file(temporary, target, object_publication=publication, prepare_parent=False)
     finally:
         temporary.unlink(missing_ok=True)
     return target
@@ -636,7 +667,7 @@ def load_resumable_completion(
 
 def completed_date_receipt_path(output_root: str | Path, day: str) -> Path:
     date = pd.Timestamp(day).date().isoformat()
-    return Path(output_root).expanduser().resolve() / "completed_dates" / f"date={date}.json"
+    return _artifact_path(output_root) / "completed_dates" / f"date={date}.json"
 
 
 def completed_date_identity(receipt: Mapping[str, object]) -> dict[str, str]:
@@ -659,10 +690,16 @@ def load_completed_date_receipt(
     archive_required: bool = True,
     calibration_provenance: Mapping[str, object] | None = None,
 ) -> dict[str, object] | None:
-    path = Path(receipt_path).expanduser().resolve()
-    if not path.is_file():
-        return None
-    receipt = json.loads(path.read_text(encoding="utf-8"))
+    path = _artifact_path(receipt_path)
+    publication = _object_publication_for(path)
+    if publication is None:
+        if not path.is_file():
+            return None
+        receipt = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        receipt = publication.read_json(path, optional=True)
+        if receipt is None:
+            return None
     if not isinstance(receipt, dict) or receipt.get("status") != "complete":
         raise ValueError(f"invalid completed-date receipt: {path}")
     actual = completed_date_identity(receipt)
@@ -681,7 +718,8 @@ def load_completed_date_receipt(
     for name in ("summary", "date_median"):
         artifact = Path(str(receipt.get(f"{name}_path", "")))
         expected_hash = str(receipt.get(f"{name}_sha256", ""))
-        if not artifact.is_file() or sha256_file(artifact) != expected_hash:
+        if ((_object_publication_for(artifact) is None and not artifact.is_file())
+                or sha256_file(artifact) != expected_hash):
             raise ValueError(f"completed-date artifact hash mismatch: {name}")
     if archive_required:
         archive = Path(str(receipt.get("archive_path", "")))
@@ -1961,17 +1999,25 @@ def _current_revision(explicit: str | None) -> str:
     return value
 
 
-def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> int:
+    publication = _object_publication_for(path)
+    if publication is None:
+        path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(
-        dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False
+        dir=path.parent if publication is None else None,
+        prefix=f".{path.name}.", suffix=".tmp", delete=False
     ) as handle:
         temporary = Path(handle.name)
     try:
         frame.to_parquet(temporary, index=False)
-        os.replace(temporary, path)
+        size = temporary.stat().st_size
+        if publication is None:
+            os.replace(temporary, path)
+        else:
+            _publish_object_file(temporary, path, object_publication=publication, prepare_parent=False)
     finally:
         temporary.unlink(missing_ok=True)
+    return size
 
 
 def _date_median_frame(source: pd.DataFrame, day: str) -> pd.DataFrame:
@@ -1987,6 +2033,10 @@ def _date_median_frame(source: pd.DataFrame, day: str) -> pd.DataFrame:
 
 
 def _publish_large_file(source: Path, target: Path) -> None:
+    publication = _object_publication_for(target)
+    if publication is not None:
+        _publish_object_file(source, target, object_publication=publication, prepare_parent=False)
+        return
     target.parent.mkdir(parents=True, exist_ok=True)
     with source.open("rb") as reader, target.open("wb") as writer:
         shutil.copyfileobj(reader, writer, length=8 * 1024 * 1024)
@@ -2086,8 +2136,8 @@ def publish_completed_date(
     ):
         raise ValueError("candidate archive retention contradicts its policy")
     hot_output = Path(hot_output_root).expanduser().resolve()
-    persistent_output = Path(output_root).expanduser().resolve()
-    persistent_scratch = Path(scratch_root).expanduser().resolve()
+    persistent_output = _artifact_path(output_root)
+    persistent_scratch = _artifact_path(scratch_root)
     codes = tuple(sorted(str(code).zfill(6) for code in expected_codes))
     markers = (
         list(validated_markers)
@@ -2184,8 +2234,8 @@ def publish_completed_date(
     summary_frame = pd.DataFrame(rows).sort_values(["date", "code"]).reset_index(drop=True)
     summary_path = persistent_output / "stock_day_medians" / f"date={date}.parquet"
     date_median_path = persistent_output / "date_medians" / f"date={date}.parquet"
-    _atomic_write_parquet(summary_frame, summary_path)
-    _atomic_write_parquet(_date_median_frame(summary_frame, date), date_median_path)
+    summary_bytes = _atomic_write_parquet(summary_frame, summary_path)
+    date_median_bytes = _atomic_write_parquet(_date_median_frame(summary_frame, date), date_median_path)
 
     archive_path: Path | None = None
     archive_sha256: str | None = None
@@ -2244,10 +2294,10 @@ def publish_completed_date(
         "candidate_fragment_bytes": int(summary_frame["fragment_bytes"].sum()),
         "summary_path": str(summary_path),
         "summary_sha256": sha256_file(summary_path),
-        "summary_bytes": summary_path.stat().st_size,
+        "summary_bytes": summary_bytes,
         "date_median_path": str(date_median_path),
         "date_median_sha256": sha256_file(date_median_path),
-        "date_median_bytes": date_median_path.stat().st_size,
+        "date_median_bytes": date_median_bytes,
         "archive_retained": retain_candidate_archive,
         "archive_path": str(archive_path) if archive_path is not None else None,
         "archive_sha256": archive_sha256,
@@ -2316,12 +2366,14 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
             raise ValueError(f"requested canary codes are outside the source universe: {missing}")
         universe = universe.loc[universe["code"].astype(str).isin(requested)].copy()
 
-    output_root = Path(args.output_root).expanduser().resolve()
-    scratch_root = Path(args.scratch_root).expanduser().resolve()
+    output_root = _artifact_path(args.output_root)
+    scratch_root = _artifact_path(args.scratch_root)
     if output_root == scratch_root:
         raise ValueError("output-root and scratch-root must differ")
-    output_root.mkdir(parents=True, exist_ok=True)
-    scratch_root.mkdir(parents=True, exist_ok=True)
+    if _object_publication_for(output_root) is None:
+        output_root.mkdir(parents=True, exist_ok=True)
+    if _object_publication_for(scratch_root) is None:
+        scratch_root.mkdir(parents=True, exist_ok=True)
     reuse_roots = tuple(
         dict.fromkeys(
             Path(value).expanduser().resolve()
@@ -2664,9 +2716,11 @@ def terminal_progress_payload(progress, *, exit_code, error=None, status=None):
 
 
 def run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
-    progress_path = Path(args.output_root).expanduser().resolve()/'progress.json'
+    progress_path = _artifact_path(args.output_root)/'progress.json'
     def finish(code, *, error=None, status=None):
-        previous = json.loads(progress_path.read_text(encoding='utf-8')) if progress_path.exists() else {}
+        publication = _object_publication_for(progress_path)
+        previous = (publication.read_json(progress_path, optional=True) or {}) if publication is not None else (
+            json.loads(progress_path.read_text(encoding='utf-8')) if progress_path.exists() else {})
         if previous.get('terminal') and previous.get('exit_code') == code and error is None and status is None:
             return
         previous.setdefault('revision', args.revision)
