@@ -68,14 +68,20 @@ def export(root,receipt_path,output):
     reference=run.read_receipt(run.REFERENCE)
     saved=run.legacy_values(reference)
     supplemental=run.read_receipt(ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-substitution-acceptance-evidence/historical-depth-trace.json.gz')
+    final_default_path=root/'final-default-five.json.gz'
+    final_default=run.read_receipt(final_default_path)
+    if {r['code'] for r in final_default['records']}!=set(run.source.NATIVE_CODES) or not all(
+            r['status']=='passed' and r['scope344_comparison']['passed'] for r in final_default['records']):
+        raise ValueError('最终发布候选的独立五股默认核对未通过')
+    final_values={r['code']:r['scope344_values'] for r in final_default['records']}
+    shutil.copyfile(final_default_path,output/'final-default-five.json.gz')
     rows=[]
     for record in records:
         code=record['code']
         if code not in run.source.NATIVE_CODES:continue
         old=dict(zip(receipt['identity']['columns'],saved[code]['native']))
         old.update(supplemental['depth'][code])
-        new=dict(zip(receipt['identity']['columns'],record['values']['native']))
-        new.update(record['native_depth_values'])
+        new=final_values[code]
         for column in receipt['scope344_columns']:
             a,b=float(old[column]) if old[column] is not None else np.nan,float(new[column]) if new[column] is not None else np.nan
             rows.append(dict(code=code,column=column,passed=bool(exact_equal([a],[b])[0]),
@@ -136,7 +142,8 @@ def export(root,receipt_path,output):
         latest_campaign_receipt=dict(source=str(runtime),sha256=sha(runtime),document=json.loads(runtime.read_text())),
         complete_601_stock_day_rejection_inventory_available=False,
         coverage_limit='原40日暂停回执及新正式任务回执只证明所记日期；当前可读材料未包含601日逐股拒绝全清单，不能把未覆盖日记为零。未连接wangly，未重新取数。'))
-    for name in ('certified-tests','pilot-certified','full','full-summary','cache-semantic2'):
+    for name in ('certified-tests','pilot-certified','full-resume','full-summary','cache-semantic2',
+            'resume-identity-tests','final-default-five'):
         pointer=root/(name+'-guard.path')
         if pointer.exists():
             guard=Path(pointer.read_text().strip())
@@ -145,6 +152,9 @@ def export(root,receipt_path,output):
     raw_header=run.read_receipt(receipt_path)
     write(output/'canonical-result-source.json',dict(path=str(receipt_path),sha256=sha(receipt_path),
         identity=receipt['identity'],record_count=len(receipt['records']),
+        resumed_from=receipt.get('resumed_from'),
+        resumed_receipt_sha256=sha(Path(receipt['resumed_from'])) if receipt.get('resumed_from') else None,
+        final_default_identity=final_default['identity'],final_default_sha256=sha(final_default_path),
         record_shards=raw_header.get('record_shards',[]),source_rows_exported=0,
         primary_engine_passes=3,additional_dynamic_engine_passes=4,queue_sensitivity_engine_passes=1))
     files=[dict(path=str(p.relative_to(output)),bytes=p.stat().st_size,sha256=sha(p)) for p in sorted(output.iterdir())
