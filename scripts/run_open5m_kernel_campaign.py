@@ -26,7 +26,7 @@ MOUNT = Path('/home/wangly/hdd-store')
 class Campaign:
     def __init__(self, args):
         self.args = args
-        self.publication = ObjectPublication(MOUNT, 'sirui-wangly/wangly', native_control_reads=True)
+        self.publication = ObjectPublication(str(MOUNT), 'sirui-wangly/wangly', native_control_reads=True)
         self.hot = args.control_hot
         self.hot.mkdir(parents=True, exist_ok=True)
         self.progress = dict(status='starting', terminal=False, revision=args.expected_revision,

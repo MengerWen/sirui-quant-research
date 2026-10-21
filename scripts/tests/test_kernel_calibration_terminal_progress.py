@@ -108,3 +108,16 @@ def test_early_guard_failure_can_publish_when_business_progress_does_not_exist(t
     assert captured['terminal'] and captured['status'] == 'failed'
     assert captured['selected_date_count'] == 601
     assert captured['completed_date_count'] == 0
+
+
+def test_campaign_uses_the_canonical_string_mount_for_native_object_reads(tmp_path, monkeypatch):
+    import run_open5m_kernel_campaign as module
+    def publication(mount, prefix, **kwargs):
+        assert type(mount) is str
+        assert mount.replace('\\', '/') == '/home/wangly/hdd-store'
+        assert prefix == 'sirui-wangly/wangly' and kwargs['native_control_reads']
+        return object()
+    monkeypatch.setattr(module, 'ObjectPublication', publication)
+    campaign = module.Campaign(SimpleNamespace(control_hot=tmp_path, expected_revision='a'*40,
+        output_root=tmp_path/'business', control_root=tmp_path/'control'))
+    assert campaign.progress['selected_date_count'] == 601
