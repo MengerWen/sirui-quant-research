@@ -1,0 +1,10 @@
+{
+  "account": "wenjie",
+  "revision": "dd0cc5468fc6cb5f503d23a5611fe0bc3afd0a34",
+  "branch": "main",
+  "dirty_count": 0,
+  "active_guard_units": [
+    "guard-sse-v3-r2-pilot-final-977a4e7b.scope"
+  ],
+  "task_sync_performed": false
+}

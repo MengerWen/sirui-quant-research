@@ -14,6 +14,11 @@
       "sha256": "2c6976d57ae33ef940a67a1bfe6dc5b136cde49701a8432407c0d1b53b006223"
     },
     {
+      "path": "formal-runtime.json",
+      "bytes": 8366,
+      "sha256": "07000b30f2bfd7122d7de77afb4dd2f3906fa96d7bc6f767f37ddbe71cd1bb94"
+    },
+    {
       "path": "linux-tests.json",
       "bytes": 5656,
       "sha256": "07fec8105f818dfa1c700224acea913009248ea9885a885835229937ceb5748b"
@@ -49,6 +54,11 @@
       "sha256": "17d1acc08d3cdb89ae395638b4e230670c9b9804a7436fdec0133846896f00bc"
     },
     {
+      "path": "published-evidence-check.json",
+      "bytes": 40,
+      "sha256": "8cff9218ffbeebc85024717b66e902681b899d02ce177838cf0767ce3eba45a0"
+    },
+    {
       "path": "same-input-closure.json",
       "bytes": 1177,
       "sha256": "1836153a755a152fb5f3039b07f55d2d9841cb4289f33b84f1fe433a28ce7b52"
@@ -59,6 +69,11 @@
       "sha256": "0af23ff68fe072f7a70f4f9f8edb91ed1e75707c88dad999a0959d44c5c50338"
     },
     {
+      "path": "server-sync-final.json",
+      "bytes": 382,
+      "sha256": "9ce1c826b4249c424fbb5ce3feb942b5046e6ef9f4d434a47e19725a8b76a26e"
+    },
+    {
       "path": "server-sync.json",
       "bytes": 382,
       "sha256": "f67be84eee2fc3ec3c646f2533c59342db3ea67bb2cead00a6bb038a918f0cf3"
@@ -67,6 +82,11 @@
       "path": "storage-before.json",
       "bytes": 7829,
       "sha256": "86f4aa48a1592aff1d57967c4c9908fb022134c99f2240a52563bdee91a07825"
+    },
+    {
+      "path": "wenjie-current.json",
+      "bytes": 236,
+      "sha256": "e99daa2ecd2a84b9e502b6061acd3007611d711d948737414a1d04a5c189d4ec"
     },
     {
       "path": "wenjie-state.json",
@@ -102,5 +122,6 @@
     "windows-source-tests.txt": "5952cb9fc51a70604f886a4ef44f90c0e2321ae378f15e5fa51d10a0a8c51911",
     "windows-window-tests.txt": "19ba7615e5a21dd4ff977b2b27fd0a85d99afbde7106eb29b0e3f65f35f0d1c4"
   },
-  "byte_contract": "UTF-8 LF bytes stored in Git; embedded captured output remains JSON-escaped"
+  "byte_contract": "UTF-8 LF bytes stored in Git; embedded captured output remains JSON-escaped",
+  "execution_revision": "64bbcf065c7b10a46267d5d9c5d5ffcef2cd71ff"
 }

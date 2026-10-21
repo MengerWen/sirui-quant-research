@@ -1,0 +1,11 @@
+{
+  "account": "wangly",
+  "before": "d965e274dcef8239d3e4cd2fca652e3972ee6cc3",
+  "after": "64bbcf065c7b10a46267d5d9c5d5ffcef2cd71ff",
+  "branch": "main",
+  "clean": true,
+  "running_references": [],
+  "ignored_count": 709,
+  "worktrees": "worktree /home/wangly/src/sirui-quant-research\nHEAD 64bbcf065c7b10a46267d5d9c5d5ffcef2cd71ff\nbranch refs/heads/main",
+  "submodules": ""
+}
