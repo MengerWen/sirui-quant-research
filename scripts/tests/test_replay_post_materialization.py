@@ -55,3 +55,28 @@ def test_post_holder_keeps_pickle_and_equality_contract():
     legacy = _PostStateFrame.__new__(_PostStateFrame)
     legacy.__setstate__({'frame': original.frame})
     assert legacy == original
+
+
+def test_calibration_defers_numeric_post_until_requested_and_keeps_the_input_snapshot(numeric_kernel, monkeypatch):
+    from dataclasses import replace
+    from algobench import event_prestate_accel
+    from algobench.event_prestate import PAIR_CANDIDATE_PRESTATE_COLUMNS, PAIR_CANDIDATE_PRESTATE_LEGS
+    from run_open5m_kernel_calibration_szse_history import build_calibration_event_block
+    raw = market_source()
+    block = build_calibration_event_block(*raw, date='2026-06-30', code='000001', include_preopen_context=True)
+    calls = []
+    replay = event_prestate_accel._compiled_replay
+    def observe(*args):
+        calls.append(bool(args[-1]))
+        return replay(*args)
+    monkeypatch.setattr(event_prestate_accel, '_compiled_replay', observe)
+    kwargs = dict(replay_options=ReplayOptions.corrected(),
+        projected_columns=PAIR_CANDIDATE_PRESTATE_COLUMNS, emitted_event_legs=PAIR_CANDIDATE_PRESTATE_LEGS)
+    reference = build_event_prestate(split_event_windows(replace(block, deferred_post_state=False)), **kwargs)
+    actual = build_event_prestate(split_event_windows(block), **kwargs)
+    assert calls == [True, False]
+    block.frame['qty'] = block.frame.qty + 10
+    pd.testing.assert_frame_equal(actual, reference, check_exact=True)
+    pd.testing.assert_frame_equal(actual.attrs['szse_post_state_frame'].frame,
+        reference.attrs['szse_post_state_frame'].frame, check_exact=True)
+    assert calls == [True, False, True]

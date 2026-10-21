@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from collections import deque
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from functools import lru_cache
 import hashlib
@@ -390,7 +390,7 @@ def build_calibration_event_block(
         stamps = block.frame.ts
         if len(block.future_positions) or stamps.isna().any() or not (stamps.ge(day) & stamps.lt(day+pd.Timedelta(days=1))).all():
             raise ValueError("corrected calibration requires same-day context and strict evidence cutoff")
-        return attach_numeric_events(block)
+        return replace(attach_numeric_events(block), deferred_post_state=True)
     frame.rename(
         columns={"evtype": "etype", "price_i": "price_tick"},
         inplace=True,

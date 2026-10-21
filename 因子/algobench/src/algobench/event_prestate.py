@@ -492,7 +492,8 @@ def build_event_prestate(
 
     if not isinstance(replay_options, ReplayOptions):
         raise TypeError("replay_options must be ReplayOptions")
-    _capture_post = bool(_capture_post or capture_post or replay_options.post_event_hold)
+    explicit_post_capture = bool(_capture_post or capture_post)
+    _capture_post = bool(explicit_post_capture or replay_options.post_event_hold)
     if int(top_n) <= 0:
         raise ValueError("top_n must be positive")
     if int(trade_lookback_ms) <= 0:
@@ -595,6 +596,8 @@ def build_event_prestate(
             emitted_event_legs=legs,
             _column_hashes=_column_hashes,
             replay_options=replay_options, replay_plan=replay_plan, capture_post=_capture_post,
+            defer_post=bool(windows.canonical_block is not None
+                and windows.canonical_block.deferred_post_state and not explicit_post_capture),
         )
         if accelerated is not None:
             from snapshot.order_semantics import carry_order_semantics

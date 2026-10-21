@@ -179,6 +179,7 @@ def build_event_prestate_accelerated(
     replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
     replay_plan: object | None = None,
     capture_post: bool = False,
+    defer_post: bool = False,
 ) -> pd.DataFrame | None:
     """Return an exact accelerated prestate, or ``None`` for safe fallback."""
 
@@ -220,7 +221,7 @@ def build_event_prestate_accelerated(
         | (4 if "cancel" in legs else 0)
         | (8 if "trade_ask" in legs else 0)
     )
-    needs_top_n = capture_post or bool(
+    needs_top_n = (capture_post and not defer_post) or bool(
         set(event_prestate_columns)
         & {
             "bid_prices_topn_pre",
@@ -234,7 +235,7 @@ def build_event_prestate_accelerated(
             "book_imbalance_pre",
         }
     )
-    output = _compiled_replay(
+    replay_inputs = (
         kind,
         evidence,
         np.ones(len(kind), dtype=np.bool_),
@@ -255,8 +256,9 @@ def build_event_prestate_accelerated(
         emit_mask,
         False,
         False,
-        deferred, release_slot, release_price, capture_post,
+        deferred, release_slot, release_price, bool(capture_post and not defer_post),
     )
+    output = _compiled_replay(*replay_inputs)
     result = _materialize(
         windows,
         events,
@@ -266,8 +268,14 @@ def build_event_prestate_accelerated(
         columns=event_prestate_columns,
         _column_hashes=_column_hashes,
     )
-    _attach_post_state(result, windows, events, output, top_n=int(top_n),
-        trade_lookback_ms=int(trade_lookback_ms), columns=event_prestate_columns)
+    if capture_post and defer_post:
+        from .event_prestate import _PostStateFrame
+        result.attrs['szse_post_state_frame'] = _PostStateFrame.deferred(
+            _replay_post_state, windows, events, replay_inputs, top_n=int(top_n),
+            trade_lookback_ms=int(trade_lookback_ms))
+    else:
+        _attach_post_state(result, windows, events, output, top_n=int(top_n),
+            trade_lookback_ms=int(trade_lookback_ms), columns=event_prestate_columns)
     return attach_replay_metadata(result, replay_options, accelerated=True, plan=replay_plan)
 
 
@@ -652,6 +660,14 @@ def _materialize_post_state(windows, events, output, *, top_n, trade_lookback_ms
     for name in ("best_bid_tick_pre", "best_ask_tick_pre", "spread_ticks_pre", "pre_state_complete_pre"):
         post[name] = list(post[name])
     return post
+
+
+def _replay_post_state(windows, events, replay_inputs, *, top_n, trade_lookback_ms):
+    inputs = list(replay_inputs)
+    inputs[15], inputs[-1] = top_n, True
+    output = _compiled_replay(*inputs)
+    return _materialize_post_state(windows, events, output, top_n=top_n,
+        trade_lookback_ms=trade_lookback_ms)
 
 
 def _prepare_inputs(

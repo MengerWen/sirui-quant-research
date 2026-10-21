@@ -77,8 +77,11 @@ class CanonicalEventBlock:
     future_positions: np.ndarray
     window_spec: FactorWindowSpec = _DEFAULT_WINDOW_SPEC
     event_arrays: CanonicalEventArrays | None = None
+    deferred_post_state: bool = False
 
     def __post_init__(self) -> None:
+        if type(self.deferred_post_state) is not bool:
+            raise TypeError('deferred_post_state must be a boolean')
         if not isinstance(self.frame, pd.DataFrame):
             raise TypeError("canonical event frame must be a DataFrame")
         positions = (
@@ -320,6 +323,7 @@ def _retarget_canonical_block(
         evidence_positions=evidence,
         future_positions=future,
         window_spec=window_spec,
+        deferred_post_state=block.deferred_post_state,
     )
 
 
