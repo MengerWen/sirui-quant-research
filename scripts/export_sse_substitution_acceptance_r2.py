@@ -94,6 +94,7 @@ def export(root,receipt_path,output):
     previous=json.loads(diagnostic_source.read_text())['document']['days']
     progress=ROOT/'reports/2026-10/2026-10-21-kernel-throughput-recovery-evidence/paused-business-progress.json'
     signed=json.loads(progress.read_text())
+    runtime=ROOT/'reports/2026-10/2026-10-21-kernel-p75-60s-evidence/formal-runtime.json'
     positive=[dict(date=r['date'],code=r['code'],unknown_references=r['raw_ledger']['unknown_references'],
         status=r['status'],source=str(historical),source_sha256=sha(historical)) for r in full_day
         if r['raw_ledger'].get('unknown_references',0)]
@@ -107,8 +108,9 @@ def export(root,receipt_path,output):
         campaign_receipt=dict(source=str(progress),sha256=sha(progress),
             completed_dates=signed['completed_date_count'],expected_dates=signed['expected_date_count'],
             revision=signed['revision'],status=signed['status']),
+        latest_campaign_receipt=dict(source=str(runtime),sha256=sha(runtime),document=json.loads(runtime.read_text())),
         complete_601_stock_day_rejection_inventory_available=False,
-        coverage_limit='601日任务仅有40日暂停回执；当前可读材料未包含601日逐股拒绝全清单，不能把未覆盖日记为零。未连接wangly，未重新取数。'))
+        coverage_limit='原40日暂停回执及新正式任务回执只证明所记日期；当前可读材料未包含601日逐股拒绝全清单，不能把未覆盖日记为零。未连接wangly，未重新取数。'))
     for name in ('certified-tests','pilot-certified','full','full-summary','cache-semantic2'):
         pointer=root/(name+'-guard.path')
         if pointer.exists():
