@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+import cProfile
+import pstats
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 import json
@@ -103,7 +105,9 @@ def run(args):
     if sum(row.get('query_count', 1) for row in queries) > 6 or sum(row['bytes_read'] for row in queries) > 384*1024**2:
         raise ValueError('测速取数预算超限')
     after_read = _read_cgroup_resource_snapshot(scope, clock=active_monotonic)
-    context = prepare_context(item, config)
+    profiling = getattr(args, 'profile_preparation_only', False)
+    profile = cProfile.Profile() if profiling else None
+    context = profile.runcall(prepare_context, item, config) if profiling else prepare_context(item, config)
     observed = observed_replay_lineage(context.event_prestate)
     if not context.event_prestate.attrs.get('szse_replay_accelerated'):
         raise ValueError('测速必须运行实际编译回放')
@@ -116,6 +120,21 @@ def run(args):
         'preparation_resources': _resource_usage_delta(after_read, after_prepare),
         'observed_replay': observed, 'queries': queries, 'variants': [], 'passed': False,
         'peak_memory_boundary': '各阶段结束时整个guard的累计峰值'}
+    if profiling:
+        rows = []
+        for (filename, line, name), (primitive, calls, own, cumulative, callers) in pstats.Stats(profile).stats.items():
+            try:
+                filename = str(Path(filename).relative_to(kernel.REPO_ROOT))
+            except ValueError:
+                filename = Path(filename).name
+            rows.append(dict(file=filename, line=line, function=name, primitive_calls=primitive,
+                calls=calls, own_seconds=own, cumulative_seconds=cumulative))
+        result.update(status='preparation-profile-complete', performance_acceptance_eligible=False,
+            preparation_profile=dict(cumulative=sorted(rows, key=lambda r: r['cumulative_seconds'], reverse=True)[:80],
+                own=sorted(rows, key=lambda r: r['own_seconds'], reverse=True)[:40]))
+        kernel.atomic_write_json(args.output_root/'result.json', result)
+        print(json.dumps(dict(status=result['status'], resources=result['preparation_resources'])), flush=True)
+        return 0
     kernel._PARALLEL_CALIBRATION_CONTEXT = context
     try:
         for workers in (4, 8, 16):
@@ -146,6 +165,7 @@ def main():
         parser.add_argument('--'+name, type=Path, required=True)
     for name in ('date', 'code', 'expected-revision'):
         parser.add_argument('--'+name, required=True)
+    parser.add_argument('--profile-preparation-only', action='store_true')
     return run(parser.parse_args())
 
 
