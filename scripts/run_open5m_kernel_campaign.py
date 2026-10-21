@@ -61,10 +61,11 @@ def validate_p75_performance(proof, guard, receipt, expected):
         raise ValueError('P75完整冷启动60秒准入未通过：计时、结果、资源或身份不符')
     command = guard.get('argv', [])
     options = {'--start-date': P75_REFERENCE_DATE, '--end-date': P75_REFERENCE_DATE,
+        '--revision': proof['revision'], '--extract-workers': '1', '--compute-queue-depth': '32',
         '--compute-workers': '12', '--compute-workers-after-extraction': '16',
         '--parser-threads': '4', '--materialized-day-limit': '1',
         '--candidate-retention': 'none', '--large-stock-shards': '16',
-        '--compute-memory-budget-gib': '64'}
+        '--compute-memory-budget-gib': '64', '--compute-memory-bytes-per-input-row': '26000'}
     if (any(value in command for value in ('--codes', '--reuse-root', '--manifest-only'))
             or any(command.count(name) != 1 or command.index(name)+1 >= len(command)
                 or command[command.index(name)+1] != value for name, value in options.items())):

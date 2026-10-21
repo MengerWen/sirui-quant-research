@@ -25,11 +25,12 @@ def evidence():
         cpu_quota='1600%', memory_max='100G', watchdog=dict(triggered=False),
         scope=dict(events_delta=dict(oom=0, oom_kill=0, max=0)),
         argv=['python', 'scripts/run_open5m_kernel_calibration_szse_history.py',
+            '--revision', 'a'*40, '--extract-workers', '1', '--compute-queue-depth', '32',
             '--start-date', '2026-04-22', '--end-date', '2026-04-22',
             '--compute-workers', '12', '--compute-workers-after-extraction', '16',
             '--parser-threads', '4', '--materialized-day-limit', '1',
             '--candidate-retention', 'none', '--large-stock-shards', '16',
-            '--compute-memory-budget-gib', '64'])
+            '--compute-memory-budget-gib', '64', '--compute-memory-bytes-per-input-row', '26000'])
     return proof, guard, receipt, expected
 
 
@@ -39,7 +40,8 @@ def test_complete_p75_command_under_sixty_seconds_is_admitted():
 
 @pytest.mark.parametrize('fault', ['timeout', 'boundary', 'nan', 'light_day', 'subset',
     'old_science', 'old_config', 'old_universe', 'failed_guard', 'guard_revision',
-    'reused', 'warm', 'inexact', 'oom', 'wrong_workers', 'other_date_argument', 'codes'])
+    'reused', 'warm', 'inexact', 'oom', 'wrong_workers', 'other_date_argument', 'codes',
+    'queue', 'extract', 'row_budget', 'command_revision'])
 def test_ineligible_reference_cannot_admit_formal_work(fault):
     proof, guard, receipt, expected = evidence()
     if fault in ('timeout', 'boundary', 'nan'):
@@ -57,6 +59,10 @@ def test_ineligible_reference_cannot_admit_formal_work(fault):
     elif fault == 'oom':guard['scope']['events_delta']['oom'] = 1
     elif fault == 'wrong_workers':guard['argv'][guard['argv'].index('--compute-workers-after-extraction')+1] = '8'
     elif fault == 'other_date_argument':guard['argv'][guard['argv'].index('--start-date')+1] = '2025-04-02'
+    elif fault in ('queue', 'extract', 'row_budget', 'command_revision'):
+        option = {'queue':'--compute-queue-depth', 'extract':'--extract-workers',
+            'row_budget':'--compute-memory-bytes-per-input-row', 'command_revision':'--revision'}[fault]
+        guard['argv'][guard['argv'].index(option)+1] = '2'
     else:guard['argv'] += ['--codes', '000001']
     with pytest.raises(ValueError, match='P75'):
         campaign.validate_p75_performance(proof, guard, receipt, expected)
