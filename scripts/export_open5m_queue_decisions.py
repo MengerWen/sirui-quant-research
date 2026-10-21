@@ -25,6 +25,27 @@ def manifest_from_pointer(path):
     return json.loads(text) if text.startswith('{') else json.loads(Path(text).read_text())
 
 
+def clock_index(root):
+    """Keep task offsets within their original execution clock on resume."""
+    receipt = previous.read_acceptance_receipt(root/'market/full.json.gz')
+    rows = []
+    for record in receipt['records']:
+        for variant,timing in record['timing'].items():
+            rows.append(dict(code=record['code'],variant=variant,
+                execution_revision=record['execution_revisions'][variant],
+                task_start=timing['engine_started'],task_finish=timing['engine_finished']))
+    if len(rows)!=8664:
+        raise ValueError('execution clock inventory is incomplete')
+    pd.DataFrame(rows).sort_values(['execution_revision','task_start']).to_csv(root/'execution-clock-index.csv',index=False)
+    revisions = sorted({row['execution_revision'] for row in rows})
+    result = dict(clock_rule='task offsets are comparable only within one execution_revision',
+        first_16_by_revision={revision:sorted([r for r in rows if r['execution_revision']==revision],
+            key=lambda row:row['task_start'])[:16] for revision in revisions},
+        stock_000725=[row for row in rows if row['code']=='000725'])
+    write(root/'dispatch-order.json',result)
+    print(json.dumps(result))
+
+
 def runtime_references(directory):
     """Check task-file references without requiring unrelated mounted stores."""
     result = subprocess.run(['lsof','-F','pn','-a','-u','wenjie','+D',str(directory)],
@@ -261,5 +282,11 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',type=Path,required=True)
     parser.add_argument('--precleanup-hot',type=Path)
+    parser.add_argument('--clock-index',action='store_true')
     args = parser.parse_args()
-    precleanup(args.root,args.precleanup_hot) if args.precleanup_hot else export(args.root)
+    if args.clock_index:
+        clock_index(args.root)
+    elif args.precleanup_hot:
+        precleanup(args.root,args.precleanup_hot)
+    else:
+        export(args.root)
