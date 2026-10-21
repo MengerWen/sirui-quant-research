@@ -607,9 +607,10 @@ def _prepare_episodes(events, order_ids, prices, options, plan, *, cutoff=None):
     from .replay_options import validate_replay_plan
     validate_replay_plan(options, plan, events=events)
     sequence = events.seq.to_numpy(np.int64)
+    opening_time = pd.Timestamp("09:30:00").time()
     for oid, classification in plan.classifications.items():
         order = plan.orders[oid]
-        if pd.Timestamp(order.data_time).time() < pd.Timestamp("09:30:00").time():
+        if pd.Timestamp(order.data_time).time() < opening_time:
             continue
         slot = int(np.searchsorted(order_ids, oid))
         if slot >= len(order_ids) or int(order_ids[slot]) != oid:

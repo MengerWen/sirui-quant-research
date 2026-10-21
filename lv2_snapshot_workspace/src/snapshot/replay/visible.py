@@ -183,7 +183,8 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
         szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff))
     if summary.attrs['trade_messages_with_unknown_order_reference']:
         raise ValueError('initial processing has unknown order references')
-    first = cancel.sort_values('seq', kind='stable').drop_duplicates('order_id').set_index('order_id')
+    first = {int(row.order_id): row for row in
+        cancel.sort_values('seq', kind='stable').drop_duplicates('order_id').itertuples(index=False)}
     last_seq = max(int(f.seq.max()) for f in (order, trade, cancel) if len(f))
     rows = {int(r.order_id): r for r in summary.itertuples(index=False)}
     book = OrderBook(strict=True)
@@ -227,7 +228,7 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
             remaining = int(r.qty - r.initial_quantity)
             if remaining < 0:
                 raise ValueError('initial executions exceed submitted quantity')
-            hit = first.loc[oid] if oid in first.index else None
+            hit = first.get(oid)
             adjacent = bool(hit is not None and r.initial_block_contiguous
                 and int(hit.seq) == int(r.initial_end_seq) + 1
                 and pd.Timestamp(hit.data_time) == r.initial_end_time)
