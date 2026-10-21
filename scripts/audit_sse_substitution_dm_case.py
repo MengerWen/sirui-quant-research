@@ -49,7 +49,9 @@ def main():
         classification=plan.classifications.get(int(oid))
         examples.append(dict(order_id=int(oid),source_type=str(order.loc[oid,'ord_type']),
             source_qty=int(order.loc[oid,'qty']),source_time=str(order.loc[oid,'data_time']),
-            classification=vars(classification) if classification is not None else None))
+            classification={name:getattr(classification,name,None) for name in (
+                'initial_quantity','published_remainder','has_visible_add','terminal_incomplete',
+                'removed_cancel_seq','uncertain','ambiguous')} if classification is not None else None))
     write(args.output,dict(code=args.code,identity=identity,replay=source.REPLAY.metadata(),
         native_projection_metadata=original.attrs,native=native,public=public,matched_native=matched_values,
         native_diagnostics=native_diag,public_diagnostics=public_diag,matched_native_diagnostics=matched_diag,
