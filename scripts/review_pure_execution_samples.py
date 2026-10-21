@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import subprocess
 import time
+import threading
 import traceback
 from unittest.mock import patch
 
@@ -27,6 +28,7 @@ MEMBERS = ('f40_iceberg_c', 'f13_refresh_c', 'f33_bbofollow_c',
     'f42_bq_own_c', 'f45_spread_wid_c', 'f47_voljump_c')
 EXPECTED = {}
 OUTPUT = None
+DIAGNOSTIC_SHA = None
 
 
 def inspect(output):
@@ -123,6 +125,8 @@ def review_stock(code):
         for variant in ('native','px','act'):
             observer = Observer(facts,variant)
             observer.native_market_ids = market_ids
+            observer.native_types = raw[0].set_index('order_id').ord_type
+            observer.full_lifecycle = replay.lifecycle if variant=='native' else public[variant].lifecycle
             with ExitStack() as stack:
                 stack.enter_context(observer.activate())
                 if variant=='native':
@@ -144,13 +148,15 @@ def review_stock(code):
         queue_review(summary,book)
         summary.update(status='completed',checks=checks,timings=timings,depth=depth,
             native_market_pure_orders=len(market_ids),offline_batches={v:o.offline_batches for v,o in observers.items()},
-            potential_market=[dict(signature=k,orders=len(v)) for k,v in observers['px'].potential_market.items()])
+            potential_market=[dict(signature=k,orders=len(v),types=observers['px'].native_types.reindex(list(v)).value_counts().to_dict())
+                for k,v in observers['px'].potential_market.items()],f40_market_hypothesis=observers['px'].f40_market_hypothesis)
     except prior.UnavailableStockDay as error:
         summary = dict(code=code,status='unavailable',reason=str(error),evidence=error.evidence)
     except Exception as error:
         summary = dict(code=code,status='error',reason=str(error),traceback=traceback.format_exc(),
             checks=locals().get('checks',[]),timings=locals().get('timings',{}))
     summary.update(wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu)
+    summary['diagnostic_sha256'] = DIAGNOSTIC_SHA
     save_receipt(OUTPUT/'stocks'/(code+'.json.gz'),summary)
     if summary['status']=='error':
         revision = subprocess.check_output(['git','rev-parse','--short','HEAD'],text=True).strip()
@@ -161,7 +167,7 @@ def review_stock(code):
 
 
 def run_review(args):
-    global OUTPUT,EXPECTED
+    global OUTPUT,EXPECTED,DIAGNOSTIC_SHA
     started,cpu = time.perf_counter(),time.process_time()
     selection = json.loads((args.output/'selection.json').read_text())
     if sha(REFERENCE)!=selection['reference_sha256']:
@@ -171,6 +177,7 @@ def run_review(args):
     codes = args.codes or [r['code'] for r in selection['selected']]
     if '000725' in codes or not set(codes).issubset({r['code'] for r in selection['selected']}):
         raise ValueError('stock scope differs from saved selection')
+    print('Preparing certified inputs and complete channel closure evidence',flush=True)
     identity = common.prepare()
     common.ENGINE.config = replace(common.ENGINE.config,replay_options=prior.source.REPLAY)
     if prior.source.REPLAY.version!='szse-matching-episodes-v6':
@@ -182,14 +189,38 @@ def run_review(args):
         common.TABLES[table] = common.TABLES[table].loc[common.TABLES[table].code.astype(str).isin(codes)].copy()
         common.INDICES[table] = common.TABLES[table].groupby('code',sort=False).indices
     OUTPUT = args.output
+    DIAGNOSTIC_SHA = sha(Path(__file__).with_name('_pure_execution_evidence.py'))
     (OUTPUT/'stocks').mkdir(exist_ok=True)
     save_receipt(OUTPUT/'run-identity.json.gz',identity)
-    workers = min(16,len(codes))
+    pending = []
+    results = []
+    for code in codes:
+        path = OUTPUT/'stocks'/(code+'.json.gz')
+        cached = read_receipt(path) if path.exists() else None
+        if cached and cached.get('status')=='completed' and cached.get('diagnostic_sha256')==DIAGNOSTIC_SHA:
+            results.append(dict(code=code,status='completed',wall_seconds=cached['wall_seconds'],reused=True))
+        else:
+            pending.append(code)
+    workers = min(16,max(len(pending),1))
+    samples,stop = [],threading.Event()
+    from run_open5m_queue_decisions import cpu_sample
+    def monitor():
+        while not stop.is_set():
+            samples.append(dict(at=time.perf_counter()-started,**cpu_sample()))
+            stop.wait(2.)
+    sampler = threading.Thread(target=monitor,daemon=True)
+    sampler.start()
+    pool_started = time.perf_counter()
+    print('Starting independent stock tasks: '+str(len(pending)),flush=True)
     with ProcessPoolExecutor(max_workers=workers,mp_context=multiprocessing.get_context('fork')) as pool:
-        futures = {pool.submit(review_stock,code):code for code in sorted(codes,key=lambda c:-max(EXPECTED[c]['timing'][v]['cpu_seconds'] for v in ('native','px','act')))}
-        results = [future.result() for future in as_completed(futures)]
+        futures = {pool.submit(review_stock,code):code for code in sorted(pending,key=lambda c:-max(EXPECTED[c]['timing'][v]['cpu_seconds'] for v in ('native','px','act')))}
+        results.extend(future.result() for future in as_completed(futures))
+    pool_seconds = time.perf_counter()-pool_started
+    stop.set()
+    sampler.join(timeout=3.)
     write(OUTPUT/'run-summary.json',dict(stocks=results,workers=workers,
         parent_cpu_seconds=time.process_time()-cpu,wall_seconds=time.perf_counter()-started,
+        pool_seconds=pool_seconds,resource_samples=samples,diagnostic_sha256=DIAGNOSTIC_SHA,
         successful_stock_cpu_seconds=sum(read_receipt(OUTPUT/'stocks'/(r['code']+'.json.gz'))['cpu_seconds'] for r in results)))
     if any(r['status']!='completed' for r in results):
         raise RuntimeError('Review contains unavailable or failed stocks; inspect bounded receipts')

@@ -62,6 +62,8 @@ class Observer:
         self.passivity_counterfactual = {}
         self.production_bbo_inputs = set()
         self.bbo_candidates = {}
+        self.f40_market_hypothesis = {}
+        self.f36_price_scores = None
 
     def alternative(self, mode, original):
         def profiles(context, signature, **kwargs):
@@ -99,6 +101,7 @@ class Observer:
         originals = {name:getattr(scorers,name) for name in ('_matched_pair_output','_chain_output',
             '_chain_artifact','_collect_local_best_pair_edges','_unified_response_scores_for_edges')}
         original_path, original_proxy, original_context = f40.score_f40_paths, engine.build_formal_proxy_bank, engine.build_order_context_matrix
+        original_f40_match = f40.match_f40_sources
         original_bind, original_consume, original_finish = PairReducerSink.bind_context, PairReducerSink._consume_response_sources, PairReducerSink.finish
         original_profiles = inputs.public_response_profiles
         original_bbo_prepare = BboResponseInputs.prepare_pairs
@@ -127,7 +130,42 @@ class Observer:
                 observer.chains[member] = (artifact,dict(score_by_chain))
                 observer.chain_params[member] = observer._chain_parameters[id(artifact)]
                 observer.artifacts = artifacts
+                if member=='f36_escalate_c':
+                    from algobench.formal_primitives import sat
+                    params = observer.chain_params[member]
+                    values = {str(c.chain_id):float(c.edge_quality_mean)*sat(max(int(c.node_count)-1,0),c=params.theta_chain_length)
+                        *float(c.quantity_conservation)*float(c.price_direction_consistency)
+                        *sat(float(c.aggressive_price_change_total),c=params.c_price) for c in artifact.chains.itertuples(index=False)}
+                    if observer.variant!='native':
+                        values = {}
+                        displayed = artifacts.lifecycle.set_index('order_id').visible_has_add
+                        groups = dict(tuple(artifact.edges.groupby('chain_id',sort=False)))
+                        for c in artifact.chains.itertuples(index=False):
+                            edges = groups.get(c.chain_id)
+                            price_strength = 0.
+                            if edges is not None:
+                                eligible = displayed.reindex(edges.cancel_order_id).to_numpy(bool)&displayed.reindex(edges.replacement_order_id).to_numpy(bool)
+                                directed = edges.directed_price_change_ticks.to_numpy(float)
+                                selected = directed[eligible&np.isfinite(directed)]
+                                nonzero = selected[selected!=0]
+                                consistency = abs(np.sign(nonzero).sum())/len(nonzero) if len(nonzero) else 0.
+                                price_strength = consistency*sat(float(np.maximum(selected,0.).sum()),c=params.c_price)
+                            values[str(c.chain_id)] = float(c.edge_quality_mean)*sat(max(int(c.node_count)-1,0),c=params.theta_chain_length)*float(c.quantity_conservation)*price_strength
+                    observer.f36_price_scores = originals['_chain_output'](artifacts,name,artifact,values).scores
             return output
+
+        def f40_match(episodes,orders,parameters,**kwargs):
+            result = original_f40_match(episodes,orders,parameters,**kwargs)
+            if observer.variant=='px' and observer.native_market_ids:
+                hypothetical,_ = original_f40_match(episodes,observer.full_lifecycle,parameters,**kwargs)
+                ids = np.asarray(observer.full_lifecycle.order_id,np.int64)
+                scored,evidence = original_path(hypothetical,episodes,ids,theta_length=1.)
+                # Positive path membership is independent of the positive length scale.
+                added = ids[(scored>0)&np.isin(ids,list(observer.native_market_ids))]
+                observer.f40_market_hypothesis = dict(positive_market_order_count=len(added),
+                    market_order_types=observer.native_types.reindex(added).value_counts().to_dict(),
+                    hypothetical_matched_edges=len(hypothetical))
+            return result
 
         def paths(matches,episodes,ids,**kwargs):
             output = original_path(matches,episodes,ids,**kwargs)
@@ -207,7 +245,9 @@ class Observer:
                         unrestricted = sink._score_view_signature_arrays(view,replace(signature,display_only=False))
                         ids = unrestricted.array('replacement_order_id')
                         positive = np.asarray(unrestricted.array('edge_score'))>0
-                        observer.potential_market[str(signature.cache_key)].update(int(i) for i in ids[positive] if i in native_market)
+                        specs = [s for s in sink.plan.transform_specs if s.signature==signature]
+                        label = ','.join(sorted(set(s.base_logic+':'+s.params.registered_logic for s in specs))) or str(signature.cache_key)
+                        observer.potential_market[label].update(int(i) for i in ids[positive] if i in native_market)
             return result
 
         def finish(sink,**kwargs):
@@ -297,6 +337,7 @@ class Observer:
                     ('_chain_output',chain_output),('_unified_response_scores_for_edges',unified)):
                 stack.enter_context(patch.object(scorers,name,function))
             stack.enter_context(patch.object(f40,'score_f40_paths',paths))
+            stack.enter_context(patch.object(f40,'match_f40_sources',f40_match))
             stack.enter_context(patch.object(engine,'build_formal_proxy_bank',proxy))
             stack.enter_context(patch.object(engine,'build_order_context_matrix',contexts))
             stack.enter_context(patch.object(PairReducerSink,'bind_context',bind))
@@ -448,6 +489,8 @@ def summarize_stock(code,book,variants,observers,vectors):
         edges={m:list(f) for m,f in observation.edges.items()})
     for member in W1:
         score = order_scores(native,member,ids)
+        if member=='f36_escalate_c' and observation.f36_price_scores is not None:
+            score = observation.f36_price_scores.reindex(ids).to_numpy(float)
         selected = np.isin(ids,pure_ids)&(score>0)
         frame = observation.edges.get(member,pd.DataFrame())
         key = 'source_order_id' if member=='f40_iceberg_c' else 'cancel_order_id'
@@ -498,9 +541,11 @@ def summarize_stock(code,book,variants,observers,vectors):
                 dimensions[(dimension,category_value)]['orders'] += 1
                 dimensions[(dimension,category_value)]['score'] += float(value)
             if len(examples[category])<20:
+                px = (observers['px'].f36_price_scores.reindex([oid]).iloc[0] if member=='f36_escalate_c' else order_scores(variants['px'],member,[oid])[0])
+                act = (observers['act'].f36_price_scores.reindex([oid]).iloc[0] if member=='f36_escalate_c' else order_scores(variants['act'],member,[oid])[0])
                 story.update(member=member,native_score=float(value),
-                    px_score=float(order_scores(variants['px'],member,[oid])[0]),
-                    act_score=float(order_scores(variants['act'],member,[oid])[0]))
+                    native_final_score=float(order_scores(native,member,[oid])[0]),
+                    px_score=float(px),act_score=float(act))
                 examples[category].append(story)
         total = float(np.nansum(score))
         pure_total = float(np.nansum(score[selected]))
@@ -660,6 +705,13 @@ def passivity_review(summary,book,variants,observers):
             changed=int(np.count_nonzero(partial&~np.isclose(old,x,rtol=0,atol=1e-15))),
             native_sum=float(np.nansum(old[partial])),public_sum=float(np.nansum(x[partial])),
             purpose_counterfactual=observers[variant].passivity_counterfactual))
+        aggregation = observers[variant].aggregation
+        union = pd.Series(variants[variant]['union'],index=variants[variant]['ids']).reindex(ids).to_numpy(float)
+        for side,mask in (('buy',aggregation.buy_side_mask),('sell',aggregation.sell_side_mask)):
+            selected = partial&aggregation.count_base_mask&mask
+            summary['passivity'].append(dict(kind='f63_fixed_union_marginal',variant=variant,side=side,
+                public_value=float(np.sum(union[selected]*x[selected])/aggregation.window_count),
+                entry_passivity_value=0.,orders=int(selected.sum())))
         for member in variants[variant]['scores']:
             if not member.startswith(target):
                 continue
@@ -681,6 +733,12 @@ def queue_review(summary,book):
     candidates = candidates.drop_duplicates(['action_order_id','seq'])
     summary['queue_totals'] = dict(removed_events=len(candidates),historical_strength=float(candidates.historical_strength.sum()))
     impacts = build_market_impacts(frame)
+    pressure_columns = [c for c in impacts if 'trade_pressure_strength' in c]
+    positive_seq = impacts.loc[impacts[pressure_columns].max(axis=1).gt(0),'shock_seq'].drop_duplicates().sort_values().to_numpy(np.int64)
+    starts = candidates.seq.to_numpy(np.int64)
+    ends = candidates.action_order_id.map(book.facts.initial_end_seq).fillna(candidates.seq).to_numpy(np.int64)
+    overlap = np.searchsorted(positive_seq,ends,side='right')>np.searchsorted(positive_seq,starts,side='left')
+    summary['queue_totals']['also_f44_pressure_events'] = int(overlap.sum())
     for row in candidates.sort_values('historical_strength',ascending=False,kind='stable').head(20).itertuples(index=False):
         oid = int(row.action_order_id)
         story = book.story(oid)
