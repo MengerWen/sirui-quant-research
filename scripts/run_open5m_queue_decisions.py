@@ -1,0 +1,381 @@
+"""wenjie certified-cache acceptance: independent stock/engine tasks, fixed v6."""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
+from contextlib import ExitStack
+from dataclasses import replace
+import json
+import multiprocessing
+import os
+from pathlib import Path
+import pickle
+import threading
+import time
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import numpy as np
+import pandas as pd
+
+import run_sse_visible_substitution_acceptance as previous
+from algobench.audits.server_inputs import write, sha
+from algobench.audits.visible_factors import save_receipt
+from algobench.formal_definition_versions import column_definition
+from summarize_sse_substitution_acceptance_r2 import exact_equal, metrics
+
+source, common = previous.source, previous.common
+OLD = Path('/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-r2-20261021')
+SMOKE = frozenset(('000725','300577','000001'))
+HOT = None
+START = 0.
+
+
+def dump(path, payload):
+    with path.open('wb') as handle:
+        pickle.dump(payload, handle, protocol=5)
+
+
+def load(path):
+    with path.open('rb') as handle:
+        return pickle.load(handle)
+
+
+def prepare_stock(code):
+    start, cpu = time.perf_counter(), time.process_time()
+    from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.event_windows import canonicalize_event_block, split_event_windows
+    from algobench.sse_visible_input import substitute_public_input
+    from algobench.depth_match_panel import project_depth_match_events
+    from algobench.depth_match_factors import aggregate_depth_match
+    saved = HOT/(code+'.prepared.json.gz')
+    if saved.exists():
+        return previous.read_receipt(saved)
+    raw, events, plan, facts, baselines = source.stock_inputs(code)
+    try:
+        previous.validate_stock_day(raw, events, plan, source.REPLAY, common.DAY)
+    except previous.UnavailableStockDay as error:
+        return dict(code=code,status='unavailable',reason=str(error),evidence=error.evidence)
+    windows = split_event_windows(canonicalize_event_block(events,window_spec=common.WINDOW))
+    replay = build_formal_event_replay(windows, mode='fused',replay_options=source.REPLAY,replay_plan=plan)
+    # MappingProxyType is process-local; all scientific frames remain unchanged.
+    replay = SimpleNamespace(**{name:getattr(replay,name) for name in
+        ('event_prestate','lifecycle','factor_window_id','factor_window_token','factor_window_spec_hash')},
+        phase_seconds=dict(replay.phase_seconds))
+    holder = replay.event_prestate.attrs.get('szse_post_state_frame')
+    if holder is not None:
+        holder.frame
+    projection = project_depth_match_events(events,replay_plan=plan,replay_options=source.REPLAY)
+    native_depth, native_diag = aggregate_depth_match(projection)
+    public_depth, public_diag = common.public_depth_projection(projection,events,facts)
+    public = {v:substitute_public_input(events,replay,facts,variant=v) for v in ('px','act')}
+    payload = dict(events=events,plan=plan,facts=facts,baselines=baselines,replay=replay,public=public,
+        native_depth=native_depth,public_depth=public_depth,raw=raw if code in SMOKE else None)
+    dump(HOT/(code+'.input.pkl'),payload)
+    result = dict(code=code,status='prepared',wall_seconds=time.perf_counter()-start,
+        cpu_seconds=time.process_time()-cpu,input_bytes=(HOT/(code+'.input.pkl')).stat().st_size,
+        native_orders=native_diag['N'],public_orders=public_diag['N'])
+    save_receipt(saved,result)
+    return result
+
+
+def share(values, pure, mask=None):
+    values = np.nan_to_num(np.asarray(values,float),nan=0.)
+    mask = np.ones(len(values),bool) if mask is None else mask
+    return dict(total_score=float(values[mask].sum()),pure_score=float(values[mask & pure].sum()),
+        orders=int(mask.sum()),pure_orders=int((mask & pure).sum()))
+
+
+def hidden_inputs(data, variant):
+    from algobench.sse_visible_input import substitute_public_input
+    mutants = []
+    for encoding in ((0.,'M'),(-987654321.,'UNPUBLISHED')):
+        events,replay = previous.hidden_mutation(data['raw'],data['events'],data['replay'],data['facts'],encoding)
+        changed = substitute_public_input(events,replay,data['facts'],variant=variant)
+        previous.compare_public_tables(data['public'][variant],changed)
+        mutants.append(changed)
+    return mutants
+
+
+def evaluate_stock(code, variant):
+    begin, cpu = time.perf_counter(), time.process_time()
+    saved = HOT/(code+'.'+variant+'.json.gz')
+    if saved.exists():
+        return previous.read_receipt(saved)
+    import algobench.formal_engine as engine
+    import algobench.formal_structural_calibration as calibration
+    import algobench.algorithm_purpose_factors as purposes
+    from algobench.formal_impacts import build_market_impacts, _queue_dilution_arrays, queue_evidence
+    data = load(HOT/(code+'.input.pkl'))
+    facts = data['facts']
+    public = None if variant=='native' else data['public'][variant]
+    mutants = hidden_inputs(data,variant) if code in SMOKE and public is not None else []
+    integrity, branches, purpose_rows, f16_rows = [], [], [], []
+    original_primitives, original_purposes = calibration.build_f16_priority_primitives, purposes._reduce_purposes_v2
+
+    def f16_primitives(edges,cancel,orders):
+        result = original_primitives(edges,cancel,orders)
+        if public is not None:
+            old_life = data['replay'].lifecycle.set_index('order_id')
+            native_price = old_life.submit_price_tick.reindex(edges.replacement_order_id).to_numpy(float)
+            replacement = edges.replacement_order_id.to_numpy()
+            pure = np.isin(replacement, facts.index[~facts.has_add])
+            px = facts.execution_price.reindex(replacement).to_numpy(float)
+            f16_rows.append(dict(edges=len(edges),pure_edges=int(pure.sum()),
+                same_pX=int((pure & (result.directed_price_ticks==0)).sum()),
+                pure_pX_differs_native_price=int((pure & (px!=native_price)).sum())))
+        for changed in mutants:
+            frame = changed.event_prestate
+            other = original_primitives(edges,frame.loc[frame.event_leg.eq('cancel')],
+                frame.loc[frame.event_leg.eq('order')])
+            for name in ('old_ahead','new_ahead','directed_price_ticks','queue_improvement_ratio'):
+                if not exact_equal(getattr(result,name),getattr(other,name)).all():
+                    raise AssertionError('f16 hidden-field primitive mismatch: '+name)
+            integrity.append(dict(kind='f16_real_candidate_primitives',candidates=len(edges),passed=True))
+        return result
+
+    def purpose_reduce(aggregation,mechanisms,contributions,passive,aggressive,passive_valid,
+            aggressive_valid,refill_valid,withdrawal_valid,states,telemetry,**kwargs):
+        pure = np.isin(aggregation.order_id,facts.index[(facts.initial_quantity>0)&~facts.has_add])
+        selected = dict(f99='p02_maker_refresh',f100='p03_maker_depletion_refill',f104='p07_stale_quote_refresh')
+        for name,key in selected.items():
+            purpose_rows.append(dict(member=name,branch=key,**share(contributions[key],pure,aggregation.count_base_mask)))
+        joint = aggregation.count_base_mask & refill_valid & withdrawal_valid
+        purpose_rows.append(dict(member='f132',branch='refill_component_joint_domain',
+            **share(contributions['p03_maker_depletion_refill'],pure,joint)))
+        return original_purposes(aggregation,mechanisms,contributions,passive,aggressive,passive_valid,
+            aggressive_valid,refill_valid,withdrawal_valid,states,telemetry,**kwargs)
+
+    with ExitStack() as stack:
+        if variant=='native':
+            stack.enter_context(patch.object(engine,'build_formal_event_replay',lambda *a,**k:data['replay']))
+            stack.enter_context(patch.object(purposes,'_reduce_purposes_v2',purpose_reduce))
+            previous.branch_reductions(stack,facts,branches)
+        else:
+            stack.enter_context(patch.object(calibration,'build_f16_priority_primitives',f16_primitives))
+        values,capture,timing = common.evaluate(data['events'] if public is None else public.events,
+            data['baselines'],data['plan'] if public is None else None,factor_input=public)
+    if variant=='native':
+        pure = np.isin(capture['ids'],facts.index[(facts.initial_quantity>0)&~facts.has_add])
+        for member in ('f13_refresh_c','f33_bbofollow_c','f40_iceberg_c','f42_bq_own_targetrepair_c','f42_bq_opp_targetrepair_c'):
+            if member in capture['scores']:
+                purpose_rows.append(dict(member=member,branch='final_selected_order_score',**share(capture['scores'][member],pure)))
+    depth = data['native_depth'] if variant=='native' else data['public_depth']
+    vector = common.aligned_values({**values,**depth}).tolist()
+    dump(HOT/(code+'.'+variant+'.union.pkl'),{name:capture[name] for name in ('ids','union','families')})
+    if mutants:
+        baseline = build_market_impacts(public.event_prestate,public_order_behavior=True)
+        for changed in mutants:
+            recomputed = build_market_impacts(changed.event_prestate,public_order_behavior=True)
+            pd.testing.assert_frame_equal(baseline,recomputed,check_exact=True)
+            integrity.append(dict(kind='A_all_market_impact_columns',rows=len(baseline),passed=True))
+    p03 = None
+    if code in SMOKE and variant=='native':
+        frame = data['replay'].event_prestate
+        evidence = queue_evidence(frame,data['plan'])
+        immediate = evidence.event_leg.eq('order').to_numpy() & np.isin(evidence.action_order_id,
+            facts.index[(facts.initial_quantity>0)&~facts.has_add])
+        strength = _queue_dilution_arrays(evidence)[1]
+        if np.any(strength[immediate]>0):
+            raise AssertionError('immediate fills entered queue shock candidates')
+        liquid = build_market_impacts(frame,liquidity_only=True,replay_plan=data['plan'])
+        consumer = __import__('algobench.formal_real_data_calibration',fromlist=['StructuralCalibrationConsumer']).StructuralCalibrationConsumer(
+            common.CONFIG,common.WINDOW,{})
+        parameters = consumer.stock_day_parameters(common.DAY,code)
+        depletions = calibration.p03_depletions(frame,market_impacts=liquid,
+            theta_wall=parameters.theta_wall_seconds,theta_events=parameters.theta_events)
+        p03 = dict(positive_samples=len(depletions),median=float(np.median(depletions)) if len(depletions) else None,
+            immediate_orders=int(immediate.sum()),immediate_queue_candidates=int((strength[immediate]>0).sum()),
+            theta_wall=parameters.theta_wall_seconds,theta_events=parameters.theta_events,
+            path='StructuralCalibrationConsumer parameters -> build_market_impacts(liquidity_only=True) -> p03_depletions -> build_recovery_primitives')
+    result = dict(code=code,variant=variant,status='completed',values=vector,timing=timing,
+        integrity=integrity,f16=f16_rows,branches=branches,purpose=purpose_rows,p03=p03,
+        wall_seconds=time.perf_counter()-begin,cpu_seconds=time.process_time()-cpu,
+        engine_started=begin-START,engine_finished=time.perf_counter()-START)
+    save_receipt(HOT/(code+'.'+variant+'.json.gz'),result)
+    return result
+
+
+def union_comparison(code):
+    a = load(HOT/(code+'.native.union.pkl'))
+    result = {}
+    for variant in ('px','act'):
+        b = load(HOT/(code+'.'+variant+'.union.pkl'))
+        index = pd.Index(a['ids']).get_indexer(b['ids'])
+        if (index<0).any():
+            raise ValueError('public union order identity lacks native reference')
+        x,y = a['union'][index],b['union']
+        fa,fb = a['families'][index],b['families']
+        wa = np.where(fa.max(axis=1)>0,fa.argmax(axis=1),-1)
+        wb = np.where(fb.max(axis=1)>0,fb.argmax(axis=1),-1)
+        result[variant] = dict(n=len(x),x=float(x.sum()),y=float(y.sum()),xx=float(x@x),
+            yy=float(y@y),xy=float(x@y),family_changed=int((wa!=wb).sum()))
+    return result
+
+
+def cpu_sample():
+    cgroup = next(line.split(':',2)[2].strip() for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0:'))
+    root = Path('/sys/fs/cgroup')/cgroup.lstrip('/')
+    fields = dict(line.split() for line in (root/'cpu.stat').read_text().splitlines())
+    return dict(wall=time.perf_counter()-START,cpu_seconds=int(fields['usage_usec'])/1e6)
+
+
+def main():
+    global HOT,START
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--hot',type=Path,required=True)
+    args = parser.parse_args()
+    if os.name!='posix' or os.environ.get('USER')!='wenjie':
+        parser.error('wenjie only')
+    START = time.perf_counter()
+    HOT = args.hot.resolve()
+    if not str(HOT).startswith('/tmp/wenjie-open5m-queue-') or HOT.is_symlink():
+        raise ValueError('requires a task-owned tmpfs path')
+    HOT.mkdir(exist_ok=True)
+    args.output.mkdir(parents=True,exist_ok=True)
+    old = previous.read_acceptance_receipt(OLD/'full.json.gz')
+    if sha(OLD/'full.json.gz')!='8174191bef582f9894c1192992a3ac54b2ff13f232ed8fcd825498158e1f777b':
+        raise ValueError('r2 reference receipt hash mismatch')
+    identity = common.prepare()
+    common.ENGINE.config = replace(common.ENGINE.config,replay_options=source.REPLAY)
+    identity.update(replay=source.REPLAY.metadata(),scientific_source_sha256=previous.scientific_source_identity())
+    if list(common.COLUMNS)!=list(old['identity']['columns']):
+        raise ValueError('reference column identity mismatch')
+    reference = {r['code']:r for r in old['records'] if r['status']=='completed' and r['code']!='302132'}
+    costs = {c:{v:r['timing'][v]['cpu_seconds'] for v in ('native','px','act')} for c,r in reference.items()}
+    codes = sorted(reference,key=lambda c:(-max(costs[c].values()),c))
+    saved_identity = args.output/'identity.json.gz'
+    if saved_identity.exists():
+        prior = previous.read_receipt(saved_identity)['identity']
+        for key in ('sources','parameter_sha256','replay','scientific_source_sha256','columns'):
+            if prior[key]!=identity[key]:
+                raise ValueError('resume scientific identity mismatch: '+key)
+    save_receipt(saved_identity,dict(identity=identity,prior_sha256=sha(OLD/'full.json.gz'),
+        ordered_codes=codes,task_unit='stock_one_engine',workers=16,raw_queries=0,excluded=['302132']))
+    samples,stop = [cpu_sample()],threading.Event()
+    def sample():
+        while not stop.wait(5):
+            samples.append(cpu_sample())
+    sampler = threading.Thread(target=sample,daemon=True)
+    sampler.start()
+    records = [previous.read_receipt(path) for path in HOT.glob('*.completed.json.gz')]
+    done = {r['code'] for r in records}
+    prepared,unavailable = [],[]
+    variants = {}
+    pending_codes = iter(c for c in codes if c not in done)
+    compute_start = time.perf_counter()
+    with ProcessPoolExecutor(max_workers=16,mp_context=multiprocessing.get_context('fork')) as pool:
+        pending = {}
+        def submit_prepare():
+            code = next(pending_codes,None)
+            if code is not None:
+                pending[pool.submit(prepare_stock,code)] = ('prepare',code)
+        for _ in range(16):
+            submit_prepare()
+        while pending:
+            completed,_ = wait(pending,return_when=FIRST_COMPLETED)
+            for future in completed:
+                kind,code = pending.pop(future)
+                result = future.result()
+                if kind=='prepare':
+                    if result['status']=='unavailable':
+                        unavailable.append(result)
+                        submit_prepare()
+                        continue
+                    prepared.append(result)
+                    variants[code] = []
+                    for variant in sorted(costs[code],key=lambda v:-costs[code][v]):
+                        pending[pool.submit(evaluate_stock,code,variant)] = (variant,code)
+                else:
+                    variants[code].append(result)
+                    if len(variants[code])==3:
+                        rows = {r['variant']:r for r in variants.pop(code)}
+                        union = union_comparison(code)
+                        record = dict(code=code,status='completed',values={v:r['values'] for v,r in rows.items()},
+                            timing={v:{k:r[k] for k in ('timing','wall_seconds','cpu_seconds','engine_started','engine_finished')} for v,r in rows.items()},
+                            union=union,integrity={v:r['integrity'] for v,r in rows.items()},
+                            f16={v:r['f16'] for v,r in rows.items()},branches=rows['native']['branches'],
+                            purpose=rows['native']['purpose'],p03=rows['native']['p03'])
+                        records.append(record)
+                        save_receipt(HOT/(code+'.completed.json.gz'),record)
+                        print(json.dumps(dict(code=code,completed=len(records),total=len(codes)),ensure_ascii=False),flush=True)
+                        # These hot copies have completed their only consumers.
+                        for path in HOT.glob(code+'.*'):
+                            if not path.name.endswith('.completed.json.gz'):
+                                path.unlink()
+                        submit_prepare()
+    stop.set()
+    sampler.join()
+    samples.append(cpu_sample())
+    receipt = dict(identity=identity,records=sorted(records,key=lambda r:r['code']),prepared=prepared,
+        unavailable=unavailable,wall_seconds=time.perf_counter()-START,compute_seconds=time.perf_counter()-compute_start,
+        cpu_samples=samples,engine_runs=3*len(records),prior_receipt=str(OLD/'full.json.gz'))
+    previous.save_acceptance_receipt(args.output/'full.json.gz',receipt)
+    summarize(receipt,reference,args.output)
+    write(args.output/'resources.json',dict(wall_seconds=receipt['wall_seconds'],compute_seconds=receipt['compute_seconds'],
+        cpu_samples=samples,task_unit='stock_one_engine',engine_runs=receipt['engine_runs'],prepared=prepared,
+        hot_remaining=[str(p) for p in HOT.iterdir()]))
+    return 0
+
+
+def summarize(receipt,reference,output):
+    columns = common.COLUMNS
+    records = receipt['records']
+    dm = json.loads((OLD/'delivery/dm-domain.json').read_text())
+    dm = {r['code']:r['matched_native'] for r in dm['records']}
+    diffs,comparisons,registered = [],[],[]
+    class12 = set(common.INVENTORY.loc[common.INVENTORY.recommended_class.isin((1,2)),'column'])
+    codes = [r['code'] for r in records]
+    for pos,column in enumerate(columns):
+        affected = column_definition(column)
+        x = np.array([r['values']['native'][pos] for r in records],float)
+        target = []
+        for r in records:
+            old = reference[r['code']]
+            expected = old['values']['native_residual' if affected=='resting-residual-queue-v2' else 'native'][pos]
+            if affected=='v6-economic-order-domain-v2' and r['code'] in dm:
+                expected = dm[r['code']][column]
+            target.append(expected)
+        equal = exact_equal(x,target)
+        for index in np.flatnonzero(~equal):
+            diffs.append(dict(code=codes[index],column=column,actual=x[index],expected=target[index],check='native_reference'))
+        for variant in ('px','act'):
+            y = np.array([r['values'][variant][pos] for r in records],float)
+            comparisons.append(dict(column=column,variant=variant,affected_definition=affected,**metrics(x,y,codes)))
+            if column in class12:
+                for index in np.flatnonzero(~exact_equal(x,y)):
+                    diffs.append(dict(code=codes[index],column=column,actual=y[index],expected=x[index],check='class12_'+variant))
+        if affected:
+            registered.append(dict(column=column,old_identity=column+'@'+('submission-queue-v1' if affected.startswith('resting') else 'all-submissions-domain-v1'),
+                new_identity=column+'@'+affected,reference_passed=bool(equal.all())))
+    pd.DataFrame(comparisons).to_csv(output/'source-comparisons.csv',index=False)
+    pd.DataFrame(registered).to_csv(output/'szse-definition-identities.csv',index=False)
+    pd.DataFrame(diffs,columns=['code','column','actual','expected','check']).to_csv(output/'mismatches.csv',index=False)
+    union = {}
+    for variant in ('px','act'):
+        sums = {k:sum(r['union'][variant][k] for r in records) for k in ('n','x','y','xx','yy','xy','family_changed')}
+        n,x,y,xx,yy,xy = (sums[k] for k in ('n','x','y','xx','yy','xy'))
+        d = (n*xx-x*x)*(n*yy-y*y)
+        union[variant] = dict(orders=n,correlation=(n*xy-x*y)/np.sqrt(d) if d>0 else None,
+            family_winner_changed=sums['family_changed'],family_winner_changed_share=sums['family_changed']/n)
+    contributions = {}
+    for r in records:
+        for row in r['purpose']+r['branches']:
+            key = (row['member'],row['branch'])
+            item = contributions.setdefault(key,dict(total_score=0.,pure_score=0.,orders=0,pure_orders=0))
+            for field in item:
+                item[field] += row.get(field, row.get('rows' if field=='orders' else 'pure_rows',0))
+    pd.DataFrame([dict(member=k[0],branch=k[1],pure_score_share=v['pure_score']/v['total_score'] if v['total_score'] else None,**v)
+        for k,v in contributions.items()]).to_csv(output/'native-immediate-contributions.csv',index=False)
+    write(output/'p03.json',dict(records=[dict(code=r['code'],**r['p03']) for r in records if r['p03']]))
+    write(output/'summary.json',dict(available=len(records),unavailable=receipt['unavailable'],reference_mismatches=len(diffs),
+        class12_columns=len(class12),union=union,wall_seconds=receipt['wall_seconds'],engine_runs=receipt['engine_runs'],
+        definition_counts=pd.Series([r['new_identity'].split('@')[-1] for r in registered]).value_counts().to_dict(),
+        three_stock_integrity={r['code']:r['integrity'] for r in records if r['code'] in SMOKE}))
+    if diffs:
+        raise AssertionError('reference mismatches: '+str(len(diffs)))
+
+
+if __name__=='__main__':
+    raise SystemExit(main())
