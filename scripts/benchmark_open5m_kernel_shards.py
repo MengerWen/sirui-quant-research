@@ -19,6 +19,7 @@ import run_open5m_kernel_calibration_szse_history as kernel
 from algobench.formal_artifact_graph import Artifact
 from algobench.formal_calibration_lineage import scientific_code_identity, observed_replay_lineage
 from algobench.formal_engine import build_shared_artifacts
+from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
 from algobench.formal_factor_resources import observe_scope_resources
 from snapshot.replay.inputs import iter_channel_closed_inputs, replay_plan_for_input
 from snapshot.scheduler import CodeDayInput
@@ -26,12 +27,13 @@ from run_guarded import _read_cgroup_resource_snapshot, _resource_usage_delta
 from sirui_trading_window import active_monotonic
 
 
-def prepare_context(item, config):
+def prepare_context(item, config, *, replay_options=DEFAULT_REPLAY_OPTIONS):
     events = kernel.build_calibration_event_block(item.order, item.trade, item.cancel,
         date=item.date, code=item.code, include_preopen_context=True)
     window = kernel._load_open5m_window_cached()
     prepared = build_shared_artifacts(events, required_artifacts={Artifact.LIFECYCLE},
-        replay_plan=replay_plan_for_input(events, item), window_spec=window,
+        replay_options=replay_options,
+        replay_plan=replay_plan_for_input(events, item, replay_options=replay_options), window_spec=window,
         event_prestate_projected_columns=kernel.PAIR_CANDIDATE_PRESTATE_COLUMNS,
         event_prestate_emitted_legs=kernel.PAIR_CANDIDATE_PRESTATE_LEGS,
         build_pair_stock_context_on_return=False, pair_lifecycle_projection=True, pair_direct_preparation=True)
