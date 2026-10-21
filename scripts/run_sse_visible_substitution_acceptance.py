@@ -335,7 +335,8 @@ def main():
              common.sample_codes(available) if args.mode == 'sample' else list(available))
     codes = args.codes or codes
     if args.mode == 'sample' and not args.codes:
-        codes = list(dict.fromkeys([*codes, *[c for c,v in legacy_values(reference).items() if 'px' in v]]))
+        codes = list(dict.fromkeys([*codes, *source.NATIVE_CODES,
+            *[c for c,v in legacy_values(reference).items() if 'px' in v]]))
     ranked = source.population(available).set_index('code').N
     codes = sorted(codes, key=lambda c: (-int(ranked[c]), c))
     class12 = common.INVENTORY.loc[common.INVENTORY.recommended_class.isin([1, 2]), 'column'].tolist()
