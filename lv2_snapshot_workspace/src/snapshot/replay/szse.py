@@ -153,7 +153,8 @@ class ReplayPlan:
 
 
 def _closure_time_bounds(frames, *, cutoff, start):
-    times = pd.concat([pd.to_datetime(frame.data_time) for frame in frames], ignore_index=True)
+    times = pd.concat([frame.data_time if pd.api.types.is_datetime64_any_dtype(frame.data_time.dtype)
+        else pd.to_datetime(frame.data_time) for frame in frames], ignore_index=True)
     if times.isna().any():
         raise ValueError('closure evidence requires one valid trading date')
     day = times.iloc[0].normalize() if len(times) else None
