@@ -2,6 +2,11 @@
 from __future__ import annotations
 
 import argparse
+import ast
+from contextlib import contextmanager, ExitStack
+import hashlib
+import re
+from unittest.mock import patch
 import cProfile
 import pstats
 from concurrent.futures import ProcessPoolExecutor
@@ -27,6 +32,39 @@ from snapshot.replay.inputs import iter_channel_closed_inputs, replay_plan_for_i
 from snapshot.scheduler import CodeDayInput
 from run_guarded import _read_cgroup_resource_snapshot, _resource_usage_delta
 from sirui_trading_window import active_monotonic
+
+
+@contextmanager
+def reference_preparation(revision):
+    """同一内存输入采用已发布函数正文作参考，不创建第二套回放。"""
+    if not re.fullmatch('[0-9a-f]{40}', revision):
+        raise ValueError('reference revision must be a full commit')
+    subprocess.run(['git', 'merge-base', '--is-ancestor', revision, 'HEAD'], check=True)
+    from snapshot.replay import szse, visible
+    from algobench import event_prestate_accel
+    targets = [
+        (kernel, kernel, 'scripts/run_open5m_kernel_calibration_szse_history.py', None, 'build_calibration_event_block'),
+        (szse, szse.ReplayPlan, 'lv2_snapshot_workspace/src/snapshot/replay/szse.py', 'ReplayPlan', 'from_events'),
+        (szse, szse.ReplayPlan, 'lv2_snapshot_workspace/src/snapshot/replay/szse.py', 'ReplayPlan', 'from_tables'),
+        (visible, szse, 'lv2_snapshot_workspace/src/snapshot/replay/visible.py', None, 'szse_visible_tables'),
+        (event_prestate_accel, event_prestate_accel, '因子/algobench/src/algobench/event_prestate_accel.py', None, '_prepare_episodes')]
+    sources = {};identities = {}
+    with ExitStack() as stack:
+        for module, owner, filename, class_name, name in targets:
+            if filename not in sources:
+                raw = subprocess.check_output(['git', 'show', revision+':'+filename])
+                if len(raw) > 1024**2:
+                    raise ValueError('reference module exceeds source budget')
+                sources[filename] = ast.parse(raw.decode('utf-8'))
+                identities[filename] = hashlib.sha256(raw).hexdigest()
+            body = sources[filename].body
+            if class_name:
+                body = next(n for n in body if isinstance(n, ast.ClassDef) and n.name == class_name).body
+            node = next(n for n in body if isinstance(n, ast.FunctionDef) and n.name == name)
+            namespace = {}
+            exec(compile(ast.Module(body=[node], type_ignores=[]), '<reference '+filename+'>', 'exec'), module.__dict__, namespace)
+            stack.enter_context(patch.object(owner, name, namespace[name]))
+        yield dict(revision=revision, source_sha256=identities, functions=[t[-1] for t in targets])
 
 
 def prepare_context(item, config, *, replay_options=DEFAULT_REPLAY_OPTIONS):
@@ -117,14 +155,30 @@ def run(args):
         kernel.atomic_write_json(args.output_root/'result.json', result)
         print(json.dumps(result), flush=True)
         return 0
-    if input_identity != marker['input_identity']:
+    reference_revision = getattr(args, 'compare_preparation_reference', None)
+    if input_identity != marker['input_identity'] and not reference_revision:
         raise ValueError('测速源身份与真实单线程签收不符')
     if sum(row.get('query_count', 1) for row in queries) > 6 or sum(row['bytes_read'] for row in queries) > 384*1024**2:
         raise ValueError('测速取数预算超限')
     after_read = _read_cgroup_resource_snapshot(scope, clock=active_monotonic)
     profiling = getattr(args, 'profile_preparation_only', False)
+    reference_context = None
+    reference_usage = reference_functions = None
+    if reference_revision:
+        if not profiling:
+            raise ValueError('fresh reference comparison is preparation-only')
+        with reference_preparation(reference_revision) as reference_functions:
+            reference_context = prepare_context(item, config)
+        after_reference = _read_cgroup_resource_snapshot(scope, clock=active_monotonic)
+        reference_usage = _resource_usage_delta(after_read, after_reference)
+        after_read = after_reference
     profile = cProfile.Profile() if profiling else None
     context = profile.runcall(prepare_context, item, config) if profiling else prepare_context(item, config)
+    if reference_context is not None:
+        for name in ('event_prestate', 'lifecycle'):
+            pd.testing.assert_frame_equal(getattr(reference_context, name), getattr(context, name), check_exact=True)
+        pd.testing.assert_frame_equal(reference_context.events.frame, context.events.frame, check_exact=True)
+        del reference_context
     observed = observed_replay_lineage(context.event_prestate)
     if not context.event_prestate.attrs.get('szse_replay_accelerated'):
         raise ValueError('测速必须运行实际编译回放')
@@ -136,7 +190,10 @@ def run(args):
         'read_resources': _resource_usage_delta(before_read, after_read),
         'preparation_resources': _resource_usage_delta(after_read, after_prepare),
         'observed_replay': observed, 'queries': queries, 'variants': [], 'passed': False,
-        'peak_memory_boundary': '各阶段结束时整个guard的累计峰值'}
+        'peak_memory_boundary': '各阶段结束时整个guard的累计峰值',
+        'fresh_reference_preparation_exact': reference_revision is not None,
+        'reference_functions': reference_functions, 'reference_preparation_resources': reference_usage,
+        'stored_reference_input_identity_matches': input_identity == marker['input_identity']}
     if profiling:
         rows = []
         for (filename, line, name), (primitive, calls, own, cumulative, callers) in pstats.Stats(profile).stats.items():
@@ -184,6 +241,7 @@ def main():
         parser.add_argument('--'+name, required=True)
     parser.add_argument('--profile-preparation-only', action='store_true')
     parser.add_argument('--inspect-input-only', action='store_true')
+    parser.add_argument('--compare-preparation-reference')
     return run(parser.parse_args())
 
 
