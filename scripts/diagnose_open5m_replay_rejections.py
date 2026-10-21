@@ -33,9 +33,9 @@ _INPUTS = {}
 _CLOSURES = None
 
 
-def verdict(plan):
+def verdict(plan, replay_options=None):
     try:
-        validate_replay_plan(ReplayOptions.corrected(), plan)
+        validate_replay_plan(replay_options or ReplayOptions.corrected(), plan)
         return {"accepted": True, "error": None}
     except ValueError as exc:
         return {"accepted": False, "error": str(exc)}
@@ -59,7 +59,7 @@ def classification_evidence(source, plan, events):
     from collections import defaultdict
     from snapshot.replay.szse import SZSEReplayBook
     from snapshot.snapshot import apply_native_snapshot_event
-    targets = {oid for oid, row in plan.classifications.items() if row.label == 'R_c'}
+    targets = {oid for oid, row in plan.classifications.items() if row.label in ('R_b', 'R_c')}
     if not targets:
         return []
     book = SZSEReplayBook(plan, validate=True, sample_limit=0)
@@ -96,13 +96,16 @@ def classification_evidence(source, plan, events):
             fills = source[1].loc[source[1].seq.gt(meta.seq) & source[1].seq.le(meta.initial_end_seq)]
             cancels = source[2].loc[source[2].order_id.eq(oid)].sort_values('seq')
             first = cancels.iloc[0] if len(cancels) else None
-            result.append({'label': 'R_c', 'source_price_hypothesis': source_price_hypothesis(meta.price, meta.side, prices, fills.price),
+            result.append({'label': plan.classifications[oid].label,
+                'source_price_hypothesis': source_price_hypothesis(meta.price, meta.side, prices, fills.price),
                 'native_reference_prefix_invariants_passed': not book.counts,
                 'independent_prefix_ledger_known_nonnegative': not ledger['unknown_references'] and not ledger['negative_remaining_orders'],
                 'independent_full_depth_equal': bool(equal), 'market_source_type': meta.ord_type == 'M',
                 'opposite_live_nonlimit_orders': nonlimit_live[opposite],
                 'native_limit_opposite_depth_equal': dict(native_limits[opposite]) == dict(zip(prices, quantities)),
                 'single_execution_level': int(meta.initial_levels) == 1,
+                'initial_block_contiguous': bool(meta.initial_block_contiguous),
+                'opposite_single_level': len(prices) == 1,
                 'opposite_multiple_levels': len(prices) > 1,
                 'first_level_fully_executed': bool(quantities and int(meta.initial_quantity) == quantities[0]),
                 'executions_at_opposite_best': bool(prices and len(fills) and fills.price.eq(prices[0]/10000.).all()),
@@ -116,12 +119,15 @@ def classification_evidence(source, plan, events):
     return result
 
 
-def diagnose_source(day, code, source, closures):
+def diagnose_source(day, code, source, closures, *, replay_options=None):
     begin, cpu = time.perf_counter(), time.process_time()
+    options = replay_options or ReplayOptions.corrected()
+    construction = dict(cancel_classification=options.cancel_classification,
+        terminal_closure=options.terminal_closure, source_scenario=options.source_scenario)
     ledger, _ = raw_ledger(source)
-    plan = ReplayPlan.from_tables(*source, day=day)
+    plan = ReplayPlan.from_tables(*source, day=day, **construction)
     block = build_calibration_event_block(*source, date=day, code=code, include_preopen_context=True)
-    canonical = ReplayPlan.from_events(block.frame)
+    canonical = ReplayPlan.from_events(block.frame, **construction)
     if plan.source_identity != canonical.source_identity or plan.classifications != canonical.classifications:
         raise ValueError("规范化改变了回放身份或分类")
     closed = plan.with_channel_closures(closures)
@@ -130,7 +136,8 @@ def diagnose_source(day, code, source, closures):
     unclosed = [row for row in closed.classifications.values() if row.terminal_incomplete]
     return {"date": day, "code": code, "input_rows": sum(map(len, source)),
         "source_identity": plan.source_identity, "canonical_identity_equal": True,
-        "raw_ledger": ledger, "before": verdict(plan), "with_channel_evidence": verdict(closed),
+        "replay_options": options.metadata(),
+        "raw_ledger": ledger, "before": verdict(plan, options), "with_channel_evidence": verdict(closed, options),
         "classification_labels": dict(flags), "terminal_before": len(terminal),
         "classification_evidence": classification_evidence(source, plan, block.frame),
         "terminal_after": len(unclosed), "closure_diagnostics": closed.closure_diagnostics,
