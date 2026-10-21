@@ -860,7 +860,8 @@ def retreat_review(summary,book,variants,observers):
                 native_price = float(book.life.loc[new].submit_price_tick)
                 oldprice = float(book.life.loc[old].submit_price_tick)
                 sign = 1. if book.life.loc[new].side=='B' else -1.
-                native_directed = sign*(native_price-oldprice)/100.
+                native_directed = (sign*(native_price-oldprice)/100.
+                    if book.life.loc[new].ord_type=='L' and book.life.loc[old].ord_type=='L' else np.nan)
                 pX_directed = sign*(float(fact.execution_price)-oldprice)/100.
                 arguments = dict(cancel_remaining_before=oldq,replacement_submit_qty=float(fact.quantity),
                     c_price=params.c_price,c_quantity_reduction=params.c_quantity_reduction)
