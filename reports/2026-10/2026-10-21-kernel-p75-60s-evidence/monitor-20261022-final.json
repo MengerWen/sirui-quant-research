@@ -1,0 +1,2392 @@
+{
+  "full_period_expected_dates": 601,
+  "verified_dates": 599,
+  "unresolved_dates": [
+    "2025-09-02",
+    "2026-06-30"
+  ],
+  "daily_signed_intervals": {
+    "count": 598,
+    "mean": 61.04666218597158,
+    "median": 59.224677,
+    "maximum": 215.26609,
+    "latest_ten": [
+      65.154252,
+      66.509503,
+      56.721501,
+      67.318755,
+      69.713015,
+      71.438452,
+      62.738035,
+      81.741934,
+      75.96639,
+      79.541281
+    ],
+    "slowest": [
+      {
+        "date": "2026-05-21",
+        "signed_date_interval_seconds": 215.26609
+      },
+      {
+        "date": "2024-12-27",
+        "completed_date_count": 241,
+        "signed_date_interval_seconds": 167.53379687853158
+      },
+      {
+        "date": "2026-05-20",
+        "signed_date_interval_seconds": 164.291837
+      },
+      {
+        "date": "2024-11-01",
+        "completed_date_count": 201,
+        "signed_date_interval_seconds": 131.51521186716855
+      }
+    ]
+  },
+  "interval_definition": "原阶段日期签收事件及分段运行的相邻新日期收据时间差；排除P75导入和两段之间的排障停机时间",
+  "cpu_sample_count": 300,
+  "near_sixteen_core_windows": 41,
+  "maximum_sampled_cores": 16.007195471675878,
+  "interactive_checks": [
+    {
+      "captured_at_utc": "2026-10-21T12:11:15.040853+00:00",
+      "status": "running",
+      "completed": 113,
+      "audited_count": 12,
+      "active_control_root": null,
+      "guard_identity_matches": null,
+      "cgroup_cumulative": null,
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000274080783129,
+          "cpu_usage_seconds": 22.945209,
+          "cpu_user_seconds": 22.055034,
+          "cpu_system_seconds": 0.890174,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 4.588790260154377,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 18332086272,
+          "memory_current_end_bytes": 17775910912,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.0001534055918455,
+          "cpu_usage_seconds": 19.764121,
+          "cpu_user_seconds": 19.179524,
+          "cpu_system_seconds": 0.584598,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 3.9527029266536293,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 18332086272,
+          "memory_current_end_bytes": 17742073856,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000133406370878,
+          "cpu_usage_seconds": 46.721471,
+          "cpu_user_seconds": 45.500287,
+          "cpu_system_seconds": 1.221184,
+          "cpu_throttled_seconds": 0.02227,
+          "average_effective_cores": 9.344044888976407,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 18332086272,
+          "memory_current_end_bytes": 17761406976,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000140367075801,
+          "cpu_usage_seconds": 79.99374,
+          "cpu_user_seconds": 79.197381,
+          "cpu_system_seconds": 0.796359,
+          "cpu_throttled_seconds": 0.273752,
+          "average_effective_cores": 15.998298873113878,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 18332086272,
+          "memory_current_end_bytes": 17789509632,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.00013511441648,
+          "cpu_usage_seconds": 66.875156,
+          "cpu_user_seconds": 66.143124,
+          "cpu_system_seconds": 0.732032,
+          "cpu_throttled_seconds": 0.184865,
+          "average_effective_cores": 13.374669777859472,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 18332086272,
+          "memory_current_end_bytes": 17867337728,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000137785449624,
+          "cpu_usage_seconds": 2.676938,
+          "cpu_user_seconds": 2.391182,
+          "cpu_system_seconds": 0.285756,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 0.5353728466823207,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 18332086272,
+          "memory_current_end_bytes": 17712058368,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 112,
+        "mean": 45.86404522151653,
+        "median": 46.768400558270514,
+        "maximum": 74.29393272288144,
+        "latest_ten": [
+          51.039454808458686,
+          51.56591471657157,
+          44.87498835287988,
+          52.57215619087219,
+          51.32236642204225,
+          53.78744437173009,
+          59.60141825303435,
+          61.309369552880526,
+          60.13963520899415,
+          54.929312378168106
+        ],
+        "slowest": [
+          {
+            "date": "2024-03-01",
+            "completed_date_count": 39,
+            "signed_date_interval_seconds": 74.29393272288144
+          },
+          {
+            "date": "2024-05-06",
+            "completed_date_count": 80,
+            "signed_date_interval_seconds": 68.86769344098866
+          },
+          {
+            "date": "2024-04-16",
+            "completed_date_count": 69,
+            "signed_date_interval_seconds": 68.32981572672725
+          },
+          {
+            "date": "2024-04-01",
+            "completed_date_count": 60,
+            "signed_date_interval_seconds": 66.63206905126572
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T13:04:48.651865+00:00",
+      "status": "running",
+      "completed": 178,
+      "audited_count": 178,
+      "active_control_root": null,
+      "guard_identity_matches": true,
+      "cgroup_cumulative": null,
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000302230939269,
+          "cpu_usage_seconds": 35.060768,
+          "cpu_user_seconds": 26.524613,
+          "cpu_system_seconds": 8.536154,
+          "cpu_throttled_seconds": 0.005178,
+          "average_effective_cores": 7.011729767665284,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 24050372608,
+          "memory_current_end_bytes": 22945894400,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000144777819514,
+          "cpu_usage_seconds": 80.003255,
+          "cpu_user_seconds": 79.126444,
+          "cpu_system_seconds": 0.876811,
+          "cpu_throttled_seconds": 0.164367,
+          "average_effective_cores": 16.000187705542434,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 24050372608,
+          "memory_current_end_bytes": 22540926976,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.0001332480460405,
+          "cpu_usage_seconds": 79.996706,
+          "cpu_user_seconds": 79.073191,
+          "cpu_system_seconds": 0.923515,
+          "cpu_throttled_seconds": 0.14742,
+          "average_effective_cores": 15.99891483517189,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 24050372608,
+          "memory_current_end_bytes": 22562217984,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000149056315422,
+          "cpu_usage_seconds": 26.294356,
+          "cpu_user_seconds": 25.808724,
+          "cpu_system_seconds": 0.485633,
+          "cpu_throttled_seconds": 0.045078,
+          "average_effective_cores": 5.25871443108061,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 24050372608,
+          "memory_current_end_bytes": 22444859392,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 178,
+        "mean": 47.20506895879242,
+        "median": 47.63174809701741,
+        "maximum": 74.29393272288144,
+        "latest_ten": [
+          48.81714038364589,
+          60.66180794686079,
+          45.70118238404393,
+          44.96256350539625,
+          45.46031731367111,
+          43.130531234666705,
+          49.00555762462318,
+          47.74865674600005,
+          48.8234327994287,
+          48.27310864813626
+        ],
+        "slowest": [
+          {
+            "date": "2024-03-01",
+            "completed_date_count": 39,
+            "signed_date_interval_seconds": 74.29393272288144
+          },
+          {
+            "date": "2024-05-06",
+            "completed_date_count": 80,
+            "signed_date_interval_seconds": 68.86769344098866
+          },
+          {
+            "date": "2024-04-16",
+            "completed_date_count": 69,
+            "signed_date_interval_seconds": 68.32981572672725
+          },
+          {
+            "date": "2024-07-12",
+            "completed_date_count": 128,
+            "signed_date_interval_seconds": 66.95528231561184
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T13:34:49.722751+00:00",
+      "status": "running",
+      "completed": 202,
+      "audited_count": 202,
+      "active_control_root": null,
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8398259.885345994,
+        "cpu": {
+          "usage_usec": 64296866698,
+          "user_usec": 60624741566,
+          "system_usec": 3672125131,
+          "nr_periods": 88241,
+          "nr_throttled": 21300,
+          "throttled_usec": 124268015
+        },
+        "io": null,
+        "memory_peak_bytes": 53088313344,
+        "memory_current_bytes": 33467084800,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000329749658704,
+          "cpu_usage_seconds": 28.301238,
+          "cpu_user_seconds": 22.167601,
+          "cpu_system_seconds": 6.133636,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 5.659874331674165,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 53088313344,
+          "memory_current_end_bytes": 33039622144,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000210326164961,
+          "cpu_usage_seconds": 25.670522,
+          "cpu_user_seconds": 20.268573,
+          "cpu_system_seconds": 5.401949,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 5.1338884417865405,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 53088313344,
+          "memory_current_end_bytes": 32557215744,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000156285241246,
+          "cpu_usage_seconds": 31.170322,
+          "cpu_user_seconds": 24.753239,
+          "cpu_system_seconds": 6.417082,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 6.233869547638769,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 53088313344,
+          "memory_current_end_bytes": 32946847744,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.0001439563930035,
+          "cpu_usage_seconds": 27.965924,
+          "cpu_user_seconds": 20.69162,
+          "cpu_system_seconds": 7.274303,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 5.593023769694427,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 53088313344,
+          "memory_current_end_bytes": 33626816512,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 201,
+        "mean": 50.58028643908656,
+        "median": 48.8234327994287,
+        "maximum": 131.51521186716855,
+        "latest_ten": [
+          113.32400026544929,
+          72.81611467711627,
+          55.449380826205015,
+          52.61983760818839,
+          63.24037382937968,
+          67.1674980930984,
+          64.6553537286818,
+          55.59779625758529,
+          131.51521186716855,
+          79.20938040874898
+        ],
+        "slowest": [
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-10-10",
+            "completed_date_count": 185,
+            "signed_date_interval_seconds": 113.72405100613832
+          },
+          {
+            "date": "2024-10-22",
+            "completed_date_count": 193,
+            "signed_date_interval_seconds": 113.32400026544929
+          },
+          {
+            "date": "2024-10-08",
+            "completed_date_count": 183,
+            "signed_date_interval_seconds": 101.2606002483517
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T14:04:52.300793+00:00",
+      "status": "running",
+      "completed": 225,
+      "audited_count": 225,
+      "active_control_root": null,
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8400062.463114565,
+        "cpu": {
+          "usage_usec": 75611552690,
+          "user_usec": 70088578125,
+          "system_usec": 5522974565,
+          "nr_periods": 104738,
+          "nr_throttled": 24524,
+          "throttled_usec": 142337912
+        },
+        "io": null,
+        "memory_peak_bytes": 53088313344,
+        "memory_current_bytes": 34924085248,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000264456495643,
+          "cpu_usage_seconds": 17.260156,
+          "cpu_user_seconds": 9.659503,
+          "cpu_system_seconds": 7.600653,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 3.4518486272417097,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 53088313344,
+          "memory_current_end_bytes": 34300030976,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000163186341524,
+          "cpu_usage_seconds": 14.52044,
+          "cpu_user_seconds": 11.850402,
+          "cpu_system_seconds": 2.670037,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 2.9039932215940714,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 53088313344,
+          "memory_current_end_bytes": 34242985984,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.0001359432935715,
+          "cpu_usage_seconds": 38.907183,
+          "cpu_user_seconds": 17.722219,
+          "cpu_system_seconds": 21.184964,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 7.781225038928038,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 53088313344,
+          "memory_current_end_bytes": 35280896000,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000143233686686,
+          "cpu_usage_seconds": 28.064042,
+          "cpu_user_seconds": 15.696275,
+          "cpu_system_seconds": 12.367767,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 5.61264761595798,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 53088313344,
+          "memory_current_end_bytes": 35633307648,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 224,
+        "mean": 53.372486956355196,
+        "median": 50.410833860747516,
+        "maximum": 131.51521186716855,
+        "latest_ten": [
+          71.45760518871248,
+          81.97188459709287,
+          67.35473350062966,
+          71.47506181150675,
+          65.58859253115952,
+          70.42608352564275,
+          92.29882385581732,
+          74.30718582496047,
+          86.68857183121145,
+          97.3929632678628
+        ],
+        "slowest": [
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-10-10",
+            "completed_date_count": 185,
+            "signed_date_interval_seconds": 113.72405100613832
+          },
+          {
+            "date": "2024-10-22",
+            "completed_date_count": 193,
+            "signed_date_interval_seconds": 113.32400026544929
+          },
+          {
+            "date": "2024-11-07",
+            "completed_date_count": 205,
+            "signed_date_interval_seconds": 102.31313982233405
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T14:34:32.076108+00:00",
+      "status": "running",
+      "completed": 245,
+      "audited_count": 245,
+      "active_control_root": null,
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8401842.238243552,
+        "cpu": {
+          "usage_usec": 85479116384,
+          "user_usec": 77993449447,
+          "system_usec": 7485666937,
+          "nr_periods": 119748,
+          "nr_throttled": 27282,
+          "throttled_usec": 157650709
+        },
+        "io": null,
+        "memory_peak_bytes": 59826151424,
+        "memory_current_bytes": 35744714752,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.00020906701684,
+          "cpu_usage_seconds": 9.748159,
+          "cpu_user_seconds": 9.330079,
+          "cpu_system_seconds": 0.41808,
+          "cpu_throttled_seconds": 0.003887,
+          "average_effective_cores": 1.9495502826676445,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 35875807232,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000126287341118,
+          "cpu_usage_seconds": 0.969941,
+          "cpu_user_seconds": 0.709968,
+          "cpu_system_seconds": 0.259972,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 0.19398330047295242,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 35724935168,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000126026570797,
+          "cpu_usage_seconds": 4.288559,
+          "cpu_user_seconds": 4.130763,
+          "cpu_system_seconds": 0.157797,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 0.8576901816495202,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 35733999616,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000125516206026,
+          "cpu_usage_seconds": 0.125222,
+          "cpu_user_seconds": 0.080503,
+          "cpu_system_seconds": 0.044719,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 0.02504377132016786,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 35737051136,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 244,
+        "mean": 56.484286542451315,
+        "median": 51.32491436321288,
+        "maximum": 167.53379687853158,
+        "latest_ten": [
+          80.49791348911822,
+          91.11462636105716,
+          75.94581287167966,
+          84.6953911036253,
+          81.77074993029237,
+          167.53379687853158,
+          128.80989779531956,
+          90.43689529970288,
+          108.75501563586295,
+          85.6573389749974
+        ],
+        "slowest": [
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-12-30",
+            "completed_date_count": 242,
+            "signed_date_interval_seconds": 128.80989779531956
+          },
+          {
+            "date": "2024-12-10",
+            "completed_date_count": 228,
+            "signed_date_interval_seconds": 121.42281155847013
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T15:04:26.623209+00:00",
+      "status": "running",
+      "completed": 270,
+      "audited_count": 270,
+      "active_control_root": null,
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8403636.785355259,
+        "cpu": {
+          "usage_usec": 96553714823,
+          "user_usec": 87423753153,
+          "system_usec": 9129961669,
+          "nr_periods": 136099,
+          "nr_throttled": 30532,
+          "throttled_usec": 173852279
+        },
+        "io": null,
+        "memory_peak_bytes": 59826151424,
+        "memory_current_bytes": 37640994816,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000466216355562,
+          "cpu_usage_seconds": 79.986799,
+          "cpu_user_seconds": 78.919831,
+          "cpu_system_seconds": 1.066968,
+          "cpu_throttled_seconds": 0.069395,
+          "average_effective_cores": 15.995868292916086,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 38354022400,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.00012437812984,
+          "cpu_usage_seconds": 80.006491,
+          "cpu_user_seconds": 79.231348,
+          "cpu_system_seconds": 0.775143,
+          "cpu_throttled_seconds": 0.141942,
+          "average_effective_cores": 16.00090016759228,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 37825794048,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000130908563733,
+          "cpu_usage_seconds": 64.605084,
+          "cpu_user_seconds": 63.744432,
+          "cpu_system_seconds": 0.860652,
+          "cpu_throttled_seconds": 0.105195,
+          "average_effective_cores": 12.920678514506642,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 37812846592,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000132828950882,
+          "cpu_usage_seconds": 3.915943,
+          "cpu_user_seconds": 3.607463,
+          "cpu_system_seconds": 0.308479,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 0.7831677945286977,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 37633200128,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 269,
+        "mean": 57.65087813841435,
+        "median": 52.675306955352426,
+        "maximum": 167.53379687853158,
+        "latest_ten": [
+          58.02587177231908,
+          70.89603152126074,
+          64.15190673060715,
+          73.35570193268359,
+          73.54680444486439,
+          65.81907739676535,
+          80.2372813001275,
+          68.17718347907066,
+          71.6259061396122,
+          82.63456727191806
+        ],
+        "slowest": [
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-12-30",
+            "completed_date_count": 242,
+            "signed_date_interval_seconds": 128.80989779531956
+          },
+          {
+            "date": "2024-12-10",
+            "completed_date_count": 228,
+            "signed_date_interval_seconds": 121.42281155847013
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T15:34:29.014139+00:00",
+      "status": "running",
+      "completed": 294,
+      "audited_count": 294,
+      "active_control_root": null,
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8405439.176535357,
+        "cpu": {
+          "usage_usec": 107133230017,
+          "user_usec": 96591884010,
+          "system_usec": 10541346007,
+          "nr_periods": 152394,
+          "nr_throttled": 33642,
+          "throttled_usec": 193781722
+        },
+        "io": null,
+        "memory_peak_bytes": 59826151424,
+        "memory_current_bytes": 38890065920,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000233490020037,
+          "cpu_usage_seconds": 4.359988,
+          "cpu_user_seconds": 3.736491,
+          "cpu_system_seconds": 0.623497,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 0.8719568813540604,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 38619910144,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.00013018772006,
+          "cpu_usage_seconds": 2.375275,
+          "cpu_user_seconds": 2.135183,
+          "cpu_system_seconds": 0.240093,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 0.47504263105658623,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 38633725952,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.0001289658248425,
+          "cpu_usage_seconds": 0.203125,
+          "cpu_user_seconds": 0.165665,
+          "cpu_system_seconds": 0.037459,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 0.04062395217969976,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 38624563200,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000116016715765,
+          "cpu_usage_seconds": 5.406079,
+          "cpu_user_seconds": 5.163636,
+          "cpu_system_seconds": 0.242444,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 1.081190712760878,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 38776000512,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 293,
+        "mean": 59.28936341480247,
+        "median": 54.92280894704163,
+        "maximum": 167.53379687853158,
+        "latest_ten": [
+          64.34161094762385,
+          62.217497535049915,
+          61.67389735579491,
+          65.42501736618578,
+          66.43443164974451,
+          75.43408600240946,
+          62.87650617212057,
+          67.31028004735708,
+          65.29300145991147,
+          74.21536907739937
+        ],
+        "slowest": [
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-12-30",
+            "completed_date_count": 242,
+            "signed_date_interval_seconds": 128.80989779531956
+          },
+          {
+            "date": "2024-12-10",
+            "completed_date_count": 228,
+            "signed_date_interval_seconds": 121.42281155847013
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T16:04:18.938927+00:00",
+      "status": "running",
+      "completed": 321,
+      "audited_count": 321,
+      "active_control_root": null,
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8407229.101105986,
+        "cpu": {
+          "usage_usec": 117799969688,
+          "user_usec": 106562605773,
+          "system_usec": 11237363914,
+          "nr_periods": 168528,
+          "nr_throttled": 37114,
+          "throttled_usec": 209832175
+        },
+        "io": null,
+        "memory_peak_bytes": 59826151424,
+        "memory_current_bytes": 40828710912,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000219093635678,
+          "cpu_usage_seconds": 28.913375,
+          "cpu_user_seconds": 26.125837,
+          "cpu_system_seconds": 2.787537,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 5.782421621644778,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 41111953408,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.0001337714493275,
+          "cpu_usage_seconds": 40.309525,
+          "cpu_user_seconds": 35.167104,
+          "cpu_system_seconds": 5.142421,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 8.061689315227255,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 41140371456,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000128140673041,
+          "cpu_usage_seconds": 20.981985,
+          "cpu_user_seconds": 17.85889,
+          "cpu_system_seconds": 3.123095,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 4.196289456928943,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 40871153664,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000123921781778,
+          "cpu_usage_seconds": 79.998418,
+          "cpu_user_seconds": 79.046997,
+          "cpu_system_seconds": 0.951421,
+          "cpu_throttled_seconds": 0.213097,
+          "average_effective_cores": 15.99928706796787,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 40811954176,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 320,
+        "mean": 59.7591660510836,
+        "median": 56.97593053616583,
+        "maximum": 167.53379687853158,
+        "latest_ten": [
+          63.56251851655543,
+          65.71399271301925,
+          70.1098823864013,
+          70.20001173764467,
+          68.68644835241139,
+          64.52897656336427,
+          61.29235176742077,
+          66.38651086203754,
+          56.90132433176041,
+          50.34302561543882
+        ],
+        "slowest": [
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-12-30",
+            "completed_date_count": 242,
+            "signed_date_interval_seconds": 128.80989779531956
+          },
+          {
+            "date": "2024-12-10",
+            "completed_date_count": 228,
+            "signed_date_interval_seconds": 121.42281155847013
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T16:34:20.683341+00:00",
+      "status": "running",
+      "completed": 352,
+      "audited_count": 352,
+      "active_control_root": null,
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8409030.845548397,
+        "cpu": {
+          "usage_usec": 128983482509,
+          "user_usec": 117219275835,
+          "system_usec": 11764206674,
+          "nr_periods": 184778,
+          "nr_throttled": 40824,
+          "throttled_usec": 227396306
+        },
+        "io": null,
+        "memory_peak_bytes": 59826151424,
+        "memory_current_bytes": 43945545728,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000223299488425,
+          "cpu_usage_seconds": 0.568004,
+          "cpu_user_seconds": 0.45693,
+          "cpu_system_seconds": 0.111073,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 0.11359572682646246,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 42692231168,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000127896666527,
+          "cpu_usage_seconds": 8.554133,
+          "cpu_user_seconds": 8.223263,
+          "cpu_system_seconds": 0.330871,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 1.7107828393155402,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 42835386368,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.0001279301941395,
+          "cpu_usage_seconds": 9.590059,
+          "cpu_user_seconds": 9.141839,
+          "cpu_system_seconds": 0.44822,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 1.9179627269311983,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 42886205440,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000123538076878,
+          "cpu_usage_seconds": 17.795275,
+          "cpu_user_seconds": 15.209578,
+          "cpu_system_seconds": 2.585697,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 3.558967066410589,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 43765211136,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 351,
+        "mean": 59.63779968900229,
+        "median": 56.71555759385228,
+        "maximum": 167.53379687853158,
+        "latest_ten": [
+          60.71999736316502,
+          64.8112466968596,
+          68.31341041997075,
+          61.27811446785927,
+          54.060936253517866,
+          61.92246712744236,
+          106.07442485168576,
+          66.22185366228223,
+          56.71555759385228,
+          71.97966774739325
+        ],
+        "slowest": [
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-12-30",
+            "completed_date_count": 242,
+            "signed_date_interval_seconds": 128.80989779531956
+          },
+          {
+            "date": "2024-12-10",
+            "completed_date_count": 228,
+            "signed_date_interval_seconds": 121.42281155847013
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T17:04:15.626964+00:00",
+      "status": "running",
+      "completed": 376,
+      "audited_count": 376,
+      "active_control_root": null,
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8410825.789317962,
+        "cpu": {
+          "usage_usec": 138312353258,
+          "user_usec": 126161071066,
+          "system_usec": 12151282192,
+          "nr_periods": 199899,
+          "nr_throttled": 43893,
+          "throttled_usec": 241945686
+        },
+        "io": null,
+        "memory_peak_bytes": 59826151424,
+        "memory_current_bytes": 44886077440,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000292986631393,
+          "cpu_usage_seconds": 21.426925,
+          "cpu_user_seconds": 5.958633,
+          "cpu_system_seconds": 15.468292,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 4.285133902610561,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 45938642944,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000152891501784,
+          "cpu_usage_seconds": 68.521565,
+          "cpu_user_seconds": 65.743997,
+          "cpu_system_seconds": 2.777568,
+          "cpu_throttled_seconds": 0.195703,
+          "average_effective_cores": 13.703893958214486,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 45420126208,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000178864225745,
+          "cpu_usage_seconds": 79.995167,
+          "cpu_user_seconds": 79.124816,
+          "cpu_system_seconds": 0.870351,
+          "cpu_throttled_seconds": 0.224664,
+          "average_effective_cores": 15.99846108952882,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 45005148160,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000188851729035,
+          "cpu_usage_seconds": 79.999808,
+          "cpu_user_seconds": 79.230582,
+          "cpu_system_seconds": 0.769227,
+          "cpu_throttled_seconds": 0.211807,
+          "average_effective_cores": 15.999357298742137,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 59826151424,
+          "memory_current_end_bytes": 45032144896,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 375,
+        "mean": 60.5500196948424,
+        "median": 57.570795306935906,
+        "maximum": 167.53379687853158,
+        "latest_ten": [
+          76.73305638879538,
+          71.03564648889005,
+          91.73384131491184,
+          55.034337393939495,
+          63.75533644668758,
+          68.31142988801003,
+          76.1000233348459,
+          55.680839924141765,
+          57.53243134729564,
+          64.28719747066498
+        ],
+        "slowest": [
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-12-30",
+            "completed_date_count": 242,
+            "signed_date_interval_seconds": 128.80989779531956
+          },
+          {
+            "date": "2024-12-10",
+            "completed_date_count": 228,
+            "signed_date_interval_seconds": 121.42281155847013
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T17:34:16.111067+00:00",
+      "status": "running",
+      "completed": 402,
+      "audited_count": 402,
+      "active_control_root": null,
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8412626.273520213,
+        "cpu": {
+          "usage_usec": 149518177037,
+          "user_usec": 136592494330,
+          "system_usec": 12925682707,
+          "nr_periods": 216615,
+          "nr_throttled": 47506,
+          "throttled_usec": 261149388
+        },
+        "io": null,
+        "memory_peak_bytes": 60808044544,
+        "memory_current_bytes": 49466519552,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000303860753775,
+          "cpu_usage_seconds": 21.524574,
+          "cpu_user_seconds": 12.869245,
+          "cpu_system_seconds": 8.65533,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 4.304653196966966,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 60808044544,
+          "memory_current_end_bytes": 51324006400,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.0001417845487595,
+          "cpu_usage_seconds": 61.503106,
+          "cpu_user_seconds": 57.913807,
+          "cpu_system_seconds": 3.589298,
+          "cpu_throttled_seconds": 0.128147,
+          "average_effective_cores": 12.300272402285565,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 60808044544,
+          "memory_current_end_bytes": 49743302656,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000151135027409,
+          "cpu_usage_seconds": 80.000666,
+          "cpu_user_seconds": 79.359258,
+          "cpu_system_seconds": 0.641409,
+          "cpu_throttled_seconds": 0.190194,
+          "average_effective_cores": 15.999649578504483,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 60808044544,
+          "memory_current_end_bytes": 49462276096,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000138383358717,
+          "cpu_usage_seconds": 79.988771,
+          "cpu_user_seconds": 79.242109,
+          "cpu_system_seconds": 0.746662,
+          "cpu_throttled_seconds": 0.165991,
+          "average_effective_cores": 15.997311447662286,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 60808044544,
+          "memory_current_end_bytes": 49462210560,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 401,
+        "mean": 61.13401471650892,
+        "median": 59.600317787379026,
+        "maximum": 167.53379687853158,
+        "latest_ten": [
+          68.22874172776937,
+          70.64346334896982,
+          84.79557406529784,
+          71.52189565077424,
+          73.72943615354598,
+          72.2779707275331,
+          70.31826010160148,
+          76.9980750028044,
+          77.18770710937679,
+          66.68823980540037
+        ],
+        "slowest": [
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-12-30",
+            "completed_date_count": 242,
+            "signed_date_interval_seconds": 128.80989779531956
+          },
+          {
+            "date": "2024-12-10",
+            "completed_date_count": 228,
+            "signed_date_interval_seconds": 121.42281155847013
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T18:03:53.052668+00:00",
+      "status": "failed",
+      "completed": 405,
+      "audited_count": 405,
+      "active_control_root": null,
+      "guard_identity_matches": false,
+      "cgroup_cumulative": null,
+      "resource_samples": [],
+      "daily_seconds": {
+        "count": 404,
+        "mean": 61.2554407356708,
+        "median": 59.6324937781319,
+        "maximum": 167.53379687853158,
+        "latest_ten": [
+          71.52189565077424,
+          73.72943615354598,
+          72.2779707275331,
+          70.31826010160148,
+          76.9980750028044,
+          77.18770710937679,
+          66.68823980540037,
+          70.10427220910788,
+          69.9956564605236,
+          92.35822722129524
+        ],
+        "slowest": [
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-12-30",
+            "completed_date_count": 242,
+            "signed_date_interval_seconds": 128.80989779531956
+          },
+          {
+            "date": "2024-12-10",
+            "completed_date_count": 228,
+            "signed_date_interval_seconds": 121.42281155847013
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T18:55:13.849195+00:00",
+      "status": "running",
+      "completed": 438,
+      "audited_count": 438,
+      "active_control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-remaining-after-20250902-control-r01",
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8417484.011442157,
+        "cpu": {
+          "usage_usec": 14090396545,
+          "user_usec": 13090486865,
+          "system_usec": 999909679,
+          "nr_periods": 18747,
+          "nr_throttled": 4092,
+          "throttled_usec": 13129873
+        },
+        "io": null,
+        "memory_peak_bytes": 26899320832,
+        "memory_current_bytes": 16867639296,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000255847349763,
+          "cpu_usage_seconds": 33.292501,
+          "cpu_user_seconds": 26.786557,
+          "cpu_system_seconds": 6.505945,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 6.658159505507244,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 26899320832,
+          "memory_current_end_bytes": 16820109312,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000181704759598,
+          "cpu_usage_seconds": 41.552031,
+          "cpu_user_seconds": 31.496792,
+          "cpu_system_seconds": 10.055239,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 8.310104202902716,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 26899320832,
+          "memory_current_end_bytes": 17226739712,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.0001393016427755,
+          "cpu_usage_seconds": 37.021079,
+          "cpu_user_seconds": 33.993655,
+          "cpu_system_seconds": 3.027424,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 7.404009521862096,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 26899320832,
+          "memory_current_end_bytes": 16459337728,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.0001453049480915,
+          "cpu_usage_seconds": 37.74849,
+          "cpu_user_seconds": 34.239913,
+          "cpu_system_seconds": 3.508576,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 7.549478604680645,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 26899320832,
+          "memory_current_end_bytes": 16274067456,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 437,
+        "mean": 61.18641705997941,
+        "median": 59.60141825303435,
+        "maximum": 167.53379687853158,
+        "latest_ten": [
+          58.146603,
+          54.444756,
+          56.630443,
+          50.606557,
+          53.852456,
+          46.88196,
+          45.869072,
+          44.678371,
+          51.012241,
+          57.170215
+        ],
+        "slowest": [
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-12-30",
+            "completed_date_count": 242,
+            "signed_date_interval_seconds": 128.80989779531956
+          },
+          {
+            "date": "2024-12-10",
+            "completed_date_count": 228,
+            "signed_date_interval_seconds": 121.42281155847013
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T19:25:22.555333+00:00",
+      "status": "running",
+      "completed": 472,
+      "audited_count": 472,
+      "active_control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-remaining-after-20250902-control-r01",
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8419292.717720658,
+        "cpu": {
+          "usage_usec": 28218582475,
+          "user_usec": 26338745651,
+          "system_usec": 1879836824,
+          "nr_periods": 36017,
+          "nr_throttled": 8259,
+          "throttled_usec": 25586430
+        },
+        "io": null,
+        "memory_peak_bytes": 28389220352,
+        "memory_current_bytes": 21034586112,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000298347324133,
+          "cpu_usage_seconds": 27.467798,
+          "cpu_user_seconds": 26.763015,
+          "cpu_system_seconds": 0.704783,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 5.493231821797025,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 28389220352,
+          "memory_current_end_bytes": 21665824768,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000157995149493,
+          "cpu_usage_seconds": 26.965815,
+          "cpu_user_seconds": 25.536563,
+          "cpu_system_seconds": 1.429252,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 5.3929925866660104,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 28389220352,
+          "memory_current_end_bytes": 21552840704,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000136863440275,
+          "cpu_usage_seconds": 40.267123,
+          "cpu_user_seconds": 36.358915,
+          "cpu_system_seconds": 3.908208,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 8.053204162154625,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 28389220352,
+          "memory_current_end_bytes": 21430136832,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000157253816724,
+          "cpu_usage_seconds": 25.009601,
+          "cpu_user_seconds": 19.307845,
+          "cpu_system_seconds": 5.701756,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 5.001762890739017,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 28389220352,
+          "memory_current_end_bytes": 21624737792,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 471,
+        "mean": 60.587832019556274,
+        "median": 58.146603,
+        "maximum": 167.53379687853158,
+        "latest_ten": [
+          61.059342,
+          46.097116,
+          50.807812,
+          57.389888,
+          50.745182,
+          47.563463,
+          51.980233,
+          46.444055,
+          49.906275,
+          52.585631
+        ],
+        "slowest": [
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-12-30",
+            "completed_date_count": 242,
+            "signed_date_interval_seconds": 128.80989779531956
+          },
+          {
+            "date": "2024-12-10",
+            "completed_date_count": 228,
+            "signed_date_interval_seconds": 121.42281155847013
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T19:55:41.647493+00:00",
+      "status": "running",
+      "completed": 501,
+      "audited_count": 501,
+      "active_control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-remaining-after-20250902-control-r01",
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8421111.809738496,
+        "cpu": {
+          "usage_usec": 42940340758,
+          "user_usec": 40138885063,
+          "system_usec": 2801455694,
+          "nr_periods": 53437,
+          "nr_throttled": 12688,
+          "throttled_usec": 50634913
+        },
+        "io": null,
+        "memory_peak_bytes": 65244999680,
+        "memory_current_bytes": 29854478336,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000255512073636,
+          "cpu_usage_seconds": 56.196173,
+          "cpu_user_seconds": 53.839573,
+          "cpu_system_seconds": 2.356601,
+          "cpu_throttled_seconds": 0.048966,
+          "average_effective_cores": 11.23866027732153,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 30925045760,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000175565481186,
+          "cpu_usage_seconds": 79.997795,
+          "cpu_user_seconds": 75.987486,
+          "cpu_system_seconds": 4.010308,
+          "cpu_throttled_seconds": 0.133119,
+          "average_effective_cores": 15.998997225670715,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 36647931904,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000155733898282,
+          "cpu_usage_seconds": 79.880001,
+          "cpu_user_seconds": 75.459817,
+          "cpu_system_seconds": 4.420185,
+          "cpu_throttled_seconds": 0.03653,
+          "average_effective_cores": 15.975502614540163,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 40087666688,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000187596306205,
+          "cpu_usage_seconds": 80.003303,
+          "cpu_user_seconds": 77.096601,
+          "cpu_system_seconds": 2.906701,
+          "cpu_throttled_seconds": 0.943855,
+          "average_effective_cores": 16.000060289558125,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 29841158144,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 500,
+        "mean": 60.67432283842201,
+        "median": 58.22440498508513,
+        "maximum": 167.53379687853158,
+        "latest_ten": [
+          99.965615,
+          72.046869,
+          79.342956,
+          59.868621,
+          53.91374,
+          57.739253,
+          54.863051,
+          51.227653,
+          66.948592,
+          63.54088
+        ],
+        "slowest": [
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-12-30",
+            "completed_date_count": 242,
+            "signed_date_interval_seconds": 128.80989779531956
+          },
+          {
+            "date": "2024-12-10",
+            "completed_date_count": 228,
+            "signed_date_interval_seconds": 121.42281155847013
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T20:25:18.978645+00:00",
+      "status": "running",
+      "completed": 532,
+      "audited_count": 532,
+      "active_control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-remaining-after-20250902-control-r01",
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8422889.141138963,
+        "cpu": {
+          "usage_usec": 57158503190,
+          "user_usec": 53496196215,
+          "system_usec": 3662306974,
+          "nr_periods": 70509,
+          "nr_throttled": 16782,
+          "throttled_usec": 63327405
+        },
+        "io": null,
+        "memory_peak_bytes": 65244999680,
+        "memory_current_bytes": 31732973568,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000217840075493,
+          "cpu_usage_seconds": 79.914942,
+          "cpu_user_seconds": 79.04149,
+          "cpu_system_seconds": 0.873453,
+          "cpu_throttled_seconds": 0.096891,
+          "average_effective_cores": 15.982292083257207,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 31732314112,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000143138691783,
+          "cpu_usage_seconds": 55.662799,
+          "cpu_user_seconds": 54.8717,
+          "cpu_system_seconds": 0.7911,
+          "cpu_throttled_seconds": 0.07574,
+          "average_effective_cores": 11.132241109114206,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 31664656384,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000177159905434,
+          "cpu_usage_seconds": 3.633488,
+          "cpu_user_seconds": 3.158577,
+          "cpu_system_seconds": 0.47491,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 0.7266718525766632,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 31547236352,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000150518491864,
+          "cpu_usage_seconds": 5.922758,
+          "cpu_user_seconds": 5.682907,
+          "cpu_system_seconds": 0.239852,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 1.1845159416893736,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 31633780736,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 531,
+        "mean": 60.56532004559511,
+        "median": 58.35219356045127,
+        "maximum": 167.53379687853158,
+        "latest_ten": [
+          62.712396,
+          53.755487,
+          63.402458,
+          60.163013,
+          58.438528,
+          62.13025,
+          55.815723,
+          53.063456,
+          59.298777,
+          63.266671
+        ],
+        "slowest": [
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-12-30",
+            "completed_date_count": 242,
+            "signed_date_interval_seconds": 128.80989779531956
+          },
+          {
+            "date": "2024-12-10",
+            "completed_date_count": 228,
+            "signed_date_interval_seconds": 121.42281155847013
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T20:55:14.900825+00:00",
+      "status": "running",
+      "completed": 563,
+      "audited_count": 563,
+      "active_control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-remaining-after-20250902-control-r01",
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8424685.06315376,
+        "cpu": {
+          "usage_usec": 71777775986,
+          "user_usec": 67169162206,
+          "system_usec": 4608613780,
+          "nr_periods": 87869,
+          "nr_throttled": 21007,
+          "throttled_usec": 74507806
+        },
+        "io": null,
+        "memory_peak_bytes": 65244999680,
+        "memory_current_bytes": 32516268032,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000197656452656,
+          "cpu_usage_seconds": 79.975455,
+          "cpu_user_seconds": 78.897093,
+          "cpu_system_seconds": 1.078362,
+          "cpu_throttled_seconds": 0.06468,
+          "average_effective_cores": 15.994458718405513,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 32445698048,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000124305486679,
+          "cpu_usage_seconds": 49.542033,
+          "cpu_user_seconds": 48.859185,
+          "cpu_system_seconds": 0.682848,
+          "cpu_throttled_seconds": 0.036029,
+          "average_effective_cores": 9.908160272263054,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 32253505536,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000107225030661,
+          "cpu_usage_seconds": 4.097312,
+          "cpu_user_seconds": 3.737172,
+          "cpu_system_seconds": 0.36014,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 0.8194448270006599,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 32298250240,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000134374946356,
+          "cpu_usage_seconds": 8.181184,
+          "cpu_user_seconds": 7.500942,
+          "cpu_system_seconds": 0.680242,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 1.63619282733532,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 32181415936,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 562,
+        "mean": 60.421820749485775,
+        "median": 58.30113555211574,
+        "maximum": 167.53379687853158,
+        "latest_ten": [
+          60.180701,
+          55.788318,
+          52.428785,
+          58.958119,
+          61.437293,
+          59.7357,
+          61.462864,
+          57.588012,
+          68.807068,
+          63.900354
+        ],
+        "slowest": [
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          },
+          {
+            "date": "2024-12-30",
+            "completed_date_count": 242,
+            "signed_date_interval_seconds": 128.80989779531956
+          },
+          {
+            "date": "2024-12-10",
+            "completed_date_count": 228,
+            "signed_date_interval_seconds": 121.42281155847013
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T21:25:09.434950+00:00",
+      "status": "running",
+      "completed": 588,
+      "audited_count": 588,
+      "active_control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-remaining-after-20250902-control-r01",
+      "guard_identity_matches": true,
+      "cgroup_cumulative": {
+        "monotonic": 8426479.597467141,
+        "cpu": {
+          "usage_usec": 84608488162,
+          "user_usec": 79077845789,
+          "system_usec": 5530642372,
+          "nr_periods": 104014,
+          "nr_throttled": 24574,
+          "throttled_usec": 84214385
+        },
+        "io": null,
+        "memory_peak_bytes": 65244999680,
+        "memory_current_bytes": 36572151808,
+        "swap_peak_bytes": 0
+      },
+      "resource_samples": [
+        {
+          "wall_seconds": 5.000243419781327,
+          "cpu_usage_seconds": 74.432685,
+          "cpu_user_seconds": 73.472171,
+          "cpu_system_seconds": 0.960514,
+          "cpu_throttled_seconds": 0.035212,
+          "average_effective_cores": 14.885812299765023,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 36010389504,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000139208510518,
+          "cpu_usage_seconds": 4.468541,
+          "cpu_user_seconds": 3.976477,
+          "cpu_system_seconds": 0.492063,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 0.8936833183352759,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 35859898368,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000102836638689,
+          "cpu_usage_seconds": 5.806847,
+          "cpu_user_seconds": 5.467095,
+          "cpu_system_seconds": 0.339752,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 1.1613455142261921,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 35959099392,
+          "swap_peak_bytes": 0
+        },
+        {
+          "wall_seconds": 5.000145208090544,
+          "cpu_usage_seconds": 24.263766,
+          "cpu_user_seconds": 23.347775,
+          "cpu_system_seconds": 0.915991,
+          "cpu_throttled_seconds": 0.0,
+          "average_effective_cores": 4.852612272287558,
+          "io_read_bytes": null,
+          "io_write_bytes": null,
+          "io_read_operations": null,
+          "io_write_operations": null,
+          "memory_peak_bytes": 65244999680,
+          "memory_current_end_bytes": 36482318336,
+          "swap_peak_bytes": 0
+        }
+      ],
+      "daily_seconds": {
+        "count": 587,
+        "mean": 60.90126090495912,
+        "median": 58.958119,
+        "maximum": 215.26609,
+        "latest_ten": [
+          57.435143,
+          68.452277,
+          61.75559,
+          56.670223,
+          58.365722,
+          65.745765,
+          65.724169,
+          62.050781,
+          58.903778,
+          57.008447
+        ],
+        "slowest": [
+          {
+            "date": "2026-05-21",
+            "signed_date_interval_seconds": 215.26609
+          },
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2026-05-20",
+            "signed_date_interval_seconds": 164.291837
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          }
+        ]
+      }
+    },
+    {
+      "captured_at_utc": "2026-10-21T21:54:58.222412+00:00",
+      "status": "failed",
+      "completed": 599,
+      "audited_count": 599,
+      "active_control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-remaining-after-20250902-control-r01",
+      "guard_identity_matches": false,
+      "cgroup_cumulative": null,
+      "resource_samples": [],
+      "daily_seconds": {
+        "count": 598,
+        "mean": 61.04666218597158,
+        "median": 59.224677,
+        "maximum": 215.26609,
+        "latest_ten": [
+          65.154252,
+          66.509503,
+          56.721501,
+          67.318755,
+          69.713015,
+          71.438452,
+          62.738035,
+          81.741934,
+          75.96639,
+          79.541281
+        ],
+        "slowest": [
+          {
+            "date": "2026-05-21",
+            "signed_date_interval_seconds": 215.26609
+          },
+          {
+            "date": "2024-12-27",
+            "completed_date_count": 241,
+            "signed_date_interval_seconds": 167.53379687853158
+          },
+          {
+            "date": "2026-05-20",
+            "signed_date_interval_seconds": 164.291837
+          },
+          {
+            "date": "2024-11-01",
+            "completed_date_count": 201,
+            "signed_date_interval_seconds": 131.51521186716855
+          }
+        ]
+      }
+    }
+  ],
+  "slow_date_profiles": [
+    {
+      "date": "2026-05-20",
+      "signed_seconds": 164.291837,
+      "stocks": 2892,
+      "candidate_edge_count": 70343213,
+      "stage_cpu_seconds": {
+        "candidate_build": 195.0145320920119,
+        "fragment_write": 14.198129145005623,
+        "input_identity": 7.0014931300011085,
+        "kernel_startup": 0.0,
+        "normalization": 191.73105593701348,
+        "stock_day_reduce": 6.359484564985905
+      },
+      "stage_wall_seconds": {
+        "candidate_build": 195.99164635501802,
+        "fragment_write": 14.278623377904296,
+        "input_identity": 7.114088429138064,
+        "kernel_startup": 0.0,
+        "normalization": 193.02580414526165,
+        "stock_day_reduce": 6.422215260565281
+      },
+      "scalar_totals": {
+        "candidate_edge_count": 70343213.0,
+        "child_cpu_seconds": 0.0,
+        "context_event_count": 3438962.0,
+        "evidence_event_count": 23337318.0,
+        "raw_event_count": 26776280.0
+      },
+      "metric_keys": [
+        "candidate_edge_count",
+        "child_cpu_seconds",
+        "compute_process_shards",
+        "context_event_count",
+        "engine_phase_wall_seconds",
+        "evidence_event_count",
+        "output_bytes",
+        "peak_rss_bytes",
+        "raw_event_count",
+        "stage_cpu_seconds",
+        "stage_wall_seconds"
+      ]
+    },
+    {
+      "date": "2026-05-21",
+      "signed_seconds": 215.26609,
+      "stocks": 2892,
+      "candidate_edge_count": 107408855,
+      "stage_cpu_seconds": {
+        "candidate_build": 225.7234256070151,
+        "fragment_write": 17.375079864970758,
+        "input_identity": 7.131949398022698,
+        "kernel_startup": 0.0,
+        "normalization": 205.8461578769884,
+        "stock_day_reduce": 6.35961427300208
+      },
+      "stage_wall_seconds": {
+        "candidate_build": 226.72327673062682,
+        "fragment_write": 17.45675702393055,
+        "input_identity": 7.249793527647853,
+        "kernel_startup": 0.0,
+        "normalization": 207.2312965132296,
+        "stock_day_reduce": 6.395408179610968
+      },
+      "scalar_totals": {
+        "candidate_edge_count": 107408855.0,
+        "child_cpu_seconds": 0.0,
+        "context_event_count": 3331201.0,
+        "evidence_event_count": 26049515.0,
+        "raw_event_count": 29380716.0
+      },
+      "metric_keys": [
+        "candidate_edge_count",
+        "child_cpu_seconds",
+        "compute_process_shards",
+        "context_event_count",
+        "engine_phase_wall_seconds",
+        "evidence_event_count",
+        "output_bytes",
+        "peak_rss_bytes",
+        "raw_event_count",
+        "stage_cpu_seconds",
+        "stage_wall_seconds"
+      ]
+    }
+  ],
+  "slow_date_query_telemetry": {
+    "path": "/tmp/wangly-corrected344-20261022/kernel-remaining-after-20250902-v6-r01/349615ad4b287bae17570434/performance/query_telemetry.jsonl",
+    "bytes": 658448,
+    "daily": {
+      "2026-05-20": {
+        "rows": 26776280.0,
+        "read_rows": 27771286.0,
+        "query_count": 74.0,
+        "elapsed_seconds": 137.10164297185838,
+        "sql_lock_wait_seconds": 0.050183773040771484,
+        "sql_first_byte_seconds": 4.629342827945948,
+        "transfer_after_first_byte_seconds": 122.24810924567282,
+        "parse_seconds": 1.6176484934985638,
+        "grouping_seconds": 7.682145897299051,
+        "drain_seconds": 127.41819458454847
+      },
+      "2026-05-21": {
+        "rows": 29380716.0,
+        "read_rows": 31367336.0,
+        "query_count": 79.0,
+        "elapsed_seconds": 187.86563492938876,
+        "sql_lock_wait_seconds": 0.05634441040456295,
+        "sql_first_byte_seconds": 8.438214940950274,
+        "transfer_after_first_byte_seconds": 170.065584609285,
+        "parse_seconds": 2.6986780911684036,
+        "grouping_seconds": 5.5788426622748375,
+        "drain_seconds": 179.14989520795643
+      }
+    }
+  },
+  "scheduled_monitor_created": false
+}

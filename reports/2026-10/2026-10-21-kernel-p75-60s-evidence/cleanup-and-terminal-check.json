@@ -1,0 +1,95 @@
+{
+  "result": {
+    "captured_at_utc": "2026-10-21T22:18:29.351728+00:00",
+    "cleanup": {
+      "deleted": [
+        {
+          "path": "/tmp/wangly-corrected344-20261021/kernel-601-v6-p75-60s-r01/3ea0e5bf6b008bc434738e0c/scheduler/scheduler_manifest.failures.jsonl",
+          "removed": true,
+          "bytes": 2874,
+          "allocated_bytes": 4096,
+          "retained_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-r01/scheduler_manifest.failures.jsonl",
+          "sha256": "a2bc0a69c85da48f49f205c5617e0e6f18d82cd2db30ff71c76da2f039ecc665"
+        },
+        {
+          "path": "/tmp/wangly-corrected344-20261021/kernel-601-v6-p75-60s-r01/3ea0e5bf6b008bc434738e0c/performance/query_telemetry.jsonl",
+          "removed": true,
+          "bytes": 1446827,
+          "allocated_bytes": 1449984,
+          "retained_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-r01/performance/query_telemetry.jsonl",
+          "sha256": "9bc4173082cfdef12876dc113cd84927529e43b9f6beeba4dfdc949c80953829"
+        },
+        {
+          "path": "/tmp/wangly-corrected344-20261022/kernel-remaining-after-20250902-v6-r01/349615ad4b287bae17570434/scheduler/scheduler_manifest.failures.jsonl",
+          "removed": true,
+          "bytes": 2813,
+          "allocated_bytes": 4096,
+          "retained_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-remaining-after-20250902-v6-r01/scheduler_manifest.failures.jsonl",
+          "sha256": "796d22ed78fbf9922e0dbce7e9c2bc5835e88f61385da7b12a5d2903bf551b53"
+        },
+        {
+          "path": "/tmp/wangly-corrected344-20261022/kernel-remaining-after-20250902-v6-r01/349615ad4b287bae17570434/performance/query_telemetry.jsonl",
+          "removed": true,
+          "bytes": 697844,
+          "allocated_bytes": 700416,
+          "retained_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-remaining-after-20250902-v6-r01/performance/query_telemetry.jsonl",
+          "sha256": "a49d6109709a3990cb03d3ec0cea50bdb3f7d4e25978faadbf709b83b9e7fea2"
+        }
+      ],
+      "deleted_bytes": 2150358,
+      "released_allocated_bytes": 2158592
+    },
+    "processes": [
+      {
+        "control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-control-r01",
+        "guard_alive": false,
+        "collector_alive": false
+      },
+      {
+        "control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-remaining-after-20250902-control-r01",
+        "guard_alive": false,
+        "collector_alive": false
+      }
+    ],
+    "formal_scope_units": [
+      "guard-corrected344-kernel601-p75-60s-r01-ac3b4dee.scope",
+      "guard-kernel601-remaining-strict-v6-r01-508c0351.scope"
+    ],
+    "formal_timer_units": [
+      "trading-freeze-guard-corrected344-kernel601-p75-60s-r01-ac3b4dee.timer",
+      "trading-thaw-guard-corrected344-kernel601-p75-60s-r01-ac3b4dee.timer",
+      "trading-freeze-guard-kernel601-remaining-strict-v6-r01-508c0351.timer",
+      "trading-thaw-guard-kernel601-remaining-strict-v6-r01-508c0351.timer"
+    ],
+    "formal_scopes_and_trading_timers_absent": true,
+    "current_attempt": {
+      "control_progress": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-remaining-after-20250902-control-r01/progress.json",
+      "output_progress": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-remaining-after-20250902-v6-r01/progress.json",
+      "revision": "64bbcf065c7b10a46267d5d9c5d5ffcef2cd71ff",
+      "scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+      "launch_receipt": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-remaining-after-20250902-control-r01/launch.json",
+      "original_output_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-r01",
+      "unresolved_dates": [
+        "2025-09-02",
+        "2026-06-30"
+      ],
+      "full_period_expected_date_count": 601,
+      "status": "blocked-input-evidence",
+      "terminal": true,
+      "completed_date_count": 599,
+      "full_period_reduction_complete": false,
+      "integrity_audit_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/available599-final-audit-r01/result.json",
+      "integrity_audit_sha256": "41cdd13793e8dc655231a3d1381178bff971d4cbdbccf04fbdfa1f78dc16febe",
+      "updated_at_utc": "2026-10-21T22:13:33.047633+00:00"
+    },
+    "protected": [
+      "original 40-date paused results",
+      "599 signed date results",
+      "two unsigned input-gap recovery directories",
+      "P75 r13/r14 compilation caches"
+    ],
+    "monitor_automation_created": false
+  },
+  "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/available599-final-audit-r01/cleanup-and-terminal-check.json",
+  "sha256": "113ae59080c07b912da565bc967a68984dfa9e0f8035dc1b5d51b8546cc0ee89"
+}
