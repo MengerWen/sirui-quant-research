@@ -21,7 +21,7 @@ def is_adapted_frame(frame: pd.DataFrame) -> bool:
 
 def is_native_sse_frame(frame: pd.DataFrame) -> bool:
     return (not frame.empty and not is_adapted_frame(frame)
-            and frame['code'].astype(str).str.split('.').str[0].str.startswith('6').any())
+            and frame['code'].drop_duplicates().astype(str).str.startswith('6').any())
 
 
 def table_semantics(*frames: pd.DataFrame) -> str | None:

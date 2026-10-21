@@ -59,7 +59,7 @@ def normalize_cancel(df: pd.DataFrame, *, price_scale: int = 10000) -> pd.DataFr
 
 def _sse_source_side(df: pd.DataFrame) -> pd.Series:
     """SSE trade direction identifies the leg that need not have a resting A."""
-    codes = _decode_series(df['code']).str.split('.').str[0]
+    codes = _decode_series(df['code'])
     side = _decode_series(df['side']).fillna('').str.upper() if 'side' in df else pd.Series('', index=df.index)
     return side.where(codes.str.startswith('6') & (not is_adapted_frame(df)), '')
 
