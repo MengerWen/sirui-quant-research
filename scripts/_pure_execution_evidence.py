@@ -64,6 +64,8 @@ class Observer:
         self.bbo_candidates = {}
         self.f40_market_hypothesis = {}
         self.f36_price_scores = None
+        self.horizons = {}
+        self.chain_response_bound = {}
 
     def alternative(self, mode, original):
         def profiles(context, signature, **kwargs):
@@ -105,6 +107,7 @@ class Observer:
         original_bind, original_consume, original_finish = PairReducerSink.bind_context, PairReducerSink._consume_response_sources, PairReducerSink.finish
         original_profiles = inputs.public_response_profiles
         original_bbo_prepare = BboResponseInputs.prepare_pairs
+        original_aggregate = engine._StockDayExecution._aggregate_specification
         original_purposes = purposes._reduce_purposes_v2
         observer = self
 
@@ -130,6 +133,9 @@ class Observer:
                 observer.chains[member] = (artifact,dict(score_by_chain))
                 observer.chain_params[member] = observer._chain_parameters[id(artifact)]
                 observer.artifacts = artifacts
+                if member in ('f38_adaptive_c','f41_reactive_c'):
+                    observer.chain_response_bound[member] = dict(current=observer.chain_response_current.get(id(artifact.edges)),
+                        **{mode:observer.alt_chains[mode].get(id(artifact.edges)) for mode in ('a','b')})
                 if member=='f36_escalate_c':
                     from algobench.formal_primitives import sat
                     params = observer.chain_params[member]
@@ -184,6 +190,15 @@ class Observer:
             observer.contexts = result
             return result
 
+        def aggregate(execution):
+            result = original_aggregate(execution)
+            if execution.alias in set(W1)|set(RESPONSE.values())|{'f38_adaptive_c','f41_reactive_c','f06_touchfleet_c'}:
+                observer.horizons[execution.alias] = dict(horizon=execution.horizon,
+                    window=execution.engine.config.window_spec,quality=execution.quality_mask.copy(),
+                    ids=execution.artifacts.lifecycle.order_id.to_numpy(np.int64),
+                    anchors=execution.horizon_anchors.copy(),available=execution.available.copy())
+            return result
+
         def bind(sink,artifacts):
             result = original_bind(sink,artifacts)
             observer.production_bbo_inputs.add(id(sink._bbo_inputs))
@@ -210,11 +225,19 @@ class Observer:
             if result is not None and id(inputs_object) in observer.production_bbo_inputs:
                 positions = result['positions']
                 pure = np.isin(result['new_id'][positions],observer.facts.index[~observer.facts.has_add])
-                for j in np.flatnonzero(pure):
-                    k = positions[j]
-                    for role in ('aggressive','retreat'):
+                selected = np.flatnonzero(pure)
+                for role in ('aggressive','retreat'):
+                    oldids = result['old_id'][positions[selected]]
+                    actionseq = result['action_seq'][selected]
+                    amplitudes = result['scores'][positions[selected]]*result[role][selected]
+                    order = np.lexsort((-amplitudes,actionseq,oldids))
+                    keep = np.ones(len(order),bool)
+                    if len(order)>1:
+                        keep[1:] = (oldids[order[1:]]!=oldids[order[:-1]])|(actionseq[order[1:]]!=actionseq[order[:-1]])
+                    for j in selected[order[keep]]:
+                        k = positions[j]
                         amplitude = float(result['scores'][k]*result[role][j])
-                        key = (int(result['old_id'][k]),int(result['new_id'][k]),int(result['action_seq'][j]),role)
+                        key = (int(result['old_id'][k]),int(result['action_seq'][j]),role)
                         previous = observer.bbo_candidates.get(key)
                         if previous is None or amplitude>previous['amplitude']:
                             observer.bbo_candidates[key] = dict(amplitude=amplitude,cancel_seq=int(result['cancel_seq'][j]),
@@ -267,7 +290,7 @@ class Observer:
                     for row in frame.itertuples(index=False):
                         sign = 1. if row.side=='B' else -1.
                         role = 'aggressive' if sign*sink._bbo_inputs.delta[int(row.event_id)]>0 else 'retreat'
-                        key = (int(row.cancel_order_id),int(row.replacement_order_id),int(row.action_seq),role)
+                        key = (int(row.cancel_order_id),int(row.action_seq),role)
                         entry = observer.bbo_candidates.get(key,{})
                         metadata.append(dict(cancel_seq=entry.get('cancel_seq',-1),
                             cancel_remaining_before=entry.get('cancel_remaining_before',np.nan),
@@ -345,34 +368,59 @@ class Observer:
             stack.enter_context(patch.object(PairReducerSink,'finish',finish))
             stack.enter_context(patch.object(BboResponseInputs,'prepare_pairs',bbo_prepare))
             stack.enter_context(patch.object(purposes,'_reduce_purposes_v2',purpose_reduce))
+            stack.enter_context(patch.object(engine._StockDayExecution,'_aggregate_specification',aggregate))
             yield self
+
+    def effective(self,member,output,ids):
+        from algobench.formal_aggregation import factor_observability
+        info = self.horizons[member]
+        anchors = pd.Series(info['ids']).map(output.horizon_anchors)
+        valid = factor_observability(anchors,info['horizon'],window_spec=info['window']).to_numpy(bool)&info['quality']
+        values = output.scores.reindex(info['ids']).to_numpy(float)
+        values = np.where(valid&np.isfinite(values),values,0.)
+        return pd.Series(values,index=info['ids']).reindex(ids).to_numpy(float)
+
+    def response_output(self,member,frame):
+        import algobench.formal_scorers as scorers
+        if member.startswith('f42_'):
+            from types import SimpleNamespace
+            from algobench.formal_pair_reducers import pair_transform_identity
+            params = self.params[member]
+            identity = pair_transform_identity('best_quote_response',params)
+            store = SimpleNamespace(_pair_reduction_result=SimpleNamespace(bbo_results={identity:SimpleNamespace(matches=frame,telemetry={})}))
+            return scorers.score_best_quote_response(replace(self.artifacts,pair_candidates=store),params)
+        evidence = [((int(r.cancel_order_id),int(r.replacement_order_id)),float(r.edge_score),
+            pd.Timestamp(r.response_action_ts),'diagnostic') for r in frame.itertuples(index=False) if np.isfinite(r.edge_score)]
+        return scorers._evidence_output(self.artifacts,member,evidence)
 
     def alternative_scores(self,capture):
         from algobench.formal_primitives import sat
         result = {}
         for mode in ('a','b'):
-            scores = {member:dual_scores(frame,capture['ids']) for member,frame in self.alt_edges[mode].items()}
+            scores = {member:self.effective(member,self.response_output(member,frame),capture['ids'])
+                for member,frame in self.alt_edges[mode].items()}
             for member in ('f38_adaptive_c','f41_reactive_c'):
                 if member not in self.chains:
                     continue
                 artifact,original = self.chains[member]
-                alternate = self.alt_chains[mode].get(id(artifact.edges))
+                bound = self.chain_response_bound.get(member,{})
+                alternate = bound.get(mode)
                 if alternate is None:
                     continue
-                current = self.chain_response_current.get(id(artifact.edges))
+                current = bound.get('current')
                 if current is None:
                     continue
                 table = pd.DataFrame({'chain':artifact.edges.chain_id.to_numpy(),'old':np.nan_to_num(current,nan=0.),'new':alternate})
                 avg = table.groupby('chain',sort=False)[['old','new']].mean()
-                vector = np.zeros(len(capture['ids']))
-                index = pd.Index(capture['ids'])
+                by_chain = {}
                 for row in artifact.chains.itertuples(index=False):
                     key = str(row.chain_id)
                     old,new = avg.loc[row.chain_id]
                     value = original[key]*new/old if old>0 else 0.
-                    positions = index.get_indexer(row.order_ids)
-                    np.maximum.at(vector,positions[positions>=0],value)
-                scores[member] = vector
+                    by_chain[key] = value
+                import algobench.formal_scorers as scorers
+                output = scorers._chain_output(self.artifacts,member,artifact,by_chain)
+                scores[member] = self.effective(member,output,capture['ids'])
             result[mode] = scores
         return result
 
@@ -491,6 +539,8 @@ def summarize_stock(code,book,variants,observers,vectors):
         score = order_scores(native,member,ids)
         if member=='f36_escalate_c' and observation.f36_price_scores is not None:
             score = observation.f36_price_scores.reindex(ids).to_numpy(float)
+            mask = pd.Series(observation.horizons[member]['available'],index=observation.horizons[member]['ids']).reindex(ids).to_numpy(bool)
+            score = np.where(mask,score,0.)
         selected = np.isin(ids,pure_ids)&(score>0)
         frame = observation.edges.get(member,pd.DataFrame())
         key = 'source_order_id' if member=='f40_iceberg_c' else 'cancel_order_id'
@@ -610,7 +660,7 @@ def retreat_review(summary,book,variants,observers):
             if frame.empty:
                 continue
             params = obs.params[member]
-            recon = dual_scores(frame,capture['ids'])
+            recon = obs.effective(member,obs.response_output(member,frame),capture['ids'])
             current = order_scores(capture,member,capture['ids'])
             supported = np.isclose(recon,np.nan_to_num(current,nan=0.),rtol=1e-12,atol=1e-14)
             select = frame.replacement_order_id.isin(pure_ids).to_numpy()
@@ -647,11 +697,13 @@ def retreat_review(summary,book,variants,observers):
                 pX_directed = sign*(float(fact.execution_price)-oldprice)/100.
                 arguments = dict(cancel_remaining_before=oldq,replacement_submit_qty=float(fact.quantity),
                     c_price=params.c_price,c_quantity_reduction=params.c_quantity_reduction)
-                native_retreat = response_action_profile_values(directed_price_change=native_directed,**arguments)[1]
+                native_arguments = dict(arguments,replacement_submit_qty=float(book.life.loc[new].submit_qty))
+                native_retreat = response_action_profile_values(directed_price_change=native_directed,**native_arguments)[1]
                 a = response_action_profile_values(directed_price_change=0.,**arguments)[1]
                 b = response_action_profile_values(directed_price_change=pX_directed,**arguments)[1]
                 stats.append(dict(cancel_order_id=old,replacement_order_id=new,cancel_seq=seq,
                     retreat=current_retreat,native_retreat=native_retreat,alternative_a=a,alternative_b=b,
+                    cancel_remaining_before=oldq,
                     edge_score=float(row.edge_score),source=str(getattr(row,'response_source',getattr(row,'action_profile','BBO')))))
             st = pd.DataFrame(stats)
             if st.empty:
@@ -667,8 +719,9 @@ def retreat_review(summary,book,variants,observers):
                     value = float(row.edge_score)
                     if oid not in best or value>best[oid][0]:
                         best[oid] = (value,role,is_selected)
-            old_sum = sum(v for v,role,selected in best.values() if selected and role=='old')
-            new_sum = sum(v for v,role,selected in best.values() if selected and role=='new')
+            effective_by_id = dict(zip(capture['ids'],current))
+            old_sum = sum(min(v,float(effective_by_id.get(oid,0.))) for oid,(v,role,selected) in best.items() if selected and role=='old')
+            new_sum = sum(min(v,float(effective_by_id.get(oid,0.))) for oid,(v,role,selected) in best.items() if selected and role=='new')
             summary['retreat'].append(dict(member=member,variant=variant,edges=len(st),
                 retreat_quantiles={str(q):float(st.retreat.quantile(q)) for q in (0,.25,.5,.75,.95,1)},
                 native_retreat_quantiles={str(q):float(st.native_retreat.quantile(q)) for q in (0,.25,.5,.75,.95,1)},
@@ -678,6 +731,31 @@ def retreat_review(summary,book,variants,observers):
                 alternative_b_zero=int(st.alternative_b.eq(0).sum())))
             for row in st.sort_values('edge_score',ascending=False,kind='stable').head(20).itertuples(index=False):
                 story = book.story(row.replacement_order_id,row.cancel_order_id,row.cancel_seq)
+                story['old_remaining_before'] = row.cancel_remaining_before
+                original_row = frame.loc[frame.cancel_order_id.eq(row.cancel_order_id)&frame.replacement_order_id.eq(row.replacement_order_id)&frame.cancel_seq.eq(row.cancel_seq)].iloc[0]
+                shock_seq = int(original_row.episode_end_seq) if 'episode_end_seq' in original_row else None
+                if shock_seq is None:
+                    import algobench.formal_scorers as scorers
+                    strength = {'trade_pressure_retreat':'retreat_trade_pressure_strength',
+                        'spread_widening':'spread_widening_strength','imbalance_flip_retreat':'retreat_imbalance_flip_strength',
+                        'volatility_jump':'volatility_jump_strength'}.get(row.source)
+                    if strength:
+                        edge = next(frame.loc[[original_row.name]].itertuples(index=False))
+                        action_seq,action_ts = scorers._response_action_anchor(edge)
+                        link = float(edge.time_similarity)**params.w_t*float(edge.quantity_similarity)**params.w_q
+                        candidates = scorers._response_candidates_for_edge(obs.artifacts,edge,None,action_seq=action_seq,
+                            action_ts=action_ts,link_score=link,action_profile={'retreat':row.retreat},params=params,
+                            rules=((strength,'retreat',row.source),))
+                        if candidates:
+                            chosen = max(candidates,key=lambda c:(float(c['score']),int(c['shock_seq']),str(c['response_kind'])))
+                            shock_seq = int(chosen['shock_seq'])
+                            story['shock_score_reconstructed'] = float(chosen['score'])
+                            story['shock_score_matches_edge'] = bool(np.isclose(chosen['score'],row.edge_score,rtol=1e-10,atol=1e-12))
+                if shock_seq is not None:
+                    shock = book.at(shock_seq)
+                    story.update(shock_seq=shock_seq,shock_time=str(shock.ts),shock_type=str(shock.etype),
+                        shock_pre_bbo=book.bbo(shock),shock_post_bbo=book.bbo(book.at(shock_seq,after=True)),
+                        shock_quantity=float(shock.qty))
                 story.update(member=member,variant=variant,retreat=row.retreat,native_retreat=row.native_retreat,
                     alternative_a=row.alternative_a,alternative_b=row.alternative_b,edge_score=row.edge_score,source=row.source,
                     native_old_score=float(order_scores(variants['native'],member,[row.cancel_order_id])[0]),

@@ -206,7 +206,7 @@ def run_review(args):
     from run_open5m_queue_decisions import cpu_sample
     def monitor():
         while not stop.is_set():
-            samples.append(dict(at=time.perf_counter()-started,**cpu_sample()))
+            samples.append(dict(at=time.perf_counter()-started,cpu_seconds=cpu_sample()['cpu_seconds']))
             stop.wait(2.)
     sampler = threading.Thread(target=monitor,daemon=True)
     sampler.start()

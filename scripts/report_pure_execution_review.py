@@ -1,0 +1,203 @@
+"""Summarize bounded, verified sample receipts without replaying market data."""
+from __future__ import annotations
+
+import argparse
+from collections import defaultdict
+import json
+import os
+from pathlib import Path
+
+import run_sse_visible_substitution_acceptance as prior
+import numpy as np
+import pandas as pd
+from algobench.audits.server_inputs import write,sha
+from algobench.audits.visible_factors import read_receipt,save_receipt
+from summarize_sse_substitution_acceptance_r2 import metrics
+from _pure_execution_evidence import W1,RESPONSE
+
+
+def table(frame,columns=None,limit=None):
+    if columns is not None:
+        frame = frame.loc[:,columns]
+    if limit is not None:
+        frame = frame.head(limit)
+    def cell(value):
+        if value is None or isinstance(value,float) and not np.isfinite(value):
+            return '—'
+        if isinstance(value,float):
+            return f'{value:.8g}'
+        return str(value).replace('|','／').replace('\n',' ')
+    rows = ['| '+' | '.join(frame.columns)+' |','| '+' | '.join(['---']*len(frame.columns))+' |']
+    rows.extend('| '+' | '.join(cell(v) for v in row)+' |' for row in frame.itertuples(index=False,name=None))
+    return '\n'.join(rows)+'\n'
+
+
+def collect(records,key):
+    return pd.DataFrame([dict(code=r['code'],**row) for r in records for row in r.get(key,[])])
+
+
+def samples(records,key,group_keys):
+    groups = defaultdict(list)
+    for record in records:
+        for row in record.get(key,[]):
+            row = dict(row)
+            if 'counterparties' in row:
+                row['hits_aggressor_residual'] = any(c['initial_aggressor_residual'] for c in row['counterparties'])
+            groups[tuple(row.get(k) for k in group_keys)].append(dict(code=record['code'],**row))
+    selected = []
+    for rows in groups.values():
+        rows.sort(key=lambda row:(-float(row.get('edge_score',row.get('native_score',row.get('historical_strength',0.)))),row['code'],row['order_id']))
+        selected.extend(rows[:20])
+    return selected
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root',required=True,type=Path)
+    args = parser.parse_args()
+    if os.name!='posix' or os.environ.get('USER')!='wenjie':
+        parser.error('wenjie only')
+    root = args.root
+    selection = json.loads((root/'selection.json').read_text())
+    identity = read_receipt(root/'run-identity.json.gz')
+    records = [read_receipt(root/'stocks'/(row['code']+'.json.gz')) for row in selection['selected']]
+    if any(row['status']!='completed' for row in records):
+        raise ValueError('Every selected stock must have a completed receipt')
+    out = root/'delivery'
+    out.mkdir(exist_ok=True)
+    checks = collect(records,'checks')
+    if not checks.bitwise_equal.all() or not checks['columns'].eq(352).all():
+        raise ValueError('Bitwise stock vector validation is incomplete')
+    checks.to_csv(out/'bitwise-checks.csv',index=False)
+    pd.DataFrame(selection['selected']).to_csv(out/'selected-stocks.csv',index=False)
+    classification = collect(records,'classification')
+    classification.to_csv(out/'w1-classification.csv',index=False)
+    dimensions = collect(records,'w1_dimensions')
+    dimensions.to_csv(out/'w1-book-dimensions.csv',index=False)
+    aggregate = classification.groupby(['member','price_relation','swept_levels','pX_equals_order_price','hits_aggressor_residual','ord_type'],sort=False)[['orders','score']].sum().reset_index()
+    denominators = classification.groupby(['code','member'],sort=False)[['pure_order_score','all_order_score']].first().groupby('member').sum()
+    main_rows = []
+    for member in W1:
+        group = aggregate.loc[aggregate.member.eq(member)]
+        if group.empty:
+            main_rows.append(dict(member=member,pure_orders=0,pure_score_share=0.,main_cases='no positive pure order scores'))
+            continue
+        grouped = group.groupby(['price_relation','swept_levels','hits_aggressor_residual'],sort=False)[['orders','score']].sum().sort_values('score',ascending=False)
+        total,all_score = denominators.loc[member,['pure_order_score','all_order_score']]
+        cases = '; '.join(f'{key}: {100*row.score/total:.2f}%' for key,row in grouped.head(3).iterrows())
+        main_rows.append(dict(member=member,pure_orders=int(group.orders.sum()),pure_score=float(total),all_score=float(all_score),
+            pure_score_share=float(total/all_score) if all_score else 0.,main_cases=cases))
+    main_frame = pd.DataFrame(main_rows)
+    main_frame.to_csv(out/'w1-overview.csv',index=False)
+    sample1 = samples(records,'samples',('member','price_relation','swept_levels','pX_equals_order_price','hits_aggressor_residual','ord_type'))
+    save_receipt(out/'w1-book-samples.json.gz',dict(samples=sample1))
+    pd.DataFrame([{k:json.dumps(v,ensure_ascii=False) if isinstance(v,(list,dict)) else v for k,v in row.items()} for row in sample1]).to_csv(out/'w1-book-samples.csv',index=False)
+    w2 = collect(records,'decomposition')
+    w2.to_csv(out/'w2-order-decomposition.csv',index=False)
+    w3 = collect(records,'retreat')
+    w3.to_csv(out/'w3-retreat-statistics.csv',index=False)
+    sample3 = samples(records,'retreat_samples',('member','variant'))
+    save_receipt(out/'w3-book-samples.json.gz',dict(samples=sample3))
+    pd.DataFrame([{k:json.dumps(v,ensure_ascii=False) if isinstance(v,(list,dict)) else v for k,v in row.items()} for row in sample3]).to_csv(out/'w3-book-samples.csv',index=False)
+    codes = [r['code'] for r in records]
+    columns = selection['columns']
+    comparisons = []
+    for member in list(RESPONSE.values())+['f38_adaptive_c','f41_reactive_c']:
+        for side in ('buy','sell'):
+            column = next(c for c in columns if c.startswith(member+'__side_'+side+'__'))
+            position = columns.index(column)
+            native = np.array([r['vectors']['native'][position] for r in records])
+            for variant in ('px','act'):
+                current = np.array([r['vectors'][variant][position] for r in records])
+                baseline_l1 = float(np.nansum(abs(current-native)))
+                for mode in ('current','a','b'):
+                    values = current if mode=='current' else np.array([r['alternatives'][variant][mode].get(column,np.nan) for r in records])
+                    result = metrics(native,values,codes,full_scale=native)
+                    comparisons.append(dict(member=member,side=side,variant=variant,mode=mode,
+                        **result,absolute_difference_sum=float(np.nansum(abs(values-native))),
+                        absolute_difference_reduction=1-float(np.nansum(abs(values-native)))/baseline_l1 if baseline_l1 else None,
+                        alternative_available=int(np.isfinite(values).sum())))
+    comparisons = pd.DataFrame(comparisons)
+    if (comparisons.alternative_available<len(records)).any():
+        raise ValueError('Offline alternative coverage differs from the selected stock sample')
+    comparisons.to_csv(out/'w3-alternative-comparisons.csv',index=False)
+    f16 = collect(records,'f16_missing_totals')
+    f16.to_csv(out/'f16-missing-candidate-types.csv',index=False)
+    collect(records,'f16_missing').to_csv(out/'f16-missing-candidate-samples.csv',index=False)
+    passivity = collect(records,'passivity')
+    passivity.to_csv(out/'w5-passivity.csv',index=False)
+    purpose_rows = []
+    for record in records:
+        for row in record.get('passivity',[]):
+            for name,value in row.get('purpose_counterfactual',{}).items():
+                purpose_rows.append(dict(code=record['code'],variant=row['variant'],purpose=name,**value,
+                    difference=value['current']-value['entry_passivity']))
+    pd.DataFrame(purpose_rows).to_csv(out/'w5-purpose-marginal.csv',index=False)
+    queue_totals = pd.DataFrame([dict(code=r['code'],**r['queue_totals']) for r in records])
+    queue_totals.to_csv(out/'w4-queue-events.csv',index=False)
+    sample4 = samples(records,'queue',('side',))
+    save_receipt(out/'w4-book-samples.json.gz',dict(samples=sample4))
+    market = collect(records,'potential_market')
+    market.to_csv(out/'market-candidate-domain.csv',index=False)
+    pd.DataFrame([dict(code=r['code'],**r['f40_market_hypothesis']) for r in records]).to_csv(out/'f40-market-hypothesis.csv',index=False)
+    engine_rows = [dict(code=r['code'],variant=v,**{k:t[k] for k in ('wall_seconds','cpu_seconds')}) for r in records for v,t in r['timings'].items()]
+    pd.DataFrame(engine_rows).to_csv(out/'engine-timings.csv',index=False)
+    save_receipt(out/'stock-vectors.json.gz',dict(columns=columns,records=[dict(code=r['code'],vectors=r['vectors']) for r in records]))
+    performance = json.loads((root/'run-summary.json').read_text())
+    core_samples = performance.get('resource_samples',[])
+    effective = ((core_samples[-1]['cpu_seconds']-core_samples[0]['cpu_seconds'])/(core_samples[-1]['at']-core_samples[0]['at'])
+        if len(core_samples)>1 and core_samples[-1]['at']>core_samples[0]['at'] else None)
+    summary = dict(stocks=len(records),engine_runs=len(checks),bitwise_compared_values=int(checks['columns'].sum()),
+        bitwise_all_passed=True,w1=main_rows,retreat_reconstruction_mismatch=int(w3.reconstruction_mismatch.sum()),
+        f16=f16.groupby(['member','ord_type','missing']).orders.sum().reset_index().to_dict('records') if not f16.empty else [],
+        queue=queue_totals[['removed_events','also_f44_pressure_events']].sum().to_dict(),
+        samples=dict(w1=len(sample1),w3=len(sample3),w4=len(sample4)),
+        engine_cpu_seconds=sum(row['cpu_seconds'] for row in engine_rows),
+        performance={k:v for k,v in performance.items() if k!='resource_samples'},
+        average_pool_cores=effective,run_revision=identity['code_revision'],reference_sha256=selection['reference_sha256'])
+    if summary['retreat_reconstruction_mismatch']:
+        raise ValueError('Current response edges do not reconstruct final order scores')
+    guards = {}
+    for pointer in sorted(root.glob('*-guard.json')):
+        raw = pointer.read_text().strip()
+        guard = json.loads(raw) if raw.startswith('{') else json.loads(Path(raw).read_text())
+        guards[pointer.name] = guard
+    write(out/'guards.json',guards)
+    write(out/'summary.json',summary)
+    write(out/'identity.json',identity)
+    # Keep one source of each bounded output; this index also verifies delivery readback.
+    write(out/'files.json',[dict(name=p.name,bytes=p.stat().st_size,sha256=sha(p)) for p in sorted(out.iterdir()) if p.is_file() and p.name!='files.json'])
+    report = []
+    report.append('# 2026-10-22 纯成交新单与撤退分盘口抽样复核\n')
+    report.append('1. 【事实】被排除的纯成交新单情形与得分占比如下。占比使用订单分数，不是订单数量；`f36` 单独使用价格分支。盘口类别由价格关系、初始成交档数、是否撞上主动单留下的挂出余量交叉划分。\n\n'+table(main_frame,['member','pure_orders','pure_score_share','main_cases']))
+    report.append('2. 【事实】v2 规格写明“纯T不产生显示报价H_A/V_A”“按原动作各自ownership赋回，不把旧C挪到新单”；现实现把纯成交新单的 retreat 设成旧单本次撤量／撤前余量，经典响应又把同一条边记到旧单和新单。这一 ownership 行为与该规格不符。替代 (a) 用原数量缩减核、数量取 Qv，退价为零；(b) 同 (a)，退价改用 pX。以下结果只针对这批样本股票。\n\n'+table(comparisons.loc[comparisons.member.isin(['f45_spread_wid_c','f47_voljump_c'])],['member','side','variant','mode','median','rank_correlation','absolute_difference_reduction']))
+    report.append(f'3. 【事实】{len(records)} 股 × 3 遍 × 352 列 = {summary["bitwise_compared_values"]:,} 个值全部与 r2 向量逐位一致。有限浮点比较 uint64 位模式，双方 NaN 等价。匹配到订单分数的重建差异计数为 {summary["retreat_reconstruction_mismatch"]}。\n')
+    report.append('【事实】执行代码的本地提交、GitHub 推送、wenjie main 快进同步均已完成，业务运行版本为 `'+identity['code_revision']+'`；三遍业务复核已完成。报告及抽样证据的最终发布状态由本次交付回执列明。\n')
+    report.append('## 范围与选股\n\n【事实】日期为 2026-06-30，回放显式固定 szse-matching-episodes-v6；只读 wenjie 认证缓存，60 个分片哈希全部通过，新增 Doris 查询为 0。r2 参考头 SHA-256 为 `'+selection['reference_sha256']+'`。逐项最大差异选股、固定四股及活跃居中补股合并后为 27 股，超过约 15–20 股的预估。\n\n【推测】保留全部指定极值比按预估只数截断更符合本轮核对范围，因此采用 27 股；未加入 000725。\n\n'+table(pd.DataFrame(selection['selected']),['code','orders','reasons']))
+    report.append('## W1 盘口事实\n\n【事实】完整交叉分类见 `w1-classification.csv`，对手方挂单年龄、进场前是否最优、前后 BBO 与重复订单统计见 `w1-book-dimensions.csv`。重复窗口为前后各 3.11 秒，同方向、价格差不超过 1 个最小价位、数量差不超过该单数量的 10%，不计订单自身；这是诊断分组条件，不是因子定参。对手方年龄从原委托进场起算，主动成交后余量是否显示另列。\n')
+    report.append('【事实】各类别最多保留 20 个样本；不足 10 个时保留全部实际样本，不补造样本。全部字段含订单号、时间、价格、数量、对手方、BBO 与三遍分数，见 `w1-book-samples.json.gz`。以下明细以订单为行，对手方列表在压缩证据中完整保存。\n')
+    for member in W1:
+        rows = [dict(code=r['code'],order_id=r['order_id'],time=r['time'],old=r.get('old_order_id'),price=r['order_price'],
+            qty=r['quantity'],pX=r['pX'],levels=r['swept_levels'],type=r['ord_type'],opponents=','.join(str(o['order_id']) for o in r['counterparties']),
+            old_BBO=r.get('old_event_pre_bbo'),pre_BBO=r['new_pre_bbo'],post_BBO=r['new_post_bbo'],
+            native=r['native_score'],px=r['px_score'],act=r['act_score']) for r in sample1 if r['member']==member]
+        report.append('【事实】'+member+'：\n\n'+table(pd.DataFrame(rows),limit=20) if rows else '【事实】'+member+'：本样本无符合条件的订单。\n')
+    report.append('【事实】公开投影把可见纯成交新单作为 L，原生市价子类型保留在诊断字段中。`market-candidate-domain.csv` 统计取消 display_only 资格门之后、同一候选流内能通过既有配对门的额外市价新单数；该表是候选资格范围，不冒充链条或最终订单得分。f40 另用同一匹配算法离线纳入公开纯成交新单，正路径市价单数见 `f40-market-hypothesis.csv`。\n\n【事实】f16 按 r2 的 changed-order / cancel-candidate 索引口径重建“缺少候选”桶，区分两侧都不以撤单端出现与单侧缺失；各类型计数见下表。两侧都缺失不能直接解释成“没有重挂配对”，因为同一订单仍可能作为重挂端得分。\n\n'+table(pd.DataFrame(summary['f16'])))
+    report.append('## W2 纯成交自身与其他订单\n\n【事实】下表按共同订单身份求和，拆成纯成交订单、挂出订单和其他订单。分母不混用，签名差和绝对差分别保留；这是沪市 px 与深市原定义差异的恒等分解。盘口价格、公开数量和路径变化也可能同时存在，因此不能把挂出订单的全部差异都断言为排除纯成交单的单一因果效应。\n\n'+table(w2.groupby(['member','group'])[['orders','changed','native_score','px_score','signed_difference','absolute_difference']].sum().reset_index()))
+    report.append('## W3 撤退分与离线替代\n\n【事实】`w3-retreat-statistics.csv` 按股票、版本、因子列出纯成交重挂端且 retreat>0 的最终选中边、分位数、边分数与最终赢家归属。旧端、新端按每个订单的最高分赢家只计一次；不把边分数之和当作股票日分数。`w3-alternative-comparisons.csv` 覆盖 f42 own/opp、f44、f45 扩大、f46、f47 及 f38/f41 的共同响应部分。\n\n【事实】(a)(b) 在独立 evaluator / collector / reducer 中消费同一完整已接受候选流，重新进行 local-best 和 BBO 匹配；f38/f41 保持既有链条，只替换共同响应均值。替代值不进入正式引擎。相对差沿用 r2 定义，尺度以本样本深市绝对值中位数为准；秩相关只在本样本股票间计算。“绝对差缩减”使用样本列的 L1 差，正值表示差异减少，负值表示增加。两种替代仍保留原双端归属，因而不等价于完整修复 ownership。\n')
+    report.append('【事实】W3 代表样本：\n\n'+table(pd.DataFrame([dict(code=r['code'],member=r['member'],variant=r['variant'],old=r.get('old_order_id'),
+        new=r['order_id'],time=r['time'],old_price=r.get('old_price'),cancel_qty=r.get('old_cancel_quantity'),new_price=r['order_price'],
+        new_qty=r['quantity'],pX=r['pX'],pre_BBO=r['new_pre_bbo'],post_BBO=r['new_post_bbo'],
+        current=r['retreat'],native=r['native_retreat'],a=r['alternative_a'],b=r['alternative_b'],score=r['edge_score']) for r in sample3]),limit=20))
+    report.append('【推测】将旧 C 的撤退动作分数直接赋给已全部成交的新单，会让主动执行看起来像撤退响应。该行为含义仍需用户决定；本轮只确认公式、订单归属及数值差异，不修改定义。\n')
+    report.append('## W4 排队冲击补充\n\n【事实】历史申报量口径中为正、当前余量口径为零的冲击共 '+str(summary['queue']['removed_events'])+' 个，其中 '+str(summary['queue']['also_f44_pressure_events'])+' 个在该订单初始成交片段内另有 f44 大成交／深度消耗冲击。每股计数见 `w4-queue-events.csv`，代表事件及后方挂单 3.11 秒内的撤单见 `w4-book-samples.json.gz`。\n\n【推测】同方向随后出现不同价新单只能构成改价候选，缺少交易者身份时不能确认是谁改了价；诊断把这项单列，不把它混入可直接核对的撤单数。未观察到撤单也不等于没有其他行为。\n')
+    report.append('## W5 先成交后挂出余量\n\n【事实】`w5-passivity.csv` 统计部分成交后挂出订单的 x06 与 f06 订单分数。用途因子的离线比较固定沪市当前 union、刷新和冲击证据，仅把这些订单的被动性改回进场前的 0，覆盖 f98–f101、f103、f114、f115；f63 也固定 union 单独计算 x06 贡献。这是被动性单项的边际诊断，不把 native 与 public 的其他上游差异混作被动性效应。\n')
+    report.append('## 运行、资源与存储\n\n【事实】正式引擎合计 CPU '+f'{summary["engine_cpu_seconds"]:.3f}'+' 秒；本次股级任务池墙钟 '+f'{performance["pool_seconds"]:.3f}'+' 秒，抽样 cgroup 有效核数 '+str(effective)+'。准备、离线诊断、证据归约与发布计入完整 guard，详见运行 manifest；本轮没有速度门、没有 4/8/16 核性能探索。完整认证读取与频道见证构建先于股级并行，是共同准备阶段。各单遍计时见 `engine-timings.csv`。\n\n【事实】只生成本轮有读取用途的分类表、抽样证据、股票日向量、身份和运行凭证；没有导出完整逐笔或完整订单长表。认证缓存和 r2 唯一来源继续保留。本任务没有创建需要清理的原始热缓存或 worktree。个人 ext4、S3 与 tmpfs 的容量依据和 32 MiB 最终／64 MiB 峰值预算见本轮 PLAN。\n\n【事实】配置与主会话实际记录为 gpt-6.1-sol / xhigh；没有子代理、IC、收益标签、定参或业务模型调用。应用内部不可逐调用覆盖的辅助入口不在这份记录的证明范围。\n')
+    path = out/'2026-10-22-pure-execution-sample-review.md'
+    path.write_text('\n'.join(report),encoding='utf-8')
+    write(out/'files.json',[dict(name=p.name,bytes=p.stat().st_size,sha256=sha(p)) for p in sorted(out.iterdir()) if p.is_file() and p.name!='files.json'])
+    print(json.dumps(summary,ensure_ascii=False),flush=True)
+
+
+if __name__=='__main__':
+    main()
