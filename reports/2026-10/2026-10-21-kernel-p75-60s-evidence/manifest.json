@@ -99,6 +99,11 @@
       "sha256": "86f4aa48a1592aff1d57967c4c9908fb022134c99f2240a52563bdee91a07825"
     },
     {
+      "path": "terminal-gap-20261022.json",
+      "bytes": 23424,
+      "sha256": "13dfddc7002ce08e21ba066205073dfcd0cf5ef47d1dbf21eeb1bd174ac004d1"
+    },
+    {
       "path": "wenjie-current.json",
       "bytes": 236,
       "sha256": "e99daa2ecd2a84b9e502b6061acd3007611d711d948737414a1d04a5c189d4ec"
