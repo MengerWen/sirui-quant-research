@@ -100,7 +100,24 @@ def run(args):
     raw = items[0]
     item = CodeDayInput(raw.date, raw.code, raw.order, raw.trade, raw.cancel,
         channel_closure_evidence=raw.channel_closure_evidence)
-    if kernel.input_frames_identity(item) != marker['input_identity']:
+    input_identity = kernel.input_frames_identity(item)
+    if getattr(args, 'inspect_input_only', False):
+        from dataclasses import replace
+        ordered = replace(item, **{name: getattr(item, name).sort_values('seq', kind='stable').reset_index(drop=True)
+            for name in ('order', 'trade', 'cancel')})
+        sorted_identity = kernel.input_frames_identity(ordered)
+        result = dict(status='input-inspection-complete', performance_acceptance_eligible=False,
+            business_revision=revision, reference_identity=reference_identity, raw_data_persisted=False,
+            input_identity=input_identity, stored_input_identity=marker['input_identity'],
+            transport_identity_matches=input_identity == marker['input_identity'],
+            native_sorted_identity=sorted_identity, native_sorted_identity_matches=sorted_identity == marker['input_identity'],
+            tables={name: dict(rows=len(getattr(item, name)), native_sequence_ordered=getattr(item, name).seq.is_monotonic_increasing,
+                dtypes={str(k): str(v) for k, v in getattr(item, name).dtypes.items()}) for name in ('order', 'trade', 'cancel')},
+            queries=queries)
+        kernel.atomic_write_json(args.output_root/'result.json', result)
+        print(json.dumps(result), flush=True)
+        return 0
+    if input_identity != marker['input_identity']:
         raise ValueError('测速源身份与真实单线程签收不符')
     if sum(row.get('query_count', 1) for row in queries) > 6 or sum(row['bytes_read'] for row in queries) > 384*1024**2:
         raise ValueError('测速取数预算超限')
@@ -166,6 +183,7 @@ def main():
     for name in ('date', 'code', 'expected-revision'):
         parser.add_argument('--'+name, required=True)
     parser.add_argument('--profile-preparation-only', action='store_true')
+    parser.add_argument('--inspect-input-only', action='store_true')
     return run(parser.parse_args())
 
 
