@@ -876,7 +876,7 @@ def build_event_prestate(
         post.attrs = result.attrs.copy()
         result.attrs['szse_post_state_frame'] = _PostStateFrame(post)
     if replay_options.enabled or replay_plan is not None or capture_post:
-        attach_replay_metadata(result, replay_options, accelerated=False, plan=replay_plan)
+        result = attach_replay_metadata(result, replay_options, accelerated=False, plan=replay_plan)
     if replay_options.execution_prices:
         from .replay_options import execution_event_fields
         result['trade_price_tick'], result['trade_direction'] = execution_event_fields(events, result.event_pos)

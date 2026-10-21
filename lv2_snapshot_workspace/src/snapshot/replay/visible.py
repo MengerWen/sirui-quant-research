@@ -7,7 +7,40 @@ from dataclasses import dataclass, field
 
 VISIBLE_CONTRACT = 'visible-orders-v2'
 RULE_SUPPORTED_CANCEL = 'szse-investor-cancel-rules-v1'
+OBSERVABLE_IMMEDIATE_RESIDUAL = 'szse-observable-immediate-residual-v1'
 LIMIT_TERMINAL_CLOSURE = 'szse-limit-terminal-price-v1'
+
+
+def observable_projection(plan):
+    """从已核验计划取得同一公开定义的稀疏投影，不改变原生事件身份。"""
+    if plan is None or plan.diagnostics.get('cancel_classification') != OBSERVABLE_IMMEDIATE_RESIDUAL:
+        return None
+    selected = [row for row in plan.classifications.values() if row.label == 'immediate_no_residual']
+    if not selected:
+        return None
+    return dict(contract=OBSERVABLE_IMMEDIATE_RESIDUAL, source_identity=plan.source_identity,
+        visible_quantities={int(row.order_id): int(row.visible_quantity) for row in selected},
+        removed_cancel_sequences=tuple(int(row.removed_cancel_seq) for row in selected))
+
+
+def project_observable_frame(frame, projection, *, prestate=False):
+    """保持原生序号及 event_pos，仅投影申报量和即时撤余事件。"""
+    if not projection or frame.empty:
+        return frame
+    quantities = projection['visible_quantities']
+    kind = frame.event_leg if prestate else frame.etype
+    identity = frame.action_order_id if prestate else frame.order_id
+    zero_ids = [oid for oid, qty in quantities.items() if qty == 0]
+    remove = ((kind.eq('cancel') & frame.seq.isin(projection['removed_cancel_sequences']))
+        | (kind.eq('order') & identity.isin(zero_ids)))
+    result = frame.loc[~remove].copy()
+    order = result.event_leg.eq('order') if prestate else result.etype.eq('order')
+    ids = result.action_order_id if prestate else result.order_id
+    selected = order & ids.isin(quantities)
+    if 'qty' in result:
+        result.loc[selected, 'qty'] = ids.loc[selected].map(quantities).astype('int64')
+    result.attrs['szse_observable_projection'] = projection
+    return result
 
 
 def szse_next_level_within_cage(side, opposite_prices, *, tick_units=100):
@@ -139,7 +172,7 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
     """按通道处理块和盘口约束变换，b类与异常的情景开关独立登记。"""
     if ambiguous not in ('automatic', 'manual') or anomalies not in ('raise', 'automatic', 'manual'):
         raise ValueError('explicit automatic/manual scenario or fail-closed anomalies required')
-    if cancel_classification not in (None, RULE_SUPPORTED_CANCEL):
+    if cancel_classification not in (None, RULE_SUPPORTED_CANCEL, OBSERVABLE_IMMEDIATE_RESIDUAL):
         raise ValueError('unknown cancel classification contract')
     if terminal_closure not in (None, LIMIT_TERMINAL_CLOSURE):
         raise ValueError('unknown terminal closure contract')
@@ -158,6 +191,8 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
     latest_trade = None
     pending = None
     rule_supported_cancels = 0
+    immediate_residual_orders = 0
+    immediate_residual_removed_quantity = 0
     terminal_orders = []
     first_execution_prices = (dict(zip(trade.seq, np.rint(trade.price.to_numpy(np.float64)*10000).astype(np.int64)))
         if cancel_classification == RULE_SUPPORTED_CANCEL else {})
@@ -209,7 +244,11 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
                     label = 'active_cancel'
             elif kind == 'M':
                 resting_price = int(prices[0]) if prices else 0
-                if not r.initial_quantity:
+                if cancel_classification == OBSERVABLE_IMMEDIATE_RESIDUAL and adjacent and full:
+                    label, automatic = 'immediate_no_residual', True
+                    immediate_residual_orders += 1
+                    immediate_residual_removed_quantity += remaining
+                elif not r.initial_quantity:
                     if adjacent and full:
                         label, automatic = 'Z', True
                     else:
@@ -320,7 +359,7 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
     visible['ord_type'] = pd.array(np.where(values.has_visible_add, 'L', None), dtype='string')
     visible['visible_has_add'] = values.has_visible_add.to_numpy(bool)
     visible['visible_initial_complete'] = ~values.terminal_incomplete.to_numpy(bool)
-    z = set(evidence.index[evidence.label.eq('Z') & evidence.automatic])
+    z = set(evidence.index[evidence.visible_quantity.eq(0) & evidence.automatic])
     visible = visible.loc[~visible.order_id.isin(z)].copy()
     if visible.qty.le(0).any():
         raise ValueError('unclassified zero visible quantity cannot enter factor orders')
@@ -335,9 +374,13 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
         original_cancel_messages=len(cancel), visible_cancel_messages=len(c),
         terminal_incomplete=int(evidence.terminal_incomplete.sum()),
         unknown_price_orders=int(visible.price.isna().sum()), unknown_type_orders=int(visible.ord_type.isna().sum()))
-    if cancel_classification is not None:
+    if cancel_classification == RULE_SUPPORTED_CANCEL:
         diagnostics.update(contract='visible-orders-v3', cancel_classification=cancel_classification,
             rule_supported_investor_cancels=rule_supported_cancels)
+    elif cancel_classification == OBSERVABLE_IMMEDIATE_RESIDUAL:
+        diagnostics.update(contract='visible-orders-v4', cancel_classification=cancel_classification,
+            immediate_residual_orders=immediate_residual_orders,
+            immediate_residual_removed_quantity=immediate_residual_removed_quantity)
     if terminal_closure is not None:
         diagnostics.update(terminal_price_closure_contract=terminal_closure,
             terminal_price_closed=len(terminal_price_proofs))

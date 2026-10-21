@@ -1381,7 +1381,6 @@ class CalibrationStockDayConsumer:
     audit_dates: tuple[str, ...] = ()
     large_stock_shards: int = 1
     cpu_slot_root: str | None = None
-    source_scenario: str | None = None
 
     def __post_init__(self):
         if self.large_stock_shards not in (1, 4, 8, 16) or (self.large_stock_shards > 1 and self.cpu_slot_root is None):
@@ -1400,8 +1399,6 @@ class CalibrationStockDayConsumer:
         identity_started_wall = time.perf_counter()
         identity_started_cpu = time.process_time()
         input_identity = input_frames_identity(item)
-        if self.source_scenario is not None:
-            input_identity = hashlib.sha256((input_identity+'|source_scenario|'+self.source_scenario).encode()).hexdigest()
         identity_wall = time.perf_counter() - identity_started_wall
         identity_cpu = time.process_time() - identity_started_cpu
         expected = {
@@ -1446,13 +1443,7 @@ class CalibrationStockDayConsumer:
             include_preopen_context=corrected,
         )
         from snapshot.replay.inputs import replay_plan_for_input
-        replay_plan = replay_plan_for_input(events, item, source_scenario=self.source_scenario) if corrected else None
-        scenario_kwargs = {}
-        if self.source_scenario is not None:
-            from algobench.replay_options import ReplayOptions, CORRECTED_REPLAY
-            if not corrected or replay_plan is None:
-                raise ValueError('source scenario requires corrected input and bounded closure evidence')
-            scenario_kwargs['replay_options'] = ReplayOptions(CORRECTED_REPLAY, True, self.source_scenario)
+        replay_plan = replay_plan_for_input(events, item) if corrected else None
         stage_wall["normalization"] = time.perf_counter() - wall
         stage_cpu["normalization"] = time.process_time() - cpu
 
@@ -1524,7 +1515,6 @@ class CalibrationStockDayConsumer:
             if use_process_shards:
                 prepared = build_shared_artifacts(
                     events,
-                    **scenario_kwargs,
                     replay_plan=replay_plan,
                     required_artifacts={Artifact.LIFECYCLE},
                     window_spec=window,
@@ -1599,7 +1589,6 @@ class CalibrationStockDayConsumer:
             else:
                 artifacts = build_shared_artifacts(
                     events,
-                    **scenario_kwargs,
                     replay_plan=replay_plan,
                     pair_candidate_window_seconds=3.11,
                     pair_candidate_window_events=None,
@@ -1702,7 +1691,7 @@ class CalibrationStockDayConsumer:
             if observed_frame is None:
                 lineage = dict(status="no_evidence", scientific_code_sha256=scientific_code_identity()["content_sha256"])
             else:
-                lineage = dict(status="observed", **observed_replay_lineage(observed_frame, source_scenario=self.source_scenario))
+                lineage = dict(status="observed", **observed_replay_lineage(observed_frame))
             metrics["calibration_lineage"] = {**lineage, "feature_scope_identity": config.provenance["feature_scope_identity"],
                 "closure_diagnostics": dict(observed_frame.attrs.get('szse_closure_diagnostics', {})) if observed_frame is not None else {}}
             metrics.update(context_event_count=len(events.context_positions), evidence_event_count=len(events.evidence_positions))

@@ -11,6 +11,25 @@ from snapshot.replay.szse import (
 )
 
 
+def observable_factor_windows(windows, prestate):
+    """下游生命周期、候选及窗口支持复用前态同一次原生回放的公开投影。"""
+    projection = prestate.attrs.get('szse_observable_projection')
+    if not projection or windows.evidence_events.attrs.get('szse_observable_projection') == projection:
+        return windows
+    from .event_windows import EventWindows, CanonicalEventBlock
+    from snapshot.replay.visible import project_observable_frame
+    context = project_observable_frame(windows.context_events, projection)
+    evidence = project_observable_frame(windows.evidence_events, projection)
+    block = None
+    if windows.canonical_block is not None:
+        frame = pd.concat([context, evidence], ignore_index=True)
+        block = CanonicalEventBlock(frame=frame,
+            context_positions=np.arange(len(context), dtype=np.int64),
+            evidence_positions=np.arange(len(context), len(frame), dtype=np.int64),
+            future_positions=np.empty(0, dtype=np.int64), window_spec=windows.window_spec)
+    return EventWindows(context, evidence, windows.future_forbidden, block, windows.window_spec)
+
+
 def original_accelerator_frame(windows, serial, *, top_n=5, trade_lookback_ms=1000,
                                emitted_event_legs=('order','trade_bid','trade_ask','cancel')):
     """原B输入沿用加速前态，并与后态回放同时产生的前态逐值精确核对。"""

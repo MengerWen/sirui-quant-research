@@ -65,15 +65,16 @@ def iter_channel_closed_inputs(plan, **kwargs):
         yield replace(item, channel_closure_evidence=_stock_evidence(item, evidence))
 
 
-def replay_plan_for_input(events, item, *, source_scenario=None):
+def replay_plan_for_input(events, item, *, replay_options=None):
     evidence = getattr(item, 'channel_closure_evidence', None)
     if evidence is None:
         return None
     frame = events.frame if hasattr(events, 'frame') else events
     from .options import DEFAULT_REPLAY_OPTIONS
-    plan = ReplayPlan.from_events(frame, source_scenario=source_scenario,
-        cancel_classification=DEFAULT_REPLAY_OPTIONS.cancel_classification if source_scenario is None else None,
-        terminal_closure=DEFAULT_REPLAY_OPTIONS.terminal_closure if source_scenario is None else None
+    options = replay_options or DEFAULT_REPLAY_OPTIONS
+    plan = ReplayPlan.from_events(frame,
+        cancel_classification=options.cancel_classification,
+        terminal_closure=options.terminal_closure
     ).with_channel_closures(evidence)
     lower = evidence.source_diagnostics.get('evidence_start_inclusive')
     if lower is None or pd.Timestamp(lower) < pd.Timestamp(item.date+' 09:30:00'):

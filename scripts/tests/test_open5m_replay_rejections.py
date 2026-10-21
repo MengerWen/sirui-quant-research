@@ -37,7 +37,8 @@ def test_diagnosis_separates_missing_channel_evidence_from_unclosed_source():
 
 def test_diagnosis_preserves_ambiguous_market_cancel_rejection():
     source = b_case()
-    result = diagnose_source('2026-06-30', '000001', source, ChannelClosureEvidence.from_tables(*source))
+    result = diagnose_source('2026-06-30', '000001', source, ChannelClosureEvidence.from_tables(*source),
+        replay_options=ReplayOptions('szse-matching-episodes-v5', True))
     assert result['classification_labels'] == {'R_b': 1}
     assert not result['with_channel_evidence']['accepted']
     assert result['raw_ledger']['negative_remaining_orders'] == 0
@@ -81,7 +82,7 @@ def test_source_price_constraint_hypothesis_keeps_classification_evidence_separa
         assert not source_price_hypothesis(permissive, side, [best, following], [10.])['would_block_next_opposite_level']
 
 
-def test_current_diagnosis_uses_rule_supported_cancel_contract():
+def test_current_diagnosis_uses_observable_cancel_contract():
     source = frames([(1, 1, 'S', 100, 10., 'L', '09:29:00'),
         (2, 2, 'S', 100, 10.01, 'L', '09:29:00'),
         (3, 10, 'B', 200, 0., 'M', '09:30:00')],
@@ -99,7 +100,8 @@ def test_current_diagnosis_uses_rule_supported_cancel_contract():
 
 def test_b_class_has_independent_single_level_reference_proof():
     source = b_case()
-    result = diagnose_source('2026-06-30', '000001', source, ChannelClosureEvidence.from_tables(*source))
+    result = diagnose_source('2026-06-30', '000001', source, ChannelClosureEvidence.from_tables(*source),
+        replay_options=ReplayOptions('szse-matching-episodes-v5', True))
     proof, = result['classification_evidence']
     assert proof['label'] == 'R_b'
     assert proof['opposite_single_level']

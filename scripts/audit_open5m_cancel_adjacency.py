@@ -18,7 +18,8 @@ import pandas as pd
 from algobench.cancel_lag_distribution import load_cancel_lag_universe
 from algobench.formal_factor_resources import observe_scope_resources
 from algobench.formal_calibration_lineage import scientific_code_identity
-from diagnose_open5m_replay_rejections import diagnose_source
+from diagnose_open5m_replay_rejections import diagnose_source, validate_classification_evidence
+from algobench.replay_options import ReplayOptions, CORRECTED_REPLAY
 from run_open5m_kernel_calibration_szse_history import build_calibration_query_plan
 from snapshot.query_plan import iter_raw_day_by_code
 from snapshot.replay.szse import ReplayPlan, SZSEReplayBook, ChannelClosureEvidence
@@ -87,9 +88,9 @@ def run(args):
     target = next(item for item in items if item.code == '002409')
     source = (target.order, target.trade, target.cancel)
     closure = ChannelClosureEvidence.from_tables(*source, cutoff=DAY+' 09:35:00', start=DAY+' 09:30:00')
-    target_proof = diagnose_source(DAY, '002409', source, closure)
-    from check_open5m_source_scenarios import validate_source_proof
-    validate_source_proof(target_proof)
+    target_proof = diagnose_source(DAY, '002409', source, closure,
+        replay_options=ReplayOptions(CORRECTED_REPLAY, True))
+    validate_classification_evidence(target_proof)
     cage = inspect_second_level(source)
     (args.output_root/'input-proof.json').write_text(json.dumps(dict(target_cage=cage,
         target_independent_proof=target_proof, queries=telemetry, read_seconds=read_seconds),indent=2)+'\n')

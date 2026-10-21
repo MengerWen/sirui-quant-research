@@ -56,14 +56,14 @@ class ReplayPlan:
     terminal_price_proofs: dict = field(default_factory=dict)
 
     @classmethod
-    def from_events(cls, events, *, cutoff=None, source_scenario=None, cancel_classification=None,
+    def from_events(cls, events, *, cutoff=None, cancel_classification=None,
                     terminal_closure=None):
         """复用规范事件中的三表字段，不增加取数或持久缓存。"""
         source = events.rename(columns={"ts": "data_time"}).copy(deep=False)
         source = source.assign(price=source.price_tick.to_numpy(np.float64) / 10000.)
         frames = [source.loc[source.etype.eq(kind)].copy() for kind in ("order", "trade", "cancel")]
         day = pd.Timestamp(source.data_time.iloc[0]).date().isoformat()
-        return cls.from_tables(*frames, day=day, cutoff=cutoff, source_scenario=source_scenario,
+        return cls.from_tables(*frames, day=day, cutoff=cutoff,
             cancel_classification=cancel_classification, terminal_closure=terminal_closure)
 
     def with_channel_closures(self, evidence):
@@ -101,7 +101,7 @@ class ReplayPlan:
         return replace(self, classifications=classifications, closure_proofs=proofs, closure_diagnostics=counts)
 
     @classmethod
-    def from_tables(cls, order, trade, cancel, *, day, cutoff=None, source_scenario=None, cancel_classification=None,
+    def from_tables(cls, order, trade, cancel, *, day, cutoff=None, cancel_classification=None,
                     terminal_closure=None):
         from ..events import build_event_stream
         source = build_event_stream(order, trade, cancel).rename(columns={'evtype': 'etype', 'price_i': 'price_tick'})
@@ -113,19 +113,9 @@ class ReplayPlan:
             return cls({int(r.order_id):r for r in initial.itertuples(index=False)}, {},
                        dict(unknown_trade_references=unknown), source_identity=identity,
                        source_day=day, cutoff_exclusive=boundary)
-        if source_scenario not in (None, 'automatic', 'manual'):
-            raise ValueError('source scenario must be automatic or manual')
-        if source_scenario is not None and cancel_classification is not None:
-            raise ValueError('source scenario and a resolved cancel classification are separate contracts')
         visible = szse_visible_tables(order, trade, cancel, day=day,
-            anomalies=source_scenario or 'automatic', cutoff=cutoff, cancel_classification=cancel_classification,
+            anomalies='automatic', cutoff=cutoff, cancel_classification=cancel_classification,
             terminal_closure=terminal_closure)
-        if source_scenario is not None:
-            unresolved = visible.classifications.loc[
-                visible.classifications.uncertain | visible.classifications.ambiguous]
-            if unresolved.empty or not unresolved.label.eq('R_c').all():
-                raise ValueError('source scenario requires only the known R_c ambiguity category')
-            visible.diagnostics['source_scenario'] = source_scenario
         by_id = initial.set_index('order_id')
         execution_prices = np.rint(trade.price.to_numpy(np.float64)*10000).astype(np.int64)
         bid_limits = np.rint(trade.bid_id.map(by_id.price).to_numpy(np.float64)*10000).astype(np.int64)

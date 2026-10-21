@@ -59,7 +59,8 @@ def classification_evidence(source, plan, events):
     from collections import defaultdict
     from snapshot.replay.szse import SZSEReplayBook
     from snapshot.snapshot import apply_native_snapshot_event
-    targets = {oid for oid, row in plan.classifications.items() if row.label in ('R_b', 'R_c')}
+    targets = {oid for oid, row in plan.classifications.items()
+        if row.label in ('R_b', 'R_c', 'immediate_no_residual')}
     if not targets:
         return []
     book = SZSEReplayBook(plan, validate=True, sample_limit=0)
@@ -123,7 +124,7 @@ def diagnose_source(day, code, source, closures, *, replay_options=None):
     begin, cpu = time.perf_counter(), time.process_time()
     options = replay_options or ReplayOptions.corrected()
     construction = dict(cancel_classification=options.cancel_classification,
-        terminal_closure=options.terminal_closure, source_scenario=options.source_scenario)
+        terminal_closure=options.terminal_closure)
     ledger, _ = raw_ledger(source)
     plan = ReplayPlan.from_tables(*source, day=day, **construction)
     block = build_calibration_event_block(*source, date=day, code=code, include_preopen_context=True)
@@ -144,6 +145,24 @@ def diagnose_source(day, code, source, closures, *, replay_options=None):
         "terminal_types": dict(Counter(plan.orders[row.order_id].ord_type for row in terminal)),
         "unclosed_types": dict(Counter(plan.orders[row.order_id].ord_type for row in unclosed)),
         "wall_seconds": time.perf_counter()-begin, "cpu_seconds": time.process_time()-cpu}
+
+
+def validate_classification_evidence(diagnosis):
+    """核对原始数量账本和前缀参考簿，保持分类与准入决定分离。"""
+    ledger = diagnosis['raw_ledger']
+    if any(ledger[key] for key in ('duplicate_order_ids', 'unknown_references', 'negative_remaining_orders')):
+        raise ValueError('independent quantity ledger is inconsistent')
+    if ledger['submitted_quantity'] != sum(ledger[key] for key in (
+        'executed_legs_quantity', 'cancelled_quantity', 'remaining_quantity')):
+        raise ValueError('independent quantity conservation failed')
+    checks = ('native_reference_prefix_invariants_passed', 'independent_prefix_ledger_known_nonnegative',
+        'independent_full_depth_equal', 'native_limit_opposite_depth_equal',
+        'cancel_native_adjacent', 'cancel_same_timestamp', 'cancel_full_remainder')
+    evidence = diagnosis['classification_evidence']
+    if not diagnosis['canonical_identity_equal'] or diagnosis['terminal_after'] or not evidence:
+        raise ValueError('classification evidence is not independently closed and normalized')
+    if not all(all(row[key] for key in checks) for row in evidence):
+        raise ValueError('classification evidence differs from independent reference book')
 
 
 def _worker(key):

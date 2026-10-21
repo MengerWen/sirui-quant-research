@@ -549,6 +549,8 @@ def build_formal_lifecycle(
     missing_prestate = sorted(required_prestate - set(event_prestate.columns))
     if missing_prestate:
         raise KeyError(f"event_prestate is missing required columns: {missing_prestate}")
+    from .szse_replay import observable_factor_windows
+    windows = observable_factor_windows(windows, event_prestate)
     events = _formal_lifecycle_events(windows)
     if accelerated and not _phase_projection and not pre_state_by_submit_seq:
         from .formal_lifecycle_accel import clean_lifecycle
@@ -614,6 +616,8 @@ def build_pair_lifecycle(
             f"event_prestate is missing required columns: {missing_prestate}"
         )
 
+    from .szse_replay import observable_factor_windows
+    windows = observable_factor_windows(windows, event_prestate)
     events = _formal_lifecycle_events(windows)
     if events.empty:
         return _empty_pair_lifecycle(windows.window_spec)

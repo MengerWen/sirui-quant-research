@@ -1420,6 +1420,8 @@ def _prepare_direct_pair_inputs(
     windows: EventWindows,
     event_prestate: pd.DataFrame,
 ) -> tuple[pd.DataFrame, PreparedPairCandidateInputs]:
+    from .szse_replay import observable_factor_windows
+    windows = observable_factor_windows(windows, event_prestate)
     if windows.canonical_block is None:
         raise ValueError("direct pair preparation requires a canonical event block")
     block = windows.canonical_block
@@ -3209,6 +3211,17 @@ class _SharedArtifactBuild:
 
 
     def _build_graph(self):
+        def adopt_observable_windows(value):
+            from .szse_replay import observable_factor_windows
+            projected = observable_factor_windows(self.windows, value)
+            if projected is not self.windows:
+                self.windows = projected
+                if projected.canonical_block is not None:
+                    self.canonical_events = projected.canonical_block
+                self.prestate_column_hashes = None
+                self.lifecycle_column_hashes = None
+            return value
+
         def resolved_quote_metadata() -> QuoteTickMetadata:
             value = self.quote_tick_metadata or resolve_quote_tick_metadata(
                 date=self.identity["date"],
@@ -3242,9 +3255,9 @@ class _SharedArtifactBuild:
 
         def build_prestate(_: ArtifactGraph) -> pd.DataFrame:
             if self.prepared_event_prestate is not None:
-                return self.prepared_event_prestate
+                return adopt_observable_windows(self.prepared_event_prestate)
             if self.event_replay_mode != "legacy":
-                value = self.shared_replay().event_prestate
+                value = adopt_observable_windows(self.shared_replay().event_prestate)
                 if self.event_prestate_observer is not None:
                     self.event_prestate_observer(self.windows, value)
                 from .visible_candidate_policy import active_policy
@@ -3263,6 +3276,7 @@ class _SharedArtifactBuild:
                 **self.replay_kwargs,
             )
             self.phase_seconds["event_prestate_build"] = time.perf_counter() - started
+            value = adopt_observable_windows(value)
             if self.event_prestate_observer is not None:
                 self.event_prestate_observer(self.windows, value)
             return value

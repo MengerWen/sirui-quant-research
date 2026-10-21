@@ -397,7 +397,7 @@ def build_event_prestate_with_depth_accelerated(
         )
         _attach_post_state(prestate, windows, events, output, top_n=int(top_n),
             trade_lookback_ms=int(trade_lookback_ms), columns=event_prestate_columns)
-        attach_replay_metadata(prestate, replay_options, accelerated=True, plan=replay_plan)
+        prestate = attach_replay_metadata(prestate, replay_options, accelerated=True, plan=replay_plan)
     checkpoints = CompactDepthCheckpoints(
         ts_ns=ts_ns,
         seq=seq,

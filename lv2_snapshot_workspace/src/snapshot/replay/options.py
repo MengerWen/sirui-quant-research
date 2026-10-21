@@ -10,6 +10,7 @@ MATCHING_EPISODES_REPLAY = "szse-matching-episodes-v2"
 CORRECTED_REPLAY = "szse-matching-episodes-v3"
 RULE_SUPPORTED_REPLAY = "szse-matching-episodes-v4"
 PRICE_CLOSED_REPLAY = "szse-matching-episodes-v5"
+OBSERVABLE_REPLAY = "szse-matching-episodes-v6"
 NATIVE_REPLAY = "native-corrected-v1"
 NATIVE_SSE_REPLAY = "sse-native-resting-v1"
 POST_EVENT_CONTRACT = "post-event-hold-grid-lag-v1"
@@ -19,54 +20,52 @@ POST_EVENT_CONTRACT = "post-event-hold-grid-lag-v1"
 class ReplayOptions:
     version: str = ORIGINAL_REPLAY
     post_event_hold: bool = False
-    source_scenario: str | None = None
 
     def __post_init__(self):
-        if self.source_scenario is not None and (
-            self.source_scenario not in ('automatic', 'manual') or self.version != CORRECTED_REPLAY
-        ):
-            raise ValueError('source scenarios require an explicit corrected automatic/manual evaluation')
-        if self.version not in (ORIGINAL_REPLAY, LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY):
+        if self.version not in (ORIGINAL_REPLAY, LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY):
             raise ValueError(f"unknown SZSE replay version: {self.version}")
         if not isinstance(self.post_event_hold, bool):
             raise TypeError("post_event_hold must be bool")
-        if self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY) and not self.post_event_hold:
+        if self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY) and not self.post_event_hold:
             raise ValueError("corrected replay requires post-event holding")
 
     @classmethod
     def corrected(cls):
         """新研究使用实际成交价与严格输入合同。"""
-        return cls(PRICE_CLOSED_REPLAY, True)
+        return cls(OBSERVABLE_REPLAY, True)
 
     def resolve(self, *, is_sse):
         if self.version == NATIVE_REPLAY:
-            return ReplayOptions(NATIVE_SSE_REPLAY if is_sse else PRICE_CLOSED_REPLAY, True)
+            return ReplayOptions(NATIVE_SSE_REPLAY if is_sse else OBSERVABLE_REPLAY, True)
         if (is_sse and self.fix_a) or (not is_sse and self.version == NATIVE_SSE_REPLAY):
             raise ValueError('replay contract differs from the native source exchange')
         return self
 
     @property
     def execution_prices(self):
-        return self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY)
+        return self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY)
 
     @property
     def fix_a(self):
-        return self.version in (LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, NATIVE_REPLAY)
+        return self.version in (LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, NATIVE_REPLAY)
 
     @property
     def fix_c(self):
-        return self.version in (MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, NATIVE_REPLAY)
+        return self.version in (MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, NATIVE_REPLAY)
 
     @property
     def cancel_classification(self):
-        if self.version in (RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, NATIVE_REPLAY):
+        if self.version in (OBSERVABLE_REPLAY, NATIVE_REPLAY):
+            from .visible import OBSERVABLE_IMMEDIATE_RESIDUAL
+            return OBSERVABLE_IMMEDIATE_RESIDUAL
+        if self.version in (RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY):
             from .visible import RULE_SUPPORTED_CANCEL
             return RULE_SUPPORTED_CANCEL
         return None
 
     @property
     def terminal_closure(self):
-        if self.version in (PRICE_CLOSED_REPLAY, NATIVE_REPLAY):
+        if self.version in (PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, NATIVE_REPLAY):
             from .visible import LIMIT_TERMINAL_CLOSURE
             return LIMIT_TERMINAL_CLOSURE
         return None
@@ -79,14 +78,10 @@ class ReplayOptions:
         result = {**asdict(self), "fix_a": self.fix_a, "fix_c": self.fix_c,
                 "temporal_state_contract": POST_EVENT_CONTRACT if self.post_event_hold else "pre-event-hold-v1",
                 "terminal_closure_contract": "same-channel-native-successor-v1"}
-        if self.source_scenario is None:
-            result.pop('source_scenario')
-        else:
-            result['source_label_status'] = 'undetermined'
         if self.execution_prices:
             result.update(trade_price_source="execution-v1", input_quality_contract="complete-known-contiguous-v1")
         if self.version == NATIVE_REPLAY:
-            result['market_contracts'] = dict(XSHE=PRICE_CLOSED_REPLAY, XSHG=NATIVE_SSE_REPLAY)
+            result['market_contracts'] = dict(XSHE=OBSERVABLE_REPLAY, XSHG=NATIVE_SSE_REPLAY)
             result['input_quality_contract'] = 'native-market-specific-v1'
         elif self.version == NATIVE_SSE_REPLAY:
             result['input_quality_contract'] = 'native-resting-passive-ledger-v1'
@@ -129,7 +124,8 @@ def validate_replay_plan(options, plan, *, events=None):
         return
     if plan is None:
         raise ValueError("corrected replay requires a certified replay plan")
-    if (plan.diagnostics.get('rule_supported_investor_cancels', 0)
+    if ((plan.diagnostics.get('rule_supported_investor_cancels', 0)
+            or plan.diagnostics.get('immediate_residual_orders', 0))
             and options.cancel_classification != plan.diagnostics.get('cancel_classification')):
         raise ValueError('replay cancel classification differs from its version contract')
     if plan.terminal_price_proofs and options.terminal_closure != plan.diagnostics.get('terminal_price_closure_contract'):
@@ -142,12 +138,7 @@ def validate_replay_plan(options, plan, *, events=None):
         raise ValueError("corrected replay has noncontiguous initial matching blocks")
     unresolved = [row for row in plan.classifications.values() if row.uncertain or row.ambiguous]
     if unresolved:
-        if not (options.source_scenario is not None
-            and plan.diagnostics.get('source_scenario') == options.source_scenario
-            and all(row.label == 'R_c' and row.uncertain and not row.ambiguous for row in unresolved)):
-            raise ValueError("corrected replay has uncertain or ambiguous order types")
-    elif options.source_scenario is not None:
-        raise ValueError('source scenario requires a source-undetermined R_c event')
+        raise ValueError("corrected replay has uncertain or ambiguous order types")
     if plan.diagnostics.get('resting_market_price_inference_mismatches', 0):
         raise ValueError("corrected replay has conflicting market-order resting prices")
     if any(row.terminal_incomplete for row in plan.classifications.values()):
@@ -217,6 +208,19 @@ def attach_replay_metadata(frame, options, *, accelerated, plan=None):
             if options.cancel_classification is not None:
                 frame.attrs['szse_cancel_classification_diagnostics'] = {
                     key: plan.diagnostics[key] for key in
-                    ('contract', 'cancel_classification', 'rule_supported_investor_cancels')
+                    ('contract', 'cancel_classification', 'rule_supported_investor_cancels',
+                     'immediate_residual_orders', 'immediate_residual_removed_quantity')
                     if key in plan.diagnostics}
+    if options.version == OBSERVABLE_REPLAY:
+        from .visible import observable_projection, project_observable_frame
+        projection = observable_projection(plan)
+        if projection:
+            holder = frame.attrs.get('szse_post_state_frame')
+            if holder is not None:
+                post = holder.frame
+                projected = project_observable_frame(post, projection, prestate=True)
+                post.drop(index=post.index.difference(projected.index), inplace=True)
+                if 'qty' in post:
+                    post.loc[:, 'qty'] = projected.qty
+            frame = project_observable_frame(frame, projection, prestate=True)
     return frame

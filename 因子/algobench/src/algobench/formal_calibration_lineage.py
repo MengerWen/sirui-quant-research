@@ -25,12 +25,9 @@ def scientific_code_identity():
     return {**result, "content_sha256": content_hash(result)}
 
 
-def observed_replay_lineage(frame, *, source_scenario=None):
+def observed_replay_lineage(frame):
     attrs = frame.attrs
     expected = DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False)
-    if source_scenario is not None:
-        from .replay_options import ReplayOptions, CORRECTED_REPLAY
-        expected = ReplayOptions(CORRECTED_REPLAY, True, source_scenario)
     if (attrs.get("replay_options") != expected.metadata()
             or attrs.get("trade_price_source") != "execution-v1"):
         raise ValueError("calibration worker did not execute current replay contract")
@@ -38,8 +35,6 @@ def observed_replay_lineage(frame, *, source_scenario=None):
                 trade_price_source=attrs["trade_price_source"],
                 evidence_window="[09:30:00,09:35:00)",
                 scientific_code_sha256=scientific_code_identity()["content_sha256"])
-    if source_scenario is not None:
-        result.update(source_scenario=source_scenario, source_label_status='undetermined')
     if 'szse_cancel_classification_diagnostics' in attrs:
         result['cancel_classification_diagnostics'] = dict(attrs['szse_cancel_classification_diagnostics'])
     if expected.terminal_closure is not None:
@@ -79,7 +74,10 @@ def reduce_worker_replay_lineages(rows, *, feature_scope_identity, active_groups
     classifications = [row.get('cancel_classification_diagnostics', {}) for row in ordered if row.get('status') != 'no_evidence']
     if classifications and all(row.get('cancel_classification') == DEFAULT_REPLAY_OPTIONS.cancel_classification for row in classifications):
         result['cancel_classification_contract'] = DEFAULT_REPLAY_OPTIONS.cancel_classification
-        result['rule_supported_investor_cancels'] = sum(int(row['rule_supported_investor_cancels']) for row in classifications)
+        for name in ('rule_supported_investor_cancels', 'immediate_residual_orders',
+                     'immediate_residual_removed_quantity'):
+            if all(name in row for row in classifications):
+                result[name] = sum(int(row[name]) for row in classifications)
     closures = [row.get('terminal_closure_diagnostics', {}) for row in ordered if row.get('status') != 'no_evidence']
     if closures and all(row.get('contract') == DEFAULT_REPLAY_OPTIONS.terminal_closure for row in closures):
         result['terminal_price_closure_contract'] = DEFAULT_REPLAY_OPTIONS.terminal_closure

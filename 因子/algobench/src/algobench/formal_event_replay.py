@@ -209,6 +209,9 @@ def _build_fused(
             factor_window_token=windows.window_spec.output_token,
             factor_window_spec_hash=windows.window_spec.spec_hash,
         )
+    if replay_kwargs.get('replay_options', DEFAULT_REPLAY_OPTIONS).cancel_classification == 'szse-observable-immediate-residual-v1':
+        return _build_legacy(windows, top_n=top_n, trade_lookback_ms=trade_lookback_ms,
+            projected_columns=projected_columns, emitted_event_legs=emitted_event_legs, **replay_kwargs)
     started = time.perf_counter()
     lifecycle_replay = begin_formal_lifecycle_replay(windows)
     prestate = build_event_prestate(

@@ -4,8 +4,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from test_open5m_source_scenarios import rc_case
-from test_szse_visible_tables import DAY, frames, b_case
+from test_szse_visible_tables import DAY, frames, b_case, rc_case
 from test_native_replay_migration import numeric_kernel
 from test_szse_replay_book import normalized
 from algobench.event_windows import canonicalize_event_block, split_event_windows
@@ -17,9 +16,10 @@ RULES = 'szse-investor-cancel-rules-v1'
 
 
 @pytest.mark.parametrize('accelerated', [False, True])
-def test_public_default_replays_rule_supported_investor_cancel(numeric_kernel, accelerated):
+def test_explicit_v5_replays_rule_supported_investor_cancel(numeric_kernel, accelerated):
     windows = split_event_windows(canonicalize_event_block(normalized(rc_case())))
-    result = build_event_prestate(windows, accelerated=accelerated)
+    result = build_event_prestate(windows, accelerated=accelerated,
+        replay_options=ReplayOptions('szse-matching-episodes-v5', True))
     assert result.attrs['replay_options']['version'] == 'szse-matching-episodes-v5'
     assert result.attrs['szse_cancel_classification_diagnostics']['rule_supported_investor_cancels'] == 1
     cancel = result.loc[result.seq.eq(5) & result.event_leg.eq('cancel')]
@@ -39,7 +39,7 @@ def test_rule_supported_cancel_retains_published_remainder_and_cancel(side):
     assert row.label == 'active_cancel' and not row.automatic and not row.uncertain
     assert row.has_visible_add and row.published_remainder == 100 and row.visible_quantity == 200
     assert plan.diagnostics['rule_supported_investor_cancels'] == 1
-    validate_replay_plan(ReplayOptions.corrected(), plan)
+    validate_replay_plan(ReplayOptions('szse-matching-episodes-v5', True), plan)
     with pytest.raises(ValueError, match='classification'):
         validate_replay_plan(ReplayOptions('szse-matching-episodes-v3', True), plan)
 

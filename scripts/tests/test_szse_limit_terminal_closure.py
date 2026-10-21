@@ -75,7 +75,7 @@ def test_public_prestate_publishes_price_closed_limit_residual(numeric_kernel, a
     source = terminal_limit()
     windows = split_event_windows(canonicalize_event_block(normalized(source)))
     result = build_event_prestate(windows, accelerated=accelerated, _capture_post=True)
-    assert result.attrs['replay_options']['version'] == 'szse-matching-episodes-v5'
+    assert result.attrs['replay_options']['version'] == 'szse-matching-episodes-v6'
     post = result.attrs['szse_post_state_frame'].frame.iloc[-1]
     assert post.best_bid_tick_pre == 100000
     assert post.best_bid_qty_pre == 100
