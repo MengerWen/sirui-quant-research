@@ -1,0 +1,213 @@
+"""逐日执行已准入的六核采集，并在 guard 退出后发布同一终态。"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import select
+import signal
+import subprocess
+import sys
+import time
+
+import _bootstrap  # noqa: F401
+from algobench.artifact_io import ObjectPublication, publish_file
+from algobench.formal_calibration_lineage import scientific_code_identity
+from cleanup_wangly_s3 import Objects
+from run_open5m_kernel_calibration_szse_history import (
+    atomic_write_json, calibration_termination_signal, load_history_dates, terminal_progress_payload,
+)
+
+
+MOUNT = Path('/home/wangly/hdd-store')
+
+
+class Campaign:
+    def __init__(self, args):
+        self.args = args
+        self.publication = ObjectPublication(MOUNT, 'sirui-wangly/wangly', native_control_reads=True)
+        self.hot = args.control_hot
+        self.hot.mkdir(parents=True, exist_ok=True)
+        self.progress = dict(status='starting', terminal=False, revision=args.expected_revision,
+            completed_dates=[], completed_date_count=0, expected_date_count=601,
+            output_root=str(args.output_root), control_root=str(args.control_root))
+
+    def save(self, name, value):
+        local = atomic_write_json(self.hot/name, value)
+        publish_file(local, self.args.control_root/name, prepare_parent=False,
+            object_publication=self.publication)
+
+    def update(self, **fields):
+        self.progress.update(fields)
+        self.save('progress.json', self.progress)
+        self.save('current.json', self.progress)
+        if self.progress.get('terminal') and self.progress['exit_code'] != 0:
+            existing = self.args.output_root/'progress.json'
+            try:
+                original = self.publication.read_json(existing)
+            except FileNotFoundError:
+                original = {}
+            original.update(self.progress)
+            local = atomic_write_json(self.hot/'business-progress.json', original)
+            publish_file(local, existing, prepare_parent=False, object_publication=self.publication)
+
+    def command(self):
+        a = self.args
+        command = [sys.executable, 'scripts/run_open5m_kernel_calibration_szse_history.py',
+            '--config', str(a.config), '--output-root', str(a.output_root),
+            '--scratch-root', str(a.scratch_root), '--hot-root', str(a.work_hot),
+            '--reference-root', str(a.reference_root), '--revision', a.expected_revision,
+            '--extract-workers', '1', '--compute-workers', '12', '--compute-queue-depth', '12',
+            '--parser-threads', '4', '--materialized-day-limit', '1', '--candidate-retention', 'none',
+            '--large-stock-shards', '16', '--compute-memory-bytes-per-input-row', '26000']
+        for root in a.reuse_root:
+            command.extend(['--reuse-root', str(root)])
+        if a.reuse_root:
+            command.extend(['--reuse-compatible-revision', a.expected_revision])
+        return command
+
+    def check_storage(self, objects, *, check_account):
+        size = 0
+        for root in (self.args.output_root, self.args.control_root):
+            prefix = root.relative_to(MOUNT).as_posix()+'/'
+            token = None
+            for _ in range(40):
+                page = objects.page(prefix, token=token)
+                size += sum(row['bytes'] for row in page['rows'])
+                if page['complete']:
+                    break
+                token = page['next_token']
+            else:
+                raise RuntimeError('campaign inventory exceeded bounded pages')
+        hot_size = 0
+        for root in (self.hot, self.args.work_hot):
+            if root.exists():
+                for path in root.rglob('*'):
+                    if path.is_symlink():
+                        raise RuntimeError('unexpected symlink in campaign hot root')
+                    if path.is_file():
+                        hot_size += path.stat().st_size
+        if size+256*1024**2 > 16*1024**3 or hot_size > 8*1024**3:
+            raise RuntimeError('campaign storage budget requires review')
+        if check_account:
+            account = objects.account()
+            if account['size']+80*1024**3 >= account['details']['quota']['quota']:
+                raise RuntimeError('account storage admission requires review')
+        self.progress.update(persistent_bytes=size, hot_bytes=hot_size)
+
+    def run(self):
+        started = time.monotonic()
+        try:
+            revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+            if revision != self.args.expected_revision:
+                raise ValueError('campaign revision differs from admission')
+            science = scientific_code_identity()['content_sha256']
+            dates = list(load_history_dates(self.args.reference_root))
+            if len(dates) != 601:
+                raise ValueError('campaign requires the exact 601-date source calendar')
+            order = ['2025-04-02', '2024-12-30', '2024-02-08']
+            order += [day for day in dates if day not in order]
+            common = self.command()
+            self.save('schedule.json', dict(dates=dates, dispatch_order=order, common_command=common,
+                scientific_code_sha256=science, revision=revision, old_contract_reuse=False))
+            objects = Objects(timeout=20)
+            last_account_check = 0.
+            for index, day in enumerate(order):
+                now = time.monotonic()
+                self.check_storage(objects, check_account=now-last_account_check >= 86400)
+                if now-last_account_check >= 86400:
+                    last_account_check = now
+                self.update(status='running', terminal=False, date=day, index=index,
+                    scientific_code_sha256=science, elapsed_wall_seconds=now-started)
+                log = self.hot/('date='+day+'.log')
+                with log.open('w') as stream:
+                    result = subprocess.run([*common, '--start-date', day, '--end-date', day],
+                        stdout=stream, stderr=subprocess.STDOUT)
+                if result.returncode:
+                    publish_file(log, self.args.control_root/log.name,
+                        prepare_parent=False, object_publication=self.publication)
+                    raise RuntimeError(f'date {day} failed with exit {result.returncode}')
+                receipt, sha = self.publication.read_json(
+                    self.args.output_root/('completed_dates/date='+day+'.json'), with_sha256=True)
+                if (receipt['status'] != 'complete' or receipt['revision'] != revision
+                        or receipt['calibration_lineage']['scientific_code_sha256'] != science):
+                    raise ValueError('campaign day receipt differs from admitted identity')
+                self.progress['completed_dates'].append(day)
+                self.save('dates/date='+day+'.json', dict(date=day, receipt_sha256=sha,
+                    stock_day_count=receipt['stock_day_count'], lineage=receipt['calibration_lineage']))
+                self.update(completed_date_count=len(self.progress['completed_dates']))
+                print(json.dumps(dict(date=day, completed_date_count=self.progress['completed_date_count'])), flush=True)
+            self.update(status='full-period-reduction')
+            with (self.hot/'full-period-reduction.log').open('w') as stream:
+                result = subprocess.run([*common, '--start-date', dates[0], '--end-date', dates[-1]],
+                    stdout=stream, stderr=subprocess.STDOUT)
+            if result.returncode:
+                raise RuntimeError(f'full-period reduction failed with exit {result.returncode}')
+            final = terminal_progress_payload(self.progress, exit_code=0, status='six-kernel-stage-complete')
+            final['elapsed_wall_seconds'] = time.monotonic()-started
+            self.update(**final)
+            return 0
+        except BaseException as error:
+            code = error.code if isinstance(error, SystemExit) and isinstance(error.code, int) else 1
+            self.update(**terminal_progress_payload(self.progress, exit_code=code,
+                error=f'{type(error).__name__}: {error}'))
+            raise
+
+    def collect(self):
+        a = self.args
+        stat = Path(f'/proc/{a.guard_pid}/stat')
+        try:
+            descriptor = (os.pidfd_open(a.guard_pid)
+                if stat.exists() and stat.read_text().split()[21] == a.guard_start_ticks else None)
+        except (ProcessLookupError, FileNotFoundError):
+            descriptor = None
+        if descriptor is not None:
+            try:
+                event = select.poll()
+                event.register(descriptor, select.POLLIN)
+                event.poll()
+            finally:
+                os.close(descriptor)
+        if (self.hot/'progress.json').exists():
+            self.progress = json.loads((self.hot/'progress.json').read_text())
+        try:
+            source = Path(a.guard_path.read_text().strip())
+            manifest = json.loads(source.read_text())
+        except (FileNotFoundError, json.JSONDecodeError):
+            source = None
+            manifest = dict(exit_code=1, termination_reason='guard_manifest_unavailable')
+        guard_code = int(manifest['exit_code'])
+        code = guard_code or (0 if self.progress.get('terminal') else 1)
+        status = self.progress.get('status') if code == 0 and self.progress.get('terminal') else None
+        final = terminal_progress_payload(self.progress, exit_code=code, status=status,
+            error=manifest.get('termination_reason') if code else None)
+        final.update(guard_exit_code=guard_code, guard_manifest_available=source is not None,
+            guard_resource_usage=manifest.get('resource_usage'),
+            guard_termination_reason=manifest.get('termination_reason'))
+        self.update(**final)
+        if source is not None:
+            publish_file(source, a.control_root/'guard_manifest.json',
+                prepare_parent=False, object_publication=self.publication)
+        self.save('terminal-receipt.json', final)
+        return 0
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--mode', choices=('run', 'collect'), default='run')
+    parser.add_argument('--expected-revision', required=True)
+    for name in ('config', 'output-root', 'control-root', 'control-hot', 'work-hot', 'scratch-root', 'reference-root'):
+        parser.add_argument('--'+name, type=Path, required=True)
+    parser.add_argument('--reuse-root', type=Path, action='append', default=[])
+    parser.add_argument('--guard-pid', type=int)
+    parser.add_argument('--guard-start-ticks')
+    parser.add_argument('--guard-path', type=Path)
+    return parser.parse_args()
+
+
+if __name__ == '__main__':
+    args = parse_args()
+    signal.signal(signal.SIGTERM, calibration_termination_signal)
+    campaign = Campaign(args)
+    raise SystemExit(campaign.collect() if args.mode == 'collect' else campaign.run())

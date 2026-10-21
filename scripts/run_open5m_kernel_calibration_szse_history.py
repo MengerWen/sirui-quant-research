@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -2214,7 +2215,7 @@ def publish_completed_date(
     return receipt
 
 
-def run(args: argparse.Namespace) -> int:
+def _run(args: argparse.Namespace) -> int:
     run_started = time.perf_counter()
     config = load_full_period_calibration_config(args.config)
     if config.provenance is not None:
@@ -2547,6 +2548,7 @@ def run(args: argparse.Namespace) -> int:
         date_reduce_cpu_seconds=date_reduce_cpu,
     )
     progress["end_to_end_wall_seconds"] = time.perf_counter() - run_started
+    progress = terminal_progress_payload(progress, exit_code=0)
     atomic_write_json(output_root / "progress.json", progress)
     atomic_write_json(
         output_root / "SELECTED_RUN_COMPLETE.json",
@@ -2577,7 +2579,50 @@ def run(args: argparse.Namespace) -> int:
     return 0
 
 
+def terminal_progress_payload(progress, *, exit_code, error=None, status=None):
+    """终态保留已签收日期及资源统计，覆盖最后一次运行快照。"""
+    result = dict(progress)
+    result.update(status=status or ('complete' if exit_code == 0 else 'failed'),
+        terminal=True, exit_code=int(exit_code), finished_at=datetime.now(timezone.utc).isoformat())
+    result['updated_at'] = result['finished_at']
+    result.setdefault('completed_dates', [])
+    result.setdefault('completed_date_count', len(result['completed_dates']))
+    if error is not None:
+        result['error'] = str(error)
+    return result
+
+
+def run(args: argparse.Namespace) -> int:
+    progress_path = Path(args.output_root).expanduser().resolve()/'progress.json'
+    def finish(code, *, error=None, status=None):
+        previous = json.loads(progress_path.read_text(encoding='utf-8')) if progress_path.exists() else {}
+        if previous.get('terminal') and previous.get('exit_code') == code and error is None and status is None:
+            return
+        previous.setdefault('revision', args.revision)
+        atomic_write_json(progress_path, terminal_progress_payload(previous,
+            exit_code=code, error=error, status=status))
+    try:
+        code = _run(args)
+    except BaseException as error:
+        interrupted = isinstance(error, (KeyboardInterrupt, SystemExit))
+        code = (130 if isinstance(error, KeyboardInterrupt) else
+            error.code if isinstance(error, SystemExit) and isinstance(error.code, int) else 1)
+        try:
+            finish(code, error=f'{type(error).__name__}: {error}',
+                status='interrupted' if interrupted else 'failed')
+        except Exception as publish_error:
+            print(f'终态发布失败: {publish_error}', file=sys.stderr, flush=True)
+        raise
+    finish(code, status='manifest_only' if args.manifest_only else None)
+    return code
+
+
+def calibration_termination_signal(signum, frame):
+    raise SystemExit(128+signum)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    signal.signal(signal.SIGTERM, calibration_termination_signal)
     return run(build_parser().parse_args(argv))
 
 
