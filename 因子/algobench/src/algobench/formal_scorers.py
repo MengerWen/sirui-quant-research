@@ -1802,10 +1802,14 @@ def _compute_f40_path_score(artifacts, parameters, theta_length):
     from .formal_structural_calibration import build_f40_trade_episodes
     from .formal_f40_stages import match_f40_sources, score_f40_paths
     started = time.perf_counter()
-    episodes, _, _ = build_f40_trade_episodes(artifacts.lifecycle, canonical_events=artifacts.canonical_events,
+    lifecycle = artifacts.lifecycle
+    options = getattr(artifacts, 'input_options', None)
+    if options is not None and options.public_order_behavior:
+        lifecycle = lifecycle.loc[lifecycle.visible_has_add].copy()
+    episodes, _, _ = build_f40_trade_episodes(lifecycle, canonical_events=artifacts.canonical_events,
         episode_wall_seconds=parameters.f40_episode_wall_seconds, episode_event_gap=parameters.f40_episode_event_gap)
     episode_finished = time.perf_counter()
-    matches, matching_telemetry = match_f40_sources(episodes, artifacts.lifecycle, parameters,
+    matches, matching_telemetry = match_f40_sources(episodes, lifecycle, parameters,
         raw_units_per_tick=_raw_units_per_tick(artifacts))
     matching_finished = time.perf_counter()
     workspace = current_scoring_workspace()

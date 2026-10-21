@@ -70,6 +70,28 @@ def test_display_qualification_is_in_pair_parameters_before_reduction():
     assert parameters_for_input(params,'same_level_refresh',FactorInputOptions()) is params
 
 
+def test_public_f40_requires_displayed_orders_before_global_matching():
+    from test_formal_f40_stages import lifecycle_case
+    from algobench.formal_scorers import score_iceberg_like_replenishment
+    orders = lifecycle_case()
+    orders['visible_has_add'] = [True, True, True, False]
+    artifacts = SimpleNamespace(lifecycle=orders, canonical_events=None, pair_stock_context=None,
+        date='2026-04-22', code='000001',
+        quote_tick_metadata=SimpleNamespace(raw_units_per_tick=1),
+        input_options=FactorInputOptions(),
+        structural_parameters={'bundle': {'parameter_groups': {
+            'f40_matching_gates': {'values': {'episode_wall_seconds': .3, 'episode_event_gate': 10,
+                'search_wall_seconds': 3.11, 'search_event_gate': 100, 'price_upper_ticks': 4, 'theta40_L': 1.}},
+            'lambda40': {'values': {'lambda40': .001}}}}})
+    params = ScoreParameters(theta_wall_seconds=2., theta_events=100., contract_version=2)
+    native = score_iceberg_like_replenishment(artifacts, params)
+    assert (native.scores > 0).all()
+    artifacts.input_options = FactorInputOptions(public_order_behavior=True, response_variant='px')
+    public = score_iceberg_like_replenishment(artifacts, params)
+    assert public.scores.loc[300] == 0.
+    assert (public.scores.loc[[900, 700, 500]] > 0).all()
+
+
 @pytest.mark.parametrize('variant',['px','act'])
 def test_public_batch_profiles_define_bounds_before_event_search(variant):
     options = FactorInputOptions(public_order_behavior=True,response_variant=variant)

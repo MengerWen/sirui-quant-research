@@ -96,7 +96,7 @@ def public_order_facts(plan, trade):
 
 
 class VisibleV3Policy:
-    """只接收公开事实；所有隐属性占位在因子入口统一覆盖。"""
+    """历史向量审计中的规则计算；引擎入口使用公开输入接口。"""
     version = 3
     online_pair_reduction = True
     enable_trade_price_concentration = True
@@ -122,12 +122,8 @@ class VisibleV3Policy:
 
     @contextmanager
     def activate(self):
-        from .visible_candidate_policy import _ACTIVE
-        token = _ACTIVE.set(self)
-        try:
-            yield self
-        finally:
-            _ACTIVE.reset(token)
+        raise RuntimeError('v3 engine execution requires substitute_public_input and factor_input')
+        yield
 
     @contextmanager
     def scorer(self, member, logic):

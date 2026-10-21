@@ -108,15 +108,17 @@ def test_native_replay_state_is_preserved_while_factor_inputs_are_masked():
     kwargs = dict(window_spec=WINDOW, required_artifacts={Artifact.LIFECYCLE, Artifact.ORDER_PRESTATE},
                   event_replay_mode='fused', replay_plan=plan)
     original = build_shared_artifacts(events, **kwargs)
-    with VisibleV3Policy(public, variant='act', placeholder=(-12345.,'HIDDEN')).activate():
-        masked = build_shared_artifacts(events, **kwargs)
+    from algobench.sse_visible_input import substitute_public_input
+    factor_input = substitute_public_input(events, original, public, variant='act')
+    masked_kwargs = {key: value for key, value in kwargs.items() if key != 'replay_plan'}
+    masked = build_shared_artifacts(factor_input.events, factor_input=factor_input, **masked_kwargs)
     after = build_shared_artifacts(events, **kwargs)
     pd.testing.assert_frame_equal(original.lifecycle, after.lifecycle, check_exact=True)
     pd.testing.assert_frame_equal(original.event_prestate, after.event_prestate, check_exact=True)
     book = ['best_bid_tick_pre','best_ask_tick_pre','bid_depth_topn_pre','ask_depth_topn_pre']
     pd.testing.assert_frame_equal(original.event_prestate[book], masked.event_prestate[book], check_exact=True)
     order = masked.lifecycle.set_index('order_id').loc[20]
-    assert order.ord_type == 'V' and order.submit_price_tick == 100000.
+    assert order.ord_type == 'L' and order.submit_price_tick == 100000.
     assert masked.order_prestate.loc[20, 'qty_ahead_pre'] == 0.
 
 
@@ -202,10 +204,17 @@ def test_union_a_child_purpose_uses_its_two_registered_members():
         scorer_scores=scores,order_contexts=contexts,window_states=states,
         lifecycle=lifecycle,event_prestate=events,market_impacts=impacts)
     original = build_algorithm_purpose_factors(**kwargs)
-    with VisibleV3Policy(facts(),variant='px').activate():
-        visible = build_algorithm_purpose_factors(**kwargs)
+    from algobench.formal_factor_input import FactorInputOptions
+    visible = build_algorithm_purpose_factors(**kwargs, input_options=FactorInputOptions(union_a=True))
     assert original['p12_taker_child_execution'] > 0.
     assert visible['p12_taker_child_execution'] == 0.
+
+
+def test_v3_engine_entry_requires_explicit_public_input():
+    import pytest
+    with pytest.raises(RuntimeError, match='substitute_public_input'):
+        with VisibleV3Policy(facts(), variant='px').activate():
+            pass
 
 
 def test_column_summary_tracks_missing_state_separately_from_relative_error():
