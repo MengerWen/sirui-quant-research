@@ -4,6 +4,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from dataclasses import dataclass, field
+from ..events import datetime_series
 
 VISIBLE_CONTRACT = 'visible-orders-v2'
 RULE_SUPPORTED_CANCEL = 'szse-investor-cancel-rules-v1'
@@ -87,23 +88,23 @@ def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
     start = pd.Timestamp(day)
     if not start < cutoff <= start + pd.Timedelta(days=1):
         raise ValueError('replay cutoff must lie within the source trading date')
-    if any(pd.to_datetime(f.data_time).isna().any() or
-           pd.to_datetime(f.data_time).lt(start).any() for f in tables):
+    source_times = tuple(datetime_series(f.data_time) for f in tables)
+    if any(times.isna().any() or times.lt(start).any() for times in source_times):
         raise ValueError('source date identity differs from replay date')
-    if any(pd.to_datetime(f.data_time).ge(cutoff).any() for f in tables):
+    if any(times.ge(cutoff).any() for times in source_times):
         raise ValueError('source reaches the exclusive cutoff')
     if order.order_id.duplicated().any():
         raise ValueError('duplicate order identity')
     seq = pd.concat([f.seq for f in tables], ignore_index=True)
     if seq.duplicated().any():
         raise ValueError('duplicate native event sequence')
-    orders = order.sort_values('seq', kind='stable').reset_index(drop=True).copy()
+    orders = (order if order.seq.is_monotonic_increasing else order.sort_values('seq', kind='stable')).reset_index(drop=True)
     index = pd.Index(orders.order_id)
     source_seq = orders.seq.to_numpy(np.int64)
     bid = index.get_indexer(trade.bid_id)
     ask = index.get_indexer(trade.ask_id)
     known = (bid >= 0) & (ask >= 0)
-    times = pd.to_datetime(trade.data_time)
+    times = source_times[1]
     from ..sessions import continuous_time_mask
     continuous = continuous_time_mask(times) & times.lt(cutoff)
     valid = known & continuous.to_numpy()
@@ -127,9 +128,11 @@ def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
     for field in ('initial_quantity', 'initial_levels', 'initial_messages'):
         result[field] = pd.array(result[field], dtype='Int64').fillna(0).astype('int64')
     result['initial_end_seq'] = result.initial_end_seq.fillna(result.seq).astype('int64')
-    result['initial_end_time'] = pd.to_datetime(result.initial_end_time).fillna(pd.to_datetime(result.data_time))
+    result['initial_end_time'] = datetime_series(result.initial_end_time).fillna(datetime_series(result.data_time))
     result['initial_block_contiguous'] = result.initial_end_seq.sub(result.seq).eq(result.initial_messages)
-    result['ord_type'] = result.ord_type.map(lambda x: x.decode('ascii') if isinstance(x, bytes) else str(x)).str.upper()
+    labels = {value: (value.decode('ascii') if isinstance(value, bytes) else str(value)).upper()
+        for value in result.ord_type.unique()}
+    result['ord_type'] = result.ord_type.map(labels)
     result.attrs['trade_messages_with_unknown_order_reference'] = int((~known & continuous.to_numpy()).sum())
     return result
 
@@ -428,7 +431,7 @@ def _finish_visible_tables(order, trade, cancel, *, evidence, day, ambiguous, an
     diagnostics['source_live_quantity'] = source_live_quantity
     diagnostics['cutoff_unpublished_quantity'] = int((evidence.original_quantity - evidence.initial_quantity)
         .loc[evidence.terminal_incomplete].sum())
-    open_ids = cancel.loc[pd.to_datetime(cancel.data_time).ge(day + ' 09:30:00'), 'order_id'].unique()
+    open_ids = cancel.loc[datetime_series(cancel.data_time).ge(day + ' 09:30:00'), 'order_id'].unique()
     diagnostics['cancel_order_counts_open5m'] = evidence.loc[evidence.index.isin(open_ids), 'label'].value_counts().to_dict()
     accounted = int((evidence.original_quantity - evidence.visible_quantity).sum())
     if diagnostics['removed_quantity'] != accounted:

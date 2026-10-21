@@ -12,6 +12,7 @@ import hashlib
 from ..orderbook import OrderBook
 from ..sse_orderbook import passive_priority_conflicts
 from .visible import szse_initial_processing, szse_visible_tables
+from ..events import datetime_series
 
 REPLAY_VERSION = 'szse-matching-episodes-v1'
 TEMPORAL_STATE_CONTRACT = 'post-event-hold-grid-lag-v1'
@@ -22,7 +23,7 @@ def replay_source_identity(events):
     frame = events if events.seq.is_monotonic_increasing else events.sort_values('seq', kind='stable')
     kinds = frame.etype.map({'order': 1, 'trade': 2, 'cancel': 3}).to_numpy(np.int8)
     digest = hashlib.sha256(kinds.tobytes())
-    digest.update(pd.to_datetime(frame.ts).to_numpy(dtype='datetime64[ns]').astype(np.int64).tobytes())
+    digest.update(datetime_series(frame.ts).to_numpy(dtype='datetime64[ns]').astype(np.int64).tobytes())
     digest.update(str(frame.code.iloc[0]).split('.')[0].zfill(6).encode('ascii'))
     for name in ('channel_no', 'seq', 'qty', 'price_tick', 'order_id', 'bid_id', 'ask_id'):
         values = frame[name].fillna(0).to_numpy(np.int64).copy()
@@ -136,10 +137,10 @@ class ReplayPlan:
         fills=pd.DataFrame(dict(order_id=active[chosen],price=trade.price.to_numpy()[chosen]))
         market_prices={int(oid):int(round(float(price)*10000))
                        for oid,price in fills.groupby('order_id',sort=False).price.first().items()}
+        resting = visible.classifications.loc[visible.classifications.has_visible_add
+            & visible.classifications.order_id.isin(market_ids), ['order_id', 'resting_price_tick']]
         visible.diagnostics['resting_market_price_inference_mismatches']=sum(
-            int(r.order_id) in market_ids and bool(r.has_visible_add)
-            and market_prices.get(int(r.order_id),0)!=int(r.resting_price_tick)
-            for r in visible.classifications.itertuples(index=False))
+            market_prices.get(int(oid),0)!=int(price) for oid,price in resting.itertuples(index=False,name=None))
         result = cls({int(r.order_id):r for r in initial.itertuples(index=False)},
             {int(r.order_id):r for r in visible.classifications.itertuples(index=False)},
             visible.diagnostics,market_prices, source_identity=identity,
@@ -153,8 +154,7 @@ class ReplayPlan:
 
 
 def _closure_time_bounds(frames, *, cutoff, start):
-    times = pd.concat([frame.data_time if pd.api.types.is_datetime64_any_dtype(frame.data_time.dtype)
-        else pd.to_datetime(frame.data_time) for frame in frames], ignore_index=True)
+    times = pd.concat([datetime_series(frame.data_time) for frame in frames], ignore_index=True)
     if times.isna().any():
         raise ValueError('closure evidence requires one valid trading date')
     day = times.iloc[0].normalize() if len(times) else None

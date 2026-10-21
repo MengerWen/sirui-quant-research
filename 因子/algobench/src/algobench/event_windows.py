@@ -261,7 +261,8 @@ def _window_position_arrays(
     if events.empty:
         empty = np.empty(0, dtype=np.int64)
         return empty.copy(), empty.copy(), empty.copy()
-    timestamps = pd.to_datetime(events[timestamp_column], errors="coerce")
+    source = events[timestamp_column]
+    timestamps = source if pd.api.types.is_datetime64_any_dtype(source.dtype) else pd.to_datetime(source, errors="coerce")
     if timestamps.isna().any():
         invalid = int(timestamps.isna().sum())
         raise ValueError(f"events contain {invalid} invalid {timestamp_column} timestamp(s)")

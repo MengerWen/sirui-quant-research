@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from ..events import datetime_series
 
 try:
     from numba import njit
@@ -202,7 +203,7 @@ def numeric_visible_evidence(summary, order, trade, cancel, events, *, terminal_
     has_cancel[first_slots] = True
     first_seq[first_slots] = first.seq.to_numpy(np.int64)
     first_qty[first_slots] = first.qty.to_numpy(np.int64)
-    first_time[first_slots] = pd.to_datetime(first.data_time).to_numpy('datetime64[ns]').view(np.int64)
+    first_time[first_slots] = datetime_series(first.data_time).to_numpy('datetime64[ns]').view(np.int64)
     endpoints = summary.initial_end_seq.to_numpy(np.int64)
     if np.any(endpoints == np.iinfo(np.int64).max):
         return None

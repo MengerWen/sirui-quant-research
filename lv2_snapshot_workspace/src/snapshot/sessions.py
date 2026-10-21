@@ -94,6 +94,7 @@ def is_continuous_time(ts) -> bool:
 
 
 def continuous_time_mask(values):
-    times = pd.to_datetime(values)
+    from .events import datetime_series
+    times = datetime_series(values)
     seconds = times.dt.hour * 3600 + times.dt.minute * 60 + times.dt.second
     return seconds.between(34200, 41400) | (seconds.ge(46800) & seconds.lt(53820))

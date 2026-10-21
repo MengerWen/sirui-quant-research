@@ -101,7 +101,7 @@ def _normalize_string_dictionary(series: pd.Series, normalize) -> pd.Series:
 
 
 def classify_phase(ts: pd.Series) -> pd.Series:
-    values = pd.to_datetime(ts)
+    values = ts if pd.api.types.is_datetime64_any_dtype(ts.dtype) else pd.to_datetime(ts)
     # Match strftime's local wall clock and microsecond truncation, including
     # the inclusive morning endpoint; nanoseconds below one microsecond stay
     # in the same classification bucket.
