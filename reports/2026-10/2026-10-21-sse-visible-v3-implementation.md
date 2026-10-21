@@ -10,7 +10,7 @@
 
 - 分类和构造规格：[逻辑分类 v2](2026-10-20-sse-factor-logic-tiers-v2.md)、同名逐列 CSV，以及 fd84659a 的建议表。分类文件提交为 `1b47b145`。
 - 公共实现复用及资源安排见 [PLAN](../../PLAN/2026-10-20-sse-visible-v3-implementation.md)。未采用旧 G1 v2 的统一三值/仅 A 幅度规则。
-- 回放使用默认 `native-corrected-v1`，深市解析为 `szse-matching-episodes-v3`。遮蔽发生在回放后的因子属性视图，原始回放输入和盘口状态不受遮蔽影响。未用旧回放的因子数值作参考。
+- 回放使用当时默认 `native-corrected-v1`。核对速度试算 SHA `769dbd5f` 和最终单股 SHA `5f78618a` 中的 `snapshot/replay/options.py`，该别名在深市均解析为 **`szse-matching-episodes-v4`**；原报告的 v3 表述有误。该验收器的 `ReplayPlan.from_tables` 未显式传入撤单分类合同，故这些回执也不能认定为完整的 v6 验收。遮蔽发生在回放后的因子属性视图。新一轮输入替换验收显式固定 v6、可观测即时撤余和终端价格闭合合同，见 [输入替换报告](2026-10-21-sse-visible-v3-substitution.md)。历史结果保留其真实版本，不按当前默认值改写。
 - 30 股速度试算 SHA：`769dbd5f9b9f3d932e24ae99c5a225b68468b0a1`。最终构造单股检查 SHA：`5f78618a242cfb845125d9f39504132ce5cdccd5`。234 项交付回归的 SHA：`d6ea19a7d7d7c7b85f2f5f6a85166c146aa805eb`。部分验收标记和汇总程序 SHA：`761a80e731a2efb0732336aa2e96e515acc4caa9`。
 - 速度回执和最终构造检查属于不同明确版本；104.36 分钟是试算版本的下界，**不是最终代码的已测全日耗时**。最终代码尚无完成的 30 股速度证明，保守地不启动全量。
 - 冻结文件：`/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/runtime_parameters.json`；SHA-256：`d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc`。
