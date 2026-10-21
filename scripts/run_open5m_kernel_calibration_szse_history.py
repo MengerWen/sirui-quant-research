@@ -2061,7 +2061,7 @@ def append_calibration_query_telemetry(item, *, output_root: Path, hot_root: Pat
 def run_calibration_scheduler(
     scheduler, plans, *, output_root: Path, hot_root: Path, on_day_complete
 ):
-    """Spool worker telemetry locally; publish closed files with verified object IO."""
+    """Retain date receipts, failures and final stock timings through native object IO."""
     if _object_publication_for(output_root) is None:
         return scheduler.run(
             plans,
@@ -2075,11 +2075,10 @@ def run_calibration_scheduler(
     spool = hot_root / "scheduler"
     spool.mkdir(parents=True, exist_ok=True)
     manifest = spool / "scheduler_manifest.jsonl"
-    progress = spool / "scheduler_progress.jsonl"
     failures = spool / "scheduler_manifest.failures.jsonl"
 
     def publish_evidence():
-        for source in (manifest, progress, failures):
+        for source in (manifest, failures):
             if source.is_file():
                 _publish_large_file(source, output_root / source.name)
         telemetry = hot_root / "performance" / "query_telemetry.jsonl"
@@ -2089,17 +2088,17 @@ def run_calibration_scheduler(
     try:
         result = scheduler.run(
             plans,
-            manifest_path=manifest,
+            manifest_path=None,
             failure_path=failures,
-            progress_path=progress,
-            progress_hot_path=progress,
+            progress_path=None,
+            progress_hot_path=None,
             on_day_complete=on_day_complete,
         )
         result = replace(
             result,
             failure_jsonl_path=str(output_root / failures.name),
-            progress_jsonl_path=str(output_root / progress.name),
-            progress_hot_jsonl_path=str(progress),
+            progress_jsonl_path="",
+            progress_hot_jsonl_path="",
             progress_checkpoint_path="",
         )
         result.write_manifest(manifest)

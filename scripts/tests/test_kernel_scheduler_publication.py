@@ -22,22 +22,23 @@ def test_scheduler_keeps_changing_files_local_and_publishes_closed_evidence(tmp_
     telemetry.write_text('{}\n', encoding='utf-8')
     class Scheduler:
         def run(self,plans,**kwargs):
-            assert hot in kwargs['manifest_path'].parents
-            assert kwargs['progress_path']==kwargs['progress_hot_path']
-            kwargs['progress_path'].parent.mkdir(parents=True, exist_ok=True)
-            kwargs['progress_path'].write_text('{}\n',encoding='utf-8')
-            if fail:raise ValueError('input failed')
+            assert kwargs['manifest_path'] is None
+            assert kwargs['progress_path'] is kwargs['progress_hot_path'] is None
+            assert hot in kwargs['failure_path'].parents
+            if fail:
+                kwargs['failure_path'].write_text('{"error":"input failed"}\n', encoding='utf-8')
+                raise ValueError('input failed')
             return SchedulerRun(SchedulerSettings.from_env(extract_workers=1,compute_workers=1,
                 compute_queue_depth=1,parser_threads_per_stream=1,materialized_day_limit=1),(),())
     if fail:
         with pytest.raises(ValueError,match='input failed'):
             kernel.run_calibration_scheduler(Scheduler(),[],output_root=output,hot_root=hot,on_day_complete=lambda *a:None)
-        assert calls==['scheduler_progress.jsonl', 'query_telemetry.jsonl']
+        assert calls==['scheduler_manifest.failures.jsonl', 'query_telemetry.jsonl']
     else:
         result=kernel.run_calibration_scheduler(Scheduler(),[],output_root=output,hot_root=hot,on_day_complete=lambda *a:None)
-        assert result.progress_jsonl_path==str(output/'scheduler_progress.jsonl')
+        assert result.progress_jsonl_path==''
         assert result.progress_checkpoint_path==''
-        assert set(calls)=={'scheduler_manifest.jsonl','scheduler_progress.jsonl','query_telemetry.jsonl'}
+        assert set(calls)=={'scheduler_manifest.jsonl','query_telemetry.jsonl'}
 
 
 @pytest.mark.parametrize('native', [False, True])
