@@ -24,6 +24,34 @@ def manifest_from_pointer(path):
     return json.loads(text) if text.startswith('{') else json.loads(Path(text).read_text())
 
 
+def runtime_references(directory):
+    """Inspect this account's open files, mappings and process directories."""
+    prefix = str(directory) + '/'
+    references = []
+    inspected = 0
+    for process in Path('/proc').iterdir():
+        if not process.name.isdecimal():
+            continue
+        try:
+            if process.stat().st_uid != os.getuid():
+                continue
+            inspected += 1
+            targets = [(name,os.readlink(process/name)) for name in ('cwd','root','exe')]
+            targets.extend((str(fd.relative_to(process)),os.readlink(fd)) for fd in (process/'fd').iterdir())
+            for line in (process/'maps').read_text().splitlines():
+                fields = line.split(None,5)
+                if len(fields)==6:
+                    targets.append(('maps',fields[-1]))
+            for kind,target in targets:
+                target = target.removesuffix(' (deleted)')
+                if target==str(directory) or target.startswith(prefix):
+                    references.append(dict(pid=int(process.name),kind=kind,target=target))
+        except (FileNotFoundError,ProcessLookupError):
+            # Process and descriptor lifetimes can end during inspection.
+            continue
+    return dict(method='same_uid_proc_fd_maps_cwd_root_exe',processes_inspected=inspected,references=references)
+
+
 def precleanup(root,hot):
     """Verify retained sources and exact hot-directory ownership without deleting."""
     root,hot = root.resolve(),hot.resolve()
@@ -55,9 +83,9 @@ def precleanup(root,hot):
     paths = list(hot.rglob('*'))
     if any(path.is_symlink() or path.lstat().st_uid!=os.getuid() for path in paths):
         raise ValueError('hot inventory contains a link or foreign owner')
-    references = subprocess.run(['lsof','-a','-u','wenjie','+D',str(hot)],capture_output=True,text=True,timeout=30)
-    if references.returncode not in (0,1) or references.stdout.strip() or references.stderr.strip():
-        raise ValueError('hot runtime reference check did not establish absence: '+references.stdout+references.stderr)
+    references = runtime_references(hot)
+    if references['references']:
+        raise ValueError('hot directory retains runtime references: '+json.dumps(references))
     files = [path for path in paths if path.is_file()]
     regular = [path for path in root.rglob('*') if path.is_file()]
     receipt = dict(hot_root=str(hot),owner_uid=os.getuid(),device=hot.stat().st_dev,
@@ -65,6 +93,7 @@ def precleanup(root,hot):
         source_pages_verified=len(source_pages),source_page_bytes=sum(row['bytes'] for row in source_pages),
         canonical_shards_verified=len(header['record_shards']),delivery_files_verified=len(manifest['files']),
         parameter_sha256=header['identity']['parameter_sha256'],runtime_references=[],
+        runtime_reference_check=references,
         canonical_receipt_sha256=sha(root/'market/full.json.gz'),
         result_logical_bytes_before_receipt=sum(path.stat().st_size for path in regular),
         source_cache_unchanged=True,review_by='2026-11-21',
