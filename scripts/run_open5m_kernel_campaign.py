@@ -55,7 +55,8 @@ class Campaign:
             '--config', str(a.config), '--output-root', str(a.output_root),
             '--scratch-root', str(a.scratch_root), '--hot-root', str(a.work_hot),
             '--reference-root', str(a.reference_root), '--revision', a.expected_revision,
-            '--extract-workers', '1', '--compute-workers', '12', '--compute-queue-depth', '12',
+            '--extract-workers', '1', '--compute-workers', '12', '--compute-workers-after-extraction', '16',
+            '--compute-queue-depth', '32',
             '--parser-threads', '4', '--materialized-day-limit', '1', '--candidate-retention', 'none',
             '--large-stock-shards', '16', '--compute-memory-bytes-per-input-row', '26000']
         for root in a.reuse_root:

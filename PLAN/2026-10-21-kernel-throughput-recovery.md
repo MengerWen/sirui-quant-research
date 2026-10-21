@@ -19,3 +19,5 @@
 空间沿用原 v6 任务总预算：持久 16 GiB、热 8 GiB、系统盘 50 MiB，预留 64 GiB。剖析与对照新增持久不超过 64 MiB、热临时不超过 512 MiB，计入上述预算；原始行只在公司服务器内存。诊断消费者为本次热点定位和等价验收，阶段后保留必要汇总与身份，2026-10-28复查。正式运行上限 100 GiB/16 核，交易窗口保护不变。
 
 进一步复用：`ReplayPlan.from_events/from_tables` 与 `szse_visible_tables` 共享同源规范事件，避免将事件拆回三表后两次重新构造。`cancel_phase_prescreen_market.attach_numeric_events` 已有经过值域检查的只读紧凑数组能力，将其移至公共 `event_windows` 并保留原导入接口，六核直接复用，避免重复字符串解释；盘前和排他截止仍由原 canonicalize/window 合同检查，同日期核验采用原生时间比较。分类器、盘口状态机与估计器不新增分支。
+
+纯计算调度复用 `SchedulerSettings.streaming_dispatch_after_extraction` 与 `streaming_compute_workers_after_extraction`：混合阶段保持最多12计算进程、parser4，完整频道证据取数结束后使用16进程，队列32且所有排队任务仍计入32 GiB工作估计预算。既有16名CPU槽控制股票内分片与其他股票的合并CPU需求。容量边界和科学异常停止规则不放宽。

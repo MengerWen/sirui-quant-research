@@ -217,6 +217,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=int(os.environ.get("SIRUI_MATERIALIZED_DAY_LIMIT", "2")),
     )
     parser.add_argument("--codes", nargs="*", default=None)
+    parser.add_argument("--compute-workers-after-extraction", type=int, choices=(12, 16), default=None)
     parser.add_argument("--compute-memory-budget-gib", type=int, default=32)
     parser.add_argument("--compute-memory-bytes-per-input-row", type=int, default=20000)
     parser.add_argument("--large-stock-shards", type=int, choices=(1, 4, 8, 16), default=1)
@@ -2450,6 +2451,8 @@ def _run(args: argparse.Namespace) -> int:
         parser_threads_per_stream=args.parser_threads,
         materialized_day_limit=args.materialized_day_limit,
         worker_internal_threads=1,
+        streaming_dispatch_after_extraction=getattr(args, "compute_workers_after_extraction", None) is not None,
+        streaming_compute_workers_after_extraction=getattr(args, "compute_workers_after_extraction", None),
         streaming_memory_budget_bytes=args.compute_memory_budget_gib * 1024**3 if config.provenance else 0,
         streaming_memory_bytes_per_input_row=args.compute_memory_bytes_per_input_row if config.provenance else 0,
     )
