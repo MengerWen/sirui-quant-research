@@ -138,6 +138,14 @@ def main():
         raise ValueError('Offline alternative coverage differs from the selected stock sample')
     comparisons.to_csv(out/'w3-alternative-comparisons.csv',index=False)
     f16 = collect(records,'f16_missing_totals')
+    f16_overview = []
+    if not f16.empty:
+        for member,group in f16.groupby('member',sort=False):
+            count = int(group.orders.sum())
+            market_count = int(group.loc[group.ord_type.ne('L'),'orders'].sum())
+            f16_overview.append(dict(member=member,changed_orders_in_missing_bucket=count,
+                native_non_L_orders=market_count,non_L_share=market_count/count if count else 0.))
+    pd.DataFrame(f16_overview).to_csv(out/'f16-missing-candidate-overview.csv',index=False)
     f16.to_csv(out/'f16-missing-candidate-types.csv',index=False)
     collect(records,'f16_missing').to_csv(out/'f16-missing-candidate-samples.csv',index=False)
     passivity = collect(records,'passivity')
@@ -149,6 +157,10 @@ def main():
                 purpose_rows.append(dict(code=record['code'],variant=row['variant'],purpose=name,**value,
                     difference=value['current']-value['entry_passivity']))
     pd.DataFrame(purpose_rows).to_csv(out/'w5-purpose-marginal.csv',index=False)
+    purpose_overview = pd.DataFrame(purpose_rows).groupby(['variant','purpose'],sort=False).agg(
+        affected_stocks=('difference',lambda s:int(s.ne(0).sum())),mean_difference=('difference','mean'),
+        max_difference=('difference','max')).reset_index()
+    purpose_overview.to_csv(out/'w5-purpose-overview.csv',index=False)
     queue_totals = pd.DataFrame([dict(code=r['code'],**r['queue_totals']) for r in records])
     queue_totals.to_csv(out/'w4-queue-events.csv',index=False)
     sample4 = samples(records,'queue',('side',))
@@ -175,6 +187,7 @@ def main():
         engine_cpu_seconds=sum(row['cpu_seconds'] for row in engine_rows),
         performance={k:v for k,v in performance.items() if k!='resource_samples'},
         average_pool_cores=effective,run_revision=identity['code_revision'],reference_sha256=selection['reference_sha256'])
+    summary['f16_missing_overview'] = f16_overview
     if summary['retreat_reconstruction_mismatch']:
         raise ValueError('Current response edges do not reconstruct final order scores')
     guards = {}
@@ -189,7 +202,9 @@ def main():
     write(out/'files.json',[dict(name=p.name,bytes=p.stat().st_size,sha256=sha(p)) for p in sorted(out.iterdir()) if p.is_file() and p.name!='files.json'])
     report = []
     report.append('# 2026-10-22 纯成交新单与撤退分盘口抽样复核\n')
-    report.append('1. 【事实】被排除的纯成交新单情形与得分占比如下。占比使用订单分数，不是订单数量；`f36` 单独使用价格分支。盘口类别由价格关系、初始成交档数、是否撞上主动单留下的挂出余量交叉划分。各情形百分比的分母是本分量纯成交订单分数之和。\n\n'+table(main_frame[['member','pure_orders','pure_score_share','main_cases']].rename(columns={'member':'分量','pure_orders':'正分纯成交单数','pure_score_share':'占全部订单得分比例','main_cases':'主要盘口情形及纯成交得分占比'})))
+    displayed_main = main_frame[['member','pure_orders','pure_score_share','main_cases']].copy()
+    displayed_main['pure_score_share'] = displayed_main.pure_score_share.map(lambda v:f'{100*v:.4f}%')
+    report.append('1. 【事实】被排除的纯成交新单情形与得分占比如下。占比使用订单分数，不是订单数量；`f36` 单独使用价格分支。盘口类别由价格关系、初始成交档数、是否撞上主动单留下的挂出余量交叉划分。各情形百分比的分母是本分量纯成交订单分数之和。\n\n'+table(displayed_main.rename(columns={'member':'分量','pure_orders':'正分纯成交单数','pure_score_share':'占全部订单得分比例','main_cases':'主要盘口情形及纯成交得分占比'})))
     report.append('2. 【事实】[v2 规格](2026-10-20-sse-factor-logic-tiers-v2.md)写明“纯T不产生显示报价H_A/V_A”“按原动作各自ownership赋回，不把旧C挪到新单”；[public_response_profiles](../../因子/algobench/src/algobench/formal_factor_input.py) 把纯成交新单的 retreat 设成旧单本次撤量／撤前余量，经典响应又把同一条边记到旧单和新单。这一 ownership 行为与该规格不符。替代 (a) 用原数量缩减核、数量取 Qv，退价为零；(b) 同 (a)，退价改用 pX。以下结果只针对这批样本股票。\n\n'+table(comparisons.loc[comparisons.member.isin(['f45_spread_wid_c','f47_voljump_c'])],['member','side','variant','mode','median','rank_correlation','absolute_difference_reduction']))
     report.append(f'3. 【事实】{len(records)} 股 × 3 遍 × 352 列 = {summary["bitwise_compared_values"]:,} 个值全部与 r2 向量逐位一致。有限浮点比较 uint64 位模式，双方 NaN 等价。匹配到订单分数的重建差异计数为 {summary["retreat_reconstruction_mismatch"]}。\n')
     report.append('【事实】执行代码的本地提交、GitHub 推送、wenjie main 快进同步均已完成，业务运行版本为 `'+identity['code_revision']+'`；三遍业务复核已完成。报告及抽样证据的最终发布状态由本次交付回执列明。\n')
@@ -211,7 +226,7 @@ def main():
         current=r['retreat'],native=r['native_retreat'],a=r['alternative_a'],b=r['alternative_b'],score=r['edge_score']) for r in sample3]),limit=20))
     report.append('【推测】将旧 C 的撤退动作分数直接赋给已全部成交的新单，会让主动执行看起来像撤退响应。该行为含义仍需用户决定；本轮只确认公式、订单归属及数值差异，不修改定义。\n')
     report.append('## W4 排队冲击补充\n\n【事实】历史申报量口径中为正、当前余量口径为零的冲击共 '+str(summary['queue']['removed_events'])+' 个，其中 '+str(summary['queue']['also_f44_pressure_events'])+' 个在该订单初始成交片段内另有 f44 大成交／深度消耗冲击。每股计数见 `w4-queue-events.csv`，代表事件及后方挂单 3.11 秒内的撤单、仅成交、既无撤单也无成交见 `w4-book-samples.json.gz` 的 follower_actions。该表使用序号区分同时间戳内的先后；不足完整 3.11 秒的尾窗标为未完成观察，不认定为没动作。\n\n【推测】同方向随后出现不同价新单只能构成改价候选，缺少交易者身份时不能确认是谁改了价；诊断把这项单列，不把它混入可直接核对的撤单数。\n')
-    report.append('## W5 先成交后挂出余量\n\n【事实】`w5-passivity.csv` 统计部分成交后挂出订单的 x06 与 f06 订单分数。用途因子的离线比较固定沪市当前 union、刷新和冲击证据，仅把这些订单的被动性改回进场前的 0，覆盖 f98–f101、f103、f114、f115；f63 也固定 union 单独计算 x06 贡献。这是被动性单项的边际诊断，不把 native 与 public 的其他上游差异混作被动性效应。\n')
+    report.append('## W5 先成交后挂出余量\n\n【事实】`w5-passivity.csv` 统计部分成交后挂出订单的 x06 与 f06 订单分数。用途因子的离线比较固定沪市当前 union、刷新和冲击证据，仅把这些订单的被动性改回进场前的 0，覆盖 f98–f101、f103、f114、f115；f63 也固定 union 单独计算 x06 贡献。这是被动性单项的边际诊断，不把 native 与 public 的其他上游差异混作被动性效应。p01–p04 对应 f98–f101，p06 对应 f103，p17/p18 对应 f114/f115；下表为股票日值的变化。\n\n'+table(purpose_overview))
     report.append('## 运行、资源与存储\n\n【事实】正式引擎合计 CPU '+f'{summary["engine_cpu_seconds"]:.3f}'+' 秒；本次股级任务池墙钟 '+f'{performance["pool_seconds"]:.3f}'+' 秒，抽样 cgroup 有效核数 '+str(effective)+'。准备、离线诊断、证据归约与发布计入完整 guard，详见运行 manifest；本轮没有速度门、没有 4/8/16 核性能探索。完整认证读取与频道见证构建先于股级并行，是共同准备阶段。各单遍计时见 `engine-timings.csv`。\n\n【事实】只生成本轮有读取用途的分类表、抽样证据、股票日向量、身份和运行凭证；没有导出完整逐笔或完整订单长表。认证缓存和 r2 唯一来源继续保留。本任务没有创建需要清理的原始热缓存或 worktree。个人 ext4、S3 与 tmpfs 的容量依据和 32 MiB 最终／64 MiB 峰值预算见本轮 PLAN。\n\n【事实】配置与主会话实际记录为 gpt-6.1-sol / xhigh；没有子代理、IC、收益标签、定参或业务模型调用。应用内部不可逐调用覆盖的辅助入口不在这份记录的证明范围。\n')
     path = out/'2026-10-22-pure-execution-sample-review.md'
     path.write_text('\n'.join(report),encoding='utf-8')
