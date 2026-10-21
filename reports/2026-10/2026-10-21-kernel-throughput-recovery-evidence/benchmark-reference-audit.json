@@ -1,0 +1,30 @@
+{
+  "purpose": "historical benchmark reference audit",
+  "source": "reports/2026-10/2026-10-20-rule-supported-cancel-evidence/historical-workload.json",
+  "source_sha256": "955c21351d574fac8dea7df0f3cf1b12846347b53a7498444876ac257679dc0e",
+  "source_date_count": 601,
+  "selection_code": "scripts/select_open5m_calibration_benchmark_day.py",
+  "selection_code_sha256": "42d30c5189e59d2aaa389a5438c4d02384980676b75bd2490f7d449480e49579",
+  "historical_p75_reference": "2026-04-22",
+  "current_full_five_metric_selection_recomputed": false,
+  "anchors": [
+    {
+      "date": "2025-04-02",
+      "candidates": 13127215,
+      "stock_count": 2863,
+      "candidate_percentile": 0.20299500831946754
+    },
+    {
+      "date": "2026-04-22",
+      "candidates": 68706348,
+      "stock_count": 2889,
+      "candidate_percentile": 0.848585690515807
+    },
+    {
+      "date": "2024-12-30",
+      "candidates": 709616285,
+      "stock_count": 2848,
+      "candidate_percentile": 1.0
+    }
+  ]
+}

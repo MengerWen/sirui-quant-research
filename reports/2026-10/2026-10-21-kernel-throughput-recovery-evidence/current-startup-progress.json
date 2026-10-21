@@ -1,0 +1,26 @@
+{
+  "completed_date_count": 5,
+  "completed_dates": [
+    "2024-02-08",
+    "2024-12-30",
+    "2025-04-01",
+    "2025-04-02",
+    "2026-04-22"
+  ],
+  "control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r02",
+  "date": "2026-04-22",
+  "elapsed_wall_seconds": 103.30817958991975,
+  "expected_date_count": 601,
+  "hot_bytes": 43070,
+  "latest_date_reused": true,
+  "latest_signed_date_interval_seconds": null,
+  "output_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-r02",
+  "persistent_budget_bound_bytes": 4302783490,
+  "persistent_bytes": 9663288,
+  "revision": "f11761af82e4f84feb83feddfe613e5cb736942f",
+  "scientific_code_sha256": "cbde04994ea7c09b032bad4850b6b48af5e7a7ee1d362fd5b2a6e72b0a762e0e",
+  "selected_date_count": 601,
+  "status": "running",
+  "storage_accounting": "signed-date-artifact-heads-v1",
+  "terminal": false
+}

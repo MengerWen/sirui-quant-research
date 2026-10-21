@@ -1,0 +1,465 @@
+{
+  "status": "admitted-awaiting-user-runtime-report",
+  "revision": "f11761af82e4f84feb83feddfe613e5cb736942f",
+  "scientific_code_sha256": "cbde04994ea7c09b032bad4850b6b48af5e7a7ee1d362fd5b2a6e72b0a762e0e",
+  "interpreter": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+  "created_utc": "2026-10-21T07:02:53Z",
+  "complete_days": {
+    "ordinary": {
+      "date": "2025-04-02",
+      "output_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-ordinary-final-r01",
+      "receipt_sha256": "a480c9e226c76677ccf87198ff96f0130413ea59bb5b5dff9bfcdb8fb85aaff5",
+      "selected_date_count": 2,
+      "stock_day_count": 2863,
+      "workload": {
+        "candidate_edge_count": 28170042,
+        "output_bytes": 138865600,
+        "peak_rss_bytes": 3958054912,
+        "raw_event_count": 30830479,
+        "stock_day_count": 5725
+      },
+      "total_business_seconds": 151.71095996163785,
+      "intervals": [
+        {
+          "average_cpu_cores": 7.440561779228883,
+          "cpu_seconds": 586.798452,
+          "date": "2025-04-01",
+          "memory_peak_bytes": 6698315776,
+          "reused": false,
+          "signed_date_interval_seconds": 78.86480475682765
+        },
+        {
+          "average_cpu_cores": 8.267544614713762,
+          "cpu_seconds": 550.8286039999999,
+          "date": "2025-04-02",
+          "memory_peak_bytes": 7949152256,
+          "reused": false,
+          "signed_date_interval_seconds": 66.62541657406837
+        }
+      ],
+      "statistics_exact": true,
+      "candidate_fingerprints_exact": true,
+      "columns_compared": [
+        "date",
+        "code",
+        "candidate_edge_count",
+        "sequence_cancel_first_count",
+        "sequence_replace_first_count",
+        "theta_wall_seconds__median",
+        "theta_wall_seconds__positive_count",
+        "theta_wall_seconds__zero_count",
+        "theta_wall_seconds__missing_count",
+        "theta_events__median",
+        "theta_events__positive_count",
+        "theta_events__zero_count",
+        "theta_events__missing_count",
+        "theta_qty__median",
+        "theta_qty__positive_count",
+        "theta_qty__zero_count",
+        "theta_qty__missing_count",
+        "theta_price_ticks__median",
+        "theta_price_ticks__positive_count",
+        "theta_price_ticks__zero_count",
+        "theta_price_ticks__missing_count",
+        "theta_bbo_ticks__median",
+        "theta_bbo_ticks__positive_count",
+        "theta_bbo_ticks__zero_count",
+        "theta_bbo_ticks__missing_count",
+        "theta_marketability_ticks__median",
+        "theta_marketability_ticks__positive_count",
+        "theta_marketability_ticks__zero_count",
+        "theta_marketability_ticks__missing_count",
+        "input_identity"
+      ],
+      "resources": {
+        "average_effective_cores": 7.245946738907551,
+        "cpu_system_seconds": 23.912631,
+        "cpu_throttled_seconds": 1.356537,
+        "cpu_usage_seconds": 1140.312351,
+        "cpu_user_seconds": 1116.399719,
+        "io_read_bytes": 651264,
+        "io_read_operations": 1355290,
+        "io_write_bytes": 35906524,
+        "io_write_operations": 3898613,
+        "memory_current_end_bytes": 35074048,
+        "memory_peak_bytes": 7949152256,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 157.37244449742138
+      },
+      "stage_cpu_seconds": {
+        "candidate_build": 411.3119886679991,
+        "date_reduce": 0.6803697669999984,
+        "fragment_write": 16.830464014000185,
+        "input_identity": 12.06881143299976,
+        "normalization": 587.5643258559974,
+        "stock_day_reduce": 12.461553095000028
+      }
+    },
+    "pressure": {
+      "date": "2024-12-30",
+      "output_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-pressure-final-r01",
+      "receipt_sha256": "6e917d5380ad398aa70ab6ebc6f889653f8b224d31a3be08d0bfffd3acaff2a6",
+      "selected_date_count": 1,
+      "stock_day_count": 2848,
+      "workload": {
+        "candidate_edge_count": 709615102,
+        "output_bytes": 69103786,
+        "peak_rss_bytes": 4680364032,
+        "raw_event_count": 20105685,
+        "stock_day_count": 2848
+      },
+      "total_business_seconds": 128.80525683891028,
+      "intervals": [
+        {
+          "average_cpu_cores": 8.746973531564903,
+          "cpu_seconds": 1089.156534,
+          "date": "2024-12-30",
+          "memory_peak_bytes": 31605006336,
+          "reused": false,
+          "signed_date_interval_seconds": 124.5181010402739
+        }
+      ],
+      "statistics_exact": true,
+      "candidate_fingerprints_exact": true,
+      "columns_compared": [
+        "date",
+        "code",
+        "candidate_edge_count",
+        "sequence_cancel_first_count",
+        "sequence_replace_first_count",
+        "theta_wall_seconds__median",
+        "theta_wall_seconds__positive_count",
+        "theta_wall_seconds__zero_count",
+        "theta_wall_seconds__missing_count",
+        "theta_events__median",
+        "theta_events__positive_count",
+        "theta_events__zero_count",
+        "theta_events__missing_count",
+        "theta_qty__median",
+        "theta_qty__positive_count",
+        "theta_qty__zero_count",
+        "theta_qty__missing_count",
+        "theta_price_ticks__median",
+        "theta_price_ticks__positive_count",
+        "theta_price_ticks__zero_count",
+        "theta_price_ticks__missing_count",
+        "theta_bbo_ticks__median",
+        "theta_bbo_ticks__positive_count",
+        "theta_bbo_ticks__zero_count",
+        "theta_bbo_ticks__missing_count",
+        "theta_marketability_ticks__median",
+        "theta_marketability_ticks__positive_count",
+        "theta_marketability_ticks__zero_count",
+        "theta_marketability_ticks__missing_count",
+        "input_identity"
+      ],
+      "resources": {
+        "average_effective_cores": 8.278269858050454,
+        "cpu_system_seconds": 73.034804,
+        "cpu_throttled_seconds": 0.486004,
+        "cpu_usage_seconds": 1091.90101,
+        "cpu_user_seconds": 1018.866207,
+        "io_read_bytes": 19705856,
+        "io_read_operations": 993615,
+        "io_write_bytes": 17922568,
+        "io_write_operations": 2245167,
+        "memory_current_end_bytes": 34807808,
+        "memory_peak_bytes": 31605006336,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 131.89966366440058
+      },
+      "stage_cpu_seconds": {
+        "candidate_build": 637.9876279879984,
+        "date_reduce": 0.33907911000000013,
+        "fragment_write": 10.624292673999959,
+        "input_identity": 6.987742459000031,
+        "normalization": 369.1102263960016,
+        "stock_day_reduce": 6.631177445999954
+      }
+    },
+    "failure": {
+      "date": "2024-02-08",
+      "output_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-failure-final-r01",
+      "receipt_sha256": "18d2818ccce27dc9665edce84a660b2a3f6737a86cb11abe67ec33e5c68f500e",
+      "selected_date_count": 1,
+      "stock_day_count": 2843,
+      "workload": {
+        "candidate_edge_count": 15228193,
+        "output_bytes": 68950787,
+        "peak_rss_bytes": 3956887552,
+        "raw_event_count": 16608322,
+        "stock_day_count": 2843
+      },
+      "total_business_seconds": 78.96744388435036,
+      "intervals": [
+        {
+          "average_cpu_cores": 8.04184144954808,
+          "cpu_seconds": 604.117706,
+          "date": "2024-02-08",
+          "memory_peak_bytes": 5256982528,
+          "reused": false,
+          "signed_date_interval_seconds": 75.12181255873293
+        }
+      ],
+      "statistics_exact": true,
+      "candidate_fingerprints_exact": true,
+      "columns_compared": [
+        "date",
+        "code",
+        "candidate_edge_count",
+        "sequence_cancel_first_count",
+        "sequence_replace_first_count",
+        "theta_wall_seconds__median",
+        "theta_wall_seconds__positive_count",
+        "theta_wall_seconds__zero_count",
+        "theta_wall_seconds__missing_count",
+        "theta_events__median",
+        "theta_events__positive_count",
+        "theta_events__zero_count",
+        "theta_events__missing_count",
+        "theta_qty__median",
+        "theta_qty__positive_count",
+        "theta_qty__zero_count",
+        "theta_qty__missing_count",
+        "theta_price_ticks__median",
+        "theta_price_ticks__positive_count",
+        "theta_price_ticks__zero_count",
+        "theta_price_ticks__missing_count",
+        "theta_bbo_ticks__median",
+        "theta_bbo_ticks__positive_count",
+        "theta_bbo_ticks__zero_count",
+        "theta_bbo_ticks__missing_count",
+        "theta_marketability_ticks__median",
+        "theta_marketability_ticks__positive_count",
+        "theta_marketability_ticks__zero_count",
+        "theta_marketability_ticks__missing_count",
+        "input_identity"
+      ],
+      "resources": {
+        "average_effective_cores": 7.375595683673727,
+        "cpu_system_seconds": 8.543357,
+        "cpu_throttled_seconds": 1.679857,
+        "cpu_usage_seconds": 606.33265,
+        "cpu_user_seconds": 597.789293,
+        "io_read_bytes": 1544192,
+        "io_read_operations": 761200,
+        "io_write_bytes": 17933058,
+        "io_write_operations": 2039702,
+        "memory_current_end_bytes": 26038272,
+        "memory_peak_bytes": 5256982528,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 82.2079566186294
+      },
+      "stage_cpu_seconds": {
+        "candidate_build": 229.41606927499973,
+        "date_reduce": 0.3236072340000007,
+        "fragment_write": 9.16348845399999,
+        "input_identity": 6.104359196000086,
+        "normalization": 304.3968981929994,
+        "stock_day_reduce": 6.235938862000075
+      }
+    },
+    "p75": {
+      "date": "2026-04-22",
+      "output_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-p75-final-r01",
+      "receipt_sha256": "0e0a5c98c156588ea7751f83c9b762fd885a4432fd17ea96525d69fa13f302d7",
+      "selected_date_count": 1,
+      "stock_day_count": 2889,
+      "workload": {
+        "candidate_edge_count": 68700477,
+        "output_bytes": 70130389,
+        "peak_rss_bytes": 5830508544,
+        "raw_event_count": 25851605,
+        "stock_day_count": 2889
+      },
+      "total_business_seconds": 128.37110118102282,
+      "intervals": [
+        {
+          "average_cpu_cores": 8.945369614161955,
+          "cpu_seconds": 1099.85826,
+          "date": "2026-04-22",
+          "memory_peak_bytes": 14393683968,
+          "reused": false,
+          "signed_date_interval_seconds": 122.95280211325735
+        }
+      ],
+      "statistics_exact": true,
+      "candidate_fingerprints_exact": true,
+      "columns_compared": [
+        "date",
+        "code",
+        "candidate_edge_count",
+        "sequence_cancel_first_count",
+        "sequence_replace_first_count",
+        "theta_wall_seconds__median",
+        "theta_wall_seconds__positive_count",
+        "theta_wall_seconds__zero_count",
+        "theta_wall_seconds__missing_count",
+        "theta_events__median",
+        "theta_events__positive_count",
+        "theta_events__zero_count",
+        "theta_events__missing_count",
+        "theta_qty__median",
+        "theta_qty__positive_count",
+        "theta_qty__zero_count",
+        "theta_qty__missing_count",
+        "theta_price_ticks__median",
+        "theta_price_ticks__positive_count",
+        "theta_price_ticks__zero_count",
+        "theta_price_ticks__missing_count",
+        "theta_bbo_ticks__median",
+        "theta_bbo_ticks__positive_count",
+        "theta_bbo_ticks__zero_count",
+        "theta_bbo_ticks__missing_count",
+        "theta_marketability_ticks__median",
+        "theta_marketability_ticks__positive_count",
+        "theta_marketability_ticks__zero_count",
+        "theta_marketability_ticks__missing_count",
+        "input_identity"
+      ],
+      "resources": {
+        "average_effective_cores": 8.367492450004324,
+        "cpu_system_seconds": 35.125663,
+        "cpu_throttled_seconds": 1.509806,
+        "cpu_usage_seconds": 1103.233793,
+        "cpu_user_seconds": 1068.10813,
+        "io_read_bytes": 8818688,
+        "io_read_operations": 1132743,
+        "io_write_bytes": 18171976,
+        "io_write_operations": 2405148,
+        "memory_current_end_bytes": 31617024,
+        "memory_peak_bytes": 14393683968,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 131.84759945608675
+      },
+      "stage_cpu_seconds": {
+        "candidate_build": 529.4408568119995,
+        "date_reduce": 0.38695134200000325,
+        "fragment_write": 24.70255577099976,
+        "input_identity": 6.919819450999876,
+        "normalization": 457.16129605000106,
+        "stock_day_reduce": 6.447092818999833
+      }
+    }
+  },
+  "sources": {
+    "ordinary": {
+      "evidence_sha256": "31ba99b39689a643846a8df93fd0977772e9b07c10e45367d672c142631e106c",
+      "guard_sha256": "ff35f9dda1c67d7b358f62c391034507e7a4ca3f2ef3da3d690f02754e6c3e4e",
+      "intervals_sha256": "05a869395cc67414687aacb450504dbbd0db169470822a5c1d848d33d771043b"
+    },
+    "pressure": {
+      "evidence_sha256": "f08c9f813ffede0422952f58f9f0d6a4f4f8145fe5fabbff2ec9e8aa304e87e0",
+      "guard_sha256": "bc7eb247bc1bf760ec6843da2180556501ccffc5fe32c90e99020fffb18f67f7",
+      "intervals_sha256": "379513960e2c32c8e64befd283d1b068e659e62d1f2d46240f8ef9f186127e19"
+    },
+    "failure": {
+      "evidence_sha256": "3cb3086e07f35e90706b773f07502298b825ea47dcdc51b14761272b808d01fb",
+      "guard_sha256": "b82a835804c46b681023979aa73692be9ed62e6ca2106748364340f2aa6c8110",
+      "intervals_sha256": "977c29114e8b9a27af390c923128b74bd0afbd93b325deab6167cf9ec808e72d"
+    },
+    "p75": {
+      "evidence_sha256": "c0c724512fd9930e0ba6bac4bbdac004aa63f885e6bb7eb7de2559155112c768",
+      "guard_sha256": "7b6af2ce41514abcf59c52a980768859db1f531d67a2015e7aca74f6aeb41a21",
+      "intervals_sha256": "96615010ef6901ded71109a2ab59845aca5d5e615c3bd91c8b827ed8b180c6f3"
+    }
+  },
+  "full_history_started": false,
+  "qualifying_dates_to_import": 5,
+  "old_run": {
+    "completed_date_count": 14,
+    "status": "failed",
+    "terminal": true,
+    "error": "StorageError: 对象请求失败：HTTP 0，TimeoutError",
+    "progress_sha256": "98ce814d7113929520729ba739993fc340995e641a110b2555c9ff8ba178aefd",
+    "preserved": true,
+    "reused": false
+  },
+  "cost_model": {
+    "kind": "two-anchor nonnegative engineering estimate; pressure includes cold startup",
+    "confidence_interval": false,
+    "historical_load_proxy": true,
+    "per_day_fixed_seconds": 5.0,
+    "seconds_per_event": 4.0975397771849275e-06,
+    "seconds_per_candidate": 5.837166188700974e-08,
+    "historical_raw_event_count": 10414283503,
+    "historical_candidate_count": 23727442201,
+    "nominal_seconds": 47062.95113802363,
+    "slow_seconds": 70594.42670703544,
+    "slow_factor": 1.5,
+    "p75_actual_seconds": 128.37110118102282,
+    "p75_predicted_seconds": 114.93814080649304,
+    "raw_total_completed_date_count": 601,
+    "raw_total_source_sha256": "cf72fc2531171369a54b2a33017e163eb5085426fae437c0a6f68c0a40f7b320",
+    "launch_and_publication_allowance_seconds": 1983,
+    "trading_freeze_wait_not_included": true
+  },
+  "budget": {
+    "persistent_bytes": 17179869184,
+    "hot_bytes": 8589934592,
+    "system_bytes": 52428800,
+    "uncertainty_reserve_bytes": 68719476736
+  },
+  "bucket": {
+    "name": "wangly",
+    "size": 139322867218,
+    "objects": 206511,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 87629,
+      "BETWEEN_1024_B_AND_64_KB": 61373,
+      "BETWEEN_10_MB_AND_64_MB": 2357,
+      "BETWEEN_128_MB_AND_512_MB": 36,
+      "BETWEEN_1_MB_AND_10_MB": 17420,
+      "BETWEEN_256_KB_AND_512_KB": 2163,
+      "BETWEEN_512_KB_AND_1_MB": 9439,
+      "BETWEEN_64_KB_AND_256_KB": 14654,
+      "BETWEEN_64_MB_AND_128_MB": 98,
+      "GREATER_THAN_512_MB": 3,
+      "LESS_THAN_1024_B": 98968
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 206511
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 500000000000,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".venvs": 5701454722,
+      ".venvs/": 0,
+      "_write_test": 0,
+      "build_snapshot_100ms.py": 16623,
+      "home": 0,
+      "home/": 0,
+      "outputs": 133603605460,
+      "outputs/": 0,
+      "read_day_parquet.py": 5896,
+      "scratch": 17784517,
+      "scratch/": 0
+    },
+    "created": "2026-07-13T10:39:32.326832512Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  },
+  "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 4573908  10000000 10000000           94892       0       0        \n",
+  "tmp": "Filesystem      Size  Used Avail Use% Mounted on\ntmpfs           376G  152G  225G  41% /tmp\n",
+  "scheduled_codex_monitor": false
+}

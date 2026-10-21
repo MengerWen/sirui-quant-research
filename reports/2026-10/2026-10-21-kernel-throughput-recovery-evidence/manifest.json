@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-10-21T06:00:08Z",
+  "created_utc": "2026-10-21T07:07:07Z",
   "files": [
     {
       "path": "old-failure-proof.json",
@@ -130,6 +130,137 @@
     {
       "path": "model-audit.json",
       "source": "local active session turn_context and config",
+      "sha256": "39fb1b971a76b6cd6a004e788816d10c4051c4b9acdc95db4e01d4b604f4fb29",
+      "bytes": 307
+    },
+    {
+      "path": "final-admission.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/final-anchors-r01/formal-admission.json",
+      "sha256": "fe9d1ce44a31baed635f49411994ea8698f52528c24364e60feceb42cfac7b44",
+      "bytes": 17266,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "final-linux-tests.txt",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/final-anchors-r01/resource-tests.log",
+      "sha256": "31a5cce5bd94c4c5cb4923c48bb8f7972c52259b06486b9d6a388013ab501a28",
+      "bytes": 2658,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "closure-reference.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/closure-reference-r01/result.json",
+      "sha256": "6709c115ae9622d488323b90c585464683d1bece5e9dbca64c59057c8f985750",
+      "bytes": 46089,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "closure-reference-resources.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/closure-reference-r01/guard.json",
+      "sha256": "b879576c0e1bfdea29fd6f42927b4ad1f765fa726bc5d7701eea0b5378092d22",
+      "bytes": 6368,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "input-profile.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/input-profile-r01/result.json",
+      "sha256": "e4881c29dc7653f74b4693bf7dd490bf7d5790231c0cce066e678b811b56ace0",
+      "bytes": 92400,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "point-storage-proof.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/p75-qualification-r01/point-storage-proof.json",
+      "sha256": "ea5c04f0a0c79ef22af5e8bef650b5c1bb31686637defb8331a7fadaaa2f13c3",
+      "bytes": 778,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "p75-cold-before.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/p75-qualification-r01/p75-evidence.json",
+      "sha256": "9ed0e293dd5894496e130485c4cb5411c7539df9b32cd75229d3c6001a1e2b8d",
+      "bytes": 6960,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "current-server-sync.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/observable-v6/throughput-sync-f11761af.json",
+      "sha256": "23b4ebe77d89332273c93a6fb99b82ab9fb89f7cc11c07a481adc85c5a9a9043",
+      "bytes": 983,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "current-launch.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r02/launch.json",
+      "sha256": "0ada9384d7793cc565731d88371a015d529fd23a89a967b4b5fb8fdc16a7e10f",
+      "bytes": 5314,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "current-startup-progress.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r02/progress.json",
+      "sha256": "3c2ec1f93a04b8ccd4618e5276b2c4225175db4b475f0e2f0c725c97e64bf083",
+      "bytes": 980,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "first-throughput-terminal.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r01/progress.json",
+      "sha256": "98ce814d7113929520729ba739993fc340995e641a110b2555c9ff8ba178aefd",
+      "bytes": 1903,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "final-ordinary-resources.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/final-anchors-r01/ordinary.guard.json",
+      "sha256": "ff35f9dda1c67d7b358f62c391034507e7a4ca3f2ef3da3d690f02754e6c3e4e",
+      "bytes": 8555,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "final-pressure-resources.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/final-anchors-r01/pressure.guard.json",
+      "sha256": "bc7eb247bc1bf760ec6843da2180556501ccffc5fe32c90e99020fffb18f67f7",
+      "bytes": 8557,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "final-failure-resources.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/final-anchors-r01/failure.guard.json",
+      "sha256": "b82a835804c46b681023979aa73692be9ed62e6ca2106748364340f2aa6c8110",
+      "bytes": 8538,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "final-p75-resources.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/final-anchors-r01/p75.guard.json",
+      "sha256": "7b6af2ce41514abcf59c52a980768859db1f531d67a2015e7aca74f6aeb41a21",
+      "bytes": 8512,
+      "read_method": "native object GET and native readback digest"
+    },
+    {
+      "path": "benchmark-reference-audit.json",
+      "source": "committed selection code and complete historical receipt metadata",
+      "sha256": "6ba3464f5162741a996d9a321200d5e701a75c32cee8355b69e056c8d023ad82",
+      "bytes": 986
+    },
+    {
+      "path": "historical-601-progress.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/progress.json",
+      "sha256": "cf72fc2531171369a54b2a33017e163eb5085426fae437c0a6f68c0a40f7b320",
+      "bytes": 11863,
+      "read_method": "current server mount read; matched recorded source digest"
+    },
+    {
+      "path": "historical-601-progress-provenance.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/progress.json",
+      "sha256": "3fb9117d49e1eb1a351321f5c49197209b2bea07dcfcfe2a4d01475a4b3fff5a",
+      "bytes": 228,
+      "read_method": "local provenance record for current server mount read"
+    },
+    {
+      "path": "current-model-audit.json",
+      "source": "local active session turn_context and configuration",
       "sha256": "39fb1b971a76b6cd6a004e788816d10c4051c4b9acdc95db4e01d4b604f4fb29",
       "bytes": 307
     }

@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "verified_dates": 14,
+  "wall_seconds": 0.14955873601138592,
+  "directory_list_calls": 0,
+  "l2_sql_calls": 0,
+  "new_stock_tasks": 0,
+  "progress": {
+    "persistent_bytes": 29199167,
+    "persistent_budget_bound_bytes": 4322230201,
+    "storage_accounting": "signed-date-artifact-heads-v1",
+    "hot_bytes": 40558059
+  },
+  "source_control": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r01",
+  "source_output": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-r01",
+  "revision": "4356e7a98a5b10b70034dc970fee37998104b7d5",
+  "scientific_code_sha256": "1b69a7f7ab323dd1e6e2c8316a8d3768963b4ba18887f22ce11181943bb62fa9"
+}

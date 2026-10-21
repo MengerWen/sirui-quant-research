@@ -1,0 +1,23 @@
+Running as unit: guard-kernel-throughput-resource-tests-6240cc8c.scope; invocation ID: 16862e1bf9744730b1ed69a8358efce2
+........................................................................ [ 43%]
+........................................................................ [ 87%]
+....................                                                     [100%]
+=============================== warnings summary ===============================
+::test_input_evidence_cannot_extend_the_calibration_cutoff
+  /home/wangly/src/sirui-quant-research/scripts/tests/test_channel_closed_calibration_inputs.py:93: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    tables = [pd.concat([getattr(item, name) for item in items]) for name in ('order', 'trade', 'cancel')]
+
+::test_calibration_input_requires_an_explicit_closure_start
+  /home/wangly/src/sirui-quant-research/scripts/tests/test_channel_closed_calibration_inputs.py:106: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    tables = [pd.concat([getattr(item, name) for item in items]) for name in ('order','trade','cancel')]
+
+::test_scheduler_passes_channel_evidence_to_the_real_consumer
+  /home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+: 12 warnings
+  /home/wangly/src/sirui-quant-research/scripts/tests/test_channel_closed_calibration_inputs.py:178: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    tables = [pd.concat([getattr(item, name) for item in items], ignore_index=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+164 passed, 15 warnings in 4.17s
