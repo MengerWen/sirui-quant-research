@@ -23,6 +23,7 @@ except ImportError:  # pragma: no cover - production environment has Numba
 
 from .formal_calibration_quantiles import WeightedSupportRun, reduce_stock_day
 from .formal_open5m_observation import build_open5m_grid, complete_rolling_energy
+from .formal_primitives import DEFAULT_RAGGED_PAIR_BATCH, _ragged_window_pairs
 
 
 STRUCTURAL_CALIBRATION_SCHEMA_VERSION = "open5m-structural-calibration-observations-v3"
@@ -63,7 +64,7 @@ GROUPED_SUPPORT_IDS = (
 F40_STAGED_SUPPORT_IDS = tuple(name for name in SUPPORT_IDS if name.startswith("f40.") or name == "lambda40.best_W")
 _DENSE_MATCHING_MAX_NODES = 256
 _DENSE_COMPONENT_MATCHING_MAX_NODES = 128
-_F40_CANDIDATE_PAIR_BATCH = 250_000
+_F40_CANDIDATE_PAIR_BATCH = DEFAULT_RAGGED_PAIR_BATCH
 
 
 @dataclass(frozen=True)
@@ -660,36 +661,6 @@ def _f40_passive_trade_frame(
         },
         columns=columns,
     )
-
-
-def _ragged_window_pairs(
-    starts: np.ndarray,
-    stops: np.ndarray,
-    *,
-    max_pairs: int = _F40_CANDIDATE_PAIR_BATCH,
-) -> Iterator[tuple[np.ndarray, np.ndarray]]:
-    if max_pairs <= 0:
-        raise ValueError("max_pairs must be positive")
-    starts = np.asarray(starts, dtype=np.int64)
-    stops = np.asarray(stops, dtype=np.int64)
-    if starts.shape != stops.shape or starts.ndim != 1:
-        raise ValueError("starts and stops must be one-dimensional arrays of equal length")
-    counts = stops - starts
-    if np.any(counts < 0):
-        raise ValueError("window stop cannot precede its start")
-    cumulative = np.cumsum(counts, dtype=np.int64)
-    preceding = np.r_[np.int64(0), cumulative[:-1]]
-    total = int(cumulative[-1]) if len(cumulative) else 0
-    for begin in range(0, total, max_pairs):
-        end = min(begin + max_pairs, total)
-        first = int(np.searchsorted(cumulative, begin, side="right"))
-        last = int(np.searchsorted(cumulative, end - 1, side="right")) + 1
-        lengths = np.minimum(cumulative[first:last], end) - np.maximum(preceding[first:last], begin)
-        episode_positions = np.repeat(np.arange(first, last, dtype=np.int64), lengths)
-        order_positions = np.arange(begin, end, dtype=np.int64) + np.repeat(
-            starts[first:last] - preceding[first:last], lengths
-        )
-        yield episode_positions, order_positions
 
 
 def _f40_eligible_pairs_impl(episode_positions, order_positions, sequence, price, quantity,

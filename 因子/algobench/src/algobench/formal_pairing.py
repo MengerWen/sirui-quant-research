@@ -41,7 +41,7 @@ from .formal_fixed_candidate_policy import (
 from .formal_pair_observability import calibration_observability_mask
 from .formal_pair_counts import complete_enumeration_counts
 from .formal_price_tick_telemetry import PriceTickTelemetry
-from .formal_primitives import positive_exponential_decay_array
+from .formal_primitives import positive_exponential_decay_array, _ragged_window_pairs
 from .formal_price_units import (
     PRICE_UNIT_SEMANTICS,
     QUOTE_METADATA_SCHEMA_VERSION,
@@ -1623,6 +1623,64 @@ def _build_grouped_order_index(
     return _GroupedOrderIndex(groups=MappingProxyType(groups))
 
 
+def _iter_grouped_time_pair_windows(orders, cancels, grouped_index, cancel_segments,
+        shard_positions, wall_limit_ns, batch_config, quantity_gate_fraction, audit_sink):
+    groups, axes, offset = [], [], 0
+    for (side, segment), group in grouped_index.groups.items():
+        groups.append((side, segment, offset, group))
+        axes.append(group.time_sorted_positions)
+        offset += len(group.time_sorted_positions)
+    axis = np.concatenate(axes) if axes else np.empty(0, dtype=np.int64)
+    for begin in range(0, len(shard_positions), batch_config.cancel_batch_size):
+        positions = np.asarray(shard_positions[begin:begin+batch_config.cancel_batch_size], dtype=np.int64)
+        old = cancels.cancel_old_position[positions]
+        starts, stops = (np.zeros(len(positions), dtype=np.int64) for _ in range(2))
+        lower = cancels.cancel_ts_ns[positions] - wall_limit_ns
+        upper = cancels.cancel_ts_ns[positions] + wall_limit_ns
+        raw = 0
+        for side, segment, offset, group in groups:
+            selected = (orders.side_code[old] == side) & (cancel_segments[positions] == segment)
+            starts[selected] = offset + np.searchsorted(group.time_values, lower[selected], side='left')
+            stops[selected] = offset + np.searchsorted(group.time_values, upper[selected], side='right')
+            raw += int(np.sum(stops[selected] - starts[selected]))
+            sequence_start = offset + np.searchsorted(orders.submit_seq[group.time_sorted_positions],
+                orders.submit_seq[old[selected]], side='right')
+            time_start = offset + np.searchsorted(group.time_values, orders.submit_ts_ns[old[selected]], side='left')
+            starts[selected] = np.minimum(stops[selected], np.maximum(starts[selected], np.maximum(sequence_start, time_start)))
+        basic_rejected = raw - int(np.sum(stops - starts))
+        unobservable = distance_rejected = 0
+        for local, replacement_position in _ragged_window_pairs(starts, stops,
+                max_pairs=batch_config.max_pairs_per_batch):
+            cancel_index = positions[local]
+            replacement = axis[replacement_position]
+            old_position = cancels.cancel_old_position[cancel_index]
+            eligible = ((orders.order_id[replacement] != orders.order_id[old_position])
+                & (orders.submit_seq[replacement] > orders.submit_seq[old_position])
+                & (orders.submit_ts_ns[replacement] >= orders.submit_ts_ns[old_position]))
+            basic_rejected += int(np.count_nonzero(~eligible))
+            cancel_index, replacement = cancel_index[eligible], replacement[eligible]
+            if quantity_gate_fraction is not None and len(replacement):
+                qty = orders.submit_qty[replacement].astype(np.float64, copy=False)
+                cancelled = cancels.cancel_event_qty[cancel_index].astype(np.float64, copy=False)
+                residual = cancels.remaining_before[cancel_index].astype(np.float64, copy=False)
+                replacement_valid = np.isfinite(qty) & (qty > 0)
+                observable = replacement_valid & ((np.isfinite(cancelled) & (cancelled > 0))
+                    | (np.isfinite(residual) & (residual > 0)))
+                accepted = np.zeros(len(replacement), dtype=np.bool_)
+                limit = 1. + float(quantity_gate_fraction)
+                for reference in (cancelled, residual):
+                    accepted |= (observable & np.isfinite(reference) & (reference > 0)
+                        & (np.maximum(qty, reference) <= np.minimum(qty, reference) * limit))
+                unobservable += int(np.count_nonzero(~observable))
+                distance_rejected += int(np.count_nonzero(observable & ~accepted))
+                cancel_index, replacement = cancel_index[accepted], replacement[accepted]
+            if len(replacement):
+                yield cancel_index, replacement
+        if audit_sink is not None:
+            audit_sink(_PairEnumerationAudit(raw, basic_rejected, 0, 0,
+                unobservable, distance_rejected, unobservable + distance_rejected))
+
+
 def _iter_candidate_pair_windows(
     orders: _OrderColumns,
     cancels: _CancelColumns,
@@ -1638,6 +1696,7 @@ def _iter_candidate_pair_windows(
     cancel_shard_index: int = 0,
     cancel_shard_count: int = 1,
     cancel_shard_mode: str = "contiguous",
+    _vectorized: bool = True,
 ) -> Iterator[tuple[np.ndarray, np.ndarray]]:
     """Yield bounded ragged pair indices from intersected seq/time windows."""
 
@@ -1700,6 +1759,17 @@ def _iter_candidate_pair_windows(
         raise ValueError("quantity gate fraction must be non-negative")
     if quantity_gate_fraction is not None and grouped_index is None:
         raise ValueError("quantity prefilter requires grouped segment indexes")
+
+    if (_vectorized and grouped_index is not None and not full_enumeration_audit
+            and event_radius is None
+            and np.all(orders.submit_seq[1:] >= orders.submit_seq[:-1])
+            and all(group.time_order_is_canonical for group in grouped_index.groups.values())
+            and int(cancels.cancel_ts_ns.min()) - wall_limit_ns >= np.iinfo(np.int64).min
+            and int(cancels.cancel_ts_ns.max()) + wall_limit_ns <= np.iinfo(np.int64).max):
+        yield from _iter_grouped_time_pair_windows(orders, cancels, grouped_index,
+            cancel_segments, shard_positions, wall_limit_ns, batch_config,
+            quantity_gate_fraction, audit_sink)
+        return
 
     enumeration_counts = (complete_enumeration_counts(orders, cancels, order_segments,
         cancel_segments, grouped_index, wall_limit_ns, event_radius)

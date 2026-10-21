@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, time
 import math
 from numbers import Real, Integral
-from typing import Hashable, Iterable
+from typing import Hashable, Iterable, Iterator
 
 import numpy as np
 import pandas as pd
@@ -22,6 +22,32 @@ from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spe
 EVIDENCE_START = time(9, 30)
 EVIDENCE_END = time(10, 30)
 _DEFAULT_WINDOW_SPEC = default_factor_window_spec()
+DEFAULT_RAGGED_PAIR_BATCH = 250_000
+
+
+def _ragged_window_pairs(starts: np.ndarray, stops: np.ndarray, *,
+        max_pairs: int = DEFAULT_RAGGED_PAIR_BATCH) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+    if max_pairs <= 0:
+        raise ValueError("max_pairs must be positive")
+    starts = np.asarray(starts, dtype=np.int64)
+    stops = np.asarray(stops, dtype=np.int64)
+    if starts.shape != stops.shape or starts.ndim != 1:
+        raise ValueError("starts and stops must be one-dimensional arrays of equal length")
+    counts = stops - starts
+    if np.any(counts < 0):
+        raise ValueError("window stop cannot precede its start")
+    cumulative = np.cumsum(counts, dtype=np.int64)
+    preceding = np.r_[np.int64(0), cumulative[:-1]]
+    total = int(cumulative[-1]) if len(cumulative) else 0
+    for begin in range(0, total, max_pairs):
+        end = min(begin + max_pairs, total)
+        first = int(np.searchsorted(cumulative, begin, side="right"))
+        last = int(np.searchsorted(cumulative, end - 1, side="right")) + 1
+        lengths = np.minimum(cumulative[first:last], end) - np.maximum(preceding[first:last], begin)
+        episode_positions = np.repeat(np.arange(first, last, dtype=np.int64), lengths)
+        order_positions = np.arange(begin, end, dtype=np.int64) + np.repeat(
+            starts[first:last] - preceding[first:last], lengths)
+        yield episode_positions, order_positions
 
 
 def _exponential_array_impl(values):
