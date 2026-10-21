@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import replace
 from contextlib import ExitStack
@@ -11,6 +12,7 @@ import os
 from collections import Counter
 from pathlib import Path
 import sys
+import subprocess
 import threading
 import time
 import traceback
@@ -226,7 +228,8 @@ def visible_worker(code):
                 del public, capture
         result = dict(code=code, status='completed', values=outputs, timing=timing,
             union=unions, trace=trace, audits=audits, depth=depth, public_orders=len(facts),
-            pure_orders=int((~facts.has_add).sum()), queue_events=queue_rows)
+            pure_orders=int((~facts.has_add).sum()), queue_events=queue_rows,
+            native_depth_values=native_depth)
     except UnavailableStockDay as error:
         result = dict(code=code, status='unavailable', reason=str(error), availability=error.evidence)
     except Exception as error:
@@ -263,6 +266,7 @@ def main():
     parser.add_argument('--codes', nargs='+')
     parser.add_argument('--integrity', action='store_true')
     parser.add_argument('--queue', action='store_true')
+    parser.add_argument('--resume', type=Path)
     args = parser.parse_args()
     INTEGRITY = args.integrity or args.mode == 'full'
     QUEUE = args.queue or args.mode == 'full'
@@ -271,6 +275,7 @@ def main():
     started = time.perf_counter()
     reference = read_receipt(REFERENCE)
     identity = common.prepare()
+    identity['scientific_source_sha256'] = scientific_source_identity()
     common.ENGINE.config = replace(common.ENGINE.config, replay_options=source.REPLAY)
     identity['replay'] = source.REPLAY.metadata()
     if tuple(reference['identity']['columns']) != common.COLUMNS:
@@ -301,9 +306,22 @@ def main():
         raise ValueError('第 1/2 类必须包含 86 列')
     selected12 = np.array([common.COLUMNS.index(c) for c in class12])
     legacy = {r['code']: r.get('values', {}) for r in reference['records']}
+    resumed = None
+    if args.resume:
+        resumed = read_receipt(args.resume)
+        if {k:v for k,v in resumed['identity'].items() if k!='code_revision'} != {
+                k:v for k,v in identity.items() if k!='code_revision'}:
+            raise ValueError('恢复材料的科学代码、缓存、参数或环境身份不符')
+        if not resumed.get('integrity') or not resumed.get('queue_sensitivity'):
+            raise ValueError('恢复材料必须包含实际 DM 双扰动及 W7 对照')
+        records = [r for r in resumed['records'] if r['code'] in codes and r['status'] in ('completed','unavailable')]
+        for record in records:
+            if record['status']=='completed' and any(len(record['audits'][v])!=2 for v in ('px','act')):
+                raise ValueError('恢复材料的双扰动检查不完整')
+    done = {r['code'] for r in records}
     with ProcessPoolExecutor(max_workers=args.workers,
             mp_context=multiprocessing.get_context('fork')) as pool:
-        futures = [pool.submit(native_worker if args.mode == 'default' else visible_worker, code) for code in codes]
+        futures = [pool.submit(native_worker if args.mode == 'default' else visible_worker, code) for code in codes if code not in done]
         for future in as_completed(futures):
             record = future.result()
             if record['status'] == 'completed' and args.mode == 'default':
@@ -334,6 +352,14 @@ def main():
                 if record['code'] in golden:
                     record['native_reference'] = common.differences(golden[record['code']],
                         record['values']['native'], bitwise=True)
+                    old = dict(zip(common.COLUMNS,golden[record['code']]))
+                    old.update(depth_reference['depth'][record['code']])
+                    new = dict(zip(common.COLUMNS,record['values']['native']))
+                    new.update(record['native_depth_values'])
+                    a,b = (np.array([v[c] for c in columns344],float) for v in (old,new))
+                    equal = (a.view(np.uint64)==b.view(np.uint64)) | (np.isnan(a)&np.isnan(b))
+                    record['scope344_comparison'] = dict(passed=bool(equal.all()),compared_columns=len(columns344),
+                        changed_columns=[c for c,ok in zip(columns344,equal) if not ok])
                 record['status'] = 'completed'
             records.append(record)
             print(json.dumps({k: v for k, v in record.items()
@@ -349,6 +375,9 @@ def main():
                 integrity=INTEGRITY, queue_sensitivity=QUEUE, population=len(codes),
                 available_count=sum(r['status'] in ('passed','completed') for r in records),
                 unavailable=[{k:r[k] for k in ('code','reason','availability')} for r in records if r['status']=='unavailable'])
+            if resumed is not None:
+                receipt.update(resumed_from=str(args.resume),resumed_records=len(done),
+                    resumed_wall_seconds=resumed['wall_seconds'],resumed_compute_seconds=resumed['compute_seconds'])
             if len(records) % 128 == 0 or record['status'] in ('error','unavailable','needs_repair') or len(records) == len(codes):
                 save_receipt(args.output, receipt)
     return 0 if all(r['status'] in ('passed', 'completed', 'unavailable') for r in records) else 2
@@ -356,6 +385,18 @@ def main():
 
 def legacy_values(reference):
     return {r['code']:r.get('values',{}) for r in reference['records']}
+
+
+def scientific_source_identity():
+    names = subprocess.check_output(['git','-c','core.quotepath=false','ls-files',
+        '因子/algobench/src','因子/algobench/configs','lv2_snapshot_workspace/src',
+        'scripts/run_sse_visible_substitution_acceptance.py','scripts/run_sse_visible_v3_acceptance.py',
+        'scripts/run_sse_visible_substitution.py','scripts/sse_visible_acceptance_diagnostics.py'],text=True).splitlines()
+    digest = hashlib.sha256()
+    for name in sorted(names):
+        digest.update(name.encode('utf-8')+b'\0')
+        digest.update((common.ROOT/name).read_bytes())
+    return digest.hexdigest()
 
 
 if __name__ == '__main__':
