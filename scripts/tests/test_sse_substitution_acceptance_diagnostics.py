@@ -75,3 +75,17 @@ def test_public_dm_rebuilds_values_after_hidden_type_mutation(monkeypatch):
     after = common.public_depth_projection(book,events,facts)[0]
     assert before == after and len(calls) == 2
     pd.testing.assert_frame_equal(calls[0],calls[1],check_exact=True)
+
+
+def test_full_market_receipt_uses_bounded_verified_shards(tmp_path):
+    import run_sse_visible_substitution_acceptance as run
+    records=[dict(code=f'{i:06}',value=i) for i in range(130)]
+    path=tmp_path/'full.json.gz'
+    run.save_acceptance_receipt(path,dict(identity={'version':1},records=records))
+    header=run.read_receipt(path)
+    assert [r['records'] for r in header['record_shards']]==[64,64,2]
+    assert run.read_acceptance_receipt(path)['records']==records
+    first=tmp_path/header['record_shards'][0]['path']
+    first.write_bytes(b'changed')
+    with pytest.raises(ValueError,match='哈希'):
+        run.read_acceptance_receipt(path)

@@ -30,6 +30,43 @@ common = source.common
 REFERENCE = Path('/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/delivery/reference.json.gz')
 INTEGRITY = False
 QUEUE = False
+SHARDS = {}
+
+
+def read_acceptance_receipt(path):
+    receipt = read_receipt(path)
+    if 'record_shards' in receipt:
+        records = []
+        for item in receipt['record_shards']:
+            source_path = Path(path).parent/item['path']
+            if common.sha(source_path) != item['sha256']:
+                raise ValueError('验收结果分片哈希不符: '+str(source_path))
+            rows = read_receipt(source_path)['records']
+            if len(rows)!=item['records']:
+                raise ValueError('验收结果分片记录数不符')
+            records.extend(rows)
+        receipt['records'] = records
+    return receipt
+
+
+def save_acceptance_receipt(path, receipt):
+    if len(receipt['records'])<=64:
+        save_receipt(path,receipt)
+        return
+    directory = path.with_name(path.name.removesuffix('.json.gz')+'-parts')
+    index = []
+    for start in range(0,len(receipt['records']),64):
+        rows = receipt['records'][start:start+64]
+        target = directory/f'records-{start//64:04}.json.gz'
+        cached = SHARDS.get(str(target))
+        if cached is None or cached['records']!=len(rows):
+            save_receipt(target,dict(records=rows))
+            cached = dict(path=str(target.relative_to(path.parent)),records=len(rows),
+                sha256=common.sha(target),bytes=target.stat().st_size)
+            SHARDS[str(target)] = cached
+        index.append(cached)
+    header = {k:v for k,v in receipt.items() if k!='records'}
+    save_receipt(path,dict(header,record_shards=index,record_count=len(receipt['records'])))
 
 
 def hidden_mutation(raw, events, replay, facts, encoding):
@@ -308,7 +345,7 @@ def main():
     legacy = {r['code']: r.get('values', {}) for r in reference['records']}
     resumed = None
     if args.resume:
-        resumed = read_receipt(args.resume)
+        resumed = read_acceptance_receipt(args.resume)
         if {k:v for k,v in resumed['identity'].items() if k!='code_revision'} != {
                 k:v for k,v in identity.items() if k!='code_revision'}:
             raise ValueError('恢复材料的科学代码、缓存、参数或环境身份不符')
@@ -379,7 +416,7 @@ def main():
                 receipt.update(resumed_from=str(args.resume),resumed_records=len(done),
                     resumed_wall_seconds=resumed['wall_seconds'],resumed_compute_seconds=resumed['compute_seconds'])
             if len(records) % 128 == 0 or record['status'] in ('error','unavailable','needs_repair') or len(records) == len(codes):
-                save_receipt(args.output, receipt)
+                save_acceptance_receipt(args.output, receipt)
     return 0 if all(r['status'] in ('passed', 'completed', 'unavailable') for r in records) else 2
 
 
