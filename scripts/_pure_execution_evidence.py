@@ -60,6 +60,8 @@ class Observer:
         self.offline_batches = 0
         self.chain_response_current = {}
         self.passivity_counterfactual = {}
+        self.production_bbo_inputs = set()
+        self.bbo_candidates = {}
 
     def alternative(self, mode, original):
         def profiles(context, signature, **kwargs):
@@ -99,6 +101,7 @@ class Observer:
         original_path, original_proxy, original_context = f40.score_f40_paths, engine.build_formal_proxy_bank, engine.build_order_context_matrix
         original_bind, original_consume, original_finish = PairReducerSink.bind_context, PairReducerSink._consume_response_sources, PairReducerSink.finish
         original_profiles = inputs.public_response_profiles
+        original_bbo_prepare = BboResponseInputs.prepare_pairs
         original_purposes = purposes._reduce_purposes_v2
         observer = self
 
@@ -145,6 +148,7 @@ class Observer:
 
         def bind(sink,artifacts):
             result = original_bind(sink,artifacts)
+            observer.production_bbo_inputs.add(id(sink._bbo_inputs))
             if observer.variant!='native':
                 state = {}
                 context = sink._pair_stock_context
@@ -161,6 +165,23 @@ class Observer:
                         for spec in sink.plan.bbo_specs}
                     state[mode] = (evaluator,reducers,collectors,bbo_inputs)
                 observer.sink_states[id(sink)] = state
+            return result
+
+        def bbo_prepare(inputs_object,arrays,params):
+            result = original_bbo_prepare(inputs_object,arrays,params)
+            if result is not None and id(inputs_object) in observer.production_bbo_inputs:
+                positions = result['positions']
+                pure = np.isin(result['new_id'][positions],observer.facts.index[~observer.facts.has_add])
+                for j in np.flatnonzero(pure):
+                    k = positions[j]
+                    for role in ('aggressive','retreat'):
+                        amplitude = float(result['scores'][k]*result[role][j])
+                        key = (int(result['old_id'][k]),int(result['new_id'][k]),int(result['action_seq'][j]),role)
+                        previous = observer.bbo_candidates.get(key)
+                        if previous is None or amplitude>previous['amplitude']:
+                            observer.bbo_candidates[key] = dict(amplitude=amplitude,cancel_seq=int(result['cancel_seq'][j]),
+                                cancel_remaining_before=float(arrays.array('cancel_remaining_before')[k]),
+                                cancel_event_qty=float(arrays.array('cancel_event_qty')[k]))
             return result
 
         def consume(sink,view,scored,response):
@@ -201,7 +222,21 @@ class Observer:
             for spec in sink.plan.bbo_specs:
                 member = RESPONSE.get(spec.params.registered_logic)
                 if member:
-                    observer.edges[member] = clean_frame(result.bbo_results[spec.identity].matches)
+                    frame = clean_frame(result.bbo_results[spec.identity].matches)
+                    metadata = []
+                    for row in frame.itertuples(index=False):
+                        sign = 1. if row.side=='B' else -1.
+                        role = 'aggressive' if sign*sink._bbo_inputs.delta[int(row.event_id)]>0 else 'retreat'
+                        key = (int(row.cancel_order_id),int(row.replacement_order_id),int(row.action_seq),role)
+                        entry = observer.bbo_candidates.get(key,{})
+                        metadata.append(dict(cancel_seq=entry.get('cancel_seq',-1),
+                            cancel_remaining_before=entry.get('cancel_remaining_before',np.nan),
+                            cancel_event_qty=entry.get('cancel_event_qty',np.nan),response_source='BBO_'+role))
+                    if metadata:
+                        extra = pd.DataFrame(metadata,index=frame.index)
+                        for column in extra:
+                            frame[column] = extra[column]
+                    observer.edges[member] = frame
                     observer.params[member] = spec.params
             for mode,(_,reducers,collectors,_) in observer.sink_states.get(id(sink),{}).items():
                 for spec,reducer in reducers.items():
@@ -267,6 +302,7 @@ class Observer:
             stack.enter_context(patch.object(PairReducerSink,'bind_context',bind))
             stack.enter_context(patch.object(PairReducerSink,'_consume_response_sources',consume))
             stack.enter_context(patch.object(PairReducerSink,'finish',finish))
+            stack.enter_context(patch.object(BboResponseInputs,'prepare_pairs',bbo_prepare))
             stack.enter_context(patch.object(purposes,'_reduce_purposes_v2',purpose_reduce))
             yield self
 
@@ -360,7 +396,7 @@ class BookFacts:
             q = float(fact.quantity)
             near = (local.side.eq(side)&(local.price.sub(float(source.price)).abs()<=.010000001)
                 &(local.qty.sub(q).abs()<=.1*max(q,1.)))
-            neighbors = local.loc[near]
+            neighbors = local.loc[near&local.order_id.ne(oid)]
             has_add = neighbors.order_id.map(self.facts.has_add).fillna(False)
             result = dict(order_id=oid,time=str(stamp),side=str(side),ord_type=str(source.ord_type),
                 order_price=float(source.price),quantity=q,initial_quantity=int(fact.initial_quantity),has_add=bool(fact.has_add),
@@ -405,7 +441,7 @@ def summarize_stock(code,book,variants,observers,vectors):
     native = variants['native']
     ids = native['ids']
     pure_ids = book.facts.index[(book.facts.initial_quantity>0)&~book.facts.has_add]
-    summary = dict(code=code,vectors=vectors,classification=[],samples=[],decomposition=[],retreat=[],retreat_samples=[],
+    summary = dict(code=code,vectors=vectors,classification=[],w1_dimensions=[],samples=[],decomposition=[],retreat=[],retreat_samples=[],
         alternatives={},f16_missing=[],passivity=[],queue=[],schemas={},potential_market=[])
     observation = observers['native']
     summary['schemas'] = dict(lifecycle=list(book.life),prestate=list(book.pre),orders=list(book.raw[0]),trades=list(book.raw[1]),
@@ -423,6 +459,7 @@ def summarize_stock(code,book,variants,observers,vectors):
                 if oid not in best or value>best[oid][0]:
                     best[oid] = value,row
         groups = defaultdict(lambda:dict(orders=0,score=0.))
+        dimensions = defaultdict(lambda:dict(orders=0,score=0.))
         examples = defaultdict(list)
         for oid,value in zip(ids[selected],score[selected]):
             item = best.get(int(oid))
@@ -443,6 +480,23 @@ def summarize_stock(code,book,variants,observers,vectors):
                 story['ord_type'])
             groups[category]['orders'] += 1
             groups[category]['score'] += float(value)
+            age = min((c['resting_seconds'] for c in counterpart),default=np.nan)
+            age_bucket = ('unknown' if not np.isfinite(age) else 'under_1ms' if age<.001 else
+                '1_to_100ms' if age<.1 else '100ms_to_1s' if age<1. else '1_to_3.11s' if age<3.11 else 'over_3.11s')
+            bbo_old,bbo_new,bbo_after = story.get('old_event_pre_bbo',[np.nan,np.nan]),story['new_pre_bbo'],story['new_post_bbo']
+            movement = 'unknown'
+            if all(x is not None and np.isfinite(x) for x in bbo_old+bbo_new+bbo_after):
+                movement = ('unchanged' if bbo_old==bbo_new==bbo_after else
+                    'opponent_changed_before_new' if bbo_old[1 if story['side']=='B' else 0]!=bbo_new[1 if story['side']=='B' else 0] else
+                    'only_same_side_or_post_changed')
+            facts = dict(counterparty_youngest_age=age_bucket,
+                hits_best_before_new=str(bool(counterpart) and all(c['best_before_new'] for c in counterpart)),
+                repeat_displayed='0' if story['repeated_displayed']==0 else '1' if story['repeated_displayed']==1 else '2plus',
+                repeat_pure='0' if story['repeated_pure']==0 else '1' if story['repeated_pure']==1 else '2plus',
+                bbo_movement=movement)
+            for dimension,category_value in facts.items():
+                dimensions[(dimension,category_value)]['orders'] += 1
+                dimensions[(dimension,category_value)]['score'] += float(value)
             if len(examples[category])<20:
                 story.update(member=member,native_score=float(value),
                     px_score=float(order_scores(variants['px'],member,[oid])[0]),
@@ -456,6 +510,9 @@ def summarize_stock(code,book,variants,observers,vectors):
                 **stats,all_order_score=total,pure_order_score=pure_total))
         for rows in examples.values():
             summary['samples'].extend(rows)
+        for (dimension,category_value),stats in dimensions.items():
+            summary['w1_dimensions'].append(dict(member=member,dimension=dimension,category=category_value,
+                **stats,pure_order_score=pure_total,all_order_score=total))
     for member in ('f40_iceberg_c','f33_bbofollow_c'):
         union = sorted(set(ids)|set(variants['px']['ids']))
         a,b = (np.nan_to_num(order_scores(variants[v],member,union),nan=0.) for v in ('native','px'))
@@ -465,18 +522,29 @@ def summarize_stock(code,book,variants,observers,vectors):
             summary['decomposition'].append(dict(member=member,group=group,orders=int(mask.sum()),
                 changed=int(np.count_nonzero(a[mask]!=b[mask])),native_score=float(a[mask].sum()),px_score=float(b[mask].sum()),
                 signed_difference=float((b[mask]-a[mask]).sum()),absolute_difference=float(np.abs(b[mask]-a[mask]).sum())))
+    summary['f16_missing_totals'] = []
+    from summarize_sse_substitution_acceptance_r2 import exact_equal
     for member in ('f16_queueimp_same_c','f16_frontkeep_c'):
         frames = {v:observers[v].edges.get(member,pd.DataFrame()) for v in ('native','px')}
         if not all('cancel_order_id' in f for f in frames.values()):
             continue
         n,p = (set(f.cancel_order_id) for f in frames.values())
-        for v,other in (('native',p),('px',n)):
-            missing = frames[v].loc[~frames[v].cancel_order_id.isin(other)]
-            for row in missing.itertuples(index=False):
-                replacement = int(row.replacement_order_id)
-                kind = str(book.order.loc[replacement].ord_type)
-                summary['f16_missing'].append(dict(member=member,variant=v,cancel_order_id=int(row.cancel_order_id),
-                    replacement_order_id=replacement,ord_type=kind,pure=replacement in pure_ids,edge_score=float(row.edge_score)))
+        public_ids = variants['px']['ids']
+        left,right = (order_scores(variants[v],member,public_ids) for v in ('native','px'))
+        bucket = defaultdict(lambda:dict(orders=0,absolute_score_difference=0.))
+        for pos in np.flatnonzero(~exact_equal(left,right)):
+            oid = int(public_ids[pos])
+            if oid in n and oid in p:
+                continue
+            kind = str(book.order.loc[oid].ord_type)
+            location = 'both_missing' if oid not in n and oid not in p else 'native_missing' if oid not in n else 'public_missing'
+            bucket[(kind,location)]['orders'] += 1
+            bucket[(kind,location)]['absolute_score_difference'] += abs(float(np.nan_to_num(left[pos])-np.nan_to_num(right[pos])))
+            if sum(r['member']==member and r['ord_type']==kind and r['missing']==location for r in summary['f16_missing'])<20:
+                summary['f16_missing'].append(dict(member=member,order_id=oid,ord_type=kind,pure=oid in pure_ids,
+                    missing=location,native_score=float(left[pos]),px_score=float(right[pos])))
+        summary['f16_missing_totals'].extend(dict(member=member,ord_type=kind,missing=location,**stats)
+            for (kind,location),stats in bucket.items())
     return summary
 
 

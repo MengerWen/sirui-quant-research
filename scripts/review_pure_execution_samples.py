@@ -148,9 +148,13 @@ def review_stock(code):
     except prior.UnavailableStockDay as error:
         summary = dict(code=code,status='unavailable',reason=str(error),evidence=error.evidence)
     except Exception as error:
-        summary = dict(code=code,status='error',reason=str(error),traceback=traceback.format_exc())
+        summary = dict(code=code,status='error',reason=str(error),traceback=traceback.format_exc(),
+            checks=locals().get('checks',[]),timings=locals().get('timings',{}))
     summary.update(wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu)
     save_receipt(OUTPUT/'stocks'/(code+'.json.gz'),summary)
+    if summary['status']=='error':
+        revision = subprocess.check_output(['git','rev-parse','--short','HEAD'],text=True).strip()
+        save_receipt(OUTPUT/'errors'/(code+'-'+revision+'.json.gz'),summary)
     print(json.dumps(dict(code=code,status=summary['status'],wall_seconds=summary['wall_seconds'],
         reason=summary.get('reason')),ensure_ascii=False),flush=True)
     return dict(code=code,status=summary['status'],wall_seconds=summary['wall_seconds'])
