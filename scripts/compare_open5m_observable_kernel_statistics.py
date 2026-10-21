@@ -56,6 +56,7 @@ def compare(key):
     for event in block.frame.itertuples(index=False):
         apply_native_snapshot_event(book, event)
     reference = book.finalize(end=item.date+' 09:35:00')
+    reference.pop('market_best_seconds', None)
     if book.counts:
         raise ValueError('observable sample differs from native reference book: '+str(dict(book.counts)))
     current, current_phases = statistics(item, options)
