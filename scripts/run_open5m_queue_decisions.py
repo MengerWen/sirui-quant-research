@@ -110,11 +110,15 @@ def evaluate_stock(code, variant):
     facts = data['facts']
     public = None if variant=='native' else data['public'][variant]
     mutants = hidden_inputs(data,variant) if code in SMOKE and public is not None else []
-    integrity, branches, purpose_rows, f16_rows = [], [], [], []
+    integrity, branches, purpose_rows, f16_rows, f16_edges = [], [], [], [], []
     original_primitives, original_purposes = calibration.build_f16_priority_primitives, purposes._reduce_purposes_v2
 
     def f16_primitives(edges,cancel,orders):
         result = original_primitives(edges,cancel,orders)
+        f16_edges.append(dict(cancel=edges.cancel_order_id.to_numpy(np.int64),
+            replacement=edges.replacement_order_id.to_numpy(np.int64),
+            directed=result.directed_price_ticks.copy(),old_ahead=result.old_ahead.copy(),
+            new_ahead=result.new_ahead.copy(),base=edges.edge_score.to_numpy(float)))
         if public is not None:
             old_life = data['replay'].lifecycle.set_index('order_id')
             native_price = old_life.submit_price_tick.reindex(edges.replacement_order_id).to_numpy(float)
@@ -147,12 +151,11 @@ def evaluate_stock(code, variant):
             aggressive_valid,refill_valid,withdrawal_valid,states,telemetry,**kwargs)
 
     with ExitStack() as stack:
+        stack.enter_context(patch.object(calibration,'build_f16_priority_primitives',f16_primitives))
         if variant=='native':
             stack.enter_context(patch.object(engine,'build_formal_event_replay',lambda *a,**k:data['replay']))
             stack.enter_context(patch.object(purposes,'_reduce_purposes_v2',purpose_reduce))
             previous.branch_reductions(stack,facts,branches)
-        else:
-            stack.enter_context(patch.object(calibration,'build_f16_priority_primitives',f16_primitives))
         values,capture,timing = common.evaluate(data['events'] if public is None else public.events,
             data['baselines'],data['plan'] if public is None else None,factor_input=public)
     if variant=='native':
@@ -162,7 +165,10 @@ def evaluate_stock(code, variant):
                 purpose_rows.append(dict(member=member,branch='final_selected_order_score',**share(capture['scores'][member],pure)))
     depth = data['native_depth'] if variant=='native' else data['public_depth']
     vector = common.aligned_values({**values,**depth}).tolist()
-    dump(HOT/(code+'.'+variant+'.union.pkl'),{name:capture[name] for name in ('ids','union','families')})
+    comparison = {name:capture[name] for name in ('ids','union','families')}
+    comparison['f16_scores'] = {name:capture['scores'][name] for name in ('f16_queueimp_same_c','f16_frontkeep_c')}
+    comparison['f16_edges'] = max(f16_edges,key=lambda row:len(row['cancel'])) if f16_edges else None
+    dump(HOT/(code+'.'+variant+'.union.pkl'),comparison)
     if mutants:
         baseline = build_market_impacts(public.event_prestate,public_order_behavior=True)
         for changed in mutants:
@@ -208,8 +214,38 @@ def union_comparison(code):
         fa,fb = a['families'][index],b['families']
         wa = np.where(fa.max(axis=1)>0,fa.argmax(axis=1),-1)
         wb = np.where(fb.max(axis=1)>0,fb.argmax(axis=1),-1)
+        attribution = []
+        def edges_by_cancel(payload):
+            if payload is None:
+                return {}
+            return {int(oid):{key:value[i] for key,value in payload.items()} for i,oid in enumerate(payload['cancel'])}
+        ea,eb = edges_by_cancel(a['f16_edges']),edges_by_cancel(b['f16_edges'])
+        for member in a['f16_scores']:
+            left,right = a['f16_scores'][member][index],b['f16_scores'][member]
+            changed = ~exact_equal(left,right)
+            totals = {}
+            for pos in np.flatnonzero(changed):
+                oid = int(b['ids'][pos])
+                old,new = ea.get(oid),eb.get(oid)
+                if old is None or new is None:
+                    reason = 'candidate_domain_change'
+                elif old['replacement']!=new['replacement']:
+                    reason = 'candidate_replacement_change'
+                elif (old['directed']==0)!=(new['directed']==0):
+                    reason = 'deepest_execution_vs_native_limit_same_price'
+                elif old['old_ahead']!=new['old_ahead'] or old['new_ahead']!=new['new_ahead']:
+                    reason = 'queue_ahead_evidence_change'
+                elif old['base']!=new['base']:
+                    reason = 'candidate_kernel_or_quantity_change'
+                else:
+                    reason = 'downstream_matching_or_observability'
+                value = totals.setdefault(reason,dict(changed_orders=0,absolute_score_difference=0.))
+                value['changed_orders'] += 1
+                if np.isfinite(left[pos]) and np.isfinite(right[pos]):
+                    value['absolute_score_difference'] += abs(float(left[pos]-right[pos]))
+            attribution.extend(dict(member=member,reason=reason,**value) for reason,value in totals.items())
         result[variant] = dict(n=len(x),x=float(x.sum()),y=float(y.sum()),xx=float(x@x),
-            yy=float(y@y),xy=float(x@y),family_changed=int((wa!=wb).sum()))
+            yy=float(y@y),xy=float(x@y),family_changed=int((wa!=wb).sum()),f16_attribution=attribution)
     return result
 
 
@@ -360,7 +396,14 @@ def summarize(receipt,reference,output):
         union[variant] = dict(orders=n,correlation=(n*xy-x*y)/np.sqrt(d) if d>0 else None,
             family_winner_changed=sums['family_changed'],family_winner_changed_share=sums['family_changed']/n)
     contributions = {}
+    f16_attribution = {}
     for r in records:
+        for variant in ('px','act'):
+            for row in r['union'][variant]['f16_attribution']:
+                key = (variant,row['member'],row['reason'])
+                target = f16_attribution.setdefault(key,dict(changed_orders=0,absolute_score_difference=0.))
+                for field in target:
+                    target[field] += row[field]
         for row in r['purpose']+r['branches']:
             key = (row['member'],row['branch'])
             item = contributions.setdefault(key,dict(total_score=0.,pure_score=0.,orders=0,pure_orders=0))
@@ -368,6 +411,7 @@ def summarize(receipt,reference,output):
                 item[field] += row.get(field, row.get('rows' if field=='orders' else 'pure_rows',0))
     pd.DataFrame([dict(member=k[0],branch=k[1],pure_score_share=v['pure_score']/v['total_score'] if v['total_score'] else None,**v)
         for k,v in contributions.items()]).to_csv(output/'native-immediate-contributions.csv',index=False)
+    pd.DataFrame([dict(variant=k[0],member=k[1],reason=k[2],**v) for k,v in f16_attribution.items()]).to_csv(output/'f16-attribution.csv',index=False)
     write(output/'p03.json',dict(records=[dict(code=r['code'],**r['p03']) for r in records if r['p03']]))
     write(output/'summary.json',dict(available=len(records),unavailable=receipt['unavailable'],reference_mismatches=len(diffs),
         class12_columns=len(class12),union=union,wall_seconds=receipt['wall_seconds'],engine_runs=receipt['engine_runs'],
