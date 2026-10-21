@@ -1,0 +1,26 @@
+Running as unit: guard-queue-final-tests-2ab7307d.scope; invocation ID: 0adad8b59bbb4c7aa48d73a73abe29ed
+........................................................................ [ 73%]
+..........................                                               [100%]
+=============================== warnings summary ===============================
+tests/test_queue_economic_definitions.py::test_queue_uses_only_displayed_residual_in_array_scalar_and_liquidity[100-False-0.0]
+tests/test_queue_economic_definitions.py::test_queue_uses_only_displayed_residual_in_array_scalar_and_liquidity[100-False-0.0]
+tests/test_queue_economic_definitions.py::test_queue_uses_only_displayed_residual_in_array_scalar_and_liquidity[100-False-0.0]
+tests/test_queue_economic_definitions.py::test_queue_uses_only_displayed_residual_in_array_scalar_and_liquidity[40-True-0.23076923076923078]
+tests/test_queue_economic_definitions.py::test_queue_uses_only_displayed_residual_in_array_scalar_and_liquidity[40-True-0.23076923076923078]
+tests/test_queue_economic_definitions.py::test_queue_uses_only_displayed_residual_in_array_scalar_and_liquidity[40-True-0.23076923076923078]
+tests/test_queue_economic_definitions.py::test_queue_uses_only_displayed_residual_in_array_scalar_and_liquidity[0-True-0.3333333333333333]
+tests/test_queue_economic_definitions.py::test_queue_uses_only_displayed_residual_in_array_scalar_and_liquidity[0-True-0.3333333333333333]
+tests/test_queue_economic_definitions.py::test_queue_uses_only_displayed_residual_in_array_scalar_and_liquidity[0-True-0.3333333333333333]
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:27: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+    result['queue_has_add'] = frame.action_order_id.map(displayed).fillna(False).to_numpy(bool)
+
+tests/test_formal_impacts.py::test_liquidity_projection_keeps_input_validation[ts]
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:299: UserWarning: Could not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.
+    "shock_ts": repeat(pd.to_datetime(before["ts"], errors="raise").to_numpy()),
+
+tests/test_formal_impacts.py::test_liquidity_projection_keeps_input_validation[ts]
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:262: UserWarning: Could not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.
+    pd.to_datetime(before["ts"], errors="raise")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+98 passed, 11 warnings in 3.05s
