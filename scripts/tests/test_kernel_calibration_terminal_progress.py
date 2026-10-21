@@ -181,3 +181,62 @@ def test_collector_preserves_specific_business_error(tmp_path, monkeypatch):
     assert campaign.collect() == 0
     assert captured['error'] == old['error']
     assert captured['guard_termination_reason'] == 'command_nonzero_exit'
+
+
+@pytest.mark.parametrize('failure', [None, 'business', 'capacity'])
+def test_campaign_uses_one_full_period_runner_and_preserves_signed_dates(tmp_path, monkeypatch, failure):
+    from datetime import date, timedelta
+    import run_open5m_kernel_campaign as module
+    dates = [(date(2024, 1, 2)+timedelta(days=i)).isoformat() for i in range(601)]
+    revision, science = 'a'*40, 'b'*64
+    saved = {}
+    class Publication:
+        def read_json(self, path, *, with_sha256=False, optional=False):
+            if optional:
+                return {}
+            return dict(status='complete', revision=revision, stock_day_count=2,
+                calibration_lineage=dict(scientific_code_sha256=science)), 'c'*64
+    monkeypatch.setattr(module, 'ObjectPublication', lambda *args, **kwargs: Publication())
+    monkeypatch.setattr(module, 'load_history_dates', lambda root: dates)
+    monkeypatch.setattr(module, 'scientific_code_identity', lambda: dict(content_sha256=science))
+    monkeypatch.setattr(module.subprocess, 'check_output', lambda *args, **kwargs: revision)
+    monkeypatch.setattr(module, 'Objects', lambda **kwargs: object())
+    monkeypatch.setattr(module, 'publish_file', lambda *args, **kwargs: None)
+    args = SimpleNamespace(control_hot=tmp_path/'hot', expected_revision=revision,
+        output_root=tmp_path/'business', control_root=tmp_path/'control', config=tmp_path/'config.yaml',
+        scratch_root=tmp_path/'scratch', work_hot=tmp_path/'work', reference_root=tmp_path/'reference',
+        reuse_root=[], reuse_compatible_revision=[])
+    campaign = module.Campaign(args)
+    campaign.save = lambda name, value: saved.update({name: dict(value)})
+    checks = []
+    def check(*args, **kwargs):
+        checks.append(campaign.progress['completed_date_count'])
+        if failure == 'capacity' and checks[-1] == 2:
+            raise RuntimeError('capacity read exhausted')
+    campaign.check_storage = check
+    runs = []
+    def business(args, *, date_complete_observer):
+        runs.append(args)
+        assert args.start_date == dates[0] and args.end_date == dates[-1]
+        assert args.compute_workers == 12 and args.compute_workers_after_extraction == 16
+        assert args.compute_memory_budget_gib == 64 and args.materialized_day_limit == 1
+        for i, day in enumerate(dates):
+            date_complete_observer(day, dates[:i+1], reused=i == 0)
+            if failure == 'business' and i == 1:
+                raise ValueError('ledger mismatch')
+        return 0
+    monkeypatch.setattr(module.kernel, 'run', business)
+    if failure:
+        with pytest.raises((ValueError, RuntimeError)):
+            campaign.run()
+        assert campaign.progress['completed_dates'] == dates[:2]
+        assert campaign.progress['completed_date_count'] == 2
+        assert campaign.progress['status'] == 'failed' and campaign.progress['terminal']
+    else:
+        assert campaign.run() == 0
+        assert campaign.progress['completed_date_count'] == 601
+        assert campaign.progress['status'] == 'six-kernel-stage-complete'
+        assert len(checks) == 602
+    assert len(runs) == 1
+    assert saved['dates/date='+dates[0]+'.json']['reused']
+    assert saved['dates/date='+dates[0]+'.json']['signed_date_interval_seconds'] is None

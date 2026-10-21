@@ -2234,7 +2234,7 @@ def validate_corrected_calibration_resources(args):
         raise ValueError('大股票分片要求单日顺序调度和至少26000字节每行的计算预留')
 
 
-def _run(args: argparse.Namespace) -> int:
+def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
     run_started = time.perf_counter()
     config = load_full_period_calibration_config(args.config)
     if config.provenance is not None:
@@ -2451,6 +2451,8 @@ def _run(args: argparse.Namespace) -> int:
                 day=day,
             )
             completed_dates.append(day)
+            if date_complete_observer is not None:
+                date_complete_observer(day, tuple(completed_dates), reused=True)
         else:
             plans.append(build_calibration_query_plan(day, expected_codes, include_preopen_context=config.provenance is not None))
 
@@ -2473,6 +2475,7 @@ def _run(args: argparse.Namespace) -> int:
         telemetry_sink=record_telemetry,
         **({"streaming_loader": iter_channel_closed_inputs}
            if config.provenance is not None else {}),
+        stop_on_failed_streaming_date=config.provenance is not None,
     )
     consumer = CalibrationStockDayConsumer(
         str(Path(args.config).resolve()),
@@ -2535,6 +2538,8 @@ def _run(args: argparse.Namespace) -> int:
             date_reduce_cpu_seconds=date_reduce_cpu,
         )
         atomic_write_json(output_root / "progress.json", progress)
+        if date_complete_observer is not None:
+            date_complete_observer(day, tuple(completed_dates))
 
     scheduler.run(
         plans,
@@ -2607,7 +2612,7 @@ def terminal_progress_payload(progress, *, exit_code, error=None, status=None):
     return result
 
 
-def run(args: argparse.Namespace) -> int:
+def run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
     progress_path = Path(args.output_root).expanduser().resolve()/'progress.json'
     def finish(code, *, error=None, status=None):
         previous = json.loads(progress_path.read_text(encoding='utf-8')) if progress_path.exists() else {}
@@ -2617,7 +2622,8 @@ def run(args: argparse.Namespace) -> int:
         atomic_write_json(progress_path, terminal_progress_payload(previous,
             exit_code=code, error=error, status=status))
     try:
-        code = _run(args)
+        code = (_run(args) if date_complete_observer is None else
+                _run(args, date_complete_observer=date_complete_observer))
     except BaseException as error:
         interrupted = isinstance(error, (KeyboardInterrupt, SystemExit))
         code = (130 if isinstance(error, KeyboardInterrupt) else

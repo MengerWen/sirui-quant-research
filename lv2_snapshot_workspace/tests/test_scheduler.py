@@ -1201,3 +1201,38 @@ def test_code_range_plans_stream_with_the_full_parser_budget(tables) -> None:
     assert seen == [("2024-01-02", 1, 4)]
     assert [record.status for record in result.dates] == ["done"]
     assert sorted(record.code for record in result.tasks) == ["000001", "000002"]
+
+
+@pytest.mark.parametrize('failure', ['loader', 'consumer'])
+def test_streaming_date_failure_stops_before_loading_later_date(failure) -> None:
+    loaded = []
+    committed = []
+    pools = []
+
+    def streaming_loader(plan, **kwargs):
+        loaded.append(plan.date)
+        if failure == 'loader' and plan.date == '2024-01-03':
+            raise ValueError('synthetic ledger mismatch')
+        frame = pd.DataFrame({'code': ['000001'], 'seq': [1]})
+        yield RawCodeFrames(date=plan.date, code='000001', order=frame, trade=frame, cancel=frame)
+
+    def consume(item):
+        if failure == 'consumer' and item.date == '2024-01-03':
+            raise ValueError('synthetic ledger mismatch')
+        return ConsumerOutput()
+
+    def executor(**kwargs):
+        pools.append(kwargs)
+        return ThreadPoolExecutor(**kwargs)
+
+    scheduler = DailyScheduler(_settings(compute_workers=1, compute_queue_depth=1),
+        streaming_loader=streaming_loader, compute_executor_factory=executor,
+        stop_on_failed_streaming_date=True)
+    scheduler.register('ledger', consume)
+    plans = [QueryPlan.for_research(day, ['000001'], tables=('order', 'trade', 'cancel'))
+             for day in ('2024-01-02', '2024-01-03', '2024-01-04')]
+    with pytest.raises(RuntimeError, match='2024-01-03.*synthetic ledger mismatch'):
+        scheduler.run(plans, on_day_complete=lambda date, records: committed.append(date.date))
+    assert loaded == ['2024-01-02', '2024-01-03']
+    assert committed == ['2024-01-02']
+    assert len(pools) == 1

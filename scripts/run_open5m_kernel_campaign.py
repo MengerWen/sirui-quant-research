@@ -12,6 +12,7 @@ import sys
 import time
 
 import _bootstrap  # noqa: F401
+import run_open5m_kernel_calibration_szse_history as kernel
 from algobench.artifact_io import ObjectPublication, publish_file
 from algobench.formal_calibration_lineage import scientific_code_identity
 from cleanup_wangly_s3 import Objects, StorageError
@@ -57,6 +58,7 @@ class Campaign:
             '--reference-root', str(a.reference_root), '--revision', a.expected_revision,
             '--extract-workers', '1', '--compute-workers', '12', '--compute-workers-after-extraction', '16',
             '--compute-queue-depth', '32',
+            '--compute-memory-budget-gib', '64',
             '--parser-threads', '4', '--materialized-day-limit', '1', '--candidate-retention', 'none',
             '--large-stock-shards', '16', '--compute-memory-bytes-per-input-row', '26000']
         for root in a.reuse_root:
@@ -117,44 +119,51 @@ class Campaign:
             dates = list(load_history_dates(self.args.reference_root))
             if len(dates) != 601:
                 raise ValueError('campaign requires the exact 601-date source calendar')
-            order = ['2025-04-02', '2024-12-30', '2024-02-08']
-            order += [day for day in dates if day not in order]
             common = self.command()
-            self.save('schedule.json', dict(dates=dates, dispatch_order=order, common_command=common,
+            self.save('schedule.json', dict(dates=dates, dispatch_order=dates, common_command=common,
                 scientific_code_sha256=science, revision=revision, old_contract_reuse=False))
             objects = Objects(timeout=20)
             last_account_check = 0.
-            for index, day in enumerate(order):
+
+            def capacity_check():
+                nonlocal last_account_check
                 now = time.monotonic()
                 self.check_storage(objects, check_account=now-last_account_check >= 86400)
                 if now-last_account_check >= 86400:
                     last_account_check = now
-                self.update(status='running', terminal=False, date=day, index=index,
-                    scientific_code_sha256=science, elapsed_wall_seconds=now-started)
-                log = self.hot/('date='+day+'.log')
-                with log.open('w') as stream:
-                    result = subprocess.run([*common, '--start-date', day, '--end-date', day],
-                        stdout=stream, stderr=subprocess.STDOUT)
-                if result.returncode:
-                    publish_file(log, self.args.control_root/log.name,
-                        prepare_parent=False, object_publication=self.publication)
-                    raise RuntimeError(f'date {day} failed with exit {result.returncode}')
+
+            last_completion = time.monotonic()
+
+            def date_complete(day, completed_dates, *, reused=False):
+                nonlocal last_completion
                 receipt, sha = self.publication.read_json(
                     self.args.output_root/('completed_dates/date='+day+'.json'), with_sha256=True)
                 if (receipt['status'] != 'complete' or receipt['revision'] != revision
                         or receipt['calibration_lineage']['scientific_code_sha256'] != science):
                     raise ValueError('campaign day receipt differs from admitted identity')
-                self.progress['completed_dates'].append(day)
+                if set(completed_dates) != set(self.progress['completed_dates']) | {day}:
+                    raise ValueError('campaign completion observer skipped a date receipt')
+                now = time.monotonic()
+                interval = None if reused else now-last_completion
+                last_completion = now
                 self.save('dates/date='+day+'.json', dict(date=day, receipt_sha256=sha,
-                    stock_day_count=receipt['stock_day_count'], lineage=receipt['calibration_lineage']))
-                self.update(completed_date_count=len(self.progress['completed_dates']))
-                print(json.dumps(dict(date=day, completed_date_count=self.progress['completed_date_count'])), flush=True)
-            self.update(status='full-period-reduction')
-            with (self.hot/'full-period-reduction.log').open('w') as stream:
-                result = subprocess.run([*common, '--start-date', dates[0], '--end-date', dates[-1]],
-                    stdout=stream, stderr=subprocess.STDOUT)
-            if result.returncode:
-                raise RuntimeError(f'full-period reduction failed with exit {result.returncode}')
+                    stock_day_count=receipt['stock_day_count'], lineage=receipt['calibration_lineage'],
+                    signed_date_interval_seconds=interval, reused=reused))
+                self.update(status='running', terminal=False, date=day,
+                    completed_dates=list(completed_dates), completed_date_count=len(completed_dates),
+                    latest_signed_date_interval_seconds=interval, latest_date_reused=reused,
+                    elapsed_wall_seconds=now-started)
+                print(json.dumps(dict(date=day, completed_date_count=len(completed_dates),
+                    signed_date_interval_seconds=interval)), flush=True)
+                capacity_check()
+
+            capacity_check()
+            self.update(status='running', terminal=False, scientific_code_sha256=science)
+            business_args = kernel.build_parser().parse_args(
+                [*common[2:], '--start-date', dates[0], '--end-date', dates[-1]])
+            code = kernel.run(business_args, date_complete_observer=date_complete)
+            if code or set(self.progress['completed_dates']) != set(dates):
+                raise RuntimeError('full-period computation ended without every signed date')
             final = terminal_progress_payload(self.progress, exit_code=0, status='six-kernel-stage-complete')
             final['elapsed_wall_seconds'] = time.monotonic()-started
             self.update(**final)

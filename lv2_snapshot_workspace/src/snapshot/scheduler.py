@@ -707,6 +707,7 @@ class DailyScheduler:
         telemetry_sink: TelemetrySink | None = None,
         completed_code_sink=None,
         streaming_loader: Callable | None = None,
+        stop_on_failed_streaming_date: bool = False,
     ) -> None:
         self.settings = settings
         self.loader = loader
@@ -717,6 +718,7 @@ class DailyScheduler:
         self.compute_executor_factory = compute_executor_factory
         self.telemetry_sink = telemetry_sink
         self.completed_code_sink = completed_code_sink
+        self.stop_on_failed_streaming_date = stop_on_failed_streaming_date
         self._consumers: list[RegisteredConsumer] = []
 
     def register(
@@ -1397,6 +1399,13 @@ class DailyScheduler:
                         ]
                 task_records.extend(records)
                 date_records.append(date_record)
+                if date_record.status == "failed" and self.stop_on_failed_streaming_date:
+                    if progress_persistence is not None:
+                        progress_persistence.publish_final()
+                    details = next((row.error for row in records if row.status == "failed"), "")
+                    raise RuntimeError(
+                        f"streaming date {plan.date} failed: {date_record.error}; {details}"[:2000]
+                    )
 
         if progress_persistence is not None:
             progress_persistence.publish_final()
