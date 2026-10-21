@@ -87,6 +87,28 @@ def export(root,receipt_path,output):
             ('cache-semantic-verification.json','302132-cache-semantic-verification.json'),
             ('query-ledger.json','302132-query-ledger.json')):
         shutil.copyfile(root/'w9'/source,output/name)
+    cached=json.loads((root/'w9/cached-evidence.json').read_text())
+    historical=ROOT/'reports/2026-10/2026-10-19-native-replay-entry-migration-evidence/real-full-day-certificate.json'
+    full_day=json.loads(historical.read_text())['full_day']['records']
+    diagnostic_source=ROOT/'reports/2026-10/2026-10-20-open5m-rejection-diagnosis-evidence/diagnosis.json'
+    previous=json.loads(diagnostic_source.read_text())['document']['days']
+    progress=ROOT/'reports/2026-10/2026-10-21-kernel-throughput-recovery-evidence/paused-business-progress.json'
+    signed=json.loads(progress.read_text())
+    positive=[dict(date=r['date'],code=r['code'],unknown_references=r['raw_ledger']['unknown_references'],
+        status=r['status'],source=str(historical),source_sha256=sha(historical)) for r in full_day
+        if r['raw_ledger'].get('unknown_references',0)]
+    write(output/'existing-reference-rejection-coverage.json',dict(
+        current_certified_cache_rejections=cached['existing_cache_reference_rejections'],
+        full_day_existing_materials=positive,
+        full_day_materials_records=len(full_day),
+        historical_diagnosis_coverage=[dict(date=d['date'],records=len(d['records']),
+            reference_rejections=[dict(code=r['code'],unknown_references=r['raw_ledger']['unknown_references'])
+                for r in d['records'] if r['raw_ledger'].get('unknown_references',0)]) for d in previous],
+        campaign_receipt=dict(source=str(progress),sha256=sha(progress),
+            completed_dates=signed['completed_date_count'],expected_dates=signed['expected_date_count'],
+            revision=signed['revision'],status=signed['status']),
+        complete_601_stock_day_rejection_inventory_available=False,
+        coverage_limit='601日任务仅有40日暂停回执；当前可读材料未包含601日逐股拒绝全清单，不能把未覆盖日记为零。未连接wangly，未重新取数。'))
     for name in ('certified-tests','pilot-certified','full','full-summary','cache-semantic2'):
         pointer=root/(name+'-guard.path')
         if pointer.exists():
@@ -98,7 +120,8 @@ def export(root,receipt_path,output):
         identity=receipt['identity'],record_count=len(receipt['records']),
         record_shards=raw_header.get('record_shards',[]),source_rows_exported=0,
         primary_engine_passes=3,additional_dynamic_engine_passes=4,queue_sensitivity_engine_passes=1))
-    files=[dict(path=str(p.relative_to(output)),bytes=p.stat().st_size,sha256=sha(p)) for p in sorted(output.iterdir()) if p.is_file()]
+    files=[dict(path=str(p.relative_to(output)),bytes=p.stat().st_size,sha256=sha(p)) for p in sorted(output.iterdir())
+        if p.is_file() and p.name!='manifest.json']
     write(output/'manifest.json',dict(files=files,total_bytes=sum(f['bytes'] for f in files),
         canonical_receipt_sha256=sha(receipt_path),identity=receipt['identity']))
     archive=output.with_suffix('.tar.gz')
