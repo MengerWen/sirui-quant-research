@@ -39,10 +39,14 @@ def worker(code):
             item = dict(original)
             oid = int(item['order_id'])
             fact = facts.loc[oid] if oid in facts.index else None
-            display = (pd.Timestamp(fact.last_initial_time) if fact is not None and fact.has_add and fact.initial_quantity>0
-                else pd.Timestamp(orders.loc[oid].data_time))
+            display = pd.Timestamp(orders.loc[oid].data_time)
+            if fact is not None and fact.has_add and fact.initial_quantity>0:
+                initial = book.trades.get(oid,raw[1].iloc[:0])
+                initial = initial.loc[initial.seq.le(fact.initial_end_seq)]
+                display = pd.Timestamp(initial.data_time.iloc[-1]) if len(initial) else None
             item.update(entry_age_seconds=item.pop('resting_seconds'),display_time=str(display),
-                displayed_age_seconds=(new_time-display).total_seconds(),ord_type=str(orders.loc[oid].ord_type),
+                displayed_age_seconds=(new_time-display).total_seconds() if display is not None else None,
+                ord_type=str(orders.loc[oid].ord_type),
                 original_quantity=float(orders.loc[oid].qty))
             opponent_rows.append(item)
         extra = dict(order_id=int(story['order_id']),member=story.get('member'),variant=story.get('variant'),
