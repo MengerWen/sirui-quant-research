@@ -212,15 +212,14 @@ def attach_replay_metadata(frame, options, *, accelerated, plan=None):
                      'immediate_residual_orders', 'immediate_residual_removed_quantity')
                     if key in plan.diagnostics}
     if options.version == OBSERVABLE_REPLAY:
-        from .visible import observable_projection, project_observable_frame
+        from .visible import observable_projection, project_observable_frame, project_observable_post_frame
         projection = observable_projection(plan)
         if projection:
             holder = frame.attrs.get('szse_post_state_frame')
             if holder is not None:
-                post = holder.frame
-                projected = project_observable_frame(post, projection, prestate=True)
-                post.drop(index=post.index.difference(projected.index), inplace=True)
-                if 'qty' in post:
-                    post.loc[:, 'qty'] = projected.qty
+                if hasattr(holder, 'transform'):
+                    holder.transform(project_observable_post_frame, projection)
+                else:
+                    project_observable_post_frame(holder.frame, projection)
             frame = project_observable_frame(frame, projection, prestate=True)
     return frame

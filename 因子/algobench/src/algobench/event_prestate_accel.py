@@ -639,12 +639,19 @@ def _prepare_episodes(events, order_ids, prices, options, plan, *, cutoff=None):
 def _attach_post_state(result, windows, events, output, *, top_n, trade_lookback_ms, columns):
     if not len(output[14]):
         return
-    from .event_prestate import _PostStateFrame, EVENT_PRESTATE_COLUMNS
+    from .event_prestate import _PostStateFrame
+    result.attrs["szse_post_state_frame"] = _PostStateFrame.deferred(
+        _materialize_post_state, windows, events, output, top_n=top_n,
+        trade_lookback_ms=trade_lookback_ms)
+
+
+def _materialize_post_state(windows, events, output, *, top_n, trade_lookback_ms):
+    from .event_prestate import EVENT_PRESTATE_COLUMNS
     post = _materialize(windows, events, (*output[:6], *output[14:22], *output[-3:]),
         top_n=top_n, trade_lookback_ms=trade_lookback_ms, columns=EVENT_PRESTATE_COLUMNS)
     for name in ("best_bid_tick_pre", "best_ask_tick_pre", "spread_ticks_pre", "pre_state_complete_pre"):
         post[name] = list(post[name])
-    result.attrs["szse_post_state_frame"] = _PostStateFrame(post)
+    return post
 
 
 def _prepare_inputs(

@@ -43,6 +43,14 @@ def project_observable_frame(frame, projection, *, prestate=False):
     return result
 
 
+def project_observable_post_frame(frame, projection):
+    projected = project_observable_frame(frame, projection, prestate=True)
+    frame.drop(index=frame.index.difference(projected.index), inplace=True)
+    if 'qty' in frame:
+        frame.loc[:, 'qty'] = projected.qty
+    return frame
+
+
 def szse_next_level_within_cage(side, opposite_prices, *, tick_units=100):
     """对手最优为基准，2% 与十个最小价位取宽者；整数交叉相乘。"""
     if side not in ('B', 'S') or tick_units <= 0:

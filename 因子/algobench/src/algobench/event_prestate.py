@@ -87,14 +87,51 @@ PAIR_CANDIDATE_PRESTATE_LEGS = ("order", "cancel")
 
 
 class _PostStateFrame:
-    def __init__(self, frame):
-        self.frame = frame
+    def __init__(self, frame=None, *, factory=None, args=(), kwargs=None):
+        import threading
+        self._frame, self._factory = frame, factory
+        self._args, self._kwargs = args, kwargs or {}
+        self._transforms = []
+        self._lock = threading.RLock()
+
+    @classmethod
+    def deferred(cls, factory, *args, **kwargs):
+        return cls(factory=factory, args=args, kwargs=kwargs)
+
+    @property
+    def frame(self):
+        with self._lock:
+            if self._factory is not None:
+                value = self._factory(*self._args, **self._kwargs)
+                for function, args, kwargs in self._transforms:
+                    value = function(value, *args, **kwargs)
+                self._frame, self._factory = value, None
+                self._args, self._kwargs, self._transforms = (), {}, []
+            return self._frame
+
+    def transform(self, function, *args, **kwargs):
+        with self._lock:
+            if self._factory is not None:
+                self._transforms.append((function, args, kwargs))
+            else:
+                self._frame = function(self._frame, *args, **kwargs)
+
+    def __getstate__(self):
+        with self._lock:
+            return {name: value for name, value in self.__dict__.items() if name != '_lock'}
+
+    def __setstate__(self, state):
+        import threading
+        if 'frame' in state and '_factory' not in state:
+            state = dict(_frame=state['frame'], _factory=None, _args=(), _kwargs={}, _transforms=[])
+        self.__dict__.update(state)
+        self._lock = threading.RLock()
 
     def __deepcopy__(self, memo):
         return self
 
     def __eq__(self, other):
-        return isinstance(other, _PostStateFrame) and self.frame.equals(other.frame)
+        return self is other or isinstance(other, _PostStateFrame) and self.frame.equals(other.frame)
 
 
 @dataclass(frozen=True)
