@@ -88,21 +88,28 @@ def export(root,receipt_path,output):
             rows.append(dict(code=code,column=column,passed=bool(exact_equal([a],[b])[0]),
                 reference_value=a,candidate_value=b,reference_float_hex=a.hex(),candidate_float_hex=b.hex()))
     pd.DataFrame(rows).to_csv(output/'default-five-344-comparison.csv',index=False)
+    domain_path=root/'dm-domain.json'
+    domain=json.loads(domain_path.read_text()) if summary.get('dm_domain_audited',0) else None
+    aligned={r['code']:r['domain_aligned_class12_passed'] for r in domain['records']} if domain else {}
     integrity=[]
     class12=[]
     for record in records:
         for variant in ('px','act'):
             class12.append(dict(code=record['code'],version=variant,compared_columns=86,
-                changed_columns=','.join(record['class12'][variant]),passed=not record['class12'][variant]))
+                reference='native_raw',changed_columns=','.join(record['class12'][variant]),
+                passed=not record['class12'][variant],
+                economic_domain_passed=not record['class12'][variant] or aligned.get(record['code'],False)))
             for audit in record['audits'][variant]:
                 integrity.append(dict(code=record['code'],version=variant,encoding=str(audit['encoding']),
                     input_tables_bitwise_equal=audit['input_tables_bitwise_equal'],
                     output_bitwise_equal=audit['output_columns']['passed'],source_columns=len(receipt['identity']['columns']),
                     dm_recomputed_columns=audit['dm_recomputed_columns'],dm_cpu_seconds=audit['dm_cpu_seconds']))
     pd.DataFrame(class12).to_csv(output/'class12-comparisons.csv',index=False)
-    domain_path=root/'dm-domain.json'
+    pilot=run.read_receipt(root/'pilot-certified.json.gz')
+    representative={r['code'] for r in pilot['records'] if r['status']=='completed'}
+    if len(representative)!=30:raise ValueError('代表股票可用范围不是30股')
+    pd.DataFrame([r for r in class12 if r['code'] in representative]).to_csv(output/'representative-30-class12.csv',index=False)
     if summary.get('dm_domain_audited',0):
-        domain=json.loads(domain_path.read_text())
         if not domain['passed'] or domain['receipt_sha256']!=sha(receipt_path):
             raise ValueError('DM订单域证据与完整回执不符')
         shutil.copyfile(domain_path,output/'dm-domain.json')
@@ -149,13 +156,15 @@ def export(root,receipt_path,output):
         latest_campaign_receipt=dict(source=str(runtime),sha256=sha(runtime),document=json.loads(runtime.read_text())),
         complete_601_stock_day_rejection_inventory_available=False,
         coverage_limit='原40日暂停回执及新正式任务回执只证明所记日期；当前可读材料未包含601日逐股拒绝全清单，不能把未覆盖日记为零。未连接wangly，未重新取数。'))
-    for name in ('certified-tests','pilot-certified','full-resume','full-summary','cache-semantic2',
+    for name in ('certified-tests','pilot-certified','full-resume','full-summary','cache-semantic2','dm-domain',
             'resume-identity-tests','final-default-five'):
         pointer=root/(name+'-guard.path')
         if pointer.exists():
             guard=Path(pointer.read_text().strip())
             shutil.copyfile(guard,output/(name+'-guard.json'))
     shutil.copyfile(root/'certified-tests.log',output/'tests.log')
+    if (root/'resource-observations.jsonl').exists():
+        shutil.copyfile(root/'resource-observations.jsonl',output/'resource-observations.jsonl')
     raw_header=run.read_receipt(receipt_path)
     write(output/'canonical-result-source.json',dict(path=str(receipt_path),sha256=sha(receipt_path),
         identity=receipt['identity'],record_count=len(receipt['records']),
