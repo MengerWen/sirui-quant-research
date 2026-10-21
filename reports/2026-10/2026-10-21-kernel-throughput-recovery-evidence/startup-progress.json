@@ -1,0 +1,24 @@
+{
+  "completed_date_count": 5,
+  "completed_dates": [
+    "2024-02-08",
+    "2024-12-30",
+    "2025-04-01",
+    "2025-04-02",
+    "2024-01-02"
+  ],
+  "control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r01",
+  "date": "2024-01-02",
+  "elapsed_wall_seconds": 199.28438383713365,
+  "expected_date_count": 601,
+  "hot_bytes": 42493,
+  "latest_date_reused": false,
+  "latest_signed_date_interval_seconds": 104.5173295615241,
+  "output_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-r01",
+  "persistent_bytes": 9663323,
+  "revision": "d2bbe5bc8a4cf7e5155963a3b3aa36daede4838c",
+  "scientific_code_sha256": "1b69a7f7ab323dd1e6e2c8316a8d3768963b4ba18887f22ce11181943bb62fa9",
+  "selected_date_count": 601,
+  "status": "running",
+  "terminal": false
+}

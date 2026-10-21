@@ -1,0 +1,15 @@
+{
+  "source_path": "/tmp/wangly-corrected344-20261021/kernel-601-v6-control-r01/business.log",
+  "source_sha256": "90c000a242a85891d0cbde8a7becb5743552acb90bf4d2ea32298b2ec748b230",
+  "source_bytes": 2419,
+  "exception_class": "cleanup_wangly_s3.StorageError",
+  "status": 0,
+  "cause": "TimeoutError",
+  "stack": [
+    "Campaign.run",
+    "Campaign.check_storage",
+    "Objects.page"
+  ],
+  "operation": "read-only campaign capacity inventory",
+  "checked_against_original_log": true
+}

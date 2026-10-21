@@ -1,0 +1,137 @@
+{
+  "created_utc": "2026-10-21T06:00:08Z",
+  "files": [
+    {
+      "path": "old-failure-proof.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/persistent-anchors-r01/old-failure-proof.json",
+      "sha256": "d7c2e3e2f3e439053790439c38a91aee311f27df65fc6c59cd2e9e1ba3ab974c",
+      "bytes": 487
+    },
+    {
+      "path": "admission.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/persistent-anchors-r01/formal-admission.json",
+      "sha256": "204f045df32ba0b3dd7ce6b00600182540693223bbc2f7314504f799d89fe383",
+      "bytes": 13582
+    },
+    {
+      "path": "old-terminal-progress.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-control-r01/progress.json",
+      "sha256": "ed7063bf818f09faa12616d3afa9f5253c73c21aaa9ecfc24c2fd0f0b54d5cc1",
+      "bytes": 1882
+    },
+    {
+      "path": "server-sync.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/observable-v6/throughput-sync-d2bbe5bc.json",
+      "sha256": "425d45187692279a3612563613dcfc9ad01fc0ed875ed14e14f3a98d0636b3b4",
+      "bytes": 983
+    },
+    {
+      "path": "linux-tests.txt",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/persistent-anchors-r01/resource-tests.log",
+      "sha256": "c0c1ec3bd6929d9a08247057b4dfa46310ea9b38759d2845ecbf4aa43f905f7f",
+      "bytes": 2082
+    },
+    {
+      "path": "preparation-profile.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/throughput-profile-r01/pressure.json",
+      "sha256": "a65d9bfecdc19d4e1a88c912d76dfe56528caddeffcf00b14fd0972bdc67bbd6",
+      "bytes": 82190
+    },
+    {
+      "path": "candidate-parallel-benchmark.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/v6-qualification-r02/benchmark-result.json",
+      "sha256": "c5f79d7ca12c2cc710d03c80e872e4bc9be6d419e98dae4d105f5fcc1475e7c5",
+      "bytes": 114668
+    },
+    {
+      "path": "launch.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r01/launch.json",
+      "sha256": "62245afbec5c8e85a3a65397a1ff1b2dff867a1c13b905e7d31b215d01aef2ec",
+      "bytes": 5068
+    },
+    {
+      "path": "startup-progress.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r01/progress.json",
+      "sha256": "cc349994f71b08073dfbe6c80ed7d615f3e4804d703a08d8cff41c7df1232d0d",
+      "bytes": 890
+    },
+    {
+      "path": "fresh-preparation-ordinary.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/throughput-reference-r01/ordinary.json",
+      "sha256": "c28b06a3a794729eb94a17770bc8b1cdcbfc2cc8e6cce6c833a7454e44204ddd",
+      "bytes": 83396
+    },
+    {
+      "path": "fresh-preparation-pressure.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/throughput-reference-r01/pressure.json",
+      "sha256": "374b3b91afd90c4257ab0b57b430b1fe39aaebec814c9a2e1fb20d6fa8d87902",
+      "bytes": 83685
+    },
+    {
+      "path": "fresh-preparation-pressure-large.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/throughput-reference-r01/pressure-large.json",
+      "sha256": "fc521f31d0db647c3454428fe7b7d3a43be5d8a30ca4b1ae56c957296fc8b964",
+      "bytes": 84054
+    },
+    {
+      "path": "throughput-anchors-r03-ordinary-resources.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/throughput-anchors-r03/ordinary.guard.json",
+      "sha256": "8991da6bbde9cb1cb693e741bc9dba467ac5cce49a5d9e8b80120c065d1e6170",
+      "bytes": 8479
+    },
+    {
+      "path": "throughput-anchors-r03-pressure-resources.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/throughput-anchors-r03/pressure.guard.json",
+      "sha256": "fcc11767846e01e6ed5966c4e6790e7b1a2c3d3f3e80dc86712cf994b4baf26f",
+      "bytes": 8471
+    },
+    {
+      "path": "throughput-anchors-r03-failure-resources.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/throughput-anchors-r03/failure.guard.json",
+      "sha256": "f55749fde7794ca5d16bf7c6bc568e4cedb79ca79b52c48fded551fd5cbd0f0d",
+      "bytes": 8453
+    },
+    {
+      "path": "throughput64-anchors-r02-ordinary-resources.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/throughput64-anchors-r02/ordinary.guard.json",
+      "sha256": "bf6321a90343d378292a04d9615337f237e5fa4b4e97c68db9af751c0fa67b2b",
+      "bytes": 8573
+    },
+    {
+      "path": "throughput64-anchors-r02-pressure-resources.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/throughput64-anchors-r02/pressure.guard.json",
+      "sha256": "d8efd3c8ba6738f05649b2926a7660f10865ae98a2c76f72676c2cad7b5c0d0c",
+      "bytes": 8576
+    },
+    {
+      "path": "throughput64-anchors-r02-failure-resources.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/throughput64-anchors-r02/failure.guard.json",
+      "sha256": "7c8c3d0b054e7842322291d8798e55dd4e7993c6451dd369dfabfb00f4f2869e",
+      "bytes": 8561
+    },
+    {
+      "path": "persistent-anchors-r01-ordinary-resources.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/persistent-anchors-r01/ordinary.guard.json",
+      "sha256": "b82903794bb600edcf251fa6a98813feb54fd6045c048073f11c4eb7e40aafb7",
+      "bytes": 8611
+    },
+    {
+      "path": "persistent-anchors-r01-pressure-resources.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/persistent-anchors-r01/pressure.guard.json",
+      "sha256": "b5301a80b04c7f6da2ddadd9fe1a89402c2c50eef7f395855ddd7a445ef38ee6",
+      "bytes": 8603
+    },
+    {
+      "path": "persistent-anchors-r01-failure-resources.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/persistent-anchors-r01/failure.guard.json",
+      "sha256": "6439e5a2ad66e8e494fd9cbbc32058c70154eca83d8e76fa21b04a0dfc3fcf97",
+      "bytes": 8598
+    },
+    {
+      "path": "model-audit.json",
+      "source": "local active session turn_context and config",
+      "sha256": "39fb1b971a76b6cd6a004e788816d10c4051c4b9acdc95db4e01d4b604f4fb29",
+      "bytes": 307
+    }
+  ]
+}
