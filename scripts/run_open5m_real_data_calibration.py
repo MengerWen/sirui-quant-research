@@ -81,6 +81,13 @@ def read_artifact_json(path):
             else json.loads(Path(path).read_text(encoding="utf-8")))
 
 
+def publish_control_records(records):
+    with ThreadPoolExecutor(max_workers=min(4, len(records))) as publication:
+        futures = [publication.submit(atomic_write_json, path, payload) for path, payload in records]
+        for future in futures:
+            future.result()
+
+
 PERIOD_START = date(2024, 1, 2)
 PERIOD_END = date(2026, 6, 30)
 RUN_SCHEMA_VERSION = "open5m-structural-calibration-run-v2"
@@ -518,15 +525,18 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path) -> str:
     publication = _object_publication_for(archive)
     try:
         if publication is not None:
-            for original, target, digest in (
+            components = (
                 (source, archive, manifest["archive"]["sha256"]),
                 (local_manifest, manifest_path, source_hash),
                 (local_manifest.with_name("f40_source_validation.json"),
                  manifest_path.with_name("f40_source_validation.json"),
                  _sha256_file(local_manifest.with_name("f40_source_validation.json"))),
-            ):
-                publish_file(original, target, expected_sha256=digest,
-                    object_publication=publication, prepare_parent=False)
+            )
+            with ThreadPoolExecutor(max_workers=len(components)) as uploads:
+                futures = [uploads.submit(publish_file, original, target, expected_sha256=digest,
+                    object_publication=publication, prepare_parent=False) for original, target, digest in components]
+                for future in futures:
+                    future.result()
         else:
             shutil.copyfile(source, pending)
             if pending.stat().st_size != manifest["archive"]["bytes"] or _sha256_file(pending) != manifest["archive"]["sha256"]:
@@ -1194,9 +1204,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             }
         ],
     }
-    atomic_write_json(args.output_root / "daily_supports/manifest.json", manifest)
     scratch = audit_scratch_files(args.scratch_root)
-    atomic_write_json(args.output_root / "scratch_inventory.json", scratch)
     empty = [name for name, row in pack["coverage"].items() if row["empty_fail_closed"]]
     correctness = {
         "schema_version": "open5m-structural-calibration-correctness-v2",
@@ -1213,7 +1221,9 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         },
         "empty_fail_closed_supports": empty,
     }
-    atomic_write_json(args.output_root / "business_correctness.json", correctness)
+    publish_control_records(((args.output_root / "daily_supports/manifest.json", manifest),
+        (args.output_root / "scratch_inventory.json", scratch),
+        (args.output_root / "business_correctness.json", correctness)))
     worker_seconds = sum(float(row["worker_seconds"]) for row in payloads)
     replay_seconds = sum(float(row["normalize_replay_seconds"]) for row in payloads)
     collect_seconds = sum(float(row["collect_seconds"]) for row in payloads)

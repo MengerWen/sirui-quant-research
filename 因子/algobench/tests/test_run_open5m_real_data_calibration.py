@@ -477,3 +477,21 @@ def test_hot_progress_is_isolated_by_run_roots(tmp_path: Path) -> None:
     second = runner.hot_progress_root(tmp_path / "out-2", tmp_path / "scratch-2")
     assert first != second
     assert first.parent == second.parent
+
+
+def test_independent_control_records_publish_concurrently_and_propagate_failure(tmp_path, monkeypatch):
+    runner = _load()
+    entered = threading.Barrier(3)
+    write = runner.atomic_write_json
+
+    def publish(path, payload):
+        entered.wait(timeout=3)
+        return write(path, payload)
+
+    monkeypatch.setattr(runner, "atomic_write_json", publish)
+    records = [(tmp_path / f"{index}.json", {"index": index}) for index in range(3)]
+    runner.publish_control_records(records)
+    assert [json.loads(path.read_text()) for path, _ in records] == [value for _, value in records]
+    monkeypatch.setattr(runner, "atomic_write_json", lambda *args: (_ for _ in ()).throw(ValueError("publication failed")))
+    with pytest.raises(ValueError, match="publication failed"):
+        runner.publish_control_records(records)
