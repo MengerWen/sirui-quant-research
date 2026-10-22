@@ -2,6 +2,8 @@
 from __future__ import annotations
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import asdict
+import hashlib
 import multiprocessing
 from pathlib import Path
 import json
@@ -18,6 +20,54 @@ from algobench.audits.server_inputs import write
 
 TARGETS={}
 LAST_MESSAGES={}
+KNOWN_CASES=(('2024-10-08','688615'),('2026-06-01','600696'),('2026-06-01','600421'),('2026-06-01','600599'))
+
+
+def check_source_stock(root,day,code):
+    from snapshot.io import StreamMetrics,load_table_code_range,DorisQueryError
+    from snapshot.query_plan import QueryPlan
+    tables=('order','trade','cancel')
+    cached=[core.TABLES[t].iloc[core.INDICES[t].get(code,[])].copy() for t in tables]
+    limit=stamp(day+' 09:35:00')
+    old,old_duplicate=canonical_raw([f.to_dict('records') for f in cached],limit)
+    def digest(events):
+        return hashlib.sha256(json.dumps([asdict(e) for e in events],sort_keys=True).encode()).hexdigest()
+    old_sha=digest(old)
+    receipt=root/'source-check'/f'{day}-{code}.json'
+    if receipt.exists():
+        prior=json.loads(receipt.read_text())
+        if prior['cached_canonical_sha256']!=old_sha:
+            raise ValueError('source verification receipt belongs to a different cached input')
+        return prior
+    fields={t:tuple(core.TABLES[t].columns) for t in tables}
+    plan=QueryPlan.for_research(day,[code],tables=tables,columns_by_table=fields,
+        data_time_upper_bound=day+' 09:35:00')
+    source=[];metrics=[]
+    try:
+        for table in tables:
+            measured=StreamMetrics()
+            found=load_table_code_range(plan.code_range_spec(table,[code]),arrow_threads=4,metrics=measured)
+            source.append(found.get(code,pd.DataFrame(columns=fields[table])))
+            metrics.append(dict(table=table,**asdict(measured)))
+    except DorisQueryError as error:
+        result=dict(date=day,code=code,status='blocked',error=str(error),completed_tables=len(source),metrics=metrics,
+            cached_canonical_sha256=old_sha)
+        write(receipt,result)
+        return result
+    fresh,fresh_duplicate=canonical_raw([f.to_dict('records') for f in source],limit)
+    old_set,fresh_set=set(old),set(fresh)
+    missing=sorted(fresh_set-old_set,key=lambda e:(e.channel,e.seq))
+    absent=sorted(old_set-fresh_set,key=lambda e:(e.channel,e.seq))
+    result=dict(date=day,code=code,status='equal' if old==fresh else 'different',
+        cached_rows={t:len(f) for t,f in zip(tables,cached)},doris_rows={t:len(f) for t,f in zip(tables,source)},
+        cached_canonical_events=len(old),doris_canonical_events=len(fresh),
+        cached_duplicate_receipts=old_duplicate,doris_duplicate_receipts=fresh_duplicate,
+        cached_canonical_sha256=old_sha,doris_canonical_sha256=digest(fresh),
+        events_missing_from_cache=len(missing),cached_events_absent_from_doris=len(absent),
+        difference_samples=[dict(origin='doris_only',**asdict(e)) for e in missing[:3]]+
+                          [dict(origin='cache_only',**asdict(e)) for e in absent[:3]],metrics=metrics)
+    write(receipt,result)
+    return result
 
 
 def inspect_stock(code):
@@ -87,10 +137,17 @@ def enrich_samples(root,summary):
     for category in ('immediate_full_cancel','cancel_only_order'):
         for row in summary['samples']['w6'][category]:
             tasks[row['date']][row['code']].append(dict(category=category,order_id=row['order_id']))
+    for day,code in KNOWN_CASES:
+        tasks[day].setdefault(code,[])
     audit=json.loads((core.REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json').read_text())
     hot=Path('/tmp/wenjie-sse-cert-r2-samples-20261022')
     hot.mkdir(exist_ok=True)
     all_results=[]
+    source_checks=[]
+    from algobench.audits.server_inputs import Budget
+    budget=Budget(root/'source-check/query-budget')
+    budget.value['XSHG'].update(max_queries=16,max_bytes=1024**3)
+    budget.install('sse-r2-known-case-source-check')
     for day,targets in sorted(tasks.items()):
         paths=core.stage_day(day,audit,hot)
         core.load_day(day,paths,root)
@@ -103,6 +160,9 @@ def enrich_samples(root,summary):
                     data_time=str(row.data_time),before_cutoff=stamp(row.data_time)<stamp(day+' 09:35:00'))
                 if candidate['seq']>LAST_MESSAGES.get(int(channel),{}).get('seq',0):
                     LAST_MESSAGES[int(channel)]=candidate
+        for code in sorted(targets):
+            if (day,code) in KNOWN_CASES:
+                source_checks.append(check_source_stock(root,day,code))
         with ProcessPoolExecutor(max_workers=16,mp_context=multiprocessing.get_context('fork')) as pool:
             all_results.extend(pool.map(inspect_stock,sorted(targets)))
         core.remove_day(hot/day,paths,root/'sample-evidence')
@@ -117,6 +177,8 @@ def enrich_samples(root,summary):
             row.update(lookup[(row['date'],row['code'],category,row['order_id'])])
     summary['closure_witnesses']=[s for r in all_results for s in r['closures']][:20]
     summary['residual_sequence_gap_samples']=[s for r in all_results for s in r['sequence_gap_samples']][:20]
+    summary['known_case_source_checks']=source_checks
+    write(root/'source-check/summary.json',source_checks)
     write(root/'sample-evidence/closure-witnesses.json',summary['closure_witnesses'])
     write(root/'sample-evidence/sequence-gap-witnesses.json',summary['residual_sequence_gap_samples'])
     write(root/'sample-evidence/input-identity.json',dict(prior_admission_sha256=core.sha(core.REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json'),

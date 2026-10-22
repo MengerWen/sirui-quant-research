@@ -91,6 +91,8 @@ def finish(root):
     write(destination/'summary.json',summary)
     write(destination/'closure-witnesses.json',summary['closure_witnesses'])
     write(destination/'sequence-gap-witnesses.json',summary['residual_sequence_gap_samples'])
+    write(destination/'known-case-source-checks.json',summary['known_case_source_checks'])
+    shutil.copyfile(root/'source-check/query-budget/queries.jsonl',destination/'known-case-source-queries.jsonl')
     write(destination/'known-cases.json',summary['known_cases'])
     write(destination/'snapshot-only-identities.json',summary['snapshot_only_identities'])
     catalog=json.loads((root/'supplement/catalog.json').read_text())

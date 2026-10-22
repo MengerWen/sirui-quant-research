@@ -87,7 +87,11 @@ def report(evidence,output):
         r=next(r for r in summary['known_cases'] if r['date']==day and r['code']==code)
         out.extend([f"- **{day}/{code}**：{r['status']}；规范事件 {r['canonical_events']:,}，严格生产处理 {r['production_replayed_events']:,}。区间存在性 {r['w4']['counts'].get('existence_equal',0)}/{r['w4']['counts'].get('existence_compared',0)}。错误定位：`{json.dumps(r['failures'],ensure_ascii=False)}`。",''])
     out.extend(['10-14 的定位为：688615 在 09:31:29.680 未吃空成交档后出现余量；600696 在 09:31:02.530 严格回放中断；600421、600599 的累计区间内无 40 字段同时全等状态。本轮只用当前源码和核验后的原始缓存复验；没有修改回放让案例通过。最小公开消息片段、失败前十档及三表身份在 known-cases.json。','',
+        '四个案例另按单日、单代码范围从 Doris 三表读取相同列和 09:35 排他窗口，独立规范化后核对事件身份。新增查询只用于来源核对，不替换冻结缓存；source-check 收据分别保留物理行数、重复行数、规范事件数及 SHA。','',
+        table(['日期/证券','Doris 核对','缓存/新取规范事件','缓存缺事件','Doris 不再含缓存事件'],[
+            [r['date']+'/'+r['code'],r['status'],str(r.get('cached_canonical_events','未知'))+'/'+str(r.get('doris_canonical_events','未知')),r.get('events_missing_from_cache','未知'),r.get('cached_events_absent_from_doris','未知')] for r in summary.get('known_case_source_checks',[])]), '',
         '## 补充取数与保存','',table(['取数项','实测'],source.items()), '',
+        '上表为快照补取及 schema 查询；W7 的三表来源核对另计查询、返回行和字节，明细见 known-case-source-queries.jsonl。它不新增原始逐笔持久缓存。','',
         '原缓存未覆盖、外部键缺失或累计值冲突的行，不补成已对齐；只对一致行合并外部最新价。补取快照作为本轮输入保留到认证验收，最长复查日 2026-10-29；建议验收后保留 schema、manifest、SHA 和对齐收据，可重取的快照正文按明确授权另行删除。','',
         '## 计算、存储与源码身份','',table(['资源项','实测'],guards.items()), '',
         '一股一日一任务，16 worker，进程内线程 1，按 10-14 原始逐股耗时降序提交；原生序列在股内保持因果顺序。交易窗口采用 freeze，guard 上限 100G、CPU 1600%、swap 0。本轮没有速度门，耗时用于如实记录。','',
