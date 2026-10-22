@@ -91,6 +91,7 @@ from snapshot.scheduler import (  # noqa: E402
     DailyScheduler,
     SchedulerSettings,
 )
+from snapshot.replay.options import DEFAULT_REPLAY_OPTIONS, ReplayOptions, CUTOFF_REPLAY
 
 
 EXPECTED_DATE_COUNT = FULL_PERIOD_EXPECTED_TRADING_DAYS
@@ -244,6 +245,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=Path(os.environ.get("SIRUI_REFERENCE_ALGOBENCH_ROOT", DEFAULT_REFERENCE_ROOT)),
     )
     parser.add_argument("--revision", default=None)
+    parser.add_argument("--replay-version", choices=(DEFAULT_REPLAY_OPTIONS.version, CUTOFF_REPLAY),
+                        default=DEFAULT_REPLAY_OPTIONS.version)
     parser.add_argument(
         "--extract-workers", type=int,
         default=int(os.environ.get("SIRUI_EXTRACT_WORKERS", "2")),
@@ -689,6 +692,7 @@ def load_completed_date_receipt(
     candidate_retention_policy: str = CANDIDATE_RETENTION_ALL,
     archive_required: bool = True,
     calibration_provenance: Mapping[str, object] | None = None,
+    replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
 ) -> dict[str, object] | None:
     path = _artifact_path(receipt_path)
     publication = _object_publication_for(path)
@@ -710,7 +714,7 @@ def load_completed_date_receipt(
         from algobench.formal_calibration_lineage import validate_date_replay_lineage, scientific_code_identity
         validate_date_replay_lineage(receipt.get("calibration_lineage", {}),
             feature_scope_identity=calibration_provenance["feature_scope_identity"],
-            scientific_code_sha256=scientific_code_identity()["content_sha256"])
+            scientific_code_sha256=scientific_code_identity()["content_sha256"], replay_options=replay_options)
     if receipt.get("candidate_retention_policy") != candidate_retention_policy:
         raise ValueError("completed-date retention policy mismatch")
     if receipt.get("archive_retained") is not archive_required:
@@ -1398,6 +1402,7 @@ class _ParallelCalibrationContext:
     date: str
     code: str
     cpu_slot_root: str | None = None
+    replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS
 
 
 _PARALLEL_CALIBRATION_CONTEXT: _ParallelCalibrationContext | None = None
@@ -1425,6 +1430,7 @@ def _run_calibration_candidate_shard(context, shard_index, shard_count):
     )
     artifacts = build_shared_artifacts(
         context.events,
+        replay_options=context.replay_options,
         pair_candidate_window_seconds=3.11,
         pair_candidate_window_events=None,
         quantity_gate_fraction=context.config.quantity_gate_fraction,
@@ -1478,6 +1484,7 @@ class CalibrationStockDayConsumer:
     audit_dates: tuple[str, ...] = ()
     large_stock_shards: int = 1
     cpu_slot_root: str | None = None
+    replay_version: str = DEFAULT_REPLAY_OPTIONS.version
 
     def __post_init__(self):
         if self.large_stock_shards not in (1, 4, 8, 16) or (self.large_stock_shards > 1 and self.cpu_slot_root is None):
@@ -1492,6 +1499,7 @@ class CalibrationStockDayConsumer:
         kernel_startup = _wait_calibration_kernels()
         config = _load_calibration_config_cached(self.config_path)
         corrected = config.provenance is not None
+        replay_options = ReplayOptions(self.replay_version, True)
         if corrected and self.candidate_retention_policy != CANDIDATE_RETENTION_NONE:
             raise ValueError("corrected calibration retains sufficient statistics only")
         identity_started_wall = time.perf_counter()
@@ -1543,7 +1551,7 @@ class CalibrationStockDayConsumer:
             include_preopen_context=corrected,
         )
         from snapshot.replay.inputs import replay_plan_for_input
-        replay_plan = replay_plan_for_input(events, item) if corrected else None
+        replay_plan = replay_plan_for_input(events, item, replay_options=replay_options) if corrected else None
         stage_wall["normalization"] = time.perf_counter() - wall
         stage_cpu["normalization"] = time.process_time() - cpu
 
@@ -1615,6 +1623,7 @@ class CalibrationStockDayConsumer:
             if use_process_shards:
                 prepared = build_shared_artifacts(
                     events,
+                    replay_options=replay_options,
                     replay_plan=replay_plan,
                     required_artifacts={Artifact.LIFECYCLE},
                     window_spec=window,
@@ -1637,6 +1646,7 @@ class CalibrationStockDayConsumer:
                     date=str(item.date),
                     code=str(item.code),
                     cpu_slot_root=self.cpu_slot_root,
+                    replay_options=replay_options,
                 )
                 sink.begin(
                     schema=pa.schema([]),
@@ -1689,6 +1699,7 @@ class CalibrationStockDayConsumer:
             else:
                 artifacts = build_shared_artifacts(
                     events,
+                    replay_options=replay_options,
                     replay_plan=replay_plan,
                     pair_candidate_window_seconds=3.11,
                     pair_candidate_window_events=None,
@@ -1791,7 +1802,7 @@ class CalibrationStockDayConsumer:
             if observed_frame is None:
                 lineage = dict(status="no_evidence", scientific_code_sha256=scientific_code_identity()["content_sha256"])
             else:
-                lineage = dict(status="observed", **observed_replay_lineage(observed_frame))
+                lineage = dict(status="observed", **observed_replay_lineage(observed_frame, replay_options=replay_options))
             metrics["calibration_lineage"] = {**lineage, "feature_scope_identity": config.provenance["feature_scope_identity"],
                 "closure_diagnostics": dict(observed_frame.attrs.get('szse_closure_diagnostics', {})) if observed_frame is not None else {}}
             metrics.update(context_event_count=len(events.context_positions), evidence_event_count=len(events.evidence_positions))
@@ -2188,6 +2199,7 @@ def publish_completed_date(
     candidate_retention_policy: str = CANDIDATE_RETENTION_ALL,
     retain_candidate_archive: bool = True,
     validated_markers: Sequence[Mapping[str, object]] | None = None,
+    replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
 ) -> dict[str, object]:
     """Publish one completed day using a bounded number of persistent objects."""
 
@@ -2381,7 +2393,7 @@ def publish_completed_date(
         if len(worker_lineages) != len(codes):
             raise ValueError("kernel date is missing actual worker replay lineage")
         receipt["calibration_lineage"] = reduce_worker_replay_lineages(worker_lineages,
-            feature_scope_identity=worker_lineages[0]["feature_scope_identity"])
+            feature_scope_identity=worker_lineages[0]["feature_scope_identity"], replay_options=replay_options)
     atomic_write_json(completed_date_receipt_path(persistent_output, date), receipt)
     cleanup_committed_hot_date(
         hot_output_root=hot_output,
@@ -2411,6 +2423,7 @@ def validate_corrected_calibration_resources(args):
 def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
     run_started = time.perf_counter()
     config = load_full_period_calibration_config(args.config)
+    replay_options = ReplayOptions(getattr(args, 'replay_version', DEFAULT_REPLAY_OPTIONS.version), True)
     if config.provenance is not None:
         validate_corrected_calibration_resources(args)
     elif args.large_stock_shards != 1:
@@ -2492,6 +2505,7 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         "status": "manifest_only" if args.manifest_only else "running",
         "config_path": str(Path(args.config).resolve()),
         "config_hash": config.config_hash,
+        "replay_options": replay_options.metadata(),
         "revision": revision,
         "full_period_dates": list(full_dates),
         "full_period_dates_sha256": sequence_hash(full_dates),
@@ -2598,6 +2612,7 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
             candidate_retention_policy=args.candidate_retention,
             archive_required=day in audit_date_set,
             calibration_provenance=config.provenance,
+            replay_options=replay_options,
         )
         if receipt is None:
             for reuse_root in reuse_roots:
@@ -2665,6 +2680,7 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         audit_dates=tuple(audit_dates),
         large_stock_shards=args.large_stock_shards,
         cpu_slot_root=(str(hot_root / 'cpu-slots') if args.large_stock_shards > 1 else None),
+        replay_version=replay_options.version,
     )
     scheduler.register("open5m_kernel_calibration", consumer)
 
@@ -2702,6 +2718,7 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
             candidate_retention_policy=args.candidate_retention,
             retain_candidate_archive=day in audit_date_set,
             validated_markers=markers,
+            replay_options=replay_options,
         )
         date_reduce_wall += time.perf_counter() - wall
         date_reduce_cpu += time.process_time() - cpu

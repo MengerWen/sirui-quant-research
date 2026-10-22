@@ -607,7 +607,8 @@ def build_event_prestate(
     if not is_sse and _replay_book is None and (replay_options.enabled or replay_plan is not None):
         from .szse_replay import SZSEReplayBook
         _replay_book = SZSEReplayBook(replay_plan, fix_a=replay_options.fix_a,
-            fix_c=replay_options.fix_c, validate=False)
+            fix_c=replay_options.fix_c, validate=False,
+            cutoff_truncation=replay_options.cutoff_truncation is not None)
 
     if is_sse:
         from snapshot.sse_orderbook import SSEOrderBook

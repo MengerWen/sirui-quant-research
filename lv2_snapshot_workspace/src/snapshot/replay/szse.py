@@ -315,10 +315,12 @@ class ChannelClosureEvidence:
 class SZSEReplayBook(OrderBook):
     """保留原始委托账本，仅按版本控制公开深度的发布时间。"""
 
-    def __init__(self, plan, *, fix_a=True, fix_c=True, validate=True, sample_limit=5):
+    def __init__(self, plan, *, fix_a=True, fix_c=True, validate=True, sample_limit=5,
+                 cutoff_truncation=False):
         super().__init__(strict=False)
         self.plan, self.fix_a, self.fix_c = plan, fix_a, fix_c
         self.validate, self.sample_limit = validate, sample_limit
+        self.cutoff_truncation = cutoff_truncation
         self.queues = {}
         self.counts, self.samples = Counter(), defaultdict(list)
         self.current = None
@@ -365,6 +367,8 @@ class SZSEReplayBook(OrderBook):
         continuous = self.continuous
         classification = self.plan.classifications.get(oid)
         deferred = continuous and ord_type == 'L' and self.fix_a and meta.initial_quantity > 0 and classification is not None
+        deferred |= (continuous and self.cutoff_truncation and classification is not None
+                     and classification.terminal_incomplete)
         super().apply_order(oid, side, price_i, qty, 'M' if deferred else ord_type)
         self.orders[oid].ord_type = ord_type
         if ord_type == 'U' and own is None:

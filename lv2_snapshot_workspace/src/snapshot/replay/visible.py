@@ -12,16 +12,18 @@ OBSERVABLE_IMMEDIATE_RESIDUAL = 'szse-observable-immediate-residual-v1'
 LIMIT_TERMINAL_CLOSURE = 'szse-limit-terminal-price-v1'
 
 
-def observable_projection(plan):
+def observable_projection(plan, *, include_cutoff=False):
     """从已核验计划取得同一公开定义的稀疏投影，不改变原生事件身份。"""
     if plan is None or plan.diagnostics.get('cancel_classification') != OBSERVABLE_IMMEDIATE_RESIDUAL:
         return None
-    selected = [row for row in plan.classifications.values() if row.label == 'immediate_no_residual']
+    selected = [row for row in plan.classifications.values()
+        if row.label == 'immediate_no_residual' or (include_cutoff and row.terminal_incomplete)]
     if not selected:
         return None
     return dict(contract=OBSERVABLE_IMMEDIATE_RESIDUAL, source_identity=plan.source_identity,
         visible_quantities={int(row.order_id): int(row.visible_quantity) for row in selected},
-        removed_cancel_sequences=tuple(int(row.removed_cancel_seq) for row in selected))
+        removed_cancel_sequences=tuple(int(row.removed_cancel_seq) for row in selected
+            if row.removed_cancel_seq is not None and not pd.isna(row.removed_cancel_seq)))
 
 
 def project_observable_frame(frame, projection, *, prestate=False):

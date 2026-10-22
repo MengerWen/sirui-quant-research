@@ -633,7 +633,9 @@ def _prepare_episodes(events, order_ids, prices, options, plan, *, cutoff=None):
         slot = int(slots[ordinal] if slots is not None else np.searchsorted(order_ids, oid))
         if slot >= len(order_ids) or int(order_ids[slot]) != oid:
             raise ValueError("replay plan order identity differs from events")
-        if order.ord_type == "L" and int(order.initial_quantity) > 0:
+        if options.cutoff_truncation is not None and classification.terminal_incomplete:
+            deferred[slot] = True
+        elif order.ord_type == "L" and int(order.initial_quantity) > 0:
             deferred[slot] = True
         elif order.ord_type != "M" or not options.fix_c:
             continue

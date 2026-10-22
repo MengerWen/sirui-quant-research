@@ -25,13 +25,13 @@ def scientific_code_identity():
     return {**result, "content_sha256": content_hash(result)}
 
 
-def observed_replay_lineage(frame):
+def observed_replay_lineage(frame, *, replay_options=DEFAULT_REPLAY_OPTIONS):
     attrs = frame.attrs
-    expected = DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False)
+    expected = replay_options.resolve(is_sse=False)
     if (attrs.get("replay_options") != expected.metadata()
             or attrs.get("trade_price_source") != "execution-v1"):
         raise ValueError("calibration worker did not execute current replay contract")
-    result = dict(replay_options=DEFAULT_REPLAY_OPTIONS.metadata(), resolved_replay_options=dict(attrs["replay_options"]),
+    result = dict(replay_options=replay_options.metadata(), resolved_replay_options=dict(attrs["replay_options"]),
                 trade_price_source=attrs["trade_price_source"],
                 evidence_window="[09:30:00,09:35:00)",
                 scientific_code_sha256=scientific_code_identity()["content_sha256"])
@@ -40,10 +40,16 @@ def observed_replay_lineage(frame):
     if expected.terminal_closure is not None:
         result['terminal_closure_diagnostics'] = dict(contract=expected.terminal_closure,
             terminal_price_closed=int(attrs.get('szse_closure_diagnostics', {}).get('terminal_price_closed', 0)))
+    if expected.cutoff_truncation is not None:
+        counts = attrs.get('cutoff_truncation_diagnostics', {})
+        if counts.get('contract') != expected.cutoff_truncation:
+            raise ValueError('calibration worker is missing cutoff truncation diagnostics')
+        result['cutoff_truncation_diagnostics'] = dict(counts)
     return result
 
 
-def reduce_worker_replay_lineages(rows, *, feature_scope_identity, active_groups=None):
+def reduce_worker_replay_lineages(rows, *, feature_scope_identity, active_groups=None,
+                                 replay_options=DEFAULT_REPLAY_OPTIONS):
     ordered = sorted(rows, key=lambda row: row["code"])
     codes = [row["code"] for row in ordered]
     if len(set(codes)) != len(codes):
@@ -56,8 +62,8 @@ def reduce_worker_replay_lineages(rows, *, feature_scope_identity, active_groups
         if row.get("status") == "no_evidence":
             absent.append(row["code"])
             continue
-        if (row.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
-                or row.get("resolved_replay_options") != DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False).metadata()
+        if (row.get("replay_options") != replay_options.metadata()
+                or row.get("resolved_replay_options") != replay_options.resolve(is_sse=False).metadata()
                 or row.get("trade_price_source") != "execution-v1"
                 or row.get("evidence_window") != "[09:30:00,09:35:00)"
                 or (active_groups is not None and row.get("active_groups") != list(active_groups))):
@@ -66,33 +72,48 @@ def reduce_worker_replay_lineages(rows, *, feature_scope_identity, active_groups
     result = dict(worker_count=len(ordered), observed_worker_count=len(observed),
         no_evidence_codes=absent, worker_codes_sha256=content_hash(codes),
         worker_lineage_sha256=content_hash(ordered), scientific_code_sha256=science,
-        feature_scope_identity=feature_scope_identity, replay_options=DEFAULT_REPLAY_OPTIONS.metadata(),
-        resolved_replay_options=DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False).metadata(),
+        feature_scope_identity=feature_scope_identity, replay_options=replay_options.metadata(),
+        resolved_replay_options=replay_options.resolve(is_sse=False).metadata(),
         trade_price_source="execution-v1", evidence_window="[09:30:00,09:35:00)")
     if active_groups is not None:
         result["active_groups"] = list(active_groups)
     classifications = [row.get('cancel_classification_diagnostics', {}) for row in ordered if row.get('status') != 'no_evidence']
-    if classifications and all(row.get('cancel_classification') == DEFAULT_REPLAY_OPTIONS.cancel_classification for row in classifications):
-        result['cancel_classification_contract'] = DEFAULT_REPLAY_OPTIONS.cancel_classification
+    if classifications and all(row.get('cancel_classification') == replay_options.cancel_classification for row in classifications):
+        result['cancel_classification_contract'] = replay_options.cancel_classification
         for name in ('rule_supported_investor_cancels', 'immediate_residual_orders',
                      'immediate_residual_removed_quantity'):
             if all(name in row for row in classifications):
                 result[name] = sum(int(row[name]) for row in classifications)
     closures = [row.get('terminal_closure_diagnostics', {}) for row in ordered if row.get('status') != 'no_evidence']
-    if closures and all(row.get('contract') == DEFAULT_REPLAY_OPTIONS.terminal_closure for row in closures):
-        result['terminal_price_closure_contract'] = DEFAULT_REPLAY_OPTIONS.terminal_closure
+    if closures and all(row.get('contract') == replay_options.terminal_closure for row in closures):
+        result['terminal_price_closure_contract'] = replay_options.terminal_closure
         result['terminal_price_closed'] = sum(int(row['terminal_price_closed']) for row in closures)
+    if replay_options.cutoff_truncation is not None:
+        truncations = [row.get('cutoff_truncation_diagnostics', {}) for row in ordered
+                       if row.get('status') != 'no_evidence']
+        if any(row.get('contract') != replay_options.cutoff_truncation for row in truncations):
+            raise ValueError('worker cutoff truncation contract differs')
+        result['cutoff_truncation_contract'] = replay_options.cutoff_truncation
+        result['cutoff_truncated_blocks'] = sum(int(row['blocks']) for row in truncations)
+        result['cutoff_unpublished_quantity'] = sum(int(row['quantity']) for row in truncations)
     return result
 
 
-def validate_date_replay_lineage(lineage, *, feature_scope_identity, scientific_code_sha256=None):
+def validate_date_replay_lineage(lineage, *, feature_scope_identity, scientific_code_sha256=None,
+                                 replay_options=DEFAULT_REPLAY_OPTIONS):
     if (lineage.get("feature_scope_identity") != feature_scope_identity
-            or lineage.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
-            or lineage.get("resolved_replay_options") != DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False).metadata()
+            or lineage.get("replay_options") != replay_options.metadata()
+            or lineage.get("resolved_replay_options") != replay_options.resolve(is_sse=False).metadata()
             or lineage.get("trade_price_source") != "execution-v1"
             or lineage.get("evidence_window") != "[09:30:00,09:35:00)"
             or lineage.get("worker_count") != lineage.get("observed_worker_count", 0) + len(lineage.get("no_evidence_codes", []))
             or lineage.get("observed_worker_count", 0) <= 0
             or (scientific_code_sha256 is not None and lineage.get("scientific_code_sha256") != scientific_code_sha256)):
         raise ValueError("daily current replay calibration provenance differs")
+    if replay_options.cutoff_truncation is not None and (
+            lineage.get('cutoff_truncation_contract') != replay_options.cutoff_truncation
+            or type(lineage.get('cutoff_truncated_blocks')) is not int
+            or type(lineage.get('cutoff_unpublished_quantity')) is not int
+            or lineage['cutoff_truncated_blocks'] < 0 or lineage['cutoff_unpublished_quantity'] < 0):
+        raise ValueError('daily cutoff truncation accounting differs')
     return lineage

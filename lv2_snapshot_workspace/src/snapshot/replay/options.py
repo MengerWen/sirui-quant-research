@@ -11,6 +11,8 @@ CORRECTED_REPLAY = "szse-matching-episodes-v3"
 RULE_SUPPORTED_REPLAY = "szse-matching-episodes-v4"
 PRICE_CLOSED_REPLAY = "szse-matching-episodes-v5"
 OBSERVABLE_REPLAY = "szse-matching-episodes-v6"
+CUTOFF_REPLAY = "szse-matching-episodes-v7"
+CUTOFF_TRUNCATION_CONTRACT = "szse-observable-cutoff-truncation-v1"
 NATIVE_REPLAY = "native-corrected-v1"
 NATIVE_SSE_REPLAY = "sse-native-resting-v1"
 POST_EVENT_CONTRACT = "post-event-hold-grid-lag-v1"
@@ -22,11 +24,11 @@ class ReplayOptions:
     post_event_hold: bool = False
 
     def __post_init__(self):
-        if self.version not in (ORIGINAL_REPLAY, LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY):
+        if self.version not in (ORIGINAL_REPLAY, LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, CUTOFF_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY):
             raise ValueError(f"unknown SZSE replay version: {self.version}")
         if not isinstance(self.post_event_hold, bool):
             raise TypeError("post_event_hold must be bool")
-        if self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY) and not self.post_event_hold:
+        if self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, CUTOFF_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY) and not self.post_event_hold:
             raise ValueError("corrected replay requires post-event holding")
 
     @classmethod
@@ -43,19 +45,19 @@ class ReplayOptions:
 
     @property
     def execution_prices(self):
-        return self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY)
+        return self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, CUTOFF_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY)
 
     @property
     def fix_a(self):
-        return self.version in (LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, NATIVE_REPLAY)
+        return self.version in (LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, CUTOFF_REPLAY, NATIVE_REPLAY)
 
     @property
     def fix_c(self):
-        return self.version in (MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, NATIVE_REPLAY)
+        return self.version in (MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, CUTOFF_REPLAY, NATIVE_REPLAY)
 
     @property
     def cancel_classification(self):
-        if self.version in (OBSERVABLE_REPLAY, NATIVE_REPLAY):
+        if self.version in (OBSERVABLE_REPLAY, CUTOFF_REPLAY, NATIVE_REPLAY):
             from .visible import OBSERVABLE_IMMEDIATE_RESIDUAL
             return OBSERVABLE_IMMEDIATE_RESIDUAL
         if self.version in (RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY):
@@ -65,10 +67,14 @@ class ReplayOptions:
 
     @property
     def terminal_closure(self):
-        if self.version in (PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, NATIVE_REPLAY):
+        if self.version in (PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, CUTOFF_REPLAY, NATIVE_REPLAY):
             from .visible import LIMIT_TERMINAL_CLOSURE
             return LIMIT_TERMINAL_CLOSURE
         return None
+
+    @property
+    def cutoff_truncation(self):
+        return CUTOFF_TRUNCATION_CONTRACT if self.version == CUTOFF_REPLAY else None
 
     @property
     def enabled(self):
@@ -90,6 +96,8 @@ class ReplayOptions:
         if self.terminal_closure is not None:
             result['terminal_closure_contract'] = 'same-channel-or-limit-price-v1'
             result['szse_terminal_price_closure_contract'] = self.terminal_closure
+        if self.cutoff_truncation is not None:
+            result['cutoff_truncation_contract'] = self.cutoff_truncation
         return result
 
 
@@ -141,7 +149,7 @@ def validate_replay_plan(options, plan, *, events=None):
         raise ValueError("corrected replay has uncertain or ambiguous order types")
     if plan.diagnostics.get('resting_market_price_inference_mismatches', 0):
         raise ValueError("corrected replay has conflicting market-order resting prices")
-    if any(row.terminal_incomplete for row in plan.classifications.values()):
+    if options.cutoff_truncation is None and any(row.terminal_incomplete for row in plan.classifications.values()):
         raise ValueError('corrected replay requires closure of every terminal matching block')
     if events is not None:
         from .szse import replay_source_identity
@@ -211,9 +219,14 @@ def attach_replay_metadata(frame, options, *, accelerated, plan=None):
                     ('contract', 'cancel_classification', 'rule_supported_investor_cancels',
                      'immediate_residual_orders', 'immediate_residual_removed_quantity')
                     if key in plan.diagnostics}
-    if options.version == OBSERVABLE_REPLAY:
+            if options.cutoff_truncation is not None:
+                rows = [row for row in plan.classifications.values() if row.terminal_incomplete]
+                frame.attrs['cutoff_truncation_diagnostics'] = dict(
+                    contract=options.cutoff_truncation, blocks=len(rows),
+                    quantity=sum(int(row.original_quantity)-int(row.initial_quantity) for row in rows))
+    if options.version in (OBSERVABLE_REPLAY, CUTOFF_REPLAY):
         from .visible import observable_projection, project_observable_frame, project_observable_post_frame
-        projection = observable_projection(plan)
+        projection = observable_projection(plan, include_cutoff=options.cutoff_truncation is not None)
         if projection:
             holder = frame.attrs.get('szse_post_state_frame')
             if holder is not None:
