@@ -65,10 +65,12 @@ _STRUCTURAL_WORKER_CONSUMER = None
 def _prepare_structural_numeric_kernels():
     from .formal_bbo_matching import prepare_bbo_calibration_kernels
     from .formal_simple_paths import prepare_simple_path_support_kernel
+    from .formal_pairing import prepare_pair_window_kernel
     from .formal_recovery import _recovery_kernel
     from numba import types
     prepare_bbo_calibration_kernels()
     prepare_simple_path_support_kernel()
+    prepare_pair_window_kernel()
     integer = types.Array(types.int64, 1, "A", readonly=True)
     floating = types.Array(types.float64, 1, "A", readonly=True)
     matrix = types.Array(types.float64, 2, "A", readonly=True)

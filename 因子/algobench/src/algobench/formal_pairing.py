@@ -23,6 +23,10 @@ import pandas as pd
 from .formal_datetime import to_datetime
 import pyarrow as pa
 import pyarrow.parquet as pq
+try:
+    from numba import njit
+except ImportError:
+    njit = None
 
 from .formal_artifact_commit import (
     ArtifactComponent,
@@ -1624,6 +1628,60 @@ def _build_grouped_order_index(
     return _GroupedOrderIndex(groups=MappingProxyType(groups))
 
 
+def _filter_time_pair_window_chunk(starts, stops, axis, positions, old_positions,
+        order_ids, submit_seq, submit_ts, quantity, cancelled, residual,
+        cursor, offset, quantity_limit, raw_bound):
+    left, right = np.empty(raw_bound, np.int64), np.empty(raw_bound, np.int64)
+    count = scanned = basic = missing = distance = 0
+    while cursor < len(positions) and scanned < raw_bound:
+        if offset < starts[cursor]:
+            offset = starts[cursor]
+        if offset >= stops[cursor]:
+            cursor += 1
+            offset = 0
+            continue
+        cancel = positions[cursor]
+        old, replacement = old_positions[cancel], axis[offset]
+        offset += 1
+        scanned += 1
+        if (order_ids[replacement] == order_ids[old]
+                or submit_seq[replacement] <= submit_seq[old]
+                or submit_ts[replacement] < submit_ts[old]):
+            basic += 1
+            continue
+        qty, first, second = quantity[replacement], cancelled[cancel], residual[cancel]
+        first_valid = np.isfinite(first) and first > 0
+        second_valid = np.isfinite(second) and second > 0
+        if not (np.isfinite(qty) and qty > 0 and (first_valid or second_valid)):
+            missing += 1
+            continue
+        accepted = ((first_valid and max(qty, first) <= min(qty, first) * quantity_limit)
+            or (second_valid and max(qty, second) <= min(qty, second) * quantity_limit))
+        if not accepted:
+            distance += 1
+            continue
+        left[count], right[count] = cancel, replacement
+        count += 1
+    return left[:count], right[:count], cursor, offset, basic, missing, distance
+
+
+_filter_time_pair_window_chunk = (njit(cache=True, nogil=True)(_filter_time_pair_window_chunk)
+    if njit else _filter_time_pair_window_chunk)
+
+
+def prepare_pair_window_kernel():
+    if njit is None:
+        return
+    from numba import types
+    integer = types.Array(types.int64, 1, "A", readonly=True)
+    floating = types.Array(types.float64, 1, "A", readonly=True)
+    signature = (integer,) * 8 + (floating,) * 3 + (types.int64, types.int64,
+        types.float64, types.int64)
+    if signature not in _filter_time_pair_window_chunk.overloads:
+        _filter_time_pair_window_chunk.compile(signature)
+    _filter_time_pair_window_chunk.disable_compile()
+
+
 def _iter_grouped_time_pair_windows(orders, cancels, grouped_index, cancel_segments,
         shard_positions, wall_limit_ns, batch_config, quantity_gate_fraction, audit_sink):
     groups, axes, offset = [], [], 0
@@ -1650,6 +1708,25 @@ def _iter_grouped_time_pair_windows(orders, cancels, grouped_index, cancel_segme
             starts[selected] = np.minimum(stops[selected], np.maximum(starts[selected], np.maximum(sequence_start, time_start)))
         basic_rejected = raw - int(np.sum(stops - starts))
         unobservable = distance_rejected = 0
+        if quantity_gate_fraction is not None:
+            cursor = offset = 0
+            raw_bound = max(1, min(batch_config.max_pairs_per_batch, int(np.sum(stops - starts))))
+            while cursor < len(positions):
+                (cancel_index, replacement, cursor, offset, basic, missing,
+                    distance) = _filter_time_pair_window_chunk(starts, stops, axis,
+                    positions, cancels.cancel_old_position, orders.order_id,
+                    orders.submit_seq, orders.submit_ts_ns, orders.submit_qty,
+                    cancels.cancel_event_qty, cancels.remaining_before, cursor, offset,
+                    1. + float(quantity_gate_fraction), raw_bound)
+                basic_rejected += basic
+                unobservable += missing
+                distance_rejected += distance
+                if len(replacement):
+                    yield cancel_index, replacement
+            if audit_sink is not None:
+                audit_sink(_PairEnumerationAudit(raw, basic_rejected, 0, 0,
+                    unobservable, distance_rejected, unobservable + distance_rejected))
+            continue
         for local, replacement_position in _ragged_window_pairs(starts, stops,
                 max_pairs=batch_config.max_pairs_per_batch):
             cancel_index = positions[local]
@@ -1660,21 +1737,6 @@ def _iter_grouped_time_pair_windows(orders, cancels, grouped_index, cancel_segme
                 & (orders.submit_ts_ns[replacement] >= orders.submit_ts_ns[old_position]))
             basic_rejected += int(np.count_nonzero(~eligible))
             cancel_index, replacement = cancel_index[eligible], replacement[eligible]
-            if quantity_gate_fraction is not None and len(replacement):
-                qty = orders.submit_qty[replacement].astype(np.float64, copy=False)
-                cancelled = cancels.cancel_event_qty[cancel_index].astype(np.float64, copy=False)
-                residual = cancels.remaining_before[cancel_index].astype(np.float64, copy=False)
-                replacement_valid = np.isfinite(qty) & (qty > 0)
-                observable = replacement_valid & ((np.isfinite(cancelled) & (cancelled > 0))
-                    | (np.isfinite(residual) & (residual > 0)))
-                accepted = np.zeros(len(replacement), dtype=np.bool_)
-                limit = 1. + float(quantity_gate_fraction)
-                for reference in (cancelled, residual):
-                    accepted |= (observable & np.isfinite(reference) & (reference > 0)
-                        & (np.maximum(qty, reference) <= np.minimum(qty, reference) * limit))
-                unobservable += int(np.count_nonzero(~observable))
-                distance_rejected += int(np.count_nonzero(observable & ~accepted))
-                cancel_index, replacement = cancel_index[accepted], replacement[accepted]
             if len(replacement):
                 yield cancel_index, replacement
         if audit_sink is not None:
