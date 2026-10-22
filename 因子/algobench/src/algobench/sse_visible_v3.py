@@ -38,8 +38,18 @@ def public_revision_reasons(column):
         reasons.append('C2')
     if member == 'f06_touchfleet_c':
         reasons.append('C3')
-    if column.startswith('f') and int(column[1:].split('_')[0]) >= 54:
-        reasons.append('union/context/purpose propagation of C1/C2/C3')
+    number = int(column[1:].split('_')[0]) if column.startswith('f') else 0
+    structural_zero = (number in (110,112,114) and '__side_sell' in column
+                       or number in (111,113,115) and '__side_buy' in column)
+    if number >= 54 and number != 105 and not structural_zero:
+        if number in (99,100):
+            reasons.append('C2/C3 refresh and passivity; no union')
+        elif number == 104:
+            reasons.append('C1/C2 f13/f33/classic f42; no union')
+        elif number in (109,112,113):
+            reasons.append('C2 child escalation; no union')
+        else:
+            reasons.append('union/context/purpose propagation of C1/C2/C3')
     return reasons
 
 
@@ -57,11 +67,21 @@ def public_revision_construction(column, original):
         return '目标价为对应BBO_after+(旧价-BBO_before)；挂出新单用pA、纯成交新单用pX。原目标距离改善核、1tick目标变化门、new ownership和匹配保持不变。'
     if member == 'f36_escalate_c':
         return 'P_pair价格分支计入全部有公开价格的边，挂出取pA、纯成交取pX；原非零价变符号一致性×正向价变饱和核与原主动性分支取max，再乘原链质量、长度和Qv数量守恒。'
+    if member == 'f54_algo_union_strength':
+        return '公开方案A的57个保留成员分别在L/P/C/R族内取max，再跨族取max；成员采用sse-public-v4定义。沿原方向、Nv、观察期与可观测性归约。'
+    if member.startswith('f99_'):
+        return 'max(f13_refresh_c,f40_iceberg_c)×x06_passive_neartouch，沿原side/Nv归约。刷新分量含纯成交pX，x06采用入场前被动性；不乘union。'
+    if member.startswith('f100_'):
+        return 'max(f13_refresh_c,f40_iceberg_c)×x06_passive_neartouch×原共享恢复强度，沿原联合可观测域及side/Nv归约。刷新分量含纯成交pX，x06采用入场前被动性；不乘union。'
+    if member.startswith('f104_'):
+        return 'max(f13_refresh_c,f33_bbofollow_c,f42_bq_own_c,f42_bq_opp_c)×x07_stale_quote_250ms；源成员采用sse-public-v4，沿原side/Nv归约，不乘union。'
     if 'C1' in public_revision_reasons(column):
         return (member+'：经典响应边的纯成交新单退价部分为0，数量缩减为sat((撤前余量−Qv)+/撤前余量;c_quantity_reduction)，两者取max。'
                 '挂出新单、追价、排队、原事件核、配对、链/匹配、ownership、观察期和归约沿用原式。')
     if public_revision_reasons(column):
-        return '沿用该列原聚合公式、方向、分母和观察期，消费sse-public-v4的成员得分、L/P/C/R族、union A和上下文；纯成交计入、经典撤退与入场被动性按C1–C3传播。'
+        return (original.replace('显示f13','f13（含纯成交pX）').replace('显示f33','f33（含纯成交pX）')
+                .replace('f13显示刷新','f13公开刷新（含纯成交pX）').replace('f40显示补量','f40公开补量（含纯成交pX）')
+                +' 本列原公式、方向、分母和观察期保持，实际消费的成员、族、union A或上下文采用sse-public-v4。')
     return original
 
 

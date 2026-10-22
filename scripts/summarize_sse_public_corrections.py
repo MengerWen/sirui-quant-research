@@ -104,6 +104,26 @@ def static_audit(output):
 def summarize(root, output):
     output.mkdir(parents=True, exist_ok=True)
     receipt = run.prior.read_acceptance_receipt(root/'market/full.json.gz')
+    registration_revision = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    numeric_files = ['formal_factor_input.py','sse_visible_input.py','formal_scorers.py','formal_contexts.py',
+                     'formal_response_actions.py','formal_response_templates.py','sse_visible_v3.py']
+    equivalence = []
+    for name in numeric_files:
+        path='因子/algobench/src/algobench/'+name
+        def numerical_ast(revision):
+            source=subprocess.check_output(['git','show',revision+':'+path],text=True)
+            tree=ast.parse(source)
+            if name=='sse_visible_v3.py':
+                tree.body=[n for n in tree.body if not isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) or
+                    n.name not in ('registration_rows','public_revision_reasons','public_revision_construction')]
+            return ast.dump(tree,include_attributes=False)
+        same=numerical_ast(receipt['identity']['code_revision'])==numerical_ast(registration_revision)
+        equivalence.append(dict(path=path,numerical_ast_equal=same))
+    write(output/'execution-source-equivalence.json',dict(execution_revision=receipt['identity']['code_revision'],
+        registration_revision=registration_revision,files=equivalence,
+        excluded_metadata_functions=['registration_rows','public_revision_reasons','public_revision_construction']))
+    if not all(r['numerical_ast_equal'] for r in equivalence):
+        raise ValueError('export/diagnostic numerical source differs from market execution')
     reference = run.prior.read_acceptance_receipt(run.REFERENCE)
     old = {r['code']:r for r in reference['records'] if r['status']=='completed'}
     records = [r for r in receipt['records'] if r['status']=='completed']
@@ -135,6 +155,10 @@ def summarize(root, output):
     frame = pd.DataFrame(comparisons)
     frame.to_csv(output/'source-comparisons.csv', index=False)
     new_rows = frame.loc[frame.comparison.eq('v4_vs_native')]
+    final_unaffected = [c for c in columns if not public_revision_reasons(c)]
+    unaffected_comparisons = frame.loc[frame.comparison.eq('v4_vs_r2') & frame.column.isin(final_unaffected)]
+    if unaffected_comparisons.bitwise_changed_stock_days.any():
+        raise ValueError('static unaffected-column regression differs')
     thresholds = new_rows.loc[new_rows.category.eq(3) &
         ((new_rows.rank_correlation.notna() & new_rows.rank_correlation.lt(.99)) | new_rows['median'].gt(.1))].copy()
     thresholds.to_csv(output/'class3-attribution-required.csv', index=False)
@@ -148,23 +172,47 @@ def summarize(root, output):
     order_frame = pd.DataFrame(order_rows)
     order_frame.to_csv(output/'order-score-differences.csv.gz', index=False, compression={'method':'gzip','mtime':0})
     pd.DataFrame(examples).to_csv(output/'order-examples.csv.gz', index=False, compression={'method':'gzip','mtime':0})
+    diagnostic = run.prior.read_receipt(root/'diagnostics/order-columns.json.gz')
+    if set(diagnostic['scope'])!={'000001','300577','300750'}:
+        raise ValueError('bounded order diagnostic population differs')
+    diagnostic_rows, diagnostic_examples, diagnostic_checks = [], [], []
+    for record in diagnostic['records']:
+        if not all(v['bitwise_equal'] and v['columns']==352 for v in record['checks'].values()):
+            raise ValueError('diagnostic vectors did not pass bitwise validation')
+        for row in record['rows']:
+            diagnostic_rows.append({k:v for k,v in row.items() if k!='examples'})
+            diagnostic_examples.extend(dict(code=row['code'],column=row['column'],version=row['version'],reason=row['reason'],**x)
+                                       for x in row['examples'])
+        diagnostic_checks.extend(dict(code=record['code'],**r) for r in record['closure'])
+    diagonal = pd.DataFrame(diagnostic_rows)
+    diagonal.to_csv(output/'directional-order-decomposition.csv.gz',index=False,compression={'method':'gzip','mtime':0})
+    pd.DataFrame(diagnostic_examples).to_csv(output/'directional-order-examples.csv.gz',index=False,compression={'method':'gzip','mtime':0})
+    pd.DataFrame(diagnostic_checks).to_csv(output/'directional-order-closure.csv',index=False)
+    write(output/'diagnostic-checks.json',dict(scope=diagnostic['scope'],engine_runs=diagnostic['engine_runs'],
+        source_revision=diagnostic['identity']['code_revision'],reference_sha256=run.REFERENCE_SHA,
+        vector_checks={r['code']:r['checks'] for r in diagnostic['records']},
+        timings={r['code']:r['timings'] for r in diagnostic['records']},
+        raw_queries=0,reconstruction_tolerance=dict(rtol=5e-12,atol=5e-14)))
     attribution = []
     for row in thresholds.to_dict('records'):
         member = row['column'].split('__')[0]
-        selected = order_frame.loc[order_frame.version.eq(row['version']) & order_frame.member.eq(member)]
+        selected = diagonal.loc[diagonal.version.eq(row['version']) & diagonal.column.eq(row['column'])]
         if len(selected):
             for reason, group in selected.groupby('reason', sort=False):
+                type_gate_proven = (reason=='true market type vs public price eligibility' and member in
+                    ('f40_iceberg_c','f42_bq_own_targetrepair_c','f42_bq_opp_targetrepair_c'))
                 attribution.append(dict(column=row['column'], version=row['version'], reason=reason,
-                    scope='30 representative stocks; member order score before column observability/normalization',
+                    scope='000001/300577/300750; exact directional stock-day column contribution',
                     stocks=group.code.nunique(), orders=int(group.orders.sum()),
                     score_difference=float(group.score_difference.sum()),
                     absolute_score_difference=float(group.absolute_score_difference.sum()),
-                    status='unattributed_residual' if reason.startswith('unattributed') else 'observed_contract_difference_group_not_unique_causality'))
+                    status='proven_native_type_gate_vs_public_price_eligibility' if type_gate_proven else
+                    'unattributed_residual' if reason.startswith('unattributed') else 'exact_arithmetic_decomposition_with_observed_contract_groups'))
         else:
             attribution.append(dict(column=row['column'], version=row['version'],
-                reason='union/context/purpose propagation' if public_revision_reasons(row['column']) else 'unattributed column residual',
-                scope='stock-day column; no retained per-order numerator', stocks=len(codes), orders=None,
-                score_difference=None, absolute_score_difference=None, status='unattributed_residual_requires_order_numerator'))
+                reason='no nonzero order contribution difference in three diagnostic stocks',
+                scope='full-market column difference not covered by diagnostic sample', stocks=len(codes), orders=None,
+                score_difference=None, absolute_score_difference=None, status='unattributed_residual_outside_diagnostic_sample'))
     pd.DataFrame(attribution).to_csv(output/'column-attribution.csv', index=False)
     # Keep the saved full-market f16 attribution separate from the new 30-stock diagnostics.
     saved_f16 = [dict(code=c, version=v, **r) for c in codes for v in ('px','act')
@@ -205,21 +253,33 @@ def summarize(root, output):
         last_5m_cores=tail_cores, last_5m_observed_seconds=tail[-1]['wall']-tail[0]['wall'] if tail else 0,
         memory_peak_bytes=guard['scope_memory_peak_bytes'], stock_000725=[r for r in timing_rows if r['code']=='000725'])
     write(output/'resources.json', resources)
+    ancillary_guard=pointer(root/'diagnostics-guard.json')
+    resources['ancillary_order_diagnostic_guard']=ancillary_guard
+    write(output/'resources.json',resources)
+    dispatch=sorted(records,key=lambda r:r['task_start'])
+    write(output/'dispatch-order.json',dict(task_unit='one_stock_px_then_act',
+        submitted_order=receipt['identity']['ordered_codes'],
+        actual_first_started=[dict(code=r['code'],start=r['task_start'],finish=r['task_finish']) for r in dispatch[:16]],
+        stock_000725=[dict(code=r['code'],start=r['task_start'],finish=r['task_finish']) for r in records if r['code']=='000725']))
     changed_columns = sorted(set(frame.loc[frame.comparison.eq('v4_vs_r2') & frame.bitwise_changed_stock_days.gt(0),'column']))
     summary = dict(stocks=len(records), source_columns=len(columns), actual_changed_columns=changed_columns,
         versioned_columns=[c for c in columns if public_revision_reasons(c)],
         native30=dict(stocks=len(native_records), values=352*len(native_records),
             passed=all(r['checks']['native']['passed'] for r in native_records)),
         sample27=dict(stocks=sum(r.get('sample27',False) for r in records)),
-        unaffected_columns=len(receipt['identity']['unaffected_columns']),
-        unaffected_passed=all(r['checks'][v]['unaffected_passed'] for r in records for v in ('px','act')),
+        unaffected_columns=len(final_unaffected),
+        unaffected_passed=not bool(unaffected_comparisons.bitwise_changed_stock_days.any()),
         class12_passed=all(r['checks'][v]['class12_passed'] for r in records for v in ('px','act')),
         class12_values=86*2*len(records), attribution_required_column_versions=len(thresholds),
         attribution_residual_rows=sum(r['status'].startswith('unattributed') for r in attribution),
         union_scope='30 representative stocks; full-market new order correlation unavailable',
         reference_sha256=run.REFERENCE_SHA, source_revision=receipt['identity']['code_revision'],
         numeric_definition_commit='92203ac1fdc5f0b8aa54b30938515b67c805b779',
+        registration_revision=registration_revision,
         production_or_calibration_started=False, raw_queries=0, engine_runs=receipt['engine_runs'])
+    summary['ancillary_order_diagnostics'] = dict(stocks=diagnostic['scope'],engine_runs=9,
+        native_runs=3,public_runs=6,formal_vector_bitwise_checks=9*352,
+        scope='necessary bounded attribution; market px/act runs remain exactly two per stock')
     write(output/'summary.json', summary)
     current = pd.read_csv(ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-columns.csv',dtype=str,keep_default_na=False)
     lookup = {r['column']:r for r in registrations}
@@ -244,8 +304,9 @@ def summarize(root, output):
         st = stats[c,v]
         current.at[i,'public_definition'] = 'v4' if public_revision_reasons(c) else 'unchanged_v3_identity'
         current.at[i,'revision_reasons'] = ';'.join(public_revision_reasons(c))
-        current.at[i,'current_definition'] = public_revision_construction(c,'沿用已有公开定义')
+        current.at[i,'current_definition'] = json.loads(reg['definition_json'])['construction']
         current.at[i,'candidate_code_revision'] = summary['source_revision']
+        current.at[i,'registration_code_revision'] = registration_revision
         current.at[i,'acceptance_report'] = '2026-10-22-sse-public-retreat-pure-passivity.md'
         current.at[i,'tested_stock_days'] = str(len(records))
         current.at[i,'validation_state'] = 'bitwise_regression_passed_attribution_with_explicit_residuals'
@@ -266,6 +327,7 @@ def summarize(root, output):
             current.at[i,'placeholder_audit'] = 'historical_v3_passed; v4_real_cache_not_run'
             current.at[i,'current_hidden_field_validation'] = 'v4_real_cache_not_run_per_user_scope'
             current.at[i,'bounded_error_annotation'] = 'v4完整截面已测；归因残差和union订单级全市场缺口独立披露，不等同全部验收通过'
+            current.at[i,'implementation'] = 'public-input-substitution-v1; sse-public-v4'
         current.at[i,'new_hidden_field_validation'] = 'not_run_per_user_scope'
         current.at[i,'new_union_order_scope'] = 'sample30'
     current.to_csv(output/'2026-10-21-sse-visible-v3-columns.csv', index=False)
@@ -277,7 +339,14 @@ def summarize(root, output):
             rules.at[i,'validation_state'] = 'public_v4_bitwise_regression_passed_attribution_with_explicit_residuals'
             rules.at[i,'revision_reasons'] = ';'.join(public_revision_reasons(c))
             rules.at[i,'registration_identities'] = ';'.join(r['registration_identity'] for r in registrations if r['source_column']==c)
+            rules.at[i,'registration_status'] = 'sse-public-v4已注册；v3仅显式历史复现'
+            rules.at[i,'boundary_for_user'] = '仅公开定义修正；不修改深市默认，不准入沪市生产或定参'
+            rules.at[i,'修改的实现约定'] = public_revision_construction(c,row.single_value_construction)
+            rules.at[i,'纯成交是否属于原行为'] = '按本列v4定义及上游逐项执行；纯成交用公开pX，不认证隐藏原始类型或限价'
+            rules.at[i,'comparison_status'] = '全市场向量已测；归因残差及union全市场订单证据缺口单列'
+            rules.at[i,'masking_test_plan'] = '本轮不新增真实缓存隐藏字段扰动；合成投影、30股深市默认及全市场未影响列逐位核对'
         rules.at[i,'candidate_code_revision'] = summary['source_revision']
+        rules.at[i,'registration_code_revision'] = registration_revision
         rules.at[i,'tested_stock_days'] = str(len(records))
     rules.to_csv(output/'2026-10-21-sse-visible-v3-substitution-rules.csv', index=False)
     static_audit(output)
@@ -298,6 +367,12 @@ def summarize(root, output):
         f'{union[v]["new_sample30"]["order_correlation"]:.6f}，族赢家变化'
         f'{union[v]["r2_same_sample30"]["winning_family_changed_share"]:.4%}→'
         f'{union[v]["new_sample30"]["winning_family_changed_share"]:.4%}' for v in ('px','act'))
+    unit_log=root/('unit3.log' if (root/'unit3.log').exists() else 'unit2.log')
+    unit_passes=re.findall(r'(\d+) passed',unit_log.read_text())
+    regression_passes=re.findall(r'(\d+) passed',(root/'regression.log').read_text())
+    current_tests=int(unit_passes[-1])+int(regression_passes[-1])
+    summary['current_tests_passed']=current_tests
+    write(output/'summary.json',summary)
     sections = [
         '# 沪市公开撤退分、纯成交计入与余量被动性修正',
         f'1. 沪市定义从 `{summary["numeric_definition_commit"]}` 生效。C1 修正经典响应纯成交撤退，C2 将纯成交计入 f13、f33、f40、f42 两个 targetrepair 与 f36 价格分支，C3 将 f06/x06 改为入场前被动性。静态版本化 {len(summary["versioned_columns"])} 个源列，实际有值变化 {len(changed_columns)} 个；逐列范围见 source-comparisons.csv。',
@@ -307,9 +382,9 @@ def summarize(root, output):
         table([dict(环节='本地提交',状态='定义92203ac1、验收70495bf2已提交main'),
             dict(环节='GitHub推送',状态='已核对远端包含执行SHA；最终报告发布另见publication-receipt.json'),
             dict(环节='wenjie同步',状态=summary['source_revision']),
-            dict(环节='业务运行',状态=f'{len(records)}股完成；公开{receipt["engine_runs"]["public"]}遍，深市30股复核')],['环节','状态']),
+            dict(环节='业务运行',状态=f'{len(records)}股完成；市场公开{receipt["engine_runs"]["public"]}遍，深市30股复核；另有三股归因9遍')],['环节','状态']),
         '## 正确性与版本',
-        f'固定2026-06-30、szse-matching-episodes-v6、认证60分片与冻结R19。参考头SHA-256为 `{run.REFERENCE_SHA}`；分片由read_acceptance_receipt逐一校验。排除302132，Doris查询0。275项单元与回归测试通过；测试guard及日志另存。公开默认v4，`substitute_public_input(..., public_definition="v3")` 或 `FactorInputOptions(public_definition="v3", public_order_behavior=True, ...)` 显式复现历史，注册使用 `registration_rows(..., public_definition="v3")`。未改真实委托类型门、匹配图、回放或event_prestate。',
+        f'固定2026-06-30、szse-matching-episodes-v6、认证60分片与冻结R19。参考头SHA-256为 `{run.REFERENCE_SHA}`；分片由read_acceptance_receipt逐一校验。排除302132，Doris查询0。{current_tests}项单元与回归测试通过；测试guard及日志另存。公开默认v4，`substitute_public_input(..., public_definition="v3")` 或 `FactorInputOptions(public_definition="v3", public_order_behavior=True, ...)` 显式复现历史，注册使用 `registration_rows(..., public_definition="v3")`。未改真实委托类型门、匹配图、回放或event_prestate。',
         f'未受C1–C3影响的 {summary["unaffected_columns"]} 列在全部两版{len(records)}股逐位相同；其中原27股回归覆盖{summary["sample27"]["stocks"]}股。第1、2类86列共{summary["class12_values"]:,}项与深市逐位相同。有限值比uint64位模式，双方NaN等价。',
         '## 根分量改前与改后',
         '相对差沿r2：|公开−深市|/max(|深市|,s)，s取深市有限绝对值中位数，零时取正绝对值中位数，全零取1。影响占比按逐位不同统计；秩相关为股票日截面Spearman。完整旧值/新值、方向和两版均保留，不省略恶化列。',
@@ -318,8 +393,9 @@ def summarize(root, output):
         '## 纯成交计入',
         'pure-contributions.csv给出新定义评分器输出中的正分纯成交订单数与分数，位于各列观察期与归约之前。f36为完整分量，不能把主动性分支也算成新增价格分支。r2原生存储的五分量纯成交分数独立列出；订单数跨分量或版本不可相加。原价格/数量核及匹配公式保持。',
         '## 第3类逐列归因与残差',
-        f'共有{len(thresholds)}个列×版本触发“秩相关<0.99或相对差中位数>0.1”。class3-attribution-required.csv逐列登记，column-attribution.csv逐行对应。30股的订单分差按真实市价类型、pX/原价、Qv、首消息时刻、挂出价及未解释残差互斥分组，给订单数、带符号和绝对分差；这些特征分组是定位证据，不冒称唯一因果。r2完整市场f16订单候选级归因另存。',
-        '上层union/上下文/用途传播缺少逐列订单分子，列为unattributed_residual_requires_order_numerator；没有把这部分分差并入已解释原因。未解释残差和没有订单级凭证的列仍未完成唯一归因验收。没有因此修改深市默认、读取隐藏字段扰动或重跑深市全市场。',
+        f'共有{len(thresholds)}个列×版本触发“秩相关<0.99或相对差中位数>0.1”。class3-attribution-required.csv逐列登记，column-attribution.csv逐行对应。在000001、300577、300750上额外运行native/px/act共9遍，分别与已保存的正式向量核对9×352＝3,168项逐位相同；观察钩子不改变返回对象或评分。它们是必要的三股归因诊断，不计作市场两遍或新的深市全市场。',
+        'directional-order-decomposition.csv.gz按具体列和方向给订单数、带符号与绝对贡献差。上层按(新U−旧U)×旧X＋新U×(新X−旧X)拆分；union进一步分成六成员排除和保留成员得分传播。另列经济订单/目的活动分母、族排序、零活动边界及浮点闭合余量。乘子仅在非零源得分上可恢复时，零边界保留为联合项，不分摊成单一原因。基础成员按真实市价门、pX/原价、Qv、首消息、挂出价及未解释匹配/路径/观察期残差分组。算术分解精确闭合，但观察到的字段差别不冒称唯一根因。30股有效源订单分数补充在order-score-differences.csv.gz，r2完整市场f16候选级归因另存。',
+        '没有非零诊断样本覆盖的触发列、以及无法继续解释的订单残差，独立标为unattributed，不并入其他原因。因此未解释残差仍未完成唯一归因验收。本轮没有新增真实缓存隐藏字段扰动，也没有重跑深市全市场。',
         '## union A',
         '下表30股新旧结果使用相同股票集合；全市场旧值另列。L/P/C/R族内成员赢家变化、分母和排除六成员后的变化在union.json逐族保存，所有族全零为无证据。',
         table([dict(version=v,scope=s,orders=union[v][s]['orders'],correlation=union[v][s]['order_correlation'],
@@ -333,6 +409,7 @@ def summarize(root, output):
         '## 耗时、核数与存储',
         f'guard实际墙钟{resources["actual_wall_seconds"]:.3f}秒，冻结{resources["frozen_seconds"]:.3f}秒，有效墙钟{resources["active_wall_seconds"]:.3f}秒；总CPU{resources["cpu_seconds"]:.3f}秒，平均有效核数{resources["average_active_cores"]:.4f}，末尾采样约5分钟平均{resources["last_5m_cores"]:.4f}核。峰值{resources["memory_peak_bytes"]:,}字节；100GiB硬上限。末尾窗口长度详见resources.json，样本覆盖不足时不补算成完整5分钟。',
         table(resources['stock_000725'],['code','version','wall_seconds','cpu_seconds']),
+        f'另列三股订单归因：guard墙钟{ancillary_guard["resource_usage"]["wall_seconds"]:.3f}秒、CPU{ancillary_guard["resource_usage"]["cpu_usage_seconds"]:.3f}秒、峰值{ancillary_guard["scope_memory_peak_bytes"]:,}字节；3个股级进程，合计9遍，不混入市场5776遍。',
         '一股一任务，r2耗时降序，000725最先；每进程原生线程1，16个worker，公共16GiB＋每worker4GiB的保守准入预算80GiB。早盘冻结经helper确认，09:35解冻后继续；本轮没有速度门。原始缓存与r2向量留在wenjie，产物仅压缩向量、摘要及有界证据；不创建worktree或新的逐笔缓存。最终占用和发布回执另记，不将逻辑文件字节称为S3物理容量。',
         '所有可控主会话模型配置及实际turn_context为gpt-6.1-sol/xhigh；无子代理或业务模型调用。应用内部不可逐调用覆盖的辅助调用不在此证明范围。wangly未连接、同步或运行。',
     ]
