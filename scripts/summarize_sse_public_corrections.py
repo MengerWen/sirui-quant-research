@@ -46,7 +46,7 @@ def pool_saved_union(records, variant):
 
 def static_audit(output):
     rows = []
-    pattern = re.compile(r'visible_has_add|visible_pure|new_is_market|display_only|pure_ids')
+    pattern = re.compile(r'visible_has_add|visible_initial_quantity|visible_pure|new_is_market|target_market|display_only|pure_ids|display_marketability|public_response_profiles|public_escalation_scores')
     for path in sorted((ROOT/'因子/algobench/src/algobench').rglob('*.py')):
         text = path.read_text(encoding='utf-8-sig')
         if not pattern.search(text):
@@ -67,14 +67,31 @@ def static_audit(output):
             elif name == 'formal_scorers.py' and function == '_compute_f40_path_score':
                 decision, reason = 'C2', 'v4 生命周期含纯成交；v3 继续显示过滤'
             elif name in ('formal_response_actions.py', 'formal_response_templates.py'):
-                if 'new_is_market' in source or 'target_market' in source:
+                if function=='response_marketability_gain' or 'new_is_market=' in source:
+                    reason = '主动性仍按真实市价或公开初始成交取M=1；与targetrepair资格分开，px/act追价不改'
+                elif 'target_market' in source or ('"new_is_market":' in source and 'visible_pure' in source):
                     decision, reason = 'C2', 'v4 的 targetrepair 使用公开 pX；原生真实市价门保持'
+                elif 'new_is_market' in source:
+                    decision, reason = 'C2消费端保持', 'targetrepair原门及编码算法不改；仅公开v4生产端不再把纯成交代理标成市价'
                 elif 'features[4' in source or 'retreat' in source:
                     reason = 'eventmatch 模板纯成交撤退仍为0；C1只改经典响应'
+                elif 'if visible_pure and public' in source:
+                    reason = '模板纯成交retreat=0及px/act追价保留；C1不改eventmatch模板'
                 else:
                     reason = '保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定'
             elif name == 'formal_contexts.py':
-                decision, reason = 'C3/保持', 'x06 改用入场被动性；x02=0、x15初始成交=1保持'
+                if 'x02' in source or 'x15' in source or 'visible_initial_quantity' in source:
+                    reason = 'x02纯成交=0及x15初始成交=1保持'
+                else:
+                    decision, reason = 'C3消费端/历史保持', '当前公开x06使用入场前被动性；active_policy历史入口及显示资格保持'
+            elif name in ('formal_response_engine.py','formal_bbo_matching.py'):
+                decision, reason = 'C1共享入口消费端保持', '四个经典入口均调用public_response_profiles；不改剪枝、BBO匹配图或评分算法'
+            elif name == 'formal_scorers.py' and 'display_marketability' in source:
+                decision, reason = 'C3', 'f06公开分支传入显式v3/v4；深市分支保持'
+            elif name == 'formal_scorers.py' and 'public_response_profiles' in source:
+                decision, reason = 'C1共享入口消费端保持', '经典标量响应调用同一公开撤退修正，不改追价和队列'
+            elif name == 'formal_scorers.py' and 'public_escalation_scores' in source:
+                decision, reason = 'C2', 'f36公开价格分支计入纯成交，原生链评分保持'
             elif name == 'formal_impacts.py':
                 reason = '显示队列新增只用实际挂出余量；C1的queue分量明确不改'
             elif name == 'formal_pair_reducers.py':

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 from dataclasses import replace
 import json
 import multiprocessing
@@ -300,10 +300,11 @@ def worker(code):
     captures,timings,checks,rows,closure = {},{},{},[],[]
     for variant in ('native','px','act'):
         public = substitute_public_input(events,replay,facts,variant=variant) if variant!='native' else None
-        with capture_products() as captured:
-            with patch.object(engine,'build_formal_event_replay',lambda *a,**k:replay):
-                values,_,timings[variant] = run.common.evaluate(events if public is None else public.events,
-                    baselines,plan if public is None else None,factor_input=public)
+        with capture_products() as captured, ExitStack() as stack:
+            if public is None:
+                stack.enter_context(patch.object(engine,'build_formal_event_replay',lambda *a,**k:replay))
+            values,_,timings[variant] = run.common.evaluate(events if public is None else public.events,
+                baselines,plan if public is None else None,factor_input=public)
         vector = run.common.aligned_values({**values,**(native_dm if public is None else public_dm)})
         expected = EXPECTED[code]['values']['native'] if variant=='native' else CURRENT[code]['values'][variant]
         equal = exact_equal(vector,expected)
