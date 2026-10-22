@@ -20,6 +20,7 @@ from uuid import uuid4
 
 import numpy as np
 import pandas as pd
+from .formal_datetime import to_datetime
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -1095,7 +1096,7 @@ def _prepare_order_columns(lifecycle: pd.DataFrame) -> _OrderColumns:
         "lifecycle",
     )
     work = lifecycle.copy()
-    work["submit_ts"] = pd.to_datetime(work["submit_ts"], errors="coerce")
+    work["submit_ts"] = to_datetime(work["submit_ts"], errors="coerce")
     work["submit_seq"] = pd.to_numeric(work["submit_seq"], errors="coerce")
     work["order_id"] = pd.to_numeric(work["order_id"], errors="coerce")
     work["channel_no"] = pd.to_numeric(work["channel_no"], errors="coerce")
@@ -4849,7 +4850,7 @@ def _normalise_canonical_frame(
             )
     for column in ("cancel_ts", "replacement_submit_ts"):
         if column in result:
-            result[column] = pd.to_datetime(result[column], errors="raise")
+            result[column] = to_datetime(result[column], errors="raise")
     for column in (
         "side",
         "sequence_mode",
@@ -5326,7 +5327,7 @@ def _normalise_pair_candidates(frame: pd.DataFrame) -> pd.DataFrame:
     for column in _BOOLEAN_COLUMNS:
         result[column] = result[column].astype("boolean").fillna(False).astype(bool)
     for column in ("cancel_ts", "replacement_submit_ts"):
-        result[column] = pd.to_datetime(result[column], errors="raise")
+        result[column] = to_datetime(result[column], errors="raise")
     for column in (
         "schema_version",
         "date",

@@ -10,6 +10,7 @@ import pandas as pd
 from numba import njit
 
 from .formal_open5m_observation import causal_quote_rows
+from .formal_datetime import to_datetime
 
 
 RECOVERY_SCHEMA = "open5m_discounted_shock_recovery_v1"
@@ -166,7 +167,7 @@ def build_recovery_primitives(event_prestate: pd.DataFrame, market_impacts: pd.D
     if events.empty:
         empty = np.empty(0)
         return RecoveryPrimitives(empty.astype(np.int64), empty.astype(np.int64), empty, empty, empty, empty.astype(bool), empty.astype(bool))
-    timestamps = pd.to_datetime(events.ts, errors="raise")
+    timestamps = to_datetime(events.ts, errors="raise")
     day = timestamps.dt.normalize()
     if day.nunique() != 1:
         raise ValueError("recovery requires one trading date")
@@ -174,7 +175,7 @@ def build_recovery_primitives(event_prestate: pd.DataFrame, market_impacts: pd.D
     events = events.loc[in_window].reset_index(drop=True)
     if events.empty:
         return build_recovery_primitives(events, market_impacts)
-    times = pd.to_datetime(events.ts).to_numpy(dtype="datetime64[ns]").astype(np.int64)
+    times = to_datetime(events.ts).to_numpy(dtype="datetime64[ns]").astype(np.int64)
     seq = pd.to_numeric(events.seq, errors="raise").to_numpy(dtype=np.int64)
     if np.any(np.diff(times) < 0) or np.any(np.diff(seq) < 0):
         raise ValueError("recovery requires causal event order")

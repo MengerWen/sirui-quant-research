@@ -7,6 +7,7 @@ from typing import Iterable
 
 import numpy as np
 import pandas as pd
+from .formal_datetime import to_datetime
 
 from .formal_primitives import sat
 
@@ -259,7 +260,7 @@ def build_market_impacts(
             np.column_stack((bid_down, ask_up)).ravel(),
             np.repeat(widening, 2),
         )).max(axis=1)
-        pd.to_datetime(before["ts"], errors="raise")
+        to_datetime(before["ts"], errors="raise")
         return pd.DataFrame({
             "shock_event_pos": np.repeat(pd.to_numeric(before["event_pos"], errors="raise").to_numpy(dtype=np.int64), 2),
             "response_side": np.tile(np.asarray(["B", "S"], dtype=object), event_count),
@@ -296,7 +297,7 @@ def build_market_impacts(
             "shock_seq": repeat(
                 pd.to_numeric(before["seq"], errors="raise").to_numpy(dtype="int64")
             ),
-            "shock_ts": repeat(pd.to_datetime(before["ts"], errors="raise").to_numpy()),
+            "shock_ts": repeat(to_datetime(before["ts"], errors="raise").to_numpy()),
             "shock_event_pos": repeat(
                 pd.to_numeric(before["event_pos"], errors="raise").to_numpy(dtype="int64")
             ),
@@ -446,7 +447,7 @@ def build_f42_bbo_impacts(event_prestate: pd.DataFrame) -> pd.DataFrame:
     result = pd.DataFrame(
         {
             "shock_ts": repeat(
-                pd.to_datetime(before["ts"], errors="raise").to_numpy()
+                to_datetime(before["ts"], errors="raise").to_numpy()
             ),
             "shock_seq": repeat(sequences[:-1]),
             "response_side": np.tile(

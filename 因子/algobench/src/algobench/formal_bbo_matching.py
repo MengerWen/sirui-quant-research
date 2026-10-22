@@ -99,7 +99,8 @@ def _number(frame, name):
 
 
 def _ns(values):
-    return pd.to_datetime(values, errors="coerce").to_numpy(dtype="datetime64[ns]").astype(np.int64)
+    from .formal_datetime import to_datetime
+    return to_datetime(values, errors="coerce").to_numpy(dtype="datetime64[ns]").astype(np.int64)
 
 
 def _product_ranges_impl(values, offsets, groups, kernels, penalty):

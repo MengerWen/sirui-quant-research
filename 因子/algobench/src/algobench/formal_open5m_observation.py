@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from .formal_datetime import to_datetime
 
 
 OBSERVATION_SCHEMA = "open5m_spread_normalized_observation_v1"
@@ -71,7 +72,7 @@ def grid_from_causal_quote_rows(rows: pd.DataFrame, *, raw_units_per_tick: float
         rows = post.drop_duplicates("event_pos").set_index("event_pos").loc[rows.event_pos].reset_index()
     if not np.isfinite(raw_units_per_tick) or raw_units_per_tick <= 0:
         raise ValueError("raw_units_per_tick must be positive and finite")
-    timestamps = pd.DatetimeIndex(pd.to_datetime(rows.get("ts", pd.Series(dtype="datetime64[ns]")), errors="coerce"))
+    timestamps = pd.DatetimeIndex(to_datetime(rows.get("ts", pd.Series(dtype="datetime64[ns]")), errors="coerce"))
     present = ~timestamps.isna()
     if not np.any(present):
         empty = np.empty(0)
