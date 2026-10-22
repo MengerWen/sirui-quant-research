@@ -1,0 +1,88 @@
+{
+  "probe": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-v7-storage-probe-r01/probe.json",
+    "sha256": "d9ab1bc03ef3c3b28f831429bf9331af35e572972320fb231b572f2539c508b1",
+    "s3fs_write_read": true,
+    "native_condition_get": true,
+    "head_stable": true
+  },
+  "exports": [
+    {
+      "name": "downstream-linux-r02.log",
+      "path": "/tmp/wangly-v7-downstream-linux-20261022-r02/launch.log",
+      "bytes": 527,
+      "sha256": "c51f900f9e30bac7119a26b9a9cbc11c6329f198f8b7f355c079731d97e4af59"
+    },
+    {
+      "name": "downstream-linux-r02-guard.json",
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/v7-downstream-linux-r02_20261022T070053Z_8593e3ff79c74d8bb5f63ba096889e51.json",
+      "bytes": 7362,
+      "sha256": "0f9d97123c548c0210a619aa3f33065a69766a81c3d1f3dc903e013dc21b35c6"
+    },
+    {
+      "name": "parameter-source-cache.json",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-control-r03/parameter-source-cache.json",
+      "bytes": 623,
+      "sha256": "b6ecd543ce7dee6a0e2a038b8ec642ee517d428854ba92e01f309738ced85f22"
+    }
+  ],
+  "account": {
+    "name": "wangly",
+    "size": 141752864912,
+    "objects": 211538,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 91077,
+      "BETWEEN_1024_B_AND_64_KB": 64800,
+      "BETWEEN_10_MB_AND_64_MB": 2358,
+      "BETWEEN_128_MB_AND_512_MB": 36,
+      "BETWEEN_1_MB_AND_10_MB": 18568,
+      "BETWEEN_256_KB_AND_512_KB": 2164,
+      "BETWEEN_512_KB_AND_1_MB": 9441,
+      "BETWEEN_64_KB_AND_256_KB": 14672,
+      "BETWEEN_64_MB_AND_128_MB": 98,
+      "GREATER_THAN_512_MB": 3,
+      "LESS_THAN_1024_B": 99398
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 211538
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 500000000000,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".venvs": 5701454722,
+      ".venvs/": 0,
+      "_write_test": 0,
+      "build_snapshot_100ms.py": 16623,
+      "home": 0,
+      "home/": 0,
+      "outputs": 136008540881,
+      "outputs/": 0,
+      "read_day_parquet.py": 5896,
+      "scratch": 17784517,
+      "scratch/": 0
+    },
+    "created": "2026-07-13T10:39:32.326832512Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  }
+}

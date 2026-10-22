@@ -364,3 +364,5 @@ F40继续直接使用 `_prepared_day`、`_day_stage`、`stage_parameters`；来�
 结构准入复用 `StructuralCalibrationConsumer` 的逐批参考与 `bbo_whole_day_actions` 全日动作归约能力；同一完整普通日、压力日各取数一次，在内存中比较4核逐批参考和4/8/16核全日归约，核对全部支持数组、覆盖与F40事实SHA，任一差异停止。正式v7配置显式采用全日归约，执行模式与实际scheduler设置写入计时记录；该等价执行开关不进入v7科学配置身份，原配置文件SHA另存。取数阶段12计算+4解析，取数后通过公共 `streaming_compute_workers_after_extraction` 扩到16；设置构造函数在取数前预检并由独立用例覆盖。
 
 结构消费者复用 `canonicalize_event_block` 一次规范化原始 `evtype/price_i` 事件；同一规范块同时交给 `replay_plan_for_input`、`ReplayPlan.from_events` 与 `build_shared_artifacts`。沿用共享引擎识别既有规范块的分支，避免重复排序及价格转换；源身份仍由原生整数和窗口字段确定。Linux原生消费者测试覆盖实际截止投影，Windows验证其余可运行路径。
+
+2026-10-22结构准入测量阶段只生成两个完整日的4批参考/4核全日/8核全日/16核全日支持与F40事实，16核结果直接作为正式运行的两个种子日。账户S3现场141,752,864,912/500,000,000,000字节；该有界测量暂分配16GiB持久、16GiB热暂存、50MiB系统盘新增，100G scope含32GiB原始输入内存上限，另留64GiB S3余量。每个profile完成后检查实际体积并更新预算，未取得两日实测及全期外推前不启动601日结构采集。已验证S3FS小文件读写、原生条件GET、前后HEAD一致；六核上游采用SHA核验的持久ext4参数来源。此额度只放行有界准入测量，不放行全期296GiB旧规划。

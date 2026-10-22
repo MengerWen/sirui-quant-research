@@ -1,0 +1,20 @@
+{
+  "administrative_revision": "ba6f4e95e8c4a40d10aa5e09fd19a7feb37e5b1e",
+  "administrative_sha256": "94f90911546ee5af668adb6a74bebd0b63270aa22a2deb886c2063fab2f1a73d",
+  "date": "2026-06-30",
+  "date_source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-20260630-isolated-r01",
+  "execution_contract": "signed daily replay and pure full-period reduction in separate processes",
+  "numerical_entry": "scripts/build_open5m_kernel_calibration_result.py",
+  "performance_admission": {
+    "date": "2026-04-22",
+    "measured_revision": "cbe2f0d5647e0abbb33f1bc8cf204705bcdd4da0",
+    "proof_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/P75_ADMISSION.json",
+    "proof_sha256": "8b6bb700a67cf1c27ba0b93023903b673924a7d2b35905b28d5a8aa42079def0",
+    "scientific_code_sha256": "7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9",
+    "whole_command_seconds": 55.51001596264541
+  },
+  "runtime_revision": "862530c1824f3c07d2b42f8ff4711c6ebb0e0ec8",
+  "scientific_code_sha256": "7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9",
+  "source_receipt_sha256": "d4dbda05490e2024b2303b0d4a162a8e14533caef8f5e200a0744608a8bddb3d",
+  "target_receipt_sha256": "bb2bc20e9d541ca7bdc42400b5bea47605df9487d244ed8f668f3995f9aecaa8"
+}

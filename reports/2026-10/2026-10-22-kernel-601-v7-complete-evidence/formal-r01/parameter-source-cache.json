@@ -1,0 +1,8 @@
+{
+  "consumer_path": "/home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/kernel-3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac.json",
+  "maximum_directory_bytes": 52428800,
+  "retention": "retain while frozen runtime source_files references this path",
+  "role": "durable verified parameter source for structural and F40 runtime validation",
+  "source_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/FROZEN_KERNEL_SCALE_BUNDLE.json",
+  "source_sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac"
+}

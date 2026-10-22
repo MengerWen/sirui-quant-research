@@ -1,0 +1,22 @@
+{
+  "bundle_file_sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac",
+  "bundle_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/FROZEN_KERNEL_SCALE_BUNDLE.json",
+  "bundle_sha256": "20a52371664c4c6ec7b93cd3fc8feca7e8e708d2440c011c3f491e375311d43b",
+  "candidate_archive_dates": [],
+  "candidate_edge_count": 23779897742,
+  "candidate_retention_policy": "none",
+  "completed_at": "2026-10-22T06:05:13.776242+00:00",
+  "completed_date_count": 601,
+  "config_hash": "84527b84a765b03aedb902c30823fa49e3a6cd6a0b283c928d4c1605787f9581",
+  "date_medians_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/date_medians.parquet",
+  "date_medians_sha256": "e6b8ed82b276706f4cfb714c6788630b8c8b26570aa90ca9134fe37696066db8",
+  "expected_date_count": 601,
+  "input_manifest_hash": "679b9a0d47a730dc4ab3b9ea4697946c0483f6634b759f52934433c1f44c9a5a",
+  "labels_or_returns_read": false,
+  "prior_calibration_read": false,
+  "revision": "862530c1824f3c07d2b42f8ff4711c6ebb0e0ec8",
+  "schema_version": "open5m-kernel-calibration-result-v1",
+  "source_universe_sha256": "66310b62beafbf1f84fb04c6b8ab31f386e4f0687f6c1e2c54d10c87d9bb00dd",
+  "status": "complete",
+  "stock_day_count": 1719612
+}

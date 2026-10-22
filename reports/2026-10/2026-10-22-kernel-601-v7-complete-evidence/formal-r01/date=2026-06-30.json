@@ -1,0 +1,134 @@
+{
+  "archive_bytes": 0,
+  "archive_path": null,
+  "archive_retained": false,
+  "archive_sha256": null,
+  "calibration_lineage": {
+    "cancel_classification_contract": "szse-observable-immediate-residual-v1",
+    "cutoff_truncated_blocks": 0,
+    "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+    "cutoff_unpublished_quantity": 0,
+    "data_source_gap_stock_days": 1,
+    "data_source_gaps": [
+      {
+        "code": "302132",
+        "date": "2026-06-30",
+        "registry_sha256": "3a31a88cc7e08a9b716966e77653c4bdb8b239686aac3014b2549a7c4273bd44",
+        "rejection_reason": "corrected replay has unknown order references",
+        "source_identity": "7d4716ddaf39c51ac1dde1e9632391ea70d5566db5f3e12c33516bfb8c823500",
+        "status": "data_source_gap_unavailable"
+      }
+    ],
+    "evidence_window": "[09:30:00,09:35:00)",
+    "feature_scope_identity": {
+      "content_sha256": "fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18",
+      "dependency_inventory_sha256": "698b3b57d5ebde7e4172ecd34aea42a5455e5d419d2260f0797713ba91759c2c",
+      "feature_manifest_sha256": "be00f59304680b34ee6f37d8dad608fd9a241c20585a61638317e1eadd714e99"
+    },
+    "immediate_residual_orders": 587,
+    "immediate_residual_removed_quantity": 3231479,
+    "no_evidence_codes": [
+      "000524",
+      "002729",
+      "002731",
+      "300214",
+      "300332"
+    ],
+    "observed_worker_count": 2888,
+    "replay_options": {
+      "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+      "fix_a": true,
+      "fix_c": true,
+      "input_quality_contract": "complete-known-contiguous-v1",
+      "post_event_hold": true,
+      "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+      "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+      "temporal_state_contract": "post-event-hold-grid-lag-v1",
+      "terminal_closure_contract": "same-channel-or-limit-price-v1",
+      "trade_price_source": "execution-v1",
+      "version": "szse-matching-episodes-v7"
+    },
+    "resolved_replay_options": {
+      "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+      "fix_a": true,
+      "fix_c": true,
+      "input_quality_contract": "complete-known-contiguous-v1",
+      "post_event_hold": true,
+      "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+      "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+      "temporal_state_contract": "post-event-hold-grid-lag-v1",
+      "terminal_closure_contract": "same-channel-or-limit-price-v1",
+      "trade_price_source": "execution-v1",
+      "version": "szse-matching-episodes-v7"
+    },
+    "scientific_code_sha256": "7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9",
+    "source_gap_registry_sha256": "3a31a88cc7e08a9b716966e77653c4bdb8b239686aac3014b2549a7c4273bd44",
+    "terminal_price_closed": 37,
+    "terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+    "trade_price_source": "execution-v1",
+    "worker_codes_sha256": "cb700a63e711b5d91af0fe879d198fc60641ffaedabf365b00dca975684f5ee0",
+    "worker_count": 2894,
+    "worker_lineage_sha256": "f14c25c974b7c063059c195fca7204a4d5bb9ef1882e62bec31ad95a8521f4b8"
+  },
+  "candidate_columns": [
+    "date",
+    "code",
+    "cancel_order_id",
+    "cancel_seq",
+    "cancel_ts",
+    "replacement_order_id",
+    "replacement_submit_seq",
+    "replacement_submit_ts",
+    "sequence_mode",
+    "price_gate_lane",
+    "abs_delta_t_seconds",
+    "abs_delta_event_count",
+    "quantity_distance_fraction",
+    "ordinary_price_distance_ticks",
+    "bbo_distance_ticks",
+    "special_marketability_tick_gap"
+  ],
+  "candidate_edge_count": 118432028,
+  "candidate_fingerprint_manifest_sha256": "26a39145ddf6304e947d8cdf3edbbb99ed60dcdfdddaaa0f62dd62c08fad5b96",
+  "candidate_fragment_bytes": 8948248,
+  "candidate_retention_policy": "none",
+  "completed_at": "2026-10-22T05:32:40.313066+00:00",
+  "config_hash": "84527b84a765b03aedb902c30823fa49e3a6cd6a0b283c928d4c1605787f9581",
+  "data_source_gaps": [
+    {
+      "code": "302132",
+      "date": "2026-06-30",
+      "registry_sha256": "3a31a88cc7e08a9b716966e77653c4bdb8b239686aac3014b2549a7c4273bd44",
+      "rejection_reason": "corrected replay has unknown order references",
+      "source_identity": "7d4716ddaf39c51ac1dde1e9632391ea70d5566db5f3e12c33516bfb8c823500",
+      "status": "data_source_gap_unavailable"
+    }
+  ],
+  "date": "2026-06-30",
+  "date_median_bytes": 10916,
+  "date_median_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/date_medians/date=2026-06-30.parquet",
+  "date_median_sha256": "60f772f48a42ef2362d8ecfac8747471092bc8d66088a13a51c60a152e02f2d5",
+  "reuse": {
+    "source_output_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-20260630-isolated-r01",
+    "source_receipt_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-20260630-isolated-r01/completed_dates/date=2026-06-30.json",
+    "source_receipt_sha256": "d4dbda05490e2024b2303b0d4a162a8e14533caef8f5e200a0744608a8bddb3d",
+    "source_revision": "862530c1824f3c07d2b42f8ff4711c6ebb0e0ec8",
+    "status": "hash_verified_scientific_contract_match",
+    "unchanged_contract": [
+      "config_hash",
+      "source_universe_sha256",
+      "candidate_policy",
+      "hierarchical_median_estimator",
+      "candidate_retention_policy"
+    ]
+  },
+  "revision": "862530c1824f3c07d2b42f8ff4711c6ebb0e0ec8",
+  "schema_version": "open5m-kernel-calibration-date-v2",
+  "source_gap_registry_sha256": "3a31a88cc7e08a9b716966e77653c4bdb8b239686aac3014b2549a7c4273bd44",
+  "source_universe_sha256": "2644dc92079d6f816a5f4bb7ed96f890802ff7afb57295422041726eab88d066",
+  "status": "complete",
+  "stock_day_count": 2894,
+  "summary_bytes": 1984942,
+  "summary_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/stock_day_medians/date=2026-06-30.parquet",
+  "summary_sha256": "742c1b2614f859e2e3d191363ece7117786752fdf76f9777f107fb4d1e98faa2"
+}

@@ -1,0 +1,13 @@
+{
+  "status": "complete",
+  "dates": 601,
+  "expected_stock_days": 1719612,
+  "evidence_stock_days": 1714612,
+  "no_evidence_stock_days": 4999,
+  "data_source_gap_stock_days": 1,
+  "cutoff_truncated_blocks": 1,
+  "cutoff_unpublished_quantity": 3400,
+  "v6_dates": 598,
+  "v7_dates": 3,
+  "bundle_file_sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac"
+}

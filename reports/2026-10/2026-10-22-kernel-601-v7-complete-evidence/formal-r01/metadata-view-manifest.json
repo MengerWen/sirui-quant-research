@@ -1,0 +1,3625 @@
+{
+  "bytes": 4984560,
+  "files": [
+    {
+      "bytes": 86873,
+      "file": "RESEARCH_MANIFEST.json",
+      "sha256": "54aecea6b8f1640ce8850f3872a3f7585e19136e2e427b5f574e8a7b0d129246",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/RESEARCH_MANIFEST.json"
+    },
+    {
+      "bytes": 1720389,
+      "file": "SOURCE_UNIVERSE.parquet",
+      "sha256": "d44988d452599af34fef9b0603c18bd7b6be9be4a647348b414a4f3bd877ecee",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/SOURCE_UNIVERSE.parquet"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2024-01-02.json",
+      "sha256": "c61696e9396cfa55605808b2ef27f38cbc155685cfc2c265afea907f1fb9d247",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-02.json"
+    },
+    {
+      "bytes": 5223,
+      "file": "completed_dates/date=2024-01-03.json",
+      "sha256": "d94c0288be0f87a395742db85b6cae9b8168582c9f087b32ea78b051a269911e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-03.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2024-01-04.json",
+      "sha256": "5ac41af06f07e5fa9e2a60257cf5ce701eaf7df8610b09a8f9a0abc0b91a73bb",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-04.json"
+    },
+    {
+      "bytes": 5208,
+      "file": "completed_dates/date=2024-01-05.json",
+      "sha256": "6f3246ff9780b4eb5d000e862854c567220a0c30200c69dc44262187fdecdcdb",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-05.json"
+    },
+    {
+      "bytes": 5208,
+      "file": "completed_dates/date=2024-01-08.json",
+      "sha256": "daf256365595d45dc53a3556183b76e09d941054c3182f30bc19e5f0dd5d0b79",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-08.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2024-01-09.json",
+      "sha256": "027175b15283b4073a7e2853e2f41d7604cf253b49a548247f3867833ca011d0",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-09.json"
+    },
+    {
+      "bytes": 5208,
+      "file": "completed_dates/date=2024-01-10.json",
+      "sha256": "3d24d21f8d4a7a0b3f33c2f13095d707d5534e0e3c357653af154e8dbe8b3e5e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-10.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2024-01-11.json",
+      "sha256": "36f1beeadcdc407b2e58cb8a6aa86b3fa0f6aaf2ff2628abb988c216ad5b8c3f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-11.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-01-12.json",
+      "sha256": "436b319bf1ac9100c80557f5f46048de7a9a5e5531b35f93c15094b678f49abf",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-12.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-01-15.json",
+      "sha256": "01782159f021979bafd893988eec372598b8f0f5344051776d5011e2e02a6c96",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-15.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2024-01-16.json",
+      "sha256": "b76e353262f2f719907668866138b577b48e2826cfe457690ca1d5183a38dd77",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-16.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2024-01-17.json",
+      "sha256": "a22b5b5610eee71a2af57b3310b9e15bd1e8f202c920da37ba1f12ba651828d2",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-17.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2024-01-18.json",
+      "sha256": "e5e8f0e0743a5f47316bc4914b876a92750fb8c9abd8d220fb4311611e356d50",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-18.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2024-01-19.json",
+      "sha256": "166b707dbc16bc5219212f8456d68c43181296eb58c70e27ecd7d447ff94406c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-19.json"
+    },
+    {
+      "bytes": 5240,
+      "file": "completed_dates/date=2024-01-22.json",
+      "sha256": "da97671adb5a88fa4ab90e448580074aed44c90eab100a339690d0106f3ea484",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-22.json"
+    },
+    {
+      "bytes": 5240,
+      "file": "completed_dates/date=2024-01-23.json",
+      "sha256": "f7d8ba64631db3be50b4e7e3d8b918ef568d068f82092bb08e8683c4445de11c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-23.json"
+    },
+    {
+      "bytes": 5256,
+      "file": "completed_dates/date=2024-01-24.json",
+      "sha256": "72865154ccecbe3b44a2ca7ab4ca7df26039d3237339065f5dae4ac5de1eecb3",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-24.json"
+    },
+    {
+      "bytes": 5240,
+      "file": "completed_dates/date=2024-01-25.json",
+      "sha256": "1c47fef1735064fb5c58a1d3c46738f9926225aea328c6a58a685ed7d492b085",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-25.json"
+    },
+    {
+      "bytes": 5240,
+      "file": "completed_dates/date=2024-01-26.json",
+      "sha256": "c89bca9ba4b41504a0f5b1e83fa761041b6e9cadcb7597c60f5adef516278f20",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-26.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2024-01-29.json",
+      "sha256": "36875e4de86e97192455c9992dbfd49e049b6ae62fec0a8a774f22acb5f68ccb",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-29.json"
+    },
+    {
+      "bytes": 5240,
+      "file": "completed_dates/date=2024-01-30.json",
+      "sha256": "e10019b69f060084c8baaeaaeec842f7567acd96fe33bbcdc68a8edf8657da1f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-30.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-01-31.json",
+      "sha256": "0a733840efe9df9b4ec4d098a2ee4fb0a10527eb5f1526b6099a5c1193692b0a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-01-31.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-02-01.json",
+      "sha256": "be2feec234a3d8e48c55cbf912349daeed0ee9a2d0e18ebd47785a783a8b0779",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-01.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-02-02.json",
+      "sha256": "b2acf3dcfeb3a229e833707e7c3368533ae56d150d0a1abd6a0e6f1caa710d18",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-02.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-02-05.json",
+      "sha256": "7a6a03c495854b478c85eb91f70cf1853538dec60ccf00bfe1f383af1a23cea9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-05.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-02-06.json",
+      "sha256": "1ab0343fc1d48a8cc0c47ec59e06c124f78c1349e18e27a7ab0d53f2d8333dc5",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-06.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-02-07.json",
+      "sha256": "23a11ff00062c95d342bab3fd9b18c7aec056e517f2f6a57d510e6ac5dfe424f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-07.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-02-08.json",
+      "sha256": "a9ed64c71b57a9039bf93bf8e56f6f6415c3bb17c714821b97d3b5807126ef2c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-08.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-02-19.json",
+      "sha256": "c01850752b7b538c9a0b3d605ab689081d897d5d0031ed8a31cc6c5a033b46a4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-19.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-02-20.json",
+      "sha256": "b33aa610d38351b1b01190fa640de144c4048fea51d8313205d71f755f0cedd7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-20.json"
+    },
+    {
+      "bytes": 5208,
+      "file": "completed_dates/date=2024-02-21.json",
+      "sha256": "e388ad1c0b3857989416cf5d7f6759e5ac1749557f8a83bcc4d1f57431bb762a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-21.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-02-22.json",
+      "sha256": "f0bc462744a6907e7789f6ed09c5edc607b84953296d326122e6ff3d51c666b1",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-22.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2024-02-23.json",
+      "sha256": "b937cad9ad74eb01c8c47201e18775e043907683a2548d508d17d6b20f2d0f94",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-23.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2024-02-26.json",
+      "sha256": "2904ffcf3893f79cebac5407f4b4260549d0e390afd53a2a1ce77f9df186aaea",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-26.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2024-02-27.json",
+      "sha256": "6cc9b16a2547709d3f1817025a198d1aae9cd982c664e3f2d593f56394cc1e59",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-27.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-02-28.json",
+      "sha256": "5bfbbc1a1b24c18e682bdcb723a5732c5acb2bc1fbd304bc55e99ba58c6b6c37",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-28.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-02-29.json",
+      "sha256": "0a973b25ed8f8974879a9fe0f9fcb1cf59b60b746e14dd50dde74a80d96bae25",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-02-29.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-03-01.json",
+      "sha256": "7afe29f7011751bb90f1ef9c9f0a8cd51d784aeae133937bec96fa8be5ae991f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-01.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2024-03-04.json",
+      "sha256": "cf5e59d6154a41a58014c1c593f82f8d3e466f83b78c2981c798316cbc8280a7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-04.json"
+    },
+    {
+      "bytes": 5208,
+      "file": "completed_dates/date=2024-03-05.json",
+      "sha256": "b204cb0cdae3c6e1777d1ce13bd7cb833459e41efd6b4238c082a57523a24c6d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-05.json"
+    },
+    {
+      "bytes": 5240,
+      "file": "completed_dates/date=2024-03-06.json",
+      "sha256": "8b6195f1d46810b48cb0eb9b6f02834ee1792bc1482a525cd4cc4ebfb07da9b0",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-06.json"
+    },
+    {
+      "bytes": 5239,
+      "file": "completed_dates/date=2024-03-07.json",
+      "sha256": "2270b7ac435566db3162d5d80c37c29d0a2be3ef889f099777e78054bde0b09d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-07.json"
+    },
+    {
+      "bytes": 5223,
+      "file": "completed_dates/date=2024-03-08.json",
+      "sha256": "c881d4133b64efa288d6d245e81eba19fbd37c0fbdc8c3abf4f10728db0e947b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-08.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2024-03-11.json",
+      "sha256": "0defbe5bc4f04f7f7249222a945d1769f7397030eadf87bcb3e7d25052f13e81",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-11.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-03-12.json",
+      "sha256": "a5060cac67f836ba72e2848602f0aa29ed0c16eed0fcd7c4c112df9d360ff148",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-12.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2024-03-13.json",
+      "sha256": "a029804d1d623e7ee2a1e869ab61b57bbd1b006fabd0327185b82fadc27f3efd",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-13.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2024-03-14.json",
+      "sha256": "8503e14cf3b30f2cbd54246fa70c0c326cfc44e8e1d1dc1cf22c0c051c7a7a04",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-14.json"
+    },
+    {
+      "bytes": 5222,
+      "file": "completed_dates/date=2024-03-15.json",
+      "sha256": "655f8fe82a6235726627874b02cdb0ad6308fac5962c30cf5ba8d89bffb228c6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-15.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-03-18.json",
+      "sha256": "2b0a364a31ea1cbc117cdb12fd4374b8817944d79dcc2a23e7b29ee814dc2b28",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-18.json"
+    },
+    {
+      "bytes": 5192,
+      "file": "completed_dates/date=2024-03-19.json",
+      "sha256": "33a95117bd43c5ae0aab164ccdca9c8bc6968a5f4f5e0bed8e5ffaad223f7b83",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-19.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2024-03-20.json",
+      "sha256": "9f616d04aa97b9ab654c90d6c757bcc0592bcff63b68104f840d89b78354126c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-20.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2024-03-21.json",
+      "sha256": "549be3399971c5efbc1dde9401bee88ce0663c0a2aea7e4f68403ad2bec51ab1",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-21.json"
+    },
+    {
+      "bytes": 5192,
+      "file": "completed_dates/date=2024-03-22.json",
+      "sha256": "6a95b3aefdfc58dbeaee6714452ee781f02d78872a900695cc7c230ba64e89da",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-22.json"
+    },
+    {
+      "bytes": 5192,
+      "file": "completed_dates/date=2024-03-25.json",
+      "sha256": "43cc34924f9c68b33918f9e910df41dcffc71223f60874cb0ce4290cf3cc0748",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-25.json"
+    },
+    {
+      "bytes": 5192,
+      "file": "completed_dates/date=2024-03-26.json",
+      "sha256": "8ea35aae0b41afb4cac84337f120d21c7484e2efb2810da92f62fee9c8516163",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-26.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2024-03-27.json",
+      "sha256": "48799538503724ea4043f46adb9adf1a01caa979d55e68594a71681ccfdfa91f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-27.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-03-28.json",
+      "sha256": "df375012cc26b78e698feebe16e233b9aaf4864278031141743a7ebc7be33f9a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-28.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-03-29.json",
+      "sha256": "9f590f9109be6beb1d503808c1c2841595338a25139d10fd8b336ab81bd4fa41",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-03-29.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2024-04-01.json",
+      "sha256": "d9f4e532cdcf087e963587d98eb31311dba0144e3e6d6d26d0192171af0a97d0",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-01.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2024-04-02.json",
+      "sha256": "fa0ddbc293ff63c55234782790638b02a3948f652bef17c6abe57c7fefe14f78",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-02.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2024-04-03.json",
+      "sha256": "9e75e97777ee6a8a6383c30acd6bba36ef6f2a251f95126b5bebe1b774366bbf",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-03.json"
+    },
+    {
+      "bytes": 5192,
+      "file": "completed_dates/date=2024-04-08.json",
+      "sha256": "dca9a1cb731022ba1d026086275e5334a8d83f5cae99956eb0ff571ede6924f8",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-08.json"
+    },
+    {
+      "bytes": 5177,
+      "file": "completed_dates/date=2024-04-09.json",
+      "sha256": "a63c89af1c720410e531e12a654d58abc07debc812ba17f95f50c96682b7a12e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-09.json"
+    },
+    {
+      "bytes": 5177,
+      "file": "completed_dates/date=2024-04-10.json",
+      "sha256": "0dd5c476d297dd7161dd68a2497ee74a7de3af5e0e06f2fa31099387e420bd59",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-10.json"
+    },
+    {
+      "bytes": 5177,
+      "file": "completed_dates/date=2024-04-11.json",
+      "sha256": "0b55697c6ce908d7fed3a5cbde059f819c0ede5b879772e80304464d241e24c6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-11.json"
+    },
+    {
+      "bytes": 5175,
+      "file": "completed_dates/date=2024-04-12.json",
+      "sha256": "248215cfd680fabd7b83598570f8f62330a2c0090dd756f8134071d062fa43b7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-12.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2024-04-15.json",
+      "sha256": "075d316549348ea9e50f91fe88655129eb9004af4f2968660e0b4c1bc6871a23",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-15.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2024-04-16.json",
+      "sha256": "a049405107ec14cf13f76cc7f71854bdf0dd8fe55d2b67c3d68c1a2d5c9abb9e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-16.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-04-17.json",
+      "sha256": "b5a1e52c3d30fc474fd48ffc37aafa7d74c6bbe5062e5cecdafbee1bf0dd1674",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-17.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-04-18.json",
+      "sha256": "7113a1d4c9051fc3633a9781eb4d1373b2ea89aaba6075047bd3f050d9aacb9e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-18.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-04-19.json",
+      "sha256": "b58e3b84c22b8bdd0fef34f7308ae4b0f31e0e6da879ac8de5cacb0af8e25600",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-19.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-04-22.json",
+      "sha256": "bd9c83bc5eeb184893d8a796c2e40413fd08ce95efd6a6cf3aed84f330f7e8bf",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-22.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2024-04-23.json",
+      "sha256": "ae24efe449324db847ffa957805b5e306853b46f3c0cd519ed37804b7c10a0fa",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-23.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-04-24.json",
+      "sha256": "e1f85c7bc1341a7fd0b620207c2b16ef5d1da12085cc0662e2a61d3dba5567e6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-24.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2024-04-25.json",
+      "sha256": "ea3edb0f938e2900b2bd08080a403419474f2918bc523f39a6573c7e96a22625",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-25.json"
+    },
+    {
+      "bytes": 5353,
+      "file": "completed_dates/date=2024-04-26.json",
+      "sha256": "50a4d082c4296a33e8dc0b83ace645f80595f710d4709b78f197e2e4365b0568",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-26.json"
+    },
+    {
+      "bytes": 5433,
+      "file": "completed_dates/date=2024-04-29.json",
+      "sha256": "0173f70bcbf0a029b1516feebb6f4044870ffeb2d85ceb258fc0da13d6a847c8",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-29.json"
+    },
+    {
+      "bytes": 5657,
+      "file": "completed_dates/date=2024-04-30.json",
+      "sha256": "4f7f4c49919ec5949969b14a3f00a2b815996efb3d9d577fc0cf18e9d9f91f50",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-04-30.json"
+    },
+    {
+      "bytes": 5369,
+      "file": "completed_dates/date=2024-05-06.json",
+      "sha256": "c1285e2600a9fa80f29e58a82db6b22f45e37586d86e04d640e024c651117163",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-06.json"
+    },
+    {
+      "bytes": 5385,
+      "file": "completed_dates/date=2024-05-07.json",
+      "sha256": "86dba439d7c3882f17599fb48d8a210232c2c142fe15a16d6b1f88166fac2a2e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-07.json"
+    },
+    {
+      "bytes": 5385,
+      "file": "completed_dates/date=2024-05-08.json",
+      "sha256": "59657b1812a83e3174584af08c654110f4bbc61e9e3a1a0e5eed870f08d39d4d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-08.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2024-05-09.json",
+      "sha256": "e76a46dcfc488b880f00ff0f184ebd88e4f90f9fa1449fc06c8b919f5714bc5e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-09.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2024-05-10.json",
+      "sha256": "256ed95670749714e330822f029009297bc8262f8df21eb047f0394dd2879456",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-10.json"
+    },
+    {
+      "bytes": 5465,
+      "file": "completed_dates/date=2024-05-13.json",
+      "sha256": "f95e74253056f2d87e6ecebc27eff470c2d4f46d8c94c9575847791787963054",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-13.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2024-05-14.json",
+      "sha256": "ff115bc33794a0a0ae15958fd165eda918ae2b5dd6f65855f12e18e520888a99",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-14.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2024-05-15.json",
+      "sha256": "526808f1b3a412af9e2375ab8f100192d2ffcc7085493a2a93f2dc107610f7ae",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-15.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2024-05-16.json",
+      "sha256": "2aa5c1616a75e465ebc9150d8a65aaa839cb6fed542267f3e68ec0a76d02741d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-16.json"
+    },
+    {
+      "bytes": 5416,
+      "file": "completed_dates/date=2024-05-17.json",
+      "sha256": "a9db15caf5d0ce20c56d539b0ce4573d1db3ef7b22b302f917f014619bc35205",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-17.json"
+    },
+    {
+      "bytes": 5465,
+      "file": "completed_dates/date=2024-05-20.json",
+      "sha256": "2c096040f355df07dc2ca40aa7356aec7fea7c1b40acfe1a771bb259584d3bc2",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-20.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2024-05-21.json",
+      "sha256": "a2f7c473b97dd62b8b364ab7fc6924466ed1475a15e3128e36cd65dce1576844",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-21.json"
+    },
+    {
+      "bytes": 5416,
+      "file": "completed_dates/date=2024-05-22.json",
+      "sha256": "f5e9bf37c1f43b617d6560e4c8d34800f0f0e9d057ae5d788c6a46732a95db2b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-22.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2024-05-23.json",
+      "sha256": "df972d1691be29f72a41d5785096076316094dccd3ac0aba9e879ea44aeb0c5d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-23.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2024-05-24.json",
+      "sha256": "397ca878399d4a1609faeaeafd23b36f10a4890a4b2104341e6320c2e9f5ac29",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-24.json"
+    },
+    {
+      "bytes": 5433,
+      "file": "completed_dates/date=2024-05-27.json",
+      "sha256": "5da5f809f3323a1517bbda4d19377b2683429a0a042fac74df08d78d0a9fe578",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-27.json"
+    },
+    {
+      "bytes": 5433,
+      "file": "completed_dates/date=2024-05-28.json",
+      "sha256": "7579ea4087a8c105b86800ba44844493435aed63103333d51925374cb3f7c13c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-28.json"
+    },
+    {
+      "bytes": 5433,
+      "file": "completed_dates/date=2024-05-29.json",
+      "sha256": "c8372730dc1b535c554c6efeb284167bc4482530ecc7d5bd0d4131a58f7b4e30",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-29.json"
+    },
+    {
+      "bytes": 5433,
+      "file": "completed_dates/date=2024-05-30.json",
+      "sha256": "4291a792dc3ec71677440f39b31a0633c81b7e3758125d78eea3e37731f52e64",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-30.json"
+    },
+    {
+      "bytes": 5432,
+      "file": "completed_dates/date=2024-05-31.json",
+      "sha256": "67d660d5152c7a940e203d042f4eed695bd71706edb5c2c009ab142124282d48",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-05-31.json"
+    },
+    {
+      "bytes": 5416,
+      "file": "completed_dates/date=2024-06-03.json",
+      "sha256": "842c5ffbbb216a7917394f5cb36d057e1d34090877293a1f3ccb787881f28500",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-03.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2024-06-04.json",
+      "sha256": "2f0109c63521d037044da2a9f66aa419dd8dca5a20bab98012b3fcd89c759ebb",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-04.json"
+    },
+    {
+      "bytes": 5433,
+      "file": "completed_dates/date=2024-06-05.json",
+      "sha256": "ccbdd675c80b0abd9df1a6b72e3ea3fe0bbab609eb9e635c573b73f8a92bb1eb",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-05.json"
+    },
+    {
+      "bytes": 5369,
+      "file": "completed_dates/date=2024-06-06.json",
+      "sha256": "1ea95040c55735b0399d02fe90637cbb9687c6a7d3dc5b76e85a48effdeeb94c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-06.json"
+    },
+    {
+      "bytes": 5385,
+      "file": "completed_dates/date=2024-06-07.json",
+      "sha256": "adafdc974b3ff2f8153477851efb8f1386953a0979abfce4b3f0a6d3c505b216",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-07.json"
+    },
+    {
+      "bytes": 5449,
+      "file": "completed_dates/date=2024-06-11.json",
+      "sha256": "4f746b4427b857ea5639eeaeab20358238188d94e7489b9d0d0aca3879f61163",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-11.json"
+    },
+    {
+      "bytes": 5401,
+      "file": "completed_dates/date=2024-06-12.json",
+      "sha256": "3e14a3f45cae3e67d9a9f730e5d62b550347c6162643e39b9ffbce7f43f0592c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-12.json"
+    },
+    {
+      "bytes": 5369,
+      "file": "completed_dates/date=2024-06-13.json",
+      "sha256": "0c2c3b20e7fb939c94f72da1748d7e769ddc7cf757b9500c186b7aeaefca7040",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-13.json"
+    },
+    {
+      "bytes": 5367,
+      "file": "completed_dates/date=2024-06-14.json",
+      "sha256": "d15bb02a40ef6cd6fb621b2a736ce20e967ccef7774babeda65626cbcf44e93c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-14.json"
+    },
+    {
+      "bytes": 5385,
+      "file": "completed_dates/date=2024-06-17.json",
+      "sha256": "798850ca824f84a2e458fb948a1f46224a87afb871ccd731b489c7ac540fc80d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-17.json"
+    },
+    {
+      "bytes": 5401,
+      "file": "completed_dates/date=2024-06-18.json",
+      "sha256": "b23a2efbcc3e3cea8bd3144e2109539a8d223eaffbaeea5fa2776f18ce7720b8",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-18.json"
+    },
+    {
+      "bytes": 5416,
+      "file": "completed_dates/date=2024-06-19.json",
+      "sha256": "f838cbc21d77e2fc62da5093ea3e86aefef32d7957cf86c2c9926ae23ccf63a5",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-19.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2024-06-20.json",
+      "sha256": "2ad26b39d6e23cce150f57df0a91c4e127a0c0bb887c054084f6553d38c36632",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-20.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2024-06-21.json",
+      "sha256": "75ba7edb941c38ad521fe34f99e629035152f12828217e6d76aec6aee0000803",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-21.json"
+    },
+    {
+      "bytes": 5433,
+      "file": "completed_dates/date=2024-06-24.json",
+      "sha256": "f47b14f25cb4d862e7a28aeef229446635b8f7b0f91af2c813d0e9c1869e3988",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-24.json"
+    },
+    {
+      "bytes": 5432,
+      "file": "completed_dates/date=2024-06-25.json",
+      "sha256": "e728c5ec4a67a56e91d1a8474707870383277134764662c6b46c6f5062b3a730",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-25.json"
+    },
+    {
+      "bytes": 5432,
+      "file": "completed_dates/date=2024-06-26.json",
+      "sha256": "eb5d08ca7bbee5a6b2761faac5a19be04605362ff26c34ee962aca76f10f4798",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-26.json"
+    },
+    {
+      "bytes": 5465,
+      "file": "completed_dates/date=2024-06-27.json",
+      "sha256": "e7ff8ec4849e18c44fc7d86f758623fa71cbe9e982bde6fd858773f466392749",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-27.json"
+    },
+    {
+      "bytes": 5496,
+      "file": "completed_dates/date=2024-06-28.json",
+      "sha256": "651a974811bf65e33f3085a42035cd81eb706dd6065b099275cfb7b01adc8531",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-06-28.json"
+    },
+    {
+      "bytes": 5480,
+      "file": "completed_dates/date=2024-07-01.json",
+      "sha256": "884e06e10d87892c4a1052d5c00967ff92d85c2a68d7d6820576a7d6b862e333",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-01.json"
+    },
+    {
+      "bytes": 5478,
+      "file": "completed_dates/date=2024-07-02.json",
+      "sha256": "45eac9fdd5bde3da0ed0e68f049e3bbf30a915b6fae604c53109781e6f725793",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-02.json"
+    },
+    {
+      "bytes": 5511,
+      "file": "completed_dates/date=2024-07-03.json",
+      "sha256": "803a16648bf826d75f90669a15ca32de9b623c7cf382117bc46a716ebcbcd584",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-03.json"
+    },
+    {
+      "bytes": 5510,
+      "file": "completed_dates/date=2024-07-04.json",
+      "sha256": "80ef74d9300d55b63e5d0d420d4d2b2cc3568e8c2a00b00e7af47c9ae8ff7867",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-04.json"
+    },
+    {
+      "bytes": 5526,
+      "file": "completed_dates/date=2024-07-05.json",
+      "sha256": "e6623b5b386a272b5ab6e9761995053bbb72d9d6d337fc34b4ea7276e7471981",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-05.json"
+    },
+    {
+      "bytes": 5510,
+      "file": "completed_dates/date=2024-07-08.json",
+      "sha256": "e06647d652ac3220d35f6e42532580e4733c83c32e0f4686da36a40ab1e849c8",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-08.json"
+    },
+    {
+      "bytes": 5431,
+      "file": "completed_dates/date=2024-07-09.json",
+      "sha256": "c30404f9c9ea5f28f4401b13cbf8d2653f66028f49f340a395517ca8de8d8daa",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-09.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2024-07-10.json",
+      "sha256": "8eb1416df1d264e56ddb8d0cf2beb44cd95dec2964dbb49ac22305d4c9cb8e10",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-10.json"
+    },
+    {
+      "bytes": 5416,
+      "file": "completed_dates/date=2024-07-11.json",
+      "sha256": "6a9b6c747a64e6948ac06da0c10b8bcf9d7b3334f4633d26622517be06f17d54",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-11.json"
+    },
+    {
+      "bytes": 5400,
+      "file": "completed_dates/date=2024-07-12.json",
+      "sha256": "d718bb72bd92b3cd099f42cf1d3a594e2bee5ee9d055147cf6929fe6c77213c7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-12.json"
+    },
+    {
+      "bytes": 5400,
+      "file": "completed_dates/date=2024-07-15.json",
+      "sha256": "f52c4b9d86371ace73387245ec20e28ce43da773cd5f34c04944abc89b2206d4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-15.json"
+    },
+    {
+      "bytes": 5398,
+      "file": "completed_dates/date=2024-07-16.json",
+      "sha256": "6e3903e7c553bde47bb2b527d916d1e4e5f6519024112a51a188691344ccf93e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-16.json"
+    },
+    {
+      "bytes": 5415,
+      "file": "completed_dates/date=2024-07-17.json",
+      "sha256": "7f7ca71ca1d460e6795134cd1c653f627234bead48d94753d64ac2758ffd0fc2",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-17.json"
+    },
+    {
+      "bytes": 5465,
+      "file": "completed_dates/date=2024-07-18.json",
+      "sha256": "3ccdea9bf263cda5dbefba736609f9aae9be0dafd8a22ec25ac06f876b736dbb",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-18.json"
+    },
+    {
+      "bytes": 5447,
+      "file": "completed_dates/date=2024-07-19.json",
+      "sha256": "56df7b1a62639c5ec5ef9dc41d08aed75846efc1ff1befaadde20de21ea0f814",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-19.json"
+    },
+    {
+      "bytes": 5463,
+      "file": "completed_dates/date=2024-07-22.json",
+      "sha256": "cd9ada258a9617df9f3b71f3645e823dbd7ec3edae71a7c1b79bd3cd4903683f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-22.json"
+    },
+    {
+      "bytes": 5447,
+      "file": "completed_dates/date=2024-07-23.json",
+      "sha256": "bf85d3c48d5272c68d37858b3c5fdeadbc398d14cd286d6dcf6568582b3a263a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-23.json"
+    },
+    {
+      "bytes": 5446,
+      "file": "completed_dates/date=2024-07-24.json",
+      "sha256": "aa564b32d56ac11db20fc378ab29f1d15955a7d141588e4f882d79d8f42aefe4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-24.json"
+    },
+    {
+      "bytes": 5447,
+      "file": "completed_dates/date=2024-07-25.json",
+      "sha256": "2806d0fb650b6b5791cfe019260590eef90eb9827063187d10c4d0bfd8a72d3f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-25.json"
+    },
+    {
+      "bytes": 5432,
+      "file": "completed_dates/date=2024-07-26.json",
+      "sha256": "b260c956a040bb836fa9e6bf0fba3fe0e52e77e797ec5f19bf131b1b1a48c8e1",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-26.json"
+    },
+    {
+      "bytes": 5448,
+      "file": "completed_dates/date=2024-07-29.json",
+      "sha256": "1e97cada3bc6b4cce31b32ac92776f6d4b2f2482012019bf1833fa53e33f752c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-29.json"
+    },
+    {
+      "bytes": 5431,
+      "file": "completed_dates/date=2024-07-30.json",
+      "sha256": "100ca4f86c11aa2f7802b6bfe4c1eb9954e63000f1f03f13f13852e19528a285",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-30.json"
+    },
+    {
+      "bytes": 5432,
+      "file": "completed_dates/date=2024-07-31.json",
+      "sha256": "db4f8b707f986ad1baa00c1a28266961b67870ab2096d3456662cf6e78798529",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-07-31.json"
+    },
+    {
+      "bytes": 5433,
+      "file": "completed_dates/date=2024-08-01.json",
+      "sha256": "799f9367b125a3e30be6fe3acc8d7f82bddb8a469820a35d1468a6c5ddf72e38",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-01.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2024-08-02.json",
+      "sha256": "f0ad0e0cf1db17346f864fc3a418cf2e161f456b66db265c645a38a6b0b5fa5a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-02.json"
+    },
+    {
+      "bytes": 5433,
+      "file": "completed_dates/date=2024-08-05.json",
+      "sha256": "2a3df22932208dae6f7acfc68db828047f8550dd0260e35481cdda2ff5679f72",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-05.json"
+    },
+    {
+      "bytes": 5416,
+      "file": "completed_dates/date=2024-08-06.json",
+      "sha256": "5071157f601ff34b592a7afff46bfde2e68caa2cee176a602005632b671c2f7e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-06.json"
+    },
+    {
+      "bytes": 5415,
+      "file": "completed_dates/date=2024-08-07.json",
+      "sha256": "d95143ad1012dd545fd919999c45ad15de018c7ea0d202fae57dfe3d05fd8b20",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-07.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2024-08-08.json",
+      "sha256": "129f991cdac310b3cbb0421a721f38c61eafd104f20be737ecbeeee3a6b4d60e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-08.json"
+    },
+    {
+      "bytes": 5415,
+      "file": "completed_dates/date=2024-08-09.json",
+      "sha256": "e99ec2d1a791f9da85e77f433c09b4602a4c2db9c27bfa059f43417594d5e1d6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-09.json"
+    },
+    {
+      "bytes": 5416,
+      "file": "completed_dates/date=2024-08-12.json",
+      "sha256": "11b39876b9b7f467670f4556e272358ac38bf6ef339ecdf37493b72fbb8f7121",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-12.json"
+    },
+    {
+      "bytes": 5367,
+      "file": "completed_dates/date=2024-08-13.json",
+      "sha256": "26472b770e8204bf7f0e9d03b94bb1785ee3324941dd0420c5695bc6e52eff6a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-13.json"
+    },
+    {
+      "bytes": 5367,
+      "file": "completed_dates/date=2024-08-14.json",
+      "sha256": "c5b282110b89001b8511bcacd34d0e46a97c22198394cec14edb5727bcdc5d3d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-14.json"
+    },
+    {
+      "bytes": 5382,
+      "file": "completed_dates/date=2024-08-15.json",
+      "sha256": "054c68be07ca4db270891edd21e56ed75f2d4f0a21605bbb9264c0b9e5215358",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-15.json"
+    },
+    {
+      "bytes": 5351,
+      "file": "completed_dates/date=2024-08-16.json",
+      "sha256": "58fd58d09d330be9adb4505080919a6c1e65c22656dc695b89c8b7e31782cd90",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-16.json"
+    },
+    {
+      "bytes": 5337,
+      "file": "completed_dates/date=2024-08-19.json",
+      "sha256": "41a84639b74a7aa8cdca3f37e81e641c46c5d5a4b721f8c191a78c474ed289fa",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-19.json"
+    },
+    {
+      "bytes": 5304,
+      "file": "completed_dates/date=2024-08-20.json",
+      "sha256": "06c41bd2617dc554ddf99e2743c87020f249dadb44fee9b37c48e543408c0d21",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-20.json"
+    },
+    {
+      "bytes": 5304,
+      "file": "completed_dates/date=2024-08-21.json",
+      "sha256": "c181dbe78596cac60945f5215ba5cb5f36d8791bf9a7b4934fa8728a56d046c4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-21.json"
+    },
+    {
+      "bytes": 5319,
+      "file": "completed_dates/date=2024-08-22.json",
+      "sha256": "24ea99585270ca21950fae9b3a3d7c2495f0cde4c67b9b1e8ddfc44062d00ff6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-22.json"
+    },
+    {
+      "bytes": 5335,
+      "file": "completed_dates/date=2024-08-23.json",
+      "sha256": "2114215481e873e61dfdd42c8bc32c7ec4930ba96a7e9a4f96ef06cdc94fc524",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-23.json"
+    },
+    {
+      "bytes": 5320,
+      "file": "completed_dates/date=2024-08-26.json",
+      "sha256": "88b74974d89d0a2a8cfe2250b1050ee1b24144a6cdbaa115a458eb71f10cb1b4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-26.json"
+    },
+    {
+      "bytes": 5304,
+      "file": "completed_dates/date=2024-08-27.json",
+      "sha256": "0564b5abc2eb186fc6cd993cec524f5bb09493b597ba668dfb1664a30b2d1834",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-27.json"
+    },
+    {
+      "bytes": 5304,
+      "file": "completed_dates/date=2024-08-28.json",
+      "sha256": "eb9f8460c91b8d08e6e37801ac1429f734dfea871ac72dac39a99acd8f8a6e6d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-28.json"
+    },
+    {
+      "bytes": 5305,
+      "file": "completed_dates/date=2024-08-29.json",
+      "sha256": "eb3c0ee617f3a6797310302ec091a8e1bf867603046107bf28cc636849ab1b90",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-29.json"
+    },
+    {
+      "bytes": 5304,
+      "file": "completed_dates/date=2024-08-30.json",
+      "sha256": "395c4b6d90ee860d54010c53c29c5a212455cc07c5959e10fbe5448412dbb4c1",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-08-30.json"
+    },
+    {
+      "bytes": 5304,
+      "file": "completed_dates/date=2024-09-02.json",
+      "sha256": "d5f24d1ad2ddd5c2404e48267c0d9e30c85209d278fe55ae73472cc2b157f9e9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-02.json"
+    },
+    {
+      "bytes": 5287,
+      "file": "completed_dates/date=2024-09-03.json",
+      "sha256": "70252dc0acb16cdb3192936e26d645650d946d539dcff51d4a71b0470169cb27",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-03.json"
+    },
+    {
+      "bytes": 5287,
+      "file": "completed_dates/date=2024-09-04.json",
+      "sha256": "845518bcc368da2b8e8a5aebdac1a0ce9ee916e5564bd09bdedc88644ee8ad40",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-04.json"
+    },
+    {
+      "bytes": 5272,
+      "file": "completed_dates/date=2024-09-05.json",
+      "sha256": "ef1278c29b211465d0a5b5f56b71c5c3834e2e1e7694e3f9e8a345468fa0c0fb",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-05.json"
+    },
+    {
+      "bytes": 5238,
+      "file": "completed_dates/date=2024-09-06.json",
+      "sha256": "813f6cc19f4088231da3516e42eafa491252adb6983282c86e8ffa8c4bbac9ec",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-06.json"
+    },
+    {
+      "bytes": 5288,
+      "file": "completed_dates/date=2024-09-09.json",
+      "sha256": "98026e08573c47d5c5508ba5e17238430bac71c604c59c0534f7cbe96961a53a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-09.json"
+    },
+    {
+      "bytes": 5272,
+      "file": "completed_dates/date=2024-09-10.json",
+      "sha256": "37131019ece36907ee424914b5ff4cba798d0214e2ddfb9403c97aa323dfb78e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-10.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2024-09-11.json",
+      "sha256": "35a736d44583656084fc80bcf76a18975205f1f2f5ffda3946afb22e85aef54d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-11.json"
+    },
+    {
+      "bytes": 5238,
+      "file": "completed_dates/date=2024-09-12.json",
+      "sha256": "750f7c3f794f59fa1a195a44f9689dce94195515171422c8f7d25ad70f7f713f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-12.json"
+    },
+    {
+      "bytes": 5239,
+      "file": "completed_dates/date=2024-09-13.json",
+      "sha256": "7970c2cf128e83c89d98dcfeb7d6d05797f71375285c040a3df357ee634c050d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-13.json"
+    },
+    {
+      "bytes": 5303,
+      "file": "completed_dates/date=2024-09-18.json",
+      "sha256": "e102e5b409c018f0ec02eb8d52a5da9edb5f50acd7adb6588515b57e2d7f0000",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-18.json"
+    },
+    {
+      "bytes": 5240,
+      "file": "completed_dates/date=2024-09-19.json",
+      "sha256": "6206a397b813f77a2136e68c7573da2701921b73b13e38e3a961bee2e5a33e06",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-19.json"
+    },
+    {
+      "bytes": 5240,
+      "file": "completed_dates/date=2024-09-20.json",
+      "sha256": "3c0941aca2bec4708c3f0d24a2913a8747421a3b73b20cc11c1a61f23ff59e27",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-20.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2024-09-23.json",
+      "sha256": "42e03337ea4a504c0f72d052e4641daa79de4f5baf400d0218d53e0dbda74f4b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-23.json"
+    },
+    {
+      "bytes": 5208,
+      "file": "completed_dates/date=2024-09-24.json",
+      "sha256": "f0c895fb817480601883a8c6d13c7588f032c0401234860a68141b8831a7e329",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-24.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2024-09-25.json",
+      "sha256": "416eba922006b2b0c2be6de1c313c5182b136e57262c87b130d890b877fd03d6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-25.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-09-26.json",
+      "sha256": "6030d7509a5e7403e269664c885e632315ff17cdffa0a7baad8f904664247d7a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-26.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-09-27.json",
+      "sha256": "1b920f0dfc007c4d8d6d07a1c6142473e41e3d83b95edd7dfe0444521e3e8c0c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-27.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-09-30.json",
+      "sha256": "2c963ea8ef63f920faa84b91003c4b6e96af7a931fccb4a20a22744a7ec55605",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-09-30.json"
+    },
+    {
+      "bytes": 5275,
+      "file": "completed_dates/date=2024-10-08.json",
+      "sha256": "04d922ffa353ddb31b44aa243ddbe76ad9c20bb86c4bb3eb7457175befc8cf00",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-08.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2024-10-09.json",
+      "sha256": "3fc984242c71a5a1e69f9d918171fa93fc1f54cabbae938f5355300d26d08b48",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-09.json"
+    },
+    {
+      "bytes": 5258,
+      "file": "completed_dates/date=2024-10-10.json",
+      "sha256": "392f14cd05af9a772086c39d5e5d6bd0b32ae38cd413c6bb938cb92758d432e1",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-10.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2024-10-11.json",
+      "sha256": "09cd5ac6c8a280f423948d06bf0ed8e1d7c8c5269e039dc21528cf3c37176d2a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-11.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-10-14.json",
+      "sha256": "b42b122c70c34072db2380928008af89ff8e5577cc4568aaef1c916ba0c1438d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-14.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-10-15.json",
+      "sha256": "91d42ea12d705f080e39dd459ded32fb60576a0945357a175a5eb5505200c0e0",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-15.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-10-16.json",
+      "sha256": "4a6ce275069ddc654c83c2861acb1978446fadf5cb76819b79eeb9fde189409f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-16.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2024-10-17.json",
+      "sha256": "6778b7ecda78ad527df9799919e8a1de272e68b9abad4d4385a7ed225fa8dca7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-17.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2024-10-18.json",
+      "sha256": "6e4bedb2a587a99d83e31c0a042a2de7d22cdd6fc15f7d8b5a29f7fcdd4a413b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-18.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-10-21.json",
+      "sha256": "8e7921c7bdefb02aba442952a66a2155b53fcf110b440c9fddceffddd2386a20",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-21.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2024-10-22.json",
+      "sha256": "924822ab0dd94e36d100d1edd1cd5e424fda519462ca2b3a0a441a6e4674b3cc",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-22.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-10-23.json",
+      "sha256": "ed81f893bc1e4ed42f8fae6f3cb13d288cd285c3b1f6f7251fa788c56d3a8053",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-23.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-10-24.json",
+      "sha256": "8b54f6625c50daa5abf7094120cb70d7effb8d14522c6e3d7aedbb8dfe749f57",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-24.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-10-25.json",
+      "sha256": "2184d05cf312e5239b8f983aa5e05504965a15ba00f4d5ed677a76b9b685b4a6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-25.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2024-10-28.json",
+      "sha256": "5596cacc7373cb6a5d22accfe6d8ec935c09004fa04b779553f03a1896368984",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-28.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2024-10-29.json",
+      "sha256": "7de3e5c558f2b4611a3b9fbd0342eea3ad438959ae6488b634b2deca183e300d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-29.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2024-10-30.json",
+      "sha256": "e04d40be1f705793bb43c26163af674aec73ff6620df817c44295bd82541e9fb",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-30.json"
+    },
+    {
+      "bytes": 5242,
+      "file": "completed_dates/date=2024-10-31.json",
+      "sha256": "74473826c70899d3a52aec269d37657b75f76f4b4816cefca047b63b8b6073d0",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-10-31.json"
+    },
+    {
+      "bytes": 5258,
+      "file": "completed_dates/date=2024-11-01.json",
+      "sha256": "0e2ebb6ab479bbcf9a6759058bd4657cd87a043fa6c5d334c0dba1026b226113",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-01.json"
+    },
+    {
+      "bytes": 5242,
+      "file": "completed_dates/date=2024-11-04.json",
+      "sha256": "873b4a814caabcd9d519740a5e6a7e2228af26e79763e0f5ccc0fc10c061b959",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-04.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-11-05.json",
+      "sha256": "70bd3845946f16a6f642ebe1bd3f76d4a4dde8f6ebf06444e0f21cd7babc4677",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-05.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2024-11-06.json",
+      "sha256": "3834efdcf4fcfe1a130d1b52e7567e3e8410469c0da5b469cb488cfe86c02eac",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-06.json"
+    },
+    {
+      "bytes": 5273,
+      "file": "completed_dates/date=2024-11-07.json",
+      "sha256": "a50f8f4db3404b58e9d0f9fe43f42f1cc8c4bed13648bd32cb1813b0dc1a895e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-07.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2024-11-08.json",
+      "sha256": "6f2249e8df45c3de7555552d61773e91d04ccd6e89bbb7813b748c88739ea235",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-08.json"
+    },
+    {
+      "bytes": 5289,
+      "file": "completed_dates/date=2024-11-11.json",
+      "sha256": "faea672697f2247686cfbe7646fd1656c784728772c153ab6ced84b7852cc2b6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-11.json"
+    },
+    {
+      "bytes": 5274,
+      "file": "completed_dates/date=2024-11-12.json",
+      "sha256": "87c65c39e97dcc27af427bc33637f3193c3ae2c974c92880d224e7d0bbe2382e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-12.json"
+    },
+    {
+      "bytes": 5258,
+      "file": "completed_dates/date=2024-11-13.json",
+      "sha256": "a03c69e3e857e0987d21c556fd607fe058f57d587a1e8469499edfda2e058ecc",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-13.json"
+    },
+    {
+      "bytes": 5273,
+      "file": "completed_dates/date=2024-11-14.json",
+      "sha256": "98181c4f937976cd0e7823658ed0478d29f277faa20290308bca61b4bda4b996",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-14.json"
+    },
+    {
+      "bytes": 5273,
+      "file": "completed_dates/date=2024-11-15.json",
+      "sha256": "1874ed1bb58c2bfb3c68caee122a645f10c55e74f54b1d973debc178fc075018",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-15.json"
+    },
+    {
+      "bytes": 5289,
+      "file": "completed_dates/date=2024-11-18.json",
+      "sha256": "a96c3dbc4ef2e2a1bac08a0d23b47a1436c0fcb11c71d242b4e0d3373d6e29ef",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-18.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2024-11-19.json",
+      "sha256": "a3d7661392cd9fda733b35cb08866f2252f79fa55c9257cbe96dc3b68cc68040",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-19.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2024-11-20.json",
+      "sha256": "b79a98a35091670d7f1a51d39ec3b8b2420baa12dd6416988e3937197e2a3206",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-20.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-11-21.json",
+      "sha256": "8cd1e409ad3ac1d96aa65e6a4eed2c36ea341038c6fd8b424ee2dd4098455099",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-21.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-11-22.json",
+      "sha256": "4049379c8b41f9f1833e896b13228185ff50cfa87afaaa710e423a53bcaaab54",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-22.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-11-25.json",
+      "sha256": "796aac71f0976fac9a4f196ddb2853921a334d641495ebffc045a901a825d61b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-25.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-11-26.json",
+      "sha256": "b836071e9ed9361e826499a82f254bf1cf03f179221f5645be4db0c0f17fe0be",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-26.json"
+    },
+    {
+      "bytes": 5242,
+      "file": "completed_dates/date=2024-11-27.json",
+      "sha256": "1a859eb4ca5fe3cedc35407acf0e4102d760758082bd2993cb592d8891a87db9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-27.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2024-11-28.json",
+      "sha256": "a1c28a53703d00675acab90d0527c74175dc4f385ffc40aa18992f27f11ac1fe",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-28.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-11-29.json",
+      "sha256": "bf02e26ce349fe147850d03df9d207136e8622704b64d369fd8a2771280e8e94",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-11-29.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2024-12-02.json",
+      "sha256": "6a33f553221c6e7ee9552db4cb38c36ffc62c7f6564afc7fc9fd7c9c0ed6676c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-02.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2024-12-03.json",
+      "sha256": "b786045ddbe356721b09a32a6cc80f70e69a06a0f23db62325e5fd03efe940fe",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-03.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2024-12-04.json",
+      "sha256": "72b9add30d0d843d684f91b76dc5ef796c1d081fe17ba65b6f3823481534970e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-04.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2024-12-05.json",
+      "sha256": "6b3e58c574bffcc2abeba910317002dc26134ca599e2d841e5ddcb8180cfbbd6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-05.json"
+    },
+    {
+      "bytes": 5273,
+      "file": "completed_dates/date=2024-12-06.json",
+      "sha256": "5b046c8345654e1685be86fc42841f25c8a2d6d2793cd668638193bb11d74fba",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-06.json"
+    },
+    {
+      "bytes": 5305,
+      "file": "completed_dates/date=2024-12-09.json",
+      "sha256": "0939a353e4765b432255bde0295bcb03f03c667e4e0ba58f3aa75f8311af0438",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-09.json"
+    },
+    {
+      "bytes": 5289,
+      "file": "completed_dates/date=2024-12-10.json",
+      "sha256": "a25d0ebadc903b3b67aeb15c89a16ec2c2fbb187aeee569be7a10a039929c2b4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-10.json"
+    },
+    {
+      "bytes": 5289,
+      "file": "completed_dates/date=2024-12-11.json",
+      "sha256": "2d8093cf55cf731c3ed8d600ff671af39c7b060f99bb88b443e85787f7dd41b5",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-11.json"
+    },
+    {
+      "bytes": 5273,
+      "file": "completed_dates/date=2024-12-12.json",
+      "sha256": "866c4d7f725093f8aa5d5a35a0c4b05a33d7f5b67374ffe46e43c66d3e01acd9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-12.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2024-12-13.json",
+      "sha256": "d19d19384a56109f521d24dbeb094fc001302e75a4c12a8284c405f6d51b1bda",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-13.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-12-16.json",
+      "sha256": "cd420daa416b63608a9948fc3327dc748c6e2e7e03a5f8a714e9f15c99c407d4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-16.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-12-17.json",
+      "sha256": "780c4ebb04f4e59b85760bc9cc32a56ca61f2a3e0146888f9e866f4126333b6d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-17.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2024-12-18.json",
+      "sha256": "29fb0dce8b166aa277f20ce8d8eeccb10b8cd06c5f1014fdc8540a8c57196464",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-18.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-12-19.json",
+      "sha256": "b1148c5a4fc472df355934c69a59151ea3920b8e3cef02b9b425328df95d57d8",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-19.json"
+    },
+    {
+      "bytes": 5194,
+      "file": "completed_dates/date=2024-12-20.json",
+      "sha256": "68bdce5af56fda32f4c7c66109b331201572644a27da7fa7c5ff201317aeda8f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-20.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-12-23.json",
+      "sha256": "2f48aab959037ce45cdf433f7e6941be9b3533396311804c7e2b10d3ea8934d7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-23.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-12-24.json",
+      "sha256": "421348527f79a35bd2601337aee652e843ad4132e8bfe43d9be277d76cccc989",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-24.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-12-25.json",
+      "sha256": "2dfa6882b9d7a2ba0f517761a1c80ce4e5d67fa4c371ff8f0e51f112a1d8aef7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-25.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2024-12-26.json",
+      "sha256": "77b0deff00c2c9edbdd25d09d9355d9e9c7b1fa157d9d5b09b85cfd142b3405f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-26.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2024-12-27.json",
+      "sha256": "fc579419d82b2ee18cf14d798640a58a43b6448f1b6211ec727f42cf06376089",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-27.json"
+    },
+    {
+      "bytes": 5322,
+      "file": "completed_dates/date=2024-12-30.json",
+      "sha256": "953d45a2c4ed9723e60dfbad39059d92b772eaead7d78c6920e0846a7a0331d6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-30.json"
+    },
+    {
+      "bytes": 5305,
+      "file": "completed_dates/date=2024-12-31.json",
+      "sha256": "abe4ab4d44d5268579fee7f20443318fcf17702661c9695b86adea22007f615d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2024-12-31.json"
+    },
+    {
+      "bytes": 5337,
+      "file": "completed_dates/date=2025-01-02.json",
+      "sha256": "c734794e615ad70c19373666f919e2c9b1dd633e4dc61fdce309f87ded5de314",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-02.json"
+    },
+    {
+      "bytes": 5321,
+      "file": "completed_dates/date=2025-01-03.json",
+      "sha256": "ed4ce8bbba3b1135b87832a8ae95383d03cb20ed87d84f4c59cd1a3a458c3b70",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-03.json"
+    },
+    {
+      "bytes": 5353,
+      "file": "completed_dates/date=2025-01-06.json",
+      "sha256": "ab7576b4f03c5a6635d946142d3cfbbbac14eeb4797c2cde1473fb5cb0e52532",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-06.json"
+    },
+    {
+      "bytes": 5305,
+      "file": "completed_dates/date=2025-01-07.json",
+      "sha256": "482e934ec8980d5928deb13e3d2c49359d0479bc2cfd04af782507fcfc591a65",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-07.json"
+    },
+    {
+      "bytes": 5305,
+      "file": "completed_dates/date=2025-01-08.json",
+      "sha256": "5b05b91162c89cd1d9cd7c61c74fddfcc3534ff93e774fa00546b25db8d4ad3b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-08.json"
+    },
+    {
+      "bytes": 5288,
+      "file": "completed_dates/date=2025-01-09.json",
+      "sha256": "33a25375020c69d719839cdc3a48755790e1ba2b3ecc5580a862a5d413d2b4f9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-09.json"
+    },
+    {
+      "bytes": 5304,
+      "file": "completed_dates/date=2025-01-10.json",
+      "sha256": "96ffc59e47cbd8d2f70a6b91c5ac96e2b9a95c4d2702ef007d2dbd0751fa8a60",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-10.json"
+    },
+    {
+      "bytes": 5289,
+      "file": "completed_dates/date=2025-01-13.json",
+      "sha256": "5f0348435368c5df1bdca0dc04a58709afd00d7df2d496c7d51f30a35897a3a2",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-13.json"
+    },
+    {
+      "bytes": 5256,
+      "file": "completed_dates/date=2025-01-14.json",
+      "sha256": "780e344db3ba4f5cbb75691994eee51e80bb7c76ba5ccaeb095c3456bf258197",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-14.json"
+    },
+    {
+      "bytes": 5273,
+      "file": "completed_dates/date=2025-01-15.json",
+      "sha256": "dcbf2a756457f5f40993a952f572bfdf2882d5058ee620562b31cc6e85b80832",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-15.json"
+    },
+    {
+      "bytes": 5256,
+      "file": "completed_dates/date=2025-01-16.json",
+      "sha256": "da81ea9f3e7e64fb9681493eee530395cd380b0f7e657ce8c3feaa6830c8543e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-16.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-01-17.json",
+      "sha256": "127c9707fd6573c48cff4d7e4cfa1748d1a26f57551aa3c473ec4fabaa5aed44",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-17.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-01-20.json",
+      "sha256": "1c129a755fe68bdc8e5dc46434cea6c09d8ce31220072135b9ccbe700cce5be5",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-20.json"
+    },
+    {
+      "bytes": 5208,
+      "file": "completed_dates/date=2025-01-21.json",
+      "sha256": "508baced4109ce8bb3d9cb0e021191c8205d24fd10da64f5b489beda136298fe",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-21.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2025-01-22.json",
+      "sha256": "ee7e735360758b672297e41cf55745c1e9d412f1b08ac2c502b8cbf18f0f2dd9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-22.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2025-01-23.json",
+      "sha256": "3a66b29c7f94dcd8f5ba0ba3c8eb161137663f745edade8cef848d098ddec9a9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-23.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-01-24.json",
+      "sha256": "50e80a84120643914a181f546709ea1008096a123ed1e009f6909161f917beff",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-24.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2025-01-27.json",
+      "sha256": "1109b371ca5a82c1994f02ad0be53c02683984b91a05ec374218e020e22954a5",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-01-27.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-02-05.json",
+      "sha256": "128476dd3a6244d87cf91bf992f2fcf7ea5819caa2ac30d0080a9844a0070f26",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-05.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-02-06.json",
+      "sha256": "31d557e4a4a70feaca0553236c7fa2be0b6e82e904fbc6664712eeee5cf707d9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-06.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-02-07.json",
+      "sha256": "2bc7aa84afd34febf74b16da08b43226394f5893414068c93129d741e944ec48",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-07.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-02-10.json",
+      "sha256": "4045e07f75c0f2105c668a9aac68c9e8b58bba304de58a3b89962c37b6dc68ae",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-10.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-02-11.json",
+      "sha256": "e34b99d6e63de855a9b2aef8487d18923e83e85c64a7c82c8e42189114aff58e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-11.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-02-12.json",
+      "sha256": "a3ce4c0d859a550cb64de1585baa4e11bc89e4e7acee8af1c8ee0d081909e26d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-12.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-02-13.json",
+      "sha256": "ce6cd11be785a7d71d9edf87410c49e67d1c9466649d930da808c534afaa743e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-13.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2025-02-14.json",
+      "sha256": "f8c19890496e034ea4b83d12de643660e24d3a3e3cdae0963c96870fd3124697",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-14.json"
+    },
+    {
+      "bytes": 5177,
+      "file": "completed_dates/date=2025-02-17.json",
+      "sha256": "4cc8c9d38f1b700ded1505601510d6aa1c714d6b6fd4357f8b133872decb3b4e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-17.json"
+    },
+    {
+      "bytes": 5161,
+      "file": "completed_dates/date=2025-02-18.json",
+      "sha256": "e316e5466c74cd12a23f6bb6cc3b490595ec3f4fb964e282f81a560d8027844f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-18.json"
+    },
+    {
+      "bytes": 5161,
+      "file": "completed_dates/date=2025-02-19.json",
+      "sha256": "faf24d965aa1562e6a7fc4677043b2c5671bb7754ceb6c3275e9bf49db021495",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-19.json"
+    },
+    {
+      "bytes": 5177,
+      "file": "completed_dates/date=2025-02-20.json",
+      "sha256": "46032cceac8732d485795cbcf0b1a13844e65f0d9c255354fcc3e840cdf2e169",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-20.json"
+    },
+    {
+      "bytes": 5161,
+      "file": "completed_dates/date=2025-02-21.json",
+      "sha256": "dfc22822113ea3efc53658d61821dd230b0d4ec9b860827d52256fae2f6c8581",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-21.json"
+    },
+    {
+      "bytes": 5177,
+      "file": "completed_dates/date=2025-02-24.json",
+      "sha256": "fa19d06ba0a8464825bdcaad08f25b5027de3e8468435b5e11d6539b8743826c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-24.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2025-02-25.json",
+      "sha256": "54bf9d5bd1f8c7b44f380078c3bc6e6cb65704e1e62459d969a54a30198cbbc9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-25.json"
+    },
+    {
+      "bytes": 5177,
+      "file": "completed_dates/date=2025-02-26.json",
+      "sha256": "abd88927d412f3078b68c76ea667e40b2ccd23ede1d3a977b53784edf163f22c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-26.json"
+    },
+    {
+      "bytes": 5177,
+      "file": "completed_dates/date=2025-02-27.json",
+      "sha256": "b7710923ae3d2c7650bc37c31b5e76a83a61c5a3da5fd573642f3dd7e8407a9c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-27.json"
+    },
+    {
+      "bytes": 5177,
+      "file": "completed_dates/date=2025-02-28.json",
+      "sha256": "565e543c8026f8037cca5c86cc93f54a5f270f468b6d7c46cbdfdb14b0abd42a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-02-28.json"
+    },
+    {
+      "bytes": 5208,
+      "file": "completed_dates/date=2025-03-03.json",
+      "sha256": "b4473175c2da813f1f6819c857f89ed1a27b483ccccb9c2f2229be6f7b24d7a9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-03.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2025-03-04.json",
+      "sha256": "fca779754c3707e4027173451dea4f941afa636251aecd595126117998c1c544",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-04.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2025-03-05.json",
+      "sha256": "fdd7b8131cda5d823e6beb29062b059f9115a8ddafa23b937d1b3d3d88dcdb20",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-05.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-03-06.json",
+      "sha256": "e1d3cbf931dd35241fd0450594231d632f94d269fd73c86b0d4b373a7139034d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-06.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-03-07.json",
+      "sha256": "83a91f3b73d3cef9271cb69b63503e42707cd98097cacc3975107596a3160a63",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-07.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-03-10.json",
+      "sha256": "41a872756c24783dcb68c24b49430401bfee88f16046f437fce9594739851681",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-10.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-03-11.json",
+      "sha256": "c0a63622808b8937d92f91def2a6d6b106e2282069b6de3de458e7c9ae3b4e12",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-11.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2025-03-12.json",
+      "sha256": "aee060de8932de63a2a5ee34fc7f445ba8333a87144bfcf70d79a2bdd577d30b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-12.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2025-03-13.json",
+      "sha256": "510feb693bb05b97cc5c285cc907e1545fadcac009a2c26f790c2b3b325c44e6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-13.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2025-03-14.json",
+      "sha256": "22ffb2d46632ed81cf5654a95f3961869d12f533486585c666950b39bddb22f7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-14.json"
+    },
+    {
+      "bytes": 5289,
+      "file": "completed_dates/date=2025-03-17.json",
+      "sha256": "a156fc462689dde8392b1c0806df3a0826e318ac9da8dc8441b220bd344152ae",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-17.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-03-18.json",
+      "sha256": "720ba9f93a8a4746c8f75f79015323a1b615d5745db5233cbd6341ff29e93c69",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-18.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2025-03-19.json",
+      "sha256": "22f9090a999475cf282becf2c9f31ee8d2d0363b3e4e9b604ad653ea9d2b52da",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-19.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-03-20.json",
+      "sha256": "6f1136f8afae2770adc6bc78d9fa38e7699a448c9efa217cb4e731266e89d0f8",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-20.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2025-03-21.json",
+      "sha256": "d79a54b7b101831b81ab99084e109fb0495b662d6a3589a6414eb52af58f07d3",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-21.json"
+    },
+    {
+      "bytes": 5305,
+      "file": "completed_dates/date=2025-03-24.json",
+      "sha256": "359126ffcef41914d5f38d9bd22d1056c5d455df4358fc22c8c9150ebb2e8642",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-24.json"
+    },
+    {
+      "bytes": 5273,
+      "file": "completed_dates/date=2025-03-25.json",
+      "sha256": "25252a542b84e43834dd3af056d3b4a9719ab42d99b9644b4ba0ad022d463070",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-25.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2025-03-26.json",
+      "sha256": "c31f48bef4a0a0d889d559ed8207358f84dc714d874b7d65c60f0e36ec461221",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-26.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-03-27.json",
+      "sha256": "da23b52f7675060113d1ce9dcc9a9573bf5e477229927cbd6a5a91a41c05d3ec",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-27.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-03-28.json",
+      "sha256": "17cddc201f3e353138dbef51906e60882752a8f9e217ad38e33af140058eafca",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-28.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-03-31.json",
+      "sha256": "b9450a2c7a875f2c94984eabc59fb663e8678185b66f56c9988149521f8a8999",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-03-31.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-04-01.json",
+      "sha256": "bf0442681a187817048b6fc8f6f509bd43cf9a93adffbabe48e7a5417db8867d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-01.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-04-02.json",
+      "sha256": "337cf23a8d5f7046eef0e02fb1c419b5a69022a53689a8397d67b82de6ae49a6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-02.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-04-03.json",
+      "sha256": "f19f2d09292550e4545899207927fd25daf42900d77a51efbb54228f06475531",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-03.json"
+    },
+    {
+      "bytes": 5242,
+      "file": "completed_dates/date=2025-04-07.json",
+      "sha256": "c25f96a6f55834f316485b1a5c290aeb82e2cf5be407e1d7cdbd812672f6b8d4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-07.json"
+    },
+    {
+      "bytes": 5273,
+      "file": "completed_dates/date=2025-04-08.json",
+      "sha256": "814a33114e924cfc5800c7d205db06214506cebf40aa5becbd1550648d3ad072",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-08.json"
+    },
+    {
+      "bytes": 5273,
+      "file": "completed_dates/date=2025-04-09.json",
+      "sha256": "a8c146078a63955f9fdce14dbced68813154009f01da508f1607077d8b4cd958",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-09.json"
+    },
+    {
+      "bytes": 5289,
+      "file": "completed_dates/date=2025-04-10.json",
+      "sha256": "ead1f1743b79e45201a8739ca63cfd5eb46e19184c58c0e21bab5eb188287cfe",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-10.json"
+    },
+    {
+      "bytes": 5305,
+      "file": "completed_dates/date=2025-04-11.json",
+      "sha256": "7725ce5802f4d589d7392f2af482c215c72a3346b832125bb6c1fa6c387717a9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-11.json"
+    },
+    {
+      "bytes": 5337,
+      "file": "completed_dates/date=2025-04-14.json",
+      "sha256": "f339531dbd4e5485fedbe4a277478b36265fa299f699421fa49f27d7dfc9eae7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-14.json"
+    },
+    {
+      "bytes": 5368,
+      "file": "completed_dates/date=2025-04-15.json",
+      "sha256": "f99fc758cba8f5361b9583adc80a9513c3fafe1f007b09adccedfdcaaa3583b9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-15.json"
+    },
+    {
+      "bytes": 5337,
+      "file": "completed_dates/date=2025-04-16.json",
+      "sha256": "ddc08a604289791b7952f0dbbd2412ec8ec68f91121bc8e335771621d19b01c9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-16.json"
+    },
+    {
+      "bytes": 5337,
+      "file": "completed_dates/date=2025-04-17.json",
+      "sha256": "2412de57a58b9797fc6d41e3efc973e1795c668c2cc441421d6f755aee977c9f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-17.json"
+    },
+    {
+      "bytes": 5337,
+      "file": "completed_dates/date=2025-04-18.json",
+      "sha256": "911097c5bd1b6d4e9cfcef3cf191903857de2022b59be0679f6d437c40449397",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-18.json"
+    },
+    {
+      "bytes": 5353,
+      "file": "completed_dates/date=2025-04-21.json",
+      "sha256": "5a979773cb23860e2116c37afdd9c3bda7ac283eff726b6d17b4611b38a6443a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-21.json"
+    },
+    {
+      "bytes": 5337,
+      "file": "completed_dates/date=2025-04-22.json",
+      "sha256": "361affd8483db6c09eeb8b8cc27a4360cbaf120020df924ae41cacc585cc3890",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-22.json"
+    },
+    {
+      "bytes": 5353,
+      "file": "completed_dates/date=2025-04-23.json",
+      "sha256": "e6aed4eab80a5115f2fcf33179761a7cd022b60d7475e8735f707591f8e61d77",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-23.json"
+    },
+    {
+      "bytes": 5385,
+      "file": "completed_dates/date=2025-04-24.json",
+      "sha256": "0c819aef69a942c399aceca41b3e740f6717f878faa69fe71fb214d60e488bb8",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-24.json"
+    },
+    {
+      "bytes": 5401,
+      "file": "completed_dates/date=2025-04-25.json",
+      "sha256": "04fdae75f2afae00d3dc0a87f4ee2e4e9260bd3a2f47668901b76175f5ff4841",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-25.json"
+    },
+    {
+      "bytes": 5401,
+      "file": "completed_dates/date=2025-04-28.json",
+      "sha256": "2c5201b199cf64740d72c7e28a6d18a1ccc7c02149121e8309d34d6721a686e2",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-28.json"
+    },
+    {
+      "bytes": 5769,
+      "file": "completed_dates/date=2025-04-29.json",
+      "sha256": "c443974ac1c2adca6c3f01d2e85a0a4325e00e6442f9b82deb2eddf877c99c1e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-29.json"
+    },
+    {
+      "bytes": 5481,
+      "file": "completed_dates/date=2025-04-30.json",
+      "sha256": "93d2bd8efec7bdb14ae3524117f35d48e3f563685f134e4f6de74165c891cda9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-04-30.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2025-05-06.json",
+      "sha256": "d604457a7ab51209dc0015cec24ae7300ca1d065c33d9d690cd6e898633582fb",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-06.json"
+    },
+    {
+      "bytes": 5385,
+      "file": "completed_dates/date=2025-05-07.json",
+      "sha256": "f35b274294933ccb81d471eac26b612c2a0696a2b6b024dea1aa838f4d11e1bd",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-07.json"
+    },
+    {
+      "bytes": 5369,
+      "file": "completed_dates/date=2025-05-08.json",
+      "sha256": "9565b071df9723c12518afda55814e8f2e0d202d31b0b315596166b50acc5cb9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-08.json"
+    },
+    {
+      "bytes": 5369,
+      "file": "completed_dates/date=2025-05-09.json",
+      "sha256": "76209e477968e0d58acb19e95ffe9c807a8df380833c51dd0425854b8cf62d1a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-09.json"
+    },
+    {
+      "bytes": 5369,
+      "file": "completed_dates/date=2025-05-12.json",
+      "sha256": "68f19e7d2739dbddb29ae31ca5eec62ed7bca3ca85f1454c22cabc7896dd4efa",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-12.json"
+    },
+    {
+      "bytes": 5369,
+      "file": "completed_dates/date=2025-05-13.json",
+      "sha256": "22e6767c571ab849174b4e514fc59c66be888e13652ea1838fb2991a6cb3865f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-13.json"
+    },
+    {
+      "bytes": 5369,
+      "file": "completed_dates/date=2025-05-14.json",
+      "sha256": "64e09805ac5658e928091477fbddc0bba31258f772c044bb89850288761e2cd2",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-14.json"
+    },
+    {
+      "bytes": 5368,
+      "file": "completed_dates/date=2025-05-15.json",
+      "sha256": "9caa90f8d4bc51191f1e90d23a23e621ff68a9df039d1ff067f77c2ee55cbeff",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-15.json"
+    },
+    {
+      "bytes": 5384,
+      "file": "completed_dates/date=2025-05-16.json",
+      "sha256": "1c7b6fc517b42fb07e6916324e7cc48705c4ad869f4725f051e8fdeafc944c96",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-16.json"
+    },
+    {
+      "bytes": 5417,
+      "file": "completed_dates/date=2025-05-19.json",
+      "sha256": "f5261f002945f9c1cfee9b01219e5f4ae64b10b9b0cb295f5c6e569538c4b387",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-19.json"
+    },
+    {
+      "bytes": 5369,
+      "file": "completed_dates/date=2025-05-20.json",
+      "sha256": "f8c5f1b988ecb010466ff09e8d6fd5d72d82bfa419fd5940f636bb633636257f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-20.json"
+    },
+    {
+      "bytes": 5416,
+      "file": "completed_dates/date=2025-05-21.json",
+      "sha256": "7b535b29ce10d76f02760eb0fa61c441c30e3cac6c2c3d797c4b373a05fbbef2",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-21.json"
+    },
+    {
+      "bytes": 5480,
+      "file": "completed_dates/date=2025-05-22.json",
+      "sha256": "6167f47b668486e637d72bd7fb7dd5217cd900b641e901c989f1a9e5f782acf9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-22.json"
+    },
+    {
+      "bytes": 5432,
+      "file": "completed_dates/date=2025-05-23.json",
+      "sha256": "119f22e39ef44762eb2b2df2b69bd4dcfbf7def0a9bbf3d84ff906b5102c1105",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-23.json"
+    },
+    {
+      "bytes": 5432,
+      "file": "completed_dates/date=2025-05-26.json",
+      "sha256": "1f802fc07b79216f6b4c5649361f5d8b04bcdc59fb3e5959c2ad05ce20045a6f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-26.json"
+    },
+    {
+      "bytes": 5432,
+      "file": "completed_dates/date=2025-05-27.json",
+      "sha256": "2e8c5c8e106b923b4a2dd09fc0f5777dfb71d7f37abb7a8b49ef9fa719909a2e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-27.json"
+    },
+    {
+      "bytes": 5465,
+      "file": "completed_dates/date=2025-05-28.json",
+      "sha256": "091f93eb4dffeba187ac75399152d163327e372d8804972b3b115e9f4e1cae6d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-28.json"
+    },
+    {
+      "bytes": 5448,
+      "file": "completed_dates/date=2025-05-29.json",
+      "sha256": "72d7dbfe238820eb1c63c32620bf37459f22fb4d55debef0ac2f63f873c1ba62",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-29.json"
+    },
+    {
+      "bytes": 5449,
+      "file": "completed_dates/date=2025-05-30.json",
+      "sha256": "77bd2e6941266d07c4afaf96cafedd93895cb53af25e1087c111e6aa7aaf1f1a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-05-30.json"
+    },
+    {
+      "bytes": 5465,
+      "file": "completed_dates/date=2025-06-03.json",
+      "sha256": "5182d47bffe2a7954cd3ae45d35480e890a982d6679d411ccedafb1b8f7d48d6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-03.json"
+    },
+    {
+      "bytes": 5400,
+      "file": "completed_dates/date=2025-06-04.json",
+      "sha256": "383428173c87a91a05c62877f8101b7d82f60aa3e8772b9d2d041c6f5937cf53",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-04.json"
+    },
+    {
+      "bytes": 5401,
+      "file": "completed_dates/date=2025-06-05.json",
+      "sha256": "744c01e7ae7a521af8d1bffb0d391af2c7bac8cce9ff5e6d1e0116e8d8cd86e5",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-05.json"
+    },
+    {
+      "bytes": 5352,
+      "file": "completed_dates/date=2025-06-06.json",
+      "sha256": "1307579e254e03ac96c23b56d1b4bfeda1ba11848c5cc13f43ac051cbd4a69bf",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-06.json"
+    },
+    {
+      "bytes": 5400,
+      "file": "completed_dates/date=2025-06-09.json",
+      "sha256": "d7aee4ee26fe32e163a97062c91ade616b33c2e36e628a97f70500a405b2515b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-09.json"
+    },
+    {
+      "bytes": 5337,
+      "file": "completed_dates/date=2025-06-10.json",
+      "sha256": "7d2a69169e07d81c7c59f87b341f5227e4c4797cc966a8b25c1a50f2e73ff878",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-10.json"
+    },
+    {
+      "bytes": 5304,
+      "file": "completed_dates/date=2025-06-11.json",
+      "sha256": "c405f795c0f3bee68d9d1ab7958bf5407a779ff06a7f74a9d92e86c129e78c6f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-11.json"
+    },
+    {
+      "bytes": 5304,
+      "file": "completed_dates/date=2025-06-12.json",
+      "sha256": "243186aafa8bb399c7fdc2a33bd0fb43f814a1f6b62be3e78137b62d6b9f0f0b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-12.json"
+    },
+    {
+      "bytes": 5321,
+      "file": "completed_dates/date=2025-06-13.json",
+      "sha256": "41cdbeccd080414e7ca1dcfac5824343409c446355fb7b8c70f1a6d5ee42ec2d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-13.json"
+    },
+    {
+      "bytes": 5305,
+      "file": "completed_dates/date=2025-06-16.json",
+      "sha256": "ad1f4ac60e22d600c522516e5c36ebcb21691a61a94011e6965abe89da0af186",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-16.json"
+    },
+    {
+      "bytes": 5272,
+      "file": "completed_dates/date=2025-06-17.json",
+      "sha256": "5392463b4b9b137cbbc8feee4c93204674a35a534c20824976cf73bd0464306b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-17.json"
+    },
+    {
+      "bytes": 5272,
+      "file": "completed_dates/date=2025-06-18.json",
+      "sha256": "c20a73f6d98c35c9b7578181bba41081b534f23e43773af400b8e03da6480277",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-18.json"
+    },
+    {
+      "bytes": 5273,
+      "file": "completed_dates/date=2025-06-19.json",
+      "sha256": "b85bab33ad407d912910430124190f27150731622cd6300b696058c7eabddcc3",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-19.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2025-06-20.json",
+      "sha256": "d653cda1f79be01dfb97bcb833ffaf79e78330b96e6295c6c8a7fbf7c688e707",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-20.json"
+    },
+    {
+      "bytes": 5321,
+      "file": "completed_dates/date=2025-06-23.json",
+      "sha256": "05afb5062dacabdd0236b5401b97c2cfacada344cc6c90175e9d1100e5452a51",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-23.json"
+    },
+    {
+      "bytes": 5289,
+      "file": "completed_dates/date=2025-06-24.json",
+      "sha256": "9267a4d23367d54a52110c506c1aa87cd79ce9ba52ada763c331b32c733e9dfc",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-24.json"
+    },
+    {
+      "bytes": 5272,
+      "file": "completed_dates/date=2025-06-25.json",
+      "sha256": "a047d6e250b91c892c800927076f9931cc0f67ef5f58a08754f87c83e4754216",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-25.json"
+    },
+    {
+      "bytes": 5256,
+      "file": "completed_dates/date=2025-06-26.json",
+      "sha256": "3ae925b22f7a87ac0e9e1666c69f9941fbd30bdaf8a935b67eee7ff36a994db2",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-26.json"
+    },
+    {
+      "bytes": 5289,
+      "file": "completed_dates/date=2025-06-27.json",
+      "sha256": "a0d1bc1970dc3f72724d7b797ba589b57fc4025402d1a5152d2eb7d06151242b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-27.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2025-06-30.json",
+      "sha256": "ac8765dd65cc9a7c06b33c04e7b18d54613564ddd9b7bd159ce2a66a7c586441",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-06-30.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2025-07-01.json",
+      "sha256": "36edbd7936917f14eb06b9a21aa0bb87f9c50e8ac61d133af270496bb1d83c1e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-01.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2025-07-02.json",
+      "sha256": "608200636276e57177dfadd19365650e749764b25708728073a1756a4bc36606",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-02.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-07-03.json",
+      "sha256": "d654e8745e6172dae1bae556389d8d3414085defe1fcfd0b1ccc1dbfcb6760f1",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-03.json"
+    },
+    {
+      "bytes": 5256,
+      "file": "completed_dates/date=2025-07-04.json",
+      "sha256": "a2469b269a8320cbd95d245594c4071f5fdae73d11263f85b054ea0a6288c33a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-04.json"
+    },
+    {
+      "bytes": 5240,
+      "file": "completed_dates/date=2025-07-07.json",
+      "sha256": "79dbf2d073285d7da45f08839de08b6e6e41d688ef1a54307377d6e654f7f301",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-07.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-07-08.json",
+      "sha256": "c6cff7c2c87a4d99453af22f9a447a60fb275150c01e40677b763fa1ff88d587",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-08.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-07-09.json",
+      "sha256": "86e2d34301804a55738e8b16eaad4961d37147b0e4575812b9737d2fbb9c6bd8",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-09.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-07-10.json",
+      "sha256": "95e93be0a6a61c6f28d273753aaef28987647d502b27a046bb4f6078dbc06f3f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-10.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-07-11.json",
+      "sha256": "362d550a22c7e2a28ad9ad31445b28fed76ec661f83ad0ff48cda07a864e0996",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-11.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-07-14.json",
+      "sha256": "7187de1093a8aec3de44d96802cbac01ffdf243ee47b0e5a7c4e96edaf6abce3",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-14.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2025-07-15.json",
+      "sha256": "ebe88ccb067c969a66029a51cfee6b1eaa02e4008106244bd5ddbb9f314c0dd2",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-15.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2025-07-16.json",
+      "sha256": "41d699cf147f28ba34896a86b01c47e2da81c4bc28a96428a9b13ab54eacb3e9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-16.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2025-07-17.json",
+      "sha256": "8c5f579c9ae5b9348071e77c64e2f096db223056b23c80965417e3beac7d7781",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-17.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2025-07-18.json",
+      "sha256": "a3acd7525a1c8658a364fd7c8a1a220f105f8952c8ef351772efe7e0514f5d17",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-18.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2025-07-21.json",
+      "sha256": "fc871cdc37c5430b1a410edf44395af6b577752dd9c1737c9ab0d0d0eb0fcc91",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-21.json"
+    },
+    {
+      "bytes": 5273,
+      "file": "completed_dates/date=2025-07-22.json",
+      "sha256": "a45c7e7faac39b3fc4e2044d1ebd18ba1ff17045d8de5bd51230c26a9708c66a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-22.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-07-23.json",
+      "sha256": "248c5fd09de08e8a9a6b5259e180ba699142ad6e8f409081de4770e36bfd5d80",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-23.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-07-24.json",
+      "sha256": "7be4389edeab918688bd5abf8bde3632e2e7680462488cc45a07e6230b92de94",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-24.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2025-07-25.json",
+      "sha256": "ef76be1f7941e5b3fe523f2f5b5392b333418e7cb400e8ddd39b5d4c11971a45",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-25.json"
+    },
+    {
+      "bytes": 5176,
+      "file": "completed_dates/date=2025-07-28.json",
+      "sha256": "c91165a419134396ec3b388075782a4ef93dbefdd5943c2cb9ba2811264de2ab",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-28.json"
+    },
+    {
+      "bytes": 5177,
+      "file": "completed_dates/date=2025-07-29.json",
+      "sha256": "d25d7d13d81b5f82b669edb4ae00a602bc1a690b987cce8cc66b2a41712868ec",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-29.json"
+    },
+    {
+      "bytes": 5192,
+      "file": "completed_dates/date=2025-07-30.json",
+      "sha256": "9fa8cf71f86aadbac27b8f4b30a1b5268046c23b18decba77be4d9f1f96006d4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-30.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-07-31.json",
+      "sha256": "82384a36c47a7a4ddd2b8de62f1df8d7296562961baa5a85f39543f3695950c9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-07-31.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2025-08-01.json",
+      "sha256": "6a839ea015f8a6fdb699c912d4c3935126cb98fa21228a08b3fb00fff1d6bf48",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-01.json"
+    },
+    {
+      "bytes": 5257,
+      "file": "completed_dates/date=2025-08-04.json",
+      "sha256": "ad89a2681dc66a84f37203af98545ca7487436edcdd82bfa951321d2f37ef2d4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-04.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-08-05.json",
+      "sha256": "31a757302944658b0664108de6e05d854bfacd80a0ee1073917e656ea62c6a08",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-05.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2025-08-06.json",
+      "sha256": "26927cb7be187a59ea590ce874c8c046ac4c9946a5b4dc4776b479104099a137",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-06.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-08-07.json",
+      "sha256": "6840b5934a780d48a3421da623647926fbe73edb94cea079f5aef0638a89e7a3",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-07.json"
+    },
+    {
+      "bytes": 5224,
+      "file": "completed_dates/date=2025-08-08.json",
+      "sha256": "e2d62b1c6dd830aaaf2c5b6860c2ee82c966e93caddf2ad7937784ad364364d8",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-08.json"
+    },
+    {
+      "bytes": 5177,
+      "file": "completed_dates/date=2025-08-11.json",
+      "sha256": "13a1a136c31fb8fe04a23eb0b2e71e0cd3029908fedb228bd823f0c8165212f3",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-11.json"
+    },
+    {
+      "bytes": 5161,
+      "file": "completed_dates/date=2025-08-12.json",
+      "sha256": "77093d503c9cddb3448da43bbda6782beb0019bb7df6c7316a8f7dade635e564",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-12.json"
+    },
+    {
+      "bytes": 5192,
+      "file": "completed_dates/date=2025-08-13.json",
+      "sha256": "898e161d5a9245cd1535e6f2f656243d5eb3141191986639641e9765e41498aa",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-13.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2025-08-14.json",
+      "sha256": "3f9b3a2c4fa70a453deacd14741af25f4d18e2dc33c2fd9277d2237842d63da5",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-14.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2025-08-15.json",
+      "sha256": "fd0da45e4a8d98970dc9d59ac42da38835ba5e0433469a12112a842c3be864d7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-15.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2025-08-18.json",
+      "sha256": "8a599e20d15493e6998930d0a213fadd49c86f0808c767fb1e5cb9fb445b4283",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-18.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2025-08-19.json",
+      "sha256": "8b31bab9f3e53f2f3c20095693ca8bbc813c8e84dce5329e60ac18f869b864df",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-19.json"
+    },
+    {
+      "bytes": 5241,
+      "file": "completed_dates/date=2025-08-20.json",
+      "sha256": "517349df00bdb5a3ed95d81a0b9a1795a064b48c4b4d814ff321af39d44ea02b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-20.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2025-08-21.json",
+      "sha256": "c0495482e3b1631d7a72d57be585f7ec4bb1a4b8a5c11ca053602341e7ebc8db",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-21.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-08-22.json",
+      "sha256": "cf4130840e0571096640f148ac227c108cc17380f00ddfd8b5c79f5f359bc3af",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-22.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-08-25.json",
+      "sha256": "0a1ce1aa42934088aa7600560cb9254edaf69acce9ac86df4af481b39434dc13",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-25.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2025-08-26.json",
+      "sha256": "e394f49a99a2d8149e17870f0468b008b77ed33bf6650e2164473e8f54443f01",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-26.json"
+    },
+    {
+      "bytes": 5178,
+      "file": "completed_dates/date=2025-08-27.json",
+      "sha256": "9f6e6d96c8dcf46f62cf9e720c70be11fe550549b5980d2ccb2accb0d428f0f0",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-27.json"
+    },
+    {
+      "bytes": 5193,
+      "file": "completed_dates/date=2025-08-28.json",
+      "sha256": "743fd8f0037aebc410cab5f072aa033c7f36f084461951d2aff711acaa126830",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-28.json"
+    },
+    {
+      "bytes": 5209,
+      "file": "completed_dates/date=2025-08-29.json",
+      "sha256": "41bf02c28ccf5633a0f77253d240a0d7383ccb0be1daf4ee3a497dd428edcdf4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-08-29.json"
+    },
+    {
+      "bytes": 5225,
+      "file": "completed_dates/date=2025-09-01.json",
+      "sha256": "3de35651ed6e10fb3cd6f6e6afaa64c3dc7ce5a00b8188f8f199e2c7e20742d4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-01.json"
+    },
+    {
+      "bytes": 4621,
+      "file": "completed_dates/date=2025-09-02.json",
+      "sha256": "5b90a7e20d8b88b4c99f588d6b4f3e59741ad808fe479b42012f9028c08efbbb",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-02.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2025-09-03.json",
+      "sha256": "7964971db9bbdecec643c680c238efce6e8efa305f107864a992af38401391dd",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-03.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2025-09-04.json",
+      "sha256": "225ee8c31ea7cbd539bcf098b76e527ab2bb1c970f56ca4de287662e51912d65",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-04.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2025-09-05.json",
+      "sha256": "3a051edeb8d66e633dd52d7bfa88ffcfaecedb5e44cc6dd84824c33b93ac95b6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-05.json"
+    },
+    {
+      "bytes": 5219,
+      "file": "completed_dates/date=2025-09-08.json",
+      "sha256": "ae033410ed83c9173e6ea35c989ce96de0a5f9410cdc095ec542a733398390dc",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-08.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2025-09-09.json",
+      "sha256": "a5e395bfa90209543bdc39d278c9b2ff5fb0fe71f9ee8eaa7c7151dc702f1fd5",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-09.json"
+    },
+    {
+      "bytes": 5253,
+      "file": "completed_dates/date=2025-09-10.json",
+      "sha256": "a6a43145874c93cdc33485bd4d1824d4a8f9cec8c039e30926cf64ca872ecb73",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-10.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2025-09-11.json",
+      "sha256": "bd7d354a91921b1accc5a1abad2c668881cf15c530687ef66b411bac39b160c5",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-11.json"
+    },
+    {
+      "bytes": 5234,
+      "file": "completed_dates/date=2025-09-12.json",
+      "sha256": "e0746f7d1be70645153cce57c1b5bed9d616351e9c5e2b4cd2caac68e1761dd0",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-12.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2025-09-15.json",
+      "sha256": "14f25c6d692e4557d5878ea080d4b90f4f61df586fbb91af933629b5e1288a9e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-15.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2025-09-16.json",
+      "sha256": "644096a6fe19dbd92e96cae8691c9993f952a2ef27b5d2cf8eaea8356bf942e4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-16.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2025-09-17.json",
+      "sha256": "503021cf9a024cbae322adc4a0f6fd21cffd81d8268b9cc4335d1f45201c8f32",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-17.json"
+    },
+    {
+      "bytes": 5234,
+      "file": "completed_dates/date=2025-09-18.json",
+      "sha256": "fb52bb5993a58ae2522b92414c7c531e17d34a071198c6953450ff899454e77f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-18.json"
+    },
+    {
+      "bytes": 5234,
+      "file": "completed_dates/date=2025-09-19.json",
+      "sha256": "8f671cdde09d4e471f31c83d633ae7ff7aa5fb01103213b11b12575800855b03",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-19.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2025-09-22.json",
+      "sha256": "928513c2075b4512b31a8ea641362518232c7434e36caba37c77ddaf29c3a54e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-22.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2025-09-23.json",
+      "sha256": "bea0000f1d5af59f690b98976653a5e10f1c93c1c74187aaabe5c31e07d336e7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-23.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2025-09-24.json",
+      "sha256": "e0afea06c8be5b2dc0cdd6426f819229774df433172b4c6b9c9e1e09dbb1d096",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-24.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2025-09-25.json",
+      "sha256": "aba2867956d98e57f0e5b9f2a520e126bdd744799a398f2bba7b41eb044ddaba",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-25.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2025-09-26.json",
+      "sha256": "044e076bdc8614c4fb6ab50b76f878b856c93bc98ae4c8953def8629099db0ed",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-26.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2025-09-29.json",
+      "sha256": "4d2a951612b6b824f35438f2f5ff815ac54a394eb49a0b4373561d9d5cb1805b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-29.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2025-09-30.json",
+      "sha256": "4a58f830040d5c1f3985097c2e08bffcb135a855e9b880a84ac45975cd56a1b9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-09-30.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2025-10-09.json",
+      "sha256": "2c944eaf52413b70e3d0c61f993b419f9ddd8743233b14e89d5d921e1551c876",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-09.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2025-10-10.json",
+      "sha256": "74fa22ad55b44e9613453dc1698a29b726eef0905b40112a16b704689e7d3567",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-10.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2025-10-13.json",
+      "sha256": "6ca57edcc3b1933c763d12e725f38b208f791cf553e250bde198e08322e6bef3",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-13.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2025-10-14.json",
+      "sha256": "ddfb64a00929baeed6d9fb96d6d2a00ef8d8f302dc1066ab2c8af00f19a8d9df",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-14.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2025-10-15.json",
+      "sha256": "96d3e2e14bf24e2d9bbfec02fdf2fda8c3361323dee6d0dc795607c48487048d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-15.json"
+    },
+    {
+      "bytes": 5250,
+      "file": "completed_dates/date=2025-10-16.json",
+      "sha256": "cd62a7da1aec05ad4b08786b49ada953150066e45f068e2092f8a8c339740213",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-16.json"
+    },
+    {
+      "bytes": 5219,
+      "file": "completed_dates/date=2025-10-17.json",
+      "sha256": "54e67ba302ca10f83e9e0040f866766ac4744972d612575716bb3c1a8d175e92",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-17.json"
+    },
+    {
+      "bytes": 5219,
+      "file": "completed_dates/date=2025-10-20.json",
+      "sha256": "8e471f1b6fc5c8f33e29d9fc1c6481cdf03cb9fafa4ae39886ff6a6af8654dcb",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-20.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2025-10-21.json",
+      "sha256": "51eb5ea37ecf3b50951ad3401f88d3369caf8145b0a2fef1965675943f29d5f7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-21.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2025-10-22.json",
+      "sha256": "6350c9699df2c567c10ec3096b113e2e06ab463aba8deb4bfd4fa6bb1d1341e3",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-22.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2025-10-23.json",
+      "sha256": "0eb9fba6066d0113326009b267542fd2951baa351291c797e5f4300dfc9973fa",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-23.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2025-10-24.json",
+      "sha256": "3f6a397b11badb36894fb82ed50ec2403c96302c30dfb10bf89883b1893de3f6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-24.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2025-10-27.json",
+      "sha256": "b958339fa5da5029cdec162af6d645a11f77172f22b4f370efa2c063560a62fe",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-27.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2025-10-28.json",
+      "sha256": "6a0c54b2b5525cf044043bffbc02b0d17c47ebd740e7ae7c4bcefe9b6a0f5d4a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-28.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2025-10-29.json",
+      "sha256": "7bc0361773c842ede0ecc40bb6bc8f00bd47213a625acdf5fe58b983511220dd",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-29.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2025-10-30.json",
+      "sha256": "e00c1da1945544d3e6503ff747baf1190484087d457bc23743a0dedb2b180fc8",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-30.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2025-10-31.json",
+      "sha256": "1cbb0986e7fbba2d296ffd84923ff7898a1bab24af9f980a115802bab9d2b875",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-10-31.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2025-11-03.json",
+      "sha256": "93bfbc0e1d05227d6f3edde1b2d438e3b2440bfe3ba0bb9362bbd6983a8e4e28",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-03.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2025-11-04.json",
+      "sha256": "eae415d9e47c150dc141dd824fda2db6b110afc820b30d0134bb321b81ce2474",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-04.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2025-11-05.json",
+      "sha256": "67f66dbfdbab32c91f423633d43d110bb9322b2281dd9bb139c7d8a09e8d07f8",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-05.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2025-11-06.json",
+      "sha256": "10aba9b1ba4118dc144a702332c543ca9e8a2f13d78babff3b81edbafbb9a1e7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-06.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2025-11-07.json",
+      "sha256": "c25ca2f829804ce722ceaa33fe89a4128d52a1a8e748e8c36815a8c1512bc87d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-07.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2025-11-10.json",
+      "sha256": "9cd3fb80ece61bcf2b95e107447146f2b3f91c1b7f33a3ff623b2e81a0d188b9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-10.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2025-11-11.json",
+      "sha256": "986c452391c08248cca0976b57107cdd0b15fa688b3fd228c405ed96dbc9f270",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-11.json"
+    },
+    {
+      "bytes": 5219,
+      "file": "completed_dates/date=2025-11-12.json",
+      "sha256": "fbd639e5998eb903e740cd5e7298b3026f30b6a0108f20f0318ead8993198fee",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-12.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2025-11-13.json",
+      "sha256": "01204793cf346437583103c12ae6bd4df54cdb9247dce5137db735c92c698d6f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-13.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2025-11-14.json",
+      "sha256": "c32478b79cbbed662b364be57a0870636e3fd2462d97cd1b0a369114f017493c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-14.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2025-11-17.json",
+      "sha256": "d7c2d125fe9909baa7029a8182e4097ab37c15e5bd7551c926973027fbc5366b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-17.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2025-11-18.json",
+      "sha256": "f8347b4fd5a1c34d663ea14626e3eff6a015dffa1bf11e474460f2d0f359d9a1",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-18.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2025-11-19.json",
+      "sha256": "65b4604ad26eb256b1f245b0eca0da575389a2ebd0cee5b9b5d0cad4c1596b38",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-19.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2025-11-20.json",
+      "sha256": "b6d6c1627a61e9819f8115609d4a20a48b3c11acc9d631fadaef8669adbdc0a3",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-20.json"
+    },
+    {
+      "bytes": 5203,
+      "file": "completed_dates/date=2025-11-21.json",
+      "sha256": "bf27dcabda816ee1e36a1a00ccd868fd621092785e5a3fadfa7179f895d5e259",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-21.json"
+    },
+    {
+      "bytes": 5220,
+      "file": "completed_dates/date=2025-11-24.json",
+      "sha256": "c0f09816a95aa418c6607037e70c6a494c5d9f35cf65641f698d9391be0581e4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-24.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2025-11-25.json",
+      "sha256": "6a081bc813baca9fed155c88dc1cb0a5897a2394346d1b51a66426361defced2",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-25.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2025-11-26.json",
+      "sha256": "fe041cfa20b9cc1d20cfc7ae7fd6f724a9928ec6f5ca3f2040ff3be4461a3b2b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-26.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2025-11-27.json",
+      "sha256": "c2795ef35e0787f2c42413fa0405093414e4a1fc5b22858e0e529817765e541b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-27.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2025-11-28.json",
+      "sha256": "6be9cafd156afc7f919e4b51808c141748ed21d9a03780856bb4ed4a31110b41",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-11-28.json"
+    },
+    {
+      "bytes": 5347,
+      "file": "completed_dates/date=2025-12-01.json",
+      "sha256": "b92f57f6a055fe7bbc6c6a2de1ce4240626d25479e4db9369368b2decc4f89c2",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-01.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2025-12-02.json",
+      "sha256": "efdd046c8505b0748c0fc340388bbd6d9e8b1c8969a507f5948173561f595ddb",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-02.json"
+    },
+    {
+      "bytes": 5236,
+      "file": "completed_dates/date=2025-12-03.json",
+      "sha256": "d173563118f091699a27a1ca822daff8d130326c388b468323a4a34de5de7177",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-03.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2025-12-04.json",
+      "sha256": "3ed7eacf5e26c67fe8209de5b526fe0c5d1f3ffaad1c6b23bab3b58377c0777a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-04.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2025-12-05.json",
+      "sha256": "bc372a0643ae4ad9e5da1d3b71474caf2d1381ebac368d26f87b4a86d46629bb",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-05.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2025-12-08.json",
+      "sha256": "d9a7b3fe25513f65e2d36ba6cd3d1c561ada0300ac6d7194c31948c595325d90",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-08.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2025-12-09.json",
+      "sha256": "d095971a03a5540e2f56a2e7827ce636d02862ee8751ce4af7609e416fc1e0b5",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-09.json"
+    },
+    {
+      "bytes": 5363,
+      "file": "completed_dates/date=2025-12-10.json",
+      "sha256": "2842eb6d3ee5cc409e954c7bdf9139d3494f040c0ed09c77127f7916c8e1ab42",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-10.json"
+    },
+    {
+      "bytes": 5347,
+      "file": "completed_dates/date=2025-12-11.json",
+      "sha256": "a8ed7bf0d39ff89bcf8d5e646d2f5f46d60fb28512f10191454e7bc00e056b0e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-11.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2025-12-12.json",
+      "sha256": "79663321ce1eee9d8c7181594a59427b8f54ef1eaac155ca40eac94b847103ec",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-12.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2025-12-15.json",
+      "sha256": "3fa32800e1031f48cad776e676e573ac3b28442ef8f3b81a377b8d742263bb75",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-15.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2025-12-16.json",
+      "sha256": "5c14f2db1a6555388da6deb3daa5636faad70b718ab60b1d4f31a23dd4368036",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-16.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2025-12-17.json",
+      "sha256": "ea526f5a1b0aef65d62c8262fba0e3f69e53c315f38a7d70711106b8c10383d3",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-17.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2025-12-18.json",
+      "sha256": "b4c448b9104dae32240b216a280f5063c5d37e990e3bf2894c8abe3d6ddc1ddc",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-18.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2025-12-19.json",
+      "sha256": "227832446f0706a1c6eb71726f5e0a1bdbca9c50c8b4036a280f8752d1d35116",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-19.json"
+    },
+    {
+      "bytes": 5365,
+      "file": "completed_dates/date=2025-12-22.json",
+      "sha256": "ea3e9d1352e5f8e28cf5706b05dd725c5ec5c120768c13544de3c665704a7381",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-22.json"
+    },
+    {
+      "bytes": 5363,
+      "file": "completed_dates/date=2025-12-23.json",
+      "sha256": "133eca61c79a467ef3a7c39a39936414adbf9d143c49cd1cd38ff63311da0792",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-23.json"
+    },
+    {
+      "bytes": 5347,
+      "file": "completed_dates/date=2025-12-24.json",
+      "sha256": "40e778954d1c9094bf5af2843a65c4586d3a950d1e2cced01aa641e1814fb831",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-24.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2025-12-25.json",
+      "sha256": "11dcb6110f6c351e127cdb1e69321b8406e9c1576842d31fdfcdb45aafd49d51",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-25.json"
+    },
+    {
+      "bytes": 5331,
+      "file": "completed_dates/date=2025-12-26.json",
+      "sha256": "f62bdfa63a9d95927ce4f507c6dfd2bdd9f5551716c57fc3a0304c4cc94772e6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-26.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2025-12-29.json",
+      "sha256": "fb040d64f38adc7a08ace4577b5c05dca9e6ae6fc8bff06efded5b1d1bb7bb76",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-29.json"
+    },
+    {
+      "bytes": 5268,
+      "file": "completed_dates/date=2025-12-30.json",
+      "sha256": "cc899d4adfcfd85c8ba3da6d48ee6f4eb6941eaeebc0ad7abac85e87766156c1",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-30.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2025-12-31.json",
+      "sha256": "88f099a58de236c94d8c4c25c02693b05ab13dd41a0a86b4d2f01366ed0fdf04",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2025-12-31.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-01-05.json",
+      "sha256": "5410abed5735b4049e86b94c76bb8e5a654d979c35031f7ad6e5fc4a871b1c79",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-05.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2026-01-06.json",
+      "sha256": "d21c7655a68b7a3d2428c48295ff7136948919a90c63963028550460815d8aa5",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-06.json"
+    },
+    {
+      "bytes": 5256,
+      "file": "completed_dates/date=2026-01-07.json",
+      "sha256": "523fc732ec03321c1e49700e7934623efa12cddd13223cffba2cf7728b675e4c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-07.json"
+    },
+    {
+      "bytes": 5266,
+      "file": "completed_dates/date=2026-01-08.json",
+      "sha256": "74e8f48d4e3da2f84b16fc7919b8d8a7771ca61343b169072a92b17909948805",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-08.json"
+    },
+    {
+      "bytes": 5284,
+      "file": "completed_dates/date=2026-01-09.json",
+      "sha256": "bb8eb9e54d8a9730371ad42130055dc04b54a2d91b8717355b60978532dd3b29",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-09.json"
+    },
+    {
+      "bytes": 5300,
+      "file": "completed_dates/date=2026-01-12.json",
+      "sha256": "0e6cfe243b17f9568364baa43ac689f55169ff074d79c74c0a20cf7501f8d59c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-12.json"
+    },
+    {
+      "bytes": 5365,
+      "file": "completed_dates/date=2026-01-13.json",
+      "sha256": "dcd04d914897b401733946cdf276cbc4ef60d84a7b1a9500f3366553d75dc886",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-13.json"
+    },
+    {
+      "bytes": 5348,
+      "file": "completed_dates/date=2026-01-14.json",
+      "sha256": "ccf5eff2a7636c38996919533ee0ed410889ed76e69036cbed96841bb54bc6ad",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-14.json"
+    },
+    {
+      "bytes": 5317,
+      "file": "completed_dates/date=2026-01-15.json",
+      "sha256": "5f63a22a5d390c949c7e4a72aa0a9b091c14a85afd32bf34c466c62468681629",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-15.json"
+    },
+    {
+      "bytes": 5284,
+      "file": "completed_dates/date=2026-01-16.json",
+      "sha256": "d50068118f6e364fb90397b4d7cbba051a5424553e294bafeeaebe2cba50238a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-16.json"
+    },
+    {
+      "bytes": 5300,
+      "file": "completed_dates/date=2026-01-19.json",
+      "sha256": "7d9bbb0272bd156a401fc347ec62da644917b9cd0454353d2eb7b2b071d11c04",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-19.json"
+    },
+    {
+      "bytes": 5219,
+      "file": "completed_dates/date=2026-01-20.json",
+      "sha256": "d63253d081d4d3645a7058c8eceebcee6f64f29abf8f41ceb25e40133c7fb7bf",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-20.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2026-01-21.json",
+      "sha256": "59487334c5cb59b1f2247af7ab314fa188643883ca96b40acb3c0a984f8b4f35",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-21.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2026-01-22.json",
+      "sha256": "b66561ce9eed6a21ea77c9c8cb4fcefd117db415e18e198aec685d612c05652c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-22.json"
+    },
+    {
+      "bytes": 5220,
+      "file": "completed_dates/date=2026-01-23.json",
+      "sha256": "a862ad8c16466187a1b4a77b98a5b8eb2fb4d413e7dcef89f4c27823fe9bd39d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-23.json"
+    },
+    {
+      "bytes": 5252,
+      "file": "completed_dates/date=2026-01-26.json",
+      "sha256": "875812b0a988b74a757e98354edbb7f807e27eb421996a82e231130e30184164",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-26.json"
+    },
+    {
+      "bytes": 5252,
+      "file": "completed_dates/date=2026-01-27.json",
+      "sha256": "e48298a4d91024297d2dfc6a984bd1d124c37aa7506c437c9cc2783f0e6566b9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-27.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-01-28.json",
+      "sha256": "004393f77efaf313b74af3c5c0340904c94d4aacc4bf8160c8c72dce6c55dbc5",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-28.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-01-29.json",
+      "sha256": "7eedca7af18469cc3eed348d2d2b1ca8aa8635a00c1d46eabca706abef4fd700",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-29.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2026-01-30.json",
+      "sha256": "6424e0e98e90fd5465c404ec7fd0fe6050ae2d23afaed79f162ef466f3d33729",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-01-30.json"
+    },
+    {
+      "bytes": 5269,
+      "file": "completed_dates/date=2026-02-02.json",
+      "sha256": "c21228978de318f18e1f9562f1600e5c6f6ee43ba797264d4f80397d0b9fc7bb",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-02-02.json"
+    },
+    {
+      "bytes": 5269,
+      "file": "completed_dates/date=2026-02-03.json",
+      "sha256": "dfb62864161f1f9f45e7d624eff3992b1ec7d9965bb08d4672569f7de79c245e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-02-03.json"
+    },
+    {
+      "bytes": 5220,
+      "file": "completed_dates/date=2026-02-04.json",
+      "sha256": "9efe8f7f8098d4fb4c82b8b0b1d4347efb0f79aaa0f69aecf3ffc5110d5401f6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-02-04.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2026-02-05.json",
+      "sha256": "2b118b695c27a63cff090ac75e64d5c08f0c4b614358144f8e9e2c01dbd83f47",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-02-05.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-02-06.json",
+      "sha256": "6b3af29176eb0de263dd7149b914118aeb735733bccb7ba93478072207fd462d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-02-06.json"
+    },
+    {
+      "bytes": 5316,
+      "file": "completed_dates/date=2026-02-09.json",
+      "sha256": "005d0983b5b264ec0dfb5b187916d5cf5111cc01986b5cb95fef6eb9f24c412d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-02-09.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2026-02-10.json",
+      "sha256": "f57fe805647378fb3d34af3f17186d7d287fc4ee317548d5f0fbc9d6da0ccdc2",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-02-10.json"
+    },
+    {
+      "bytes": 5331,
+      "file": "completed_dates/date=2026-02-11.json",
+      "sha256": "71478f69d867ba5fefef104aa27de5a9eebf0deaea6b76b2b696d201d9720742",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-02-11.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-02-12.json",
+      "sha256": "c9317ad2ffbae0dfd2025dea2785a5dcb8d7f2fbbf4f235a87ad7ef5f74bfaa7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-02-12.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2026-02-13.json",
+      "sha256": "3f5d8d45dc6966b16bec23d02b4f17db6851d9d8ff5f49465a56921dbbd7c18d",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-02-13.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-02-24.json",
+      "sha256": "6f48c4fec8d2285a7eacbe72154bc4aaafc70bf0e1f4a799fcaca300944cef1c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-02-24.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2026-02-25.json",
+      "sha256": "c01019efaa9efc3b8cb2aaad635e42795198744d54c4bdbe659c9f7b1459b788",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-02-25.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2026-02-26.json",
+      "sha256": "9f52bd1d6a5165113560312443d9f15867be970ef843ec77b734db6f85b4d931",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-02-26.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2026-02-27.json",
+      "sha256": "07fb5c47989a07a2027c8bb96f2a7df2484782de7b03a457278dcd9d5064aa98",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-02-27.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2026-03-02.json",
+      "sha256": "58a6428a3dcd0eeddef2fe722e2c5f44706034c8c6c8b2db61b5380c648a136b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-02.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2026-03-03.json",
+      "sha256": "05515f017d9c4020c2648266f150511d1d864afd765c26115b51bdd74fa38444",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-03.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-03-04.json",
+      "sha256": "d6f28f66e5efe0843ba096f824fd6b9e32085fee82f3d8304df10b92cdcd92de",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-04.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2026-03-05.json",
+      "sha256": "c32e9d189c304a6371d0b8c13e2dc9c71159e4b602b20b6313ee34c232de416a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-05.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2026-03-06.json",
+      "sha256": "551dcbcf92fbdc9c4d79310b78faa15e749995dddc39cab10ec53e4784b85863",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-06.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2026-03-09.json",
+      "sha256": "e7339667b41e57da318193fec20f117a2cf316d6c553b1bdcfe37d4295a76ef8",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-09.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2026-03-10.json",
+      "sha256": "db8a18151b7af7ec6637a13913a694c96590e502a6221821d3fbb1bcdfca7d7e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-10.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2026-03-11.json",
+      "sha256": "3e7a8f80d812f250aa73c534ea65ae2dd7c6143423b04cded426afad6def123e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-11.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2026-03-12.json",
+      "sha256": "881a3a7e23642db015978bc88854dca98bb6277a7dde2604257b86affa10ccef",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-12.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2026-03-13.json",
+      "sha256": "f2842856af87cdacb00eac926f1f16ad3630906b8b6ead504583ed91f9251238",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-13.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-03-16.json",
+      "sha256": "71f3d039c1062da3c236beb884cbc189b67e0006fcea6268612b1a3ded5413a4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-16.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2026-03-17.json",
+      "sha256": "fe8249cf9367e296a0284a9cc6a512b9d5b500f4e398dab4f24cc269ae3cb7e9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-17.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2026-03-18.json",
+      "sha256": "01122df8fc5178aaf18870d6a708185a9440153b5641c8a76bab995b5fb39c6a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-18.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-03-19.json",
+      "sha256": "1580aa556ecc1eab016edf119cc9bd20b8204533e4299cb3b3ae0227a2b63291",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-19.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2026-03-20.json",
+      "sha256": "2f2d97e1eea79a76c00714d5644c4f0cdf57a2cf5a2390d967af749b065b6882",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-20.json"
+    },
+    {
+      "bytes": 5203,
+      "file": "completed_dates/date=2026-03-23.json",
+      "sha256": "552f1d846255d7ad6b14e1636834e08b73dec90b87833c74678df680dae9e688",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-23.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2026-03-24.json",
+      "sha256": "e5f267b678e2dcc871c600926e37ce334b69f9ece0a4641914dfafb5083d5dcd",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-24.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2026-03-25.json",
+      "sha256": "978303a78b01d2cf5fd2269cc05139eac16c9ce8f1e8303e9b648e0160efc553",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-25.json"
+    },
+    {
+      "bytes": 5250,
+      "file": "completed_dates/date=2026-03-26.json",
+      "sha256": "74329339ea9bf61fc231a91eb74905af332619a2fb4c585b389ded07791d9bdd",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-26.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2026-03-27.json",
+      "sha256": "98a9c70a54f99c99cb8800b9c5882ff01a31cc1f8fba0a45ebc9b127f0f0ed2f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-27.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2026-03-30.json",
+      "sha256": "a9edfd7e47589c8293c44d83259af0b672742d737af3abdec5e7b5d304e582c5",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-30.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2026-03-31.json",
+      "sha256": "af4f923dd6f8385ce3491636dc94d4f37ff5286350190d5914884daec922d1d9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-03-31.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2026-04-01.json",
+      "sha256": "eccbd7e39813dc84cb8983bc7f443115fe32177e0787e1d49917fe5221b61bb7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-01.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-04-02.json",
+      "sha256": "dba2c096b4d78fdc101720d5586c42394f24907a7c4a6dc3a08f4bd555ba9908",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-02.json"
+    },
+    {
+      "bytes": 5250,
+      "file": "completed_dates/date=2026-04-03.json",
+      "sha256": "f9ebe5a7773dd7bf41e805e48311fafd2b96a48257068b29ccbaea1b3b511191",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-03.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-04-07.json",
+      "sha256": "342b48440e60f7e8054a934c978811870ff691bc4ba9b1ad8e91847a3993710c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-07.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2026-04-08.json",
+      "sha256": "03e0835c3607bdd2689508796ad6349acbf2cfb6693de835f29192a3b6ea5119",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-08.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2026-04-09.json",
+      "sha256": "b08f29d8629e9745ce2a1d52ecf058fca075654cc10f09a0e703d5def0177111",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-09.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2026-04-10.json",
+      "sha256": "3f30cf258bf2fd4229463a5d20d1854b6ccff0b27772a48151cf11702ee13df6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-10.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-04-13.json",
+      "sha256": "752d6afbf5b901ce71b19c3651d6d59d5f406320624751eacca4959328f66b93",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-13.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2026-04-14.json",
+      "sha256": "55da7605f46e327d0b52b4872b9cdbdbd5b0f79e838e2314f72205b17efd3166",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-14.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2026-04-15.json",
+      "sha256": "19c86f3010797585ab5ff2bc446b30b47e68ec5bb6d6a52b45a8b4a0c8f1659b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-15.json"
+    },
+    {
+      "bytes": 5235,
+      "file": "completed_dates/date=2026-04-16.json",
+      "sha256": "b94feb04d4bfc2b40a912db06dfeaadb0c982b99bf8b1cc0a5338bacf6b5003e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-16.json"
+    },
+    {
+      "bytes": 5219,
+      "file": "completed_dates/date=2026-04-17.json",
+      "sha256": "cb792110b2e9c91175b75ffcba5e8f6646c731540f9713e5242ccb59d6d40752",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-17.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-04-20.json",
+      "sha256": "6f1265acda279f63a11a33754e3309064602cf1711ab2a7365fe70cc332a9827",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-20.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-04-21.json",
+      "sha256": "af67e9daf40eed019f706f5f3101670ad28a12f281cf60be2950b46da2dcee90",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-21.json"
+    },
+    {
+      "bytes": 5130,
+      "file": "completed_dates/date=2026-04-22.json",
+      "sha256": "b4712b410246e0ef0a2d98718a8c5345b20128baaceebfa37d8d0281c3028a2f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-22.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-04-23.json",
+      "sha256": "7e221cb838360a55b3c82c9fe785d4cacbea08fbd134d1d3ad0946ac77478c8a",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-23.json"
+    },
+    {
+      "bytes": 5283,
+      "file": "completed_dates/date=2026-04-24.json",
+      "sha256": "1792b4f292a3a6bc9f3900a19127ca15ea808fe90c9fe288497813c478697e31",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-24.json"
+    },
+    {
+      "bytes": 5284,
+      "file": "completed_dates/date=2026-04-27.json",
+      "sha256": "9a2f76e801c518af967f8a8e56151d18f2e09b4395d852ef24c954a8068496a9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-27.json"
+    },
+    {
+      "bytes": 5332,
+      "file": "completed_dates/date=2026-04-28.json",
+      "sha256": "b1859dd0c8ded8190d6c88bff2a6d5fdd7add723c5a64600437823a3ab9429ab",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-28.json"
+    },
+    {
+      "bytes": 5652,
+      "file": "completed_dates/date=2026-04-29.json",
+      "sha256": "312711d7ddb3776b6333d7f13ed5ba756dd87225a2def4ff766fac9b3f117b62",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-29.json"
+    },
+    {
+      "bytes": 5540,
+      "file": "completed_dates/date=2026-04-30.json",
+      "sha256": "a0302c4f9a68b56a467a60bafb9b513be2107c967dc20bae08976ad89dced6cc",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-04-30.json"
+    },
+    {
+      "bytes": 5317,
+      "file": "completed_dates/date=2026-05-06.json",
+      "sha256": "aa0619022adb39f61979ac44f1bdbb83e6f4bdd6c7f9db29c122def58319cf97",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-06.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2026-05-07.json",
+      "sha256": "e3ef08df3af6e320fbd28ae9d51880f14d296c01dc75cbb6ea217f2c62944e95",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-07.json"
+    },
+    {
+      "bytes": 5316,
+      "file": "completed_dates/date=2026-05-08.json",
+      "sha256": "80819784e2fb7ae052a4c6114f88a98f30eb891b9edcd405316f1fbcaec9e49c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-08.json"
+    },
+    {
+      "bytes": 5316,
+      "file": "completed_dates/date=2026-05-11.json",
+      "sha256": "ff13e828116859ae95ee2a71a42a68c60de7bb4c973659afe5dd7c0438453e40",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-11.json"
+    },
+    {
+      "bytes": 5363,
+      "file": "completed_dates/date=2026-05-12.json",
+      "sha256": "1f57b11c2a8e9c6704da1e1776116eb6cafee5c5246a65bae008f8d143874a31",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-12.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2026-05-13.json",
+      "sha256": "a16fcacaaedb7c2f6a341d8d536c5809005a35a61832ace9b03aad97ac005d4c",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-13.json"
+    },
+    {
+      "bytes": 5316,
+      "file": "completed_dates/date=2026-05-14.json",
+      "sha256": "70eddf2425fe368363f2a438dd52af0f2fcb9620d7f5d4efa464a3be2afe41e9",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-14.json"
+    },
+    {
+      "bytes": 5332,
+      "file": "completed_dates/date=2026-05-15.json",
+      "sha256": "ef25e5c9edf5788b0d6949baeb95359ca2367e2ff4c6405ef879d39766d36523",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-15.json"
+    },
+    {
+      "bytes": 5316,
+      "file": "completed_dates/date=2026-05-18.json",
+      "sha256": "af2c0245c5bb865aaa9759f0424c833d55efac27f48b3a42891c2a52d3d224f4",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-18.json"
+    },
+    {
+      "bytes": 5379,
+      "file": "completed_dates/date=2026-05-19.json",
+      "sha256": "b5caa772aa3ea462c00a27e847062eace3bb4e13ede6568add4bf17e56478e61",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-19.json"
+    },
+    {
+      "bytes": 5347,
+      "file": "completed_dates/date=2026-05-20.json",
+      "sha256": "657567f8583fab3bf54b4035269b154917eae5e3a539dd4c85f1dce98cfdd688",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-20.json"
+    },
+    {
+      "bytes": 5300,
+      "file": "completed_dates/date=2026-05-21.json",
+      "sha256": "a06a0ce11c75bb8785362b629921854a2243f4fb3f645fc9f03546cdda98e1f6",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-21.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2026-05-22.json",
+      "sha256": "9a4c76cd3ad78a58330fda3e98ad993c7ddecfcdc97d20e4b09499b0fd083c51",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-22.json"
+    },
+    {
+      "bytes": 5300,
+      "file": "completed_dates/date=2026-05-25.json",
+      "sha256": "e23e574f42aafcef5397596c3f4e2ef3d0fc532845a6d58958a049d62497a115",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-25.json"
+    },
+    {
+      "bytes": 5300,
+      "file": "completed_dates/date=2026-05-26.json",
+      "sha256": "37e71b271e54e8c717993f280cae01968baf0d71b48c00feca6eb714d13f5452",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-26.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2026-05-27.json",
+      "sha256": "7db5d501d7a31bbaec6a38d317dc84f4ae0688d11e2d8ae2ebb7c9bd2173b807",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-27.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2026-05-28.json",
+      "sha256": "f38def413654a47e29e57b16ab938957e88dfd58caf946f6cefd74e7241a2ebf",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-28.json"
+    },
+    {
+      "bytes": 5332,
+      "file": "completed_dates/date=2026-05-29.json",
+      "sha256": "fabde7aff54c30700ec8c28f86a42821303e18cbe022a046ee761fd1433a94c7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-05-29.json"
+    },
+    {
+      "bytes": 5347,
+      "file": "completed_dates/date=2026-06-01.json",
+      "sha256": "63f04c8cfaedba73079db0552f0f65444cecb29c666ddc51f354ceae13af4ec1",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-01.json"
+    },
+    {
+      "bytes": 5379,
+      "file": "completed_dates/date=2026-06-02.json",
+      "sha256": "b5e83cb2227da8a760af9a2de99adf4649434212e4e7773251f5c461055f29db",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-02.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2026-06-03.json",
+      "sha256": "cd3bf11646bec1debb2396c77385bf075eaa3ac559a31075a417b600fd3317c5",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-03.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2026-06-04.json",
+      "sha256": "054830f6b04b788412412b11ea912fa8efb33dd0f56a1a39e2a5e21ab9c0f77b",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-04.json"
+    },
+    {
+      "bytes": 5267,
+      "file": "completed_dates/date=2026-06-05.json",
+      "sha256": "81e99b565099eff0594f86e2afcc92c544b687bba3adde6db5972115f4217015",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-05.json"
+    },
+    {
+      "bytes": 5284,
+      "file": "completed_dates/date=2026-06-08.json",
+      "sha256": "04e80307987a250d81e47ce9f652747a459a68a8527ea0ebfde75bc1aedd5803",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-08.json"
+    },
+    {
+      "bytes": 5284,
+      "file": "completed_dates/date=2026-06-09.json",
+      "sha256": "bf54549788fb3fa3bfe8de24dfd092e609dc03f762c59394640dec86eed935a7",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-09.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2026-06-10.json",
+      "sha256": "04b462b3a099cc8fb7fac4f412b526979d489e3f7801dc4e1e5620e1d755749e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-10.json"
+    },
+    {
+      "bytes": 5363,
+      "file": "completed_dates/date=2026-06-11.json",
+      "sha256": "ac94d4edbfb48d3c8d8f259e89782a277f6936f7bff852c50d832672173641c8",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-11.json"
+    },
+    {
+      "bytes": 5331,
+      "file": "completed_dates/date=2026-06-12.json",
+      "sha256": "be2aa4e954c84ea188ef9e353539c158b8513868d66ed281a87f030af2da851e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-12.json"
+    },
+    {
+      "bytes": 5347,
+      "file": "completed_dates/date=2026-06-15.json",
+      "sha256": "3f41669d6c816c352fe01799a2196a69744dc7a0bd62480a2fefb1e0c5e3ab62",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-15.json"
+    },
+    {
+      "bytes": 5299,
+      "file": "completed_dates/date=2026-06-16.json",
+      "sha256": "c166987a20c13d4a5ec5d4c0550f029b15336be30c0987f9cf93c227ff439f83",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-16.json"
+    },
+    {
+      "bytes": 5315,
+      "file": "completed_dates/date=2026-06-17.json",
+      "sha256": "811248937a9ea223dc754bc7017e65eff1b0b236f287a11b79a8073e1630a66e",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-17.json"
+    },
+    {
+      "bytes": 5347,
+      "file": "completed_dates/date=2026-06-18.json",
+      "sha256": "d386f82275e08d834201ce77a22df2553814721c8dbe0fb6b87b98d59e99ea15",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-18.json"
+    },
+    {
+      "bytes": 5284,
+      "file": "completed_dates/date=2026-06-22.json",
+      "sha256": "2b9b1835dbcfe3f0d2b2f654bd32f4a04ade079d752e730deb194449a09b4e5f",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-22.json"
+    },
+    {
+      "bytes": 5236,
+      "file": "completed_dates/date=2026-06-23.json",
+      "sha256": "d44c46397035b8aee276f980b23cddd8b1a1ab9d6091dac8593e0e1676a38f70",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-23.json"
+    },
+    {
+      "bytes": 5251,
+      "file": "completed_dates/date=2026-06-24.json",
+      "sha256": "dccd619f0f6edacebf73b6f71026b5d8d7eaad2cb84633f6e36607d4463dc0ce",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-24.json"
+    },
+    {
+      "bytes": 5284,
+      "file": "completed_dates/date=2026-06-25.json",
+      "sha256": "8b7acc768044697358f38f926adbd31b86797f849a5b1ef6a5cdbd84d483a940",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-25.json"
+    },
+    {
+      "bytes": 5268,
+      "file": "completed_dates/date=2026-06-26.json",
+      "sha256": "74ea76840032744876af8d1bb29c5c52d772851d4c09dde4bda81fd56162a779",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-26.json"
+    },
+    {
+      "bytes": 5300,
+      "file": "completed_dates/date=2026-06-29.json",
+      "sha256": "da361fbe24a3ce2a701874324b2a2bd8c3b7e8c7a11d4715a7460782eaa17d64",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-29.json"
+    },
+    {
+      "bytes": 6164,
+      "file": "completed_dates/date=2026-06-30.json",
+      "sha256": "bb2bc20e9d541ca7bdc42400b5bea47605df9487d244ed8f668f3995f9aecaa8",
+      "source_key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/completed_dates/date=2026-06-30.json"
+    }
+  ],
+  "numerical_components": "canonical object paths retained in byte-identical receipts",
+  "view": "/tmp/wangly-kernel-v7-reduction-20261022-r03/reduction-metadata-view"
+}
