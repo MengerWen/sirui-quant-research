@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from algobench.formal_calibration_compatibility import load_compatibility_declaration, require_declared_compatibility
 from algobench.replay_options import DEFAULT_REPLAY_OPTIONS, CUTOFF_REPLAY, ReplayOptions
-from compare_open5m_calibration_compatibility import comparable_lineage, canonical_statistics_sha256
+from compare_open5m_calibration_compatibility import comparable_lineage, canonical_statistics_sha256, compare_compatibility_date
 import run_open5m_kernel_calibration_szse_history as runner
 
 
@@ -112,3 +112,36 @@ def test_import_preserves_source_lineage_and_attests_the_target(tmp_path, monkey
         runner.completed_date_identity(imported), calibration_provenance=kwargs['calibration_provenance'],
         replay_options=kwargs['replay_options'], candidate_retention_policy='none', archive_required=False,
         compatibility_declaration=declared)
+
+
+def test_exact_thirty_fields_ignore_only_execution_and_archive_location_metadata(tmp_path):
+    day = '2026-04-22'
+    roots = [tmp_path/'s1', tmp_path/'s2']
+    for index, root in enumerate(roots):
+        root.mkdir()
+        row = dict(date=day, code='000001', candidate_edge_count=0,
+            sequence_cancel_first_count=0, sequence_replace_first_count=0)
+        for name in runner.REGISTERED_SCALE_DEFAULTS:
+            row.update({name+'__median': float('nan'), name+'__positive_count': 0,
+                        name+'__zero_count': 0, name+'__missing_count': 0})
+        row.update(input_identity='i'*64, fragment_sha256='f'*64, fragment_logical_fingerprint='l'*64,
+            fragment_logical_fingerprint_kind='sufficient_histograms_v1', fragment_bytes=0,
+            fragment_archive_member='date='+day+'/code=000001/candidates.parquet',
+            metrics_json=json.dumps(dict(seconds=index+1)))
+        summary, median = root/'summary.parquet', root/'date.parquet'
+        pd.DataFrame([row]).to_parquet(summary, index=False)
+        pd.DataFrame([dict(date=day, stock_day_count=1)]).to_parquet(median, index=False)
+        options = DEFAULT_REPLAY_OPTIONS if index == 0 else ReplayOptions(CUTOFF_REPLAY, True)
+        lineage = dict(scientific_code_sha256=str(index)*64, worker_lineage_sha256='w'*64,
+            replay_options=options.metadata(), resolved_replay_options=options.resolve(is_sse=False).metadata(),
+            worker_count=1, observed_worker_count=1, no_evidence_codes=[])
+        receipt = dict(date=day, config_hash='c'*64, source_universe_sha256='u'*64,
+            stock_day_count=1, candidate_edge_count=0, candidate_columns=['qty'],
+            candidate_fingerprint_manifest_sha256='p'*64, calibration_lineage=lineage)
+        for name, path in [('summary', summary), ('date_median', median)]:
+            receipt[name+'_path'], receipt[name+'_sha256'] = str(path), runner.sha256_file(path)
+        runner.atomic_write_json(runner.completed_date_receipt_path(root, day), receipt)
+    result = compare_compatibility_date(*roots, day)
+    assert result['status'] == 'exact' and len(result['statistics_columns']) == 30
+    assert result['components']['source']['statistics_sha256'] == result['components']['target']['statistics_sha256']
+    assert result['components']['source']['raw_summary_sha256'] != result['components']['target']['raw_summary_sha256']

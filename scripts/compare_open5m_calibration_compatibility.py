@@ -60,7 +60,8 @@ def compare_compatibility_date(baseline_root, current_root, day):
             if sha256_file(Path(receipt[name+'_path'])) != receipt[name+'_sha256']:
                 raise ValueError(f'corrupt compatibility component: {day}/{name}')
         frame = read_committed_parquet(receipt['summary_path'], expected_sha256=receipt['summary_sha256']).sort_values(['date', 'code']).reset_index(drop=True)
-        columns = [name for name in frame if name not in NON_BUSINESS_SUMMARY_COLUMNS or name == 'input_identity']
+        columns = [name for name in frame if (name not in NON_BUSINESS_SUMMARY_COLUMNS
+            or name == 'input_identity') and name != 'fragment_archive_member']
         if len(columns) != 30:
             raise ValueError('compatibility requires all 30 stock-day statistics and input fields')
         frames.append(frame[columns])

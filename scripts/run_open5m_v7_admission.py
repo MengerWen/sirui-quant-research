@@ -28,6 +28,18 @@ class Admission:
 
     def guard(self, name, command, *, cache=None):
         hot = self.hot/name
+        if self.args.resume and (hot/'guard.path').is_file():
+            guard = kernel.read_committed_json(Path((hot/'guard.path').read_text().strip()))
+            def scientific_command(values):
+                values = list(values)
+                if '--revision' in values:
+                    index = values.index('--revision')
+                    del values[index:index+2]
+                return values
+            if guard['exit_code'] or scientific_command(guard['argv']) != scientific_command(command):
+                raise ValueError('saved admission guard command or exit status differs')
+            print(json.dumps(dict(stage=name, execution_reused=True)), flush=True)
+            return guard
         hot.mkdir(parents=True, exist_ok=False)
         env = os.environ.copy()
         if cache is not None:
@@ -80,6 +92,8 @@ class Admission:
         guard = self.guard(name, command, cache=cache)
         receipt_path = kernel.completed_date_receipt_path(output, day)
         receipt = kernel.read_committed_json(receipt_path)
+        if receipt['calibration_lineage']['scientific_code_sha256'] != self.science['content_sha256']:
+            raise ValueError('admission receipt belongs to a different scientific identity')
         validate_v7_date_exceptions(day, receipt['calibration_lineage'])
         if codes:
             self.save(name+'/real-cutoff-acceptance.json', dict(receipt=receipt,
@@ -94,7 +108,7 @@ class Admission:
             proof = dict(schema_version='open5m-kernel-p75-admission-v1', date=day,
                 fresh_empty_numba_cache=True, cache_path=str(cache), cache_entries_before=0,
                 reused_daily_results=False, statistics_exact=True, input_identity_exact=True,
-                candidate_fingerprints_exact=True, revision=self.args.expected_revision,
+                candidate_fingerprints_exact=True, revision=receipt['revision'],
                 guard_path=str(self.root/name/'guard.json'),
                 guard_sha256=kernel.sha256_file(self.root/name/'guard.json'),
                 receipt_path=str(receipt_path), receipt_sha256=kernel.sha256_file(receipt_path),
@@ -109,13 +123,18 @@ class Admission:
         revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
         if revision != self.args.expected_revision:
             raise ValueError('admission checkout differs from pinned revision')
-        if self.hot.exists() or self.root.exists():
+        if self.args.resume:
+            previous = kernel.read_committed_json(self.root/'preflight.json')
+            if previous['scientific_code']['content_sha256'] != self.science['content_sha256']:
+                raise ValueError('admission resume scientific identity differs')
+        elif self.hot.exists() or self.root.exists():
             raise ValueError('admission requires new unique persistent and hot roots')
-        self.hot.mkdir(parents=True)
+        self.hot.mkdir(parents=True, exist_ok=self.args.resume)
         account = Objects(timeout=30).account()
         if account['size']+80*1024**3 >= account['details']['quota']['quota']:
             raise RuntimeError('account capacity does not cover 16 GiB plus 64 GiB reserve')
-        self.save('preflight.json', dict(revision=revision, scientific_code=self.science, account=account,
+        self.save('preflight.json' if not self.args.resume else 'preflight-resume-'+revision[:12]+'.json',
+            dict(revision=revision, scientific_code=self.science, account=account,
             quota=subprocess.run(['quota', '-w'], capture_output=True, text=True).stdout,
             hot_mount=subprocess.check_output(['findmnt', '-T', str(self.hot)], text=True),
             persistent_budget_bytes=16*1024**3, hot_budget_bytes=8*1024**3,
@@ -127,7 +146,12 @@ class Admission:
         self.guard('linux-regression', [sys.executable, '-m', 'pytest', *tests, '-v', '--tb=short',
             '--basetemp', str(self.hot/'pytest')])
         self.run_day('2025-09-02', 'cutoff-002838', codes=('002838',))
-        cold = [self.run_day('2026-04-22', f'p75-cold-r{i:02d}', cold=True) for i in (1, 2)]
+        for index in range(1, self.args.p75_start_index):
+            output = self.root/f'p75-cold-r{index:02d}'
+            compared = compare_compatibility_date(self.baseline('2026-04-22'), output, '2026-04-22')
+            self.save(f'p75-cold-r{index:02d}/exact-comparison.json', compared)
+        cold = [self.run_day('2026-04-22', f'p75-cold-r{i:02d}', cold=True)
+                for i in (self.args.p75_start_index, self.args.p75_start_index+1)]
         slower = dict(max(cold, key=lambda row: row['whole_command_seconds']))
         slower['cold_replicates'] = cold
         self.save('P75_ADMISSION.json', slower)
@@ -146,6 +170,8 @@ def main():
     parser.add_argument('--expected-revision', required=True)
     parser.add_argument('--source-gap-registry-sha256', required=True)
     parser.add_argument('--baseline-root', type=Path, action='append', required=True)
+    parser.add_argument('--resume', action='store_true')
+    parser.add_argument('--p75-start-index', type=int, default=1)
     admission = Admission(parser.parse_args())
     try:
         admission.run()
