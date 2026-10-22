@@ -785,6 +785,7 @@ class StructuralCalibrationConsumer:
     bbo_record_action_diagnostics: bool = False
     pair_cancel_workers: int = 1
     pair_parallel_min_rows: int = 1_000_000
+    pair_overlap_min_rows: int = 0
     pair_cpu_slot_root: Path | None = None
     kernel_parameter_table: Mapping[str, object] | None = None
     active_groups: tuple[str, ...] | None = None
@@ -798,7 +799,8 @@ class StructuralCalibrationConsumer:
                 raise ValueError("active groups require current global kernels and fresh supports")
             from .formal_runtime_corrected344 import scope_identity
             object.__setattr__(self, "scope_identity_items", tuple(scope_identity().items()))
-        if not 1 <= self.pair_cancel_workers <= 16 or self.pair_parallel_min_rows < 0:
+        if (not 1 <= self.pair_cancel_workers <= 16 or self.pair_parallel_min_rows < 0
+                or self.pair_overlap_min_rows < 0):
             raise ValueError("structural pair worker budget or long-stock threshold is invalid")
 
     def stock_day_parameters(self, date, code):
@@ -876,6 +878,10 @@ class StructuralCalibrationConsumer:
                 cancel_classification=replay_options.cancel_classification,
                 terminal_closure=replay_options.terminal_closure)
         replay_plan_seconds = time.perf_counter() - replay_plan_started
+        from .formal_parallel_structural_pairs import structural_pair_workers
+        pair_workers = structural_pair_workers(sum(len(frame) for frame in (item.order, item.trade, item.cancel)),
+            workers=self.pair_cancel_workers, min_rows=self.pair_parallel_min_rows,
+            overlap_min_rows=self.pair_overlap_min_rows, cpu_slots=self.pair_cpu_slot_root)
         artifacts = build_shared_artifacts(
             canonical,
             replay_options=replay_options,
@@ -910,7 +916,7 @@ class StructuralCalibrationConsumer:
             pair_lifecycle_projection=True,
             pair_direct_preparation=True,
             pair_candidate_projected_columns=PAIR_REDUCER_STREAM_COLUMNS,
-            pair_cancel_workers=(self.pair_cancel_workers if sum(len(frame) for frame in (item.order, item.trade, item.cancel)) >= self.pair_parallel_min_rows else 1),
+            pair_cancel_workers=pair_workers,
             pair_cpu_slot_root=self.pair_cpu_slot_root,
         )
         impact_started = time.perf_counter()
@@ -1009,6 +1015,7 @@ class StructuralCalibrationConsumer:
             pair_plan_seconds=pair_plan_seconds,
             canonical_seconds=canonical_seconds,
             replay_plan_seconds=replay_plan_seconds,
+            pair_cancel_workers=pair_workers,
             market_impacts_seconds=market_impacts_seconds,
             bbo_telemetry=bbo_telemetry,
         )

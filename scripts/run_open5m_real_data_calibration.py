@@ -969,8 +969,15 @@ def structural_query_plan(day, codes, columns_by_table):
 
 def structural_streaming_loader(plan, **kwargs):
     from snapshot.replay.inputs import iter_channel_closed_inputs
-    return iter_channel_closed_inputs(plan, overlap_preparation=True, early_row_limit=500_000,
+    root = os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_ROOT')
+    from algobench.formal_parallel_structural_pairs import set_structural_cpu_capacity
+    capacity = int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '12'))
+    if root:
+        set_structural_cpu_capacity(root, min(capacity, 16 - int(kwargs.get('arrow_threads') or 4)))
+    yield from iter_channel_closed_inputs(plan, overlap_preparation=True, early_row_limit=500_000,
         early_witness_policy='observed', **kwargs)
+    if root:
+        set_structural_cpu_capacity(root, capacity)
 
 
 def validate_depth_reuse_source(root):
@@ -1090,7 +1097,9 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         validate_depth_reuse_source(reuse_root)
     if section.get("frozen_kernel_required") and kernel_identity is None:
         raise ValueError("selected-date calibration requires an explicit frozen kernel bundle")
-    if int(section.get("pair_cancel_workers", 1)) > 1 and not os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_ROOT"):
+    pair_workers = int(os.environ.get('SIRUI_STRUCTURAL_PAIR_WORKERS', section.get('pair_cancel_workers', 1)))
+    overlap_min_rows = int(os.environ.get('SIRUI_STRUCTURAL_OVERLAP_MIN_ROWS', '0'))
+    if pair_workers > 1 and not os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_ROOT"):
         raise ValueError("parallel structural pairs require one shared CPU slot root across date runners")
     consumer = StructuralCalibrationConsumer(
         cfg=cfg,
@@ -1103,7 +1112,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         active_groups=(tuple(section["parameter_groups"]) if section.get("feature_scope_identity") else None),
         bbo_whole_day_actions=bool(section.get("bbo_whole_day_actions", False)),
         bbo_record_action_diagnostics=bool(section.get("bbo_record_action_diagnostics", False)),
-        pair_cancel_workers=int(section.get("pair_cancel_workers", 1)),
+        pair_cancel_workers=pair_workers,
+        pair_overlap_min_rows=overlap_min_rows,
         pair_parallel_min_rows=int(section.get("pair_parallel_min_rows", 1_000_000)),
         pair_cpu_slot_root=(Path(os.environ["SIRUI_STRUCTURAL_CPU_SLOT_ROOT"]) if os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_ROOT") else None),
         f40_source_root=(hot_progress_root(args.output_root, args.scratch_root) / "f40_sources") if section.get("f40_staged_calibration") else None,
@@ -1247,6 +1257,10 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         "execution_settings": dict(compute_workers=settings.compute_workers,
             streaming_compute_workers_after_extraction=settings.streaming_compute_workers_after_extraction,
             parser_threads=settings.parser_threads_per_stream,
+            pair_cancel_workers=consumer.pair_cancel_workers,
+            pair_parallel_min_rows=consumer.pair_parallel_min_rows,
+            pair_overlap_min_rows=consumer.pair_overlap_min_rows,
+            structural_cpu_slot_capacity=int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '12')),
             bbo_whole_day_actions=bool(section.get('bbo_whole_day_actions', False))),
         "stage_telemetry": {
             "setup_and_metadata_seconds": setup_seconds,

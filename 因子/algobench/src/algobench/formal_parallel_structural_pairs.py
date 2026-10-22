@@ -15,15 +15,48 @@ _FORK_INPUT = None
 _CURRENT_CPU_SLOT = threading.local()
 
 
+def structural_cpu_capacity(root, default=16):
+    try:
+        value = int((Path(root) / 'active_capacity').read_text())
+    except FileNotFoundError:
+        return default
+    if not 1 <= value <= 16:
+        raise ValueError('active structural CPU capacity must be inside the sixteen-core budget')
+    return value
+
+
+def set_structural_cpu_capacity(root, capacity):
+    if type(capacity) is not int or not 1 <= capacity <= 16:
+        raise ValueError('active structural CPU capacity must be inside the sixteen-core budget')
+    root = Path(root).resolve()
+    if 'hdd-store' in root.parts:
+        raise ValueError('structural CPU slots require local file locks')
+    root.mkdir(parents=True, exist_ok=True)
+    temporary = root / f'.active_capacity-{os.getpid()}-{threading.get_ident()}.tmp'
+    temporary.write_text(str(capacity))
+    temporary.replace(root / 'active_capacity')
+
+
+def structural_pair_workers(rows, *, workers, min_rows, overlap_min_rows, cpu_slots):
+    if rows >= min_rows:
+        return workers
+    if (workers > 1 and overlap_min_rows > 0 and rows >= overlap_min_rows
+            and cpu_slots is not None and structural_cpu_capacity(cpu_slots) < 16):
+        return min(4, workers)
+    return 1
+
+
 class _CpuSlot:
     def __init__(self, root, capacity):
+        self.root = root
         self.handles = [(root / f"slot-{i:02d}.lock").open("a+b") for i in range(capacity)]
         self.acquired = None
 
     def acquire(self):
         import fcntl
         while self.acquired is None:
-            for handle in self.handles:
+            limit = min(len(self.handles), structural_cpu_capacity(self.root, len(self.handles)))
+            for handle in self.handles[:limit]:
                 try:
                     fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     self.acquired = handle

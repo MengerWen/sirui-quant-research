@@ -9,11 +9,55 @@ from algobench.formal_bbo_matching import BboMatchingResult
 from algobench.formal_pairing import PairCandidateBuildStats
 from algobench.formal_parallel_structural_pairs import merge_shards, _freeze_input
 from algobench.formal_parallel_structural_pairs import structural_cpu_slot, suspended_structural_cpu_slot
+from algobench.formal_parallel_structural_pairs import (
+    structural_cpu_capacity, set_structural_cpu_capacity, structural_pair_workers)
 
 
 def _single_slot_child(root, queue):
     with structural_cpu_slot(root, capacity=1):
         queue.put("admitted")
+
+
+def _active_capacity_child(root, queue):
+    with structural_cpu_slot(root, capacity=16):
+        queue.put('admitted')
+
+
+@pytest.mark.skipif('fork' not in mp.get_all_start_methods(), reason='local Linux file locks and fork')
+def test_active_capacity_reserves_parser_slots_and_releases_them_after_extraction(tmp_path):
+    import queue as queues
+    context = mp.get_context('fork')
+    queue = context.Queue()
+    set_structural_cpu_capacity(tmp_path, 1)
+    with structural_cpu_slot(tmp_path, capacity=16):
+        child = context.Process(target=_active_capacity_child, args=(tmp_path, queue))
+        child.start()
+        try:
+            with pytest.raises(queues.Empty):
+                queue.get(timeout=.2)
+            set_structural_cpu_capacity(tmp_path, 2)
+            assert queue.get(timeout=5) == 'admitted'
+            child.join(timeout=5)
+            assert child.exitcode == 0
+        finally:
+            if child.is_alive():
+                child.terminate(); child.join(timeout=5)
+    queue.close()
+
+
+def test_pair_workers_follow_active_extraction_budget_and_long_stock_threshold(tmp_path):
+    kwargs = dict(workers=16, min_rows=1_000_000, overlap_min_rows=100_000, cpu_slots=tmp_path)
+    set_structural_cpu_capacity(tmp_path, 12)
+    assert structural_cpu_capacity(tmp_path) == 12
+    assert structural_pair_workers(50_000, **kwargs) == 1
+    assert structural_pair_workers(317_434, **kwargs) == 4
+    assert structural_pair_workers(1_000_001, **kwargs) == 16
+    set_structural_cpu_capacity(tmp_path, 16)
+    assert structural_pair_workers(317_434, **kwargs) == 1
+    assert structural_pair_workers(1_000_001, **kwargs) == 16
+    (tmp_path/'active_capacity').write_text('17')
+    with pytest.raises(ValueError, match='sixteen-core'):
+        structural_cpu_capacity(tmp_path)
 
 
 @pytest.mark.skipif("fork" not in mp.get_all_start_methods(), reason="local Linux file locks and fork")

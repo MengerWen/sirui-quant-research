@@ -471,6 +471,25 @@ def test_cli_matches_guarded_launcher_contract() -> None:
     assert args.progress_path is None
 
 
+def test_structural_loader_releases_parser_capacity_only_after_complete_source(tmp_path, monkeypatch):
+    runner = _load()
+    import snapshot.replay.inputs as inputs
+    from algobench.formal_parallel_structural_pairs import structural_cpu_capacity
+    monkeypatch.setenv('SIRUI_STRUCTURAL_CPU_SLOT_ROOT', str(tmp_path))
+    monkeypatch.setenv('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '16')
+    def source(*args, **kwargs):
+        assert structural_cpu_capacity(tmp_path) == 12
+        yield 'complete-stock'
+        assert structural_cpu_capacity(tmp_path) == 12
+    monkeypatch.setattr(inputs, 'iter_channel_closed_inputs', source)
+    stream = runner.structural_streaming_loader(object(), arrow_threads=4)
+    assert next(stream) == 'complete-stock'
+    assert structural_cpu_capacity(tmp_path) == 12
+    with pytest.raises(StopIteration):
+        next(stream)
+    assert structural_cpu_capacity(tmp_path) == 16
+
+
 def test_hot_progress_is_isolated_by_run_roots(tmp_path: Path) -> None:
     runner = _load()
     first = runner.hot_progress_root(tmp_path / "out-1", tmp_path / "scratch-1")
