@@ -490,6 +490,8 @@ def load_reusable_day_pack(
     expected_identity: Mapping[str, object],
     materialize: bool = True,
 ) -> dict[str, object] | None:
+    from algobench.formal_artifact_retirement import require_historical_artifact
+    require_historical_artifact(pack_path)
     try:
         publication = _object_publication_for(pack_path)
         receipt = (publication.read_json(receipt_path) if publication is not None

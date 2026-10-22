@@ -19,6 +19,11 @@ CALIBRATION = "outputs/sirui/published/structural-calibration-grouped-v1/"
 MECHANICAL = "outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/"
 ROOTS = tuple(CALIBRATION + name + "/calibration/" for name in (
     "full-601d-20261010T1330Z", "full-601d-remaining-20261011T0927Z", "full-601d-exact-20261011T1209Z")) + (MECHANICAL,)
+BENCHMARK_ROOTS = tuple(
+    f"outputs/sirui/corrected-replay-344-recalibration-20261020/structural-p75-opt-r{run:02d}/"
+    for run in (*range(1, 13), *range(15, 23))
+)
+RETIREMENT_ROOTS = ROOTS + BENCHMARK_ROOTS
 PATTERNS = (
     ("f40_facts", re.compile(re.escape(ROOTS[0]) + r"daily_supports/date=\d{4}-\d{2}-\d{2}/f40_sources\.tar")),
     ("f40_episode", re.compile(re.escape(ROOTS[0]) + r"f40_episode_cache/date=\d{4}-\d{2}-\d{2}/[0-9a-f]{64}/episodes\.tar")),
@@ -26,6 +31,10 @@ PATTERNS = (
         + r")f40_stages/(?:episode|anchor|cost|match_1)/date=\d{4}-\d{2}-\d{2}/stock_audit\.jsonl")),
     ("uncertainty", re.compile(re.escape(MECHANICAL)
         + r"(?:output/runs/\d{4}-\d{2}-\d{2}|reused_days/\d{4}-\d{2}-\d{2})/output/day=\d{4}-\d{2}-\d{2}/uncertainty\.parquet")),
+) + tuple(
+    (name, re.compile("(?:" + "|".join(re.escape(root) for root in BENCHMARK_ROOTS)
+                     + r")daily_supports/date=2026-04-22/" + re.escape(filename)))
+    for name, filename in (("benchmark_day_pack", "day_pack.arrow"), ("benchmark_f40_facts", "f40_sources.tar"))
 )
 
 
@@ -56,14 +65,14 @@ def registry_root():
 
 
 def record_path(prefix):
-    if prefix not in ROOTS:
+    if prefix not in RETIREMENT_ROOTS:
         raise ValueError("未知到期根")
     return registry_root() / (hashlib.sha256((MOUNT + prefix).encode()).hexdigest() + ".json")
 
 
 def validate_record(record):
     if (record.get("schema") != SCHEMA or record.get("status") != "retired"
-            or record.get("prefix") not in ROOTS or not re.fullmatch(r"[0-9a-f]{64}", record.get("plan_sha256", ""))
+            or record.get("prefix") not in RETIREMENT_ROOTS or not re.fullmatch(r"[0-9a-f]{64}", record.get("plan_sha256", ""))
             or record.get("content_sha256") != content_hash({k: v for k, v in record.items() if k != "content_sha256"})):
         raise ValueError("历史到期凭证身份或完整性不符")
     targets = record.get("targets", [])
@@ -109,7 +118,7 @@ def retired_identity(path):
     if not value.startswith(MOUNT):
         return None
     key = value[len(MOUNT):]
-    for prefix in ROOTS:
+    for prefix in RETIREMENT_ROOTS:
         if key.startswith(prefix):
             control = record_path(prefix)
             try:

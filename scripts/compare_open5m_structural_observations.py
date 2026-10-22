@@ -26,6 +26,8 @@ def digest(path):
 
 
 def observation_identity(root):
+    from algobench.formal_artifact_retirement import require_historical_artifact
+    require_historical_artifact(root / "day_pack.arrow")
     receipt = json.loads((root / "receipt.json").read_text())
     pack = root / "day_pack.arrow"
     if digest(pack) != receipt["pack_sha256"]:
