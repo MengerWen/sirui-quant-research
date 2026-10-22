@@ -65,7 +65,8 @@ def main():
         execution_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         execution_source_hashes={name:sha(REPO/name) for name in ('scripts/certify_sse_native_replay_r2.py',
             'lv2_snapshot_workspace/src/snapshot/replay/options.py','lv2_snapshot_workspace/src/snapshot/sse_orderbook.py',
-            '因子/algobench/src/algobench/sse_reconstruction.py')})
+            '因子/algobench/src/algobench/sse_reconstruction.py','因子/algobench/src/algobench/event_prestate.py',
+            '因子/algobench/src/algobench/event_prestate_accel.py','lv2_snapshot_workspace/src/snapshot/events.py')})
     write(ROOT/'v1/verification.json',receipt)
     r2.remove_day(HOT/day,paths,ROOT/'v1')
     print(json.dumps(receipt),flush=True)

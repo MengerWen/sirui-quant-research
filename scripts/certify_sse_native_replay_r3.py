@@ -200,7 +200,9 @@ def main(args):
             'scripts/sse_certification_r3_external.py','scripts/sse_certification_r3_forensics.py',
             'scripts/certify_sse_native_replay_r2.py','scripts/sse_certification_r2_independent.py',
             'lv2_snapshot_workspace/src/snapshot/sse_orderbook.py','lv2_snapshot_workspace/src/snapshot/replay/options.py',
-            '因子/algobench/src/algobench/sse_reconstruction.py')})
+            '因子/algobench/src/algobench/sse_reconstruction.py',
+            '因子/algobench/src/algobench/event_prestate.py','因子/algobench/src/algobench/event_prestate_accel.py',
+            'lv2_snapshot_workspace/src/snapshot/events.py')})
     r2.IDENTITY=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
     write(args.root/'identity.json',dict(identity,identity_sha256=r2.IDENTITY,
         revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()))

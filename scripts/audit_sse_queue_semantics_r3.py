@@ -50,6 +50,22 @@ def main():
     global QUEUES
     if os.name!='posix' or os.environ.get('USER')!='wenjie':
         raise RuntimeError('queue semantic validation requires wenjie')
+    survey=[]
+    for day in QUEUE_DAYS:
+        frame,errors=r3.read_projection(ROOT,'q2',day)
+        joint=pd.Series(True,index=frame.index)
+        counts={}
+        for field in QUEUE_FIELDS:
+            valid=(frame[field].notna() & ~frame[field].astype('string').str.upper().isin(
+                ('NULL','\\N','NAN','NONE','<NA>'))) if field in frame else pd.Series(False,index=frame.index)
+            counts[field]=int(valid.sum())
+            joint &= valid
+        survey.append(dict(date=day,rows=len(frame),nonnull_by_field=counts,joint_nonnull_rows=int(joint.sum()),errors=errors))
+    if not sum(r['joint_nonnull_rows'] for r in survey):
+        write(ROOT/'queue-semantics.json',dict(confirmed=False,status='blocked_no_joint_queue_input',survey=survey,
+            reason='No frame has all four non-NULL queue fields; no queue replay comparison was run'))
+        print(json.dumps(dict(confirmed=False,status='blocked_no_joint_queue_input',survey=survey)),flush=True)
+        return
     audit=json.loads((REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json').read_text())
     HOT.mkdir(exist_ok=True)
     all_rows=[]
@@ -82,6 +98,7 @@ def main():
     write(ROOT/'queue-semantics.json',dict(confirmed=confirmed,shape_checks_passed=shape,
         frames=frames,matching_native_ordered_prefix_and_ten_level_counts=counts['equal'],semantic=dict(semantic),
         stock_days=len(all_rows),frames_by_date=by_day,
+        survey=survey,
         preregistered_acceptance='all parsed shapes, sums <= best volume, order counts >= prefix length, ten levels; >=99% joint native-state witnesses',
         interpretation='best-price remaining-quantity prefix in priority order; ten-level resting-order counts' if confirmed else 'unconfirmed',
         sample_files=[str(ROOT/'queue-semantics'/f'{day}.json') for day in QUEUE_DAYS]))
