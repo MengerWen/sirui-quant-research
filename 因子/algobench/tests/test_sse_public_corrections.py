@@ -79,7 +79,8 @@ def test_f40_same_price_pure_replenishment_uses_original_price_kernel():
     orders.at[3, 'trade_events'] = [dict(seq=32, ts=orders.submit_ts.iloc[3], qty=100., price_tick=100.)]
     artifacts = SimpleNamespace(lifecycle=orders, canonical_events=None, pair_stock_context=None,
         date='2026-04-22', code='000001',
-        quote_tick_metadata=SimpleNamespace(raw_units_per_tick=1), input_options=FactorInputOptions(),
+        quote_tick_metadata=SimpleNamespace(date='2026-04-22', code='000001', raw_units_per_tick=1),
+        input_options=FactorInputOptions(),
         structural_parameters={'bundle': {'parameter_groups': {
             'f40_matching_gates': {'values': {'episode_wall_seconds': .3, 'episode_event_gate': 10,
                 'search_wall_seconds': 3.11, 'search_event_gate': 100, 'price_upper_ticks': 4, 'theta40_L': 1.}},
