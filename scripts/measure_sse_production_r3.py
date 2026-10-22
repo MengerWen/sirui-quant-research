@@ -25,7 +25,7 @@ from algobench.event_prestate import build_event_prestate
 from algobench.event_windows import canonicalize_event_block, split_event_windows
 from algobench.sse_reconstruction import reconstruct_sse_orders
 from sirui_trading_window import active_monotonic
-from audit_sse_native_certification_inputs import CacheIntegrityError
+from audit_sse_native_certification_inputs import CacheIntegrityError,A_PREFIXES
 from certify_sse_native_replay_r2 import stage_day, remove_day, SPEC
 from scan_sse_matching_timestamps_r3 import ROOT, HOT, REPO, canonical_tables
 
@@ -117,48 +117,57 @@ def main(args):
         ranking=[{k:v for k,v in r.items() if k!='costs'} for r in ranking], selected=[r['date'] for r in selected]))
     HOT.mkdir(exist_ok=True)
     summaries = []
+    profile_candidate = None
     for entry in selected:
         day = entry['date']
+        staging_before=scope_sample()
         paths = stage_day(day, audit, HOT)
+        staging_after=scope_sample()
+        staging=dict(wall_seconds=staging_after['wall']-staging_before['wall'],
+            cpu_seconds=staging_after['cpu']-staging_before['cpu'],memory_peak_bytes=staging_after['memory_peak_bytes'])
+        staging['average_effective_cores']=staging['cpu_seconds']/staging['wall_seconds']
         before = scope_sample()
         frames = [pd.concat([pd.read_parquet(p) for p in paths[t]], ignore_index=True) for t in ('order','trade','cancel')]
         EVENTS = canonical_tables(frames, day)
+        EVENTS = EVENTS.loc[EVENTS.code.str.slice(0,3).isin(A_PREFIXES)].reset_index(drop=True)
         del frames
         INDICES = EVENTS.groupby('code', sort=False).indices
         codes = sorted(INDICES, key=lambda c:(-entry['costs'].get(c, 0), c))
         after = scope_sample()
         preparation = dict(wall_seconds=after['wall']-before['wall'], cpu_seconds=after['cpu']-before['cpu'],
             memory_peak_bytes=after['memory_peak_bytes'], events=len(EVENTS))
+        preparation['average_effective_cores']=preparation['cpu_seconds']/preparation['wall_seconds']
         pre = measured_phase(day, codes, 'prestate', args.root)
         logical = measured_phase(day, codes, 'reconstruction', args.root)
         by_code = {r['code']:r['wall_seconds'] for r in pre['stocks']}
         for row in logical['stocks']:
             by_code[row['code']] += row['wall_seconds']
-        summaries.append(dict(date=day, preparation=preparation,
+        summaries.append(dict(date=day, staging=staging, preparation=preparation,
             production_wall_seconds=pre['wall_seconds']+logical['wall_seconds'],
             production_cpu_seconds=pre['cpu_seconds']+logical['cpu_seconds'],
             cpu_microseconds_per_event=(pre['cpu_seconds']+logical['cpu_seconds'])*1e6/len(EVENTS),
             heaviest_stock=dict(code=max(by_code, key=by_code.get), seconds=max(by_code.values()))))
-        if day == ranking[-1]['date']:
-            code = max(by_code, key=by_code.get)
-            events = source(code)
-            windows = split_event_windows(canonicalize_event_block(events, window_spec=SPEC))
-            profiler = cProfile.Profile()
-            profiler.enable()
-            try:
-                build_event_prestate(windows, top_n=10, trade_lookback_ms=1000, accelerated=True)
-                reconstruct_sse_orders(events, window_spec=SPEC)
-                failure = None
-            except (ValueError, KeyError) as error:
-                failure = f'{type(error).__name__}: {error}'
-            profiler.disable()
-            stats = pstats.Stats(profiler)
-            functions = [dict(file=k[0], line=k[1], function=k[2], primitive_calls=v[0], calls=v[1],
-                own_seconds=v[2], cumulative_seconds=v[3]) for k,v in stats.stats.items()]
-            write(args.root/'speed/profile.json', dict(date=day, code=code, failure=failure,
-                functions=sorted(functions, key=lambda r:-r['cumulative_seconds'])[:20]))
+        code=max(by_code,key=by_code.get)
+        if profile_candidate is None or by_code[code]>profile_candidate['seconds']:
+            profile_candidate=dict(date=day,code=code,seconds=by_code[code],events=source(code))
         EVENTS, INDICES = None, None
         remove_day(HOT/day, paths, args.root/'speed')
+    events=profile_candidate.pop('events')
+    windows=split_event_windows(canonicalize_event_block(events,window_spec=SPEC))
+    profiler=cProfile.Profile()
+    profiler.enable()
+    try:
+        build_event_prestate(windows,top_n=10,trade_lookback_ms=1000,accelerated=True)
+        reconstruct_sse_orders(events,window_spec=SPEC)
+        failure=None
+    except (ValueError,KeyError) as error:
+        failure=f'{type(error).__name__}: {error}'
+    profiler.disable()
+    stats=pstats.Stats(profiler)
+    functions=[dict(file=k[0],line=k[1],function=k[2],primitive_calls=v[0],calls=v[1],
+        own_seconds=v[2],cumulative_seconds=v[3]) for k,v in stats.stats.items()]
+    write(args.root/'speed/profile.json',dict(profile_candidate,failure=failure,
+        functions=sorted(functions,key=lambda r:-r['cumulative_seconds'])[:20]))
     write(args.root/'speed/summary.json', dict(days=summaries, workers=16, native_threads=1,
         independent_implementation_run=False, comparisons_run=False, version='sse-native-resting-v1',
         revision=subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()))
