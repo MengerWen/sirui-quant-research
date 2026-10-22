@@ -142,6 +142,61 @@ def load_receipts(path):
         return [json.loads(line) for line in stream]
 
 
+def load_production_revision(revision):
+    global build_depth_checkpoints
+    paths = (
+        ('snapshot.orderbook', 'lv2_snapshot_workspace/src/snapshot/orderbook.py'),
+        ('snapshot.sse_orderbook', 'lv2_snapshot_workspace/src/snapshot/sse_orderbook.py'),
+        ('algobench.sse_reconstruction', '因子/algobench/src/algobench/sse_reconstruction.py'),
+        ('algobench.event_prestate', '因子/algobench/src/algobench/event_prestate.py'))
+    subprocess.run(['git','merge-base','--is-ancestor',revision,'HEAD'],check=True)
+    for module, path in paths:
+        target = importlib.import_module(module)
+        source = subprocess.check_output(['git','show',f'{revision}:{path}'])
+        exec(compile(source, str(speed.REPO/path), 'exec'), target.__dict__)
+    prestate = importlib.import_module('algobench.event_prestate')
+    speed.build_event_prestate = prestate.build_event_prestate
+    build_depth_checkpoints = prestate.build_depth_checkpoints
+    speed.reconstruct_sse_orders = importlib.import_module('algobench.sse_reconstruction').reconstruct_sse_orders
+
+
+def attribution_stock(code):
+    """Conservative nonquote CPU: includes logical output work and timer overhead."""
+    module = importlib.import_module('snapshot.sse_orderbook')
+    original = module.SSEOrderBook
+    quote_ns = 0
+    quote_calls = 0
+
+    class TimedBook(original):
+        def depth(self, side, top_n=None):
+            nonlocal quote_ns, quote_calls
+            started = time.thread_time_ns()
+            try:
+                return super().depth(side, top_n)
+            finally:
+                quote_ns += time.thread_time_ns()-started
+                quote_calls += 1
+
+    # The minimum empty bracket removes only measured clock-read cost.
+    clock_samples = []
+    for _ in range(100):
+        started = time.thread_time_ns()
+        clock_samples.append(time.thread_time_ns()-started)
+    clock_ns = min(clock_samples)
+    module.SSEOrderBook = TimedBook
+    events = speed.source(code)
+    cpu = time.process_time()
+    try:
+        value = speed.reconstruct_sse_orders(events,window_spec=speed.SPEC)
+        del value
+    finally:
+        module.SSEOrderBook = original
+    total = time.process_time()-cpu
+    quote = max(0,quote_ns-quote_calls*clock_ns)/1e9
+    return dict(code=code,cpu_seconds=total,quote_cpu_seconds=quote,
+        nonquote_upper_cpu_seconds=max(0,total-quote),quote_calls=quote_calls,clock_ns=clock_ns)
+
+
 def main(args):
     global speed, build_depth_checkpoints
     import measure_sse_production_r3 as speed
@@ -154,15 +209,7 @@ def main(args):
         ('algobench.event_prestate', '因子/algobench/src/algobench/event_prestate.py'))
     if args.production_revision:
         # Only committed main-ancestor source is loaded, without changing the checkout.
-        subprocess.run(['git','merge-base','--is-ancestor',args.production_revision,'HEAD'],check=True)
-        for module, path in production_sources:
-            target = importlib.import_module(module)
-            source = subprocess.check_output(['git','show',f'{args.production_revision}:{path}'])
-            exec(compile(source, str(speed.REPO/path), 'exec'), target.__dict__)
-        prestate = importlib.import_module('algobench.event_prestate')
-        speed.build_event_prestate = prestate.build_event_prestate
-        build_depth_checkpoints = prestate.build_depth_checkpoints
-        speed.reconstruct_sse_orders = importlib.import_module('algobench.sse_reconstruction').reconstruct_sse_orders
+        load_production_revision(args.production_revision)
     source_identity = {path:subprocess.check_output(['git','rev-parse',
         f'{args.production_revision or "HEAD"}:{path}'],text=True).strip() for module,path in production_sources}
     if sha(speed.REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json') != '1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a':
@@ -178,6 +225,8 @@ def main(args):
         paths = speed.stage_day(day, audit, HOT)
         frames = [pd.concat([pd.read_parquet(p) for p in paths[t]], ignore_index=True)
                   for t in ('order','trade','cancel')]
+        if args.mode == 'micro':
+            frames = [f.loc[f.code.astype(str).str.slice(0,6).eq('600584')] for f in frames]
         speed.EVENTS = speed.canonical_tables(frames, day)
         speed.EVENTS = speed.EVENTS.loc[speed.EVENTS.code.str.slice(0,3).isin(speed.A_PREFIXES)].reset_index(drop=True)
         del frames
@@ -209,6 +258,28 @@ def main(args):
                 preparation_wall_seconds=ready['wall']-start['wall'],
                 differences=differences, error_stocks=[r for r in rows if any('error' in v for v in r['outputs'].values())],
                 receipt_sha256=sha(path))
+        elif args.mode == 'micro':
+            variants = []
+            for revision in args.revisions:
+                load_production_revision(revision)
+                wall,cpu = speed.active_monotonic(),time.process_time()
+                row = verify_stock('600584')
+                variants.append(dict(revision=revision,wall_seconds=speed.active_monotonic()-wall,
+                    cpu_seconds=time.process_time()-cpu,**row))
+            summary = dict(date=day,variants=variants,
+                all_equal=all(scientific(r)==scientific(variants[0]) for r in variants))
+        elif args.mode == 'attribution':
+            with ProcessPoolExecutor(max_workers=16,mp_context=multiprocessing.get_context('fork')) as pool:
+                rows = list(pool.map(attribution_stock,codes,chunksize=1))
+            measured = json.loads((args.root/'speed'/f'{day}-summary.json').read_text())
+            numerator = sum(r['nonquote_upper_cpu_seconds'] for r in rows)
+            summary = dict(date=day,nonquote_upper_cpu_seconds=numerator,
+                production_cpu_seconds=measured['production_cpu_seconds'],
+                nonquote_upper_fraction=numerator/measured['production_cpu_seconds'],
+                quote_cpu_seconds=sum(r['quote_cpu_seconds'] for r in rows),
+                instrumented_cpu_seconds=sum(r['cpu_seconds'] for r in rows),
+                definition='all reconstruction CPU except clock-corrected depth quote calls; includes logical materialization and instrumentation overhead',
+                stocks=len(rows),rows=rows)
         else:
             pre = speed.measured_phase(day, codes, 'prestate', args.root)
             logical = speed.measured_phase(day, codes, 'reconstruction', args.root)
@@ -248,7 +319,8 @@ def main(args):
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',type=Path,default=ROOT)
-    parser.add_argument('--mode',choices=('baseline','compare','speed'),required=True)
+    parser.add_argument('--mode',choices=('baseline','compare','speed','micro','attribution'),required=True)
     parser.add_argument('--days',nargs='+',default=list(DAYS))
     parser.add_argument('--production-revision',help='Load committed main-ancestor production sources for an exact baseline')
+    parser.add_argument('--revisions',nargs='+',default=['d5e487a0','76789a65','1c738664','38391f13'])
     main(parser.parse_args())
