@@ -1,6 +1,8 @@
 """Complete the reviewed report, bounded auction examples and resource ledger."""
 from __future__ import annotations
 from datetime import datetime,timezone
+from collections import Counter,defaultdict
+import gzip
 import json
 from pathlib import Path
 import runpy
@@ -58,6 +60,33 @@ def complete(root):
     summary['auction_change_samples']=opening_samples(root)
     opening=json.loads((destination/'opening-causal.json').read_text())
     summary['opening_causal']=opening
+    overall=[];overall_days=defaultdict(Counter)
+    for receipt in sorted((root/'receipts').glob('????-??-??.jsonl.gz')):
+        day=receipt.name[:10]
+        with gzip.open(root/'opening-causal/receipts'/receipt.name,'rt') as stream:
+            by_code={r['code']:r['counts'] for r in map(json.loads,stream)}
+        with gzip.open(receipt,'rt') as stream:
+            for row in map(json.loads,stream):
+                status=row['status'];reason='continuous_primary_'+status
+                if status=='passed':
+                    counts=by_code[row['code']]
+                    if not counts.get('exact_0925_statistics_compared') or not counts.get('auction_result_book_compared'):
+                        status='input_blocked';reason='required_opening_snapshot_absent'
+                    elif any(counts.get('exact_0925_'+k+'_mismatch',0) for k in ('count','volume','last_price')):
+                        status='unverified_external';reason='opening_0925_triple_mismatch'
+                    elif counts['auction_result_book_equal']!=counts['auction_result_book_compared']:
+                        status='unverified_external';reason='opening_auction_result_book_mismatch'
+                    elif counts.get('auction_result_source_after_first_label_stock_days',0):
+                        status='unverified_external';reason='opening_source_after_snapshot_label'
+                    else:reason='all_required_comparisons_equal'
+                overall.append(dict(date=day,code=row['code'],status=status,reason=reason))
+                overall_days[day][status]+=1
+    if len(overall)!=summary['stock_days']:raise ValueError('overall stock-day denominator differs')
+    summary['overall_by_status']=dict(Counter(r['status'] for r in overall))
+    summary['overall_by_date']={d:dict(v) for d,v in sorted(overall_days.items())}
+    summary['overall_reason_counts']=dict(Counter(r['reason'] for r in overall))
+    with gzip.open(destination/'overall-stock-days.jsonl.gz','wt') as stream:
+        for row in overall:stream.write(json.dumps(row)+'\n')
     summary['blocked_external_inputs']=[
         dict(item='W4 exact 09:25 cumulative triple',stock_days=opening['counts']['stock_days_without_exact_0925'],
             fields=['numtrades','totalvolumetrade','lastpx'],

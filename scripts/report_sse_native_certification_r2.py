@@ -26,9 +26,10 @@ def report(evidence,output):
     guards=json.loads((evidence/'resources.json').read_text(encoding='utf-8'))
     w4=summary['w4_counts']
     statuses=summary['by_status']
+    whole=summary.get('overall_by_status',{})
     native=summary['stock_days']-statuses.get('snapshot_only',0)
     out=['# 沪市原生回放认证（第二轮）：13 个日期 W1–W7','',
-        f"1. **范围与结论**：13 日，开盘前至 09:35 排他截止；{native:,} 个有原生消息的沪市 A 股股票日，{summary['canonical_events']:,} 条规范事件。连续阶段组合主口径通过 {statuses.get('passed',0):,}，不可用 {statuses.get('unusable',0):,}，内部通过但尚未通过主口径外部认证 {statuses.get('unverified_external',0):,}。本轮不能宣称全部通过；开盘竞价核对单列，210 个主口径通过不代表开盘各项全部通过。43 个快照独有证券日与 10-14 身份全部一致，累计成交及十档均为零，不计入有报价回放认证通过数。",'',
+        f"1. **范围与结论**：13 日，开盘前至 09:35 排他截止；{native:,} 个有原生消息的沪市 A 股股票日，{summary['canonical_events']:,} 条规范事件。纳入开盘要求后，全项通过 {whole.get('passed',0):,}，不可用 {whole.get('unusable',0):,}，外部认证未通过 {whole.get('unverified_external',0):,}，仅缺必要开盘输入而阻塞 {whole.get('input_blocked',0):,}。连续阶段组合主口径原有 {statuses.get('passed',0):,} 个通过，不等同于全项通过。43 个快照独有证券日与 10-14 身份全部一致，累计成交及十档均为零，不计入有报价回放认证通过数。",'',
         f"2. **W1–W3**：W1 可比 {summary['w1_compared'].get('remaining',0):,} 个订单逐字段全等，独立数量守恒失败和负剩余均为 0；另有 {summary['unavailable_w1_orders']:,} 个订单因两只股票日严格回放中断而缺少完整生产对照。W2 被动挂单/最优价/FIFO、主动已有 A、撤单引用/超量/方向、竞价越限、成交价不等于被动价均为 0；未吃空后发布余量 {summary['w2'].get('residual_before_level_exhaustion',0)}，余量不连续 {summary['w2'].get('residual_not_contiguous',0)}，事件后买卖交叉 {summary['w2'].get('crossed_after_continuous_event',0):,}。W3 的 34 个实际字段各自不等次数全部为 0，比较次数逐字段列示。",'',
         f"3. **W4**：累计量、累计笔数、外部最新价三项不一致均为 0。主口径奇数格留出 {w4.get('heldout_equal',0):,}/{w4.get('heldout_compared',0):,}，{percent(w4.get('heldout_equal',0),w4.get('heldout_compared',0))}；7,344/29,622 个原生股票日可拟合，{percent(summary['w4_fits'].get('fitted',0),native)}。整秒窗口 (a) 不同状态数为 0/1/多于 1 的留出帧分别为 {summary['w4_distinct_states'].get('0',0):,}/{w4.get('window_unique_compared',0):,}/{w4.get('window_multiple_compared',0):,}；(b) 唯一状态全等 {w4.get('window_unique_equal',0):,}/{w4.get('window_unique_compared',0):,}，{percent(w4.get('window_unique_equal',0),w4.get('window_unique_compared',0))}；(c) 多状态中存在全等 {w4.get('window_multiple_exists',0):,}/{w4.get('window_multiple_compared',0):,}，{percent(w4.get('window_multiple_exists',0),w4.get('window_multiple_compared',0))}。累计区间存在性 {w4.get('existence_equal',0):,}/{w4.get('existence_compared',0):,}，{percent(w4.get('existence_equal',0),w4.get('existence_compared',0))}。开盘首帧笔数、数量、最新价各有 {w4.get('auction_count_mismatch',0):,} 个不等；首张严格晚于 09:25 的十档 {w4.get('auction_book_equal',0):,}/{w4.get('auction_book_compared',0):,} 相等，{w4.get('auction_no_strictly_after_0925_stock_days',0):,} 个证券日缺该帧，后续累计值或十档有变化 {w4.get('auction_changed_rows',0):,} 行。各辅助口径不并入主口径。",'',
         f"4. **W5**：公开事实字段不等总数 {sum(summary['w5_differences'].values()):,}，其中闭合证明与生产字段不等 {summary['w5_differences'].get('complete',0):,}；严格失败后未完成全量对照的订单 {summary['unavailable_w5_orders']:,}。余量 A 与最后成交在本证券原生事件序列中不相邻 {summary['w6'].get('residual_nonadjacent',0):,}；原生序号数值不加一 {summary['w6'].get('residual_sequence_numeric_gap',0):,}，两种计数分别报告。各字段分母单列，不把未知算成零差异。",'',
@@ -36,7 +37,11 @@ def report(evidence,output):
         '## 范围、标准与不可用原因','',
         '日期固定为 2024-01-02、2024-04-01、2024-07-01、2024-10-08、2025-01-02、2025-04-01、2025-07-01、2025-10-09、2026-01-05、2026-04-01、2026-05-06、2026-06-01、2026-06-30。认证前缀 600/601/603/605/688；689 和 5xx 不进入分母。沿用上一轮登记输入：689 为 13 个股票日，5xx 为 0 个股票日，只描述缓存范围。没有计算因子、IC、收益标签、适配器、Q_equity 或定参；没有全天回放。','',
         '通过要求内部 W1–W3、W5 全等、W2 零违反、外部累计区间存在性完整通过，且固定偏移主口径有留出样本并全部相等。无法拟合固定偏移或主口径留出不全等，保留为外部未认证；内部错误或完整累计区间无匹配状态记为不可用。','',
-        table(['日期','股票日','完整通过','不可用','外部未认证','snapshot only'],[
+        '全项通过采用保守口径：先满足连续阶段组合主口径，再要求恰为 09:25 的外部三元组与全部竞价成交相等、竞价结果十档与首张后续快照相等，且竞价结果源时刻不晚于该标签。W6 描述性形态不另加排除条件。先保留规则或内部字段错误的不可用状态，再保留连续阶段外部未认证状态；其余缺开盘帧的记为输入阻塞，其余开盘不等的记为外部未认证。单项阻塞计数可能与其他状态重叠，逐股票日最终状态见 overall-stock-days.jsonl.gz。','',
+        table(['日期','全项通过','不可用','外部未认证','输入阻塞','snapshot only'],[
+            [d,*(r.get(k,0) for k in ('passed','unusable','unverified_external','input_blocked','snapshot_only'))] for d,r in sorted(summary.get('overall_by_date',{}).items())]),'',
+        '连续阶段组合主口径分日结果：','',
+        table(['日期','股票日','连续主口径通过','不可用','外部未认证','snapshot only'],[
             [r['value'],r['stock_days'],r['statuses'].get('passed',0),r['statuses'].get('unusable',0),r['statuses'].get('unverified_external',0),r['statuses'].get('snapshot_only',0)] for r in summary['strata'] if r['dimension']=='date']), '',
         '不可用原因的逐证券收据保存在服务器 receipts；本地 evidence 中的 summary.json 保存全部证券身份、规则计数及有界错误定位。严格回放失败后，独立账本仍处理剩余源消息；W3 只对生产路径可完整产生的前缀逐字段比较，不能把后续独立状态称为生产已认证。','',
         '## 43 个无原生消息证券日','',
