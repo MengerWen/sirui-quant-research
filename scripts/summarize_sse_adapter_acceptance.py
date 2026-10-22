@@ -228,7 +228,7 @@ def final_state():
         cleanup.append(dict(path=str(path),sha256=sha(path),**value))
     inventory = []
     for path in sorted(ROOT.rglob('*')):
-        if not path.is_file() or path.name=='final-state.json':
+        if not path.is_file() or path.name.startswith('final-state'):
             continue
         if path.suffix not in ('.json','.gz','.log','.pointer','.csv','.txt'):
             raise ValueError('unexpected retained payload: '+str(path))
@@ -242,7 +242,7 @@ def final_state():
         guard_wall_seconds=sum(g['wall_seconds'] for g in guards),
         a6_guard_wall_seconds=sum(g['wall_seconds'] for g in guards if g['name'] in a6),
         retained_logical_bytes_before_this_receipt=sum(i['bytes'] for i in inventory),
-        inventory=inventory,
+        inventory=inventory,inventory_excludes='final-state* 导出自身；其日志由 guard 单独签收',
         input_retirement_reader='retired-reader.log: explicit retired-input error before any cache load',
         scope='本任务前缀的逻辑字节；非全桶可用容量；原缓存、r3 Q1、参考与其他任务未删除')
     write(ROOT/'final-state.json',value)
