@@ -2,6 +2,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 import multiprocessing
 import pickle
+from pathlib import Path
 
 import pytest
 
@@ -65,3 +66,21 @@ def test_structural_consumer_binds_validated_scope_once_for_all_stock_lineages(m
     assert dict(consumer.scope_identity_items) == identity
     assert dict(pickle.loads(pickle.dumps(consumer)).scope_identity_items) == identity
     assert calls == [True]
+
+
+def test_structural_worker_prepares_shared_kernels_during_input_and_waits_before_consuming(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[3] / "scripts"))
+    import run_open5m_kernel_calibration_szse_history as kernel
+    import algobench.formal_real_data_calibration as module
+    calls = []
+    monkeypatch.setattr(kernel, "_initialize_calibration_worker", lambda **kwargs:
+        calls.append(("start", kwargs["prepare_kernels"])))
+    monkeypatch.setattr(kernel, "_wait_calibration_kernels", lambda:
+        calls.append(("ready", None)) or {"wall_seconds": 1., "cpu_seconds": .5})
+    monkeypatch.setattr(module.StructuralCalibrationConsumer, "_consume", lambda self, item:
+        calls.append(("consume", item)) or item)
+    consumer = module.StructuralCalibrationConsumer(cfg=None, window_spec=None, metadata_by_code={})
+    module.initialize_structural_calibration_worker(consumer)
+    assert calls == [("start", module.prepare_structural_calibration_kernels)]
+    assert module.StructuralCalibrationWorker()(7) == 7
+    assert calls[1:] == [("ready", None), ("consume", 7)]

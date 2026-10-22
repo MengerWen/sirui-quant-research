@@ -161,7 +161,7 @@ _CALIBRATION_KERNEL_THREAD = None
 _CALIBRATION_KERNEL_REPORTED = False
 
 
-def _prepare_calibration_kernels():
+def _prepare_calibration_kernels(*, extra_preparer=None):
     from algobench.event_prestate_accel import prepare_event_prestate_kernel
     from snapshot.replay.visible_numeric import prepare_visible_numeric_kernel
     import fcntl
@@ -173,9 +173,11 @@ def _prepare_calibration_kernels():
         fcntl.flock(lock, fcntl.LOCK_EX)
         prepare_event_prestate_kernel()
         prepare_visible_numeric_kernel()
+        if extra_preparer is not None:
+            extra_preparer()
 
 
-def _initialize_calibration_worker():
+def _initialize_calibration_worker(*, prepare_kernels=None):
     import threading
     global _CALIBRATION_KERNEL_FUTURE, _CALIBRATION_KERNEL_THREAD, _CALIBRATION_KERNEL_REPORTED
     _CALIBRATION_KERNEL_FUTURE = Future()
@@ -183,7 +185,7 @@ def _initialize_calibration_worker():
     def prepare():
         started, cpu = time.perf_counter(), time.process_time()
         try:
-            _prepare_calibration_kernels()
+            (prepare_kernels or _prepare_calibration_kernels)()
         except BaseException as error:
             _CALIBRATION_KERNEL_FUTURE.set_exception(error)
         else:

@@ -60,10 +60,33 @@ STRUCTURAL_EVENT_PRESTATE_LEGS = ("order", "trade_bid", "cancel")
 _STRUCTURAL_WORKER_CONSUMER = None
 
 
+def _prepare_structural_numeric_kernels():
+    from .formal_bbo_matching import prepare_bbo_calibration_kernels
+    from .formal_recovery import _recovery_kernel
+    from numba import types
+    prepare_bbo_calibration_kernels()
+    integer = types.Array(types.int64, 1, "A", readonly=True)
+    floating = types.Array(types.float64, 1, "A", readonly=True)
+    matrix = types.Array(types.float64, 2, "A", readonly=True)
+    signature = (integer, integer, matrix, matrix, integer, integer, floating,
+                 types.int64, types.float64, types.float64)
+    if signature not in _recovery_kernel.overloads:
+        _recovery_kernel.compile(signature)
+    _recovery_kernel.disable_compile()
+
+
+def prepare_structural_calibration_kernels():
+    from run_open5m_kernel_calibration_szse_history import _prepare_calibration_kernels
+    _prepare_calibration_kernels(extra_preparer=_prepare_structural_numeric_kernels)
+
+
 def initialize_structural_calibration_worker(consumer):
     """每个计算进程只接收一次冻结配置和股票元数据。"""
     global _STRUCTURAL_WORKER_CONSUMER
     _STRUCTURAL_WORKER_CONSUMER = consumer
+    if isinstance(consumer, StructuralCalibrationConsumer):
+        from run_open5m_kernel_calibration_szse_history import _initialize_calibration_worker
+        _initialize_calibration_worker(prepare_kernels=prepare_structural_calibration_kernels)
 
 
 @dataclass(frozen=True)
@@ -73,6 +96,13 @@ class StructuralCalibrationWorker:
     def __call__(self, item):
         if _STRUCTURAL_WORKER_CONSUMER is None:
             raise RuntimeError("structural calibration worker is not initialized")
+        if isinstance(_STRUCTURAL_WORKER_CONSUMER, StructuralCalibrationConsumer):
+            from run_open5m_kernel_calibration_szse_history import _wait_calibration_kernels
+            from snapshot.scheduler import update_worker_progress
+            usage = _wait_calibration_kernels()
+            if usage["wall_seconds"]:
+                update_worker_progress(event_type="consumer_progress", immediate=True,
+                    phase="structural_kernel_startup", **usage)
         return _STRUCTURAL_WORKER_CONSUMER(item)
 
 

@@ -1039,12 +1039,9 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     resources = section["resource"]
     settings = collection_scheduler_settings(resources)
     kwargs: dict[str, object] = {}
-    compile_started = time.perf_counter()
     if os.name == "posix":
-        from algobench.event_prestate_accel import prepare_event_prestate_kernel
-
-        prepare_event_prestate_kernel()
-    replay_kernel_compile_seconds = time.perf_counter() - compile_started
+        import run_open5m_kernel_calibration_szse_history  # noqa: F401
+    replay_kernel_compile_seconds = 0.0
     query_telemetry = []
     spec_path = REPO_ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
     window_spec = load_formal_evaluation_specs(spec_path).factor_windows["open5m_v1"]

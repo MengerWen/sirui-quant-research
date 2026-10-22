@@ -738,6 +738,28 @@ def _action_group_codes(old, buy, action_ts, action_seq, lookup):
 _action_group_codes = njit(cache=True, nogil=True)(_action_group_codes) if njit else _action_group_codes
 
 
+def prepare_bbo_calibration_kernels():
+    if njit is None:
+        return
+    from .formal_bbo_response_features import prepare_bbo_response_kernel
+    prepare_bbo_response_kernel()
+    integer = types.Array(types.int64, 1, "A", readonly=True)
+    floating = types.Array(types.float64, 1, "A", readonly=True)
+    boolean = types.Array(types.boolean, 1, "A", readonly=True)
+    amplitudes = types.Tuple((floating, integer, floating, floating))
+    signatures = (
+        (_action_group_codes, (integer, boolean, integer, integer,
+            types.DictType(_ACTION_GROUP_KEY_TYPE, types.int64))),
+        (_zero_penalty_amplitudes, (floating, integer, types.int64)),
+        (_reduce_zero_penalty_responses, (types.Array(types.float64, 2, "A"),
+            boolean, integer, integer, boolean, floating, amplitudes, amplitudes)),
+    )
+    for kernel, signature in signatures:
+        if signature not in kernel.overloads:
+            kernel.compile(signature)
+        kernel.disable_compile()
+
+
 def _canonical_action_groups(old, buy, action_ts, action_seq):
     lookup = Dict.empty(key_type=_ACTION_GROUP_KEY_TYPE, value_type=types.int64) if njit else {}
     representatives, groups = _action_group_codes(old, buy, action_ts, action_seq, lookup)
