@@ -1,0 +1,91 @@
+{
+  "recorded_at_utc": "2026-10-22T02:49:50.0775342Z",
+  "attestation_scope": "报告发布提交及其实际推送、wenjie同步；本回执自身的提交身份由Git历史证明。",
+  "report_commit": "739113c7bb59e8e4c6d8426fc1f95dc67588ba5d",
+  "local_commit": {
+    "status": "committed",
+    "branch": "main",
+    "sha": "739113c7bb59e8e4c6d8426fc1f95dc67588ba5d"
+  },
+  "github_push": {
+    "status": "verified",
+    "repository": "https://github.com/MengerWen/sirui-quant-research.git",
+    "remote_main_verified": "739113c7bb59e8e4c6d8426fc1f95dc67588ba5d"
+  },
+  "wenjie_sync": {
+    "status": "fast_forward_verified",
+    "sha": "739113c7bb59e8e4c6d8426fc1f95dc67588ba5d",
+    "worktree_clean": true,
+    "post_report_sync_ext4_quota_kib": {
+      "used": 6606060,
+      "limit": 10000000
+    },
+    "protected_reference_checks": "systemd、sd-pam及当前sshd的cwd/maps/fd不可读；已核对用途，其余可读进程没有研究检出引用。",
+    "branch": "main",
+    "active_checkout_references": []
+  },
+  "business_run": {
+    "date": "2026-06-30",
+    "market_public_runs": 5776,
+    "doris_queries": 0,
+    "native_representative_runs": 30,
+    "stocks": 2888,
+    "order_diagnostic_commit": "09ec1cfa531869436e726ea9c3e0c5aa2e1c266a",
+    "numeric_definition_commit": "92203ac1fdc5f0b8aa54b30938515b67c805b779",
+    "production_or_calibration_started": false,
+    "status": "completed",
+    "ancillary_diagnostic_public_runs": 6,
+    "ancillary_diagnostic_native_runs": 3,
+    "replay": "szse-matching-episodes-v6",
+    "market_execution_commit": "70495bf21adcc6c585f2d5da5de92faeff09e4e7",
+    "registration_commit": "87be6614245ed608268fb1568fced2e80054499e"
+  },
+  "checks": {
+    "new_source_definitions": 178,
+    "historical_v3_identity_rows": 540,
+    "diagnostic_vectors_passed": true,
+    "native_default_bitwise_values": 10560,
+    "class12_passed": true,
+    "diagnostic_vector_values": 3168,
+    "new_registered_identities": 328,
+    "native_default_passed": true,
+    "unaffected_full_market_passed": true,
+    "original_sample_stocks": 27,
+    "class12_bitwise_values": 496736,
+    "class12_source_columns": 86,
+    "unit_and_regression_tests": 289,
+    "unaffected_source_columns": 174
+  },
+  "limits": {
+    "unattributed_source_rows": 12,
+    "full_market_acceptance_of_revised_columns": false,
+    "outside_sample_residual_rows": 6,
+    "attribution_required_column_versions": 18,
+    "new_full_market_order_union": "未验证：r2逐订单数组已退役，禁止重跑深市全市场。"
+  },
+  "resources": {
+    "active_wall_seconds": 1112.3043407015502,
+    "cpu_seconds": 10257.870326,
+    "wall_seconds": 3812.1860636286438,
+    "average_active_cores": 9.222179533642905,
+    "last_5m_observed_seconds": 293.2337625026703,
+    "frozen_seconds": 2699.8817229270935,
+    "last_5m_cores": 0.8670789844593155,
+    "memory_peak_bytes": 54510833664
+  },
+  "storage": {
+    "remaining_task_guard_scratch": 0,
+    "review_by": "2026-11-22",
+    "wangly_touched": false,
+    "remaining_task_scopes": 0,
+    "original_cache_or_r2_deleted": false,
+    "remaining_task_timers": 0,
+    "task_prefix_logical_bytes": 40052560,
+    "canonical_full_header_sha256": "2389ddce2e11f680bfa55b44505e70b16dc652c5aad583cb01a4473908800817",
+    "reference_sha256": "620cbf9350f04c0aa59dc1f67e981ae55f18a82d8891ca72480fab458d06e05d",
+    "worktrees_created": 0,
+    "retired_logical_bytes": 29850839
+  },
+  "report_sha256": "322e1d6466355f32b5f5ee677d36f7dd4c1a0f9ee316832c2d1a9aacfd429797",
+  "artifact_manifest_sha256": "6340fcb78e66f24e401649865141d472bbce57ae9441e6a7011e7fbe7773cdfb"
+}

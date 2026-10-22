@@ -1,0 +1,29 @@
+Running as unit: guard-sse-public-c123-unit3-39bdeb91.scope; invocation ID: 63ca06427cd24e8b8111b662c834c8a7
+...........FF........................................................... [ 69%]
+...............................                                          [100%]
+=================================== FAILURES ===================================
+_ test_refresh_and_bbo_follow_score_a_pure_execution_new_order[same_level_refresh] _
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_sse_public_corrections.py:136: in test_refresh_and_bbo_follow_score_a_pure_execution_new_order
+    output = scorer(artifacts, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scorers.py:573: in score_same_level_refresh
+    edges = _collect_local_best_pair_edges(
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scorers.py:2467: in _collect_local_best_pair_edges
+    raise ValueError(
+E   ValueError: streaming pair edge collection requires match_local_best; got 'match_na'
+_ test_refresh_and_bbo_follow_score_a_pure_execution_new_order[bbo_following_run] _
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_sse_public_corrections.py:136: in test_refresh_and_bbo_follow_score_a_pure_execution_new_order
+    output = scorer(artifacts, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scorers.py:1438: in score_bbo_following_run
+    chain_artifact = _chain_artifact(artifacts, params)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scorers.py:2594: in _chain_artifact
+    edges = _collect_local_best_pair_edges(
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scorers.py:2467: in _collect_local_best_pair_edges
+    raise ValueError(
+E   ValueError: streaming pair edge collection requires match_local_best; got 'match_na'
+=========================== short test summary info ============================
+FAILED 因子/algobench/tests/test_sse_public_corrections.py::test_refresh_and_bbo_follow_score_a_pure_execution_new_order[same_level_refresh]
+FAILED 因子/algobench/tests/test_sse_public_corrections.py::test_refresh_and_bbo_follow_score_a_pure_execution_new_order[bbo_following_run]
+2 failed, 101 passed in 9.19s

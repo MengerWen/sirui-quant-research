@@ -1,0 +1,21 @@
+Running as unit: guard-sse-public-c123-unit-f277360d.scope; invocation ID: a4f91592141e4a5e9b6f627037f44565
+.........F.............................................................. [ 80%]
+.................                                                        [100%]
+=================================== FAILURES ===================================
+______ test_f40_same_price_pure_replenishment_uses_original_price_kernel _______
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_sse_public_corrections.py:88: in test_f40_same_price_pure_replenishment_uses_original_price_kernel
+    native = score_iceberg_like_replenishment(artifacts, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scorers.py:1850: in score_iceberg_like_replenishment
+    return _score_f40_staged_paths(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scorers.py:1797: in _score_f40_staged_paths
+    key = (id(artifacts), astuple(parameters), gates["theta40_L"], _raw_units_per_tick(artifacts))
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scorers.py:7126: in _raw_units_per_tick
+    if metadata.date != str(artifacts.date) or metadata.code != str(
+       ^^^^^^^^^^^^^
+E   AttributeError: 'types.SimpleNamespace' object has no attribute 'date'
+=========================== short test summary info ============================
+FAILED 因子/algobench/tests/test_sse_public_corrections.py::test_f40_same_price_pure_replenishment_uses_original_price_kernel
+1 failed, 88 passed in 8.06s

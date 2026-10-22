@@ -1,0 +1,2 @@
+Running as unit: guard-sse-public-c123-export4-b95733bf.scope; invocation ID: 2f571969d8734b21b7b6902c397e8f42
+{"stocks": 2888, "source_columns": 352, "native30": {"stocks": 30, "values": 10560, "passed": true}, "unaffected_columns": 174, "unaffected_passed": true, "class12_passed": true, "attribution_required_column_versions": 18, "attribution_residual_rows": 18, "current_tests_passed": 289}

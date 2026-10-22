@@ -1,0 +1,2 @@
+Running as unit: guard-sse-public-c123-order-diagnostics-6469ff87.scope; invocation ID: 27a897f397844b2084b1c15bbb9d6c0d
+{"stocks": 3, "engine_runs": 9, "vector_checks_passed": true, "order_decomposition_rows": 3457}
