@@ -644,23 +644,33 @@ def _zero_penalty_product_count(values, offsets, minimum, groups, kernels):
 
 def _reduce_zero_penalty_responses(best, buy, edge, event, chase, weighted, aggressive, retreat):
     positive = 0
+    a_values, a_offsets, a_maximum, a_minimum = aggressive
+    r_values, r_offsets, r_maximum, r_minimum = retreat
     for i in range(len(edge)):
         group, kernel = edge[i], weighted[i]
-        values, offsets, maximum, minimum = aggressive if chase[i] else retreat
+        if chase[i]:
+            maximum, minimum = a_maximum[group], a_minimum[group]
+            start, stop = a_offsets[group], a_offsets[group + 1]
+        else:
+            maximum, minimum = r_maximum[group], r_minimum[group]
+            start, stop = r_offsets[group], r_offsets[group + 1]
         # 指数和强度沿用调用方的 NumPy float64 结果，保持原乘法次序。
-        response = kernel * maximum[group]
+        response = kernel * maximum
         if np.isfinite(response) and response > 0.:
             side = 0 if buy[group] else 1
             if response > best[side, event[i]]:
                 best[side, event[i]] = response
         if not np.isfinite(kernel) or kernel <= 0.:
             continue
-        start, stop = offsets[group], offsets[group + 1]
-        if kernel * minimum[group] > 0.:
+        if kernel * minimum > 0.:
             positive += stop - start
+        elif chase[i]:
+            for position in range(start, stop):
+                if kernel * a_values[position] > 0.:
+                    positive += 1
         else:
             for position in range(start, stop):
-                if kernel * values[position] > 0.:
+                if kernel * r_values[position] > 0.:
                     positive += 1
     return positive
 
