@@ -1,0 +1,50 @@
+{
+  "schema_version": "structural-v7-admission-evidence-v1",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "ordinary-date-proof.json",
+      "bytes": 9243,
+      "sha256": "fd74c8b5e1851bce496acb2fa73aeae8b8659ca4c5159149a6c1b2e2134399b3"
+    },
+    {
+      "path": "pressure-controller-origin.json",
+      "bytes": 673,
+      "sha256": "a50862e0b69eeb25cae0bc9c6af1ad9c106a1364a1561cf04fec35cd59c99e39"
+    },
+    {
+      "path": "r01/export-manifest.json",
+      "bytes": 1987,
+      "sha256": "11657b146377d63528d63f8d3ec9c33f2c1e8268da43654003182000dbbbb512"
+    },
+    {
+      "path": "r01/guard.json",
+      "bytes": 6794,
+      "sha256": "d4816b4b26df3aec432fae5cf330b8066e23b5af639e7523892df319715796c4"
+    },
+    {
+      "path": "r01/ordinary-complete-profiles.json",
+      "bytes": 11214,
+      "sha256": "048f13b5f5f3a8ca6865cedf95c6327736c3d90f62ce4311c7ed268ced988650"
+    },
+    {
+      "path": "r01/ordinary-seed-day-summary.json",
+      "bytes": 4715,
+      "sha256": "f688de5cac6030ad658227b9e477507b2ff6f1b7a05947d431eee08d51514901"
+    },
+    {
+      "path": "r01/ordinary-seed-input-receipt.json",
+      "bytes": 3669,
+      "sha256": "b82846e242803422eedec5ae6ca6d2e74fcf11602f631946cb72609c201b283b"
+    },
+    {
+      "path": "r01/ordinary-seed-receipt.json",
+      "bytes": 3341,
+      "sha256": "08c294aa50f29ca6cfc04b80d4b41f30f25546ea6fbf4486d87c6e85d894825a"
+    }
+  ]
+}

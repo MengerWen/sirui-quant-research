@@ -1,0 +1,16 @@
+{
+  "role": "Pressure-only admission controller; numerical imports remain from pinned checkout",
+  "revision": "f5ffa597a0d883b1ad7c7c8e785b0a9f58977347",
+  "git_path": "scripts/benchmark_open5m_calibration_v7.py",
+  "sha256": "442f9a3a04ff175a5b10e0e05731b05bc3533ff7a11c8c999805f92b25dc75e2",
+  "deployed_path": "/tmp/wangly-structural-v7-admission-20261022-r02/procedure.py",
+  "runtime_revision": "1ceb00e62f210e50cc2479b459ee9469311febae",
+  "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653",
+  "requested_dates": [
+    "2024-12-30"
+  ],
+  "reused_complete_seed_dates": [
+    "2025-04-02"
+  ],
+  "guard_cpu_progress": true
+}
