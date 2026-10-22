@@ -199,6 +199,63 @@ def attribution_stock(code):
         nonquote_upper_cpu_seconds=max(0,total-quote),quote_calls=quote_calls,clock_ns=clock_ns)
 
 
+def measure_micro(day, revisions):
+    variants = []
+    for revision in revisions:
+        load_production_revision(revision)
+        wall,cpu = speed.active_monotonic(),time.process_time()
+        row = verify_stock('600584')
+        variants.append(dict(revision=revision,wall_seconds=speed.active_monotonic()-wall,
+            cpu_seconds=time.process_time()-cpu,**row))
+    summary = dict(date=day,variants=variants,
+        all_equal=all(scientific(r)==scientific(variants[0]) for r in variants))
+    return summary
+
+
+def measure_attribution(day, codes, root):
+    with ProcessPoolExecutor(max_workers=16,mp_context=multiprocessing.get_context('fork')) as pool:
+        rows = list(pool.map(attribution_stock,codes,chunksize=1))
+    measured = json.loads((root/'speed'/f'{day}-summary.json').read_text())
+    numerator = sum(r['nonquote_upper_cpu_seconds'] for r in rows)
+    summary = dict(date=day,nonquote_upper_cpu_seconds=numerator,
+        production_cpu_seconds=measured['production_cpu_seconds'],
+        nonquote_upper_fraction=numerator/measured['production_cpu_seconds'],
+        quote_cpu_seconds=sum(r['quote_cpu_seconds'] for r in rows),
+        instrumented_cpu_seconds=sum(r['cpu_seconds'] for r in rows),
+        definition='all reconstruction CPU except clock-corrected depth quote calls; includes logical materialization and instrumentation overhead',
+        stocks=len(rows),quote_calls=sum(r['quote_calls'] for r in rows),
+        clock_bracket_ns_range=[min(r['clock_ns'] for r in rows),max(r['clock_ns'] for r in rows)])
+    return summary
+
+
+def measure_speed(day, codes, root):
+    pre = speed.measured_phase(day, codes, 'prestate', root)
+    logical = speed.measured_phase(day, codes, 'reconstruction', root)
+    totals = {r['code']:r['wall_seconds'] for r in pre['stocks']}
+    for row in logical['stocks']:
+        totals[row['code']] += row['wall_seconds']
+    for phase, value in (('prestate',pre),('reconstruction',logical)):
+        write(root/'speed'/f'{day}-{phase}.json',{k:v for k,v in value.items() if k!='stocks'})
+    summary = dict(date=day, production_wall_seconds=pre['wall_seconds']+logical['wall_seconds'],
+        production_cpu_seconds=pre['cpu_seconds']+logical['cpu_seconds'],
+        cpu_microseconds_per_event=(pre['cpu_seconds']+logical['cpu_seconds'])*1e6/len(speed.EVENTS),
+        heaviest_stock=dict(code=max(totals,key=totals.get),seconds=max(totals.values())))
+    if day == '2026-06-30':
+        import cProfile
+        import pstats
+        events = speed.source('600584')
+        windows = speed.split_event_windows(speed.canonicalize_event_block(events,window_spec=speed.SPEC))
+        profile = cProfile.Profile()
+        profile.enable()
+        speed.build_event_prestate(windows,top_n=10,trade_lookback_ms=1000,accelerated=True)
+        speed.reconstruct_sse_orders(events,window_spec=speed.SPEC)
+        profile.disable()
+        functions=[dict(file=k[0],line=k[1],function=k[2],calls=v[1],own_seconds=v[2],cumulative_seconds=v[3])
+                   for k,v in pstats.Stats(profile).stats.items()]
+        write(root/'speed/profile.json',dict(date=day,code='600584',functions=sorted(functions,key=lambda r:-r['cumulative_seconds'])))
+    return summary
+
+
 def main(args):
     global speed, build_depth_checkpoints
     import measure_sse_production_r3 as speed
@@ -263,56 +320,29 @@ def main(args):
                 differences=differences, error_stocks=[r for r in rows if any('error' in v for v in r['outputs'].values())],
                 receipt_sha256=sha(path))
         elif args.mode == 'micro':
-            variants = []
-            for revision in args.revisions:
-                load_production_revision(revision)
-                wall,cpu = speed.active_monotonic(),time.process_time()
-                row = verify_stock('600584')
-                variants.append(dict(revision=revision,wall_seconds=speed.active_monotonic()-wall,
-                    cpu_seconds=time.process_time()-cpu,**row))
-            summary = dict(date=day,variants=variants,
-                all_equal=all(scientific(r)==scientific(variants[0]) for r in variants))
+            summary = measure_micro(day, args.revisions)
         elif args.mode == 'attribution':
-            with ProcessPoolExecutor(max_workers=16,mp_context=multiprocessing.get_context('fork')) as pool:
-                rows = list(pool.map(attribution_stock,codes,chunksize=1))
-            measured = json.loads((args.root/'speed'/f'{day}-summary.json').read_text())
-            numerator = sum(r['nonquote_upper_cpu_seconds'] for r in rows)
-            summary = dict(date=day,nonquote_upper_cpu_seconds=numerator,
-                production_cpu_seconds=measured['production_cpu_seconds'],
-                nonquote_upper_fraction=numerator/measured['production_cpu_seconds'],
-                quote_cpu_seconds=sum(r['quote_cpu_seconds'] for r in rows),
-                instrumented_cpu_seconds=sum(r['cpu_seconds'] for r in rows),
-                definition='all reconstruction CPU except clock-corrected depth quote calls; includes logical materialization and instrumentation overhead',
-                stocks=len(rows),quote_calls=sum(r['quote_calls'] for r in rows),
-                clock_bracket_ns_range=[min(r['clock_ns'] for r in rows),max(r['clock_ns'] for r in rows)])
+            summary = measure_attribution(day, codes, args.root)
         else:
-            pre = speed.measured_phase(day, codes, 'prestate', args.root)
-            logical = speed.measured_phase(day, codes, 'reconstruction', args.root)
-            totals = {r['code']:r['wall_seconds'] for r in pre['stocks']}
-            for row in logical['stocks']:
-                totals[row['code']] += row['wall_seconds']
-            for phase, value in (('prestate',pre),('reconstruction',logical)):
-                write(args.root/'speed'/f'{day}-{phase}.json',{k:v for k,v in value.items() if k!='stocks'})
-            summary = dict(date=day, production_wall_seconds=pre['wall_seconds']+logical['wall_seconds'],
-                production_cpu_seconds=pre['cpu_seconds']+logical['cpu_seconds'],
-                cpu_microseconds_per_event=(pre['cpu_seconds']+logical['cpu_seconds'])*1e6/len(speed.EVENTS),
-                heaviest_stock=dict(code=max(totals,key=totals.get),seconds=max(totals.values())))
-            if day == '2026-06-30':
-                import cProfile
-                import pstats
-                events = speed.source('600584')
-                windows = speed.split_event_windows(speed.canonicalize_event_block(events,window_spec=speed.SPEC))
-                profile = cProfile.Profile()
-                profile.enable()
-                speed.build_event_prestate(windows,top_n=10,trade_lookback_ms=1000,accelerated=True)
-                speed.reconstruct_sse_orders(events,window_spec=speed.SPEC)
-                profile.disable()
-                functions=[dict(file=k[0],line=k[1],function=k[2],calls=v[1],own_seconds=v[2],cumulative_seconds=v[3])
-                           for k,v in pstats.Stats(profile).stats.items()]
-                write(args.root/'speed/profile.json',dict(date=day,code='600584',functions=sorted(functions,key=lambda r:-r['cumulative_seconds'])))
+            summary = measure_speed(day, codes, args.root)
         summaries.append(summary)
         write(args.root/args.mode/f'{day}-summary.json', summary)
         print(json.dumps(summary), flush=True)
+        if args.bundle and args.mode == 'compare' and day in ('2026-06-30','2026-05-06'):
+            measured = measure_speed(day, codes, args.root)
+            write(args.root/'speed'/f'{day}-summary.json', measured)
+            print(json.dumps(measured), flush=True)
+            if day == '2026-06-30':
+                attributed = measure_attribution(day, codes, args.root)
+                write(args.root/'attribution'/f'{day}-summary.json', attributed)
+                print(json.dumps(attributed), flush=True)
+                revision = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+                try:
+                    micro = measure_micro(day, args.revisions)
+                    write(args.root/'micro'/f'{day}-summary.json', micro)
+                    print(json.dumps(dict(date=day,micro_equal=micro['all_equal'])),flush=True)
+                finally:
+                    load_production_revision(revision)
         speed.EVENTS, speed.INDICES = None, None
         speed.remove_day(HOT/day, paths, args.root/args.mode)
     write(args.root/args.mode/'summary.json', dict(days=summaries,
@@ -329,5 +359,6 @@ if __name__ == '__main__':
     parser.add_argument('--mode',choices=('baseline','compare','speed','micro','attribution'),required=True)
     parser.add_argument('--days',nargs='+',default=list(DAYS))
     parser.add_argument('--production-revision',help='Load committed main-ancestor production sources for an exact baseline')
+    parser.add_argument('--bundle',action='store_true',help='Reuse admitted in-memory days for V2, V3, attribution and heavy-stock comparison')
     parser.add_argument('--revisions',nargs='+',default=['d5e487a0','76789a65','1c738664','38391f13'])
     main(parser.parse_args())
