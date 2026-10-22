@@ -197,12 +197,119 @@ def summarize(rows):
     return days
 
 
+def hot_inventory(hot):
+    hot = Path(hot)
+    if hot.is_symlink() or hot.resolve() != hot or hot.stat().st_uid != os.getuid():
+        raise ValueError('hot root identity differs')
+    def allowed(name):
+        return name in {'guard', 'restored'} or name.startswith('tests-r') and name[7:].isdigit()
+    if any(not allowed(child.name) for child in hot.iterdir()):
+        raise ValueError('unexpected hot root member')
+    device = hot.stat().st_dev
+    rows = []
+    for directory, dirs, files in os.walk(hot, followlinks=False):
+        for name in dirs + files:
+            path = Path(directory) / name
+            info = path.lstat()
+            if info.st_uid != os.getuid() or info.st_dev != device:
+                raise ValueError('hot member owner or device differs')
+            if path.is_symlink():
+                if not path.resolve().is_relative_to(hot):
+                    raise ValueError('hot symlink resolves outside task')
+                row = dict(kind='symlink', target=os.readlink(path))
+            elif path.is_dir():
+                row = dict(kind='directory')
+            elif path.is_file() and info.st_nlink == 1:
+                row = dict(kind='file', sha256=digest(path))
+            else:
+                raise ValueError('unsupported hot member')
+            rows.append(dict(row, path=str(path), bytes=info.st_size, allocated_bytes=info.st_blocks*512,
+                             inode=info.st_ino, mtime_ns=info.st_mtime_ns))
+    if sum(row['bytes'] for row in rows if row['kind'] == 'file') > 64 * 1024**2:
+        raise ValueError('hot cleanup exceeds bounded metadata budget')
+    return sorted(rows, key=lambda row: row['path'])
+
+
+def hot_references(hot):
+    references, unreadable = [], []
+    for process in Path('/proc').iterdir():
+        if not process.name.isdigit():
+            continue
+        command = ''
+        try:
+            if process.stat().st_uid != os.getuid() or int(process.name) == os.getpid():
+                continue
+            command = (process / 'cmdline').read_bytes().replace(b'\0', b' ').decode(errors='replace')
+            paths = [os.readlink(process / 'cwd')]
+            paths.extend(os.readlink(fd) for fd in (process / 'fd').iterdir())
+            mapped = (process / 'maps').read_text()
+            if any(str(hot) in value for value in (*paths, mapped, command)):
+                references.append(dict(pid=int(process.name), command=command))
+        except FileNotFoundError:
+            continue
+        except PermissionError:
+            unreadable.append(dict(pid=int(process.name), command=command))
+    if references:
+        raise ValueError('hot root still has running references: ' + str(references))
+    # 不可读系统服务单列；其他未知进程不能据此放行。
+    if any(not row['command'].startswith('/usr/lib/systemd/systemd --user') for row in unreadable):
+        raise ValueError('hot references unreadable for a non-system-service process')
+    return dict(references=references, unreadable_system_services=unreadable)
+
+
+def cleanup_hot(apply=False):
+    plan_path = OUTPUT / 'hot-cleanup-plan.json'
+    receipt_path = OUTPUT / 'hot-cleanup.json'
+    if not HOT.exists():
+        raise ValueError('hot root already absent; inspect existing cleanup receipt')
+    audit = json.loads((OUTPUT / 'input-audit.json').read_text())
+    if audit['failures'] or audit['hot_recovery_remaining']:
+        raise ValueError('input audit is not signed off for metadata cleanup')
+    for name in ('input-guard.json', 'tests-r03-guard.json'):
+        pointer = (OUTPUT / name).read_text().strip()
+        guard = json.loads(Path(pointer).read_text())
+        if guard['exit_code'] != 0 or guard['killed_by_guard']:
+            raise ValueError('guard not successfully finished')
+    inventory = hot_inventory(HOT)
+    references = hot_references(HOT)
+    if not apply:
+        save(plan_path, dict(hot_root=str(HOT), inventory=inventory, running=references,
+            input_audit_sha256=digest(OUTPUT / 'input-audit.json')))
+        print('HOT_CLEANUP_PLAN=' + str(plan_path), flush=True)
+        return
+    planned = json.loads(plan_path.read_text())
+    if inventory != planned['inventory'] or digest(OUTPUT / 'input-audit.json') != planned['input_audit_sha256']:
+        raise ValueError('hot cleanup plan changed')
+    # 删除前再次检查单独文件身份，符号链接先移除；不跟随链接删除。
+    removed = []
+    for row in sorted(inventory, key=lambda row: (row['kind'] == 'directory', -len(Path(row['path']).parts))):
+        path = Path(row['path'])
+        if path.lstat().st_ino != row['inode']:
+            raise ValueError('hot cleanup inode changed')
+        if row['kind'] == 'directory':
+            path.rmdir()
+        else:
+            path.unlink()
+        removed.append(row['path'])
+    HOT.rmdir()
+    save(receipt_path, dict(hot_root=str(HOT), removed_paths=removed, root_absent=not HOT.exists(),
+        file_count=sum(row['kind'] == 'file' for row in inventory),
+        logical_bytes=sum(row['bytes'] for row in inventory if row['kind'] == 'file'),
+        allocated_file_bytes=sum(row['allocated_bytes'] for row in inventory if row['kind'] == 'file'),
+        input_audit_sha256=planned['input_audit_sha256'], running=references))
+    print('HOT_CLEANUP_RECEIPT=' + str(receipt_path), flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=OUTPUT / 'input-audit.json')
+    parser.add_argument('--cleanup-hot', choices=('plan', 'apply'))
     args = parser.parse_args()
     if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
         raise RuntimeError('input certification requires wenjie')
+    if args.cleanup_hot:
+        cleanup_hot(apply=args.cleanup_hot == 'apply')
+        return 0
     started, cpu = time.perf_counter(), time.process_time()
     HOT.mkdir(exist_ok=True)
     coverage_path = REPO / 'reports/2026-10/2026-10-14-sse-original-order-v2-input-evidence/coverage.json'

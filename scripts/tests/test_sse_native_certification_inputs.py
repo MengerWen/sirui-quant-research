@@ -68,3 +68,19 @@ def test_recovery_cleanup_cannot_remove_persistent_source(tmp_path):
     with pytest.raises(ValueError, match='outside task boundary'):
         audit.remove_restored(path, item_for(path), tmp_path)
     assert path.read_bytes() == b'original'
+
+
+def test_hot_inventory_rejects_unregistered_members(tmp_path):
+    (tmp_path / 'unrelated-result').write_bytes(b'preserve')
+    with pytest.raises(ValueError, match='unexpected hot root member'):
+        audit.hot_inventory(tmp_path)
+    assert (tmp_path / 'unrelated-result').is_file()
+
+
+def test_hot_inventory_rejects_external_symlink(tmp_path):
+    root = tmp_path / 'task'
+    root.mkdir()
+    (root / 'guard').mkdir()
+    (root / 'guard' / 'outside').symlink_to(tmp_path)
+    with pytest.raises(ValueError, match='outside task'):
+        audit.hot_inventory(root)
