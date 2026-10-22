@@ -224,6 +224,8 @@ def attach_replay_metadata(frame, options, *, accelerated, plan=None):
                 frame.attrs['cutoff_truncation_diagnostics'] = dict(
                     contract=options.cutoff_truncation, blocks=len(rows),
                     quantity=sum(int(row.original_quantity)-int(row.initial_quantity) for row in rows))
+                if rows:
+                    frame.attrs['cutoff_truncation_diagnostics']['source_identity'] = plan.source_identity
     if options.version in (OBSERVABLE_REPLAY, CUTOFF_REPLAY):
         from .visible import observable_projection, project_observable_frame, project_observable_post_frame
         projection = observable_projection(plan, include_cutoff=options.cutoff_truncation is not None)

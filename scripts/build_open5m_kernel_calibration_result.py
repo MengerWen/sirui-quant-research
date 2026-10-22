@@ -285,25 +285,32 @@ def build_calibration_result(
         from algobench.formal_calibration_source_gaps import load_source_gap_registry
         gap_ref = manifest.get('source_gap_registry')
         source_gap_registry = load_source_gap_registry(gap_ref['path'], gap_ref['sha256']) if gap_ref else None
+        from algobench.formal_calibration_compatibility import load_compatibility_declaration
+        declaration_ref = manifest.get('compatibility_declaration')
+        declaration = load_compatibility_declaration(declaration_ref['path'], declaration_ref['sha256']) if declaration_ref else None
         science = scientific_code_identity()
         replay_receipts = {}
         for day in dates:
             receipt_path = root / "completed_dates" / f"date={day}.json"
             receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
-            lineage = validate_date_replay_lineage(receipt.get("calibration_lineage", {}),
-                feature_scope_identity=config.provenance["feature_scope_identity"],
-                scientific_code_sha256=science["content_sha256"], replay_options=replay_options,
-                source_gap_registry=source_gap_registry)
+            receipt = load_completed_date_receipt(receipt_path, completed_date_identity(receipt),
+                candidate_retention_policy=candidate_retention_policy, archive_required=day in audit_dates,
+                calibration_provenance=config.provenance, replay_options=replay_options,
+                source_gap_registry=source_gap_registry, compatibility_declaration=declaration)
+            lineage = receipt['calibration_lineage']
             if lineage["worker_count"] != receipt["stock_day_count"]:
                 raise ValueError("kernel worker coverage differs from its date receipt")
             replay_receipts[day] = dict(worker_lineage_sha256=lineage["worker_lineage_sha256"],
                 evidence_stock_days=lineage["observed_worker_count"], expected_stock_days=lineage["worker_count"],
                 no_evidence_codes=lineage["no_evidence_codes"], replay_options=lineage["replay_options"],
                 resolved_replay_options=lineage["resolved_replay_options"],
-                scientific_code_sha256=science["content_sha256"], date_receipt_sha256=sha256_file(receipt_path))
+                scientific_code_sha256=lineage['scientific_code_sha256'], date_receipt_sha256=sha256_file(receipt_path))
+            if lineage['scientific_code_sha256'] != science['content_sha256']:
+                replay_receipts[day].update(target_scientific_code_sha256=science['content_sha256'],
+                    compatibility_declaration_sha256=declaration['sha256'])
             if replay_options.cutoff_truncation is not None:
-                replay_receipts[day].update(cutoff_truncated_blocks=lineage['cutoff_truncated_blocks'],
-                    cutoff_unpublished_quantity=lineage['cutoff_unpublished_quantity'])
+                replay_receipts[day].update(cutoff_truncated_blocks=lineage.get('cutoff_truncated_blocks', 0),
+                    cutoff_unpublished_quantity=lineage.get('cutoff_unpublished_quantity', 0))
             if lineage.get('data_source_gap_stock_days'):
                 replay_receipts[day].update(data_source_gap_stock_days=lineage['data_source_gap_stock_days'],
                     data_source_gaps=lineage['data_source_gaps'], source_gap_registry_sha256=source_gap_registry['sha256'])
@@ -318,6 +325,10 @@ def build_calibration_result(
         if source_gap_registry is not None:
             bundle.update(source_gap_registry_sha256=source_gap_registry['sha256'],
                 data_source_gap_stock_days=sum(row.get('data_source_gap_stock_days', 0) for row in replay_receipts.values()))
+        if declaration is not None:
+            bundle.update(compatibility_declaration_sha256=declaration['sha256'],
+                scientific_code_sha256s=sorted({science['content_sha256'],
+                    *(row['scientific_code_sha256'] for row in replay_receipts.values())}))
         bundle["candidate_policy"].update(quantity_gate_fraction=config.quantity_gate_fraction,
                                            ordinary_price_hard_gate=config.ordinary_price_hard_gate)
         bundle["bundle_sha256"] = bundle_content_sha256(bundle)

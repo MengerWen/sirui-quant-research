@@ -249,6 +249,8 @@ def build_parser() -> argparse.ArgumentParser:
                         default=DEFAULT_REPLAY_OPTIONS.version)
     parser.add_argument('--source-gap-registry', type=Path)
     parser.add_argument('--source-gap-registry-sha256')
+    parser.add_argument('--compatibility-declaration', type=Path)
+    parser.add_argument('--compatibility-declaration-sha256')
     parser.add_argument(
         "--extract-workers", type=int,
         default=int(os.environ.get("SIRUI_EXTRACT_WORKERS", "2")),
@@ -696,6 +698,8 @@ def load_completed_date_receipt(
     calibration_provenance: Mapping[str, object] | None = None,
     replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
     source_gap_registry=None,
+    compatibility_declaration=None,
+    allow_declared_source=False,
 ) -> dict[str, object] | None:
     path = _artifact_path(receipt_path)
     publication = _object_publication_for(path)
@@ -715,9 +719,29 @@ def load_completed_date_receipt(
         raise ValueError(f"completed-date identity mismatch for {actual.get('date')}")
     if calibration_provenance is not None:
         from algobench.formal_calibration_lineage import validate_date_replay_lineage, scientific_code_identity
-        validate_date_replay_lineage(receipt.get("calibration_lineage", {}),
+        lineage = receipt.get('calibration_lineage', {})
+        science = scientific_code_identity()['content_sha256']
+        source_science = lineage.get('scientific_code_sha256')
+        expected_options = replay_options
+        if source_science != science:
+            from algobench.formal_calibration_compatibility import require_declared_compatibility
+            pair = require_declared_compatibility(compatibility_declaration, source_science, science,
+                config_hash=receipt['config_hash'], feature_scope_identity=calibration_provenance['feature_scope_identity'])
+            if pair['target_replay_options'] != replay_options.metadata():
+                raise ValueError('compatibility target replay contract differs')
+            metadata = pair['source_replay_options']
+            expected_options = ReplayOptions(metadata['version'], metadata['post_event_hold'])
+            if expected_options.metadata() != metadata:
+                raise ValueError('compatibility source replay contract differs')
+            if not allow_declared_source:
+                reuse = receipt.get('reuse', {})
+                expected_reuse = dict(source_scientific_code_sha256=source_science,
+                    target_scientific_code_sha256=science, compatibility_declaration_sha256=compatibility_declaration['sha256'])
+                if any(reuse.get(k) != v for k, v in expected_reuse.items()):
+                    raise ValueError('imported receipt is missing its declared scientific transition')
+        validate_date_replay_lineage(lineage,
             feature_scope_identity=calibration_provenance["feature_scope_identity"],
-            scientific_code_sha256=scientific_code_identity()["content_sha256"], replay_options=replay_options,
+            scientific_code_sha256=source_science, replay_options=expected_options,
             source_gap_registry=source_gap_registry)
     if receipt.get("candidate_retention_policy") != candidate_retention_policy:
         raise ValueError("completed-date retention policy mismatch")
@@ -782,6 +806,9 @@ def import_compatible_completed_date(
     archive_required: bool,
     compatible_revisions: Sequence[str],
     calibration_provenance: Mapping[str, object] | None = None,
+    replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
+    source_gap_registry=None,
+    compatibility_declaration=None,
 ) -> dict[str, object] | None:
     """Import one hash-verified date whose scientific contract is unchanged."""
 
@@ -810,6 +837,8 @@ def import_compatible_completed_date(
         candidate_retention_policy=candidate_retention_policy,
         archive_required=archive_required,
         calibration_provenance=calibration_provenance,
+        replay_options=replay_options, source_gap_registry=source_gap_registry,
+        compatibility_declaration=compatibility_declaration, allow_declared_source=True,
     )
     if source_receipt is None:
         return None
@@ -847,6 +876,14 @@ def import_compatible_completed_date(
             },
         }
     )
+    if calibration_provenance is not None:
+        from algobench.formal_calibration_lineage import scientific_code_identity
+        source_science = source_receipt['calibration_lineage']['scientific_code_sha256']
+        target_science = scientific_code_identity()['content_sha256']
+        if source_science != target_science:
+            imported['reuse'].update(source_scientific_code_sha256=source_science,
+                target_scientific_code_sha256=target_science,
+                compatibility_declaration_sha256=compatibility_declaration['sha256'])
     atomic_write_json(completed_date_receipt_path(target_output, day), imported)
     return imported
 
@@ -1858,6 +1895,9 @@ class CalibrationStockDayConsumer:
             metrics["calibration_lineage"] = {**lineage, "feature_scope_identity": config.provenance["feature_scope_identity"],
                 "closure_diagnostics": dict(observed_frame.attrs.get('szse_closure_diagnostics', {})) if observed_frame is not None else {}}
             metrics.update(context_event_count=len(events.context_positions), evidence_event_count=len(events.evidence_positions))
+            truncation = lineage.get('cutoff_truncation_diagnostics', {})
+            if truncation.get('blocks'):
+                metrics['cutoff_truncation_diagnostics'] = truncation
             from algobench.formal_calibration_source_gaps import registered_source_candidate
             if registered_source_candidate(self._source_gap_registry(), item.date, item.code):
                 metrics['registered_source_gap_strict_validation'] = dict(status='passed',
@@ -2491,6 +2531,12 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         raise ValueError('source gap registry requires its pinned SHA-256')
     from algobench.formal_calibration_source_gaps import load_source_gap_registry
     source_gap_registry = load_source_gap_registry(gap_path, gap_sha) if gap_path else None
+    declaration_path = getattr(args, 'compatibility_declaration', None)
+    declaration_sha = getattr(args, 'compatibility_declaration_sha256', None)
+    if bool(declaration_path) != bool(declaration_sha):
+        raise ValueError('compatibility declaration requires its pinned SHA-256')
+    from algobench.formal_calibration_compatibility import load_compatibility_declaration
+    compatibility_declaration = load_compatibility_declaration(declaration_path, declaration_sha) if declaration_path else None
     if config.provenance is not None:
         validate_corrected_calibration_resources(args)
     elif args.large_stock_shards != 1:
@@ -2637,6 +2683,8 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         manifest.update(calibration_provenance=config.provenance, scientific_code=scientific_code_identity())
         if source_gap_registry is not None:
             manifest['source_gap_registry'] = dict(path=source_gap_registry['path'], sha256=source_gap_registry['sha256'])
+        if compatibility_declaration is not None:
+            manifest['compatibility_declaration'] = dict(path=compatibility_declaration['path'], sha256=compatibility_declaration['sha256'])
         manifest["query_contract"].update(start_inclusive=None, context="same-day preopen context only",
                                           evidence_start_inclusive="09:30:00")
     atomic_write_json(output_root / "RESEARCH_MANIFEST.json", manifest)
@@ -2683,6 +2731,7 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
             calibration_provenance=config.provenance,
             replay_options=replay_options,
             source_gap_registry=source_gap_registry,
+            compatibility_declaration=compatibility_declaration,
         )
         if receipt is None:
             for reuse_root in reuse_roots:
@@ -2697,6 +2746,8 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
                     archive_required=day in audit_date_set,
                     compatible_revisions=compatible_revisions,
                     calibration_provenance=config.provenance,
+                    replay_options=replay_options, source_gap_registry=source_gap_registry,
+                    compatibility_declaration=compatibility_declaration,
                 )
                 if receipt is not None:
                     break

@@ -107,6 +107,9 @@ def reduce_worker_replay_lineages(rows, *, feature_scope_identity, active_groups
         result['cutoff_truncation_contract'] = replay_options.cutoff_truncation
         result['cutoff_truncated_blocks'] = sum(int(row['blocks']) for row in truncations)
         result['cutoff_unpublished_quantity'] = sum(int(row['quantity']) for row in truncations)
+        if result['cutoff_truncated_blocks']:
+            result['cutoff_truncations'] = [dict(code=row['code'], **row['cutoff_truncation_diagnostics'])
+                for row in evidence_rows if row['cutoff_truncation_diagnostics']['blocks']]
     return result
 
 

@@ -55,7 +55,7 @@ def test_observed_executions_are_visible_and_terminal_remainder_is_unpublished(n
     addition = result.loc[result.event_leg.eq('order') & result.action_order_id.eq(10)]
     assert addition.qty.tolist() == [100]
     assert result.attrs['cutoff_truncation_diagnostics'] == dict(
-        contract=CUTOFF_TRUNCATION_CONTRACT, blocks=1, quantity=100)
+        contract=CUTOFF_TRUNCATION_CONTRACT, blocks=1, quantity=100, source_identity=plan.source_identity)
     post = result.attrs['szse_post_state_frame'].frame.iloc[-1]
     assert post.best_bid_qty_pre == 100
     lineage = observed_replay_lineage(result, replay_options=V7)
