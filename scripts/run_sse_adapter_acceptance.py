@@ -553,6 +553,8 @@ def smoke(args):
         inventory['XSHG_L1'] = dict(status='blocked', reason=str(error), fallback='仅核验已有沪市 A 股逐笔缓存可见股票日，不声称完整 L1 资格')
         inventory['quote_tick'] = dict(status='not_validated', reason='缺少正式 XSHG L1 母集')
     PHASES = phase_statuses(phases, codes)
+    inventory['phase_coverage'] = dict(stocks=len(codes), present=sum(s.present for s in PHASES.values()),
+        excluded=sum(s.excluded for s in PHASES.values()), missing=sum(not s.present for s in PHASES.values()))
     counts = {c:sum(len(SSE_INDICES[n].get(c, [])) for n in SSE_INDICES) for c in codes}
     ranked = sorted(codes, key=lambda c:(counts[c], c))
     # 深市代码与真实沪市代码不重合，沿 A6 活跃度分层原则映射到沪市。
