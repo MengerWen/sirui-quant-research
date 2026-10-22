@@ -39,7 +39,8 @@ def set_structural_cpu_capacity(root, capacity):
 
 def structural_pair_workers(rows, *, workers, min_rows, overlap_min_rows, cpu_slots):
     if rows >= min_rows:
-        return workers
+        reserved = 1 if os.environ.get('SIRUI_STRUCTURAL_STREAM_F40') == '1' else 0
+        return min(workers, int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '16')) - reserved)
     if (workers > 1 and overlap_min_rows > 0 and rows >= overlap_min_rows
             and cpu_slots is not None and structural_cpu_capacity(cpu_slots) < 16):
         return min(4, workers)

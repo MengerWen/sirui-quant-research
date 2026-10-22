@@ -18,6 +18,7 @@ import shutil
 import threading
 import subprocess
 import stat
+import time
 from collections import OrderedDict, deque
 
 import numpy as np
@@ -214,10 +215,22 @@ def _archive_bundle_writer(path, compression, *, mirror=None):
         raise ValueError("unsupported F40 archive compression")
 
 
-def _write_f40_archive_member(archive, path):
+def _write_f40_archive_member(archive, path, *, validate_content=False):
     info = archive.gettarinfo(str(path), arcname=path.name)
     info.uid = info.gid = info.mtime = 0
     info.uname = info.gname = ''
+    if validate_content:
+        data = path.read_bytes()
+        if len(data) != info.size:
+            raise ValueError('F40 source changed before archive encoding')
+        table = pq.ParquetFile(pa.BufferReader(data)).read(use_threads=False)
+        identity = json.loads(table.schema.metadata[b'f40_source'])
+        counts = {kind:int(pc.sum(pc.cast(pc.equal(table['kind'],kind),pa.int64())).as_py() or 0)
+            for kind in ('order','trade')}
+        observed = {**identity, 'orders':counts['order'], 'passive_trades':counts['trade']}
+        _validate_f40_table(table, observed)
+        archive.addfile(info, io.BytesIO(data))
+        return {**observed, 'file':path.name, 'bytes':len(data), 'sha256':hashlib.sha256(data).hexdigest()}
     class Reader:
         def __init__(self, handle):
             self.handle, self.digest, self.size = handle, hashlib.sha256(), 0
@@ -247,6 +260,8 @@ class StreamingF40Archive:
         self._stop = threading.Event()
         self._executor = ThreadPoolExecutor(max_workers=1)
         self._members = None
+        self.telemetry = {}
+        self._started = time.perf_counter()
         self._future = self._executor.submit(self._capture)
 
     def stop(self):
@@ -260,17 +275,22 @@ class StreamingF40Archive:
             process = subprocess.Popen([self.publication.executable, 'pipe', '--quiet',
                 '--attr', attributes, '--part-size', '8MiB', '--concurrent', '1',
                 self.publication.target(self.target)], stdin=subprocess.PIPE,
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                env={**os.environ, 'GOMAXPROCS':'1'})
         try:
             members = {}
-            with _archive_bundle_writer(self.archive_path, 'zstd',
+            waiting = time.perf_counter()
+            with structural_cpu_slot(self.cpu_slots), _archive_bundle_writer(self.archive_path, 'zstd',
                     mirror=process.stdin if process is not None else None) as archive:
+                self.telemetry['f40_stream_cpu_slot_wait_seconds'] = time.perf_counter() - waiting
                 while True:
                     finishing = self._stop.is_set()
                     for path in sorted(self.source_root.glob('*.parquet')):
                         if path.name not in members:
-                            with structural_cpu_slot(self.cpu_slots):
-                                members[path.name] = _write_f40_archive_member(archive, path)
+                            members[path.name] = _write_f40_archive_member(archive, path, validate_content=True)
+                            elapsed = time.perf_counter() - self._started
+                            self.telemetry.setdefault('f40_stream_first_member_seconds', elapsed)
+                            self.telemetry['f40_stream_last_member_seconds'] = elapsed
                     if finishing:
                         break
                     self._stop.wait(.05)
@@ -278,6 +298,7 @@ class StreamingF40Archive:
                 process.stdin.close()
                 if process.wait() != 0:
                     raise RuntimeError('streaming F40 object upload failed')
+            self.telemetry['f40_stream_upload_finished_seconds'] = time.perf_counter() - self._started
             return members
         except BaseException:
             if process is not None:
@@ -298,7 +319,9 @@ class StreamingF40Archive:
             members = self._future.result()
         finally:
             self._executor.shutdown(wait=True)
-        expected = {row['file']: {name:row[name] for name in ('file', 'bytes', 'sha256')}
+        fields = ('file', 'bytes', 'sha256', 'schema_version', 'date', 'code',
+            'raw_units_per_tick', 'orders', 'passive_trades')
+        expected = {row['file']: {name:row[name] for name in fields}
             for row in sources}
         if len(expected) != len(sources) or members != expected:
             raise ValueError('streamed F40 members differ from complete source receipts')

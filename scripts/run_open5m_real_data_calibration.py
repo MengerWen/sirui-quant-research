@@ -509,6 +509,10 @@ def _prepare_f40_day_sources(source_root: Path, manifest_path: Path, manifest: M
     archive = (streaming_archive.finish(manifest['sources']) if streaming_archive is not None else
         archive_f40_sources(source_root, manifest_path.with_name("f40_sources.tar"), manifest["sources"], compression="zstd"))
     atomic_write_json(manifest_path, {**manifest, "archive": archive})
+    if streaming_archive is not None:
+        from algobench.formal_f40_stages import SOURCE_SCHEMA
+        atomic_write_json(manifest_path.with_name('f40_source_validation.json'), dict(
+            schema_version=SOURCE_SCHEMA, manifest_sha256=_sha256_file(manifest_path), content_validated=True))
     validate_f40_sources(manifest_path, validation_workers=8)
     if streaming_archive is not None:
         streaming_archive.cleanup_sources()
@@ -589,6 +593,8 @@ def commit_day_artifacts(pack_factory, *, output_root: Path, scratch_root: Path,
                 options = dict(streaming_archive=streaming_archive) if streaming_archive is not None else {}
                 prepared = _prepare_f40_day_sources(f40_source_root, local_manifest, f40_manifest, **options)
                 measured["f40_prepare_seconds"] = time.perf_counter() - mark
+                if streaming_archive is not None:
+                    measured.update(streaming_archive.telemetry)
                 mark = time.perf_counter()
                 source_hash = _persist_f40_day_sources(prepared, manifest_path,
                     prepublished_archive=streaming_archive is not None and streaming_archive.publication is not None)
@@ -1166,7 +1172,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         from algobench.formal_f40_stages import StreamingF40Archive
         target = daily_artifact_paths(daily_output_root, args.date).pack_path.with_name('f40_sources.tar')
         publication = _object_publication_for(target)
-        if not section.get('f40_staged_calibration') or publication is None or consumer.pair_cpu_slot_root is None:
+        if (not section.get('f40_staged_calibration') or publication is None or consumer.pair_cpu_slot_root is None
+                or int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY','12')) < 2):
             raise ValueError('streaming F40 requires compact facts, object publication and shared CPU slots')
         target.parent.mkdir(parents=True, exist_ok=True)
         streaming_archive = StreamingF40Archive(consumer.f40_source_root,

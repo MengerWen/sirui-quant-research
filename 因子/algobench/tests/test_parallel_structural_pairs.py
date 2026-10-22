@@ -60,6 +60,13 @@ def test_pair_workers_follow_active_extraction_budget_and_long_stock_threshold(t
         structural_cpu_capacity(tmp_path)
 
 
+def test_streaming_archive_has_a_reserved_slot_inside_the_long_stock_budget(tmp_path, monkeypatch):
+    monkeypatch.setenv('SIRUI_STRUCTURAL_STREAM_F40','1')
+    monkeypatch.setenv('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY','16')
+    assert structural_pair_workers(2_000_000,workers=16,min_rows=1_000_000,
+        overlap_min_rows=100_000,cpu_slots=tmp_path) == 15
+
+
 @pytest.mark.skipif("fork" not in mp.get_all_start_methods(), reason="local Linux file locks and fork")
 def test_waiting_parent_releases_its_slot_before_fork_and_reacquires_before_reduce(tmp_path):
     context = mp.get_context("fork")
@@ -88,9 +95,10 @@ def _stats(count):
     return PairCandidateBuildStats(**values)
 
 
-@pytest.mark.parametrize('count', [2, 4, 8, 16])
+@pytest.mark.parametrize('count', [2, 4, 8, 15, 16])
 def test_shards_merge_event_maxima_and_exact_candidate_counts_before_weighting(count):
-    maxima = [np.array([[.1, .7], [.3, .1]]), np.array([[.4, .2], [.2, .8]])] * (count // 2)
+    patterns = [np.array([[.1, .7], [.3, .1]]), np.array([[.4, .2], [.2, .8]])]
+    maxima = [patterns[index % 2] for index in range(count)]
     shards = []
     for i, best in enumerate(maxima):
         telemetry = dict(registered_logic="own", observable_transition_candidates=11,

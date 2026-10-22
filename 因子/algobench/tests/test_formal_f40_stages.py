@@ -38,8 +38,8 @@ def test_streaming_archive_captures_closed_sources_and_keeps_failed_evidence(tmp
     root, archive_path = tmp_path/'sources', tmp_path/'publication'/'f40_sources.tar'
     captured = threading.Event()
     original = module._write_f40_archive_member
-    def append(bundle, path):
-        result = original(bundle, path)
+    def append(bundle, path, **kwargs):
+        result = original(bundle, path, **kwargs)
         captured.set()
         return result
     monkeypatch.setattr(module, '_write_f40_archive_member', append)
