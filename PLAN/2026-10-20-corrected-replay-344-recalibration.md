@@ -362,3 +362,5 @@ F40继续直接使用 `_prepared_day`、`_day_stage`、`stage_parameters`；来�
 缺口登记按受影响日期绑定：v7结构配置的科学身份不含登记路径或SHA；运行清单保留原配置文件SHA和登记引用，发生登记缺口的日期在pack、收据和lineage中绑定登记SHA。`_validate_completed_day` 仅对带缺口的旧pack用当前登记重新认证；普通日期的配置和lineage不因登记文件更新而变化。F40事实依赖同样只对实际缺口日期加入登记SHA，审计引用不进入普通日期的阶段复用键。旧版本配置继续按原始文件SHA识别。配置语义改变仍使身份变化；登记改变而失配的既有日期保留现场，不删除后重算。
 
 结构准入复用 `StructuralCalibrationConsumer` 的逐批参考与 `bbo_whole_day_actions` 全日动作归约能力；同一完整普通日、压力日各取数一次，在内存中比较4核逐批参考和4/8/16核全日归约，核对全部支持数组、覆盖与F40事实SHA，任一差异停止。正式v7配置显式采用全日归约，执行模式与实际scheduler设置写入计时记录；该等价执行开关不进入v7科学配置身份，原配置文件SHA另存。取数阶段12计算+4解析，取数后通过公共 `streaming_compute_workers_after_extraction` 扩到16；设置构造函数在取数前预检并由独立用例覆盖。
+
+结构消费者复用 `canonicalize_event_block` 一次规范化原始 `evtype/price_i` 事件；同一规范块同时交给 `replay_plan_for_input`、`ReplayPlan.from_events` 与 `build_shared_artifacts`。沿用共享引擎识别既有规范块的分支，避免重复排序及价格转换；源身份仍由原生整数和窗口字段确定。Linux原生消费者测试覆盖实际截止投影，Windows验证其余可运行路径。

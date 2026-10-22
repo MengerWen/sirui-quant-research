@@ -823,15 +823,17 @@ class StructuralCalibrationConsumer:
         parameters = self.stock_day_parameters(item.date, item.code)
         pair_reducer = _structural_pair_reducer_sink(parameters, whole_day_actions=self.bbo_whole_day_actions,
             record_action_diagnostics=self.bbo_record_action_diagnostics)
+        from .event_windows import canonicalize_event_block
         from snapshot.replay.inputs import replay_plan_for_input
-        input_plan = replay_plan_for_input(events, item, replay_options=replay_options) if self.active_groups is not None else None
+        canonical = canonicalize_event_block(events, window_spec=self.window_spec)
+        input_plan = replay_plan_for_input(canonical, item, replay_options=replay_options) if self.active_groups is not None else None
         if input_plan is None:
             from .szse_replay import ReplayPlan
-            input_plan = ReplayPlan.from_events(events.frame if hasattr(events, 'frame') else events,
+            input_plan = ReplayPlan.from_events(canonical.frame,
                 cancel_classification=replay_options.cancel_classification,
                 terminal_closure=replay_options.terminal_closure)
         artifacts = build_shared_artifacts(
-            events,
+            canonical,
             replay_options=replay_options,
             replay_plan=input_plan,
             prestate_top_n=5,
