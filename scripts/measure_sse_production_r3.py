@@ -91,7 +91,8 @@ def measured_phase(day, codes, phase, root):
         heaviest_stock=max(rows, key=lambda r:r['wall_seconds']),
         failures=[r for r in rows if r['failure']], stocks=rows,
         wall_boundary='fork, descending stock dispatch, production calls, return and worker shutdown; source selection/window preparation included',
-        timed_calls='v1 build_event_prestate accelerated=True' if phase == 'prestate' else 'v1 reconstruct_sse_orders')
+        timed_calls=(('v1 SSE' if EXPECT_SSE else 'default XSHE')+' build_event_prestate accelerated=True') if phase == 'prestate' else 'v1 reconstruct_sse_orders',
+        market='XSHG' if EXPECT_SSE else 'XSHE')
     write(root/'speed'/f'{day}-{phase}.json', result)
     print(json.dumps({k:v for k,v in result.items() if k!='stocks'}), flush=True)
     return result

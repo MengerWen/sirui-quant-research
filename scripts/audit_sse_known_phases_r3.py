@@ -6,6 +6,7 @@ import math
 import os
 from pathlib import Path
 import runpy
+import subprocess
 
 os.environ['PYTHONDONTWRITEBYTECODE']='1'
 runpy.run_path(str(Path(__file__).with_name('_bootstrap.py')))
@@ -15,6 +16,7 @@ from audit_sse_native_certification_inputs import DATES,read_verified,remove_res
 from scan_sse_matching_timestamps_r3 import ROOT,HOT,REPO,KNOWN
 from certify_sse_native_replay_r3 import R2,read_projection,old_receipts
 from sse_certification_r2_independent import parse_queue
+from sse_certification_r3_external import has_queue
 
 
 def latest(day):
@@ -85,6 +87,7 @@ def main():
         targets=[c for d,c in KNOWN if d==day]
         if not targets:
             continue
+        queue_projection,queue_errors=read_projection(ROOT,'q2',day)
         external=latest(day)
         price=external.groupby('code').lastpx.median()
         prior=old_receipts(day)
@@ -141,7 +144,10 @@ def main():
                         cumulative_count=n,cumulative_volume=v,locked=bid>0 and bid==ask,crossed=bid>ask>0,
                         cumulative_unchanged=previous==(n,v)))
                     previous=(n,v)
+            queue_rows=queue_projection.loc[queue_projection.code.eq(code)] if len(queue_projection) else pd.DataFrame()
             case_outputs.append(dict(date=day,code=code,controls=controls[code],frames=frames,
+                queue_source_rows=len(queue_rows),queue_complete_field_rows=sum(has_queue(row) for row in queue_rows.to_dict('records')),
+                queue_input_errors=queue_errors,queue_diagnostic=native[code]['w4']['queue_candidate_matches'],
                 source_trade_count=prior[code]['source_trade_count'],median_last_price_tick=float(price.get(code,0))))
     result={}
     for name,identities in candidates.items():
@@ -152,6 +158,8 @@ def main():
             all_excluded_layers=layer_counts([all_records[key] for key in identities]))
     write(ROOT/'known-phases.json',dict(continuous_main_code=continuous_code,phase_code_counts=dict(modes),
         candidates=result,cases=case_outputs,
+        revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        q1_catalog_sha256=sha(ROOT/'q1/catalog.json'),main_identity_sha256=sha(ROOT/'identity.json'),
         phase_semantics='data-derived modal code; semantic claims require the reported stage/time/quote evidence'))
     (ROOT/'known-phase-flags.jsonl.gz').write_bytes(gzip.compress(
         ('\n'.join(json.dumps(r) for r in flags)+'\n').encode(),mtime=0))
