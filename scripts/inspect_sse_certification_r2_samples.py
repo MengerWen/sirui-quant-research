@@ -9,6 +9,7 @@ from pathlib import Path
 import json
 import os
 import runpy
+import subprocess
 from types import SimpleNamespace
 
 runpy.run_path(str(Path(__file__).with_name('_bootstrap.py')))
@@ -40,6 +41,9 @@ def check_source_stock(root,day,code):
             raise ValueError('source verification receipt belongs to a different cached input')
         return prior
     fields={t:tuple(core.TABLES[t].columns) for t in tables}
+    scope=dict(source_tables=['l2.'+t for t in tables],columns_by_table=fields,
+        interval=[None,day+' 09:35:00'],code_range=[code,code],
+        revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
     plan=QueryPlan.for_research(day,[code],tables=tables,columns_by_table=fields,
         data_time_upper_bound=day+' 09:35:00')
     source=[];metrics=[]
@@ -51,7 +55,7 @@ def check_source_stock(root,day,code):
             metrics.append(dict(table=table,**asdict(measured)))
     except DorisQueryError as error:
         result=dict(date=day,code=code,status='blocked',error=str(error),completed_tables=len(source),metrics=metrics,
-            cached_canonical_sha256=old_sha)
+            cached_canonical_sha256=old_sha,**scope)
         write(receipt,result)
         return result
     fresh,fresh_duplicate=canonical_raw([f.to_dict('records') for f in source],limit)
@@ -59,6 +63,7 @@ def check_source_stock(root,day,code):
     missing=sorted(fresh_set-old_set,key=lambda e:(e.channel,e.seq))
     absent=sorted(old_set-fresh_set,key=lambda e:(e.channel,e.seq))
     result=dict(date=day,code=code,status='equal' if old==fresh else 'different',
+        **scope,
         cached_rows={t:len(f) for t,f in zip(tables,cached)},doris_rows={t:len(f) for t,f in zip(tables,source)},
         cached_canonical_events=len(old),doris_canonical_events=len(fresh),
         cached_duplicate_receipts=old_duplicate,doris_duplicate_receipts=fresh_duplicate,
@@ -130,6 +135,10 @@ def inspect_stock(code):
 
 def enrich_samples(root,summary):
     global TARGETS,LAST_MESSAGES
+    if core.isolation_certificate()['sha256']!=summary['identity']['independent'] or core.sha(core.__file__)!=summary['identity']['driver']:
+        raise ValueError('bounded witnesses require the same certified scientific source')
+    if core.protected_identity()!=summary['protected_end']:
+        raise ValueError('protected replay source differs before bounded source witnesses')
     tasks=defaultdict(lambda:defaultdict(list))
     for row in summary['samples']['w5']:
         if row['field']=='complete':

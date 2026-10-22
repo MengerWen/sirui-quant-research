@@ -124,6 +124,7 @@ def finish(root):
     resources['last_5m_boundary']='last sampled stock computation window; includes final stock tail, excludes subsequent receipt publication and cleanup'
     resources['confirmed_trading_freeze_seconds']=measured['trading_window'].get('frozen_seconds',measured['trading_window'].get('confirmed_frozen_seconds',0))
     resources['hot_root_absent']=not Path('/tmp/wenjie-sse-native-certification-r2-20261022').exists()
+    resources['sample_hot_root_absent']=not Path('/tmp/wenjie-sse-cert-r2-samples-20261022').exists()
     files=[p for p in root.rglob('*') if p.is_file()]
     resources['task_retained_logical_bytes']=sum(p.stat().st_size for p in files)
     resources['supplement_input_bytes']=source['snapshot_bytes']
