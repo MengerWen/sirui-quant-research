@@ -1,11 +1,13 @@
 """沪市认证准入的内容身份与外部证据要求。"""
 import hashlib
 from pathlib import Path
+import sys
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import audit_sse_native_certification_inputs as audit
 
 
