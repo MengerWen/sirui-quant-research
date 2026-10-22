@@ -51,6 +51,24 @@ def test_tampered_declaration_or_proof_is_rejected(tmp_path, target):
         load_compatibility_declaration(path, sha)
 
 
+def test_structural_compatibility_binds_both_calculation_contracts_and_portable_evidence(tmp_path, monkeypatch):
+    import algobench.formal_calibration_compatibility as module
+    path, _, pair = declaration(tmp_path)
+    document = json.loads(path.read_text())
+    document['pairs'][0].update(source_calculation_contract_hash='1'*64, target_calculation_contract_hash='2'*64)
+    path.write_text(json.dumps(document))
+    sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    monkeypatch.setattr(module, 'REPO', tmp_path)
+    loaded = load_compatibility_declaration(path.name, sha)
+    assert module.compatibility_reference(loaded) == dict(path=path.name, sha256=sha)
+    kwargs = dict(config_hash=pair['config_hash'], feature_scope_identity=pair['feature_scope_identity'],
+        source_calculation_contract_hash='1'*64, target_calculation_contract_hash='2'*64)
+    require_declared_compatibility(loaded, 'a'*64, 'b'*64, **kwargs)
+    for field in ('source_calculation_contract_hash', 'target_calculation_contract_hash'):
+        with pytest.raises(ValueError, match='calculation contracts'):
+            require_declared_compatibility(loaded, 'a'*64, 'b'*64, **{**kwargs, field: '3'*64})
+
+
 def test_statistics_digest_is_exact_for_numeric_values():
     frame = pd.DataFrame(dict(date=['2026-04-22'], code=['000001'], median=[1.]))
     assert canonical_statistics_sha256(frame) == canonical_statistics_sha256(frame.copy())
