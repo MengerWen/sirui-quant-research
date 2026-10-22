@@ -154,3 +154,20 @@ def test_closure_witness_reproduces_partial_last_trade_without_future_payload(mo
     assert row['last_execution_exhausted_level'] is False
     assert row['last_initial_seq']==6
     assert row['after_last_trade_bbo'][3]==130
+
+
+def test_opening_cutoffs_do_not_use_later_auction_messages(monkeypatch):
+    import audit_sse_certification_r2_opening as opening
+    tables=dict(zip(('order','trade','cancel'),source()))
+    def snapshot(at,bid,bq,aq):
+        return dict(mdtime=at,numtrades=0,totalvolumetrade=0,lastpx=0,
+            buypricequeue=[bid]+[0]*9,buyorderqtyqueue=[bq]+[0]*9,
+            sellpricequeue=[100000]+[0]*9,sellorderqtyqueue=[aq]+[0]*9)
+    frames=pd.DataFrame([snapshot(92500000,101000,20,150),snapshot(92501000,0,0,130)])
+    for key,value in dict(DAY=DAY,TABLES=tables,INDICES={t:f.groupby('code').indices for t,f in tables.items()},
+        AUCTIONS={'600000':frames}).items():monkeypatch.setattr(cert,key,value)
+    result=opening.opening_stock('600000')['counts']
+    assert result['source_0925_book_equal']==1
+    assert result['auction_end_to_first_after_book_equal']==0
+    assert result['first_label_book_equal']==1
+    assert result['source_0925_future_source_used']==result['first_label_future_source_used']==0

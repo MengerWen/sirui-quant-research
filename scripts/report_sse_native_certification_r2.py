@@ -72,6 +72,8 @@ def report(evidence,output):
         f"去除完整源字段重复行后，独立帧区间存在性为 {summary.get('independent_frame_existence',{}).get('equal','待归并')}/{summary.get('independent_frame_existence',{}).get('compared','待归并')}。机械存在性按 10-14 口径保留 43 个零累计、空十档证券日；它们不证明实际有报价的回放正确。",'',
         '开盘核对使用 09:25–09:30 实际外部帧。累计笔数、累计量及最新价对照全部竞价成交；竞价后盘口对照连续竞价开始前的最终后态；09:25 后各帧的累计值、最新价和十档是否保持不变单列。','',
         f"开盘时间边界另核对 {summary.get('opening_time_boundary',{}).get('compared_stock_days',0):,} 个证券日；其中最终竞价上下文晚于首帧整秒标签的证券日 {summary.get('opening_time_boundary',{}).get('source_after_first_snapshot_stock_days',0):,}，见 opening-time-boundary.json。这些情形不把最终竞价簿对照解释为该整秒标签的单点时间认证。",'',
+        '开盘因果截点另见 opening-causal.json：按原生顺序只回放源时刻不晚于 09:25:00 的消息，再与首张严格晚于 09:25 的外部十档比较；另外在首帧整秒标签处截取一次源后态。上表 auction_book 使用 09:30 前最终盘口，属于单独对照，不替代这两种截点。缺少恰为 09:25:00 的外部快照时，09:25 的累计三元组核对单列为无该帧；不拿后续帧替充 09:25。整秒标签处的点比较仍受源快照只标整秒的精度限制。','',
+        table(['开盘因果截点项','次数'],sorted(summary.get('opening_causal',{}).get('counts',{}).items())), '',
         table(['标注','日期/证券','首帧/变化帧','变化字段','累计笔数前/后','累计量前/后','最新价前/后','买一卖一前/后'],[
             ['【事实】',r['date']+'/'+r['code'],str(r['first_mdtime'])+'/'+str(r['mdtime']),','.join(r['changed_fields']),str(r['before']['numtrades'])+'/'+str(r['after']['numtrades']),str(r['before']['totalvolumetrade'])+'/'+str(r['after']['totalvolumetrade']),str(r['before']['lastpx'])+'/'+str(r['after']['lastpx']),str(r['before_bbo'])+'/'+str(r['after_bbo'])] for r in summary.get('auction_change_samples',[])]), '',
         '## W5 逐订单公开事实','',

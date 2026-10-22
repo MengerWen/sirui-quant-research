@@ -56,6 +56,8 @@ def complete(root):
         raise ValueError('resource replay lacks exact scientific equivalence')
     if tail['tail_window_seconds']<299:raise ValueError('resource tail is shorter than five minutes')
     summary['auction_change_samples']=opening_samples(root)
+    opening=json.loads((destination/'opening-causal.json').read_text())
+    summary['opening_causal']=opening
     duplicate_rows=sum(r['duplicates'] for r in summary['snapshot_frame_identity_counts'].values())
     duplicate_days={d for d,r in summary['snapshot_frame_identity_counts'].items() if r['duplicates']}
     day_rows={r['value']:r for r in summary['strata'] if r['dimension']=='date'}
@@ -94,8 +96,9 @@ def complete(root):
         ('publication-state.json',state),('resource-stage-ledger.json',ledger),
         ('auction-change-samples.json',summary['auction_change_samples']),('resource-tail-final-guard.json',tail_guard)):
         write(destination/name,value)
-    for path in (root/'resource-tail-complete/cleanup').glob('*.json'):
-        shutil.copyfile(path,destination/'cleanup'/('resource-tail-'+path.name))
+    for folder in ('resource-tail-complete','opening-causal'):
+        for path in (root/folder/'cleanup').glob('*.json'):
+            shutil.copyfile(path,destination/'cleanup'/(folder+'-'+path.name))
     report(destination,root/'2026-10-22-sse-native-replay-certification-r2.md')
     files=[dict(path=str(p.relative_to(destination)),bytes=p.stat().st_size,sha256=sha(p)) for p in destination.rglob('*') if p.is_file() and p.name!='manifest.json']
     write(destination/'manifest.json',dict(files=sorted(files,key=lambda r:r['path']),report_sha256=sha(root/'2026-10-22-sse-native-replay-certification-r2.md'),
