@@ -272,7 +272,8 @@ class ReferenceBook:
             self.violation('reduction_exceeds_remaining', event, before)
         state[2] -= qty
         self.change(side, price, -qty)
-        self.queues[(side, price)][oid] -= qty
+        queue=self.queues[(side,price)]
+        queue[oid]=queue.get(oid,live)-qty
         if state[2] == 0:
             self.queues[(side, price)].pop(oid,None)
 
