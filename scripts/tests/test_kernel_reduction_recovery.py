@@ -48,3 +48,45 @@ def test_full_reduction_completion_rejects_mismatched_evidence(corrected_runtime
     else: bundle['cutoff_unpublished_quantity']=3401
     with pytest.raises(ValueError):
         recovery.validate_completion(bundle,result,manifest,science)
+
+
+def test_result_publication_relocates_only_output_locators(tmp_path):
+    view=tmp_path/'view'
+    canonical=tmp_path/'canonical'
+    source=dict(date_medians_path=str(view/'date_medians.parquet'),
+        bundle_path=str(view/'FROZEN_KERNEL_SCALE_BUNDLE.json'),
+        input_manifest_hash='a'*64, bundle_sha256='b'*64, stock_day_count=1719612)
+    result=recovery.relocate_result_paths(source,view,canonical)
+    assert result['date_medians_path']==str(canonical/'date_medians.parquet')
+    assert result['bundle_path']==str(canonical/'FROZEN_KERNEL_SCALE_BUNDLE.json')
+    assert {k:v for k,v in result.items() if not k.endswith('_path')} == {k:v for k,v in source.items() if not k.endswith('_path')}
+    assert source['bundle_path']==str(view/'FROZEN_KERNEL_SCALE_BUNDLE.json')
+    with pytest.raises(ValueError,match='locator'):
+        recovery.relocate_result_paths({**source,'bundle_path':'unexpected'},view,canonical)
+
+
+def test_metadata_view_preserves_all_receipt_bytes_without_component_copies(tmp_path, corrected_runtime):
+    import io,json,hashlib
+    dates=corrected_runtime[0]['kernel_calibration']['dates']
+    canonical=Path('/home/wangly/hdd-store/outputs/sirui/test-kernel')
+    prefix=canonical.relative_to('/home/wangly/hdd-store').as_posix()+'/'
+    bodies={prefix+'RESEARCH_MANIFEST.json':json.dumps(dict(full_period_dates=dates)).encode(),
+            prefix+'SOURCE_UNIVERSE.parquet':b'bounded universe metadata'}
+    for day in dates:
+        bodies[prefix+'completed_dates/date='+day+'.json']=json.dumps(dict(date=day,
+            summary_path='/home/wangly/hdd-store/canonical/date='+day+'.parquet')).encode()
+    class Objects:
+        def page(self, wanted, **kwargs):
+            return dict(rows=[dict(key=key) for key in bodies if key.startswith(wanted)],complete=True)
+        def head(self,key):
+            return dict(bytes=len(bodies[key]),etag=hashlib.sha256(bodies[key]).hexdigest())
+        def request(self,method,key,headers):
+            return io.BytesIO(bodies[key.removeprefix('/wangly/')])
+    proof=recovery.stage_metadata_view(canonical,tmp_path/'view',dict(full_period_dates=dates),objects=Objects())
+    assert len(proof['files'])==603
+    for row in proof['files']:
+        assert (tmp_path/'view'/row['file']).read_bytes()==bodies[row['source_key']]
+    assert not (tmp_path/'view/stock_day_medians').exists()
+    bodies[prefix+'completed_dates/date=2026-07-01.json']=b'{}'
+    with pytest.raises(ValueError,match='inventory'):
+        recovery.stage_metadata_view(canonical,tmp_path/'other',dict(full_period_dates=dates),objects=Objects())

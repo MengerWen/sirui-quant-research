@@ -23,6 +23,64 @@ from algobench.formal_structural_binding import validate_kernel_bundle  # noqa: 
 SOURCE_SCIENCE = '67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d'
 
 
+def stage_metadata_view(output_root, view, manifest, *, objects=None):
+    """Keep receipt bytes and canonical component locations in a bounded local view."""
+    from algobench.formal_runtime_corrected344 import validate_full_dates
+    from cleanup_wangly_s3 import Objects
+    dates = manifest['full_period_dates']
+    validate_full_dates(dates)
+    objects = objects or Objects(timeout=30)
+    relative = output_root.relative_to('/home/wangly/hdd-store').as_posix()
+    prefix = relative+'/completed_dates/'
+    expected = {prefix+'date='+day+'.json' for day in dates}
+    observed, token = set(), None
+    while True:
+        page = objects.page(prefix, token=token)
+        observed.update(row['key'] for row in page['rows']
+            if '/' not in row['key'][len(prefix):] and row['key'][len(prefix):].startswith('date=')
+            and row['key'].endswith('.json'))
+        if page['complete']:
+            break
+        token = page['next_token']
+    if observed != expected:
+        raise ValueError('authoritative completed-date object inventory differs from the expected population')
+    view.mkdir(parents=True, exist_ok=False)
+    records, total = [], 0
+    names = ['RESEARCH_MANIFEST.json', 'SOURCE_UNIVERSE.parquet',
+             *('completed_dates/date='+day+'.json' for day in dates)]
+    for name in names:
+        key = relative+'/'+name
+        before = objects.head(key)
+        limit = 64*1024**2 if name.endswith('.parquet') else 4*1024**2
+        if before['bytes'] > limit or total+before['bytes'] > 128*1024**2:
+            raise ValueError('kernel metadata view exceeds its bounded byte budget')
+        with objects.request('GET', '/wangly/'+key, headers={'If-Match': before['etag']}) as response:
+            raw = response.read(before['bytes']+1)
+        if len(raw) != before['bytes'] or objects.head(key) != before:
+            raise ValueError('kernel metadata object changed during verified read')
+        if name.endswith('.json'):
+            json.loads(raw)
+        target = view/name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(raw)
+        digest = hashlib.sha256(raw).hexdigest()
+        if kernel.sha256_file(target) != digest:
+            raise ValueError('kernel local metadata view SHA-256 differs')
+        records.append(dict(file=name, source_key=key, sha256=digest, bytes=len(raw)))
+        total += len(raw)
+    return dict(bytes=total, files=records, view=str(view),
+        numerical_components='canonical object paths retained in byte-identical receipts')
+
+
+def relocate_result_paths(result, view, canonical_root):
+    relocated = dict(result)
+    for field, name in (('date_medians_path', 'date_medians.parquet'), ('bundle_path', 'FROZEN_KERNEL_SCALE_BUNDLE.json')):
+        if result.get(field) != str(view/name):
+            raise ValueError('kernel result output locator differs from the verified local view')
+        relocated[field] = str(canonical_root/name)
+    return relocated
+
+
 def validate_completion(bundle, result, manifest, expected_science):
     dates = manifest['full_period_dates']
     from algobench.formal_calibration_scope import FULL_DATES_SHA256
@@ -102,8 +160,16 @@ def run(args, identity):
     kernel.atomic_write_json(args.control_root/'imported-date.json', recovery)
     del universe, source_receipt, receipt, codes
     gc.collect()
+    view = args.hot_root/'reduction-metadata-view'
+    view_proof = stage_metadata_view(args.output_root, view, manifest)
+    kernel.atomic_write_json(args.control_root/'metadata-view-manifest.json', view_proof)
     subprocess.run([sys.executable, str(ROOT/'scripts/build_open5m_kernel_calibration_result.py'),
-        '--output-root', str(args.output_root), '--config', str(args.config), '--revision', args.revision], check=True)
+        '--output-root', str(view), '--config', str(args.config), '--revision', args.revision], check=True)
+    local_result = kernel.read_committed_json(view/'OPEN5M_KERNEL_CALIBRATION_RESULT.json')
+    for name in ('date_medians.parquet', 'FROZEN_KERNEL_SCALE_BUNDLE.json'):
+        kernel._atomic_copy_verified(view/name, args.output_root/name, kernel.sha256_file(view/name))
+    kernel.atomic_write_json(args.output_root/'OPEN5M_KERNEL_CALIBRATION_RESULT.json',
+        relocate_result_paths(local_result, view, args.output_root))
     bundle_path = args.output_root/'FROZEN_KERNEL_SCALE_BUNDLE.json'
     bundle = kernel.read_committed_json(bundle_path)
     result = kernel.read_committed_json(args.output_root/'OPEN5M_KERNEL_CALIBRATION_RESULT.json')
