@@ -46,10 +46,10 @@ def comparable_lineage(lineage):
 
 
 def compare_compatibility_date(baseline_root, current_root, day):
-    from run_open5m_kernel_calibration_szse_history import sha256_file
+    from run_open5m_kernel_calibration_szse_history import sha256_file, read_committed_json, read_committed_parquet
     relative = Path('completed_dates')/f'date={day}.json'
-    before = json.loads((Path(baseline_root)/relative).read_text(encoding='utf-8'))
-    after = json.loads((Path(current_root)/relative).read_text(encoding='utf-8'))
+    before = read_committed_json(Path(baseline_root)/relative)
+    after = read_committed_json(Path(current_root)/relative)
     for name in (*RECEIPT_IDENTITY_FIELDS, 'candidate_fingerprint_manifest_sha256'):
         if before[name] != after[name]:
             raise AssertionError(f'compatibility receipt differs: {day}/{name}')
@@ -59,7 +59,7 @@ def compare_compatibility_date(baseline_root, current_root, day):
         for name in ('summary', 'date_median'):
             if sha256_file(Path(receipt[name+'_path'])) != receipt[name+'_sha256']:
                 raise ValueError(f'corrupt compatibility component: {day}/{name}')
-        frame = pd.read_parquet(receipt['summary_path']).sort_values(['date', 'code']).reset_index(drop=True)
+        frame = read_committed_parquet(receipt['summary_path'], expected_sha256=receipt['summary_sha256']).sort_values(['date', 'code']).reset_index(drop=True)
         columns = [name for name in frame if name not in NON_BUSINESS_SUMMARY_COLUMNS or name == 'input_identity']
         if len(columns) != 30:
             raise ValueError('compatibility requires all 30 stock-day statistics and input fields')

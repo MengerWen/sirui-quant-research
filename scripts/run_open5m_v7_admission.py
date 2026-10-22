@@ -44,7 +44,7 @@ class Admission:
                 env=env, stdout=stream, stderr=subprocess.STDOUT)
         if not guard_path.is_file():
             raise RuntimeError(f'{name}: guard did not publish a manifest; see {log}')
-        guard = json.loads(Path(guard_path.read_text().strip()).read_text())
+        guard = kernel.read_committed_json(Path(guard_path.read_text().strip()))
         self.save(name+'/guard.json', guard)
         publication = kernel._object_publication_for(self.root/name/'command.log')
         publish_file(log, self.root/name/'command.log', object_publication=publication)
@@ -67,7 +67,7 @@ class Admission:
 
     def baseline(self, day):
         for root in self.args.baseline_root:
-            if kernel.completed_date_receipt_path(root, day).is_file():
+            if kernel.read_committed_json(kernel.completed_date_receipt_path(root, day), optional=True) is not None:
                 return root
         raise ValueError(f'S1 receipt missing: {day}')
 
@@ -79,7 +79,7 @@ class Admission:
         cache = self.hot/(name+'-numba') if cold else None
         guard = self.guard(name, command, cache=cache)
         receipt_path = kernel.completed_date_receipt_path(output, day)
-        receipt = json.loads(receipt_path.read_text())
+        receipt = kernel.read_committed_json(receipt_path)
         validate_v7_date_exceptions(day, receipt['calibration_lineage'])
         if codes:
             self.save(name+'/real-cutoff-acceptance.json', dict(receipt=receipt,

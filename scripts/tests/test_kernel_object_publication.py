@@ -66,3 +66,28 @@ def test_parquet_identity_reuses_the_verified_publication_hash(tmp_path, monkeyp
     monkeypatch.setattr(kernel, 'sha256_file', lambda path: pytest.fail('verified object must not be downloaded twice'))
     size, digest = kernel._atomic_write_parquet(pd.DataFrame({'x': [1, 2]}), target, with_identity=True)
     assert (size, digest) == (len(payloads[0]), hashlib.sha256(payloads[0]).hexdigest())
+
+
+def test_committed_components_and_import_do_not_require_mount_read_permissions(tmp_path, monkeypatch):
+    source = tmp_path/'unmounted-source.parquet'
+    target = tmp_path/'unmounted-target.parquet'
+    encoded = pd.DataFrame({'date': ['2026-04-22'], 'code': ['000001'], 'value': [1.]}).to_parquet(index=False)
+    digest = hashlib.sha256(encoded).hexdigest()
+    class Publication:
+        def stage_verified(self, path, destination, *, expected_sha256, maximum_bytes):
+            assert path == source and expected_sha256 == digest and len(encoded) <= maximum_bytes
+            destination.write_bytes(encoded)
+    publication = Publication()
+    monkeypatch.setattr(kernel, '_object_publication_for', lambda path: publication
+        if Path(path) in (source, target) else None)
+    frame = kernel.read_committed_parquet(source, expected_sha256=digest)
+    assert frame.value.tolist() == [1.]
+    uploads = []
+    def publish(local, persistent, **options):
+        assert persistent == target and options['expected_sha256'] == digest
+        assert options['object_publication'] is publication
+        uploads.append(local.read_bytes())
+        return digest
+    monkeypatch.setattr(kernel, '_publish_object_file', publish)
+    kernel._atomic_copy_verified(source, target, digest)
+    assert uploads == [encoded] and not source.exists() and not target.exists()

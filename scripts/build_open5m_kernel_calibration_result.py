@@ -38,6 +38,8 @@ from run_open5m_kernel_calibration_szse_history import (  # noqa: E402
     load_resumable_completion,
     sequence_hash,
     sha256_file,
+    read_committed_json,
+    read_committed_parquet,
 )
 
 
@@ -108,7 +110,7 @@ def collect_committed_stock_days(
         observed_receipt_dates: list[str] = []
         compacted: list[dict[str, object]] = []
         for path in receipt_paths:
-            raw = json.loads(path.read_text(encoding="utf-8"))
+            raw = read_committed_json(path)
             if not isinstance(raw, dict):
                 raise ValueError(f"invalid completed-date receipt: {path}")
             identity = completed_date_identity(raw)
@@ -208,16 +210,8 @@ def collect_committed_stock_days(
 
 
 def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False
-    ) as handle:
-        temporary = Path(handle.name)
-    try:
-        frame.to_parquet(temporary, index=False)
-        os.replace(temporary, path)
-    finally:
-        temporary.unlink(missing_ok=True)
+    from run_open5m_kernel_calibration_szse_history import _atomic_write_parquet as publish_parquet
+    publish_parquet(frame, path)
 
 
 def build_calibration_result(
@@ -280,7 +274,7 @@ def build_calibration_result(
         from algobench.formal_runtime_corrected344 import validate_full_dates
         validate_full_dates(list(dates))
         manifest_path = root / 'RESEARCH_MANIFEST.json'
-        manifest = json.loads(manifest_path.read_text(encoding='utf-8')) if manifest_path.is_file() else {}
+        manifest = read_committed_json(manifest_path, optional=True) or {}
         replay_options = ReplayOptions(manifest.get('replay_options', DEFAULT_REPLAY_OPTIONS.metadata())['version'], True)
         from algobench.formal_calibration_source_gaps import load_source_gap_registry
         gap_ref = manifest.get('source_gap_registry')
@@ -292,7 +286,7 @@ def build_calibration_result(
         replay_receipts = {}
         for day in dates:
             receipt_path = root / "completed_dates" / f"date={day}.json"
-            receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+            receipt = read_committed_json(receipt_path)
             receipt = load_completed_date_receipt(receipt_path, completed_date_identity(receipt),
                 candidate_retention_policy=candidate_retention_policy, archive_required=day in audit_dates,
                 calibration_provenance=config.provenance, replay_options=replay_options,
@@ -335,7 +329,7 @@ def build_calibration_result(
     validate_bundle_hash(bundle)
     bundle_path = root / "FROZEN_KERNEL_SCALE_BUNDLE.json"
     atomic_write_json(bundle_path, bundle)
-    persisted_bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+    persisted_bundle = read_committed_json(bundle_path)
     validate_bundle_hash(persisted_bundle)
     result: dict[str, object] = {
         "schema_version": "open5m-kernel-calibration-result-v1",
@@ -372,8 +366,8 @@ def build_calibration_result(
 
 def run(args: argparse.Namespace) -> int:
     root = Path(args.output_root).expanduser().resolve()
-    manifest = json.loads((root / "RESEARCH_MANIFEST.json").read_text(encoding="utf-8"))
-    universe = pd.read_parquet(root / "SOURCE_UNIVERSE.parquet")
+    manifest = read_committed_json(root / "RESEARCH_MANIFEST.json")
+    universe = read_committed_parquet(root / "SOURCE_UNIVERSE.parquet")
     retention = manifest.get("candidate_retention", {})
     if not isinstance(retention, dict):
         raise ValueError("research manifest candidate retention must be a mapping")

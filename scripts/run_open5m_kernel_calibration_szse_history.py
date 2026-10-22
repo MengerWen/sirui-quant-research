@@ -453,6 +453,27 @@ def _artifact_path(path):
     return Path(os.path.abspath(path)) if _object_publication_for(path) is not None else path.resolve()
 
 
+def read_committed_json(path, *, optional=False):
+    publication = _object_publication_for(path)
+    if publication is not None:
+        return publication.read_json(path, optional=optional)
+    path = Path(path)
+    if optional and not path.is_file():
+        return None
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def read_committed_parquet(path, *, expected_sha256=None):
+    publication = _object_publication_for(path)
+    if publication is None:
+        return pd.read_parquet(path)
+    expected = expected_sha256 or sha256_file(Path(path))
+    with tempfile.TemporaryDirectory(prefix='kernel-component-read-') as temporary:
+        local = Path(temporary)/'component.parquet'
+        publication.stage_verified(path, local, expected_sha256=expected, maximum_bytes=64*1024**2)
+        return pd.read_parquet(local)
+
+
 def _publish_object_file(source, target, **kwargs):
     from algobench.artifact_io import publish_file
     return publish_file(source, target, **kwargs)
@@ -772,6 +793,21 @@ def load_completed_date_receipt(
 
 
 def _atomic_copy_verified(source: Path, target: Path, expected_sha256: str) -> Path:
+    source_publication = _object_publication_for(source)
+    target_publication = _object_publication_for(target)
+    if source_publication is not None or target_publication is not None:
+        with tempfile.TemporaryDirectory(prefix='kernel-compatible-import-') as temporary:
+            local = Path(temporary)/'component.parquet'
+            if source_publication is not None:
+                source_publication.stage_verified(source, local, expected_sha256=expected_sha256,
+                    maximum_bytes=64*1024**2)
+            else:
+                if sha256_file(source) != expected_sha256:
+                    raise ValueError('reuse source hash mismatch')
+                shutil.copyfile(source, local)
+            _publish_object_file(local, target, expected_sha256=expected_sha256,
+                object_publication=target_publication, prepare_parent=target_publication is None)
+        return target
     source = source.expanduser().resolve()
     target = target.expanduser().resolve()
     if sha256_file(source) != expected_sha256:
@@ -812,14 +848,14 @@ def import_compatible_completed_date(
 ) -> dict[str, object] | None:
     """Import one hash-verified date whose scientific contract is unchanged."""
 
-    source_output = Path(source_root).expanduser().resolve()
-    target_output = Path(output_root).expanduser().resolve()
+    source_output = _artifact_path(source_root)
+    target_output = _artifact_path(output_root)
     if source_output == target_output:
         raise ValueError("reuse-root must differ from output-root")
     source_receipt_path = completed_date_receipt_path(source_output, day)
-    if not source_receipt_path.is_file():
+    raw = read_committed_json(source_receipt_path, optional=True)
+    if raw is None:
         return None
-    raw = json.loads(source_receipt_path.read_text(encoding="utf-8"))
     source_revision = str(raw.get("revision", ""))
     allowed = {str(value) for value in compatible_revisions}
     if source_revision not in allowed:
@@ -891,7 +927,7 @@ def import_compatible_completed_date(
 def compacted_date_markers(receipt: Mapping[str, object]) -> list[dict[str, object]]:
     """Reconstruct lightweight stock-day records from one committed daily summary."""
 
-    frame = pd.read_parquet(str(receipt["summary_path"]))
+    frame = read_committed_parquet(str(receipt["summary_path"]), expected_sha256=receipt['summary_sha256'])
     markers: list[dict[str, object]] = []
     for row in frame.sort_values(["date", "code"]).to_dict(orient="records"):
         raw_metrics = row.get("metrics_json", "{}")
