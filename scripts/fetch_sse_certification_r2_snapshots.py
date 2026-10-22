@@ -17,6 +17,7 @@ from algobench.audits.server_inputs import Budget, bounded_snapshot_sql, sha, wr
 from audit_sse_native_certification_inputs import DATES, A_PREFIXES, ROOT as OLD
 from snapshot import io as gateway
 from snapshot.query_plan import QueryPlan
+from snapshot.external_snapshot import external_gateway
 
 ROOT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r2-20261022')
 QUEUES = ('buypricequeue', 'buyorderqtyqueue', 'sellpricequeue', 'sellorderqtyqueue')
@@ -47,38 +48,6 @@ def schema(root):
         value['snapshot'] = describe('snapshot', budget)
     write(target, value)
     return value
-
-
-@contextmanager
-def external_gateway(day, columns, *, history, date_column, physical):
-    from snapshot import page_processing
-    original_group = page_processing.group_code_page
-    def grouped(frame, codes):
-        if history and not frame.empty:
-            frame = frame.copy()
-            frame['code'] = frame['code'].astype('string').str.split('.').str[0]
-        return original_group(frame, codes)
-    def sql(spec):
-        if spec.table != 'snapshot' or spec.date != day or spec.code_range is None:
-            raise ValueError('external snapshot requires the authorized single-day range')
-        lo, hi = spec.code_range
-        projection = ','.join('`' + physical.get(c, c) + '`' for c in spec.columns)
-        if history:
-            start = spec.data_time_intervals[0].start_inclusive
-            end = spec.data_time_intervals[0].end_exclusive
-            def clock(value):
-                return int(str(value)[11:19].replace(':', '')) * 1000
-            return (f'SELECT {projection} FROM l2.official_snapshot_history_raw '
-                f"WHERE `{date_column}` = '{day}' AND nescsecurityid >= '{lo}.SH' "
-                f"AND nescsecurityid <= '{hi}.SH' AND mdtime >= {clock(start)} AND mdtime < {clock(end)}")
-        original = original_builder(spec)
-        return re.sub(r'\bdata_time\b', 'source_event_time', original)
-    original_builder = gateway.build_select_sql
-    with patch.dict(gateway.TABLE_COLUMNS, {'snapshot': tuple(columns)}), \
-         patch.object(gateway, '_STRING_COLUMNS', gateway._STRING_COLUMNS | set(columns)), \
-         patch.object(gateway, 'build_select_sql', sql), \
-         patch.object(page_processing, 'group_code_page', grouped):
-        yield
 
 
 def fetch(root, *, dates=DATES, schema_only=False):

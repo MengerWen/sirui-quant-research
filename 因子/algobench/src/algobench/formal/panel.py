@@ -1406,6 +1406,7 @@ class FormalPanelConsumer:
     release_worker_memory: bool = False
     worker_reclaim_threshold_bytes: int = 0
     sse_clock_profiles_by_date: Mapping[str, Mapping[int, object]] = field(default_factory=dict)
+    sse_phase_statuses_by_date: Mapping[str, Mapping[str, object]] = field(default_factory=dict)
     replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS
 
     def __post_init__(self) -> None:
@@ -1653,7 +1654,8 @@ class FormalPanelConsumer:
                 from ..sse_public_adapter import build_public_input
                 index = self.sse_clock_profiles_by_date[item.date][int(events.channel_no.iloc[0])]
                 public, public_diagnostics = build_public_input(events, window_spec=self.window_spec,
-                    channel_index=index, variant='px')
+                    channel_index=index, variant='px',
+                    phase=self.sse_phase_statuses_by_date.get(item.date, {}).get(item.code))
                 public_kwargs['factor_input'] = public
                 adapter_diagnostics = {**(adapter_diagnostics or {}), **public_diagnostics}
             result = engine.run_stock_day(
@@ -2048,6 +2050,23 @@ def assert_formal_codes(codes: Sequence[object], *, label: str, allow_sse: bool 
             raise ValueError(f"{label} violates explicit A-share code scope: {code!r}")
         normalised.append(text)
     return tuple(dict.fromkeys(normalised))
+
+
+def exclude_sse_suspended(universe):
+    """每天取一次阶段码，调度回放前排除整股票日并保留原因。"""
+    from snapshot.external_snapshot import load_sse_phase_codes
+    from ..sse_phase import phase_status
+    statuses, audits, excluded = {}, {}, []
+    keep = pd.Series(True, index=universe.index)
+    for day, frame in universe.loc[universe.code.astype(str).str.startswith('6')].groupby('date', sort=False):
+        phases, audit = load_sse_phase_codes(str(day), sorted(frame.code.astype(str).unique()))
+        statuses[str(day)] = {c: phase_status(phases, c) for c in frame.code.astype(str).unique()}
+        for c, status in statuses[str(day)].items():
+            if status.excluded:
+                keep &= ~(universe.date.eq(day) & universe.code.astype(str).eq(c))
+                excluded.append(dict(date=str(day), code=c, reason='停牌（阶段码）'))
+        audits[str(day)] = audit
+    return universe.loc[keep].copy(), statuses, dict(days=audits, excluded=excluded)
 
 
 def prepare_formal_input(item, *, window_spec, profiles):
@@ -4564,6 +4583,9 @@ class _PanelExecution:
         if not self.formal_columns or len(self.formal_columns) != len(set(self.formal_columns)):
             raise ValueError("formal engine must expose unique YAML-backed formal columns")
 
+        self.sse_phase_statuses = {}
+        if self.include_sse:
+            self.universe, self.sse_phase_statuses, self.sse_phase_audit = exclude_sse_suspended(self.universe)
         self.contexts: dict[str, dict[str, object]] = {}
         self.processed: list[str] = []
         self.skipped: list[str] = []
@@ -4716,6 +4738,7 @@ class _PanelExecution:
                     cfg=self.cfg,
                     replay_options=getattr(self.current_engine.config, 'replay_options', DEFAULT_REPLAY_OPTIONS),
                     sse_clock_profiles_by_date=self.sse_profiles,
+                    sse_phase_statuses_by_date=self.sse_phase_statuses,
                     output_root=self.root,
                     phase=self.phase,
                     emit_progress=bool(self.emit_stock_day_progress),
@@ -5949,6 +5972,9 @@ class _WindowExecution:
             loader=self.quote_tick_validation_loader,
         )
 
+        self.sse_phase_statuses = {}
+        if self.include_sse:
+            self.universe, self.sse_phase_statuses, self.sse_phase_audit = exclude_sse_suspended(self.universe)
         self.contexts: dict[str, dict[str, dict[str, object]]] = {
             window.window_id: {} for window in self.windows
         }
@@ -6285,6 +6311,7 @@ class _WindowExecution:
                     cfg=self.cfg,
                     replay_options=getattr(self.active_engines[self.window.window_id].config, 'replay_options', DEFAULT_REPLAY_OPTIONS),
                     sse_clock_profiles_by_date=self.sse_profiles,
+                    sse_phase_statuses_by_date=self.sse_phase_statuses,
                     release_worker_memory=self.release_worker_memory,
                     worker_reclaim_threshold_bytes=self.worker_reclaim_threshold_bytes,
                     output_root=self.root,

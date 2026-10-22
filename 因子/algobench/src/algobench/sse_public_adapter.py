@@ -37,7 +37,7 @@ def public_order_facts(replay: SSEReconstruction) -> pd.DataFrame:
 
 
 def build_public_input(events, *, window_spec, channel_index, variant='px', top_n=5,
-                       reconstruction=None):
+                       reconstruction=None, phase=None):
     """原生盘口只回放一次；逻辑入场仅供公共整数账本和因子层消费。"""
     from types import SimpleNamespace
     from .event_windows import canonicalize_event_block, split_event_windows
@@ -45,7 +45,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     from .formal_lifecycle import FormalLifecycleReplay, _LIFECYCLE_PRESTATE_COLUMNS
     from .formal_lifecycle_accel import clean_lifecycle
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
-    from .sse_reconstruction import reconstruct_sse_orders
+    from .sse_phase import reconstruct_eligible, PhaseStatus
     from .sse_visible_input import substitute_public_input
     from .sse_channel_sequence import EQUITY_CLOCK
 
@@ -55,7 +55,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     def finish(name, start):
         phases[name] = dict(wall_seconds=time.perf_counter()-start[0], cpu_seconds=time.process_time()-start[1])
     start = begin()
-    replay = reconstruction or reconstruct_sse_orders(events, window_spec=window_spec)
+    replay = reconstruction or reconstruct_eligible(events, window_spec=window_spec,
+        status=phase if phase is not None else PhaseStatus())
     finish('reconstruction', start)
     if channel_index.clock != EQUITY_CLOCK:
         raise ValueError('SSE public input requires Q_equity')

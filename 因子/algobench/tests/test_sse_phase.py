@@ -1,0 +1,54 @@
+import pandas as pd
+import pytest
+
+from algobench.sse_phase import PhaseStatus, SSEDayExcluded, phase_status, reconstruct_eligible
+from algobench.cancel_phase_panel import WINDOW
+from test_sse_reconstruction import residual
+
+
+def test_any_noncontinuous_phase_excludes_before_replay(monkeypatch):
+    frame = pd.DataFrame(dict(nescsecurityid=['600000.SH']*3,
+        mdtime=[92959000, 93000000, 93459000], tradingphasecode=[8, 3, 8]))
+    status = phase_status(frame, '600000')
+    assert status == PhaseStatus(True, True)
+    def forbidden(*args, **kwargs):
+        raise AssertionError('阶段码排除必须先于回放')
+    monkeypatch.setattr('algobench.sse_reconstruction.reconstruct_sse_orders', forbidden)
+    with pytest.raises(SSEDayExcluded, match='^停牌（阶段码）$'):
+        reconstruct_eligible(residual(), window_spec=WINDOW, status=status)
+
+
+def test_missing_phase_and_normal_phase_keep_distinct_error_classification():
+    frame = residual()
+    frame.loc[frame.seq.eq(5), 'qty'] = 400
+    for status, expected in [(PhaseStatus(), SSEDayExcluded), (PhaseStatus(True), ValueError)]:
+        with pytest.raises(expected) as error:
+            reconstruct_eligible(frame, window_spec=WINDOW, status=status)
+        assert isinstance(error.value, SSEDayExcluded) == (not status.present)
+
+
+def test_phase_window_is_exclusive_and_missing_is_explicit():
+    frame = pd.DataFrame(dict(nescsecurityid=['600000.SH']*3,
+        mdtime=[92959000, 93000000, 93500000], tradingphasecode=[8, 3, 8]))
+    assert phase_status(frame, '600000') == PhaseStatus(True, False)
+    assert phase_status(frame, '600001') == PhaseStatus()
+
+
+def test_phase_gateway_uses_bounded_single_day_ranges(monkeypatch):
+    from snapshot.external_snapshot import load_sse_phase_codes
+    from snapshot import io
+    calls = []
+    def read(spec, *, arrow_threads, metrics):
+        sql = io.build_select_sql(spec)
+        calls.append(sql)
+        assert "`trade_date` = '2026-06-30'" in sql
+        assert 'mdtime >= 93000000 AND mdtime < 93500000' in sql
+        assert 'official_snapshot_history_raw' in sql and 'ORDER BY' not in sql and ' IN ' not in sql
+        assert spec.code_range == ('600000', '600001') and arrow_threads == 4
+        metrics.read_rows = 2
+        metrics.query_count = 1
+        return {'600000': pd.DataFrame(dict(code=['600000'], mdtime=['93000000'], tradingphasecode=['3']))}
+    monkeypatch.setattr(io, 'load_table_code_range', read)
+    frame, audit = load_sse_phase_codes('2026-06-30', ['600000', '600001'])
+    assert frame.nescsecurityid.tolist() == ['600000.SH'] and len(calls) == 1
+    assert audit['rows'] == 1 and audit['pages'][0]['query_count'] == 1
