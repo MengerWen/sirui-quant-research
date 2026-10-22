@@ -37,6 +37,18 @@ def test_missing_phase_and_normal_phase_keep_distinct_error_classification():
         assert isinstance(error.value, SSEDayExcluded) == (not status.present)
 
 
+def test_missing_phase_uses_continuous_checkpoint_crossing_only():
+    from test_sse_reconstruction import event
+    frame = pd.DataFrame([
+        event(1,'order','09:29:58',order_id=1,side='B',ord_type='L',qty=100,price_tick=100000),
+        event(2,'order','09:29:59',order_id=2,side='S',ord_type='L',qty=100,price_tick=99900),
+        event(3,'cancel','09:30:00',order_id=1,side='B',qty=1)])
+    reconstruct_eligible(frame.iloc[:2],window_spec=WINDOW)
+    with pytest.raises(SSEDayExcluded,match='疑似停牌（事件推断）'):
+        reconstruct_eligible(frame,window_spec=WINDOW)
+    reconstruct_eligible(frame,window_spec=WINDOW,status=PhaseStatus(True))
+
+
 def test_phase_window_is_exclusive_and_missing_is_explicit():
     frame = pd.DataFrame(dict(nescsecurityid=['600000.SH']*3,
         mdtime=[92959000, 93000000, 93500000], tradingphasecode=[8, 3, 8]))
