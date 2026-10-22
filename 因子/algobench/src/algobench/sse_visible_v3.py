@@ -152,13 +152,18 @@ def registration_rows(columns, *, public_definition='v5'):
             priority_reasons = priorityworse_revision_reasons(source['column'])
             if public_definition == 'v5' and priority_reasons:
                 namespace = 'sse-public-v5'
+                base_construction = payload['construction'].replace('成员采用sse-public-v4定义',
+                    'priorityworse采用sse-public-v5，其余成员采用sse-public-v4定义').replace(
+                    '实际消费的成员、族、union A或上下文采用sse-public-v4',
+                    '实际消费的成员、族、union A或上下文使用v5的priorityworse，其余根分量沿用v4')
                 construction = ("与其余f16分量共用完整候选和local-best匹配；匹配后新单为纯成交单的priorityworse乘子为0。"
                     "挂出新单沿原退价、同价排队劣化、双端归属、观察期及side/Nv归约。"
                     if source['column'].startswith('f16_priorityworse_c__') else
-                    payload['construction']+" priorityworse采用完整候选匹配后纯成交新单置零；本列仅沿原P族、union A及用途公式传播。")
+                    base_construction+" priorityworse采用完整候选匹配后纯成交新单置零；本列沿原P族、union A及用途公式传播。")
                 payload.update(namespace=namespace,priorityworse_revision_reasons=priority_reasons,
                     construction=construction,
                     priorityworse='same shared f16 local-best edges; zero multiplier for pure new order after matching',
+                    upstream_definition='sse-public-v5; only priorityworse changes from v4; same L/P/C/R union A inventory',
                     upstream_priorityworse_definition='sse-public-v5; same L/P/C/R union A inventory')
             definition = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
             digest = hashlib.sha256(definition.encode()).hexdigest()

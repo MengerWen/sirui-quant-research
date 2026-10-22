@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 import json
+import os
 from pathlib import Path
+import re
 import subprocess
 
 import numpy as np
@@ -16,6 +18,52 @@ from algobench.audits.server_inputs import ROOT,sha,write
 from algobench.audits.visible_factors import read_receipt
 from summarize_sse_public_corrections import pointer
 from summarize_sse_substitution_acceptance_r2 import exact_equal,metrics
+
+
+def prepare_closeout(root,receipt,output):
+    from export_open5m_queue_decisions import runtime_references
+    expected=Path('/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022')
+    if root.is_symlink() or root.resolve()!=expected.resolve() or root.stat().st_uid!=os.getuid():
+        raise ValueError('task cleanup root or owner differs')
+    canonical=root/'market-final/full.json.gz'
+    retained={(r['code'],r['variant']):r for r in receipt['records'] if r['status']=='completed'}
+    targets=[];checks=[]
+    for directory in (root/'market',root/'market-final'):
+        header=directory/'progress.json.gz'
+        if not header.exists():continue
+        saved=run.prior.read_acceptance_receipt(header)
+        compared=0
+        for row in saved['records']:
+            if row['status']!='completed':continue
+            match=retained.get((row['code'],row['variant']))
+            if match is None or not exact_equal(row['values'],match['values']).all():
+                raise ValueError('progress result not preserved '+row['code']+'/'+row['variant'])
+            compared+=1
+        references=runtime_references(directory)
+        if references['references']:raise ValueError('progress directory retains runtime references '+str(references))
+        raw_header=read_receipt(header)
+        paths=[header]+[directory/item['path'] for item in raw_header.get('record_shards',[])]
+        for path in paths:
+            if path!=header and (path.resolve().parent!=(directory/'progress-parts').resolve() or not re.fullmatch(r'records-\d{4}\.json\.gz',path.name)):
+                raise ValueError('progress shard cleanup identity differs '+str(path))
+            if path.is_symlink() or path.resolve().parent not in (directory.resolve(),(directory/'progress-parts').resolve()) or path.stat().st_uid!=root.stat().st_uid or path.stat().st_dev!=root.stat().st_dev:
+                raise ValueError('progress cleanup boundary or ownership differs '+str(path))
+            targets.append(dict(path=str(path),bytes=path.stat().st_size,sha256=sha(path),owner_uid=path.stat().st_uid,device=path.stat().st_dev))
+        checks.append(dict(progress=str(header),sha256=sha(header),completed_vectors_preserved=compared,
+            checked_items=compared*len(receipt['identity']['columns']),runtime_reference_check=references))
+    manifest=[]
+    for path in sorted(output.iterdir()):
+        if path.is_file() and path.name not in ('manifest.json','cleanup-plan.json'):
+            identity=sha(path)
+            if sha(path)!=identity:raise ValueError('delivery readback changed '+str(path))
+            manifest.append(dict(path=path.name,bytes=path.stat().st_size,sha256=identity))
+    write(output/'manifest.json',dict(files=manifest,canonical_header=str(canonical),canonical_sha256=sha(canonical),
+        canonical_record_shards_verified=len(read_receipt(canonical)['record_shards']),review_by='2026-11-22'))
+    write(output/'cleanup-plan.json',dict(canonical_header=str(canonical),canonical_sha256=sha(canonical),
+        checks=checks,targets=targets,logical_bytes=sum(r['bytes'] for r in targets),
+        delete_after='full-market correctness, delivery readback, exact vector preservation and no runtime references verified',
+        retained='certified raw cache, R19 parameters, r2/v4 references, canonical final vectors, sufficient statistics, bounded attribution and guards',
+        retired='duplicate progress vectors; unpersisted order arrays were transient only'))
 
 
 def pool_union(rows):
@@ -44,8 +92,11 @@ def main():
     parser.add_argument('--numeric-commit',required=True)
     parser.add_argument('--tests',required=True,type=int)
     args=parser.parse_args()
+    if os.environ.get('USER')!='wenjie':parser.error('wenjie only')
     output=args.root/'delivery';output.mkdir(parents=True,exist_ok=True)
     receipt=run.prior.read_acceptance_receipt(args.root/'market-final/full.json.gz')
+    if sha(run.REFERENCE)!=run.REFERENCE_SHA or sha(diag.V4)!='2389ddce2e11f680bfa55b44505e70b16dc652c5aad583cb01a4473908800817':
+        raise ValueError('published r2 or v4 reference header identity differs')
     w1=read_receipt(args.root/'w1/w1.json.gz')
     pd.DataFrame([dict(code=r['code'],**v) for r in w1['records'] if r['status']=='completed' for v in r['rows']]).to_csv(output/'w1-directional-differences.csv',index=False)
     pd.DataFrame([dict(code=r['code'],old_orders_with_pair_change=r['old_orders_with_pair_change'],
@@ -62,6 +113,8 @@ def main():
     expected={r['code']:r for r in old['records'] if r['status']=='completed'}
     historical={r['code']:r for r in v4['records'] if r['status']=='completed'}
     columns=receipt['identity']['columns']
+    if columns!=old['identity']['columns'] or columns!=v4['identity']['columns']:
+        raise ValueError('native and public reference column axes differ')
     matrices={v:np.array([by_code[c][v]['values'] for c in codes],float) for v in ('native','px','act')}
     reference=np.array([expected[c]['values']['native'] for c in codes],float)
     native_equal=exact_equal(matrices['native'],reference)
@@ -83,7 +136,9 @@ def main():
                 ('current_vs_native',reference[:,j],matrices[version][:,j]),('current_vs_v4',before[:,j],matrices[version][:,j])):
                 comparisons.append(dict(column=column,version=version,comparison=comparison,
                     w2_affected=not keep[j],**metrics(a,b,codes)))
-    pd.DataFrame(comparisons).to_csv(output/'source-comparisons.csv',index=False)
+    comparison_frame=pd.DataFrame(comparisons)
+    comparison_frame.to_csv(output/'source-comparisons.csv',index=False)
+    comparison_frame.loc[comparison_frame.w2_affected & comparison_frame.comparison.isin(('v4_vs_native','current_vs_native'))].to_csv(output/'priorityworse-before-after.csv',index=False)
     union_records={r['code']:r['union'] for r in rows if 'union' in r}
     if set(union_records)!=set(codes):raise AssertionError('full union coverage differs')
     unions={}
@@ -106,6 +161,7 @@ def main():
         if row['code'] in codes:selected_columns[row['column'],row['version']].add(row['code'])
     if any(len(v)<5 for v in selected_columns.values()):raise AssertionError('attribution fewer than five stocks')
     source_revision=receipt['identity']['code_revision']
+    registration_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     definition=receipt['identity']['public_definition']
     from algobench.sse_visible_v3 import registration_rows,priorityworse_revision_reasons
     old_registry={r['column']:r for r in registration_rows(inventory,public_definition='v4')}
@@ -133,7 +189,7 @@ def main():
         current.at[i,'tested_stock_days']=str(len(codes))
         current.at[i,'acceptance_report']=report_name
         current.at[i,'candidate_code_revision']=source_revision
-        current.at[i,'registration_code_revision']=source_revision
+        current.at[i,'registration_code_revision']=registration_revision
         current.at[i,'validation_state']='full_market_bitwise_regression_union_and_bounded_order_attribution'
         if changed:
             current.at[i,'public_definition']='v5'
@@ -152,7 +208,7 @@ def main():
         regs=[r for r in new_registry.values() if r['source_column']==row.column]
         if not regs:continue
         rules.at[i,'candidate_code_revision']=source_revision
-        rules.at[i,'registration_code_revision']=source_revision
+        rules.at[i,'registration_code_revision']=registration_revision
         rules.at[i,'tested_stock_days']=str(len(codes))
         if definition=='v5' and priorityworse_revision_reasons(row.column):
             rules.at[i,'single_value_construction']=json.loads(regs[0]['definition_json'])['construction']
@@ -161,25 +217,48 @@ def main():
             rules.at[i,'registration_status']='sse-public-v5已注册；生产与定参未启动'
             rules.at[i,'validation_state']='v5_full_market_bitwise_union_and_order_attribution'
     rules.to_csv(output/rule_path.name,index=False)
-    timings=[dict(code=r['code'],variant=r['variant'],**{k:r[k] for k in ('task_start','task_finish','wall_seconds','cpu_seconds')},
+    timings=[dict(code=r['code'],variant=r['variant'],execution_revision=r['execution_revision'],**{k:r[k] for k in ('task_start','task_finish','wall_seconds','cpu_seconds')},
         evaluation_wall_seconds=r['timing']['wall_seconds'],evaluation_cpu_seconds=r['timing']['cpu_seconds']) for r in rows if r['status']=='completed']
     pd.DataFrame(timings).to_csv(output/'engine-timings.csv',index=False)
+    write(output/'dispatch-order.json',dict(clock_rule='offsets compare only within the same execution_revision',
+        first_16_retained_by_revision={rev:sorted([r for r in timings if r['execution_revision']==rev],key=lambda r:r['task_start'])[:16]
+            for rev in sorted({r['execution_revision'] for r in timings})},
+        code000725=[r for r in timings if r['code']=='000725']))
     samples=receipt['cpu_samples'];end=samples[-1]
     start=min(samples,key=lambda r:abs(r['wall']-(end['wall']-300)))
     tail_wall=end['wall']-start['wall'];tail_cpu=end['cpu_seconds']-start['cpu_seconds']
     resource=dict(scope_samples=samples,tail_wall_seconds=tail_wall,tail_cpu_seconds=tail_cpu,
         tail_average_cores=tail_cpu/tail_wall,tail_quota_utilization=tail_cpu/tail_wall/16)
+    guard=pointer(args.root/'market-final-guard.json')
+    tail=np.loadtxt(args.root/'scope-resource-tail-final.tsv',ndmin=2)
+    business_end=guard['business_command_timing']['end_epoch']
+    tail=tail[tail[:,0]<=business_end]
+    if len(tail)<2:raise ValueError('insufficient end-to-end scope CPU samples')
+    first=int(np.argmin(np.abs(tail[:,0]-(business_end-300.))))
+    last=len(tail)-1
+    elapsed=float(tail[last,0]-tail[first,0]);used=float((tail[last,1]-tail[first,1])/1e6)
+    resource.update(tail_source='scope-resource-tail-final.tsv; through business exit including result publication',
+        tail_wall_seconds=elapsed,tail_cpu_seconds=used,tail_average_cores=used/elapsed,
+        tail_quota_utilization=used/elapsed/16,tail_end_lag_seconds=float(business_end-tail[last,0]),
+        tail_start_epoch=float(tail[first,0]),tail_end_epoch=float(tail[last,0]))
+    reclaimed=[r['worker_memory'] for r in rows if 'worker_memory' in r]
+    resource['worker_reclaim']=dict(tasks=len(reclaimed),
+        rss_before_maximum=max(r['resident_before_bytes'] for r in reclaimed),
+        rss_after_maximum=max(r['resident_after_bytes'] for r in reclaimed),
+        total_reclaim_seconds=sum(r['reclaim_seconds'] for r in reclaimed))
     write(output/'resources.json',resource)
     summary=dict(stocks=len(codes),unavailable=unavailable,native_bitwise_items=int(native_equal.size),native_bitwise_equal=True,
         public_regression=regression,w1=w1['decision'],numeric_definition_commit=args.numeric_commit,
-        execution_commit=source_revision,public_definition=definition,tests=args.tests,
+        execution_commit=source_revision,registration_code_revision=registration_revision,public_definition=definition,tests=args.tests,
         changed_registration_rows=sum(r['changed'] for r in identity_checks),
         changed_source_columns=len({r['column'].rsplit('_px',1)[0].rsplit('_act',1)[0] for r in identity_checks if r['changed']}),
+        actual_changed_source_columns=sorted({r['column'] for r in comparisons if r['comparison']=='current_vs_v4' and r['bitwise_changed_stock_days']>0}),
         union=unions,attribution_columns=len(selected_columns),attribution_stocks=len({r['code'] for r in receipt['identity']['attribution_selection']}),
-        raw_queries=0,engine_runs=len(rows),guard=pointer(args.root/'market-final-guard.json'),
+        raw_queries=0,engine_runs=len(rows),guard=guard,
         initial_guard=pointer(args.root/'market-guard.json'),resume=receipt['identity'].get('resume'),
         resources=resource)
     write(output/'summary.json',summary)
+    prepare_closeout(args.root,receipt,output)
     print(json.dumps({k:v for k,v in summary.items() if k not in ('union','guard','resources')}),flush=True)
 
 
