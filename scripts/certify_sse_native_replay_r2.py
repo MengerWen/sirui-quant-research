@@ -217,11 +217,21 @@ def certify_stock(code, *, replay_options=None):
         pre = pd.DataFrame()
         expected_row = None
     reference = ReferenceBook(evidence_start=stamp(day+' 09:30:00'))
+    forensic_fallback = None
+    if processed < len(events) and getattr(external, 'forensic', None) is not None:
+        from sse_certification_r3_forensics import ForensicAudit, ReferenceView
+        forensic_fallback = ForensicAudit(events, auction, day)
+        reference_view = ReferenceView(reference)
+        forensic_fallback.consume(-1, zero)
     n3, d3, s3 = Counter(), Counter(), []
     grid_ns = pd.date_range(day+' 09:30:00', day+' 09:34:59',freq='1s').asi8
     grid_positions = np.searchsorted(pd.to_datetime(prefix.ts).to_numpy('datetime64[ns]').astype(np.int64), grid_ns, side='right')-1
     grid_expected = {}
     for pos, event in enumerate(independent):
+        if forensic_fallback is not None:
+            forensic_fallback.before(pos, SimpleNamespace(etype=event.kind,seq=event.seq,
+                order_id=event.oid,bid_id=event.bid,ask_id=event.ask,side=event.side,
+                ts=pd.Timestamp(event.ts),price_tick=event.price,qty=event.qty), reference_view)
         if event.ts >= reference.start and pos < processed:
             for leg, oid, values in reference.prestate(event):
                 if expected_row is None or expected_row[:3] != (event.seq,leg,oid):
@@ -230,6 +240,8 @@ def certify_stock(code, *, replay_options=None):
                     context=dict(seq=event.seq,event_leg=leg,order_id=oid))
                 expected_row = next(pre_iter,None)
         reference.apply(event)
+        if forensic_fallback is not None and forensic_fallback.needs_signature(pos):
+            forensic_fallback.consume(pos, reference.signature())
         if pos in grid_positions:
             bp,bq = reference.depth('B',2)
             ap,aq = reference.depth('S',2)
@@ -242,6 +254,9 @@ def certify_stock(code, *, replay_options=None):
             if fact.last_initial_seq is not None and CHANNEL_LAST.get(channel,0)>fact.last_initial_seq:
                 fact.successor=True
     reference.finalize()
+    if forensic_fallback is not None:
+        result['w4']['forensic'] = forensic_fallback.result(len(independent))
+        result['w4']['forensic_reference_fallback'] = True
     if processed == len(events) and independent and replay_options is not None and replay_options.sse_cutoff_closure:
         terminal = independent[-1].active_id
         fact = reference.facts.get(terminal)

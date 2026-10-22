@@ -1,8 +1,35 @@
 """Opening auction and full-cancellation facts from bounded replay callbacks."""
 from collections import Counter, defaultdict
+from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 from sse_certification_r2_external import ExternalAudit, snapshot_signature
+
+
+class ReferenceView:
+    """Read-only quote/remaining view of the independent ledger for known failures."""
+    def __init__(self, reference):
+        self.reference = reference
+        self.orders = self
+
+    @property
+    def bid_book(self):
+        return self.reference.levels['B']
+
+    @property
+    def ask_book(self):
+        return self.reference.levels['S']
+
+    def get(self, oid):
+        state = self.reference.resting.get(oid)
+        return None if state is None else SimpleNamespace(side=state[0],price_i=state[1],remaining=state[2])
+
+    def depth(self, side, n=10):
+        return self.reference.depth(side,n)
+
+    def best_price(self, side):
+        prices,_ = self.reference.depth(side,1)
+        return prices[0] if prices else None
 
 
 def auction_price_volume(bids, asks):
