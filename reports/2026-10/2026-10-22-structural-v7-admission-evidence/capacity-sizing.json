@@ -1,0 +1,26 @@
+{
+  "historical_measured_dates": 359,
+  "historical_rows": 7205398265,
+  "missing_dates": 242,
+  "missing_date_rows_assumption": 27595728,
+  "missing_date_assumption": "historical P95; conservative planning proxy, not a measured 601-day row total",
+  "planned_rows": 13883564441,
+  "max_measured_bytes_per_event": {
+    "facts": 12.176904875000126,
+    "supports": 1.3943550007860568
+  },
+  "layout_and_tail_multiplier": 1.25,
+  "projected_bytes": {
+    "facts": 211323554405,
+    "supports": 24198271884
+  },
+  "persistent_stage_budget_bytes": 260000000000,
+  "hot_stage_budget_bytes": 17179869184,
+  "system_stage_budget_bytes": 52428800,
+  "reserve_bytes": 68719476736,
+  "other_task_control_allowance_bytes": 8589934592,
+  "account_quota_bytes": 500000000000,
+  "admission_condition": "both complete dates and all 4/8/16 exact comparisons must pass before formal launch",
+  "control_telemetry_publication_budget_bytes": 24000000000,
+  "control_retention": "Keep complete admission and anomaly records. After structural-stage acceptance, summarize ordinary successful progress and retain required manifest hashes and timing summaries; F40 facts remain until their consumers finish."
+}
