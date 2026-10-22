@@ -9,6 +9,40 @@ import pytest
 from algobench.prescreen_runtime import ObjectPublication, publish_file
 
 
+@pytest.mark.parametrize('fault', [None, 'range', 'short', 'long', 'status', 'identity'])
+def test_parallel_readback_hashes_every_byte_in_order_and_rejects_transport_changes(fault):
+    from algobench.artifact_io import _parallel_object_sha256
+    import threading
+    data = bytes(range(253)) * 31
+    identity = dict(key='outputs/owned/facts.tar', bytes=len(data), etag='immutable')
+    requests = []
+    lock = threading.Lock()
+    class Response(io.BytesIO):
+        def __init__(self, start, stop):
+            payload = data[start:stop]
+            if fault == 'short':payload = payload[:-1]
+            if fault == 'long':payload += b'x'
+            super().__init__(payload)
+            self.status = 200 if fault == 'status' else 206
+            self.headers = {'Content-Range': 'wrong' if fault == 'range' else f'bytes {start}-{stop-1}/{len(data)}'}
+    class Objects:
+        def head(self, key):
+            assert key == identity['key']
+            return {**identity, 'etag':'changed'} if fault == 'identity' and requests else dict(identity)
+        def request(self, method, path, *, headers):
+            assert method == 'GET' and path == '/wangly/' + identity['key']
+            assert headers['If-Match'] == identity['etag']
+            start, end = map(int, headers['Range'].removeprefix('bytes=').split('-'))
+            with lock:requests.append((start, end+1))
+            return Response(start, end+1)
+    if fault:
+        with pytest.raises(ValueError, match='range|identity'):
+            _parallel_object_sha256(Objects(), identity, range_bytes=317, workers=4)
+    else:
+        assert _parallel_object_sha256(Objects(), identity, range_bytes=317, workers=4) == hashlib.sha256(data).hexdigest()
+        assert sorted(requests) == [(start, min(start+317,len(data))) for start in range(0,len(data),317)]
+
+
 def test_object_json_identity_hashes_the_same_read_bytes(tmp_path, monkeypatch):
     import json
     payload = json.dumps({"generation_id": "owned", "text": "深市"}, ensure_ascii=False).encode() + b"\n"

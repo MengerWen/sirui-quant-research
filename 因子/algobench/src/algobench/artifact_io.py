@@ -12,6 +12,8 @@ from contextlib import contextmanager
 from time import perf_counter
 from uuid import uuid4
 from functools import lru_cache
+from concurrent.futures import ThreadPoolExecutor
+from collections import deque
 
 
 def sha256(path: Path) -> str:
@@ -215,7 +217,10 @@ class _ObjectControlReader:
             response.read()
 
     def readback_sha256(self, path):
-        return self.objects.hash(self.objects.head(self.key(path)))
+        identity = self.objects.head(self.key(path))
+        if identity['bytes'] < 64 * 1024**2:
+            return self.objects.hash(identity)
+        return _parallel_object_sha256(self.objects, identity)
 
     def read_json(self, path, *, optional=False, with_sha256=False):
         from cleanup_precheck_prediction_exports import read_document
@@ -228,6 +233,38 @@ class _ObjectControlReader:
             raise
         document, digest = read_document(self.objects, identity)
         return (document, digest) if with_sha256 else document
+
+
+def _parallel_object_sha256(objects, identity, *, range_bytes=8 * 1024**2, workers=8):
+    """有界读取全部连续字节区间，依原顺序归约同一个完整SHA-256。"""
+    if range_bytes <= 0 or not 1 <= workers <= 16 or identity['bytes'] <= 0:
+        raise ValueError('object range hash requires positive bounded reads and workers')
+    if objects.head(identity['key']) != identity:
+        raise ValueError('object identity changed before complete range readback')
+    total = identity['bytes']
+    def read(start):
+        stop = min(total, start + range_bytes)
+        headers = {'If-Match':identity['etag'], 'Range':f'bytes={start}-{stop-1}'}
+        with objects.request('GET', '/wangly/' + identity['key'], headers=headers) as response:
+            if (response.status != 206
+                    or response.headers.get('Content-Range') != f'bytes {start}-{stop-1}/{total}'):
+                raise ValueError('complete object readback range differs from requested bytes')
+            data = response.read(stop - start + 1)
+            if len(data) != stop - start:
+                raise ValueError('complete object readback range byte count differs')
+            return data
+    digest = hashlib.sha256()
+    positions = iter(range(0, total, range_bytes))
+    with ThreadPoolExecutor(max_workers=workers) as readers:
+        pending = deque(readers.submit(read, start) for _, start in zip(range(workers), positions))
+        while pending:
+            digest.update(pending.popleft().result())
+            start = next(positions, None)
+            if start is not None:
+                pending.append(readers.submit(read, start))
+    if objects.head(identity['key']) != identity:
+        raise ValueError('object identity changed during complete range readback')
+    return digest.hexdigest()
 
 
 @contextmanager
