@@ -131,7 +131,8 @@ def test_refresh_and_bbo_follow_score_a_pure_execution_new_order(logic):
     order['visible_initial_quantity'] = np.where(order.index==2, 100, 0)
     artifacts = replace(artifacts, lifecycle=lifecycle, order_prestate=order,
                         pair_stock_context=None, input_options=options())
-    params = parameters_for_input(ScoreParameters(theta_wall_seconds=1., theta_events=100.), logic, options())
+    params = parameters_for_input(ScoreParameters(theta_wall_seconds=1., theta_events=100.,
+        matching='match_local_best'), logic, options())
     scorer = score_same_level_refresh if logic=='same_level_refresh' else score_bbo_following_run
     output = scorer(artifacts, params)
     assert output.scores.loc[2] > 0.

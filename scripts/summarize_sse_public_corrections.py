@@ -400,7 +400,11 @@ def summarize(root, output):
         f'{union[v]["new_sample30"]["order_correlation"]:.6f}，族赢家变化'
         f'{union[v]["r2_same_sample30"]["winning_family_changed_share"]:.4%}→'
         f'{union[v]["new_sample30"]["winning_family_changed_share"]:.4%}' for v in ('px','act'))
-    unit_log=root/('unit3.log' if (root/'unit3.log').exists() else 'unit2.log')
+    successful_units=[p for p in root.glob('unit*-guard.json') if pointer(p).get('exit_code')==0]
+    if not successful_units:
+        raise ValueError('no successful unit-test guard')
+    latest_unit=max(successful_units,key=lambda p:p.stat().st_mtime)
+    unit_log=root/latest_unit.name.replace('-guard.json','.log')
     unit_passes=re.findall(r'(\d+) passed',unit_log.read_text())
     regression_passes=re.findall(r'(\d+) passed',(root/'regression.log').read_text())
     current_tests=int(unit_passes[-1])+int(regression_passes[-1])
