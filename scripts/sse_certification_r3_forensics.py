@@ -77,6 +77,7 @@ class ForensicAudit:
         self.arrivals = {}
         self.counts = Counter()
         self.seconds = Counter()
+        self.continuous_seconds = Counter()
         self.samples = defaultdict(list)
         opening = events.loc[events.etype.eq('trade') & events.ts.lt(day+' 09:30:00')]
         self.first_trade = int(opening.index[0]) if len(opening) else None
@@ -121,6 +122,8 @@ class ForensicAudit:
                     self.counts[key] += 1
                     if 33300 <= seconds < 33360:
                         self.seconds[group+'|'+str(seconds-33300)] += 1
+                    if 34200 <= seconds < 34500:
+                        self.continuous_seconds[group+'|'+str(seconds-34200)] += 1
                     if len(self.samples[group]) < 20:
                         self.samples[group].append(dict(order_id=oid, preceding_kind=kind, preceding_seq=seq,
                             cancel_seq=int(row.seq), time=str(row.ts), side=state.side, price=state.price_i,
@@ -171,4 +174,5 @@ class ForensicAudit:
             opening['legacy_comparison'] = ('first_frame_matches_intermediate_postauction_state'
                 if any(p['matched'] for p in probes) else 'first_frame_no_cumulative_interval_match')
         return dict(opening=opening, cancellation_counts=dict(self.counts),
-            cancellation_first_minute=dict(self.seconds), cancellation_samples=dict(self.samples))
+            cancellation_first_minute=dict(self.seconds), cancellation_samples=dict(self.samples),
+            cancellation_continuous_second=dict(self.continuous_seconds))

@@ -136,6 +136,7 @@ def summarize(records):
     opening_after = Counter()
     cancels = Counter()
     seconds = Counter()
+    continuous_seconds = Counter()
     categories = defaultdict(list)
     for row in records:
         if row['w4']['monotone']['first_breakpoint']:
@@ -149,6 +150,7 @@ def summarize(records):
         opening_after.update(forensic['opening']['after_cumulative'])
         cancels.update(forensic['cancellation_counts'])
         seconds.update(forensic['cancellation_first_minute'])
+        continuous_seconds.update(forensic.get('cancellation_continuous_second',{}))
         for group, samples in forensic.get('cancellation_samples',{}).items():
             categories[group].extend(dict(date=row['date'],code=row['code'],**s) for s in samples)
         for sample in row['w4']['queue_samples']:
@@ -157,6 +159,7 @@ def summarize(records):
     result['opening_after_cumulative'] = dict(opening_after)
     result['cancellation_counts'] = dict(cancels)
     result['cancellation_first_minute'] = dict(seconds)
+    result['cancellation_continuous_second'] = dict(continuous_seconds)
     for group, samples in categories.items():
         limit = 30 if group=='queue_mismatch' else 20
         result['samples'][group] = sorted(samples, key=lambda r:hashlib.sha256(json.dumps(r,sort_keys=True).encode()).hexdigest())[:limit]

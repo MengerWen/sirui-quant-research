@@ -84,3 +84,16 @@ def test_forensic_counts_continue_after_a_strict_known_failure(monkeypatch):
     assert result['production_replayed_events']<result['canonical_events']
     assert result['w4']['forensic_reference_fallback'] is True
     assert result['w4']['forensic']['opening']['actual']['volume']==20
+
+
+def test_fast_cancellation_keeps_continuous_clock_evidence():
+    from sse_certification_r3_forensics import ForensicAudit
+    common=dict(ts=pd.Timestamp('2026-06-01 09:30:01.100'),side='B',qty=100,order_id=1,
+        bid_id=0,ask_id=0,ord_type='L',price_tick=100000)
+    events=pd.DataFrame([dict(common,seq=1,etype='order'),dict(common,seq=2,etype='cancel')])
+    forensic=ForensicAudit(events,pd.DataFrame(),'2026-06-01')
+    book=SSEOrderBook()
+    for pos,row in enumerate(events.itertuples(index=False)):
+        forensic.before(pos,row,book)
+        book.apply_source_event(row)
+    assert forensic.result(2)['cancellation_continuous_second']['same_timestamp_adjacent|1']==1
