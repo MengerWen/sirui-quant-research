@@ -58,6 +58,13 @@ def complete(root):
     summary['auction_change_samples']=opening_samples(root)
     opening=json.loads((destination/'opening-causal.json').read_text())
     summary['opening_causal']=opening
+    summary['blocked_external_inputs']=[
+        dict(item='W4 exact 09:25 cumulative triple',stock_days=opening['counts']['stock_days_without_exact_0925'],
+            fields=['numtrades','totalvolumetrade','lastpx'],
+            reason='Doris [09:25,09:30) pages contain no row with mdtime=09:25:00 for these stock-days'),
+        dict(item='W4 first strictly post-09:25 ten-level snapshot',stock_days=opening['counts']['stock_days_without_first_after_0925'],
+            fields=['buypricequeue','buyorderqtyqueue','sellpricequeue','sellorderqtyqueue'],
+            reason='Doris [09:25,09:30) pages contain no row strictly later than 09:25 for these stock-days')]
     for name in ('opening-causal','tests-opening'):
         write(destination/(name+'-guard.json'),guard(root,name))
     shutil.copyfile(root/'tests-opening.log',destination/'tests-opening.txt')
@@ -97,6 +104,7 @@ def complete(root):
         business_run=f"13 日正式运行 SHA {summary['revision']}、来源复验 SHA b0847789ada2c22f3c8d45fc8eddf0b191f315ab、连续资源复验 SHA {tail['revision']}、开盘截点复验 SHA {opening['revision']}，各最终 guard exit_code=0")
     for name,value in (('summary.json',summary),('resources.json',resource),('supplement-summary.json',source),
         ('publication-state.json',state),('resource-stage-ledger.json',ledger),
+        ('blocked-external-inputs.json',summary['blocked_external_inputs']),
         ('auction-change-samples.json',summary['auction_change_samples']),('resource-tail-final-guard.json',tail_guard)):
         write(destination/name,value)
     for folder in ('resource-tail-complete','opening-causal'):

@@ -74,6 +74,7 @@ def report(evidence,output):
         f"开盘时间边界另核对 {summary.get('opening_time_boundary',{}).get('compared_stock_days',0):,} 个证券日；其中最终竞价上下文晚于首帧整秒标签的证券日 {summary.get('opening_time_boundary',{}).get('source_after_first_snapshot_stock_days',0):,}，见 opening-time-boundary.json。这些情形不把最终竞价簿对照解释为该整秒标签的单点时间认证。",'',
         '开盘因果截点另见 opening-causal.json：竞价结果盘口取最后一笔 09:30 前原生成交后的状态，与首张严格晚于 09:25 的外部十档比较；无竞价成交时取 09:25 源截点。另按原生顺序在 09:25:00 和首帧整秒标签处各截取一次后态。上表 auction_book 使用 09:30 前最终盘口，属于单独对照。缺少恰为 09:25:00 的外部快照时，09:25 的累计三元组核对单列为无该帧；不拿后续帧替充 09:25。竞价结果源时刻晚于首帧标签的情况单列，整秒标签处的点比较仍受源快照只标整秒的精度限制。','',
         table(['开盘因果截点项','次数'],sorted(summary.get('opening_causal',{}).get('counts',{}).items())), '',
+        'Doris 已覆盖查询整个 09:25–09:30 窗口，仍无恰为 09:25:00 帧的证券日，只将该时点三元组核对记为输入阻塞；没有严格晚于 09:25 帧的证券日，只阻塞首张后续十档核对。其余项目继续，见 blocked-external-inputs.json。','',
         table(['标注','日期/证券','首帧/变化帧','变化字段','累计笔数前/后','累计量前/后','最新价前/后','买一卖一前/后'],[
             ['【事实】',r['date']+'/'+r['code'],str(r['first_mdtime'])+'/'+str(r['mdtime']),','.join(r['changed_fields']),str(r['before']['numtrades'])+'/'+str(r['after']['numtrades']),str(r['before']['totalvolumetrade'])+'/'+str(r['after']['totalvolumetrade']),str(r['before']['lastpx'])+'/'+str(r['after']['lastpx']),str(r['before_bbo'])+'/'+str(r['after_bbo'])] for r in summary.get('auction_change_samples',[])]), '',
         '## W5 逐订单公开事实','',
