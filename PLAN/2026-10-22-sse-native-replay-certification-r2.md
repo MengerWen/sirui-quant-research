@@ -42,4 +42,6 @@ W7 源完整性另做四个指定证券日的 Doris 三表只读取数核对：�
 
 有界复核的复用决定：`inspect_sse_certification_r2_samples.inspect_stock` 复用独立 ReferenceBook 和只读 SSEOrderBook，以签收差异的订单身份定位最后成交与盘口，不重复计算 34 字段长表；`check_source_stock` 复用 QueryPlan、load_table_code_range、canonical_raw 和查询预算，并按缓存内容 SHA 幂等复用来源收据。`preopen_time_page` 复用逐片校验；原 inspect_page 只给全片时间界，不能提供逐证券 09:30 前最大时刻，因此新增两列元数据读取。`snapshot_frame_page` 按 SnapshotCutAudit 的完整源字段重复口径只计去重帧，不重跑回放。元数据读阶段 16 个线程，每条 Parquet 读取关闭内部并行；返回只含时间界和计数，不导出逐笔。闭合、撤单价格、开盘时刻和重复帧证据合计预计低于 1 MiB，纳入 256 MiB 派生产物预算。
 
+连续资源尾窗使用 `record_sse_certification_r2_tail.py` 包装既有认证入口，对 2026-06-01、2026-06-30 两日作同输入复验，按 0.5 秒间隔读取同一 guard scope 的 cpu.stat，覆盖完整末五分钟。逐股票日除执行时间外的全部收据字段与正式结果精确比较；不新增取数，不改变正式分母。只复制约几十 KiB 的快照目录 manifest，正文仍原位复用；另存两日股票收据、计数和资源记录，预计新增不超过 12 MiB，仍在原 256 MiB 派生产物预算。热工作集仍按日不超过 4 GiB，guard 100G、1600%、线程 1；结束清理复验热目录并留收据。正式 13 日与两日资源复验的耗时分别报告。
+
 仅三表哈希失败或必须修改受保护回放才可取得核心证据时整轮停止。脚本错误修复续跑；个股错误和外部输入缺口不停止整轮。
