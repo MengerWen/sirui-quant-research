@@ -255,27 +255,38 @@ def remap_input(value, mapping):
     return FactorInput(*frames, value.options)
 
 
-def column_hash(frame, name):
-    projected = frame[[name]].reset_index(drop=True)
-    projected.attrs = {}
-    return frame_digest(projected)
+def input_frame_identity(frame, cache):
+    """公共精确哈希在同一列扫描中产出整表和逐列身份，另签 attrs 与索引。"""
+    from algobench.formal_exactness import frame_exactness_identities
+    key = id(frame)
+    if key in cache:
+        return cache[key]
+    projections = {'__frame__':tuple(frame.columns), **{c:(c,) for c in frame.columns}}
+    values = frame_exactness_identities(frame, projections)
+    attrs = {k:v for k,v in frame.attrs.items() if k != 'szse_post_state_frame'}
+    holder = frame.attrs.get('szse_post_state_frame')
+    index = digest((type(frame.index).__name__, frame.index.names, frame.index.tolist()))
+    post = input_frame_identity(holder.frame, cache)['hash'] if holder is not None else None
+    result = dict(hash=digest((values['__frame__'], attrs, index, post)), values=values, index=index, attrs=attrs)
+    cache[key] = result
+    return result
 
 
-def compare_input(left, right):
+def compare_input(left, right, cache=None):
+    cache = {} if cache is None else cache
     result = {}
     pairs = [(name, getattr(left, name), getattr(right, name)) for name in ('events', 'lifecycle', 'event_prestate')]
     pairs.append(('poststate', left.event_prestate.attrs['szse_post_state_frame'].frame,
         right.event_prestate.attrs['szse_post_state_frame'].frame))
     for name, a, b in pairs:
-        full_a, full_b = frame_digest(a), frame_digest(b)
+        id_a, id_b = input_frame_identity(a, cache), input_frame_identity(b, cache)
+        full_a, full_b = id_a['hash'], id_b['hash']
         differences = []
         if full_a != full_b:
-            differences = [c for c in a.columns if c not in b or column_hash(a, c) != column_hash(b, c)]
-        attrs_a = {k:v for k,v in a.attrs.items() if k != 'szse_post_state_frame'}
-        attrs_b = {k:v for k,v in b.attrs.items() if k != 'szse_post_state_frame'}
+            differences = [c for c in a.columns if c not in b or id_a['values'][c] != id_b['values'][c]]
+        attrs_a, attrs_b = id_a['attrs'], id_b['attrs']
         result[name] = dict(equal=full_a == full_b, hashes=[full_a, full_b], rows=[len(a), len(b)],
-            index_equal=digest((type(a.index).__name__, a.index.names, a.index.tolist())) ==
-                digest((type(b.index).__name__, b.index.names, b.index.tolist())),
+            index_equal=id_a['index'] == id_b['index'],
             column_order=list(a.columns) == list(b.columns), extra_columns=sorted(set(b)-set(a)),
             changed_columns=differences, dtype_differences={c:[str(a[c].dtype), str(b[c].dtype)] for c in a if c in b and a[c].dtype != b[c].dtype},
             attrs_changed=[k for k in set(attrs_a)|set(attrs_b) if digest(attrs_a.get(k)) != digest(attrs_b.get(k))])
@@ -324,7 +335,8 @@ def loop_worker(code):
         pure = h.lifecycle.loc[~h.lifecycle.visible_has_add, ['order_id', 'submit_seq']].set_index('order_id')
         original = s.lifecycle.set_index('order_id').submit_seq.reindex(pure.index)
         birth_differences = int((pure.submit_seq != original).sum())
-        result = dict(code=code, status='completed', truth=compare_input(s, h), equity=compare_input(s, q),
+        cache = {}
+        result = dict(code=code, status='completed', truth=compare_input(s, h, cache), equity=compare_input(s, q, cache),
             publication=stats, pure_birth_sequence_differences=birth_differences,
             adapter_phases=diag['phases'], orders=len(h.lifecycle), events=len(h.events))
     except Exception as error:
@@ -580,7 +592,8 @@ def loop(args):
             bounded += 1
             if bounded > 30:
                 row.pop('traceback')
-    save_receipt(ROOT/('loop-probe-inputs.json.gz' if args.codes else 'loop-inputs.json.gz'), dict(revision=revision(), identity=identity, records=rows,
+    save_receipt(ROOT/('loop-probe-inputs.json.gz' if args.codes else 'loop-inputs.json.gz'), dict(revision=revision(), identity=identity,
+        fingerprint_contract='formal-exactness-identity-v1+attrs-index-post-sha256-v1', records=rows,
         sample=sorted(SAMPLE), publication_timing=publication_timing, input_timing=timing,
         clock_timing=clock_timing,
         publication_totals={k:sum(r['statistics'].get(k, 0) for r in statistics) for k in statistics[0]['statistics']}))

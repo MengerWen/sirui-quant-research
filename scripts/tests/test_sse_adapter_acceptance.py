@@ -1,0 +1,43 @@
+from pathlib import Path
+from types import SimpleNamespace
+import sys
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from run_sse_adapter_acceptance import compare_input
+from algobench.event_prestate import _PostStateFrame
+
+
+def value():
+    frame = pd.DataFrame(dict(order_id=[1,2], scalar=[0.,np.nan], depth=[[1,2],[]],
+        children=[[dict(seq=3,qty=4)],[]], missing=pd.array([1,None],dtype='Int64')))
+    pre = frame.copy(deep=True)
+    post = frame.copy(deep=True)
+    pre.attrs = dict(contract='public',szse_post_state_frame=_PostStateFrame(post))
+    return SimpleNamespace(events=frame.copy(),lifecycle=frame.copy(),event_prestate=pre)
+
+
+def test_batched_identity_keeps_bits_nested_cells_null_masks_attrs_and_poststate():
+    a,b = value(),value()
+    assert all(v['equal'] for v in compare_input(a,b).values())
+    b.events.loc[0,'scalar'] = -0.
+    b.lifecycle.loc[1,'missing'] = 1
+    b.event_prestate.attrs['contract'] = 'other'
+    b.event_prestate.attrs['szse_post_state_frame'].frame.at[0,'children'] = [dict(seq=3,qty=5)]
+    result = compare_input(a,b)
+    assert result['events']['changed_columns'] == ['scalar']
+    assert result['lifecycle']['changed_columns'] == ['missing']
+    assert result['event_prestate']['attrs_changed'] == ['contract']
+    assert result['poststate']['changed_columns'] == ['children']
+
+
+def test_batched_identity_reports_index_column_order_and_dtype_separately():
+    a,b = value(),value()
+    b.events.index = [4,5]
+    b.lifecycle['order_id'] = b.lifecycle.order_id.astype('int32')
+    b.event_prestate = b.event_prestate.loc[:,list(reversed(b.event_prestate.columns))]
+    result = compare_input(a,b)
+    assert not result['events']['index_equal'] and result['events']['changed_columns'] == []
+    assert result['lifecycle']['dtype_differences'] == dict(order_id=['int64','int32'])
+    assert not result['event_prestate']['column_order']
