@@ -91,6 +91,7 @@ def finish(root):
     write(destination/'summary.json',summary)
     write(destination/'closure-witnesses.json',summary['closure_witnesses'])
     write(destination/'sequence-gap-witnesses.json',summary['residual_sequence_gap_samples'])
+    write(destination/'opening-time-boundary.json',summary['opening_time_boundary'])
     write(destination/'known-case-source-checks.json',summary['known_case_source_checks'])
     shutil.copyfile(root/'source-check/query-budget/queries.jsonl',destination/'known-case-source-queries.jsonl')
     write(destination/'known-cases.json',summary['known_cases'])
@@ -98,6 +99,8 @@ def finish(root):
     catalog=json.loads((root/'supplement/catalog.json').read_text())
     budget=json.loads((root/'supplement/query-budget/budget.json').read_text())['XSHG']
     source=dict(source_table=catalog['source'],last_price_column='lastpx',query_count=budget['query_count'],
+        continuous_columns=['nescsecurityid','mdtime','numtrades','totalvolumetrade','lastpx'],
+        auction_columns=['nescsecurityid','mdtime','numtrades','totalvolumetrade','lastpx','buypricequeue','buyorderqtyqueue','sellpricequeue','sellorderqtyqueue'],
         query_returned_rows=budget['read_rows'],transport_bytes=budget['bytes_read'],
         snapshot_rows=sum(r['rows'] for r in catalog['pages']),
         snapshot_bytes=sum(r['bytes'] for r in catalog['pages']),pages=len(catalog['pages']),

@@ -1,7 +1,7 @@
 """Bounded raw-source witnesses for closure differences and sample prices."""
 from __future__ import annotations
 from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor,ThreadPoolExecutor
 from dataclasses import asdict
 import hashlib
 import multiprocessing
@@ -22,6 +22,64 @@ from algobench.audits.server_inputs import write
 TARGETS={}
 LAST_MESSAGES={}
 KNOWN_CASES=(('2024-10-08','688615'),('2026-06-01','600696'),('2026-06-01','600421'),('2026-06-01','600599'))
+
+
+def preopen_time_page(item):
+    import pyarrow.parquet as pq
+    source,method=core.read_verified(item,Path('/tmp/wenjie-sse-cert-r2-samples-20261022'))
+    frame=pq.read_table(source,columns=['code','data_time'],use_threads=False).to_pandas()
+    frame['code']=frame.code.map(lambda x:(x.decode() if isinstance(x,bytes) else str(x)).split('.')[0])
+    frame['data_time']=pd.to_datetime(frame.data_time,format='mixed')
+    before=frame.loc[frame.data_time.lt(item['date']+' 09:30:00')]
+    result={str(c):pd.Timestamp(t).value for c,t in before.groupby('code').data_time.max().items()}
+    if method=='verified_object_restore':
+        from audit_sse_native_certification_inputs import remove_restored
+        remove_restored(source,item,Path('/tmp/wenjie-sse-cert-r2-samples-20261022'))
+    return item['date'],result
+
+
+def verify_opening_time_boundary(root,audit):
+    maximum=defaultdict(dict)
+    pages=[r for r in audit['pages'] if r['table'] in ('order','trade','cancel')]
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        for day,found in pool.map(preopen_time_page,pages):
+            for code,at in found.items():
+                maximum[day][code]=max(maximum[day].get(code,0),at)
+    catalog=json.loads((root/'supplement/catalog.json').read_text())
+    first=defaultdict(dict)
+    from sse_certification_r2_external import snapshot_ns
+    for page in catalog['pages']:
+        if page['label']!='auction': continue
+        if core.sha(page['path'])!=page['sha256']:
+            raise ValueError('auction source hash differs during causal-time verification')
+        frame=pd.read_parquet(page['path'],columns=['code','mdtime'])
+        frame=frame.loc[frame.mdtime.astype('int64').gt(92500000)]
+        for code,at in frame.groupby('code').mdtime.min().items():
+            current=snapshot_ns(page['date'],int(at))
+            first[page['date']][str(code)]=min(first[page['date']].get(str(code),current),current)
+    records=[]
+    for day,codes in sorted(first.items()):
+        for code,at in sorted(codes.items()):
+            if code[:3] not in core.A_PREFIXES: continue
+            last=maximum[day].get(code)
+            records.append(dict(date=day,code=code,first_after_0925_snapshot_ns=at,
+                latest_pre0930_source_ns=last,source_after_first_snapshot=last is not None and last>at))
+    value=dict(compared_stock_days=len(records),source_after_first_snapshot_stock_days=sum(r['source_after_first_snapshot'] for r in records),
+        exceptions=[r for r in records if r['source_after_first_snapshot']],
+        method='maximum pre-09:30 source time compared to the first strictly post-09:25 snapshot label; no quote selection')
+    write(root/'sample-evidence/opening-time-boundary.json',value)
+    return value
+
+
+def snapshot_frame_page(item):
+    source,method=core.read_verified(item,Path('/tmp/wenjie-sse-cert-r2-samples-20261022'))
+    frame=pd.read_parquet(source)
+    frame=frame.loc[frame.nescsecurityid.astype(str).str[:3].isin(core.A_PREFIXES)]
+    result=dict(date=item['date'],rows=len(frame),duplicates=int(frame.duplicated().sum()))
+    if method=='verified_object_restore':
+        from audit_sse_native_certification_inputs import remove_restored
+        remove_restored(source,item,Path('/tmp/wenjie-sse-cert-r2-samples-20261022'))
+    return result
 
 
 def check_source_stock(root,day,code):
@@ -148,9 +206,19 @@ def enrich_samples(root,summary):
             tasks[row['date']][row['code']].append(dict(category=category,order_id=row['order_id']))
     for day,code in KNOWN_CASES:
         tasks[day].setdefault(code,[])
-    audit=json.loads((core.REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json').read_text())
+    admission=core.REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json'
+    if core.sha(admission)!='1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a':
+        raise core.CacheIntegrityError('signed admission receipt differs before source witnesses')
+    audit=json.loads(admission.read_text())
     hot=Path('/tmp/wenjie-sse-cert-r2-samples-20261022')
     hot.mkdir(exist_ok=True)
+    summary['opening_time_boundary']=verify_opening_time_boundary(root,audit)
+    frame_counts=defaultdict(lambda:dict(rows=0,duplicates=0))
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        for row in pool.map(snapshot_frame_page,[r for r in audit['pages'] if r['table']=='snapshot']):
+            frame_counts[row['date']]['rows']+=row['rows']
+            frame_counts[row['date']]['duplicates']+=row['duplicates']
+    summary['snapshot_frame_identity_counts']=dict(frame_counts)
     all_results=[]
     source_checks=[]
     from algobench.audits.server_inputs import Budget
