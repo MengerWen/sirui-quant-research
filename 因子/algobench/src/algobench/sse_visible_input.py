@@ -7,9 +7,9 @@ import pandas as pd
 from .formal_factor_input import FactorInput, FactorInputOptions
 
 
-def substitute_public_input(events, replay, facts, *, variant):
+def substitute_public_input(events, replay, facts, *, variant, public_definition='v4'):
     options = FactorInputOptions(public_order_behavior=True, response_variant=variant,
-        union_a=True, trade_price_concentration=True)
+        union_a=True, trade_price_concentration=True, public_definition=public_definition)
     ids = pd.Index(facts.index)
     prices = pd.Series(np.where(facts.has_add, facts.display_price, facts.execution_price), index=ids)
     if not np.isfinite(prices.to_numpy(float)).all() or (prices <= 0).any():

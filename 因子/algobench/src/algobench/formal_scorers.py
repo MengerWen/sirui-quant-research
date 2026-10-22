@@ -352,7 +352,7 @@ def score_near_touch_fleeting(
     if artifacts.input_options.public_order_behavior:
         from .formal_factor_input import display_marketability
         marketable = display_marketability(lifecycle, artifacts.order_prestate,
-            params.theta_marketability_ticks, _raw_units_per_tick(artifacts))
+            params.theta_marketability_ticks, _raw_units_per_tick(artifacts), options=artifacts.input_options)
     joint = valid_distance & np.isfinite(fleeting) & np.isfinite(marketable)
     scores[joint] = fleeting[joint] * (1-marketable[joint]) * np.exp(-distances[joint]/params.theta_bbo_ticks)
     market_orders = np.isin(kinds, ("M", "V")) & np.isin(sides, ("B", "S")) & np.isfinite(fleeting)
@@ -1479,7 +1479,8 @@ def score_aggressive_escalation_run(
     if artifacts.input_options.public_order_behavior:
         from .formal_factor_input import public_escalation_scores
         return _chain_output(artifacts,'aggressive_escalation_run',chain_artifact,
-            public_escalation_scores(chain_artifact,artifacts.lifecycle,marketability_by_order,params))
+            public_escalation_scores(chain_artifact,artifacts.lifecycle,marketability_by_order,params,
+                options=artifacts.input_options))
     scores: dict[str, float] = {}
     for chain in chain_artifact.chains.itertuples(index=False):
         path = [
@@ -1804,7 +1805,7 @@ def _compute_f40_path_score(artifacts, parameters, theta_length):
     started = time.perf_counter()
     lifecycle = artifacts.lifecycle
     options = getattr(artifacts, 'input_options', None)
-    if options is not None and options.public_order_behavior:
+    if options is not None and options.public_order_behavior and options.public_definition == 'v3':
         lifecycle = lifecycle.loc[lifecycle.visible_has_add].copy()
     episodes, _, _ = build_f40_trade_episodes(lifecycle, canonical_events=artifacts.canonical_events,
         episode_wall_seconds=parameters.f40_episode_wall_seconds, episode_event_gap=parameters.f40_episode_event_gap)

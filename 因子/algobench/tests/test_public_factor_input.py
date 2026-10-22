@@ -84,9 +84,9 @@ def test_public_post_state_overwrites_trade_leg_order_price_references():
 
 def test_display_qualification_is_in_pair_parameters_before_reduction():
     params = ScoreParameters(theta_wall_seconds=1.,theta_events=10.,registered_logic='frontkeep')
-    options = FactorInputOptions(public_order_behavior=True,response_variant='act',union_a=True)
+    options = FactorInputOptions(public_order_behavior=True,response_variant='act',union_a=True,public_definition='v3')
     assert parameters_for_input(params,'same_level_refresh',options).display_only
-    assert parameters_for_input(params,'queue_priority_component',options).display_only
+    assert parameters_for_input(replace(params,registered_logic='priorityworse'),'queue_priority_component',options).display_only
     assert not parameters_for_input(replace(params,registered_logic='priceprio'),'queue_priority_component',options).display_only
     assert parameters_for_input(params,'same_level_refresh',FactorInputOptions()) is params
 
@@ -107,7 +107,7 @@ def test_public_f40_requires_displayed_orders_before_global_matching():
     params = ScoreParameters(theta_wall_seconds=2., theta_events=100., contract_version=2)
     native = score_iceberg_like_replenishment(artifacts, params)
     assert (native.scores > 0).all()
-    artifacts.input_options = FactorInputOptions(public_order_behavior=True, response_variant='px')
+    artifacts.input_options = FactorInputOptions(public_order_behavior=True, response_variant='px',public_definition='v3')
     public = score_iceberg_like_replenishment(artifacts, params)
     assert public.scores.loc[300] == 0.
     assert (public.scores.loc[[900, 700, 500]] > 0).all()
@@ -138,7 +138,7 @@ def test_public_queue_shock_uses_only_the_displayed_remainder():
 @pytest.mark.parametrize('variant',['px','act'])
 def test_public_batch_profiles_define_bounds_before_event_search(variant):
     options = FactorInputOptions(public_order_behavior=True,response_variant=variant)
-    lifecycle = IntColumnarLookup.from_frame(pd.DataFrame(dict(order_id=[1,2],submit_price_tick=[99900.,99900.])),key_column='order_id')
+    lifecycle = IntColumnarLookup.from_frame(pd.DataFrame(dict(order_id=[1,2],submit_price_tick=[99900.,99900.],submit_qty=[100.,100.])),key_column='order_id')
     orders = IntColumnarLookup.from_frame(pd.DataFrame(dict(order_id=[1,2],visible_has_add=[True,False],
         visible_side_sign=[1.,1.],best_bid_tick_pre=[99800.,99800.],best_ask_tick_pre=[100000.,100000.],
         qty_ahead_pre=[500.,0.])),key_column='order_id')
@@ -152,7 +152,7 @@ def test_public_batch_profiles_define_bounds_before_event_search(variant):
         cancel_remaining=np.array([100.]),replacement_quantities=np.array([100.]))[signature]
     aggressive,retreat,queue = result
     assert aggressive[0] == (0. if variant=='px' else 1.-np.exp(-.5))
-    assert retreat[0] == 1.
+    assert retreat[0] == 0.
     assert queue[0] == 1.-np.exp(-.5)
 
 

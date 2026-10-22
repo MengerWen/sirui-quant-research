@@ -26,9 +26,28 @@ def union_inventory():
             for family, groups in FORMAL_FAMILY_GROUPS.items()}
 
 
-def registration_rows(columns):
+def public_revision_reasons(column):
+    """静态列依赖；数值是否变化不改变该定义的版本归属。"""
+    member = column.split('__')[0]
+    reasons = []
+    if member in ('f38_adaptive_c', 'f41_reactive_c', 'f42_bq_own_c', 'f42_bq_opp_c',
+                  'f44_deplete_c', 'f45_spread_wid_c', 'f46_imbflip_c', 'f47_voljump_c', 'f51_revcycle_c'):
+        reasons.append('C1')
+    if member in ('f13_refresh_c', 'f33_bbofollow_c', 'f40_iceberg_c',
+                  'f42_bq_own_targetrepair_c', 'f42_bq_opp_targetrepair_c', 'f36_escalate_c'):
+        reasons.append('C2')
+    if member == 'f06_touchfleet_c':
+        reasons.append('C3')
+    if column.startswith('f') and int(column[1:].split('_')[0]) >= 54:
+        reasons.append('union/context/purpose propagation of C1/C2/C3')
+    return reasons
+
+
+def registration_rows(columns, *, public_definition='v4'):
     """用逐列科学合同绑定身份；dm03/04不产生候选注册。"""
     rows = []
+    if public_definition not in ('v3', 'v4'):
+        raise ValueError('unknown public definition')
     for source in columns.to_dict('records'):
         logical = source['logical_factor']
         if logical in ('dm03', 'dm04'):
@@ -62,12 +81,21 @@ def registration_rows(columns):
                     '即时完成新单前排量为0；queueimp_same与frontkeep不要求新单挂出，沿用各自原评分公式。')
             if source['column'].startswith('f105_'):
                 payload['same_price_upstream'] = 'f16_pX_equals_old_price_immediate_ahead_zero_v2'
+            reasons = public_revision_reasons(source['column'])
+            namespace = NAMESPACE
+            if public_definition == 'v4' and reasons:
+                namespace = 'sse-public-v4'
+                payload.update(namespace=namespace, revision_reasons=reasons,
+                    pure_retreat='max(0, sat((remaining-Qv)+/remaining; c_quantity_reduction)); classic px/act',
+                    pure_inclusion='f13/f33/f40/f42 targetrepair/f36 price: public pX; original scoring kernels',
+                    passivity='entry pre-BBO; initial execution implies zero passivity; pure=0',
+                    upstream_definition='sse-public-v4; same L/P/C/R union A inventory')
             definition = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
             digest = hashlib.sha256(definition.encode()).hexdigest()
             suffix = '' if version == 'shared' else '_'+version
             rows.append(dict(source_column=source['column'], column=source['column']+suffix,
                 logical_factor=logical, category=category, version=version,
-                registration_identity=f'{NAMESPACE}:{digest}:{source["column"]}{suffix}',
+                registration_identity=f'{namespace}:{digest}:{source["column"]}{suffix}',
                 definition_sha256=digest, definition_json=definition))
     return rows
 

@@ -151,7 +151,8 @@ def test_invalid_scales_keep_conditional_reference_errors():
 
 
 @pytest.mark.parametrize('builder',[build_response_action_table,_build_response_action_table_reference])
-def test_public_target_repair_accepts_partial_fill_with_displayed_remainder(builder):
+@pytest.mark.parametrize('definition',['v3','v4'])
+def test_public_target_repair_uses_versioned_public_price_eligibility(builder, definition):
     from algobench.formal_factor_input import FactorInputOptions
     lifecycle,pre,edges=inputs(3)
     lifecycle['ord_type']='L'
@@ -160,7 +161,7 @@ def test_public_target_repair_accepts_partial_fill_with_displayed_remainder(buil
     lifecycle['visible_has_add']=[True,True,False]
     lifecycle['visible_initial_quantity']=[0,40,100]
     result=builder(lifecycle,pre,edges,**KWARGS,
-        input_options=FactorInputOptions(public_order_behavior=True,response_variant='px'))
+        input_options=FactorInputOptions(public_order_behavior=True,response_variant='px',public_definition=definition))
     action_id=result.action_arrays[1]
     replacement=result.action_arrays[6]
     unavailable_for_target=result.action_arrays[13]
@@ -168,4 +169,4 @@ def test_public_target_repair_accepts_partial_fill_with_displayed_remainder(buil
     pure=replacement & (action_id==lifecycle.order_id.iloc[2])
     assert partial.any() and pure.any()
     assert not unavailable_for_target[partial].any()
-    assert unavailable_for_target[pure].all()
+    assert unavailable_for_target[pure].all() if definition == 'v3' else not unavailable_for_target[pure].any()

@@ -523,7 +523,7 @@ def build_order_context_matrix(
         values[pure,column['x02_queue_crowded']] = 0.
         coverage[pure,column['x02_queue_crowded']] = True
         from .formal_factor_input import display_marketability
-        displayed_m = display_marketability(lifecycle, prestates, marketability_scale, tick)
+        displayed_m = display_marketability(lifecycle, prestates, marketability_scale, tick, options=input_options)
         displayed = lifecycle.visible_has_add.to_numpy(bool)
         prices = lifecycle.submit_price_tick.to_numpy(float)
         same = np.where(side > 0,best_bid,best_ask)

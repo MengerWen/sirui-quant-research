@@ -13,8 +13,11 @@ class FactorInputOptions:
     response_variant: str = 'native'
     union_a: bool = False
     trade_price_concentration: bool = False
+    public_definition: str = 'v4'
 
     def __post_init__(self):
+        if self.public_definition not in ('v3', 'v4'):
+            raise ValueError('unknown public definition')
         if self.response_variant not in ('native', 'px', 'act'):
             raise ValueError('unknown response variant')
         if self.response_variant != 'native' and not self.public_order_behavior:
@@ -44,6 +47,8 @@ def parameters_for_input(params, base_logic, options):
     displayed = base_logic in ('same_level_refresh', 'bbo_following_run', 'iceberg_like_replenishment')
     displayed |= base_logic == 'queue_priority_component' and params.registered_logic == 'priorityworse'
     displayed |= base_logic == 'best_quote_response' and 'targetrepair' in params.registered_logic
+    if options.public_definition == 'v4':
+        displayed = base_logic == 'queue_priority_component' and params.registered_logic == 'priorityworse'
     return replace(params, display_only=displayed)
 
 
@@ -71,8 +76,17 @@ def public_response_profiles(context, signature, *, cancel_ids, cancel_sequences
     cancel_positions = context.cancel_prestate.positions(cancel_ids, cancel_sequences)
     quantity = lookup_column(context.cancel_prestate, 'qty', cancel_positions)
     remaining = np.asarray(cancel_remaining, dtype=float)
-    retreat[pure] = np.clip(np.divide(quantity, remaining,
-        out=np.zeros(len(quantity)), where=remaining > 0)[pure], 0., 1.)
+    if context.input_options.public_definition == 'v4':
+        from .formal_response_engine import response_retreat_profile_array
+        new_positions = context.lifecycle.positions(replacement_ids)
+        qv = lookup_column(context.lifecycle, 'submit_qty', new_positions)
+        retreat[pure] = response_retreat_profile_array(
+            directed_price_change=np.zeros(np.count_nonzero(pure)),
+            cancel_remaining_before=remaining[pure], replacement_submit_qty=qv[pure],
+            c_price=signature.c_price, c_quantity_reduction=signature.c_quantity_reduction)
+    else:
+        retreat[pure] = np.clip(np.divide(quantity, remaining,
+            out=np.zeros(len(quantity)), where=remaining > 0)[pure], 0., 1.)
     if context.input_options.response_variant == 'act':
         old_positions = context.lifecycle.positions(cancel_ids)
         old_price = lookup_column(context.lifecycle, 'submit_price_tick', old_positions)
@@ -86,18 +100,22 @@ def public_response_profiles(context, signature, *, cancel_ids, cancel_sequences
     return aggressive, retreat, queue
 
 
-def display_marketability(lifecycle, prestates, theta, tick):
+def display_marketability(lifecycle, prestates, theta, tick, *, options):
     aligned = prestates.reindex(lifecycle.order_id)
     buy = lifecycle.side.eq('B').to_numpy()
+    prefix = 'visible_display_' if options.public_definition == 'v3' else ''
     opponent = np.where(buy,
-        aligned.visible_display_best_ask_tick_pre.to_numpy(float),
-        aligned.visible_display_best_bid_tick_pre.to_numpy(float))
+        aligned[prefix+'best_ask_tick_pre'].to_numpy(float),
+        aligned[prefix+'best_bid_tick_pre'].to_numpy(float))
     gap = np.where(buy,1.,-1.)*(opponent-lifecycle.submit_price_tick.to_numpy(float))
-    return np.where(lifecycle.visible_has_add.to_numpy(bool),
-                    np.exp(-np.maximum(gap,0.)/(theta*tick)), 1.)
+    result = np.where(lifecycle.visible_has_add.to_numpy(bool),
+                      np.exp(-np.maximum(gap,0.)/(theta*tick)), 1.)
+    if options.public_definition == 'v4':
+        result[lifecycle.visible_initial_quantity.to_numpy(np.int64) > 0] = 1.
+    return result
 
 
-def public_escalation_scores(artifact, lifecycle, marketability, params):
+def public_escalation_scores(artifact, lifecycle, marketability, params, *, options):
     from .formal_primitives import sat
     displayed = lifecycle.set_index('order_id').visible_has_add
     edges_by_chain = dict(tuple(artifact.edges.groupby('chain_id', sort=False)))
@@ -108,6 +126,8 @@ def public_escalation_scores(artifact, lifecycle, marketability, params):
         if edges is not None:
             eligible = displayed.reindex(edges.cancel_order_id).to_numpy(bool)
             eligible &= displayed.reindex(edges.replacement_order_id).to_numpy(bool)
+            if options.public_definition == 'v4':
+                eligible[:] = True
             directed = pd.to_numeric(edges.directed_price_change_ticks, errors='coerce').to_numpy(float)
             selected = directed[eligible & np.isfinite(directed)]
             nonzero = selected[selected != 0.]
