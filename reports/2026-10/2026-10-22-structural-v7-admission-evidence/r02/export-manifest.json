@@ -1,0 +1,33 @@
+{
+  "transport": "conditional native GET; stable HEAD; exact bytes; SHA-256; JSON verified",
+  "files": [
+    {
+      "name": "completed-profiles.json",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-v7-admission-r02/result.json",
+      "bytes": 7522,
+      "sha256": "141e5e7808ecb76456969bccfd65dcf8b8b0db5d65a5fea6bee4eb0ad8d35bb4",
+      "etag": "\"462ce0642434a5bf88cee17d79d728f0\""
+    },
+    {
+      "name": "guard.json",
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural-v7-admission-r02_20261022T073314Z_ce593925b7a04deeb63c9b46f86c6e0b.json",
+      "bytes": 6365,
+      "sha256": "55853d9aa47e20fc0adc78c235caafd034ea51c4ad2e7623328f0d8a761a096f",
+      "etag": "\"d41ba24f351a21f73dfc604461b32704\""
+    },
+    {
+      "name": "ordinary-reference-receipt.json",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-v7-admission-r01/4-batch/date=2025-04-02/daily_supports/date=2025-04-02/receipt.json",
+      "bytes": 3160,
+      "sha256": "74011df8594c23bc0ff9c6fe956cb751d650036b70f91c37c14e99c762b49939",
+      "etag": "\"3f5632d80f809fae6bf30814e0cb04db\""
+    },
+    {
+      "name": "pressure-reference-receipt.json",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-v7-admission-r02/4-batch/date=2024-12-30/daily_supports/date=2024-12-30/receipt.json",
+      "bytes": 3160,
+      "sha256": "44c5396fb7c7496dddb0f3f9cd8034675716277c3d8fd319067512ced1d21486",
+      "etag": "\"7ad27701d7b3615affc702b775efe50b\""
+    }
+  ]
+}

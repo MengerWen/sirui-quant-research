@@ -54,7 +54,7 @@ input_policy:
   prior_calibration_results: validated_dependencies_only
 structural_calibration:
   replay_version: szse-matching-episodes-v7
-  bbo_whole_day_actions: true
+  bbo_whole_day_actions: false
   preserve_failed_day: true
   source_gap_registry:
     path: 因子/algobench/configs/open5m_calibration_source_gaps_v1.json

@@ -1,0 +1,21 @@
+{
+  "schema_version": "structural-v7-complete-reference-manifest-v1",
+  "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653",
+  "kernel_sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac",
+  "dates": {
+    "2025-04-02": {
+      "admission_result": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-v7-admission-r01/result.json",
+      "result_sha256": "048f13b5f5f3a8ca6865cedf95c6327736c3d90f62ce4311c7ed268ced988650",
+      "day_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-v7-admission-r01/4-batch/date=2025-04-02/daily_supports/date=2025-04-02",
+      "receipt_sha256": "74011df8594c23bc0ff9c6fe956cb751d650036b70f91c37c14e99c762b49939",
+      "pack_sha256": "e06a6272fbeff3a9fd058f1c1cf79e2beb22bb5dde1fcbf5defd50982ddb1339"
+    },
+    "2024-12-30": {
+      "admission_result": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-v7-admission-r02/result.json",
+      "result_sha256": "141e5e7808ecb76456969bccfd65dcf8b8b0db5d65a5fea6bee4eb0ad8d35bb4",
+      "day_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-v7-admission-r02/4-batch/date=2024-12-30/daily_supports/date=2024-12-30",
+      "receipt_sha256": "44c5396fb7c7496dddb0f3f9cd8034675716277c3d8fd319067512ced1d21486",
+      "pack_sha256": "912467708f1096ad155fbe4ee0c5f30f2b3d1741805bdb5a88c5d7e1db6b427c"
+    }
+  }
+}

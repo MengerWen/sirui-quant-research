@@ -7,6 +7,11 @@
       "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
     },
     {
+      "path": "batch-reference-manifest.json",
+      "bytes": 1537,
+      "sha256": "5de9ff40d55f6fb2e664493c3d71ba675483ff8293d0e259f83d6dc40d3ebaa3"
+    },
+    {
       "path": "capacity-sizing.json",
       "bytes": 1188,
       "sha256": "3155ac3122e2448f7e39e287fcd1397f979812d0314ecd1a015cc36b3e078c69"
@@ -50,6 +55,31 @@
       "path": "r01/ordinary-seed-receipt.json",
       "bytes": 3341,
       "sha256": "08c294aa50f29ca6cfc04b80d4b41f30f25546ea6fbf4486d87c6e85d894825a"
+    },
+    {
+      "path": "r02/completed-profiles.json",
+      "bytes": 7522,
+      "sha256": "141e5e7808ecb76456969bccfd65dcf8b8b0db5d65a5fea6bee4eb0ad8d35bb4"
+    },
+    {
+      "path": "r02/export-manifest.json",
+      "bytes": 1649,
+      "sha256": "a29ba9c68ec25f38fa495007642b1b60d06cc8cc4d9d1e9214d87199bf7f004b"
+    },
+    {
+      "path": "r02/guard.json",
+      "bytes": 6365,
+      "sha256": "55853d9aa47e20fc0adc78c235caafd034ea51c4ad2e7623328f0d8a761a096f"
+    },
+    {
+      "path": "r02/ordinary-reference-receipt.json",
+      "bytes": 3160,
+      "sha256": "74011df8594c23bc0ff9c6fe956cb751d650036b70f91c37c14e99c762b49939"
+    },
+    {
+      "path": "r02/pressure-reference-receipt.json",
+      "bytes": 3160,
+      "sha256": "44c5396fb7c7496dddb0f3f9cd8034675716277c3d8fd319067512ced1d21486"
     }
   ]
 }
