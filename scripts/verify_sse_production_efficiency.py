@@ -1,0 +1,228 @@
+"""Full-output fingerprints and bounded profiling on hash-admitted SSE inputs."""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from dataclasses import fields, is_dataclass
+from datetime import date, datetime, time as clock_time
+import gzip
+import hashlib
+import json
+import marshal
+import multiprocessing
+import os
+from pathlib import Path
+import runpy
+import struct
+import subprocess
+import time
+
+runpy.run_path(str(Path(__file__).with_name('_bootstrap.py')))
+import numpy as np
+import pandas as pd
+from algobench.audits.server_inputs import sha, write
+from algobench.event_prestate import build_depth_checkpoints
+from snapshot.replay.options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
+
+ROOT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-production-efficiency-20261022')
+HOT = Path('/tmp/wenjie-sse-production-efficiency-20261022')
+DAYS = ('2026-06-30', '2026-05-06', '2024-10-08', '2026-06-01')
+
+
+def normalized(value):
+    """Typed values without pickle's incidental object-sharing identities."""
+    if value is pd.NA:
+        return ('pd.NA',)
+    if value is pd.NaT:
+        return ('NaT',)
+    if isinstance(value, pd.Timestamp):
+        return ('timestamp', value.value, str(value.tz))
+    if isinstance(value, (date, datetime, clock_time)):
+        return (type(value).__name__, value.isoformat())
+    if isinstance(value, np.ndarray):
+        return ('array', value.dtype.str, value.shape,
+                normalized(value.tolist()) if value.dtype.hasobject else value.tobytes())
+    if isinstance(value, np.generic):
+        return ('scalar', value.dtype.str, value.tobytes())
+    if isinstance(value, float):
+        return ('float64', struct.pack('>d', value))
+    if is_dataclass(value):
+        return (type(value).__name__, tuple((f.name, normalized(getattr(value, f.name))) for f in fields(value)))
+    if isinstance(value, dict):
+        return ('dict', tuple((normalized(k), normalized(v)) for k, v in value.items()))
+    if isinstance(value, (tuple, list)):
+        return (type(value).__name__, tuple(map(normalized, value)))
+    if value is None or isinstance(value, (str, bytes, int, bool)):
+        return value
+    raise TypeError(f'unsupported fingerprint value: {type(value)}')
+
+
+def digest(value):
+    return hashlib.sha256(marshal.dumps(normalized(value), 2)).hexdigest()
+
+
+def frame_digest(frame):
+    h = hashlib.sha256()
+    h.update(marshal.dumps(normalized((list(frame.columns), [str(d) for d in frame.dtypes],
+        type(frame.index).__name__, frame.index.names, frame.index.tolist(), frame.attrs)), 2))
+    for name in frame:
+        series = frame[name]
+        h.update(series.isna().to_numpy(bool).tobytes())
+        if isinstance(series.dtype, np.dtype) and series.dtype.kind != 'O':
+            h.update(series.to_numpy().tobytes())
+        else:
+            h.update(marshal.dumps(normalized(series.tolist()), 2))
+    return h.hexdigest()
+
+
+def reconstruction_digest(value):
+    return dict(events=frame_digest(value.events), orders=digest(value.orders),
+        checkpoints=digest(value.checkpoints), diagnostics=digest(value.diagnostics()),
+        metadata=digest((value.window_spec, value.day, value.code, value.channel_no, value.cutoff)))
+
+
+def exception_record(error):
+    tb = error.__traceback__
+    location = None
+    stack = []
+    while tb is not None:
+        frame = tb.tb_frame
+        stack.append(dict(function=frame.f_code.co_name, file=Path(frame.f_code.co_filename).name,
+                          line=tb.tb_lineno))
+        for key in ('event', 'row'):
+            row = frame.f_locals.get(key)
+            if hasattr(row, 'seq'):
+                location = dict(seq=int(row.seq), event_pos=int(getattr(row, 'event_pos',
+                    frame.f_locals.get('pos', -1))), ts=str(row.ts))
+        tb = tb.tb_next
+    return dict(type=type(error).__name__, message=str(error), position=location,
+                origin={k:v for k,v in stack[-1].items() if k != 'line'}, stack=stack)
+
+
+def verify_stock(code):
+    events = speed.source(code)
+    windows = speed.split_event_windows(speed.canonicalize_event_block(events, window_spec=speed.SPEC))
+    result = dict(code=code, events=len(events), outputs={})
+    calls = [('prestate', lambda: speed.build_event_prestate(windows, top_n=10,
+                trade_lookback_ms=1000, accelerated=True), frame_digest),
+             ('v1', lambda: speed.reconstruct_sse_orders(events, window_spec=speed.SPEC), reconstruction_digest),
+             ('v2', lambda: speed.reconstruct_sse_orders(events, window_spec=speed.SPEC,
+                replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True)), reconstruction_digest),
+             ('depth', lambda: build_depth_checkpoints(windows, top_n=10), frame_digest)]
+    for label, call, fingerprint in calls:
+        wall, cpu = speed.active_monotonic(), time.process_time()
+        try:
+            value = call()
+        except (ValueError, KeyError) as error:
+            result['outputs'][label] = dict(error=exception_record(error))
+        else:
+            elapsed = dict(wall_seconds=speed.active_monotonic()-wall, cpu_seconds=time.process_time()-cpu)
+            result['outputs'][label] = dict(hash=fingerprint(value), **elapsed)
+            del value
+    return result
+
+
+def scientific(row):
+    result = {}
+    for label, value in row['outputs'].items():
+        if 'error' in value:
+            result[label] = dict(error={k:v for k,v in value['error'].items() if k != 'stack'})
+        else:
+            result[label] = value['hash']
+    return result
+
+
+def load_receipts(path):
+    with gzip.open(path, 'rt') as stream:
+        return [json.loads(line) for line in stream]
+
+
+def main(args):
+    global speed
+    import measure_sse_production_r3 as speed
+    if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
+        raise RuntimeError('verification requires wenjie')
+    if sha(speed.REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json') != '1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a':
+        raise speed.CacheIntegrityError('input admission identity differs')
+    audit = json.loads((speed.REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json').read_text())
+    # Snapshots are not consumed by any of these production functions.
+    audit = dict(audit, pages=[p for p in audit['pages'] if p['table'] in ('order','trade','cancel')])
+    HOT.mkdir(exist_ok=True)
+    speed.HOT = HOT
+    summaries = []
+    for day in args.days:
+        start = speed.scope_sample()
+        paths = speed.stage_day(day, audit, HOT)
+        frames = [pd.concat([pd.read_parquet(p) for p in paths[t]], ignore_index=True)
+                  for t in ('order','trade','cancel')]
+        speed.EVENTS = speed.canonical_tables(frames, day)
+        speed.EVENTS = speed.EVENTS.loc[speed.EVENTS.code.str.slice(0,3).isin(speed.A_PREFIXES)].reset_index(drop=True)
+        del frames
+        speed.INDICES = speed.EVENTS.groupby('code', sort=False).indices
+        costs = {r['code']:r['wall_seconds'] for r in load_receipts(speed.R2/'receipts'/f'{day}.jsonl.gz')}
+        codes = sorted(speed.INDICES, key=lambda c:(-costs.get(c, 0), c))
+        ready = speed.scope_sample()
+        if args.mode in ('baseline', 'compare'):
+            rows = []
+            with ProcessPoolExecutor(max_workers=16, mp_context=multiprocessing.get_context('fork')) as pool:
+                for future in as_completed([pool.submit(verify_stock, code) for code in codes]):
+                    rows.append(future.result())
+            path = args.root/args.mode/f'{day}.jsonl.gz'
+            path.parent.mkdir(parents=True, exist_ok=True)
+            payload = gzip.compress(('\n'.join(json.dumps(r, separators=(',',':')) for r in sorted(rows,key=lambda r:r['code']))+'\n').encode(),mtime=0)
+            path.write_bytes(payload)
+            if path.read_bytes() != payload:
+                raise RuntimeError('fingerprint readback differs')
+            differences = []
+            if args.mode == 'compare':
+                reference = {r['code']:r for r in load_receipts(args.root/'baseline'/f'{day}.jsonl.gz')}
+                if set(reference) != set(codes):
+                    raise RuntimeError('stock universe differs')
+                differences = [dict(code=r['code'],before=scientific(reference[r['code']]),after=scientific(r))
+                    for r in rows if scientific(reference[r['code']]) != scientific(r)]
+            last = speed.scope_sample()
+            summary = dict(date=day, stocks=len(rows), events=len(speed.EVENTS),
+                compute_wall_seconds=last['wall']-ready['wall'], compute_cpu_seconds=last['cpu']-ready['cpu'],
+                preparation_wall_seconds=ready['wall']-start['wall'],
+                differences=differences, error_stocks=[r for r in rows if any('error' in v for v in r['outputs'].values())],
+                receipt_sha256=sha(path))
+        else:
+            pre = speed.measured_phase(day, codes, 'prestate', args.root)
+            logical = speed.measured_phase(day, codes, 'reconstruction', args.root)
+            totals = {r['code']:r['wall_seconds'] for r in pre['stocks']}
+            for row in logical['stocks']:
+                totals[row['code']] += row['wall_seconds']
+            summary = dict(date=day, production_wall_seconds=pre['wall_seconds']+logical['wall_seconds'],
+                production_cpu_seconds=pre['cpu_seconds']+logical['cpu_seconds'],
+                cpu_microseconds_per_event=(pre['cpu_seconds']+logical['cpu_seconds'])*1e6/len(speed.EVENTS),
+                heaviest_stock=dict(code=max(totals,key=totals.get),seconds=max(totals.values())))
+            if day == '2026-06-30':
+                import cProfile
+                import pstats
+                events = speed.source('600584')
+                windows = speed.split_event_windows(speed.canonicalize_event_block(events,window_spec=speed.SPEC))
+                profile = cProfile.Profile()
+                profile.enable()
+                speed.build_event_prestate(windows,top_n=10,trade_lookback_ms=1000,accelerated=True)
+                speed.reconstruct_sse_orders(events,window_spec=speed.SPEC)
+                profile.disable()
+                functions=[dict(file=k[0],line=k[1],function=k[2],calls=v[1],own_seconds=v[2],cumulative_seconds=v[3])
+                           for k,v in pstats.Stats(profile).stats.items()]
+                write(args.root/'speed/profile.json',dict(date=day,code='600584',functions=sorted(functions,key=lambda r:-r['cumulative_seconds'])))
+        summaries.append(summary)
+        write(args.root/args.mode/f'{day}-summary.json', summary)
+        print(json.dumps(summary), flush=True)
+        speed.EVENTS, speed.INDICES = None, None
+        speed.remove_day(HOT/day, paths, args.root/args.mode)
+    write(args.root/args.mode/'summary.json', dict(days=summaries,
+        revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        workers=16, native_threads=1, interpreter=os.sys.executable))
+    HOT.rmdir()
+
+
+if __name__ == '__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root',type=Path,default=ROOT)
+    parser.add_argument('--mode',choices=('baseline','compare','speed'),required=True)
+    parser.add_argument('--days',nargs='+',default=list(DAYS))
+    main(parser.parse_args())
