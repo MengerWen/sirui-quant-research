@@ -179,3 +179,24 @@ class SSEOrderBook(OrderBook):
             live = state.remaining if state is not None else 0
             if ledger.observed_qty != ledger.traded_qty + ledger.cancelled_qty + live:
                 raise ValueError(f"SSE observed quantity conservation failure: {oid}")
+
+    def finalize_source_stream(self, *, last_seq, contract=None):
+        """Close the terminal observed matching segment under an explicit contract.
+
+        The final execution sequence is an observed segment boundary. It does
+        not prove an original quantity or synthesize a successor message.
+        """
+        if contract is None:
+            return {}
+        from .replay.options import SSE_CUTOFF_CLOSURE_CONTRACT
+        if contract != SSE_CUTOFF_CLOSURE_CONTRACT:
+            raise ValueError('unknown SSE cutoff closure contract')
+        oid = self.pending_aggressor
+        if oid is None:
+            return {}
+        ledger = self.observed_orders[oid]
+        if int(last_seq) < ledger.first_seq or ledger.initial_episode_end_seq is not None:
+            raise ValueError('invalid terminal SSE matching segment boundary')
+        ledger.initial_episode_end_seq = int(last_seq)
+        self.pending_aggressor = None
+        return {oid: dict(contract=contract, basis='截止前同时间戳撮合', end_seq=int(last_seq))}

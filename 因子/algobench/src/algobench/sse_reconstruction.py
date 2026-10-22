@@ -178,10 +178,16 @@ def is_sse_frame(events: pd.DataFrame) -> bool:
 
 def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpec,
                            submissions: Mapping[int, SubmissionEvidence] | None = None,
-                           source_checkpoint: Callable | None = None) -> SSEReconstruction:
+                           source_checkpoint: Callable | None = None,
+                           replay_options=None) -> SSEReconstruction:
     """Reconstruct one source channel; never inspect post-cutoff event payloads."""
     ensure_reuse_paths()
     from snapshot.sse_orderbook import SSEOrderBook
+    if replay_options is not None:
+        from snapshot.replay.options import ReplayOptions
+        if not isinstance(replay_options, ReplayOptions):
+            raise TypeError('replay_options must be ReplayOptions')
+        replay_options = replay_options.resolve(is_sse=True)
 
     frame = events.rename(columns={"evtype": "etype", "price_i": "price_tick"}).copy()
     if frame.empty:
@@ -256,6 +262,8 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
                 checkpoints[pos, offset+2*level:offset+2*level+2] = prices[level], quantities[level]
         if source_checkpoint is not None:
             source_checkpoint(row, book)
+    if replay_options is not None:
+        book.finalize_source_stream(last_seq=int(frame.seq.iloc[-1]), contract=replay_options.sse_cutoff_closure)
     book.assert_conservation()
     for oid, order in orders.items():
         observed = book.observed_orders[oid]

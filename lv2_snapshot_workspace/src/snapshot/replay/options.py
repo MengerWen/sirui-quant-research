@@ -15,6 +15,8 @@ CUTOFF_REPLAY = "szse-matching-episodes-v7"
 CUTOFF_TRUNCATION_CONTRACT = "szse-observable-cutoff-truncation-v1"
 NATIVE_REPLAY = "native-corrected-v1"
 NATIVE_SSE_REPLAY = "sse-native-resting-v1"
+NATIVE_SSE_CUTOFF_REPLAY = "sse-native-resting-v2"
+SSE_CUTOFF_CLOSURE_CONTRACT = "sse-cutoff-same-timestamp-matching-v1"
 POST_EVENT_CONTRACT = "post-event-hold-grid-lag-v1"
 
 
@@ -24,11 +26,11 @@ class ReplayOptions:
     post_event_hold: bool = False
 
     def __post_init__(self):
-        if self.version not in (ORIGINAL_REPLAY, LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, CUTOFF_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY):
+        if self.version not in (ORIGINAL_REPLAY, LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, CUTOFF_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY, NATIVE_SSE_CUTOFF_REPLAY):
             raise ValueError(f"unknown SZSE replay version: {self.version}")
         if not isinstance(self.post_event_hold, bool):
             raise TypeError("post_event_hold must be bool")
-        if self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, CUTOFF_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY) and not self.post_event_hold:
+        if self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, CUTOFF_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY, NATIVE_SSE_CUTOFF_REPLAY) and not self.post_event_hold:
             raise ValueError("corrected replay requires post-event holding")
 
     @classmethod
@@ -39,13 +41,13 @@ class ReplayOptions:
     def resolve(self, *, is_sse):
         if self.version == NATIVE_REPLAY:
             return ReplayOptions(NATIVE_SSE_REPLAY if is_sse else OBSERVABLE_REPLAY, True)
-        if (is_sse and self.fix_a) or (not is_sse and self.version == NATIVE_SSE_REPLAY):
+        if (is_sse and self.fix_a) or (not is_sse and self.version in (NATIVE_SSE_REPLAY, NATIVE_SSE_CUTOFF_REPLAY)):
             raise ValueError('replay contract differs from the native source exchange')
         return self
 
     @property
     def execution_prices(self):
-        return self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, CUTOFF_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY)
+        return self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, OBSERVABLE_REPLAY, CUTOFF_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY, NATIVE_SSE_CUTOFF_REPLAY)
 
     @property
     def fix_a(self):
@@ -77,6 +79,10 @@ class ReplayOptions:
         return CUTOFF_TRUNCATION_CONTRACT if self.version == CUTOFF_REPLAY else None
 
     @property
+    def sse_cutoff_closure(self):
+        return SSE_CUTOFF_CLOSURE_CONTRACT if self.version == NATIVE_SSE_CUTOFF_REPLAY else None
+
+    @property
     def enabled(self):
         return self.fix_a or self.post_event_hold
 
@@ -89,8 +95,10 @@ class ReplayOptions:
         if self.version == NATIVE_REPLAY:
             result['market_contracts'] = dict(XSHE=OBSERVABLE_REPLAY, XSHG=NATIVE_SSE_REPLAY)
             result['input_quality_contract'] = 'native-market-specific-v1'
-        elif self.version == NATIVE_SSE_REPLAY:
+        elif self.version in (NATIVE_SSE_REPLAY, NATIVE_SSE_CUTOFF_REPLAY):
             result['input_quality_contract'] = 'native-resting-passive-ledger-v1'
+        if self.sse_cutoff_closure is not None:
+            result['sse_cutoff_closure_contract'] = self.sse_cutoff_closure
         if self.cancel_classification is not None:
             result['szse_cancel_classification_contract'] = self.cancel_classification
         if self.terminal_closure is not None:
@@ -128,7 +136,7 @@ def validate_replay_events(options, events):
 
 def validate_replay_plan(options, plan, *, events=None):
     """正确研究版本不允许未知引用使整股修复退回原盘口。"""
-    if not options.execution_prices or options.version == NATIVE_SSE_REPLAY:
+    if not options.execution_prices or options.version in (NATIVE_SSE_REPLAY, NATIVE_SSE_CUTOFF_REPLAY):
         return
     if plan is None:
         raise ValueError("corrected replay requires a certified replay plan")
