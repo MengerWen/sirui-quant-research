@@ -1,0 +1,20 @@
+{
+  "account": "wangly",
+  "quota_bytes": 500000000000,
+  "account_scanner_bytes": 142160440268,
+  "account_scanner_is_realtime": false,
+  "optimization_persistent_payload_bytes": 7178033400,
+  "optimization_snapshot": "2026-10-22T15:39:47.544306+00:00",
+  "optimization_snapshot_source": "/home/wangly/.local/state/sirui/structural-p75-cleanup-20261022/inventory.json",
+  "optimization_headroom_including_unlisted_controls_bytes": 17179869184,
+  "already_included_formal_payload_bytes": 2574566148,
+  "remaining_structural_envelope_bytes": 257425433852,
+  "other_task_control_bytes": 8589934592,
+  "failure_reserve_bytes": 68719476736,
+  "cleanup_credit_bytes": 0,
+  "hot_budget_bytes": 17179869184,
+  "system_additional_bytes": 52428800,
+  "conservative_peak_bytes": 494075154632,
+  "remaining_quota_margin_bytes": 5924845368,
+  "limitations": "Task-prefix full list timed out; use known full payload receipts plus entire 16GiB validation envelope, without crediting deletion. No other wangly compute or writes were observed; cleanup has at most16MiB added evidence."
+}

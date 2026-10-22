@@ -1,0 +1,367 @@
+[
+  {
+    "path": "lv2_snapshot_workspace/src/snapshot/bounded_page_io.py",
+    "source_sha256": "0f6ed81f0720213b5abe545ec6c94faa979e1fa8a3ea3af9facc7aace4fe2a2d",
+    "target_sha256": "231b7cf16636714a0858d6e929949157d54a25c6451564c3bc50ef84f376e6b3",
+    "changed_functions": [
+      "_read_one"
+    ],
+    "reason": "读取块增大；SQL单日、范围、行数和字节预算、超限失败保持原合同。"
+  },
+  {
+    "path": "lv2_snapshot_workspace/src/snapshot/page_processing.py",
+    "source_sha256": "583f7466f1a84a84c557cce4acf0249b1e7e33eec4ad90ebf3032be5bfea7f6c",
+    "target_sha256": "35df7fc561a2d86463705e0f683d50c1412e1a8ef1f9a6e4f5901116509b68d7",
+    "changed_functions": [
+      "group_code_page"
+    ],
+    "reason": "仅对唯一股票代码补零后映射；保留原行序、重复和类型。"
+  },
+  {
+    "path": "lv2_snapshot_workspace/src/snapshot/replay/inputs.py",
+    "source_sha256": "34a6e8f597c9636f8eb9e42c970c4b645acbe7ffa50f07483daba0081f70b863",
+    "target_sha256": "b3302a7bff7a11150f191c5645d0e00f7a058307f7485d52705a178dc33464f6",
+    "changed_functions": [
+      "_observed_channel_evidence",
+      "_remember_channel_latest",
+      "_terminal_witness_orders",
+      "_validate_observed_evidence",
+      "iter_channel_closed_inputs",
+      "replay_plan_for_input"
+    ],
+    "reason": "原生见证提前交付后在整日输入复核；完整成交量资格仅改变等待，最终ReplayPlan不变。"
+  },
+  {
+    "path": "lv2_snapshot_workspace/src/snapshot/replay/options.py",
+    "source_sha256": "9bd21f8d49644b40435eadc6092a9cf0c15e2842e1ab572db5e9bbab37a646d4",
+    "target_sha256": "6baa2a2934aa7cc50e222d3b371c229aab987581d078834bdb1a973fb1fea69b",
+    "changed_functions": [
+      "__post_init__",
+      "attach_replay_metadata",
+      "execution_prices",
+      "metadata",
+      "resolve",
+      "sse_cutoff_closure",
+      "temporal_quote_frame",
+      "validate_replay_plan"
+    ],
+    "reason": "XSHE v7选项不变；后态按消费列投影；新增SSE版本不进入本次XSHE。"
+  },
+  {
+    "path": "lv2_snapshot_workspace/src/snapshot/replay/szse.py",
+    "source_sha256": "950f3721561f27e156d7fab5aee6a95d561fba2a4a38014e5a4f4c8e6866e8e3",
+    "target_sha256": "7e4654be401fc4d4eb32da8e8124fb6d6cfe56eefe274c32f2ba84dd11c5809f",
+    "changed_functions": [
+      "from_events"
+    ],
+    "reason": "from_events按既有TABLE_COLUMNS投影三表；完整规范事件另传，身份、分类、闭合仍由公共from_tables验证。"
+  },
+  {
+    "path": "lv2_snapshot_workspace/src/snapshot/scheduler.py",
+    "source_sha256": "9784f0daecbcb0caa28e0ba5b1878114c7b94a24bac95ae3f367fb0d07c29bc3",
+    "target_sha256": "d68fcb81f03831195669bc0c790c2978a7d494dbd43fa3e7a20710be98ff3f46",
+    "changed_functions": [
+      "_consume_code_stream",
+      "_stream_with_idle_dispatch",
+      "dispatch_while_input_waits"
+    ],
+    "reason": "复用一个输入future，等待时收割和补充任务；股票内部因果顺序与字节准入保持。"
+  },
+  {
+    "path": "lv2_snapshot_workspace/src/snapshot/sse_orderbook.py",
+    "source_sha256": "3d8548ea1e30d44f893a73d89350c5f51f97e5f7d1261cda76cf9e788e937de8",
+    "target_sha256": "627cbd700507c139ed540ae46dee3d6b01b51c07b2cb5c17cd1fcabbe19282cd",
+    "changed_functions": [
+      "finalize_source_stream"
+    ],
+    "reason": "XSHG专用；本任务universe固定XSHE，未走沪市订单簿。"
+  },
+  {
+    "path": "scripts/build_open5m_selected_date_calibration_result.py",
+    "source_sha256": "ff3ec19d250ebc1bf9af99f73aa6ce77aeb32624d989b5784edf5bfc1f36587d",
+    "target_sha256": "2412db14ed8a4b7a443cbe3c93cffdb58bd33069f1977b139b5bbb6a64b93c34",
+    "changed_functions": [
+      "build_selected_date_bundle"
+    ],
+    "reason": "全期归约读取原完整支持，兼容声明只接纳已证身份对；分位数、权重与回退合同不变。"
+  },
+  {
+    "path": "scripts/run_open5m_kernel_calibration_szse_history.py",
+    "source_sha256": "ea20870c7c32ed7335fad718761dd7c91376c9fceebbd500467079addd9f9207",
+    "target_sha256": "6e133c0b19dce7ba65b7675f4f76965f199ac7154f6ef57b147c0ebb5aeb94b4",
+    "changed_functions": [
+      "_initialize_calibration_worker",
+      "_object_publication_for",
+      "_prepare_calibration_kernels",
+      "prepare"
+    ],
+    "reason": "共享编译准备和原生见证能力由结构复用；本轮不重新计算六核。"
+  },
+  {
+    "path": "scripts/run_open5m_real_data_calibration.py",
+    "source_sha256": "f7f1e654eff1312093456cf7ba432e304b1298ffd4bbc2aee53ea951e8a57509",
+    "target_sha256": "78cd877e556196d8a6577cc88bc383853c76fa08622a6ae6b46077a7ac0805b1",
+    "changed_functions": [
+      "_object_publication_for",
+      "_persist_f40_day_sources",
+      "_prepare_f40_day_sources",
+      "_run",
+      "_sha256_file",
+      "atomic_write_json",
+      "child_runs_in_scratch",
+      "commit_day_artifacts",
+      "commit_day_pack",
+      "load_reusable_day_pack",
+      "publish_control_records",
+      "publish_facts",
+      "read_artifact_json",
+      "structural_query_plan",
+      "structural_streaming_loader",
+      "validate_daily_output_owner",
+      "verify_archive"
+    ],
+    "reason": "调用既有流水取数、公共回放、共享CPU槽和流式归档；最终收据仍绑定完整字节及事实清单。 退役检查只匹配20个已替代测速前缀及四个旧历史前缀；正式structural-601-v7-r01、六核、最终r23/r24和准入根不命中。正常读取先检查再沿用原校验，不改变数值。"
+  },
+  {
+    "path": "scripts/run_open5m_selected_date_calibration.py",
+    "source_sha256": "3223145adc09deb739c15e5d0172a5c95d9c5dabe51e068c9bde1cde2de60556",
+    "target_sha256": "27d41781377406642c0a28703e1acfe502b039571b64d5c61f0f41e4c46e46f5",
+    "changed_functions": [
+      "_load_mapping",
+      "_manifest_row",
+      "_publish_child_day",
+      "_sha256_file",
+      "_validate_completed_day",
+      "atomic_write_json",
+      "parse_args",
+      "run"
+    ],
+    "reason": "每日交接复用原生JSON及完整SHA，控制文件可留热暂存；兼容复用保留原收据。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/artifact_io.py",
+    "source_sha256": "f5c5eafadf4ec0a54c5fa44bed1dcf2dc234bc7f4d2fad9548078f1e766ca1c3",
+    "target_sha256": "2063dbf9b9e31ab9f9f08069b3c319fd6c6e0266c57bb57488dfa2108f82a355",
+    "changed_functions": [
+      "_parallel_object_sha256",
+      "for_path",
+      "read",
+      "readback_sha256",
+      "upload",
+      "upload_json"
+    ],
+    "reason": "同一对象字节的流式上传、完整范围GET和有序SHA；发布回读后才形成收据。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/event_prestate.py",
+    "source_sha256": "7485df7403b57e135d0f8fa30119302a0e1a72e8823945db1018f5624c5424bb",
+    "target_sha256": "cdd1aa5b19b01af1958c8ecc10f0c394f73bc1beacd74eb681912561f5e2e871",
+    "changed_functions": [
+      "__setstate__",
+      "_project_event_prestate",
+      "build_event_prestate",
+      "deferred",
+      "frame",
+      "project",
+      "transform"
+    ],
+    "reason": "按需后态投影和固定读取列；完整读取能力及投影语义保留。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/event_prestate_accel.py",
+    "source_sha256": "2ce844032fd9fc88993737b964ea89136c6e13ddde15999a0ac4f2d1bf7f1a56",
+    "target_sha256": "4e73bfd7a50f94a120896303b201335a15bc104ff9d9998b3db3a48b87469412",
+    "changed_functions": [
+      "_attach_post_state",
+      "_compiled_replay_impl",
+      "_materialize",
+      "_materialize_post_state",
+      "_prepare_episodes",
+      "_replay_post_state",
+      "build_event_prestate_accelerated"
+    ],
+    "reason": "TopN标量投影只分配消费列；保留整数累加、档数、边界价和完整读取回退。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/formal_bbo_matching.py",
+    "source_sha256": "8149b7810fd9c108006b3c78273b5c4abc4cc232a85f36228b3cd649098a0577",
+    "target_sha256": "c188ccc15ba2939372d048902f416d0a45c6a70f7e3e21ba9b3213adbe780bf5",
+    "changed_functions": [
+      "_consume_actions",
+      "_ns",
+      "_reduce_zero_penalty_responses",
+      "prepare_bbo_calibration_kernels"
+    ],
+    "reason": "保持NumPy指数及float64乘法顺序；编译扫描同候选的最大响应和正计数。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/formal_calibration_compatibility.py",
+    "source_sha256": "7324d4470398ef9a050ed06335d74b1feb63378313a8bd46d47317c345b36673",
+    "target_sha256": "70470a2929a594fde535fa6c2a49928df467637ceea37104505aa753f3c208b7",
+    "changed_functions": [
+      "compatibility_reference",
+      "load_compatibility_declaration",
+      "require_declared_compatibility",
+      "structural_compatibility"
+    ],
+    "reason": "显式绑定源目标身份、配置、回放和计算合同；不生成观测。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/formal_engine.py",
+    "source_sha256": "a66b920e5d07c587220f8f5f8cd224712a19ac1dc48b994cb27e6499b9a1a22c",
+    "target_sha256": "1923b8a980d9e0d3e581dbc8ae21c88105b8f6bd63e2186c675e0fed5d1079e7",
+    "changed_functions": [
+      "_prepare_direct_pair_inputs",
+      "optional_integer_values",
+      "prestate_values"
+    ],
+    "reason": "前态身份完全相等时直接对齐；其他输入沿用键匹配；整数转换只在int64安全范围内批量化。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/formal_f40_stages.py",
+    "source_sha256": "198a45f485ae99bab767357d0b3b365b8e800bf222519b7cebde04ae3daaabe2",
+    "target_sha256": "fc805514072e39ab669e6806b3624df2f22da841fedb13653412fb382799b054",
+    "changed_functions": [
+      "_archive_bundle_writer",
+      "_archive_payload",
+      "_capture",
+      "_extract_f40_archive",
+      "_validate_f40_source_bytes",
+      "_write_f40_archive_member",
+      "archive_f40_sources",
+      "cleanup_sources",
+      "finish",
+      "flush",
+      "read",
+      "readable",
+      "stop",
+      "tell",
+      "validate_f40_sources",
+      "writable",
+      "write",
+      "write_f40_source"
+    ],
+    "reason": "同一Parquet字节单线程Arrow编码、zstd无损归档、完整成员SHA与内容证明；F40数学阶段不变。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/formal_impacts.py",
+    "source_sha256": "2543f6f3b0753233e6f8737725a2bbfa2db35fd3f793f9e7000dd125c2c7d45c",
+    "target_sha256": "22100e24a04d2f7c269a748b021f33a230973167731059d526e5638f9273367d",
+    "changed_functions": [
+      "build_f42_bbo_impacts",
+      "build_market_impacts"
+    ],
+    "reason": "复用既有时间转换与后态列投影；冲击资格和数值合同不变。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/formal_open5m_observation.py",
+    "source_sha256": "726c0050cfce80e45328b6eef846a6bbccbabf77fdb09fc949545a124c05fcdb",
+    "target_sha256": "0984fd0d5343d17f44bb63578d5ba4d1b547ea0a15a1e5eb37be4442c02ebc88",
+    "changed_functions": [
+      "grid_from_causal_quote_rows"
+    ],
+    "reason": "复用已解析时间转换；32秒网格、覆盖与能量定义不变。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/formal_pairing.py",
+    "source_sha256": "5a6c4c6e8d9df21dbbb1fc2990da3f569bac9d35c9cfa218712ca6e83eb2bbec",
+    "target_sha256": "abc91d75f7e6f7f7bf3f0a2fcf0e8d654bacc2c486759eedcbe8fda3561d5fac",
+    "changed_functions": [
+      "_filter_time_pair_window_chunk",
+      "_iter_grouped_time_pair_windows",
+      "_normalise_canonical_frame",
+      "_normalise_pair_candidates",
+      "_prepare_order_columns",
+      "prepare_pair_window_kernel"
+    ],
+    "reason": "编译扫描原候选窗口，保留遍历顺序及原始float64数量比较，拒绝计数相等。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/formal_parallel_structural_pairs.py",
+    "source_sha256": "4acf0b2fb0de72c0019b22f59035026783587bb5d80f591d14d797cd9166eca8",
+    "target_sha256": "2c273aef0436d30c0c4410db5cc153c79012ad9489155734c9276a54bfe99b9b",
+    "changed_functions": [
+      "__init__",
+      "acquire",
+      "produce_parallel_structural_pairs",
+      "set_structural_cpu_capacity",
+      "structural_cpu_capacity",
+      "structural_pair_workers"
+    ],
+    "reason": "连续撤单分片、逐事件max及整数计数归约；共享CPU槽统一控制16核，不改候选集合。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/formal_real_data_calibration.py",
+    "source_sha256": "426b2d97171cc6da7d4676f0fde3f62b4f72d053c729176655cc6fa87b4e68e6",
+    "target_sha256": "1f0a152f645b917fdea782866b918bc2ff7a9760295f408d96a4008e59542e3b",
+    "changed_functions": [
+      "__call__",
+      "__post_init__",
+      "_consume",
+      "_prepare_structural_numeric_kernels",
+      "initialize_structural_calibration_worker",
+      "prepare_structural_calibration_kernels"
+    ],
+    "reason": "绑定一次范围身份、共用数值列和公共ReplayPlan，预备编译及按行数选分片；消费统计合同不变。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/formal_recovery.py",
+    "source_sha256": "ee50f5045116f7afc6b6bac83798437862c46b918770051db0c701c548984067",
+    "target_sha256": "75189a30f95d06f161da2e841325bedaa76cc01aa96177d44f4969c04cefad43",
+    "changed_functions": [
+      "_visible_submitted_depth",
+      "build_recovery_primitives"
+    ],
+    "reason": "按需读取同一后态与既有时间转换；恢复时序、窗口和数值公式不变。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/formal_runtime_corrected344.py",
+    "source_sha256": "80a90ea8b020ec07eea3c6f1ae0bac96b6eb8350711d1de9dde883f3e822364e",
+    "target_sha256": "f3fb14ddba937d1ed52336f7b0b023f37f7f9ea8efc81d4983e97ae074064bb9",
+    "changed_functions": [
+      "validate_replay_receipts"
+    ],
+    "reason": "读取冻结包自带科学身份和显式兼容引用；不重写来源收据。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/formal_simple_paths.py",
+    "source_sha256": "971268823ff74c8da91aaff9651fe9efb505602ce2025eafa84447f019bc051e",
+    "target_sha256": "58a932f6ea2e757ad5e73f7d48d0d9826061db1efc652e38cab62f33e83f65e1",
+    "changed_functions": [
+      "_bottleneck_support",
+      "prepare_simple_path_support_kernel",
+      "simple_path_positive_bottlenecks"
+    ],
+    "reason": "完整连通分量的入出度、因果、缺失资格和正瓶颈保持；只省去非消费者对象。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/formal_structural_calibration.py",
+    "source_sha256": "8118528dcb86aae7ca4ea2b9979c89c96d98fe5c31a0b27473641b84b8ef1e0c",
+    "target_sha256": "27af4404c02aee8a47e85c4ecafc5a4301bf6fdb1a42e8dc8589419bed454956",
+    "changed_functions": [
+      "collect_structural_calibration_observations",
+      "simple_path_bottlenecks"
+    ],
+    "reason": "F31调用同模块正瓶颈投影；其余新增分段计时不参与支持。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/sse_reconstruction.py",
+    "source_sha256": "dfac86fa03957fba892f6bf40a0ad66d537bafd3c114c83fe69cb0ff35573fd0",
+    "target_sha256": "7b90a7999c3a0572e9072defbeb17343eb2479b9a0186d92c52e1edad420da4b",
+    "changed_functions": [
+      "reconstruct_sse_orders"
+    ],
+    "reason": "XSHG重建专用，不进入XSHE消费者。"
+  },
+  {
+    "path": "因子/algobench/src/algobench/formal_artifact_retirement.py",
+    "source_sha256": "4771c3a6b1777d8057690ba5f1602d3a527c992e322669801d370eb696e5f8b9",
+    "target_sha256": "19242259cdc0180bd5260197f1d2faf698d7f4d2a011ead7b29c2a0807a207da",
+    "changed_functions": [
+      "record_path",
+      "retired_identity",
+      "validate_record"
+    ],
+    "reason": "退役检查只匹配20个已替代测速前缀及四个旧历史前缀；正式structural-601-v7-r01、六核、最终r23/r24和准入根不命中。正常读取先检查再沿用原校验，不改变数值。"
+  }
+]

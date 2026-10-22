@@ -1,0 +1,56 @@
+{
+  "schema_version": "structural-continuation-exact-proof-v1",
+  "source_revision": "1ceb00e62f210e50cc2479b459ee9469311febae",
+  "target_revision": "8d1e9d028f570c759216cfb1b0c3a438c54269a8",
+  "evidence": [
+    {
+      "path": "reports/2026-10/2026-10-22-structural-p75-efficiency-evidence/2026-10-22-final-correctness.json",
+      "sha256": "2a22fa3554a833fe96a6bd4f3a62d73b39d9bc79ed3e840c9415991e7a3d3b5c",
+      "bytes": 3172
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-structural-p75-efficiency-evidence/2026-10-22-final-admission.json",
+      "sha256": "c8f4d8b7bc908c248f375563250dcf6f4fcd405c25de27a905dc46c17c8feb05",
+      "bytes": 74936
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-structural-p75-efficiency-evidence/2026-10-22-reuse-source-inventory.json",
+      "sha256": "b605485d1aac86af80bb9b6518676ca3f6280c92379bad73e1befc9eeb9575f7",
+      "bytes": 62692
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-structural-f40-continuation-evidence/2026-10-22-source-decisions.json",
+      "sha256": "268815443b10f2cff1d05436e7a3de2dde6940f885604ff08469773aff710431",
+      "bytes": 15837
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-structural-f40-continuation-evidence/2026-10-22-target-scientific-identity.json",
+      "sha256": "c435e49d09e74ca7190aeb85e0e780070fe61b5437dd5e52e8c00fef40208fe8",
+      "bytes": 44002
+    }
+  ],
+  "source_scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653",
+  "target_scientific_code_sha256": "978f5f3eb46e3265051d71c39de856ebe290a8fb362e6bb95e8fce496a84f58f",
+  "checks": {
+    "p75_full_support_weight_coverage_facts_and_positive_counts": true,
+    "ordinary_and_pressure_full_exact": true,
+    "source_receipts_retained": 14,
+    "config_hash_equal": true,
+    "replay_options_equal": true
+  },
+  "admitted_revision": "0582d483220c382684a6a106b51551fe37d91713",
+  "control_delta_after_admission": [
+    {
+      "path": "scripts/run_open5m_real_data_calibration.py",
+      "admitted_sha256": "2f36d6028c40eb8ccb8b240837f9faffcd49342ec92dc214c0cef7929b417756",
+      "target_sha256": "78cd877e556196d8a6577cc88bc383853c76fa08622a6ae6b46077a7ac0805b1",
+      "classification": "退役检查只匹配20个已替代测速前缀及四个旧历史前缀；正式structural-601-v7-r01、六核、最终r23/r24和准入根不命中。正常读取先检查再沿用原校验，不改变数值。"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_artifact_retirement.py",
+      "admitted_sha256": "4771c3a6b1777d8057690ba5f1602d3a527c992e322669801d370eb696e5f8b9",
+      "target_sha256": "19242259cdc0180bd5260197f1d2faf698d7f4d2a011ead7b29c2a0807a207da",
+      "classification": "退役检查只匹配20个已替代测速前缀及四个旧历史前缀；正式structural-601-v7-r01、六核、最终r23/r24和准入根不命中。正常读取先检查再沿用原校验，不改变数值。"
+    }
+  ]
+}
