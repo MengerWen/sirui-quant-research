@@ -1,0 +1,144 @@
+{
+  "schema_version": "structural-v7-user-pause-v1",
+  "status": "paused_by_user",
+  "observed_at": "2026-10-22T10:28:56.318388+00:00",
+  "reason": "User requested code efficiency optimization before continuation",
+  "run_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01",
+  "runtime_revision": "1ceb00e62f210e50cc2479b459ee9469311febae",
+  "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653",
+  "guard_pid": 1081831,
+  "guard_scope": "guard-structural601-v7-r01-90ad13f6.scope",
+  "completed_date_count": 14,
+  "reused_seed_date_count": 2,
+  "fresh_completed_date_count": 12,
+  "pending_date_count": 587,
+  "next_uncommitted_date": "2024-01-18",
+  "date_level_restart": true,
+  "progress_sha256": "a703969b5bb83db5c10befd471be09b76f8bae27b46df76ac8e08b35e29354d3",
+  "daily_manifest_sha256": "732388114445ef26ba2c4bdbae3cb051ce35fe0c499f1dfc99bf78c562fc5f55",
+  "receipts": [
+    {
+      "date": "2024-01-02",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-01-02/receipt.json",
+      "sha256": "6d0c66a10319fad52397ea62c64964677d6232ff7de6f546db7de01e4c597809",
+      "pack_sha256": "1b84eadb2d752caabd76a41b568d8af49487b084d889b97ee4bc54859bebbcc8",
+      "f40_sources_sha256": "de5e789763d56370900dcc1a1c944f4b327fabb9c0b74615e4cd6f9c6ad689ba",
+      "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653"
+    },
+    {
+      "date": "2024-01-03",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-01-03/receipt.json",
+      "sha256": "74edc65023dd0d575f255e60195ed125c64ce21224a0085ef7df8f4a98068eda",
+      "pack_sha256": "2bf8cd76ace436d02a52c9d136a7c77616ed5c9c40c9e49e3a9e64bb830caded",
+      "f40_sources_sha256": "055ccef51a30593849e37a5804dbde330c3f5242addee0b365e2d11bacb0227e",
+      "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653"
+    },
+    {
+      "date": "2024-01-04",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-01-04/receipt.json",
+      "sha256": "65d9ddd035c653e02ffe8205d9ca18566c94cce674752263b796c10d0d6b3faf",
+      "pack_sha256": "d8754504b87a2e842d7ac0158e0b9f3a34835d14420d9b1b5d505f925aa2f079",
+      "f40_sources_sha256": "eb4e1f7340ba9976ce20f302d70b18b2191cc1e56b7332a7e530e1d9665cb550",
+      "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653"
+    },
+    {
+      "date": "2024-01-05",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-01-05/receipt.json",
+      "sha256": "9c45e3c0b0adf894ee0399ad5eb58a95ff0bb4cadc9f9ec629b4befec49400a8",
+      "pack_sha256": "4b91c15e99390804b1c59524b0e672566e1ee67cd0ddb0c2461b63753ec8de26",
+      "f40_sources_sha256": "1de5475ad72dbd0bd25d72b15dda0dac1c8dcc940fe3490d83cf7621ef3ee383",
+      "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653"
+    },
+    {
+      "date": "2024-01-08",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-01-08/receipt.json",
+      "sha256": "66a831901715395a6a33d24dfc8c0d1b12855332871a583baa97669feb91ee94",
+      "pack_sha256": "e37a6a3c03237a9e8ffabb1f450c79ca603bd3afc2446573805e8fd671b7a472",
+      "f40_sources_sha256": "b1468eaa3cf750e44a26701c5ed2f7ef9bd050bbec7d6601a5afc2bb176a272e",
+      "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653"
+    },
+    {
+      "date": "2024-01-09",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-01-09/receipt.json",
+      "sha256": "2157ab5333abc0265530585ee73fffa3dd213e6bdf4bf78136d1690d7d796afb",
+      "pack_sha256": "fc87c7a80860c92fc8be0add16b358392bb2b2f7f5f8ad6352c2da8ec036d5f0",
+      "f40_sources_sha256": "a86b1be02af39817e831b3255e4cad180aa3d78029fce6e410e88df87919bb59",
+      "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653"
+    },
+    {
+      "date": "2024-01-10",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-01-10/receipt.json",
+      "sha256": "bca8634aa163d18d2f0adbfbc837fea207d24e64d43dc736d4b9c23879142a9b",
+      "pack_sha256": "fab410e6b25af708ee5f4d739cc050e4fe7ffc908c45d388a176beb3614c549e",
+      "f40_sources_sha256": "a36799afd9d5b41ec59555426095fe589cb1c7cfbb8f20f2e091caddd6399e45",
+      "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653"
+    },
+    {
+      "date": "2024-01-11",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-01-11/receipt.json",
+      "sha256": "c59cee1d7e05d77126db2c1a5995b2eef07273a2594ce31695858851797ef081",
+      "pack_sha256": "bd8b324837f9a4d479ba90d9d095ce4c72e9d747ccc3f780cd387e99e77c9435",
+      "f40_sources_sha256": "cace26337a2491b94d5fcfa98b19651ecc41c72bd57085269ad002da197dbefd",
+      "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653"
+    },
+    {
+      "date": "2024-01-12",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-01-12/receipt.json",
+      "sha256": "1cf7ea0fd63c349681e6a047dab5f6e6f057779fd4b33a6257b7962395d8860a",
+      "pack_sha256": "4f2ba5274782ba93e6f48222ef26880282647d21218f4bb7b39f9180df935921",
+      "f40_sources_sha256": "a149614eb9f76f3b62e77c8a3a83f296fb5e0e9b3adf6d66d5f76213ce3dc713",
+      "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653"
+    },
+    {
+      "date": "2024-01-15",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-01-15/receipt.json",
+      "sha256": "c4da3a02fce613372fb107d634d4694533e3818a7967bb17901c835a37f684ed",
+      "pack_sha256": "9b6992398791216caea62dee21f1ab45496a2a6971d260fb918efe67f0fb16ab",
+      "f40_sources_sha256": "495980c066d4a1a508fbfa9600d3cff6984c74e5fed9f976a3b77bcbf3303115",
+      "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653"
+    },
+    {
+      "date": "2024-01-16",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-01-16/receipt.json",
+      "sha256": "edb1ecb9471d7ac3ca25b3ecfa808b5923b7da80ca9634b06d8cc1018517c4d3",
+      "pack_sha256": "5ebd6b400eef6d0410f8c8a05fa88261e9cbdbda2558160c3c6166b048dd5251",
+      "f40_sources_sha256": "8510932ff02c5ea6874de3f2807147428e88a579370e4a51dc85d1027eda8ce4",
+      "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653"
+    },
+    {
+      "date": "2024-01-17",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-01-17/receipt.json",
+      "sha256": "2bf14cb9473dd706200277d554f01392ba993f92d61abd44d0be1c103c1704ec",
+      "pack_sha256": "3c0c215be6cab33a9c58a68307f96ccc9c4374996b6f81b62266d551ce3e23b0",
+      "f40_sources_sha256": "b92fb61c04e04547c765a9494e2edd4e601dc27c56f39e35f98d5de686598c32",
+      "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653"
+    },
+    {
+      "date": "2024-12-30",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-12-30/receipt.json",
+      "sha256": "ff8c4ce6f88408bc2b100bf353395157481a4d7988e97a0ec41f6de47eb8c53f",
+      "pack_sha256": "912467708f1096ad155fbe4ee0c5f30f2b3d1741805bdb5a88c5d7e1db6b427c",
+      "f40_sources_sha256": "6fd282d0c5c6b08a81184fe5f261b294552e5bf0768dfc1d0a84fe0f24564618",
+      "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653"
+    },
+    {
+      "date": "2025-04-02",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2025-04-02/receipt.json",
+      "sha256": "08c294aa50f29ca6cfc04b80d4b41f30f25546ea6fbf4486d87c6e85d894825a",
+      "pack_sha256": "e06a6272fbeff3a9fd058f1c1cf79e2beb22bb5dde1fcbf5defd50982ddb1339",
+      "f40_sources_sha256": "cdafe5eafeb22da0dff3fea1f021ca150b773605c16b1c4967fe3a0d9aca9c51",
+      "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653"
+    }
+  ],
+  "resource_before_stop": {
+    "cpu.stat": "usage_usec 10767528873\nuser_usec 10405853434\nsystem_usec 361675438\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 13460\nnr_throttled 5326\nthrottled_usec 5947014\nnr_bursts 0\nburst_usec 0\n",
+    "memory.current": "1557139456\n",
+    "memory.peak": "10617544704\n",
+    "memory.swap.current": "0\n",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+    "cgroup.events": "populated 1\nfrozen 1\n"
+  },
+  "result_stop_triggered": false,
+  "f40_started": false,
+  "retention": "All signed date packs and receipts retained; current uncommitted date and hot state retained; active process RAM is not a restart checkpoint; numerical dependency changes require targeted reuse verification"
+}

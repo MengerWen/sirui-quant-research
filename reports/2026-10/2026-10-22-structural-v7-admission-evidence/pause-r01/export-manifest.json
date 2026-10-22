@@ -1,0 +1,40 @@
+{
+  "transport": "conditional native GET; stable HEAD; exact bytes; SHA-256; JSON verified",
+  "files": [
+    {
+      "name": "USER_PAUSE_SNAPSHOT.json",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-control-r01/USER_PAUSE_SNAPSHOT.json",
+      "bytes": 9801,
+      "sha256": "b5d83d74563e793c95f6589c38d03f9d4f85c7d47e1253ceb6bb9803dc9293c0",
+      "etag": "\"94f3e9a258cb3d0339236dcfa57aef9a\""
+    },
+    {
+      "name": "USER_PAUSED.json",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-control-r01/USER_PAUSED.json",
+      "bytes": 1056,
+      "sha256": "160f8f55ce1078b293d79c88f578bb9e0178196032f64f7011b97f6aef571d3d",
+      "etag": "\"c69711c419b5812f6c9b95d160f5b62b\""
+    },
+    {
+      "name": "guard.json",
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural601-v7-r01_20261022T095726Z_5220758ce2ed4caca637373a4d23863b.json",
+      "bytes": 5928,
+      "sha256": "231d1e760643d3057bff6f2526f97f7ba232ec908637d5acf4ef26a853cd26fb",
+      "etag": "\"8e4e1bee9868083dbbe3655cb4b96211\""
+    },
+    {
+      "name": "progress.json",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/progress.json",
+      "bytes": 610,
+      "sha256": "a703969b5bb83db5c10befd471be09b76f8bae27b46df76ac8e08b35e29354d3",
+      "etag": "\"d07f33f681b36481963b1808a45d7530\""
+    },
+    {
+      "name": "daily-manifest.json",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/manifest.json",
+      "bytes": 15783,
+      "sha256": "732388114445ef26ba2c4bdbae3cb051ce35fe0c499f1dfc99bf78c562fc5f55",
+      "etag": "\"f8e886b296f985e8a7ce763de3cc2d93\""
+    }
+  ]
+}

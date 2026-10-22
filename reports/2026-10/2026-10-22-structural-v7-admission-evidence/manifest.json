@@ -57,6 +57,36 @@
       "sha256": "fd74c8b5e1851bce496acb2fa73aeae8b8659ca4c5159149a6c1b2e2134399b3"
     },
     {
+      "path": "pause-r01/daily-manifest.json",
+      "bytes": 15783,
+      "sha256": "732388114445ef26ba2c4bdbae3cb051ce35fe0c499f1dfc99bf78c562fc5f55"
+    },
+    {
+      "path": "pause-r01/export-manifest.json",
+      "bytes": 1873,
+      "sha256": "618c580ee787b30d70fef27ca21e032d481bb7527102fc59fd3680771a212193"
+    },
+    {
+      "path": "pause-r01/guard.json",
+      "bytes": 5928,
+      "sha256": "231d1e760643d3057bff6f2526f97f7ba232ec908637d5acf4ef26a853cd26fb"
+    },
+    {
+      "path": "pause-r01/progress.json",
+      "bytes": 610,
+      "sha256": "a703969b5bb83db5c10befd471be09b76f8bae27b46df76ac8e08b35e29354d3"
+    },
+    {
+      "path": "pause-r01/USER_PAUSE_SNAPSHOT.json",
+      "bytes": 9801,
+      "sha256": "b5d83d74563e793c95f6589c38d03f9d4f85c7d47e1253ceb6bb9803dc9293c0"
+    },
+    {
+      "path": "pause-r01/USER_PAUSED.json",
+      "bytes": 1056,
+      "sha256": "160f8f55ce1078b293d79c88f578bb9e0178196032f64f7011b97f6aef571d3d"
+    },
+    {
       "path": "pressure-controller-origin.json",
       "bytes": 673,
       "sha256": "a50862e0b69eeb25cae0bc9c6af1ad9c106a1364a1561cf04fec35cd59c99e39"
