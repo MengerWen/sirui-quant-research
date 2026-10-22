@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
 from contextlib import contextmanager, ExitStack
 from dataclasses import replace
 import json
@@ -27,6 +27,7 @@ EXPECTED, CURRENT, ATTRIBUTION = {}, {}, {}
 UNCHANGED = None
 DEFINITION = 'v4'
 START = 0.
+REVISION = ''
 ROOTS = ('f16_queueimp_same_c', 'f16_frontkeep_c', 'f16_priorityworse_c', 'f33_bbofollow_c',
          'f76_algo_trend8_align_eventmatch_c', 'f78_algo_trend32_align_eventmatch_c')
 
@@ -247,7 +248,7 @@ def decompose_stock(code, captures):
     return rows, checks
 
 
-def worker(task):
+def evaluate_task(task):
     code, variant = task
     started, cpu = time.perf_counter(), time.process_time()
     try:
@@ -276,7 +277,7 @@ def worker(task):
         domain_equal = exact_equal(vector, EXPECTED[code]['values']['native'])
         if not equal[keep].all() or public is not None and not domain_equal[class12].all():
             raise AssertionError('BITWISE_REGRESSION_MISMATCH '+str([c for c,s,k in zip(run.common.COLUMNS,equal,keep) if k and not s]))
-        return dict(code=code,variant=variant,status='completed',values=vector.tolist(),timing=timing,
+        return dict(code=code,variant=variant,status='completed',execution_revision=REVISION,values=vector.tolist(),timing=timing,
             checks=dict(reference_columns=int(keep.sum()),reference_bitwise_equal=True,
                         class12_columns=int(class12.sum()),class12_bitwise_equal=bool(domain_equal[class12].all())),
             union_capture=compact_union(capture, public=public is not None),
@@ -287,6 +288,35 @@ def worker(task):
         return dict(code=code,variant=variant,status='unavailable',error=str(error))
     except Exception as error:
         return dict(code=code,variant=variant,status='needs_repair',error=str(error),traceback=traceback.format_exc())
+
+
+def worker(task):
+    from algobench.formal_worker_memory import reclaim_worker_memory
+    result=evaluate_task(task)
+    started,cpu=time.perf_counter(),time.process_time()
+    result['worker_memory']=reclaim_worker_memory()
+    result['wall_seconds']=result.get('wall_seconds',0.)+time.perf_counter()-started
+    result['cpu_seconds']=result.get('cpu_seconds',0.)+time.process_time()-cpu
+    result['task_finish']=time.perf_counter()-START
+    return result
+
+
+def task_reservation(task):
+    return (8 if task[0]=='000725' else 4)*1024**3
+
+
+def reusable_records(receipt,attribution):
+    groups={}
+    for row in receipt['records']:groups.setdefault(row['code'],{})[row['variant']]=row
+    checks={(r['code'],r['column'],r['version']) for r in receipt.get('attribution_checks',[])}
+    reusable=set()
+    for code,group in groups.items():
+        if set(group)!=set(('native','px','act')) or not all(r['status']=='completed' for r in group.values()):continue
+        if not any(set(r.get('union',{}))=={'px','act'} for r in group.values()):continue
+        if any((code,column,version) not in checks for column,version in attribution.get(code,[])):continue
+        reusable.add(code)
+    return [dict(r,execution_revision=r.get('execution_revision',receipt['identity']['code_revision']))
+            for r in receipt['records'] if r['code'] in reusable]
 
 
 def ordered_tasks(codes):
@@ -301,11 +331,12 @@ def ordered_tasks(codes):
 
 
 def main():
-    global EXPECTED,CURRENT,ATTRIBUTION,UNCHANGED,DEFINITION,START
+    global EXPECTED,CURRENT,ATTRIBUTION,UNCHANGED,DEFINITION,START,REVISION
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',required=True,type=Path)
     parser.add_argument('--definition',choices=('v4','v5'),required=True)
     parser.add_argument('--codes',nargs='+')
+    parser.add_argument('--resume',type=Path)
     args=parser.parse_args()
     if os.environ.get('USER')!='wenjie':
         parser.error('wenjie only')
@@ -320,6 +351,7 @@ def main():
     if set(EXPECTED)!=set(CURRENT) or len(EXPECTED)!=2888:
         raise ValueError('reference population differs')
     identity=run.common.prepare()
+    REVISION=identity['code_revision']
     run.common.ENGINE.config=replace(run.common.ENGINE.config,replay_options=run.source.REPLAY)
     if run.source.REPLAY.version!='szse-matching-episodes-v6':
         raise ValueError('v6 required')
@@ -331,42 +363,52 @@ def main():
         UNCHANGED=np.ones(len(run.common.COLUMNS),bool)
     ATTRIBUTION,ranks=attribution_selection(list(run.common.COLUMNS))
     codes=args.codes or sorted(EXPECTED)
-    tasks=ordered_tasks(codes)
-    identity.update(public_definition=DEFINITION,verified_shards=checked,raw_queries=0,
+    records,attributions,closures=[],[],[]
+    if args.resume:
+        saved=run.prior.read_acceptance_receipt(args.resume)
+        if saved['identity']['public_definition']!=DEFINITION or saved['identity']['columns']!=list(run.common.COLUMNS) or saved['identity']['reference']['sha256']!=sha(run.REFERENCE) or saved['identity']['v4']['sha256']!=sha(diag.V4) or saved['identity']['parameter_sha256']!=identity['parameter_sha256']:
+            raise ValueError('resume scientific or input identity differs')
+        records=reusable_records(saved,ATTRIBUTION)
+        reused={r['code'] for r in records}
+        records=[r for r in records if r['code'] in codes]
+        attributions=[r for r in saved.get('attribution_rows',[]) if r['code'] in reused]
+        closures=[r for r in saved.get('attribution_checks',[]) if r['code'] in reused]
+        identity['resume']=dict(path=str(args.resume),sha256=sha(args.resume),reused_codes=sorted(reused),reused_tasks=len(records),
+            non_reusable_saved_tasks=len(saved['records'])-len(records))
+    reused={r['code'] for r in records}
+    tasks=ordered_tasks([c for c in codes if c not in reused])
+    identity.update(public_definition=DEFINITION,replay=run.source.REPLAY.metadata(),verified_shards=checked,raw_queries=0,
         reference=dict(path=str(run.REFERENCE),sha256=sha(run.REFERENCE)),v4=dict(path=str(diag.V4),sha256=sha(diag.V4)),
         ordered_tasks=tasks,unaffected_columns=[c for c,k in zip(run.common.COLUMNS,UNCHANGED) if k],
-        attribution_selection=ranks,workers=16,memory_admission=dict(shared_gib=16,worker_gib=4,planned_gib=80,guard_gib=100))
+        attribution_selection=ranks,workers=16,memory_admission=dict(shared_gib=16,worker_gib=4,code000725_worker_gib=8,
+            dispatch_reservation_gib=64,scope_admit_below_gib=76,planned_gib=80,guard_gib=100),worker_memory_reclaim='formal_worker_memory.reclaim_worker_memory')
     save_receipt(args.output/'identity.json.gz',identity)
-    records,pending,diagnostics,attributions,closures=[],{},{},[],[]
+    pending,diagnostics={},{}
     samples,stop=[run.resource_sample()],threading.Event()
     def sample():
         while not stop.wait(5):samples.append(run.resource_sample())
     sampler=threading.Thread(target=sample,daemon=True);sampler.start()
+    from algobench.formal_worker_memory import reclaim_worker_memory
+    identity['parent_memory_reclaim']=reclaim_worker_memory()
+    save_receipt(args.output/'identity.json.gz',identity)
     with ProcessPoolExecutor(max_workers=16,mp_context=multiprocessing.get_context('fork')) as pool:
-        futures=[pool.submit(worker,t) for t in tasks]
-        for future in as_completed(futures):
-            row=future.result();code,variant=row['code'],row['variant']
-            if row['status']=='completed':
-                pending.setdefault(code,{})[variant]=row.pop('union_capture')
-                detail=row.pop('attribution_capture')
-                if detail is not None:diagnostics.setdefault(code,{})[variant]=detail
-                if len(pending[code])==3:
-                    captures=pending.pop(code)
-                    row['union']={v:union_statistics(captures['native'],captures[v]) for v in ('px','act')}
-                if code in diagnostics and len(diagnostics[code])==3:
-                    r,c=decompose_stock(code,diagnostics.pop(code))
-                    vectors={r['variant']:r['values'] for r in records+[row] if r['code']==code}
-                    for check in c:
-                        j=run.common.COLUMNS.index(check['column'])
-                        check['formal_native_value']=vectors['native'][j]
-                        check['formal_public_value']=vectors[check['version']][j]
-                        if not np.isclose(check['native_value'],check['formal_native_value'],rtol=5e-12,atol=5e-14) or not np.isclose(check['public_value'],check['formal_public_value'],rtol=5e-12,atol=5e-14):
-                            raise AssertionError('attribution formal vector differs '+str(check))
-                    attributions.extend(r);closures.extend(c)
-            records.append(row)
-            if len(records)%64==0 or row['status']!='completed':
-                run.prior.save_acceptance_receipt(args.output/'progress.json.gz',dict(identity=identity,records=records))
-            print(json.dumps(dict(code=code,variant=variant,status=row['status'],completed=len(records),total=len(tasks),error=row.get('error'))),flush=True)
+        futures={};next_task=0;reserved=0
+        while futures or next_task<len(tasks):
+            while next_task<len(tasks) and len(futures)<16:
+                task=tasks[next_task];reservation=task_reservation(task)
+                if reserved+reservation>64*1024**3 or run.resource_sample()['memory_bytes']>=76*1024**3:break
+                futures[pool.submit(worker,task)]=(task,reservation)
+                reserved+=reservation;next_task+=1
+            if not futures:raise MemoryError('scope memory exceeds task admission after worker reclaim')
+            completed,_=wait(futures,return_when=FIRST_COMPLETED)
+            for future in completed:
+                _,reservation=futures.pop(future);reserved-=reservation
+                row=future.result();code,variant=row['code'],row['variant']
+                consume_result(row,records,pending,diagnostics,attributions,closures)
+                if len(records)%64==0 or row['status']!='completed':
+                    run.prior.save_acceptance_receipt(args.output/'progress.json.gz',dict(identity=identity,records=records,
+                        attribution_rows=attributions,attribution_checks=closures,cpu_samples=samples))
+                print(json.dumps(dict(code=code,variant=variant,status=row['status'],completed=len(records),total=3*len(codes),error=row.get('error'))),flush=True)
     stop.set();sampler.join();samples.append(run.resource_sample())
     receipt=dict(identity=identity,records=sorted(records,key=lambda r:(r['code'],r['variant'])),
         wall_seconds=time.perf_counter()-START,cpu_samples=samples,attribution_rows=attributions,
@@ -376,6 +418,28 @@ def main():
         worker_cpu_seconds=sum(r.get('cpu_seconds',0.) for r in records),
         failed=[dict(code=r['code'],variant=r['variant'],error=r.get('error')) for r in records if r['status']=='needs_repair']))
     return int(any(r['status']=='needs_repair' for r in records))
+
+
+def consume_result(row,records,pending,diagnostics,attributions,closures):
+    code,variant=row['code'],row['variant']
+    if row['status']=='completed':
+        pending.setdefault(code,{})[variant]=row.pop('union_capture')
+        detail=row.pop('attribution_capture')
+        if detail is not None:diagnostics.setdefault(code,{})[variant]=detail
+        if len(pending[code])==3:
+            captures=pending.pop(code)
+            row['union']={v:union_statistics(captures['native'],captures[v]) for v in ('px','act')}
+        if code in diagnostics and len(diagnostics[code])==3:
+            r,c=decompose_stock(code,diagnostics.pop(code))
+            vectors={r['variant']:r['values'] for r in records+[row] if r['code']==code}
+            for check in c:
+                j=run.common.COLUMNS.index(check['column'])
+                check['formal_native_value']=vectors['native'][j]
+                check['formal_public_value']=vectors[check['version']][j]
+                if not np.isclose(check['native_value'],check['formal_native_value'],rtol=5e-12,atol=5e-14) or not np.isclose(check['public_value'],check['formal_public_value'],rtol=5e-12,atol=5e-14):
+                    raise AssertionError('attribution formal vector differs '+str(check))
+            attributions.extend(r);closures.extend(c)
+    records.append(row)
 
 
 if __name__=='__main__':

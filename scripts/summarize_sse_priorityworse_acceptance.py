@@ -45,8 +45,12 @@ def main():
     parser.add_argument('--tests',required=True,type=int)
     args=parser.parse_args()
     output=args.root/'delivery';output.mkdir(parents=True,exist_ok=True)
-    receipt=run.prior.read_acceptance_receipt(args.root/'market/full.json.gz')
+    receipt=run.prior.read_acceptance_receipt(args.root/'market-final/full.json.gz')
     w1=read_receipt(args.root/'w1/w1.json.gz')
+    pd.DataFrame([dict(code=r['code'],**v) for r in w1['records'] if r['status']=='completed' for v in r['rows']]).to_csv(output/'w1-directional-differences.csv',index=False)
+    pd.DataFrame([dict(code=r['code'],old_orders_with_pair_change=r['old_orders_with_pair_change'],
+        pure_to_display_old_orders=r['pure_to_display_old_orders'],public_v4_to_shared_pair_changes=r['public_v4_to_shared_pair_changes'])
+        for r in w1['records'] if r['status']=='completed']).to_csv(output/'w1-pairing-counts.csv',index=False)
     old=run.prior.read_acceptance_receipt(run.REFERENCE)
     v4=run.prior.read_acceptance_receipt(diag.V4)
     rows=receipt['records'];failed=[r for r in rows if r['status']=='needs_repair']
@@ -125,6 +129,7 @@ def main():
             current.at[i,name]='' if pd.isna(st[key]) else str(st[key])
         current.at[i,'native_default_cross_sha_check']=f'{len(codes)}_stocks_352_columns_bitwise_passed'
         current.at[i,'new_union_order_scope']='full_market_order_moments_family_confusions_by_board'
+        current.at[i,'full_market_correctness_regression']='passed'
         current.at[i,'tested_stock_days']=str(len(codes))
         current.at[i,'acceptance_report']=report_name
         current.at[i,'candidate_code_revision']=source_revision
@@ -171,7 +176,8 @@ def main():
         changed_registration_rows=sum(r['changed'] for r in identity_checks),
         changed_source_columns=len({r['column'].rsplit('_px',1)[0].rsplit('_act',1)[0] for r in identity_checks if r['changed']}),
         union=unions,attribution_columns=len(selected_columns),attribution_stocks=len({r['code'] for r in receipt['identity']['attribution_selection']}),
-        raw_queries=0,engine_runs=len(rows),guard=pointer(args.root/'market-guard.json'),
+        raw_queries=0,engine_runs=len(rows),guard=pointer(args.root/'market-final-guard.json'),
+        initial_guard=pointer(args.root/'market-guard.json'),resume=receipt['identity'].get('resume'),
         resources=resource)
     write(output/'summary.json',summary)
     print(json.dumps({k:v for k,v in summary.items() if k not in ('union','guard','resources')}),flush=True)

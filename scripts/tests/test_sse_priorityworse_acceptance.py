@@ -56,3 +56,20 @@ def test_act_chase_counterfactual_and_residual_close_per_order(monkeypatch):
     assert by_reason['act 版追价口径']['signed_contribution']==pytest.approx(-.05)
     assert by_reason['未解释']['signed_contribution']==pytest.approx(.05)
     assert checks[0]['closure_maximum']<1e-15
+
+
+def test_resume_requires_three_vectors_union_moments_and_selected_attribution():
+    rows=[]
+    for code in ('000001','000002','000003'):
+        for variant in ('native','px','act'):
+            row=dict(code=code,variant=variant,status='completed')
+            if variant=='act':row['union']=dict(px={},act={})
+            rows.append(row)
+    rows.pop(4)
+    receipt=dict(identity=dict(code_revision='saved-sha'),records=rows)
+    selected={'000003':[('column','px')]}
+    assert {r['code'] for r in run.reusable_records(receipt,selected)}=={'000001'}
+    receipt['attribution_checks']=[dict(code='000003',column='column',version='px')]
+    reused=run.reusable_records(receipt,selected)
+    assert {r['code'] for r in reused}=={'000001','000003'}
+    assert all(r['execution_revision']=='saved-sha' for r in reused)
