@@ -1,0 +1,23 @@
+[
+  {
+    "item": "W4 exact 09:25 cumulative triple",
+    "stock_days": 20350,
+    "fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx"
+    ],
+    "reason": "Doris [09:25,09:30) pages contain no row with mdtime=09:25:00 for these stock-days"
+  },
+  {
+    "item": "W4 first strictly post-09:25 ten-level snapshot",
+    "stock_days": 618,
+    "fields": [
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "reason": "Doris [09:25,09:30) pages contain no row strictly later than 09:25 for these stock-days"
+  }
+]

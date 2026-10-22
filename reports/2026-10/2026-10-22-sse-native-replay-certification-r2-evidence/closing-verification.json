@@ -1,0 +1,174 @@
+{
+  "server": "wenjie",
+  "branch": "main",
+  "head": "a0d2877d15c4cae05003f0619800ed211528597c",
+  "clean": true,
+  "protected": [
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/events.py",
+      "blob": "f6b9d033dc27de4b8aec53a97ab5209a2504068f",
+      "committed": "f6b9d033dc27de4b8aec53a97ab5209a2504068f",
+      "working": "f6b9d033dc27de4b8aec53a97ab5209a2504068f"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/orderbook.py",
+      "blob": "76460ff4e0437c304955587319e5be568303c0cc",
+      "committed": "76460ff4e0437c304955587319e5be568303c0cc",
+      "working": "76460ff4e0437c304955587319e5be568303c0cc"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/__init__.py",
+      "blob": "1f667ac13c4b3f0af92bd4394e5a4a2a387d34e1",
+      "committed": "1f667ac13c4b3f0af92bd4394e5a4a2a387d34e1",
+      "working": "1f667ac13c4b3f0af92bd4394e5a4a2a387d34e1"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/inputs.py",
+      "blob": "50f93ba09dc2881248f38a724054feb3484122a5",
+      "committed": "50f93ba09dc2881248f38a724054feb3484122a5",
+      "working": "50f93ba09dc2881248f38a724054feb3484122a5"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/options.py",
+      "blob": "91d446551cd01f4617007e54245a332b0ffb043a",
+      "committed": "91d446551cd01f4617007e54245a332b0ffb043a",
+      "working": "91d446551cd01f4617007e54245a332b0ffb043a"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/szse.py",
+      "blob": "040f18329a51a7d860ff060ce269249d7f56fcc1",
+      "committed": "040f18329a51a7d860ff060ce269249d7f56fcc1",
+      "working": "040f18329a51a7d860ff060ce269249d7f56fcc1"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/visible.py",
+      "blob": "98fa04d9fc944d781d144dd51f6c3a35a26998f7",
+      "committed": "98fa04d9fc944d781d144dd51f6c3a35a26998f7",
+      "working": "98fa04d9fc944d781d144dd51f6c3a35a26998f7"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/visible_numeric.py",
+      "blob": "1300d064253f2e553557e7aab95295add131eb5f",
+      "committed": "1300d064253f2e553557e7aab95295add131eb5f",
+      "working": "1300d064253f2e553557e7aab95295add131eb5f"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/snapshot.py",
+      "blob": "63d1f55bc04a1413ca4306ff8db90447b0630423",
+      "committed": "63d1f55bc04a1413ca4306ff8db90447b0630423",
+      "working": "63d1f55bc04a1413ca4306ff8db90447b0630423"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/sse_orderbook.py",
+      "blob": "2b73021a5a0097238a35313e03215f1ab777c3d6",
+      "committed": "2b73021a5a0097238a35313e03215f1ab777c3d6",
+      "working": "2b73021a5a0097238a35313e03215f1ab777c3d6"
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_reconstruction.py",
+      "blob": "52ab80cbd08b6f00b3f2d372c798761367b8de6e",
+      "committed": "52ab80cbd08b6f00b3f2d372c798761367b8de6e",
+      "working": "52ab80cbd08b6f00b3f2d372c798761367b8de6e"
+    },
+    {
+      "path": "因子/algobench/src/algobench/event_prestate.py",
+      "blob": "007d8231b4b56c0f2e69a5803d7081be93375593",
+      "committed": "007d8231b4b56c0f2e69a5803d7081be93375593",
+      "working": "007d8231b4b56c0f2e69a5803d7081be93375593"
+    },
+    {
+      "path": "因子/algobench/src/algobench/event_prestate_accel.py",
+      "blob": "619a5a8e478cf0842b93defdaafd7e7719abdd3f",
+      "committed": "619a5a8e478cf0842b93defdaafd7e7719abdd3f",
+      "working": "619a5a8e478cf0842b93defdaafd7e7719abdd3f"
+    }
+  ],
+  "passed_stock_days": [
+    {
+      "date": "2024-07-01",
+      "code": "600833",
+      "status": "passed",
+      "reason": "all_required_comparisons_equal",
+      "canonical_events": 256,
+      "source_trade_count": 42,
+      "orders": 217
+    },
+    {
+      "date": "2025-01-02",
+      "code": "688115",
+      "status": "passed",
+      "reason": "all_required_comparisons_equal",
+      "canonical_events": 443,
+      "source_trade_count": 84,
+      "orders": 304
+    },
+    {
+      "date": "2026-01-05",
+      "code": "603021",
+      "status": "passed",
+      "reason": "all_required_comparisons_equal",
+      "canonical_events": 392,
+      "source_trade_count": 88,
+      "orders": 308
+    }
+  ],
+  "required_guards": [
+    {
+      "stage": "full",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-r2-full_20261022T065027Z_1a9e5aed0d064488a79c7de310d71dce.json",
+      "sha256": "dc3e8e39a44f8da7d0a1a407a885846ca5e8b061e3e23590043e3f9a49a0fa43",
+      "revision": "5c4a51e590a0406eee361d9af93391daf2803536",
+      "exit_code": 0
+    },
+    {
+      "stage": "resource-tail-complete",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-r2-resource-tail-complete_20261022T081007Z_bf501c5dc0b74cc5ae3ac7eecaca9c62.json",
+      "sha256": "417a89c80fcf22cc3ecbeb3f948f4fe1129bad9466918cd18d26dd262195c215",
+      "revision": "fb77c3ddfe8c81cd1cc440d96208b64140b65709",
+      "exit_code": 0
+    },
+    {
+      "stage": "opening-causal",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-r2-opening-causal_20261022T082314Z_9f863e917b6b454d9265d06d1fed63c6.json",
+      "sha256": "0581f75a99d83c11a934b9531e500670829d0687adf944752f17cd93a23d6c74",
+      "revision": "5a9ac89756bf7cb158864bb88811fabe53e7e592",
+      "exit_code": 0
+    },
+    {
+      "stage": "tests-opening",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-r2-tests-opening_20261022T082300Z_b67c9acb61454b9cb4cc6e187c6b1679.json",
+      "sha256": "6f919fe916d608a338c126e2f15c3a5d88558e65839a61dc0fc02cf58df8812f",
+      "revision": "5a9ac89756bf7cb158864bb88811fabe53e7e592",
+      "exit_code": 0
+    },
+    {
+      "stage": "delivery-published",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-r2-delivery-published_20261022T083248Z_35cac7e9c9874a0080c13cee46b57748.json",
+      "sha256": "e00a7d35388acfa4b083434ebe57cff8d3773009cc937736910a9dfca7bc742e",
+      "revision": "a0d2877d15c4cae05003f0619800ed211528597c",
+      "exit_code": 0
+    }
+  ],
+  "heat": [
+    {
+      "path": "/tmp/wenjie-sse-native-certification-r2-20261022",
+      "absent": true
+    },
+    {
+      "path": "/tmp/wenjie-sse-cert-r2-samples-20261022",
+      "absent": true
+    },
+    {
+      "path": "/tmp/wenjie-sse-cert-r2-opening-20261022",
+      "absent": true
+    }
+  ],
+  "storage_logical_bytes_at_check": 87298941,
+  "derived_bytes_at_check": 60265497,
+  "quota_observation": {
+    "filesystem": "/dev/sdi2",
+    "used_KiB": 6580596,
+    "limit_KiB": 10000000,
+    "warnings": "quota also reported two unavailable tmpfs mount paths; ext4 quota returned successfully"
+  }
+}

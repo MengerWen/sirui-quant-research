@@ -1,0 +1,29 @@
+{
+  "thread_id": "01a1622d-a301-7091-a5ac-67ffcfba5158",
+  "session_log": "rollout-2026-10-22T13-55-20-01a1622d-a301-7091-a5ac-67ffcfba5158.jsonl",
+  "runtime": [
+    {
+      "timestamp": "2026-10-22T05:55:27.276Z",
+      "turn_id": "01a1622d-b7d5-7271-aea8-4ce800296cd8",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "timestamp": "2026-10-22T07:08:34.29Z",
+      "turn_id": "01a16270-adf0-7322-90b6-bf3cf9491618",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "timestamp": "2026-10-22T08:07:13.763Z",
+      "turn_id": "01a16270-adf0-7322-90b6-bf3cf9491618",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ],
+  "configured_model": "gpt-6.1-sol",
+  "configured_reasoning_effort": "xhigh",
+  "subagents_started": 0,
+  "additional_Codex_model_calls": 0,
+  "verification": "Original turn_context records; no historical entries changed"
+}

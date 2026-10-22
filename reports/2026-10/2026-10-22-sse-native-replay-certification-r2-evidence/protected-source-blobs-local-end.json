@@ -1,0 +1,85 @@
+{
+  "checked_at": "2026-10-22T16:40:00.8455676+08:00",
+  "head": "7ed87fd1e20ae4c08a2bf7f7a3f80fcd8ce72e7b",
+  "protected": [
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/events.py",
+      "expected": "f6b9d033dc27de4b8aec53a97ab5209a2504068f",
+      "committed": "f6b9d033dc27de4b8aec53a97ab5209a2504068f",
+      "working": "f6b9d033dc27de4b8aec53a97ab5209a2504068f"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/orderbook.py",
+      "expected": "76460ff4e0437c304955587319e5be568303c0cc",
+      "committed": "76460ff4e0437c304955587319e5be568303c0cc",
+      "working": "76460ff4e0437c304955587319e5be568303c0cc"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/__init__.py",
+      "expected": "1f667ac13c4b3f0af92bd4394e5a4a2a387d34e1",
+      "committed": "1f667ac13c4b3f0af92bd4394e5a4a2a387d34e1",
+      "working": "1f667ac13c4b3f0af92bd4394e5a4a2a387d34e1"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/inputs.py",
+      "expected": "50f93ba09dc2881248f38a724054feb3484122a5",
+      "committed": "50f93ba09dc2881248f38a724054feb3484122a5",
+      "working": "50f93ba09dc2881248f38a724054feb3484122a5"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/options.py",
+      "expected": "91d446551cd01f4617007e54245a332b0ffb043a",
+      "committed": "91d446551cd01f4617007e54245a332b0ffb043a",
+      "working": "91d446551cd01f4617007e54245a332b0ffb043a"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/szse.py",
+      "expected": "040f18329a51a7d860ff060ce269249d7f56fcc1",
+      "committed": "040f18329a51a7d860ff060ce269249d7f56fcc1",
+      "working": "040f18329a51a7d860ff060ce269249d7f56fcc1"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/visible.py",
+      "expected": "98fa04d9fc944d781d144dd51f6c3a35a26998f7",
+      "committed": "98fa04d9fc944d781d144dd51f6c3a35a26998f7",
+      "working": "98fa04d9fc944d781d144dd51f6c3a35a26998f7"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/visible_numeric.py",
+      "expected": "1300d064253f2e553557e7aab95295add131eb5f",
+      "committed": "1300d064253f2e553557e7aab95295add131eb5f",
+      "working": "1300d064253f2e553557e7aab95295add131eb5f"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/snapshot.py",
+      "expected": "63d1f55bc04a1413ca4306ff8db90447b0630423",
+      "committed": "63d1f55bc04a1413ca4306ff8db90447b0630423",
+      "working": "63d1f55bc04a1413ca4306ff8db90447b0630423"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/sse_orderbook.py",
+      "expected": "2b73021a5a0097238a35313e03215f1ab777c3d6",
+      "committed": "2b73021a5a0097238a35313e03215f1ab777c3d6",
+      "working": "2b73021a5a0097238a35313e03215f1ab777c3d6"
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_reconstruction.py",
+      "expected": "52ab80cbd08b6f00b3f2d372c798761367b8de6e",
+      "committed": "52ab80cbd08b6f00b3f2d372c798761367b8de6e",
+      "working": "52ab80cbd08b6f00b3f2d372c798761367b8de6e"
+    },
+    {
+      "path": "因子/algobench/src/algobench/event_prestate.py",
+      "expected": "007d8231b4b56c0f2e69a5803d7081be93375593",
+      "committed": "007d8231b4b56c0f2e69a5803d7081be93375593",
+      "working": "007d8231b4b56c0f2e69a5803d7081be93375593"
+    },
+    {
+      "path": "因子/algobench/src/algobench/event_prestate_accel.py",
+      "expected": "619a5a8e478cf0842b93defdaafd7e7719abdd3f",
+      "committed": "619a5a8e478cf0842b93defdaafd7e7719abdd3f",
+      "working": "619a5a8e478cf0842b93defdaafd7e7719abdd3f"
+    }
+  ],
+  "all_equal": true
+}

@@ -1,0 +1,290 @@
+{
+  "root": "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01",
+  "files": {
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/trade-0056.parquet": {
+      "bytes": 3947131,
+      "sha256": "918971755d1d3ec42361b1b2927d4278019ecc4440729bad7db02254d2527201",
+      "inode": 62840806
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/trade-0055.parquet": {
+      "bytes": 711142,
+      "sha256": "785cc06459944bba24224e306b010a6573f4c093691e6e2fb0404dfdd50c0d47",
+      "inode": 62840803
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/trade-0054.parquet": {
+      "bytes": 2450090,
+      "sha256": "a06e833e3fc3849a3041e7e8c0fa37b45120827ed9a8b8919959b27e25c3b767",
+      "inode": 62840800
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/trade-0053.parquet": {
+      "bytes": 5193812,
+      "sha256": "934e3665eb148b54e9d46b8c1f12ccfce940405529700971b844929df0b19002",
+      "inode": 62840797
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/trade-0052.parquet": {
+      "bytes": 6415529,
+      "sha256": "dfa6320d7f32dd4d0286ee67b3438455ae0cee4fbfcd09f44316257d4c9abe94",
+      "inode": 62840794
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/trade-0051.parquet": {
+      "bytes": 7196236,
+      "sha256": "77d8520debcc4c4b1c8a297c04d9e063c92e2d3d886c1c5b367e6b097f4c435b",
+      "inode": 62840791
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/trade-0050.parquet": {
+      "bytes": 4875181,
+      "sha256": "5d41a59aae3cbc123ceeb78d96986e5c6681eff1af82a3ca3f354004311ee85f",
+      "inode": 62840788
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/trade-0049.parquet": {
+      "bytes": 2483238,
+      "sha256": "2d8651592f5296cfe07f924a269cced23efa7fbee2ee02ad45a59210ec82d273",
+      "inode": 62840785
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0048.parquet": {
+      "bytes": 4321,
+      "sha256": "39f56b1c5847ccf25f7de595b7b41b5c67b3cc714cb67a02255afee385b27321",
+      "inode": 62840782
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0047.parquet": {
+      "bytes": 4321,
+      "sha256": "39f56b1c5847ccf25f7de595b7b41b5c67b3cc714cb67a02255afee385b27321",
+      "inode": 62840779
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0046.parquet": {
+      "bytes": 4321,
+      "sha256": "39f56b1c5847ccf25f7de595b7b41b5c67b3cc714cb67a02255afee385b27321",
+      "inode": 62840776
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0045.parquet": {
+      "bytes": 4321,
+      "sha256": "39f56b1c5847ccf25f7de595b7b41b5c67b3cc714cb67a02255afee385b27321",
+      "inode": 62840773
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0044.parquet": {
+      "bytes": 73393,
+      "sha256": "a8044ecccb4361557266b6737777e88d3f173caaff205da8fb3f4d7edc57ead8",
+      "inode": 62840770
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0043.parquet": {
+      "bytes": 626490,
+      "sha256": "3ce928994aa00d21eef8a543b39b9141190bf8e7834eab6c772c4dcd458e00ea",
+      "inode": 62840767
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0042.parquet": {
+      "bytes": 702002,
+      "sha256": "35ef07cb7071d3c99c724f36307aeedaeb062165cf0f8b0fa9c8efde2c322363",
+      "inode": 62840764
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0041.parquet": {
+      "bytes": 883617,
+      "sha256": "f564b09b83d39eb67421d10434beb655d686373a3edb8617144db11e53ce7126",
+      "inode": 62840761
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0040.parquet": {
+      "bytes": 4321,
+      "sha256": "39f56b1c5847ccf25f7de595b7b41b5c67b3cc714cb67a02255afee385b27321",
+      "inode": 62840758
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0039.parquet": {
+      "bytes": 4321,
+      "sha256": "39f56b1c5847ccf25f7de595b7b41b5c67b3cc714cb67a02255afee385b27321",
+      "inode": 62840755
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0038.parquet": {
+      "bytes": 87990,
+      "sha256": "4fa68022592ad6c9872ed9dd910a1320f4238349a28af275adb145d1e00a58ac",
+      "inode": 62840752
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0037.parquet": {
+      "bytes": 208260,
+      "sha256": "69c3d2476c4d72e47c4455d1f13e9ba51cd1a62ced90b63c7011b9c11a8fd4ca",
+      "inode": 62840749
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0036.parquet": {
+      "bytes": 132458,
+      "sha256": "cc99ef6f1c07947093df7b00c107db3b79d86dcc996a317ca647fc2f04d6c54a",
+      "inode": 62840746
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0035.parquet": {
+      "bytes": 4321,
+      "sha256": "39f56b1c5847ccf25f7de595b7b41b5c67b3cc714cb67a02255afee385b27321",
+      "inode": 62840743
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0034.parquet": {
+      "bytes": 4321,
+      "sha256": "39f56b1c5847ccf25f7de595b7b41b5c67b3cc714cb67a02255afee385b27321",
+      "inode": 62840740
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0033.parquet": {
+      "bytes": 4321,
+      "sha256": "39f56b1c5847ccf25f7de595b7b41b5c67b3cc714cb67a02255afee385b27321",
+      "inode": 62840737
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0032.parquet": {
+      "bytes": 326527,
+      "sha256": "c0ede6161d95718858c246aacaa787883b174d510734da692006a116d0732bea",
+      "inode": 62840734
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0031.parquet": {
+      "bytes": 509623,
+      "sha256": "a4d7d73b94cd87644572ce0242c2139d0f68e1987aecdbb8c64bafcb4f833eaf",
+      "inode": 62840731
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0030.parquet": {
+      "bytes": 366025,
+      "sha256": "d499f50b8fb23322cab2987fda33fc54099571fa020cfeee453baefee327f6d4",
+      "inode": 62840728
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0029.parquet": {
+      "bytes": 737369,
+      "sha256": "48a815aadbe8689b12263bcedc6195620130cee8e666ffc103dd3d846d02c932",
+      "inode": 62840725
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0028.parquet": {
+      "bytes": 226716,
+      "sha256": "c9cd6c7b780fbdbb9b5350fb81e9f51a4500d91f79c75fc257ae75914ea43c8a",
+      "inode": 62840722
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0027.parquet": {
+      "bytes": 4321,
+      "sha256": "39f56b1c5847ccf25f7de595b7b41b5c67b3cc714cb67a02255afee385b27321",
+      "inode": 62840719
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0026.parquet": {
+      "bytes": 4321,
+      "sha256": "39f56b1c5847ccf25f7de595b7b41b5c67b3cc714cb67a02255afee385b27321",
+      "inode": 62840716
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0025.parquet": {
+      "bytes": 4321,
+      "sha256": "39f56b1c5847ccf25f7de595b7b41b5c67b3cc714cb67a02255afee385b27321",
+      "inode": 62840713
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0024.parquet": {
+      "bytes": 233645,
+      "sha256": "33bf1e0226bbee7216876b97c90a64d540339a5c51bf67d79ced3be61ad127de",
+      "inode": 62840710
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0023.parquet": {
+      "bytes": 190177,
+      "sha256": "e0f13d2cb72e842a5294e4eccd6432f863007a82b8b40b423545218f2b770d60",
+      "inode": 62840707
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0022.parquet": {
+      "bytes": 106583,
+      "sha256": "10164d5a44da9efb2b1c7b5b4355581e27373f08a6ddcf1a39f3d00e7e735ebe",
+      "inode": 62840704
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0021.parquet": {
+      "bytes": 252871,
+      "sha256": "0f61bd194ac61a138f9d6cc190d7a8118a83beab7f80ae0d36c51e180793b3de",
+      "inode": 62840701
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0020.parquet": {
+      "bytes": 647829,
+      "sha256": "5e57cf1088f7441cd27fa53fb5ea10abb520df15ddc4d2769489c43d9a96c98b",
+      "inode": 62840698
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0019.parquet": {
+      "bytes": 732941,
+      "sha256": "eb2e6e6e1206c07d4feeb204330c079b557583342bf411f5ac5eabb5a5f47e01",
+      "inode": 62840695
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0018.parquet": {
+      "bytes": 631431,
+      "sha256": "fc334db90d9c119d279cc517494c4402acd045f459e83bd5ed0d8d833eb2fcc5",
+      "inode": 62840692
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/snapshot-0017.parquet": {
+      "bytes": 697545,
+      "sha256": "8885974047339888c33664c1bbffdc19b5555840764b582addf739c1c47fdb5a",
+      "inode": 62840689
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/order-0016.parquet": {
+      "bytes": 5368562,
+      "sha256": "6ac623096d9e01a3d648d4b8f36164e44aea3c8b7455a30087d2054de77e1b89",
+      "inode": 62840686
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/order-0015.parquet": {
+      "bytes": 1247078,
+      "sha256": "a08ff9cf9663895cd7d8c19e7468352b29281f6f0e5aaec6f348955e6fa26c80",
+      "inode": 62840683
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/order-0014.parquet": {
+      "bytes": 1259267,
+      "sha256": "11a2ea0f2c23995ab2c95809ad0074fa7813972b0dd495f27d16d89f53feb918",
+      "inode": 62840680
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/order-0013.parquet": {
+      "bytes": 6809888,
+      "sha256": "c5cc29a0f832f63586fd8a018ee09e5d0b1ae11128cc76ef25abd70bb552b0ad",
+      "inode": 62840677
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/order-0012.parquet": {
+      "bytes": 4171584,
+      "sha256": "f45c78443c84f8998b2168b6e93e7776b5d94ab1b80c154e056b662f145bb5e2",
+      "inode": 62840674
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/order-0011.parquet": {
+      "bytes": 7537459,
+      "sha256": "b7b8f8316619c1282b80e95094c6130573f49e688400d8d5822e7bf235e09ac0",
+      "inode": 62840671
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/order-0010.parquet": {
+      "bytes": 7600227,
+      "sha256": "5a55b8f494c1cd12965b2c6de97469c51fcbdd718195892bdca36281d8801d32",
+      "inode": 62840668
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/order-0009.parquet": {
+      "bytes": 7199981,
+      "sha256": "c53217cdcc827ea44f7888859fcd7c5538b26df874db9f2a8e2040aa21283ff2",
+      "inode": 62840665
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/order-0008.parquet": {
+      "bytes": 5010010,
+      "sha256": "c6aa7777234abfad5588d74bcb42190e3f44c42bb07cec56d45171bafd03e1e0",
+      "inode": 62840662
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/order-0007.parquet": {
+      "bytes": 3360146,
+      "sha256": "6ad31ec8bb329542cb4c63d2cb3b32c867dca49926566c3b79ea1df24a8bf83e",
+      "inode": 62840659
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/cancel-0006.parquet": {
+      "bytes": 2093063,
+      "sha256": "ec674bd0af43c30b5ea976c8d18b7996ec7e3b82a34be48141ebdca4951e6ec4",
+      "inode": 62840656
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/cancel-0005.parquet": {
+      "bytes": 431580,
+      "sha256": "2a0472c9d1fcc4955d12be03c000425254dbbb309aca4c2146ea0fc8eac7c368",
+      "inode": 62840653
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/cancel-0004.parquet": {
+      "bytes": 443725,
+      "sha256": "06aa9360c0bc9860b6b68287f41236866c7033b222d94adac0036a992ca8b3b0",
+      "inode": 62840650
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/cancel-0003.parquet": {
+      "bytes": 2797026,
+      "sha256": "775a8f6d4917a7cfe2d620e1bba6200b929f3202428be0350d10a9b0d00d9cd5",
+      "inode": 62840647
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/cancel-0002.parquet": {
+      "bytes": 3176198,
+      "sha256": "a3163243ec0b8da0873aeca4e65f6bf7ab4cfaaa7da4509027b5eaad4fcdb527",
+      "inode": 62840644
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/cancel-0001.parquet": {
+      "bytes": 3200004,
+      "sha256": "27ee5a81e0aa6c93b1feefbb4b3842d5991ebc54d380f015cda9dca1544fe014",
+      "inode": 62840641
+    },
+    "/tmp/wenjie-sse-native-certification-r2-20261022/2025-04-01/cancel-0000.parquet": {
+      "bytes": 869559,
+      "sha256": "36a232454b8dd3e65f9a18232af816c86036dfcbc148bd431c76c418412b1bf4",
+      "inode": 62840638
+    }
+  }
+}

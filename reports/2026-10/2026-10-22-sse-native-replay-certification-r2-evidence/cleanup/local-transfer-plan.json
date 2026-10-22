@@ -1,0 +1,14 @@
+{
+  "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-certification-r2\\accepted-evidence.tar",
+  "parent": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-certification-r2",
+  "bytes": 7229440,
+  "sha256": "710b3f0599edb632381a88ccb617d1ed23e05c95c8ad5000fc1d596ffa0b53be",
+  "purpose": "Temporary transport archive; extracted report and 107 server-manifest evidence files verified",
+  "exclusive_read_succeeded": true,
+  "verified_evidence_files": 107,
+  "report_sha256": "05b92a8a3017dad105745eeb033b9439a5cc8a5e38e284a5efabe79111a58fc3",
+  "parent_entries": [
+    "accepted-evidence.tar"
+  ],
+  "planned_at": "2026-10-22T16:40:25.9064005+08:00"
+}

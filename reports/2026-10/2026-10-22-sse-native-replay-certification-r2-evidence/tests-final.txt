@@ -1,0 +1,17 @@
+Running as unit: guard-sse-r2-tests-final-889f474a.scope; invocation ID: 6fb80ec159474e8d9c74f34b698c32ee
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.6.0 -- /tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python
+rootdir: /home/wenjie/src/sirui-quant-research
+collecting ... collected 9 items
+
+scripts/tests/test_sse_certification_r2.py::test_independent_module_has_only_static_standard_library_edges PASSED [ 11%]
+scripts/tests/test_sse_certification_r2.py::test_quantity_and_fifo_reference_uses_two_leg_trades_and_residual_adds PASSED [ 22%]
+scripts/tests/test_sse_certification_r2.py::test_independent_reference_detects_fifo_failure_and_nonexhausting_add PASSED [ 33%]
+scripts/tests/test_sse_certification_r2.py::test_last_partial_execution_proves_completion_without_future_payload PASSED [ 44%]
+scripts/tests/test_sse_certification_r2.py::test_external_latest_price_requires_matching_cumulative_row PASSED [ 55%]
+scripts/tests/test_sse_certification_r2.py::test_raw_duplicate_receipts_cannot_double_count_visible_quantity PASSED [ 66%]
+scripts/tests/test_sse_certification_r2.py::test_production_comparison_matches_all_34_columns_and_causal_grid PASSED [ 77%]
+scripts/tests/test_sse_certification_r2.py::test_single_stock_rule_failure_does_not_rewrite_production PASSED [ 88%]
+scripts/tests/test_sse_certification_r2.py::test_closure_witness_reproduces_partial_last_trade_without_future_payload PASSED [100%]
+
+============================== 9 passed in 0.44s ===============================

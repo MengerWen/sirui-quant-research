@@ -1,0 +1,41 @@
+{
+  "source_table": "l2.official_snapshot_history_raw",
+  "last_price_column": "lastpx",
+  "query_count": 262,
+  "continuous_columns": [
+    "nescsecurityid",
+    "mdtime",
+    "numtrades",
+    "totalvolumetrade",
+    "lastpx"
+  ],
+  "auction_columns": [
+    "nescsecurityid",
+    "mdtime",
+    "numtrades",
+    "totalvolumetrade",
+    "lastpx",
+    "buypricequeue",
+    "buyorderqtyqueue",
+    "sellpricequeue",
+    "sellorderqtyqueue"
+  ],
+  "query_returned_rows": 3129273,
+  "transport_bytes": 150435554,
+  "snapshot_rows": 3129131,
+  "snapshot_bytes": 27033444,
+  "pages": 260,
+  "schema_sha256": "ed973bdfd3cb6c1e57759d003889c0941d2ec334f12be9b61d1a0736a3030c71",
+  "catalog_sha256": "644992bf68bcfe76ebf275f6d6916b1622d5f9648d6f0540b486c5a35ca35433",
+  "intervals": "13 dates; [09:25,09:30) full depth plus lastpx; [09:30,09:35) cumulative values plus lastpx",
+  "retention": "until certification acceptance; review by 2026-10-29",
+  "aligned_cached_rows": 2970796,
+  "cached_rows": 2970796,
+  "mismatching_or_ambiguous_rows": 0,
+  "missing_keys": 0,
+  "known_case_queries": 12,
+  "known_case_returned_rows": 34728,
+  "known_case_transport_bytes": 2170637,
+  "known_case_persistent_raw_bytes": 0,
+  "total_snapshot_schema_and_known_case_queries": 274
+}

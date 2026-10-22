@@ -1,0 +1,6 @@
+{
+  "local_commit": "\u6b63\u5f0f\u8ba4\u8bc1\u6e90\u7801 5c4a51e590a0406eee361d9af93391daf2803536\uff1b\u8fde\u7eed\u8d44\u6e90\u590d\u9a8c fb77c3ddfe8c81cd1cc440d96208b64140b65709\uff1b\u4ea4\u4ed8\u811a\u672c a0d2877d15c4cae05003f0619800ed211528597c\uff0c\u5747\u4ece\u672c\u5730\u4e3b main \u63d0\u4ea4\u5206\u53d1",
+  "github_push": "\u6838\u5bf9 origin/main 7ed87fd1e20ae4c08a2bf7f7a3f80fcd8ce72e7b\uff0c\u5305\u542b\u4e0a\u8ff0\u5168\u90e8\u63d0\u4ea4",
+  "wenjie_sync": "2026-10-22T08:33:08.987404+00:00\uff0c\u73b0\u573a main HEAD a0d2877d15c4cae05003f0619800ed211528597c\uff1b\u5de5\u4f5c\u533a\u6e05\u6d01\uff1aTrue",
+  "business_run": "13 \u65e5\u6b63\u5f0f\u8fd0\u884c SHA 5c4a51e590a0406eee361d9af93391daf2803536\u3001\u6765\u6e90\u590d\u9a8c SHA b0847789ada2c22f3c8d45fc8eddf0b191f315ab\u3001\u8fde\u7eed\u8d44\u6e90\u590d\u9a8c SHA fb77c3ddfe8c81cd1cc440d96208b64140b65709\u3001\u5f00\u76d8\u622a\u70b9\u590d\u9a8c SHA 5a9ac89756bf7cb158864bb88811fabe53e7e592\uff0c\u5404\u6700\u7ec8 guard exit_code=0"
+}

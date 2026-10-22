@@ -1,0 +1,1143 @@
+{
+  "history": [
+    {
+      "Field": "trade_date",
+      "Type": "date",
+      "Null": "No",
+      "Key": "true",
+      "Default": "NULL",
+      "Extra": ""
+    },
+    {
+      "Field": "source_sha256",
+      "Type": "varchar(64)",
+      "Null": "No",
+      "Key": "true",
+      "Default": "NULL",
+      "Extra": ""
+    },
+    {
+      "Field": "source_row_number",
+      "Type": "bigint",
+      "Null": "No",
+      "Key": "true",
+      "Default": "NULL",
+      "Extra": ""
+    },
+    {
+      "Field": "nescsecurityid",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "mddate",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "mdtime",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "tradingphasecode",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "securityidsource",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "securitytype",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "maxpx",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "minpx",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "preclosepx",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "numtrades",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "totalvolumetrade",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "totalvaluetrade",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "lastpx",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "openpx",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "closepx",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "highpx",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "lowpx",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "diffpx1",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "diffpx2",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "totalbuyqty",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "totalsellqty",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "weightedavgbuypx",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "weightedavgsellpx",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "withdrawbuynumber",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "withdrawbuyamount",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "withdrawbuymoney",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "withdrawsellnumber",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "withdrawsellamount",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "withdrawsellmoney",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "totalbuynumber",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "totalsellnumber",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "buytrademaxduration",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "selltrademaxduration",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "numbuyorders",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "numsellorders",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "norminalpx",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "shortsellsharestraded",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "shortsellturnover",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "referencepx",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "complexeventstarttime",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "complexeventendtime",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "exchangedate",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "exchangetime",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "afterhoursnumtrades",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "afterhourstotalvolumetrade",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "afterhourstotalvaluetrade",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "channelno",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "buypricequeue",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "buyorderqtyqueue",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "sellpricequeue",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "sellorderqtyqueue",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "buyorderqueue",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "sellorderqueue",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "buynumordersqueue",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "sellnumordersqueue",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "receivedatetime",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "source_object",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    }
+  ],
+  "history_last_price": "lastpx",
+  "snapshot": [
+    {
+      "Field": "date",
+      "Type": "date",
+      "Null": "No",
+      "Key": "true",
+      "Default": "NULL",
+      "Extra": ""
+    },
+    {
+      "Field": "source_topic",
+      "Type": "varchar(255)",
+      "Null": "No",
+      "Key": "true",
+      "Default": "NULL",
+      "Extra": ""
+    },
+    {
+      "Field": "kafka_partition",
+      "Type": "int",
+      "Null": "No",
+      "Key": "true",
+      "Default": "NULL",
+      "Extra": ""
+    },
+    {
+      "Field": "kafka_offset",
+      "Type": "bigint",
+      "Null": "No",
+      "Key": "true",
+      "Default": "NULL",
+      "Extra": ""
+    },
+    {
+      "Field": "exchange",
+      "Type": "text",
+      "Null": "No",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "code",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "asset_class",
+      "Type": "text",
+      "Null": "No",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "broker_timestamp_ms",
+      "Type": "bigint",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "capture_received_utc_us",
+      "Type": "bigint",
+      "Null": "No",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "source_event_time",
+      "Type": "datetime(3)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "source_receive_time",
+      "Type": "datetime(3)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "source_time_basis",
+      "Type": "text",
+      "Null": "No",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "payload_sha256",
+      "Type": "text",
+      "Null": "No",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "payload_b64",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "tombstone",
+      "Type": "boolean",
+      "Null": "No",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "key_b64",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "headers_json",
+      "Type": "text",
+      "Null": "No",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "raw_fields_json",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "decoded_json",
+      "Type": "text",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "schema_version",
+      "Type": "text",
+      "Null": "No",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "mapping_status",
+      "Type": "text",
+      "Null": "No",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "run_id",
+      "Type": "text",
+      "Null": "No",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "pre_close_price",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "last_price",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "open_price",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "high_price",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "low_price",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "total_volume",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "total_turnover",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "num_trades",
+      "Type": "decimal(38,0)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_price_1",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_price_2",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_price_3",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_price_4",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_price_5",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_price_6",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_price_7",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_price_8",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_price_9",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_price_10",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_price_1",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_price_2",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_price_3",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_price_4",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_price_5",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_price_6",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_price_7",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_price_8",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_price_9",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_price_10",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_qty_1",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_qty_2",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_qty_3",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_qty_4",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_qty_5",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_qty_6",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_qty_7",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_qty_8",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_qty_9",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_qty_10",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_qty_1",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_qty_2",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_qty_3",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_qty_4",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_qty_5",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_qty_6",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_qty_7",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_qty_8",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_qty_9",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_qty_10",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_avg_price",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_avg_price",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "bid_total_qty",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "ask_total_qty",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "total_buy_count",
+      "Type": "decimal(38,0)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "total_sell_count",
+      "Type": "decimal(38,0)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "cancel_buy_count",
+      "Type": "decimal(38,0)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "cancel_buy_qty",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "cancel_buy_money",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "cancel_sell_count",
+      "Type": "decimal(38,0)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "cancel_sell_qty",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    },
+    {
+      "Field": "cancel_sell_money",
+      "Type": "decimal(30,6)",
+      "Null": "Yes",
+      "Key": "false",
+      "Default": "NULL",
+      "Extra": "NONE"
+    }
+  ]
+}

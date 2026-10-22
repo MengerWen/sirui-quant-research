@@ -1,0 +1,33 @@
+{
+  "scope": "three-day same-input certification replay; separate from primary denominators",
+  "revision": "fb77c3ddfe8c81cd1cc440d96208b64140b65709",
+  "wall_seconds": 730.7080036271363,
+  "tail_window_seconds": 299.84134261496365,
+  "tail_cpu_seconds": 3191.449437000001,
+  "tail_average_cores": 10.643793844994379,
+  "tail_utilization_of_16": 0.6652371153121487,
+  "sample_interval_seconds": 0.5,
+  "comparisons": [
+    {
+      "date": "2026-05-06",
+      "stock_days": 2311,
+      "exact_equal": true,
+      "scientific_sha256": "ff20f360614507f7f69a1f9d0cd9a19191424b5ac3011a7adec968f005a2755d"
+    },
+    {
+      "date": "2026-06-01",
+      "stock_days": 2314,
+      "exact_equal": true,
+      "scientific_sha256": "b6ea29870f253bf8c61f58afa879562ed93932e834352ad0dae24b1b27b45c4c"
+    },
+    {
+      "date": "2026-06-30",
+      "stock_days": 2310,
+      "exact_equal": true,
+      "scientific_sha256": "4e8e536431a01dfb3004157b92a208d96e2d29e4b0f0abf84f59ccd68438d9dc"
+    }
+  ],
+  "primary_scope_unchanged": true,
+  "new_doris_queries": 0,
+  "hot_root_absent": true
+}

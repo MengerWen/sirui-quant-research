@@ -1,0 +1,2832 @@
+[
+  {
+    "date": "2024-10-08",
+    "code": "688615",
+    "board": "star",
+    "input_identity": "8bbf71a15c2c18629035752fb556e9a1be299a9b7d2daba67cfbae4aaf6f8bbb",
+    "source_rows": 24938,
+    "canonical_events": 24938,
+    "independent_events": 24938,
+    "repeated_source_messages": 0,
+    "source_channels": [
+      6
+    ],
+    "source_trade_count": 3201,
+    "canonical_field_differences": 0,
+    "snapshot_only": false,
+    "external_alignment": {
+      "cached_rows": 100,
+      "supplement_rows": 100,
+      "aligned_rows": 100
+    },
+    "w1_compared": {},
+    "w1_differences": {},
+    "w3_compared": {
+      "best_bid_tick_pre": 14673,
+      "best_ask_tick_pre": 14673,
+      "best_bid_qty_pre": 14673,
+      "best_ask_qty_pre": 14673,
+      "bid_prices_topn_pre": 14673,
+      "bid_qty_topn_pre": 14673,
+      "ask_prices_topn_pre": 14673,
+      "ask_qty_topn_pre": 14673,
+      "bid_depth_topn_pre": 14673,
+      "ask_depth_topn_pre": 14673,
+      "bid_depth_total_pre": 14673,
+      "ask_depth_total_pre": 14673,
+      "spread_ticks_pre": 14673,
+      "book_imbalance_pre": 14673,
+      "microprice_tick_pre": 14673,
+      "last_trade_side_pre": 14673,
+      "last_trade_direction_pre": 14673,
+      "last_trade_qty_pre": 14673,
+      "recent_trade_count_pre": 14673,
+      "recent_trade_qty_pre": 14673,
+      "trade_intensity_pre": 14673,
+      "pre_state_complete_pre": 14673,
+      "same_best_qty_pre": 14673,
+      "opponent_best_qty_pre": 14673,
+      "same_depth_topn_pre": 14673,
+      "opponent_depth_topn_pre": 14673,
+      "price_level_qty_pre": 14673,
+      "qty_ahead_pre": 14673,
+      "ref_complete_pre": 14673,
+      "amount_reference_price_tick_pre": 14673,
+      "amount_reference_reason_pre": 14673,
+      "count_eligible_pre": 14673,
+      "qty_eligible_pre": 14673,
+      "amount_eligible_pre": 14673
+    },
+    "w3_differences": {
+      "best_bid_tick_pre": 0,
+      "best_ask_tick_pre": 0,
+      "best_bid_qty_pre": 0,
+      "best_ask_qty_pre": 0,
+      "bid_prices_topn_pre": 0,
+      "bid_qty_topn_pre": 0,
+      "ask_prices_topn_pre": 0,
+      "ask_qty_topn_pre": 0,
+      "bid_depth_topn_pre": 0,
+      "ask_depth_topn_pre": 0,
+      "bid_depth_total_pre": 0,
+      "ask_depth_total_pre": 0,
+      "spread_ticks_pre": 0,
+      "same_best_qty_pre": 0,
+      "opponent_best_qty_pre": 0,
+      "same_depth_topn_pre": 0,
+      "opponent_depth_topn_pre": 0,
+      "book_imbalance_pre": 0,
+      "microprice_tick_pre": 0,
+      "price_level_qty_pre": 0,
+      "qty_ahead_pre": 0,
+      "last_trade_side_pre": 0,
+      "last_trade_direction_pre": 0,
+      "last_trade_qty_pre": 0,
+      "recent_trade_count_pre": 0,
+      "recent_trade_qty_pre": 0,
+      "trade_intensity_pre": 0,
+      "pre_state_complete_pre": 0,
+      "ref_complete_pre": 0,
+      "amount_reference_price_tick_pre": 0,
+      "amount_reference_reason_pre": 0,
+      "count_eligible_pre": 0,
+      "qty_eligible_pre": 0,
+      "amount_eligible_pre": 0
+    },
+    "w5_compared": {},
+    "w5_differences": {},
+    "w2": {
+      "passive_not_resting": 0,
+      "passive_not_best": 0,
+      "passive_not_fifo_head": 0,
+      "passive_side_mismatch": 0,
+      "passive_quantity_exceeded": 0,
+      "active_already_has_add": 0,
+      "active_episode_discontinuous": 0,
+      "residual_before_level_exhaustion": 1,
+      "residual_not_contiguous": 0,
+      "residual_after_episode_closed": 0,
+      "cancel_not_resting": 0,
+      "cancel_quantity_exceeded": 0,
+      "cancel_side_mismatch": 0,
+      "auction_missing_reference": 0,
+      "auction_outside_limit": 0,
+      "crossed_after_continuous_event": 4046,
+      "trade_price_not_passive_price": 0,
+      "reduction_exceeds_remaining": 0,
+      "duplicate_native_add": 0
+    },
+    "w6": {
+      "immediate_full_cancel": 1,
+      "cancel_only_order": 0,
+      "residual_without_exhaustion": 1,
+      "unclosed_active": 0,
+      "continuous_N_trade": 0,
+      "residual_nonadjacent": 0,
+      "unclosed_active_executed_quantity": 0,
+      "residual_sequence_numeric_gap": 1
+    },
+    "samples": {
+      "w3": [],
+      "w2": [
+        {
+          "rule": "residual_before_level_exhaustion",
+          "seq": 6417525,
+          "time_ns": 1728379889680000000,
+          "oid": 1934532,
+          "bid": 0,
+          "ask": 0,
+          "price": 5100000,
+          "qty": 2101,
+          "side": "B",
+          "before_bbo": [
+            5000000,
+            15798,
+            5070000,
+            490
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6417525,
+          "time_ns": 1728379889680000000,
+          "oid": 1934532,
+          "bid": 0,
+          "ask": 0,
+          "price": 5100000,
+          "qty": 2101,
+          "side": "B",
+          "before_bbo": [
+            5000000,
+            15798,
+            5070000,
+            490
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6417526,
+          "time_ns": 1728379889710000000,
+          "oid": 1934619,
+          "bid": 0,
+          "ask": 0,
+          "price": 4838900,
+          "qty": 574,
+          "side": "S",
+          "before_bbo": [
+            5100000,
+            2101,
+            5070000,
+            490
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6417527,
+          "time_ns": 1728379889710000000,
+          "oid": 1414752,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 570,
+          "side": "B",
+          "before_bbo": [
+            5100000,
+            2101,
+            4838900,
+            574
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6417528,
+          "time_ns": 1728379889710000000,
+          "oid": 1934738,
+          "bid": 0,
+          "ask": 0,
+          "price": 5000000,
+          "qty": 500,
+          "side": "B",
+          "before_bbo": [
+            5100000,
+            2101,
+            4838900,
+            574
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6417529,
+          "time_ns": 1728379889710000000,
+          "oid": 1934748,
+          "bid": 0,
+          "ask": 0,
+          "price": 4930800,
+          "qty": 5667,
+          "side": "S",
+          "before_bbo": [
+            5100000,
+            2101,
+            4838900,
+            574
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6417530,
+          "time_ns": 1728379889730000000,
+          "oid": 1934894,
+          "bid": 0,
+          "ask": 0,
+          "price": 4999900,
+          "qty": 2052,
+          "side": "S",
+          "before_bbo": [
+            5100000,
+            2101,
+            4838900,
+            574
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6417531,
+          "time_ns": 1728379889750000000,
+          "oid": 1934972,
+          "bid": 0,
+          "ask": 0,
+          "price": 5000000,
+          "qty": 201,
+          "side": "B",
+          "before_bbo": [
+            5100000,
+            2101,
+            4838900,
+            574
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6417532,
+          "time_ns": 1728379889810000000,
+          "oid": 1935057,
+          "bid": 0,
+          "ask": 0,
+          "price": 5079700,
+          "qty": 300,
+          "side": "S",
+          "before_bbo": [
+            5100000,
+            2101,
+            4838900,
+            574
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6417533,
+          "time_ns": 1728379889810000000,
+          "oid": 1341051,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 500,
+          "side": "B",
+          "before_bbo": [
+            5100000,
+            2101,
+            4838900,
+            574
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6417534,
+          "time_ns": 1728379889810000000,
+          "oid": 1935117,
+          "bid": 0,
+          "ask": 0,
+          "price": 4999900,
+          "qty": 600,
+          "side": "S",
+          "before_bbo": [
+            5100000,
+            2101,
+            4838900,
+            574
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6417535,
+          "time_ns": 1728379889810000000,
+          "oid": 1688293,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 200,
+          "side": "B",
+          "before_bbo": [
+            5100000,
+            2101,
+            4838900,
+            574
+          ]
+        }
+      ],
+      "w6": {
+        "immediate_full_cancel": [
+          {
+            "label": "\u3010\u4e8b\u5b9e\u3011",
+            "seq": 482890,
+            "time_ns": 1728378908890000000,
+            "order_id": 109932,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 0,
+            "qty": 2000,
+            "before_bbo": [
+              4200000,
+              300,
+              2200000,
+              200
+            ],
+            "after_bbo": [
+              4200000,
+              300,
+              2200000,
+              200
+            ],
+            "preceding_kind": "order",
+            "preceding_seq": 482889
+          }
+        ],
+        "residual_without_exhaustion": [
+          {
+            "label": "\u3010\u4e8b\u5b9e\u3011",
+            "seq": 6417525,
+            "time_ns": 1728379889680000000,
+            "order_id": 1934532,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 5100000,
+            "qty": 2101,
+            "before_bbo": [
+              5000000,
+              15798,
+              5070000,
+              490
+            ],
+            "after_bbo": [
+              5100000,
+              2101,
+              5070000,
+              490
+            ],
+            "last_trade_seq": 2764810,
+            "last_trade_bbo": [
+              5000000,
+              15798,
+              5070000,
+              490
+            ]
+          }
+        ]
+      },
+      "w1": [],
+      "w5": []
+    },
+    "failures": [
+      {
+        "kind": "production_replay_error",
+        "position": 20892,
+        "seq": 6417525,
+        "time": "2024-10-08 09:31:29.680000",
+        "error": "ValueError: SSE residual follows a non-exhausting execution: 1934532",
+        "preceding_events": [
+          {
+            "seq": 2764808,
+            "time_ns": 1728379889680000000,
+            "type": "trade",
+            "side": "B",
+            "order_id": 0,
+            "bid_id": 1934532,
+            "ask_id": 1934083,
+            "price": 5050000,
+            "qty": 244
+          },
+          {
+            "seq": 2764809,
+            "time_ns": 1728379889680000000,
+            "type": "trade",
+            "side": "B",
+            "order_id": 0,
+            "bid_id": 1934532,
+            "ask_id": 1917889,
+            "price": 5058000,
+            "qty": 133
+          },
+          {
+            "seq": 2764810,
+            "time_ns": 1728379889680000000,
+            "type": "trade",
+            "side": "B",
+            "order_id": 0,
+            "bid_id": 1934532,
+            "ask_id": 1886532,
+            "price": 5070000,
+            "qty": 200
+          },
+          {
+            "seq": 6417525,
+            "time_ns": 1728379889680000000,
+            "type": "order",
+            "side": "B",
+            "order_id": 1934532,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 5100000,
+            "qty": 2101
+          },
+          {
+            "seq": 6417526,
+            "time_ns": 1728379889710000000,
+            "type": "order",
+            "side": "S",
+            "order_id": 1934619,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 4838900,
+            "qty": 574
+          }
+        ],
+        "before_bid": [
+          [
+            5000000,
+            4999900,
+            4989900,
+            4980000,
+            4910000,
+            4905000,
+            4900000,
+            4850000,
+            4839600,
+            4839100
+          ],
+          [
+            15798,
+            1063,
+            1000,
+            200,
+            144,
+            407,
+            14049,
+            439,
+            200,
+            427
+          ]
+        ],
+        "before_ask": [
+          [
+            5070000,
+            5080000,
+            5090000,
+            5100000,
+            5138800,
+            5166600,
+            5180000,
+            5188700,
+            5188800,
+            5190000
+          ],
+          [
+            490,
+            400,
+            200,
+            1872,
+            200,
+            779,
+            2013,
+            200,
+            200,
+            200
+          ]
+        ]
+      }
+    ],
+    "production_replayed_events": 20892,
+    "w4": {
+      "counts": {
+        "snapshot_rows": 100,
+        "auction_rows": 2,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 100,
+        "last_price_mismatch": 0,
+        "existence_compared": 100,
+        "existence_equal": 30,
+        "existence_incomplete": 70,
+        "window_compared": 15,
+        "window_multiple_compared": 9,
+        "window_multiple_exists": 9,
+        "window_unique_compared": 3,
+        "window_unique_equal": 3,
+        "window_incomplete": 35,
+        "auction_first_timestamp_ambiguous_stock_days": 0,
+        "auction_exact_0925_rows": 0,
+        "auction_statistics_compared": 1,
+        "auction_count_mismatch": 1,
+        "auction_volume_mismatch": 1,
+        "auction_last_price_mismatch": 1,
+        "auction_first_after_0925_ambiguous_stock_days": 0,
+        "auction_book_compared": 1,
+        "auction_book_equal": 0,
+        "auction_followup_rows": 1,
+        "auction_changed_count_rows": 1,
+        "auction_changed_volume_rows": 1,
+        "auction_changed_last_price_rows": 1,
+        "auction_changed_ten_levels_rows": 1,
+        "auction_changed_rows": 1
+      },
+      "fixed_fit": {
+        "status": "no_fixed_offset",
+        "training": 50,
+        "heldout": 50,
+        "lower_ms": 920.0,
+        "upper_ms": -20.0
+      },
+      "second_window_fit": {
+        "status": "fitted",
+        "training": 50,
+        "heldout": 50,
+        "lower_ns": -80000000,
+        "upper_ns": -20000000
+      },
+      "window_distinct_states": {
+        "0": 3,
+        "4": 3,
+        "10": 1,
+        "7": 1,
+        "12": 1,
+        "1": 3,
+        "9": 1,
+        "2": 1,
+        "5": 1
+      },
+      "samples": [
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93131000,
+          "count": 3201,
+          "volume": 1157084,
+          "low": 20891,
+          "high": 24937,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93135000,
+          "count": 3201,
+          "volume": 1157084,
+          "low": 20891,
+          "high": 24937,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93137000,
+          "count": 3201,
+          "volume": 1157084,
+          "low": 20891,
+          "high": 24937,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93141000,
+          "count": 3201,
+          "volume": 1157084,
+          "low": 20891,
+          "high": 24937,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93143000,
+          "count": 3201,
+          "volume": 1157084,
+          "low": 20891,
+          "high": 24937,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93146000,
+          "count": 3201,
+          "volume": 1157084,
+          "low": 20891,
+          "high": 24937,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93150000,
+          "count": 3201,
+          "volume": 1157084,
+          "low": 20891,
+          "high": 24937,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93152000,
+          "count": 3201,
+          "volume": 1157084,
+          "low": 20891,
+          "high": 24937,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93155000,
+          "count": 3201,
+          "volume": 1157084,
+          "low": 20891,
+          "high": 24937,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93158000,
+          "count": 3201,
+          "volume": 1157084,
+          "low": 20891,
+          "high": 24937,
+          "visited": 1
+        },
+        {
+          "kind": "auction_first_statistics_mismatch",
+          "mdtime": 92501000,
+          "external_statistics": [
+            0,
+            0,
+            0
+          ],
+          "raw_auction_statistics": [
+            1431,
+            584091,
+            3900000
+          ]
+        },
+        {
+          "kind": "auction_changed",
+          "mdtime": 92505000,
+          "first_mdtime": 92501000,
+          "statistics": [
+            1431,
+            584091,
+            3900000
+          ]
+        }
+      ]
+    },
+    "w3_formula_branches": {
+      "action_order": 6168,
+      "order_type_L": 6168,
+      "amount_reference_submit_price": 6168,
+      "action_trade_bid": 1770,
+      "sse_trade_direction_from_source": 3540,
+      "sse_leg_reference_independent": 3540,
+      "action_trade_ask": 1770,
+      "action_cancel": 4965
+    },
+    "independent_orders": 14698,
+    "independent_negative_remaining": 0,
+    "independent_quantity_conservation_failures": 0,
+    "independent_totals": {
+      "visible": 11115453,
+      "traded": 2314168,
+      "cancelled": 4824368,
+      "remaining": 3976917
+    },
+    "w1_full_comparison_unavailable_orders": 14698,
+    "w5_full_comparison_unavailable_orders": 14698,
+    "internal_passed": false,
+    "main_holdout_certified": false,
+    "status": "unusable",
+    "wall_seconds": 1.881611866876483,
+    "cpu_seconds": 1.8814799109999996,
+    "historical_snapshot_only_identity": false
+  },
+  {
+    "date": "2026-06-01",
+    "code": "600599",
+    "board": "main",
+    "input_identity": "8bbf71a15c2c18629035752fb556e9a1be299a9b7d2daba67cfbae4aaf6f8bbb",
+    "source_rows": 2753,
+    "canonical_events": 2753,
+    "independent_events": 2753,
+    "repeated_source_messages": 0,
+    "source_channels": [
+      3
+    ],
+    "source_trade_count": 6,
+    "canonical_field_differences": 0,
+    "snapshot_only": false,
+    "external_alignment": {
+      "cached_rows": 100,
+      "supplement_rows": 100,
+      "aligned_rows": 100
+    },
+    "w1_compared": {
+      "side": 2021,
+      "origin": 2021,
+      "observed_qty": 2021,
+      "traded_qty": 2021,
+      "cancelled_qty": 2021,
+      "remaining": 2021,
+      "first_seq": 2021,
+      "first_ts": 2021,
+      "native_add_seq": 2021,
+      "native_add_ts": 2021,
+      "resting_price": 2021,
+      "initial_episode_end_seq": 2021,
+      "last_execution_exhausted_level": 2021
+    },
+    "w1_differences": {},
+    "w3_compared": {
+      "best_bid_tick_pre": 1186,
+      "best_ask_tick_pre": 1186,
+      "best_bid_qty_pre": 1186,
+      "best_ask_qty_pre": 1186,
+      "bid_prices_topn_pre": 1186,
+      "bid_qty_topn_pre": 1186,
+      "ask_prices_topn_pre": 1186,
+      "ask_qty_topn_pre": 1186,
+      "bid_depth_topn_pre": 1186,
+      "ask_depth_topn_pre": 1186,
+      "bid_depth_total_pre": 1186,
+      "ask_depth_total_pre": 1186,
+      "spread_ticks_pre": 1186,
+      "book_imbalance_pre": 1186,
+      "microprice_tick_pre": 1186,
+      "last_trade_side_pre": 1186,
+      "last_trade_direction_pre": 1186,
+      "last_trade_qty_pre": 1186,
+      "recent_trade_count_pre": 1186,
+      "recent_trade_qty_pre": 1186,
+      "trade_intensity_pre": 1186,
+      "pre_state_complete_pre": 1186,
+      "same_best_qty_pre": 1186,
+      "opponent_best_qty_pre": 1186,
+      "same_depth_topn_pre": 1186,
+      "opponent_depth_topn_pre": 1186,
+      "price_level_qty_pre": 1186,
+      "qty_ahead_pre": 1186,
+      "ref_complete_pre": 1186,
+      "amount_reference_price_tick_pre": 1186,
+      "amount_reference_reason_pre": 1186,
+      "count_eligible_pre": 1186,
+      "qty_eligible_pre": 1186,
+      "amount_eligible_pre": 1186
+    },
+    "w3_differences": {
+      "best_bid_tick_pre": 0,
+      "best_ask_tick_pre": 0,
+      "best_bid_qty_pre": 0,
+      "best_ask_qty_pre": 0,
+      "bid_prices_topn_pre": 0,
+      "bid_qty_topn_pre": 0,
+      "ask_prices_topn_pre": 0,
+      "ask_qty_topn_pre": 0,
+      "bid_depth_topn_pre": 0,
+      "ask_depth_topn_pre": 0,
+      "bid_depth_total_pre": 0,
+      "ask_depth_total_pre": 0,
+      "spread_ticks_pre": 0,
+      "same_best_qty_pre": 0,
+      "opponent_best_qty_pre": 0,
+      "same_depth_topn_pre": 0,
+      "opponent_depth_topn_pre": 0,
+      "book_imbalance_pre": 0,
+      "microprice_tick_pre": 0,
+      "price_level_qty_pre": 0,
+      "qty_ahead_pre": 0,
+      "last_trade_side_pre": 0,
+      "last_trade_direction_pre": 0,
+      "last_trade_qty_pre": 0,
+      "recent_trade_count_pre": 0,
+      "recent_trade_qty_pre": 0,
+      "trade_intensity_pre": 0,
+      "pre_state_complete_pre": 0,
+      "ref_complete_pre": 0,
+      "amount_reference_price_tick_pre": 0,
+      "amount_reference_reason_pre": 0,
+      "count_eligible_pre": 0,
+      "qty_eligible_pre": 0,
+      "amount_eligible_pre": 0
+    },
+    "w5_compared": {
+      "quantity": 2021,
+      "has_add": 2021,
+      "initial_quantity": 2021,
+      "display_price": 2021,
+      "execution_price": 2021,
+      "first_time": 2021,
+      "last_initial_seq": 2021,
+      "initial_end_seq": 2021,
+      "complete": 2021,
+      "live_qty": 2021
+    },
+    "w5_differences": {},
+    "w2": {
+      "passive_not_resting": 0,
+      "passive_not_best": 0,
+      "passive_not_fifo_head": 0,
+      "passive_side_mismatch": 0,
+      "passive_quantity_exceeded": 0,
+      "active_already_has_add": 0,
+      "active_episode_discontinuous": 0,
+      "residual_before_level_exhaustion": 0,
+      "residual_not_contiguous": 0,
+      "residual_after_episode_closed": 0,
+      "cancel_not_resting": 0,
+      "cancel_quantity_exceeded": 0,
+      "cancel_side_mismatch": 0,
+      "auction_missing_reference": 0,
+      "auction_outside_limit": 0,
+      "crossed_after_continuous_event": 967,
+      "trade_price_not_passive_price": 0,
+      "reduction_exceeds_remaining": 0,
+      "duplicate_native_add": 0
+    },
+    "w6": {
+      "immediate_full_cancel": 7,
+      "cancel_only_order": 0,
+      "residual_without_exhaustion": 0,
+      "unclosed_active": 0,
+      "continuous_N_trade": 0,
+      "residual_nonadjacent": 0,
+      "unclosed_active_executed_quantity": 0
+    },
+    "samples": {
+      "w3": [],
+      "w2": [
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6166701,
+          "time_ns": 1780306211350000000,
+          "oid": 503502,
+          "bid": 0,
+          "ask": 0,
+          "price": 5000,
+          "qty": 2000,
+          "side": "B",
+          "before_bbo": [
+            4000,
+            120000,
+            5000,
+            6900
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6166702,
+          "time_ns": 1780306211350000000,
+          "oid": 32542,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 16100,
+          "side": "S",
+          "before_bbo": [
+            5000,
+            2000,
+            5000,
+            6900
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6166703,
+          "time_ns": 1780306211350000000,
+          "oid": 227532,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 21600,
+          "side": "S",
+          "before_bbo": [
+            5000,
+            2000,
+            5000,
+            6900
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6166704,
+          "time_ns": 1780306211500000000,
+          "oid": 316863,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 1600,
+          "side": "S",
+          "before_bbo": [
+            5000,
+            2000,
+            5000,
+            6900
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6166705,
+          "time_ns": 1780306211660000000,
+          "oid": 416119,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 6800,
+          "side": "S",
+          "before_bbo": [
+            5000,
+            2000,
+            5000,
+            6900
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6166706,
+          "time_ns": 1780306211810000000,
+          "oid": 341488,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 93600,
+          "side": "S",
+          "before_bbo": [
+            5000,
+            2000,
+            5000,
+            6900
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6166707,
+          "time_ns": 1780306212630000000,
+          "oid": 133970,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 8700,
+          "side": "S",
+          "before_bbo": [
+            5000,
+            2000,
+            5000,
+            6900
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6166708,
+          "time_ns": 1780306212810000000,
+          "oid": 265705,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 57100,
+          "side": "S",
+          "before_bbo": [
+            5000,
+            2000,
+            5000,
+            6900
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6166709,
+          "time_ns": 1780306213090000000,
+          "oid": 240733,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 11200,
+          "side": "S",
+          "before_bbo": [
+            5000,
+            2000,
+            5000,
+            6900
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6166710,
+          "time_ns": 1780306213420000000,
+          "oid": 180891,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 3000,
+          "side": "S",
+          "before_bbo": [
+            5000,
+            2000,
+            5000,
+            6900
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6166711,
+          "time_ns": 1780306213580000000,
+          "oid": 33337,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 8900,
+          "side": "S",
+          "before_bbo": [
+            5000,
+            2000,
+            5000,
+            6900
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6166712,
+          "time_ns": 1780306213580000000,
+          "oid": 205172,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 9200,
+          "side": "S",
+          "before_bbo": [
+            5000,
+            2000,
+            5000,
+            6900
+          ]
+        }
+      ],
+      "w6": {
+        "immediate_full_cancel": [
+          {
+            "label": "\u3010\u4e8b\u5b9e\u3011",
+            "seq": 401714,
+            "time_ns": 1780305311560000000,
+            "order_id": 123597,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 0,
+            "qty": 1300,
+            "before_bbo": [
+              null,
+              0,
+              19800,
+              1099300
+            ],
+            "after_bbo": [
+              null,
+              0,
+              19800,
+              1099300
+            ],
+            "preceding_kind": "order",
+            "preceding_seq": 401713
+          },
+          {
+            "label": "\u3010\u4e8b\u5b9e\u3011",
+            "seq": 401744,
+            "time_ns": 1780305312180000000,
+            "order_id": 130588,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 0,
+            "qty": 500,
+            "before_bbo": [
+              null,
+              0,
+              19800,
+              1099300
+            ],
+            "after_bbo": [
+              null,
+              0,
+              19800,
+              1099300
+            ],
+            "preceding_kind": "order",
+            "preceding_seq": 401743
+          }
+        ]
+      },
+      "w1": [],
+      "w5": []
+    },
+    "failures": [],
+    "production_replayed_events": 2753,
+    "w4": {
+      "counts": {
+        "snapshot_rows": 100,
+        "auction_rows": 12,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 100,
+        "last_price_mismatch": 0,
+        "existence_compared": 100,
+        "heldout_compared": 50,
+        "heldout_equal": 0,
+        "heldout_fields_compared": 2000,
+        "heldout_fields_equal": 198,
+        "existence_equal": 3,
+        "existence_incomplete": 0,
+        "window_compared": 50,
+        "window_multiple_compared": 50,
+        "window_multiple_exists": 1,
+        "auction_first_timestamp_ambiguous_stock_days": 0,
+        "auction_exact_0925_rows": 0,
+        "auction_statistics_compared": 1,
+        "auction_count_mismatch": 1,
+        "auction_volume_mismatch": 1,
+        "auction_last_price_mismatch": 1,
+        "auction_first_after_0925_ambiguous_stock_days": 0,
+        "auction_book_compared": 1,
+        "auction_book_equal": 0,
+        "auction_followup_rows": 11,
+        "auction_changed_count_rows": 11,
+        "auction_changed_volume_rows": 11,
+        "auction_changed_last_price_rows": 11,
+        "auction_changed_ten_levels_rows": 11,
+        "auction_changed_rows": 11
+      },
+      "fixed_fit": {
+        "status": "fitted",
+        "training": 50,
+        "heldout": 50,
+        "offset_ms": 0.0,
+        "lower_ms": -5620.0,
+        "upper_ms": 380.0
+      },
+      "second_window_fit": {
+        "status": "fitted",
+        "training": 50,
+        "heldout": 50,
+        "lower_ns": -6620000000,
+        "upper_ns": 380000000
+      },
+      "window_distinct_states": {
+        "77": 1,
+        "2": 3,
+        "3": 1,
+        "8": 2,
+        "14": 3,
+        "22": 1,
+        "43": 1,
+        "38": 2,
+        "36": 1,
+        "27": 4,
+        "31": 1,
+        "28": 2,
+        "30": 1,
+        "25": 1,
+        "24": 1,
+        "18": 3,
+        "15": 2,
+        "21": 1,
+        "19": 2,
+        "16": 2,
+        "11": 2,
+        "13": 3,
+        "23": 1,
+        "20": 2,
+        "9": 2,
+        "7": 2,
+        "12": 1,
+        "10": 1,
+        "6": 1
+      },
+      "samples": [
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93010000,
+          "count": 6,
+          "volume": 3100,
+          "low": 1756,
+          "high": 2752,
+          "visited": 997
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93013000,
+          "count": 6,
+          "volume": 3100,
+          "low": 1756,
+          "high": 2752,
+          "visited": 997
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93016000,
+          "count": 6,
+          "volume": 3100,
+          "low": 1756,
+          "high": 2752,
+          "visited": 997
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93018000,
+          "count": 6,
+          "volume": 3100,
+          "low": 1756,
+          "high": 2752,
+          "visited": 997
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93022000,
+          "count": 6,
+          "volume": 3100,
+          "low": 1756,
+          "high": 2752,
+          "visited": 997
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93024000,
+          "count": 6,
+          "volume": 3100,
+          "low": 1756,
+          "high": 2752,
+          "visited": 997
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93027000,
+          "count": 6,
+          "volume": 3100,
+          "low": 1756,
+          "high": 2752,
+          "visited": 997
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93031000,
+          "count": 6,
+          "volume": 3100,
+          "low": 1756,
+          "high": 2752,
+          "visited": 997
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93034000,
+          "count": 6,
+          "volume": 3100,
+          "low": 1756,
+          "high": 2752,
+          "visited": 997
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93037000,
+          "count": 6,
+          "volume": 3100,
+          "low": 1756,
+          "high": 2752,
+          "visited": 997
+        },
+        {
+          "kind": "auction_first_statistics_mismatch",
+          "mdtime": 92501000,
+          "external_statistics": [
+            0,
+            0,
+            0
+          ],
+          "raw_auction_statistics": [
+            5,
+            3000,
+            19800
+          ]
+        },
+        {
+          "kind": "auction_changed",
+          "mdtime": 92503000,
+          "first_mdtime": 92501000,
+          "statistics": [
+            5,
+            3000,
+            19800
+          ]
+        },
+        {
+          "kind": "auction_changed",
+          "mdtime": 92518000,
+          "first_mdtime": 92501000,
+          "statistics": [
+            5,
+            3000,
+            19800
+          ]
+        },
+        {
+          "kind": "auction_changed",
+          "mdtime": 92548000,
+          "first_mdtime": 92501000,
+          "statistics": [
+            5,
+            3000,
+            19800
+          ]
+        },
+        {
+          "kind": "auction_changed",
+          "mdtime": 92618000,
+          "first_mdtime": 92501000,
+          "statistics": [
+            5,
+            3000,
+            19800
+          ]
+        }
+      ]
+    },
+    "w3_formula_branches": {
+      "action_order": 645,
+      "order_type_L": 645,
+      "amount_reference_submit_price": 645,
+      "action_cancel": 539,
+      "action_trade_bid": 1,
+      "sse_trade_direction_from_source": 2,
+      "sse_leg_reference_independent": 2,
+      "action_trade_ask": 1
+    },
+    "independent_orders": 2021,
+    "independent_negative_remaining": 0,
+    "independent_quantity_conservation_failures": 0,
+    "independent_totals": {
+      "visible": 28424733,
+      "traded": 6200,
+      "cancelled": 10516768,
+      "remaining": 17901765
+    },
+    "production_observed_orders": 2021,
+    "order_identity_set_differences": 0,
+    "grid": {
+      "points": 300,
+      "source_after_grid": 0,
+      "differences": 0
+    },
+    "internal_passed": false,
+    "main_holdout_certified": false,
+    "status": "unusable",
+    "wall_seconds": 0.3402216397225857,
+    "cpu_seconds": 0.339635236999996,
+    "historical_snapshot_only_identity": false
+  },
+  {
+    "date": "2026-06-01",
+    "code": "600421",
+    "board": "main",
+    "input_identity": "8bbf71a15c2c18629035752fb556e9a1be299a9b7d2daba67cfbae4aaf6f8bbb",
+    "source_rows": 1832,
+    "canonical_events": 1832,
+    "independent_events": 1832,
+    "repeated_source_messages": 0,
+    "source_channels": [
+      5
+    ],
+    "source_trade_count": 2,
+    "canonical_field_differences": 0,
+    "snapshot_only": false,
+    "external_alignment": {
+      "cached_rows": 100,
+      "supplement_rows": 100,
+      "aligned_rows": 100
+    },
+    "w1_compared": {
+      "side": 1376,
+      "origin": 1376,
+      "observed_qty": 1376,
+      "traded_qty": 1376,
+      "cancelled_qty": 1376,
+      "remaining": 1376,
+      "first_seq": 1376,
+      "first_ts": 1376,
+      "native_add_seq": 1376,
+      "native_add_ts": 1376,
+      "resting_price": 1376,
+      "initial_episode_end_seq": 1376,
+      "last_execution_exhausted_level": 1376
+    },
+    "w1_differences": {},
+    "w3_compared": {
+      "best_bid_tick_pre": 631,
+      "best_ask_tick_pre": 631,
+      "best_bid_qty_pre": 631,
+      "best_ask_qty_pre": 631,
+      "bid_prices_topn_pre": 631,
+      "bid_qty_topn_pre": 631,
+      "ask_prices_topn_pre": 631,
+      "ask_qty_topn_pre": 631,
+      "bid_depth_topn_pre": 631,
+      "ask_depth_topn_pre": 631,
+      "bid_depth_total_pre": 631,
+      "ask_depth_total_pre": 631,
+      "spread_ticks_pre": 631,
+      "book_imbalance_pre": 631,
+      "microprice_tick_pre": 631,
+      "last_trade_side_pre": 631,
+      "last_trade_direction_pre": 631,
+      "last_trade_qty_pre": 631,
+      "recent_trade_count_pre": 631,
+      "recent_trade_qty_pre": 631,
+      "trade_intensity_pre": 631,
+      "pre_state_complete_pre": 631,
+      "same_best_qty_pre": 631,
+      "opponent_best_qty_pre": 631,
+      "same_depth_topn_pre": 631,
+      "opponent_depth_topn_pre": 631,
+      "price_level_qty_pre": 631,
+      "qty_ahead_pre": 631,
+      "ref_complete_pre": 631,
+      "amount_reference_price_tick_pre": 631,
+      "amount_reference_reason_pre": 631,
+      "count_eligible_pre": 631,
+      "qty_eligible_pre": 631,
+      "amount_eligible_pre": 631
+    },
+    "w3_differences": {
+      "best_bid_tick_pre": 0,
+      "best_ask_tick_pre": 0,
+      "best_bid_qty_pre": 0,
+      "best_ask_qty_pre": 0,
+      "bid_prices_topn_pre": 0,
+      "bid_qty_topn_pre": 0,
+      "ask_prices_topn_pre": 0,
+      "ask_qty_topn_pre": 0,
+      "bid_depth_topn_pre": 0,
+      "ask_depth_topn_pre": 0,
+      "bid_depth_total_pre": 0,
+      "ask_depth_total_pre": 0,
+      "spread_ticks_pre": 0,
+      "same_best_qty_pre": 0,
+      "opponent_best_qty_pre": 0,
+      "same_depth_topn_pre": 0,
+      "opponent_depth_topn_pre": 0,
+      "book_imbalance_pre": 0,
+      "microprice_tick_pre": 0,
+      "price_level_qty_pre": 0,
+      "qty_ahead_pre": 0,
+      "last_trade_side_pre": 0,
+      "last_trade_direction_pre": 0,
+      "last_trade_qty_pre": 0,
+      "recent_trade_count_pre": 0,
+      "recent_trade_qty_pre": 0,
+      "trade_intensity_pre": 0,
+      "pre_state_complete_pre": 0,
+      "ref_complete_pre": 0,
+      "amount_reference_price_tick_pre": 0,
+      "amount_reference_reason_pre": 0,
+      "count_eligible_pre": 0,
+      "qty_eligible_pre": 0,
+      "amount_eligible_pre": 0
+    },
+    "w5_compared": {
+      "quantity": 1376,
+      "has_add": 1376,
+      "initial_quantity": 1376,
+      "display_price": 1376,
+      "execution_price": 1376,
+      "first_time": 1376,
+      "last_initial_seq": 1376,
+      "initial_end_seq": 1376,
+      "complete": 1376,
+      "live_qty": 1376
+    },
+    "w5_differences": {},
+    "w2": {
+      "passive_not_resting": 0,
+      "passive_not_best": 0,
+      "passive_not_fifo_head": 0,
+      "passive_side_mismatch": 0,
+      "passive_quantity_exceeded": 0,
+      "active_already_has_add": 0,
+      "active_episode_discontinuous": 0,
+      "residual_before_level_exhaustion": 0,
+      "residual_not_contiguous": 0,
+      "residual_after_episode_closed": 0,
+      "cancel_not_resting": 0,
+      "cancel_quantity_exceeded": 0,
+      "cancel_side_mismatch": 0,
+      "auction_missing_reference": 0,
+      "auction_outside_limit": 0,
+      "crossed_after_continuous_event": 522,
+      "trade_price_not_passive_price": 0,
+      "reduction_exceeds_remaining": 0,
+      "duplicate_native_add": 0
+    },
+    "w6": {
+      "immediate_full_cancel": 5,
+      "cancel_only_order": 0,
+      "residual_without_exhaustion": 0,
+      "unclosed_active": 0,
+      "continuous_N_trade": 0,
+      "residual_nonadjacent": 0,
+      "unclosed_active_executed_quantity": 0
+    },
+    "samples": {
+      "w3": [],
+      "w2": [
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6690307,
+          "time_ns": 1780306224760000000,
+          "oid": 703977,
+          "bid": 0,
+          "ask": 0,
+          "price": 3500,
+          "qty": 5500,
+          "side": "S",
+          "before_bbo": [
+            3500,
+            34000,
+            3700,
+            69000
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6690308,
+          "time_ns": 1780306225140000000,
+          "oid": 379004,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 264000,
+          "side": "S",
+          "before_bbo": [
+            3500,
+            34000,
+            3500,
+            5500
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6690309,
+          "time_ns": 1780306225950000000,
+          "oid": 131386,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 1700,
+          "side": "S",
+          "before_bbo": [
+            3500,
+            34000,
+            3500,
+            5500
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6690310,
+          "time_ns": 1780306227280000000,
+          "oid": 176224,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 9000,
+          "side": "S",
+          "before_bbo": [
+            3500,
+            34000,
+            3500,
+            5500
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6690311,
+          "time_ns": 1780306227280000000,
+          "oid": 293352,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 1000,
+          "side": "S",
+          "before_bbo": [
+            3500,
+            34000,
+            3500,
+            5500
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6690312,
+          "time_ns": 1780306227430000000,
+          "oid": 297607,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 200,
+          "side": "S",
+          "before_bbo": [
+            3500,
+            34000,
+            3500,
+            5500
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6690313,
+          "time_ns": 1780306228430000000,
+          "oid": 288653,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 50000,
+          "side": "S",
+          "before_bbo": [
+            3500,
+            34000,
+            3500,
+            5500
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6690314,
+          "time_ns": 1780306229010000000,
+          "oid": 234909,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 14200,
+          "side": "S",
+          "before_bbo": [
+            3500,
+            34000,
+            3500,
+            5500
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6690315,
+          "time_ns": 1780306229150000000,
+          "oid": 169103,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 200,
+          "side": "S",
+          "before_bbo": [
+            3500,
+            34000,
+            3500,
+            5500
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6690316,
+          "time_ns": 1780306229520000000,
+          "oid": 751574,
+          "bid": 0,
+          "ask": 0,
+          "price": 3500,
+          "qty": 10000,
+          "side": "S",
+          "before_bbo": [
+            3500,
+            34000,
+            3500,
+            5500
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6690317,
+          "time_ns": 1780306229970000000,
+          "oid": 756209,
+          "bid": 0,
+          "ask": 0,
+          "price": 3400,
+          "qty": 9200,
+          "side": "S",
+          "before_bbo": [
+            3500,
+            34000,
+            3500,
+            15500
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 6690318,
+          "time_ns": 1780306230700000000,
+          "oid": 185316,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 1000,
+          "side": "S",
+          "before_bbo": [
+            3500,
+            34000,
+            3400,
+            9200
+          ]
+        }
+      ],
+      "w6": {
+        "immediate_full_cancel": [
+          {
+            "label": "\u3010\u4e8b\u5b9e\u3011",
+            "seq": 350483,
+            "time_ns": 1780305315500000000,
+            "order_id": 177013,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 0,
+            "qty": 9500,
+            "before_bbo": [
+              20400,
+              818500,
+              20400,
+              990100
+            ],
+            "after_bbo": [
+              20400,
+              818500,
+              20400,
+              990100
+            ],
+            "preceding_kind": "order",
+            "preceding_seq": 350482
+          },
+          {
+            "label": "\u3010\u4e8b\u5b9e\u3011",
+            "seq": 350522,
+            "time_ns": 1780305317370000000,
+            "order_id": 195807,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 0,
+            "qty": 3800,
+            "before_bbo": [
+              20400,
+              818500,
+              20400,
+              1010500
+            ],
+            "after_bbo": [
+              20400,
+              818500,
+              20400,
+              1010500
+            ],
+            "preceding_kind": "order",
+            "preceding_seq": 350521
+          }
+        ]
+      },
+      "w1": [],
+      "w5": []
+    },
+    "failures": [],
+    "production_replayed_events": 1832,
+    "w4": {
+      "counts": {
+        "snapshot_rows": 100,
+        "auction_rows": 12,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 100,
+        "last_price_mismatch": 0,
+        "existence_compared": 100,
+        "heldout_compared": 50,
+        "heldout_equal": 1,
+        "heldout_fields_compared": 2000,
+        "heldout_fields_equal": 432,
+        "existence_equal": 2,
+        "existence_incomplete": 0,
+        "window_compared": 50,
+        "window_multiple_compared": 50,
+        "window_multiple_exists": 1,
+        "auction_first_timestamp_ambiguous_stock_days": 0,
+        "auction_exact_0925_rows": 1,
+        "auction_statistics_compared": 1,
+        "auction_count_mismatch": 1,
+        "auction_volume_mismatch": 1,
+        "auction_last_price_mismatch": 1,
+        "auction_first_after_0925_ambiguous_stock_days": 0,
+        "auction_book_compared": 1,
+        "auction_book_equal": 1,
+        "auction_followup_rows": 11,
+        "auction_changed_count_rows": 11,
+        "auction_changed_volume_rows": 11,
+        "auction_changed_last_price_rows": 11,
+        "auction_changed_ten_levels_rows": 11,
+        "auction_changed_rows": 11
+      },
+      "fixed_fit": {
+        "status": "fitted",
+        "training": 50,
+        "heldout": 50,
+        "offset_ms": 0.0,
+        "lower_ms": -1940.0,
+        "upper_ms": 4060.0
+      },
+      "second_window_fit": {
+        "status": "fitted",
+        "training": 50,
+        "heldout": 50,
+        "lower_ns": -2940000000,
+        "upper_ns": 4060000000
+      },
+      "window_distinct_states": {
+        "40": 1,
+        "19": 4,
+        "8": 5,
+        "11": 3,
+        "7": 6,
+        "10": 9,
+        "18": 2,
+        "22": 1,
+        "17": 2,
+        "13": 2,
+        "16": 1,
+        "12": 1,
+        "14": 2,
+        "15": 2,
+        "9": 3,
+        "6": 3,
+        "4": 1,
+        "5": 1,
+        "3": 1
+      },
+      "samples": [
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93006000,
+          "count": 2,
+          "volume": 108000,
+          "low": 1247,
+          "high": 1831,
+          "visited": 585
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93009000,
+          "count": 2,
+          "volume": 108000,
+          "low": 1247,
+          "high": 1831,
+          "visited": 585
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93012000,
+          "count": 2,
+          "volume": 108000,
+          "low": 1247,
+          "high": 1831,
+          "visited": 585
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93015000,
+          "count": 2,
+          "volume": 108000,
+          "low": 1247,
+          "high": 1831,
+          "visited": 585
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93018000,
+          "count": 2,
+          "volume": 108000,
+          "low": 1247,
+          "high": 1831,
+          "visited": 585
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93021000,
+          "count": 2,
+          "volume": 108000,
+          "low": 1247,
+          "high": 1831,
+          "visited": 585
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93024000,
+          "count": 2,
+          "volume": 108000,
+          "low": 1247,
+          "high": 1831,
+          "visited": 585
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93027000,
+          "count": 2,
+          "volume": 108000,
+          "low": 1247,
+          "high": 1831,
+          "visited": 585
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93030000,
+          "count": 2,
+          "volume": 108000,
+          "low": 1247,
+          "high": 1831,
+          "visited": 585
+        },
+        {
+          "kind": "interval_no_match",
+          "mdtime": 93033000,
+          "count": 2,
+          "volume": 108000,
+          "low": 1247,
+          "high": 1831,
+          "visited": 585
+        },
+        {
+          "kind": "auction_first_statistics_mismatch",
+          "mdtime": 92500000,
+          "external_statistics": [
+            0,
+            0,
+            0
+          ],
+          "raw_auction_statistics": [
+            1,
+            2000,
+            20400
+          ]
+        },
+        {
+          "kind": "auction_changed",
+          "mdtime": 92503000,
+          "first_mdtime": 92500000,
+          "statistics": [
+            1,
+            2000,
+            20400
+          ]
+        },
+        {
+          "kind": "auction_changed",
+          "mdtime": 92518000,
+          "first_mdtime": 92500000,
+          "statistics": [
+            1,
+            2000,
+            20400
+          ]
+        },
+        {
+          "kind": "auction_changed",
+          "mdtime": 92548000,
+          "first_mdtime": 92500000,
+          "statistics": [
+            1,
+            2000,
+            20400
+          ]
+        },
+        {
+          "kind": "auction_changed",
+          "mdtime": 92618000,
+          "first_mdtime": 92500000,
+          "statistics": [
+            1,
+            2000,
+            20400
+          ]
+        }
+      ]
+    },
+    "w3_formula_branches": {
+      "action_order": 321,
+      "order_type_L": 321,
+      "amount_reference_submit_price": 321,
+      "action_cancel": 308,
+      "action_trade_bid": 1,
+      "sse_trade_direction_from_source": 2,
+      "sse_leg_reference_independent": 2,
+      "action_trade_ask": 1
+    },
+    "independent_orders": 1376,
+    "independent_negative_remaining": 0,
+    "independent_quantity_conservation_failures": 0,
+    "independent_totals": {
+      "visible": 35836578,
+      "traded": 216000,
+      "cancelled": 13387842,
+      "remaining": 22232736
+    },
+    "production_observed_orders": 1376,
+    "order_identity_set_differences": 0,
+    "grid": {
+      "points": 300,
+      "source_after_grid": 0,
+      "differences": 0
+    },
+    "internal_passed": false,
+    "main_holdout_certified": false,
+    "status": "unusable",
+    "wall_seconds": 0.37329493276774883,
+    "cpu_seconds": 0.37326911099999904,
+    "historical_snapshot_only_identity": false
+  },
+  {
+    "date": "2026-06-01",
+    "code": "600696",
+    "board": "main",
+    "input_identity": "8bbf71a15c2c18629035752fb556e9a1be299a9b7d2daba67cfbae4aaf6f8bbb",
+    "source_rows": 5205,
+    "canonical_events": 5205,
+    "independent_events": 5205,
+    "repeated_source_messages": 0,
+    "source_channels": [
+      4
+    ],
+    "source_trade_count": 1150,
+    "canonical_field_differences": 0,
+    "snapshot_only": false,
+    "external_alignment": {
+      "cached_rows": 100,
+      "supplement_rows": 100,
+      "aligned_rows": 100
+    },
+    "w1_compared": {},
+    "w1_differences": {},
+    "w3_compared": {
+      "best_bid_tick_pre": 2597,
+      "best_ask_tick_pre": 2597,
+      "best_bid_qty_pre": 2597,
+      "best_ask_qty_pre": 2597,
+      "bid_prices_topn_pre": 2597,
+      "bid_qty_topn_pre": 2597,
+      "ask_prices_topn_pre": 2597,
+      "ask_qty_topn_pre": 2597,
+      "bid_depth_topn_pre": 2597,
+      "ask_depth_topn_pre": 2597,
+      "bid_depth_total_pre": 2597,
+      "ask_depth_total_pre": 2597,
+      "spread_ticks_pre": 2597,
+      "book_imbalance_pre": 2597,
+      "microprice_tick_pre": 2597,
+      "last_trade_side_pre": 2597,
+      "last_trade_direction_pre": 2597,
+      "last_trade_qty_pre": 2597,
+      "recent_trade_count_pre": 2597,
+      "recent_trade_qty_pre": 2597,
+      "trade_intensity_pre": 2597,
+      "pre_state_complete_pre": 2597,
+      "same_best_qty_pre": 2597,
+      "opponent_best_qty_pre": 2597,
+      "same_depth_topn_pre": 2597,
+      "opponent_depth_topn_pre": 2597,
+      "price_level_qty_pre": 2597,
+      "qty_ahead_pre": 2597,
+      "ref_complete_pre": 2597,
+      "amount_reference_price_tick_pre": 2597,
+      "amount_reference_reason_pre": 2597,
+      "count_eligible_pre": 2597,
+      "qty_eligible_pre": 2597,
+      "amount_eligible_pre": 2597
+    },
+    "w3_differences": {
+      "best_bid_tick_pre": 0,
+      "best_ask_tick_pre": 0,
+      "best_bid_qty_pre": 0,
+      "best_ask_qty_pre": 0,
+      "bid_prices_topn_pre": 0,
+      "bid_qty_topn_pre": 0,
+      "ask_prices_topn_pre": 0,
+      "ask_qty_topn_pre": 0,
+      "bid_depth_topn_pre": 0,
+      "ask_depth_topn_pre": 0,
+      "bid_depth_total_pre": 0,
+      "ask_depth_total_pre": 0,
+      "spread_ticks_pre": 0,
+      "same_best_qty_pre": 0,
+      "opponent_best_qty_pre": 0,
+      "same_depth_topn_pre": 0,
+      "opponent_depth_topn_pre": 0,
+      "book_imbalance_pre": 0,
+      "microprice_tick_pre": 0,
+      "price_level_qty_pre": 0,
+      "qty_ahead_pre": 0,
+      "last_trade_side_pre": 0,
+      "last_trade_direction_pre": 0,
+      "last_trade_qty_pre": 0,
+      "recent_trade_count_pre": 0,
+      "recent_trade_qty_pre": 0,
+      "trade_intensity_pre": 0,
+      "pre_state_complete_pre": 0,
+      "ref_complete_pre": 0,
+      "amount_reference_price_tick_pre": 0,
+      "amount_reference_reason_pre": 0,
+      "count_eligible_pre": 0,
+      "qty_eligible_pre": 0,
+      "amount_eligible_pre": 0
+    },
+    "w5_compared": {},
+    "w5_differences": {},
+    "w2": {
+      "passive_not_resting": 0,
+      "passive_not_best": 0,
+      "passive_not_fifo_head": 0,
+      "passive_side_mismatch": 0,
+      "passive_quantity_exceeded": 0,
+      "active_already_has_add": 0,
+      "active_episode_discontinuous": 0,
+      "residual_before_level_exhaustion": 1,
+      "residual_not_contiguous": 0,
+      "residual_after_episode_closed": 0,
+      "cancel_not_resting": 0,
+      "cancel_quantity_exceeded": 0,
+      "cancel_side_mismatch": 0,
+      "auction_missing_reference": 0,
+      "auction_outside_limit": 0,
+      "crossed_after_continuous_event": 1005,
+      "trade_price_not_passive_price": 0,
+      "reduction_exceeds_remaining": 0,
+      "duplicate_native_add": 0
+    },
+    "w6": {
+      "immediate_full_cancel": 5,
+      "cancel_only_order": 0,
+      "residual_without_exhaustion": 1,
+      "unclosed_active": 0,
+      "continuous_N_trade": 0,
+      "residual_nonadjacent": 0,
+      "unclosed_active_executed_quantity": 0,
+      "residual_sequence_numeric_gap": 1
+    },
+    "samples": {
+      "w3": [],
+      "w2": [
+        {
+          "rule": "residual_before_level_exhaustion",
+          "seq": 4107265,
+          "time_ns": 1780306262530000000,
+          "oid": 690349,
+          "bid": 0,
+          "ask": 0,
+          "price": 4500,
+          "qty": 200,
+          "side": "S",
+          "before_bbo": [
+            4500,
+            136200,
+            4800,
+            100
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 4107265,
+          "time_ns": 1780306262530000000,
+          "oid": 690349,
+          "bid": 0,
+          "ask": 0,
+          "price": 4500,
+          "qty": 200,
+          "side": "S",
+          "before_bbo": [
+            4500,
+            136200,
+            4800,
+            100
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 4107266,
+          "time_ns": 1780306262680000000,
+          "oid": 195367,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 100,
+          "side": "S",
+          "before_bbo": [
+            4500,
+            136200,
+            4500,
+            200
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 4107267,
+          "time_ns": 1780306262810000000,
+          "oid": 691921,
+          "bid": 0,
+          "ask": 0,
+          "price": 5000,
+          "qty": 1500,
+          "side": "S",
+          "before_bbo": [
+            4500,
+            136200,
+            4500,
+            200
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 4107268,
+          "time_ns": 1780306262850000000,
+          "oid": 32073,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 1000,
+          "side": "S",
+          "before_bbo": [
+            4500,
+            136200,
+            4500,
+            200
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 4107269,
+          "time_ns": 1780306262870000000,
+          "oid": 692371,
+          "bid": 0,
+          "ask": 0,
+          "price": 5000,
+          "qty": 5000,
+          "side": "S",
+          "before_bbo": [
+            4500,
+            136200,
+            4500,
+            200
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 4107270,
+          "time_ns": 1780306262980000000,
+          "oid": 590229,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 5000,
+          "side": "S",
+          "before_bbo": [
+            4500,
+            136200,
+            4500,
+            200
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 4107271,
+          "time_ns": 1780306263020000000,
+          "oid": 693176,
+          "bid": 0,
+          "ask": 0,
+          "price": 5000,
+          "qty": 65800,
+          "side": "S",
+          "before_bbo": [
+            4500,
+            136200,
+            4500,
+            200
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 4107272,
+          "time_ns": 1780306263080000000,
+          "oid": 693523,
+          "bid": 0,
+          "ask": 0,
+          "price": 4300,
+          "qty": 10000,
+          "side": "B",
+          "before_bbo": [
+            4500,
+            136200,
+            4500,
+            200
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 4107273,
+          "time_ns": 1780306263210000000,
+          "oid": 694086,
+          "bid": 0,
+          "ask": 0,
+          "price": 5000,
+          "qty": 4500,
+          "side": "S",
+          "before_bbo": [
+            4500,
+            136200,
+            4500,
+            200
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 4107274,
+          "time_ns": 1780306263290000000,
+          "oid": 694595,
+          "bid": 0,
+          "ask": 0,
+          "price": 4500,
+          "qty": 100,
+          "side": "S",
+          "before_bbo": [
+            4500,
+            136200,
+            4500,
+            200
+          ]
+        },
+        {
+          "rule": "crossed_after_continuous_event",
+          "seq": 4107275,
+          "time_ns": 1780306263600000000,
+          "oid": 540414,
+          "bid": 0,
+          "ask": 0,
+          "price": 0,
+          "qty": 500,
+          "side": "S",
+          "before_bbo": [
+            4500,
+            136200,
+            4500,
+            300
+          ]
+        }
+      ],
+      "w6": {
+        "immediate_full_cancel": [
+          {
+            "label": "\u3010\u4e8b\u5b9e\u3011",
+            "seq": 215752,
+            "time_ns": 1780305304330000000,
+            "order_id": 49087,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 0,
+            "qty": 4100,
+            "before_bbo": [
+              null,
+              0,
+              6600,
+              83900
+            ],
+            "after_bbo": [
+              null,
+              0,
+              6600,
+              83900
+            ],
+            "preceding_kind": "order",
+            "preceding_seq": 215751
+          },
+          {
+            "label": "\u3010\u4e8b\u5b9e\u3011",
+            "seq": 215925,
+            "time_ns": 1780305307300000000,
+            "order_id": 87080,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 0,
+            "qty": 300,
+            "before_bbo": [
+              null,
+              0,
+              6600,
+              87900
+            ],
+            "after_bbo": [
+              null,
+              0,
+              6600,
+              87900
+            ],
+            "preceding_kind": "order",
+            "preceding_seq": 215924
+          }
+        ],
+        "residual_without_exhaustion": [
+          {
+            "label": "\u3010\u4e8b\u5b9e\u3011",
+            "seq": 4107265,
+            "time_ns": 1780306262530000000,
+            "order_id": 690349,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 4500,
+            "qty": 200,
+            "before_bbo": [
+              4500,
+              136200,
+              4800,
+              100
+            ],
+            "after_bbo": [
+              4500,
+              136200,
+              4500,
+              200
+            ],
+            "last_trade_seq": 932037,
+            "last_trade_bbo": [
+              4500,
+              136200,
+              4800,
+              100
+            ]
+          }
+        ]
+      },
+      "w1": [],
+      "w5": []
+    },
+    "failures": [
+      {
+        "kind": "production_replay_error",
+        "position": 4200,
+        "seq": 4107265,
+        "time": "2026-06-01 09:31:02.530000",
+        "error": "ValueError: SSE residual follows a non-exhausting execution: 690349",
+        "preceding_events": [
+          {
+            "seq": 930017,
+            "time_ns": 1780306262280000000,
+            "type": "order",
+            "side": "S",
+            "order_id": 689075,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 5200,
+            "qty": 1000
+          },
+          {
+            "seq": 930599,
+            "time_ns": 1780306262330000000,
+            "type": "cancel",
+            "side": "S",
+            "order_id": 628161,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 0,
+            "qty": 100
+          },
+          {
+            "seq": 932037,
+            "time_ns": 1780306262530000000,
+            "type": "trade",
+            "side": "S",
+            "order_id": 0,
+            "bid_id": 360283,
+            "ask_id": 690349,
+            "price": 4500,
+            "qty": 800
+          },
+          {
+            "seq": 4107265,
+            "time_ns": 1780306262530000000,
+            "type": "order",
+            "side": "S",
+            "order_id": 690349,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 4500,
+            "qty": 200
+          },
+          {
+            "seq": 4107266,
+            "time_ns": 1780306262680000000,
+            "type": "cancel",
+            "side": "S",
+            "order_id": 195367,
+            "bid_id": 0,
+            "ask_id": 0,
+            "price": 0,
+            "qty": 100
+          }
+        ],
+        "before_bid": [
+          [
+            4500,
+            4200,
+            4100,
+            4000,
+            3900,
+            3800,
+            3700,
+            3600,
+            3500,
+            3400
+          ],
+          [
+            136200,
+            100000,
+            2500,
+            800,
+            800,
+            200800,
+            800,
+            800,
+            800,
+            800
+          ]
+        ],
+        "before_ask": [
+          [
+            4800,
+            5000,
+            5200,
+            5300,
+            5500,
+            5700,
+            5800,
+            6000,
+            6100,
+            6300
+          ],
+          [
+            100,
+            25400,
+            89400,
+            56345,
+            1800,
+            12200,
+            28000,
+            39500,
+            300,
+            6600
+          ]
+        ]
+      }
+    ],
+    "production_replayed_events": 4200,
+    "w4": {
+      "counts": {
+        "snapshot_rows": 100,
+        "auction_rows": 12,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 100,
+        "last_price_mismatch": 0,
+        "existence_compared": 100,
+        "existence_equal": 21,
+        "existence_incomplete": 79,
+        "window_compared": 10,
+        "window_multiple_compared": 7,
+        "window_multiple_exists": 7,
+        "window_unique_compared": 3,
+        "window_unique_equal": 3,
+        "window_incomplete": 40,
+        "auction_first_timestamp_ambiguous_stock_days": 0,
+        "auction_exact_0925_rows": 1,
+        "auction_statistics_compared": 1,
+        "auction_count_mismatch": 1,
+        "auction_volume_mismatch": 1,
+        "auction_last_price_mismatch": 1,
+        "auction_first_after_0925_ambiguous_stock_days": 0,
+        "auction_book_compared": 1,
+        "auction_book_equal": 1,
+        "auction_followup_rows": 11,
+        "auction_changed_count_rows": 11,
+        "auction_changed_volume_rows": 11,
+        "auction_changed_last_price_rows": 11,
+        "auction_changed_ten_levels_rows": 11,
+        "auction_changed_rows": 11
+      },
+      "fixed_fit": {
+        "status": "no_fixed_offset",
+        "training": 50,
+        "heldout": 50,
+        "lower_ms": 330.0,
+        "upper_ms": 280.0
+      },
+      "second_window_fit": {
+        "status": "fitted",
+        "training": 50,
+        "heldout": 50,
+        "lower_ns": -670000000,
+        "upper_ns": 280000000
+      },
+      "window_distinct_states": {
+        "2": 4,
+        "1": 3,
+        "22": 1,
+        "4": 1,
+        "3": 1
+      },
+      "samples": [
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93103000,
+          "count": 1150,
+          "volume": 7516600,
+          "low": 4199,
+          "high": 5204,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93106000,
+          "count": 1150,
+          "volume": 7516600,
+          "low": 4199,
+          "high": 5204,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93109000,
+          "count": 1150,
+          "volume": 7516600,
+          "low": 4199,
+          "high": 5204,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93112000,
+          "count": 1150,
+          "volume": 7516600,
+          "low": 4199,
+          "high": 5204,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93115000,
+          "count": 1150,
+          "volume": 7516600,
+          "low": 4199,
+          "high": 5204,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93118000,
+          "count": 1150,
+          "volume": 7516600,
+          "low": 4199,
+          "high": 5204,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93121000,
+          "count": 1150,
+          "volume": 7516600,
+          "low": 4199,
+          "high": 5204,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93124000,
+          "count": 1150,
+          "volume": 7516600,
+          "low": 4199,
+          "high": 5204,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93127000,
+          "count": 1150,
+          "volume": 7516600,
+          "low": 4199,
+          "high": 5204,
+          "visited": 1
+        },
+        {
+          "kind": "replay_unavailable",
+          "mdtime": 93130000,
+          "count": 1150,
+          "volume": 7516600,
+          "low": 4199,
+          "high": 5204,
+          "visited": 1
+        },
+        {
+          "kind": "auction_first_statistics_mismatch",
+          "mdtime": 92500000,
+          "external_statistics": [
+            0,
+            0,
+            0
+          ],
+          "raw_auction_statistics": [
+            382,
+            2305000,
+            6600
+          ]
+        },
+        {
+          "kind": "auction_changed",
+          "mdtime": 92503000,
+          "first_mdtime": 92500000,
+          "statistics": [
+            382,
+            2305000,
+            6600
+          ]
+        },
+        {
+          "kind": "auction_changed",
+          "mdtime": 92515000,
+          "first_mdtime": 92500000,
+          "statistics": [
+            382,
+            2305000,
+            6600
+          ]
+        },
+        {
+          "kind": "auction_changed",
+          "mdtime": 92545000,
+          "first_mdtime": 92500000,
+          "statistics": [
+            382,
+            2305000,
+            6600
+          ]
+        },
+        {
+          "kind": "auction_changed",
+          "mdtime": 92615000,
+          "first_mdtime": 92500000,
+          "statistics": [
+            382,
+            2305000,
+            6600
+          ]
+        }
+      ]
+    },
+    "w3_formula_branches": {
+      "action_trade_bid": 768,
+      "sse_trade_direction_from_source": 1536,
+      "sse_leg_reference_independent": 1536,
+      "action_trade_ask": 768,
+      "action_cancel": 387,
+      "action_order": 674,
+      "order_type_L": 674,
+      "amount_reference_submit_price": 674
+    },
+    "independent_orders": 3432,
+    "independent_negative_remaining": 0,
+    "independent_quantity_conservation_failures": 0,
+    "independent_totals": {
+      "visible": 49738708,
+      "traded": 15033200,
+      "cancelled": 8980161,
+      "remaining": 25725347
+    },
+    "w1_full_comparison_unavailable_orders": 3432,
+    "w5_full_comparison_unavailable_orders": 3432,
+    "internal_passed": false,
+    "main_holdout_certified": false,
+    "status": "unusable",
+    "wall_seconds": 0.3074132837355137,
+    "cpu_seconds": 0.30713910899999064,
+    "historical_snapshot_only_identity": false
+  }
+]

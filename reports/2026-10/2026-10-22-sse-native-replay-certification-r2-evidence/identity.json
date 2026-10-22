@@ -1,0 +1,78 @@
+{
+  "prior_admission": "1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a",
+  "independent": "81b37412780b00f3a26e7a5938d1824d4effa4e27625434fa2c5e051e792af30",
+  "driver": "ca4ad0338e656e797065715b3abd07bd01bc06d36380cc6e9590ea8411560129",
+  "external": "fc98489307b63a4dac34b824e060267609ba7877846629592497051700152b2a",
+  "protected": [
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/events.py",
+      "blob": "f6b9d033dc27de4b8aec53a97ab5209a2504068f"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/orderbook.py",
+      "blob": "76460ff4e0437c304955587319e5be568303c0cc"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/__init__.py",
+      "blob": "1f667ac13c4b3f0af92bd4394e5a4a2a387d34e1"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/inputs.py",
+      "blob": "50f93ba09dc2881248f38a724054feb3484122a5"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/options.py",
+      "blob": "91d446551cd01f4617007e54245a332b0ffb043a"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/szse.py",
+      "blob": "040f18329a51a7d860ff060ce269249d7f56fcc1"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/visible.py",
+      "blob": "98fa04d9fc944d781d144dd51f6c3a35a26998f7"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/visible_numeric.py",
+      "blob": "1300d064253f2e553557e7aab95295add131eb5f"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/snapshot.py",
+      "blob": "63d1f55bc04a1413ca4306ff8db90447b0630423"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/sse_orderbook.py",
+      "blob": "2b73021a5a0097238a35313e03215f1ab777c3d6"
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/sse_reconstruction.py",
+      "blob": "52ab80cbd08b6f00b3f2d372c798761367b8de6e"
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/event_prestate.py",
+      "blob": "007d8231b4b56c0f2e69a5803d7081be93375593"
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/event_prestate_accel.py",
+      "blob": "619a5a8e478cf0842b93defdaafd7e7719abdd3f"
+    }
+  ],
+  "supplement": "644992bf68bcfe76ebf275f6d6916b1622d5f9648d6f0540b486c5a35ca35433",
+  "identity_sha256": "8bbf71a15c2c18629035752fb556e9a1be299a9b7d2daba67cfbae4aaf6f8bbb",
+  "isolation": {
+    "path": "scripts/sse_certification_r2_independent.py",
+    "sha256": "81b37412780b00f3a26e7a5938d1824d4effa4e27625434fa2c5e051e792af30",
+    "imports": [
+      "__future__",
+      "bisect",
+      "collections",
+      "dataclasses",
+      "datetime",
+      "decimal",
+      "json"
+    ],
+    "standard_library_only": true,
+    "dynamic_imports": 0,
+    "project_dependency_edges": 0
+  }
+}

@@ -1,0 +1,68 @@
+[
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-10-08",
+    "code": "688615",
+    "order_id": 1934532,
+    "last_trade_seq": 2764810,
+    "add_seq": 6417525,
+    "adjacent_stock_events": true,
+    "minimal_events": [
+      {
+        "seq": 2764810,
+        "time_ns": 1728379889680000000,
+        "type": "trade",
+        "side": "B",
+        "order_id": 0,
+        "bid_id": 1934532,
+        "ask_id": 1886532,
+        "price": 5070000,
+        "qty": 200
+      },
+      {
+        "seq": 6417525,
+        "time_ns": 1728379889680000000,
+        "type": "order",
+        "side": "B",
+        "order_id": 1934532,
+        "bid_id": 0,
+        "ask_id": 0,
+        "price": 5100000,
+        "qty": 2101
+      }
+    ]
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2026-06-01",
+    "code": "600696",
+    "order_id": 690349,
+    "last_trade_seq": 932037,
+    "add_seq": 4107265,
+    "adjacent_stock_events": true,
+    "minimal_events": [
+      {
+        "seq": 932037,
+        "time_ns": 1780306262530000000,
+        "type": "trade",
+        "side": "S",
+        "order_id": 0,
+        "bid_id": 360283,
+        "ask_id": 690349,
+        "price": 4500,
+        "qty": 800
+      },
+      {
+        "seq": 4107265,
+        "time_ns": 1780306262530000000,
+        "type": "order",
+        "side": "S",
+        "order_id": 690349,
+        "bid_id": 0,
+        "ask_id": 0,
+        "price": 4500,
+        "qty": 200
+      }
+    ]
+  }
+]

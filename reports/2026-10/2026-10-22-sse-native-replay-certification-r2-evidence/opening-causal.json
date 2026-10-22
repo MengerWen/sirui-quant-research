@@ -1,0 +1,564 @@
+{
+  "counts": {
+    "stock_days": 29665,
+    "source_pre0930_events": 31524670,
+    "auction_trade_count": 4772839,
+    "stock_days_with_auction_trade_after_0925": 28882,
+    "exact_0925_rows": 9561,
+    "stock_days_with_exact_0925": 9315,
+    "stock_days_without_exact_0925": 20350,
+    "stock_days_without_first_after_0925": 618,
+    "exact_0925_statistics_compared": 9315,
+    "exact_0925_count_mismatch": 8412,
+    "exact_0925_volume_mismatch": 8412,
+    "exact_0925_last_price_mismatch": 8412,
+    "source_0925_to_first_after_book_compared": 29047,
+    "source_0925_to_first_after_book_equal": 715,
+    "source_0925_book_compared": 9315,
+    "source_0925_book_equal": 86,
+    "source_0925_future_source_used": 0,
+    "first_label_book_compared": 29047,
+    "first_label_book_equal": 23694,
+    "first_label_future_source_used": 0,
+    "auction_result_book_compared": 29047,
+    "auction_result_book_equal": 24126,
+    "auction_result_source_after_first_label_stock_days": 3646
+  },
+  "samples": [
+    {
+      "date": "2024-01-02",
+      "code": "600000",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499970000000,
+      "last_source_seq": 160969,
+      "source_bbo": [
+        72800,
+        12000,
+        59600,
+        3800
+      ],
+      "snapshot_bbo": [
+        66300,
+        153000,
+        66300,
+        153000
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600004",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499620000000,
+      "last_source_seq": 47378,
+      "source_bbo": [
+        107600,
+        800,
+        88000,
+        500
+      ],
+      "snapshot_bbo": [
+        97800,
+        55300,
+        97800,
+        55300
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600006",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499910000000,
+      "last_source_seq": 139053,
+      "source_bbo": [
+        63400,
+        1700,
+        57000,
+        500
+      ],
+      "snapshot_bbo": [
+        57800,
+        71600,
+        57800,
+        71600
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600007",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "first_label_book_mismatch",
+      "cutoff_ns": 1704187501000000000,
+      "last_source_ns": 1704187500870000000,
+      "last_source_seq": 141255,
+      "source_bbo": [
+        193600,
+        1400,
+        193700,
+        300
+      ],
+      "snapshot_bbo": [
+        193600,
+        6500,
+        193600,
+        6500
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600008",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499900000000,
+      "last_source_seq": 92646,
+      "source_bbo": [
+        29600,
+        3100,
+        24200,
+        1500
+      ],
+      "snapshot_bbo": [
+        26900,
+        279000,
+        26900,
+        279000
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600012",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499490000000,
+      "last_source_seq": 96159,
+      "source_bbo": [
+        121200,
+        3500,
+        105200,
+        200
+      ],
+      "snapshot_bbo": [
+        111300,
+        47600,
+        111300,
+        47600
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600023",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499660000000,
+      "last_source_seq": 178474,
+      "source_bbo": [
+        50700,
+        22400,
+        41500,
+        2403
+      ],
+      "snapshot_bbo": [
+        46200,
+        105703,
+        46200,
+        105703
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600025",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499900000000,
+      "last_source_seq": 176568,
+      "source_bbo": [
+        94900,
+        1900,
+        77700,
+        50900
+      ],
+      "snapshot_bbo": [
+        86000,
+        195200,
+        86000,
+        195200
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600026",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499970000000,
+      "last_source_seq": 76482,
+      "source_bbo": [
+        134600,
+        68900,
+        110200,
+        2200
+      ],
+      "snapshot_bbo": [
+        124100,
+        204800,
+        124100,
+        204800
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600029",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499900000000,
+      "last_source_seq": 101284,
+      "source_bbo": [
+        63400,
+        5000,
+        51800,
+        10100
+      ],
+      "snapshot_bbo": [
+        57500,
+        136700,
+        57500,
+        136700
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600032",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499910000000,
+      "last_source_seq": 165764,
+      "source_bbo": [
+        88700,
+        300,
+        72500,
+        8600
+      ],
+      "snapshot_bbo": [
+        80500,
+        50600,
+        80500,
+        50600
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600035",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499850000000,
+      "last_source_seq": 102731,
+      "source_bbo": [
+        42000,
+        200,
+        34400,
+        100
+      ],
+      "snapshot_bbo": [
+        38300,
+        15800,
+        38300,
+        15800
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600037",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499870000000,
+      "last_source_seq": 107529,
+      "source_bbo": [
+        85000,
+        200,
+        69600,
+        2700
+      ],
+      "snapshot_bbo": [
+        77900,
+        40800,
+        77900,
+        40800
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600050",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499640000000,
+      "last_source_seq": 34185,
+      "source_bbo": [
+        48200,
+        18900,
+        39400,
+        14600
+      ],
+      "snapshot_bbo": [
+        43800,
+        886600,
+        43800,
+        886600
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600051",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187498860000000,
+      "last_source_seq": 102038,
+      "source_bbo": [
+        79400,
+        200,
+        65000,
+        1400
+      ],
+      "snapshot_bbo": [
+        71900,
+        13200,
+        71900,
+        13200
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600052",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499620000000,
+      "last_source_seq": 137470,
+      "source_bbo": [
+        54900,
+        900,
+        44900,
+        6900
+      ],
+      "snapshot_bbo": [
+        50100,
+        262900,
+        50100,
+        262900
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600053",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499740000000,
+      "last_source_seq": 93987,
+      "source_bbo": [
+        155400,
+        100,
+        127200,
+        2200
+      ],
+      "snapshot_bbo": [
+        140600,
+        13900,
+        140600,
+        13900
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600054",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499850000000,
+      "last_source_seq": 59811,
+      "source_bbo": [
+        119700,
+        100,
+        97900,
+        200
+      ],
+      "snapshot_bbo": [
+        108900,
+        29200,
+        108900,
+        29200
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600055",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "first_label_book_mismatch",
+      "cutoff_ns": 1704187501000000000,
+      "last_source_ns": 1704187500990000000,
+      "last_source_seq": 130119,
+      "source_bbo": [
+        170200,
+        12100,
+        170800,
+        100
+      ],
+      "snapshot_bbo": [
+        170200,
+        11400,
+        170200,
+        11400
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600056",
+      "label": "\u3010\u4e8b\u5b9e\u3011",
+      "kind": "source_0925_book_mismatch",
+      "cutoff_ns": 1704187500000000000,
+      "last_source_ns": 1704187499070000000,
+      "last_source_seq": 161880,
+      "source_bbo": [
+        122900,
+        600,
+        100500,
+        500
+      ],
+      "snapshot_bbo": [
+        111700,
+        20040,
+        111700,
+        20040
+      ]
+    }
+  ],
+  "protected_start": [
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/events.py",
+      "blob": "f6b9d033dc27de4b8aec53a97ab5209a2504068f"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/orderbook.py",
+      "blob": "76460ff4e0437c304955587319e5be568303c0cc"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/__init__.py",
+      "blob": "1f667ac13c4b3f0af92bd4394e5a4a2a387d34e1"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/inputs.py",
+      "blob": "50f93ba09dc2881248f38a724054feb3484122a5"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/options.py",
+      "blob": "91d446551cd01f4617007e54245a332b0ffb043a"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/szse.py",
+      "blob": "040f18329a51a7d860ff060ce269249d7f56fcc1"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/visible.py",
+      "blob": "98fa04d9fc944d781d144dd51f6c3a35a26998f7"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/visible_numeric.py",
+      "blob": "1300d064253f2e553557e7aab95295add131eb5f"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/snapshot.py",
+      "blob": "63d1f55bc04a1413ca4306ff8db90447b0630423"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/sse_orderbook.py",
+      "blob": "2b73021a5a0097238a35313e03215f1ab777c3d6"
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/sse_reconstruction.py",
+      "blob": "52ab80cbd08b6f00b3f2d372c798761367b8de6e"
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/event_prestate.py",
+      "blob": "007d8231b4b56c0f2e69a5803d7081be93375593"
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/event_prestate_accel.py",
+      "blob": "619a5a8e478cf0842b93defdaafd7e7719abdd3f"
+    }
+  ],
+  "protected_end": [
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/events.py",
+      "blob": "f6b9d033dc27de4b8aec53a97ab5209a2504068f"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/orderbook.py",
+      "blob": "76460ff4e0437c304955587319e5be568303c0cc"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/__init__.py",
+      "blob": "1f667ac13c4b3f0af92bd4394e5a4a2a387d34e1"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/inputs.py",
+      "blob": "50f93ba09dc2881248f38a724054feb3484122a5"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/options.py",
+      "blob": "91d446551cd01f4617007e54245a332b0ffb043a"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/szse.py",
+      "blob": "040f18329a51a7d860ff060ce269249d7f56fcc1"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/visible.py",
+      "blob": "98fa04d9fc944d781d144dd51f6c3a35a26998f7"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/visible_numeric.py",
+      "blob": "1300d064253f2e553557e7aab95295add131eb5f"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/snapshot.py",
+      "blob": "63d1f55bc04a1413ca4306ff8db90447b0630423"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/sse_orderbook.py",
+      "blob": "2b73021a5a0097238a35313e03215f1ab777c3d6"
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/sse_reconstruction.py",
+      "blob": "52ab80cbd08b6f00b3f2d372c798761367b8de6e"
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/event_prestate.py",
+      "blob": "007d8231b4b56c0f2e69a5803d7081be93375593"
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/event_prestate_accel.py",
+      "blob": "619a5a8e478cf0842b93defdaafd7e7719abdd3f"
+    }
+  ],
+  "input_identity": "df3023fb774b1df469f55d3812d713f0e8abcd27d2cd0c630c124b11d482e232",
+  "revision": "5a9ac89756bf7cb158864bb88811fabe53e7e592",
+  "method": "exact 09:25 source prefix and first strictly later snapshot-label source prefix; no source time later than cutoff",
+  "row_policy": "identical snapshot variants deduplicated within each selected timestamp; absent exact 09:25 snapshot remains unavailable",
+  "auction_result_policy": "state immediately after the last pre-09:30 native trade; for zero-trade stocks use the 09:25 source cutoff",
+  "hot_root_absent": true,
+  "new_doris_queries": 0
+}

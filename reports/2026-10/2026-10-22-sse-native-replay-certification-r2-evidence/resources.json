@@ -1,0 +1,91 @@
+{
+  "average_effective_cores": 13.721614008104488,
+  "cpu_system_seconds": 464.546235,
+  "cpu_throttled_seconds": 35.628196,
+  "cpu_usage_seconds": 31735.664761,
+  "cpu_user_seconds": 31271.118526,
+  "io_read_bytes": 6213632,
+  "io_read_operations": 477978,
+  "io_write_bytes": 404832662,
+  "io_write_operations": 214279,
+  "memory_current_end_bytes": 995958784,
+  "memory_peak_bytes": 36347879424,
+  "swap_peak_bytes": 0,
+  "wall_seconds": 2312.823020838201,
+  "business_active_wall_seconds": 2311.6112634968013,
+  "canonical_events_per_second": 78092.64163513615,
+  "stock_days_per_second": 12.83304008266745,
+  "last_5m_cpu": {
+    "window_seconds": 214.64320296421647,
+    "cpu_seconds": 3387.8727880000006,
+    "average_cores": 15.783741302839198,
+    "utilization_of_16": 0.9864838314274499
+  },
+  "last_5m_boundary": "last sampled stock computation window; includes final stock tail, excludes subsequent receipt publication and cleanup",
+  "confirmed_trading_freeze_seconds": 0,
+  "hot_root_absent": true,
+  "sample_hot_root_absent": true,
+  "task_retained_logical_bytes": 67397167,
+  "supplement_input_bytes": 27033444,
+  "certification_derived_bytes_excluding_delivery": 35632081,
+  "removed_hot_files": 1044,
+  "removed_hot_logical_bytes": 1976052534,
+  "daily_hot_input_peak_bytes": 348446019,
+  "continuous_five_minute_tail": {
+    "scope": "three-day same-input certification replay; separate from primary denominators",
+    "revision": "fb77c3ddfe8c81cd1cc440d96208b64140b65709",
+    "wall_seconds": 730.7080036271363,
+    "tail_window_seconds": 299.84134261496365,
+    "tail_cpu_seconds": 3191.449437000001,
+    "tail_average_cores": 10.643793844994379,
+    "tail_utilization_of_16": 0.6652371153121487,
+    "sample_interval_seconds": 0.5,
+    "comparisons": [
+      {
+        "date": "2026-05-06",
+        "stock_days": 2311,
+        "exact_equal": true,
+        "scientific_sha256": "ff20f360614507f7f69a1f9d0cd9a19191424b5ac3011a7adec968f005a2755d"
+      },
+      {
+        "date": "2026-06-01",
+        "stock_days": 2314,
+        "exact_equal": true,
+        "scientific_sha256": "b6ea29870f253bf8c61f58afa879562ed93932e834352ad0dae24b1b27b45c4c"
+      },
+      {
+        "date": "2026-06-30",
+        "stock_days": 2310,
+        "exact_equal": true,
+        "scientific_sha256": "4e8e536431a01dfb3004157b92a208d96e2d29e4b0f0abf84f59ccd68438d9dc"
+      }
+    ],
+    "primary_scope_unchanged": true,
+    "new_doris_queries": 0,
+    "hot_root_absent": true
+  },
+  "continuous_tail_guard": {
+    "average_effective_cores": 13.062996705007494,
+    "cpu_system_seconds": 112.31247,
+    "cpu_throttled_seconds": 9.623197,
+    "cpu_usage_seconds": 9645.131644,
+    "cpu_user_seconds": 9532.819174,
+    "io_read_bytes": 11948032,
+    "io_read_operations": 199103,
+    "io_write_bytes": 153912257,
+    "io_write_operations": 73059,
+    "memory_current_end_bytes": 484569088,
+    "memory_peak_bytes": 30863491072,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 738.3552075996995
+  },
+  "all_recorded_stage_cpu_seconds": 50555.287813999996,
+  "all_recorded_stage_active_wall_seconds": 5698.248414466158,
+  "all_recorded_stage_average_cores": 8.872075089891686,
+  "all_stage_resource_scope": "all guard pointers in this task root, including bounded checks and controlled stop; excludes development and inter-stage idle time",
+  "storage_inventory_utc": "2026-10-22T08:34:21.113024+00:00",
+  "task_retained_logical_bytes_at_inventory": 87295975,
+  "all_derived_bytes_including_delivery_at_inventory": 60262531,
+  "all_derived_budget_bytes": 268435456,
+  "opening_hot_root_absent": true
+}

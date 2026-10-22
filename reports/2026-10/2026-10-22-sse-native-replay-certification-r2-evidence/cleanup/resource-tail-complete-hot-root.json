@@ -1,0 +1,24 @@
+{
+  "path": "/tmp/wenjie-sse-native-certification-r2-20261022",
+  "root_absent": true,
+  "references": {
+    "references": [],
+    "unreadable_system_services": [
+      {
+        "pid": 77727,
+        "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+        "identified_system_service": true
+      },
+      {
+        "pid": 77729,
+        "command": "(sd-pam) ",
+        "identified_system_service": true
+      },
+      {
+        "pid": 2123313,
+        "command": "sshd-session: wenjie@notty               ",
+        "identified_system_service": true
+      }
+    ]
+  }
+}

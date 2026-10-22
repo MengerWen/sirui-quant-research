@@ -1,0 +1,99 @@
+{
+  "comparisons": [
+    {
+      "workers": 4,
+      "stock_days": 40,
+      "exact_equal": true,
+      "canonical_events": 4704115,
+      "guard_revision": "5c4a51e590a0406eee361d9af93391daf2803536",
+      "resources": {
+        "average_effective_cores": 3.550028325038493,
+        "cpu_system_seconds": 19.116835,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 879.701514,
+        "cpu_user_seconds": 860.584679,
+        "io_read_bytes": 3420160,
+        "io_read_operations": 24794,
+        "io_write_bytes": 1319582,
+        "io_write_operations": 1177,
+        "memory_current_end_bytes": 363229184,
+        "memory_peak_bytes": 15181369344,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 247.80126620270312
+      },
+      "scientific_sha256": "c105d31f965086390f17f4b9ec7a2861270dfaab665962153aa29af7d4a8da58"
+    },
+    {
+      "workers": 8,
+      "stock_days": 40,
+      "exact_equal": true,
+      "canonical_events": 4704115,
+      "guard_revision": "5c4a51e590a0406eee361d9af93391daf2803536",
+      "resources": {
+        "average_effective_cores": 4.628613863047043,
+        "cpu_system_seconds": 21.034157,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 918.394053,
+        "cpu_user_seconds": 897.359896,
+        "io_read_bytes": 6156288,
+        "io_read_operations": 25378,
+        "io_write_bytes": 1323545,
+        "io_write_operations": 1208,
+        "memory_current_end_bytes": 380653568,
+        "memory_peak_bytes": 21891698688,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 198.41664916835725
+      },
+      "scientific_sha256": "c105d31f965086390f17f4b9ec7a2861270dfaab665962153aa29af7d4a8da58"
+    },
+    {
+      "workers": 16,
+      "stock_days": 40,
+      "exact_equal": true,
+      "canonical_events": 4704115,
+      "guard_revision": "c4e38452a29ac5a24271db179005f102bd9ca7ec",
+      "resources": {
+        "average_effective_cores": 4.894257597508896,
+        "cpu_system_seconds": 91.187029,
+        "cpu_throttled_seconds": 0.144071,
+        "cpu_usage_seconds": 1018.882604,
+        "cpu_user_seconds": 927.695575,
+        "io_read_bytes": 2985984,
+        "io_read_operations": 26610,
+        "io_write_bytes": 1356906,
+        "io_write_operations": 1274,
+        "memory_current_end_bytes": 329240576,
+        "memory_peak_bytes": 29011505152,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 208.1791944336146
+      },
+      "scientific_sha256": "c105d31f965086390f17f4b9ec7a2861270dfaab665962153aa29af7d4a8da58"
+    },
+    {
+      "workers": 1,
+      "stock_days": 10,
+      "exact_equal": true,
+      "canonical_events": 712853,
+      "guard_revision": "5c4a51e590a0406eee361d9af93391daf2803536",
+      "resources": {
+        "average_effective_cores": 0.9627186193818932,
+        "cpu_system_seconds": 7.023923,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 181.761781,
+        "cpu_user_seconds": 174.737858,
+        "io_read_bytes": 7553024,
+        "io_read_operations": 23800,
+        "io_write_bytes": 684478,
+        "io_write_operations": 821,
+        "memory_current_end_bytes": 238850048,
+        "memory_peak_bytes": 8278327296,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 188.80052524246275
+      },
+      "scientific_sha256": "1a13ac71c2a04c98bdbad4bcaf5865fa8e9867be72d1b7191feb8cbed8bbedf7",
+      "scope": "serial subset of the same heavy and known-case stock-days"
+    }
+  ],
+  "exact_equal": true,
+  "scope": "same 40 heavy and known-case stock-days; no speed gate"
+}

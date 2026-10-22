@@ -1,0 +1,782 @@
+[
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600000",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 115,
+      "totalvolumetrade": 153000,
+      "lastpx": 66300
+    },
+    "before_bbo": [
+      66300,
+      153000,
+      66300,
+      153000
+    ],
+    "after_bbo": [
+      66200,
+      296000,
+      66300,
+      124794
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600004",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 55,
+      "totalvolumetrade": 55300,
+      "lastpx": 97800
+    },
+    "before_bbo": [
+      97800,
+      55300,
+      97800,
+      55300
+    ],
+    "after_bbo": [
+      97800,
+      53700,
+      97900,
+      4300
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600006",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 37,
+      "totalvolumetrade": 71600,
+      "lastpx": 57800
+    },
+    "before_bbo": [
+      57800,
+      71600,
+      57800,
+      71600
+    ],
+    "after_bbo": [
+      57800,
+      112500,
+      57900,
+      4400
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600007",
+    "first_mdtime": 92501000,
+    "mdtime": 92504000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 23,
+      "totalvolumetrade": 6500,
+      "lastpx": 193600
+    },
+    "before_bbo": [
+      193600,
+      6500,
+      193600,
+      6500
+    ],
+    "after_bbo": [
+      193600,
+      1400,
+      193700,
+      300
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600008",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 63,
+      "totalvolumetrade": 279000,
+      "lastpx": 26900
+    },
+    "before_bbo": [
+      26900,
+      279000,
+      26900,
+      279000
+    ],
+    "after_bbo": [
+      26800,
+      2933500,
+      26900,
+      616820
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600012",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 62,
+      "totalvolumetrade": 47600,
+      "lastpx": 111300
+    },
+    "before_bbo": [
+      111300,
+      47600,
+      111300,
+      47600
+    ],
+    "after_bbo": [
+      111300,
+      6100,
+      111500,
+      6000
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600023",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 84,
+      "totalvolumetrade": 105703,
+      "lastpx": 46200
+    },
+    "before_bbo": [
+      46200,
+      105703,
+      46200,
+      105703
+    ],
+    "after_bbo": [
+      46200,
+      53497,
+      46300,
+      27900
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600025",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 125,
+      "totalvolumetrade": 195200,
+      "lastpx": 86000
+    },
+    "before_bbo": [
+      86000,
+      195200,
+      86000,
+      195200
+    ],
+    "after_bbo": [
+      85900,
+      34200,
+      86000,
+      102900
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600026",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 205,
+      "totalvolumetrade": 204800,
+      "lastpx": 124100
+    },
+    "before_bbo": [
+      124100,
+      204800,
+      124100,
+      204800
+    ],
+    "after_bbo": [
+      124000,
+      52700,
+      124100,
+      1000
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600029",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 103,
+      "totalvolumetrade": 136700,
+      "lastpx": 57500
+    },
+    "before_bbo": [
+      57500,
+      136700,
+      57500,
+      136700
+    ],
+    "after_bbo": [
+      57500,
+      8800,
+      57600,
+      71500
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600032",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 84,
+      "totalvolumetrade": 50600,
+      "lastpx": 80500
+    },
+    "before_bbo": [
+      80500,
+      50600,
+      80500,
+      50600
+    ],
+    "after_bbo": [
+      80400,
+      10600,
+      80500,
+      1000
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600035",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 18,
+      "totalvolumetrade": 15800,
+      "lastpx": 38300
+    },
+    "before_bbo": [
+      38300,
+      15800,
+      38300,
+      15800
+    ],
+    "after_bbo": [
+      38200,
+      99300,
+      38300,
+      100600
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600037",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 35,
+      "totalvolumetrade": 40800,
+      "lastpx": 77900
+    },
+    "before_bbo": [
+      77900,
+      40800,
+      77900,
+      40800
+    ],
+    "after_bbo": [
+      77500,
+      1000,
+      77900,
+      35607
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600050",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 232,
+      "totalvolumetrade": 886600,
+      "lastpx": 43800
+    },
+    "before_bbo": [
+      43800,
+      886600,
+      43800,
+      886600
+    ],
+    "after_bbo": [
+      43700,
+      54800,
+      43800,
+      43200
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600051",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 16,
+      "totalvolumetrade": 13200,
+      "lastpx": 71900
+    },
+    "before_bbo": [
+      71900,
+      13200,
+      71900,
+      13200
+    ],
+    "after_bbo": [
+      71600,
+      2400,
+      71900,
+      2400
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600052",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 53,
+      "totalvolumetrade": 262900,
+      "lastpx": 50100
+    },
+    "before_bbo": [
+      50100,
+      262900,
+      50100,
+      262900
+    ],
+    "after_bbo": [
+      50100,
+      132600,
+      50200,
+      1000
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600053",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 34,
+      "totalvolumetrade": 13900,
+      "lastpx": 140600
+    },
+    "before_bbo": [
+      140600,
+      13900,
+      140600,
+      13900
+    ],
+    "after_bbo": [
+      140500,
+      2600,
+      140600,
+      900
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600054",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 33,
+      "totalvolumetrade": 29200,
+      "lastpx": 108900
+    },
+    "before_bbo": [
+      108900,
+      29200,
+      108900,
+      29200
+    ],
+    "after_bbo": [
+      108900,
+      7100,
+      109000,
+      3200
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600055",
+    "first_mdtime": 92501000,
+    "mdtime": 92504000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 22,
+      "totalvolumetrade": 11400,
+      "lastpx": 170200
+    },
+    "before_bbo": [
+      170200,
+      11400,
+      170200,
+      11400
+    ],
+    "after_bbo": [
+      170200,
+      12100,
+      170800,
+      100
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  },
+  {
+    "label": "\u3010\u4e8b\u5b9e\u3011",
+    "date": "2024-01-02",
+    "code": "600056",
+    "first_mdtime": 92500000,
+    "mdtime": 92503000,
+    "changed_fields": [
+      "numtrades",
+      "totalvolumetrade",
+      "lastpx",
+      "buypricequeue",
+      "buyorderqtyqueue",
+      "sellpricequeue",
+      "sellorderqtyqueue"
+    ],
+    "before": {
+      "numtrades": 0,
+      "totalvolumetrade": 0,
+      "lastpx": 0
+    },
+    "after": {
+      "numtrades": 45,
+      "totalvolumetrade": 20040,
+      "lastpx": 111700
+    },
+    "before_bbo": [
+      111700,
+      20040,
+      111700,
+      20040
+    ],
+    "after_bbo": [
+      111700,
+      50860,
+      111800,
+      3000
+    ],
+    "source_sha256": "875396511c72fe248964be15c27a0ed5eedbf2ed04f027a4eaddc60896b8c63a"
+  }
+]

@@ -1,0 +1,346 @@
+[
+  {
+    "date": "2026-01-05",
+    "code": "600058",
+    "historical_identity": true,
+    "rows": 33,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-01-05",
+    "code": "600721",
+    "historical_identity": true,
+    "rows": 36,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-01-05",
+    "code": "603508",
+    "historical_identity": true,
+    "rows": 29,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-01-05",
+    "code": "605255",
+    "historical_identity": true,
+    "rows": 58,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-01-05",
+    "code": "603828",
+    "historical_identity": true,
+    "rows": 19,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-04-01",
+    "code": "600721",
+    "historical_identity": true,
+    "rows": 46,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-04-01",
+    "code": "603182",
+    "historical_identity": true,
+    "rows": 78,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-04-01",
+    "code": "600735",
+    "historical_identity": true,
+    "rows": 10,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-04-01",
+    "code": "603933",
+    "historical_identity": true,
+    "rows": 40,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-04-01",
+    "code": "603950",
+    "historical_identity": true,
+    "rows": 17,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-04-01",
+    "code": "605555",
+    "historical_identity": true,
+    "rows": 26,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-04-01",
+    "code": "603843",
+    "historical_identity": true,
+    "rows": 19,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-05-06",
+    "code": "600193",
+    "historical_identity": true,
+    "rows": 34,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-05-06",
+    "code": "600421",
+    "historical_identity": true,
+    "rows": 23,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-05-06",
+    "code": "603779",
+    "historical_identity": true,
+    "rows": 98,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-05-06",
+    "code": "688121",
+    "historical_identity": true,
+    "rows": 99,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-05-06",
+    "code": "601003",
+    "historical_identity": true,
+    "rows": 92,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-05-06",
+    "code": "600958",
+    "historical_identity": true,
+    "rows": 70,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-05-06",
+    "code": "600636",
+    "historical_identity": true,
+    "rows": 61,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-05-06",
+    "code": "600696",
+    "historical_identity": true,
+    "rows": 59,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-05-06",
+    "code": "600599",
+    "historical_identity": true,
+    "rows": 35,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-05-06",
+    "code": "600608",
+    "historical_identity": true,
+    "rows": 30,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-05-06",
+    "code": "605081",
+    "historical_identity": true,
+    "rows": 28,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-05-06",
+    "code": "688287",
+    "historical_identity": true,
+    "rows": 18,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-01",
+    "code": "600608",
+    "historical_identity": true,
+    "rows": 23,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-01",
+    "code": "600193",
+    "historical_identity": true,
+    "rows": 34,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-01",
+    "code": "688121",
+    "historical_identity": true,
+    "rows": 60,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-01",
+    "code": "603721",
+    "historical_identity": true,
+    "rows": 14,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-01",
+    "code": "605081",
+    "historical_identity": true,
+    "rows": 16,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-30",
+    "code": "600193",
+    "historical_identity": true,
+    "rows": 19,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-30",
+    "code": "688072",
+    "historical_identity": true,
+    "rows": 86,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-30",
+    "code": "600608",
+    "historical_identity": true,
+    "rows": 13,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-30",
+    "code": "688121",
+    "historical_identity": true,
+    "rows": 55,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-30",
+    "code": "601369",
+    "historical_identity": true,
+    "rows": 57,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-30",
+    "code": "603001",
+    "historical_identity": true,
+    "rows": 24,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-30",
+    "code": "605081",
+    "historical_identity": true,
+    "rows": 13,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-30",
+    "code": "603137",
+    "historical_identity": true,
+    "rows": 17,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-30",
+    "code": "600892",
+    "historical_identity": true,
+    "rows": 18,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-30",
+    "code": "603580",
+    "historical_identity": true,
+    "rows": 14,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-30",
+    "code": "688260",
+    "historical_identity": true,
+    "rows": 20,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-30",
+    "code": "603389",
+    "historical_identity": true,
+    "rows": 15,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-30",
+    "code": "603722",
+    "historical_identity": true,
+    "rows": 12,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  },
+  {
+    "date": "2026-06-30",
+    "code": "603789",
+    "historical_identity": true,
+    "rows": 10,
+    "nonzero_cumulative_rows": 0,
+    "nonempty_ten_level_rows": 0
+  }
+]

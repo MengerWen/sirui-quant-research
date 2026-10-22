@@ -35,3 +35,4 @@ reports/2026-10/2026-10-20-open5m-rejection-diagnosis-evidence/*.json text eol=l
 reports/2026-10/2026-10-20-rule-supported-cancel-evidence/*.json text eol=lf
 
 reports/2026-10/2026-10-21-limit-terminal-closure-evidence/* text eol=lf
+reports/2026-10/2026-10-22-sse-native-replay-certification-r2-evidence/** -text
