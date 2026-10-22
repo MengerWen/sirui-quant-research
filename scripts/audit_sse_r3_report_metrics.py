@@ -2,6 +2,7 @@
 from collections import Counter
 import csv
 import gzip
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,7 @@ from certify_sse_native_replay_r3 import ROOT,read_projection
 
 def main():
     if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('report metrics require wenjie')
-    clocks=[];phases=[];raw=[];counts=[];minute=[];continuous=[];openings=[]
+    clocks=[];phases=[];raw=[];counts=[];minute=[];continuous=[];openings=[];samples={};sample_sources=[];sample_candidates=Counter()
     source=json.loads((ROOT/'q1-alignment-and-phases.json').read_text())
     for day in DATES:
         with gzip.open(ROOT/'receipts'/f'{day}.jsonl.gz','rt') as stream:rows=[json.loads(l) for l in stream]
@@ -39,6 +40,22 @@ def main():
             phase=[{k:r[k] for k in ('code','rows','first_mdtime','last_mdtime')} for r in original['phases']]
         phases.append(dict(date=day,phases=phase))
         summary=json.loads((ROOT/'days'/f'{day}.json').read_text())
+        checkpoint=ROOT/'checkpoints'/f'{day}.jsonl.gz'
+        with gzip.open(checkpoint,'rt') as stream:
+            source_rows=[json.loads(line) for line in stream]
+        if {r['code'] for r in source_rows}!={r['code'] for r in rows}:raise ValueError('sample checkpoint coverage differs')
+        if any(r['input_identity']!=rows[0]['input_identity'] for r in source_rows):raise ValueError('sample checkpoint identity differs')
+        sample_sources.append(dict(date=day,path=str(checkpoint),sha256=sha(checkpoint)))
+        for row in source_rows:
+            for group,values in row['w4']['forensic']['cancellation_samples'].items():
+                for value in values:
+                    period='preopen' if value['time'][11:19]<'09:30:00' else 'continuous'
+                    key='|'.join((group,period,value['preceding_kind']))
+                    item=dict(date=day,code=row['code'],**value)
+                    sample_candidates[key]+=1
+                    pool=samples.setdefault(key,[]);pool.append(item)
+                    pool.sort(key=lambda v:hashlib.sha256(json.dumps(v,sort_keys=True).encode()).hexdigest())
+                    del pool[20:]
         for key,n in summary['cancellation_counts'].items():
             group,period,kind,side,position=key.split('|')
             counts.append(dict(date=day,group=group,period=period,preceding_kind=kind,side=side,price_position=position,count=n))
@@ -58,6 +75,8 @@ def main():
     write(ROOT/'report-metrics.json',dict(clock_days=clocks,phase_distinct_keys=phases,phase_raw_rows=raw,opening_days=openings,
         phase_identity='identical Q1 projection rows coalesced; conflicting keys rejected; main complete-snapshot receipts remain authoritative',
         main_identity_sha256=sha(ROOT/'identity.json'),layered_analysis_sha256=sha(ROOT/'layered-analysis.json')))
+    write(ROOT/'cancellation-samples.json',dict(samples=samples,candidate_counts=dict(sample_candidates),sources=sample_sources,
+        sample_limit_per_group_period_preceding_kind=20,selection='lowest stable SHA256 of retained forensic examples; counts use complete day summaries'))
     print(json.dumps(dict(event='report_metrics_complete',clock_days=len(clocks),cross_rows=len(counts),minute_rows=len(minute))),flush=True)
 
 if __name__=='__main__':main()
