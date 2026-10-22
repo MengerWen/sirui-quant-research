@@ -97,6 +97,44 @@ def test_observed_native_witness_closes_stock_before_full_read_and_is_verified_a
         assert actual.closure_diagnostics['terminal_closed'] == full.closure_diagnostics['terminal_closed']
 
 
+@pytest.mark.parametrize('change_after_delivery', [False, True])
+def test_fully_executed_terminal_order_is_delivered_with_complete_quantity_qualification(monkeypatch, change_after_delivery):
+    import snapshot.query_plan as gateway
+    from dataclasses import replace
+    items = source_items()
+    items[0].order.loc[items[0].order.order_id.eq(10), 'qty'] = 100
+    read = []
+
+    def source(*args, **kwargs):
+        for item in items:
+            read.append(item.code)
+            yield item
+
+    monkeypatch.setattr(gateway, 'iter_raw_day_by_code', source)
+    plan = QueryPlan.for_research('2026-06-30', [row.code for row in items], tables=('order', 'trade', 'cancel'),
+        data_time_upper_bound='2026-06-30 09:35:00')
+    stream = iter_channel_closed_inputs(plan, overlap_preparation=True, early_row_limit=500_000,
+        early_witness_policy='observed')
+    early = next(stream)
+    assert early.code == '000001' and read == ['000001']
+    assert not early.channel_closure_evidence.channels
+    block = build_calibration_event_block(early.order, early.trade, early.cancel,
+        date=early.date, code=early.code, include_preopen_context=True)
+    actual = replay_plan_for_input(block, early)
+    validate_replay_plan(ReplayOptions.corrected(), actual, events=block.frame)
+    if change_after_delivery:
+        items[0].order.loc[items[0].order.order_id.eq(10), 'qty'] = 101
+        with pytest.raises(ValueError, match='qualification differs'):
+            list(stream)
+    else:
+        list(stream)
+        complete = list(iter_channel_closed_inputs(plan))
+        full = replay_plan_for_input(block, replace(early,
+            channel_closure_evidence=complete[0].channel_closure_evidence))
+        assert actual.classifications == full.classifications
+        assert actual.closure_diagnostics['terminal_closed'] == full.closure_diagnostics['terminal_closed'] == 0
+
+
 def test_channel_loader_keeps_unclosed_stock_and_rejects_future_source(monkeypatch):
     import snapshot.query_plan as gateway
     plan = QueryPlan.for_research('2026-06-30', ['000001', '000002'],

@@ -82,7 +82,30 @@ def _observed_channel_evidence(channel, last_seq, order_ids, latest, diagnostics
     return ChannelClosureEvidence({channel: values}, dict(diagnostics))
 
 
-def _validate_observed_evidence(early, complete):
+def _terminal_witness_orders(item, last_trade):
+    """已完全执行的主动订单无待发布余量；完整数量账仍由回放计划验收。"""
+    references = int(last_trade.bid_id), int(last_trade.ask_id)
+    if references[0] == references[1]:
+        return references
+    ids = item.order.order_id.to_numpy(np.int64)
+    positions = [np.flatnonzero(ids == oid) for oid in references]
+    if any(len(found) != 1 for found in positions):
+        return references
+    positions = [int(found[0]) for found in positions]
+    seq = item.order.seq.to_numpy(np.int64)
+    if any(seq[pos] >= int(last_trade.seq) for pos in positions):
+        return references
+    active = positions[int(seq[positions[1]] > seq[positions[0]])]
+    identity = int(ids[active])
+    original = int(item.order.qty.iloc[active])
+    selected = item.trade.bid_id.eq(identity) | item.trade.ask_id.eq(identity)
+    quantities = item.trade.qty.loc[selected].to_numpy(np.int64)
+    if original > 0 and np.all(quantities > 0) and sum(map(int, quantities)) == original:
+        return ()
+    return references
+
+
+def _validate_observed_evidence(early, complete, item):
     for channel, rows in early.channels.items():
         full = complete.channels.get(channel)
         if full is None or not len(full):
@@ -90,6 +113,14 @@ def _validate_observed_evidence(early, complete):
         positions = np.searchsorted(full[:, 0], rows[:, 0])
         if np.any(positions >= len(full)) or not np.array_equal(full[positions], rows):
             raise ValueError('early channel witness differs from complete native input')
+    if len(item.trade):
+        last_seq = max(int(frame.seq.max()) for frame in (item.order, item.trade, item.cancel) if len(frame))
+        terminal = item.trade.loc[item.trade.seq.eq(last_seq)]
+        if len(terminal):
+            row = terminal.iloc[0]
+            if any(early.successor(int(row.channel_no), last_seq, oid) is None
+                    for oid in _terminal_witness_orders(item, row)):
+                raise ValueError('early stock closure qualification differs from complete input')
 
 
 def closure_evidence_identity(evidence):
@@ -158,7 +189,13 @@ def iter_channel_closed_inputs(plan, *, overlap_preparation=False, early_row_lim
             terminal = item.trade.loc[item.trade.seq.eq(last_seq)]
             if len(terminal):
                 row = terminal.iloc[0]
-                pending.append((position, int(row.channel_no), last_seq, (int(row.bid_id), int(row.ask_id))))
+                oids = (_terminal_witness_orders(item, row) if early_witness_policy == 'observed'
+                    else (int(row.bid_id), int(row.ask_id)))
+                if oids:
+                    pending.append((position, int(row.channel_no), last_seq, oids))
+                else:
+                    early[position] = provisional
+                    yield replace(item, channel_closure_evidence=provisional)
             else:
                 early[position] = provisional
                 yield replace(item, channel_closure_evidence=provisional)
@@ -189,7 +226,7 @@ def iter_channel_closed_inputs(plan, *, overlap_preparation=False, early_row_lim
         items[position] = None
         if position in early:
             if early_witness_policy == 'observed':
-                _validate_observed_evidence(early[position], evidence)
+                _validate_observed_evidence(early[position], evidence, item)
             elif closure_evidence_identity(early[position]) != closure_evidence_identity(_stock_evidence(item, evidence)):
                 raise ValueError('early channel evidence differs from the complete date')
             continue
