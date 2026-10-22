@@ -28,7 +28,7 @@ def test_readable_hash_conflict_never_uses_recovery(tmp_path):
 
 
 def test_missing_mount_uses_recovery_and_checks_returned_bytes(tmp_path):
-    recovered = tmp_path / 'restored'
+    recovered = tmp_path / 'restored-source.bin'
     recovered.write_bytes(b'official')
     item = item_for(recovered)
     item['path'] = str(tmp_path / 'absent')
