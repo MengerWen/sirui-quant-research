@@ -184,6 +184,7 @@ def main():
                          ('original_affected_share','bitwise_changed_share'),('original_missing_changes','missing_changes'),('cross_section_rank_correlation','rank_correlation')]:
             current.at[i,name]='' if pd.isna(st[key]) else str(st[key])
         current.at[i,'native_default_cross_sha_check']=f'{len(codes)}_stocks_352_columns_bitwise_passed'
+        current.at[i,'default_reference_available_stock_days']=str(len(codes))
         current.at[i,'new_union_order_scope']='full_market_order_moments_family_confusions_by_board'
         current.at[i,'full_market_correctness_regression']='passed'
         current.at[i,'tested_stock_days']=str(len(codes))
