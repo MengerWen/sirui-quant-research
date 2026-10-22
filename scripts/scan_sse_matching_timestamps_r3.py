@@ -3,10 +3,13 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 import json
+import multiprocessing
 import os
 from pathlib import Path
 import runpy
+import resource
 import subprocess
 import time
 
@@ -27,6 +30,35 @@ ROOT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20
 HOT = Path('/tmp/wenjie-sse-native-certification-r3-20261022')
 KNOWN = {('2024-10-08', '688615'), ('2026-06-01', '600421'),
          ('2026-06-01', '600599'), ('2026-06-01', '600696')}
+SCAN_COLUMNS = dict(order=('seq', 'channel_no', 'code', 'order_id', 'data_time'),
+    trade=('seq', 'channel_no', 'code', 'bid_id', 'ask_id', 'side', 'data_time'),
+    cancel=('seq', 'channel_no', 'code', 'order_id', 'data_time'))
+_SCAN_EVENTS = None
+_SCAN_DAY = None
+
+
+def compact_tables(frames, day):
+    """Project native identities already certified by r2 on the same file hashes."""
+    parts = []
+    for kind, source in zip(('order', 'trade', 'cancel'), frames):
+        frame = source[list(SCAN_COLUMNS[kind])].copy()
+        frame = frame.drop_duplicates().reset_index(drop=True)
+        if frame.duplicated(['channel_no', 'seq']).any():
+            raise ValueError('conflicting projected native identities')
+        frame['ts'] = pd.to_datetime(frame.pop('data_time'), format='mixed')
+        frame = frame.loc[frame.ts.lt(day + ' 09:35:00')]
+        frame['etype'] = kind
+        frame['code'] = frame.code.astype('string').str.slice(0, 6)
+        for field in ('order_id', 'bid_id', 'ask_id'):
+            if field not in frame:
+                frame[field] = 0
+        if 'side' not in frame:
+            frame['side'] = ''
+        parts.append(frame)
+    events = pd.concat(parts, ignore_index=True)
+    if events.duplicated(['channel_no', 'seq']).any():
+        raise ValueError('cross-table native sequence conflict')
+    return events.sort_values(['channel_no', 'seq'], kind='stable').reset_index(drop=True)
 
 
 def canonical_tables(frames, day):
@@ -47,8 +79,9 @@ def canonical_tables(frames, day):
 
 def scan(events, day):
     events = events.copy()
-    events['channel_pos'] = events.groupby('channel_no', sort=False).cumcount()
-    events['stock_pos'] = events.groupby(['channel_no', 'code'], sort=False).cumcount()
+    if 'channel_pos' not in events:
+        events['channel_pos'] = events.groupby('channel_no', sort=False).cumcount()
+        events['stock_pos'] = events.groupby(['channel_no', 'code'], sort=False).cumcount()
     clock = events.ts.dt.hour * 3600 + events.ts.dt.minute * 60 + events.ts.dt.second
     mask = events.etype.eq('trade') & events.side.isin(('B', 'S')) & clock.ge(34200) & clock.lt(34500)
     trades = events.loc[mask].copy()
@@ -87,7 +120,12 @@ def scan(events, day):
         sample_limit=50, channel_universe='all messages present in hash-verified registered three-table cache')
 
 
+def scan_partition(positions):
+    return scan(_SCAN_EVENTS.iloc[positions], _SCAN_DAY)
+
+
 def main(args):
+    global _SCAN_EVENTS, _SCAN_DAY
     if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
         raise RuntimeError('r3 calculation requires wenjie')
     audit_path = REPO / 'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json'
@@ -105,13 +143,28 @@ def main(args):
             all_rows.append(prior)
             continue
         start, cpu = active_monotonic(), time.process_time()
+        children = resource.getrusage(resource.RUSAGE_CHILDREN)
         paths = stage_day(day, audit, HOT)
-        frames = [pd.concat([pd.read_parquet(p) for p in paths[t]], ignore_index=True) for t in ('order', 'trade', 'cancel')]
-        events = canonical_tables(frames, day)
+        frames = [pd.concat([pd.read_parquet(p, columns=list(SCAN_COLUMNS[t])) for p in paths[t]], ignore_index=True)
+                  for t in ('order', 'trade', 'cancel')]
+        events = compact_tables(frames, day)
         del frames
-        result = scan(events, day)
-        result.update(wall_seconds=active_monotonic() - start, cpu_seconds=time.process_time() - cpu,
+        events['channel_pos'] = events.groupby('channel_no', sort=False).cumcount()
+        events['stock_pos'] = events.groupby(['channel_no', 'code'], sort=False).cumcount()
+        buckets = pd.factorize(events.code, sort=True)[0] % 16
+        _SCAN_EVENTS, _SCAN_DAY = events, day
+        with ProcessPoolExecutor(max_workers=16, mp_context=multiprocessing.get_context('fork')) as pool:
+            results = list(pool.map(scan_partition, [np.flatnonzero(buckets == i) for i in range(16)]))
+        result = dict(date=day, counts=dict(sum((Counter(r['counts']) for r in results), Counter())),
+            span_ns_distribution=dict(sum((Counter(r['span_ns_distribution']) for r in results), Counter())),
+            exception_samples=sorted([r for p in results for r in p['exception_samples']],
+                key=lambda r: (r['code'], r['active']))[:50], sample_limit=50, workers=16,
+            channel_universe='all messages present in hash-verified registered three-table cache')
+        child_end = resource.getrusage(resource.RUSAGE_CHILDREN)
+        result.update(wall_seconds=active_monotonic() - start,
+            cpu_seconds=time.process_time() - cpu + child_end.ru_utime + child_end.ru_stime - children.ru_utime - children.ru_stime,
             scanner_sha256=sha(__file__), revision=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip())
+        _SCAN_EVENTS = None
         del events
         write(target, result)
         all_rows.append(result)

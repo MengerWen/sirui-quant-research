@@ -4,7 +4,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scan_sse_matching_timestamps_r3 import scan
+from scan_sse_matching_timestamps_r3 import scan, compact_tables, canonical_tables
 
 
 def events(*, residual_time='09:30:00.100', foreign=False, gap=False):
@@ -43,3 +43,9 @@ def test_foreign_message_between_trades_and_missing_channel_sequence_are_separat
     assert result['trade_segments_same_stock_interleaved'] == 0
     assert result['residual_not_next_cached_channel_message'] == 0
     assert result['residual_sequence_not_plus_one'] == 1
+
+
+def test_projection_preserves_timestamp_and_native_adjacency_statistics():
+    from test_sse_certification_r2 import source, DAY
+    frames = source()
+    assert scan(compact_tables(frames, DAY), DAY) == scan(canonical_tables(frames, DAY), DAY)
