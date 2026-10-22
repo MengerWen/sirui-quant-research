@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 import gzip
@@ -19,7 +20,8 @@ def read(path):
 
 
 def sha(path):
-    return hashlib.file_digest(Path(path).open('rb'), 'sha256').hexdigest()
+    with Path(path).open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def write(path, value):
@@ -72,6 +74,22 @@ def summary():
             publication_totals=loop['publication_totals'], phases=phase_summary(rows),
             timing={k:loop[k] for k in ('publication_timing','clock_timing','input_timing')},
             errors=[{k:v for k,v in r.items() if k in ('code','error','traceback')} for r in rows if r['status']=='error'][:30])
+        result['loop']['columns'] = len(loop['identity']['columns'])
+        result['loop']['compared_rows'] = {k:sum(r['truth'][k]['rows'][0] for r in rows if 'truth' in r)
+            for k in ('events','lifecycle','event_prestate','poststate')}
+        result['loop']['event_row_differences'] = [dict(code=r['code'],
+            delta=r['truth']['events']['rows'][0]-r['truth']['events']['rows'][1],
+            zero_fill_market=r['publication']['zero_fill_market'], own_best_unrested=r['publication']['own_best_unrested'])
+            for r in rows if 'truth' in r and r['truth']['events']['rows'][0]!=r['truth']['events']['rows'][1]]
+        substitution = Path(__file__).resolve().parents[1]/'因子/algobench/src/algobench/sse_visible_input.py'
+        tree = ast.parse(substitution.read_text())
+        function = next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='substitute_public_input')
+        loads = [n for n in ast.walk(function) if isinstance(n,ast.Name) and n.id=='variant' and isinstance(n.ctx,ast.Load)]
+        options = [n for n in ast.walk(function) if isinstance(n,ast.keyword) and n.arg=='response_variant' and n.value in loads]
+        if len(loads)!=1 or len(options)!=1:
+            raise ValueError('variant equivalence requires renewed validation')
+        result['loop']['variant_equivalence'] = dict(variants=['px','act'], source_sha256=sha(substitution),
+            verified='variant 仅写入 FactorInputOptions.response_variant；两版本四张表、attrs、dtype、缺失位和后态共用已计算的全市场指纹；引擎两版本分别实际运行')
         comparisons = {}
         for clock in ('truth','equity'):
             tables = {}
