@@ -342,3 +342,13 @@ python scripts/run_windows_pytest.py --log .artifacts/recalibration344/math.log 
 
 
 v5 完整验收已通过：Linux 100 项，普通日／压力日／2024-01-02 分别完成 2,858／2,837／2,834 只，无数据 5／11／5 只，来源歧义与失败均为 0。纯分片 4／8／16 进程精确一致，16 进程平均 15.240 核；普通日恢复新增 SQL 和计算均为 0。正式六核采集于 2026-10-21 00:50:52 启动，三个完整日按原导入器内容校验复用；规范根 `kernel-601-v5-r01`，控制根 `kernel-601-v5-control-r01`，实际代码 b0b18ae1、科学身份 0e2b6722。按本版实测更新名义采集 27.68 小时、较慢情形 41.51 小时，另留逐日启动 0.50 小时和早盘冻结等待；预算及失败门保持上述六核阶段范围。收尾进程只负责持久发布 guard 及终态凭证，最长七日复查，不自动放行 Task6、Task7 或因子生产。详情见 `reports/2026-10/2026-10-21-limit-terminal-closure.md`。
+
+### 2026-10-22 v7 下游复用与准入
+
+本轮授权在六核实际冻结后继续完整601日结构定参与F40。结构入口沿用 `run_open5m_selected_date_calibration.run/_run_child`，公共范围页、`iter_channel_closed_inputs` 与 `StructuralCalibrationConsumer._consume` 只构造一次事件和回放；通过显式配置传递v7和同一SHA锁定的缺口登记。默认回放及旧配置不变。`merge_worker_payloads` 继续使用精确 `WeightedSupportRun` 归约，缺口只参与总体与lineage，不生成统计支持或F40事实；`partition_tasks` 的无数据分类不变。日期签收覆盖预期总体，单列缺口和截止截断。
+
+`formal_calibration_lineage` 的现有数量与来源归约直接扩展给结构消费者；`formal_runtime_corrected344.validate_replay_receipts` 校验六核包内部的S1/S2显式兼容声明和v6/v7逐日来源，不要求上游冻结代码等于下游代码。`build_selected_date_bundle` 沿用八组数值定义、公共精确归约及参数合同，补充v7、缺口和截断来源。登记后的数据修复仍须严格通过，失败原因或源身份变化不豁免。
+
+F40继续直接使用 `_prepared_day`、`_day_stage`、`stage_parameters`；来源总体加入独立缺口集合，依赖身份包含登记SHA、实际回放、上游核与事实SHA。episode、anchor、cost、lambda40顺序与精确全局匹配不变。`benchmark_open5m_f40_resource_pipeline.compare_stage` 只提供精确比较和资源观测，不采用R19参数或身份。
+
+正式运行前分别完成普通日2025-04-02、压力日2024-12-30精确对照以及4/8/16核扩展。结构取数与解析重叠时仍为12计算+4解析；纯计算并发以16核总预算为界。代表日用新六核和v7从头采集，确认相同输入支持逐值一致，记录CPU秒、有效核数、吞吐、RSS和IO。先测量新事实和支持体积，再按601日及历史长尾估算持久峰值；正式容量准入另补现场数字，既有296GiB规划不构成放行。原始L2只在内存，暂存只保存不可逆派生事实和精确支持；逐日签收后释放本日热副本。完整结构采集先形成独立收据，F40准入后再执行跨日阶段和最终八组冻结。任一准入数值不一致按用户停止条件保留现场并停止。

@@ -1,11 +1,55 @@
 """Exact source failures retained as unavailable members of calibration universes."""
 import hashlib
 import json
+from functools import lru_cache
 from pathlib import Path
 import re
 
 SCHEMA = 'open5m-calibration-source-gaps-v1'
 IDENTITY_FIELDS = ('date', 'code', 'source_identity', 'rejection_reason')
+
+
+@lru_cache(maxsize=8)
+def calibration_replay_context(config_json):
+    """Resolve explicit calibration policy while retaining historical defaults."""
+    from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions
+    config = json.loads(config_json)
+    section = config.get('structural_calibration', {})
+    version = section.get('replay_version', DEFAULT_REPLAY_OPTIONS.version)
+    options = ReplayOptions(version, True)
+    reference = section.get('source_gap_registry')
+    registry = None
+    if reference is not None:
+        from .formal_calibration_lineage import REPO
+        path = Path(reference['path'])
+        registry = load_source_gap_registry(path if path.is_absolute() else REPO / path, reference['sha256'])
+    return options, registry
+
+
+def classify_source_failure(item, error, registry):
+    """Certify a failure against the canonical source identity of the same input."""
+    if not registered_source_candidate(registry, item.date, item.code):
+        raise error
+    from snapshot.replay.szse import replay_source_identity
+    from snapshot.events import build_event_stream
+    from .event_windows import canonicalize_event_block
+    from .formal_evaluation_specs import load_formal_evaluation_specs
+    from .formal_calibration_lineage import REPO
+    window = load_formal_evaluation_specs(REPO / '因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml').factor_windows['open5m_v1']
+    block = canonicalize_event_block(build_event_stream(item.order, item.trade, item.cancel), window_spec=window)
+    gap = match_source_gap(registry, date=item.date, code=item.code,
+        source_identity=replay_source_identity(block.frame), rejection_reason=str(error))
+    if gap is None:
+        raise error
+    return gap
+
+
+def bundle_source_registry(bundle):
+    digest = bundle.get('source_gap_registry_sha256')
+    if digest is None:
+        return None
+    from .formal_calibration_lineage import REPO
+    return load_source_gap_registry(REPO / '因子/algobench/configs/open5m_calibration_source_gaps_v1.json', digest)
 
 
 def load_source_gap_registry(path, expected_sha256):

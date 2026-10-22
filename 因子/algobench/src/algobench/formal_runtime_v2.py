@@ -38,7 +38,7 @@ def current_replay_parameter_binding(document):
         validate_runtime_parameters_corrected344(document)
         from .formal_calibration_scope import CORRECTED344_GROUPS
         return dict(schema_version="frozen-replay-parameter-binding-corrected-344-v1",
-                    replay_options=DEFAULT_REPLAY_OPTIONS.metadata(),
+                    replay_options=deepcopy(document['structural_calibration']['replay_options']),
                     runtime_content_sha256=document["bundle_content_sha256"],
                     structural_content_sha256=document["structural_calibration_content_sha256"],
                     feature_scope_identity=document["feature_scope_identity"],

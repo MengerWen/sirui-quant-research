@@ -426,6 +426,8 @@ def commit_day_pack(
         "pack_sha256": digest,
         "pack_bytes": size,
     }
+    if pack.get('calibration_lineage'):
+        receipt['calibration_lineage'] = pack['calibration_lineage']
     atomic_write_json(paths.receipt_path, receipt)
     return paths
 
@@ -590,10 +592,14 @@ def merge_worker_payloads(
     metadata_by_code: Mapping[str, StockMetadata] | None = None,
     active_groups: Sequence[str] | None = None,
     feature_scope_identity: Mapping[str, str] | None = None,
+    replay_options=None,
+    source_gap_registry=None,
 ) -> dict[str, object]:
     from algobench.formal_calibration_scope import validated_parameter_groups, PARAMETER_SUPPORTS
     groups = validated_parameter_groups(active_groups)
-    ordered = sorted(payloads, key=lambda row: str(row["code"]))
+    all_ordered = sorted(payloads, key=lambda row: str(row["code"]))
+    gap_rows = [row for row in all_ordered if row.get('status') == 'data_source_gap_unavailable']
+    ordered = [row for row in all_ordered if row.get('status') != 'data_source_gap_unavailable']
     codes = [str(row["code"]).zfill(6) for row in ordered]
     if len(codes) != len(set(codes)):
         raise ValueError("worker payloads contain duplicate stock-days")
@@ -603,6 +609,7 @@ def merge_worker_payloads(
     worker_lineage = None
     if active_groups is not None:
         from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+        replay_options = replay_options or DEFAULT_REPLAY_OPTIONS
         from algobench.formal_structural_calibration import F40_STAGED_SUPPORT_IDS
         allowed = {support for group in groups for support in PARAMETER_SUPPORTS[group]}
         if set(support_ids) not in (allowed, allowed - set(F40_STAGED_SUPPORT_IDS),
@@ -613,12 +620,18 @@ def merge_worker_payloads(
         worker_lineage = []
         for row in ordered:
             lineage = row.get("calibration_lineage", {})
-            if (lineage.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
+            if (lineage.get("replay_options") != replay_options.metadata()
                     or lineage.get("trade_price_source") != "execution-v1"
                     or lineage.get("active_groups") != list(groups)
                     or lineage.get("evidence_window") != "[09:30:00,09:35:00)"):
                 raise ValueError("worker current replay calibration provenance differs")
             worker_lineage.append({"code": str(row["code"]).zfill(6), **lineage})
+        worker_lineage.extend({'code': str(row['code']).zfill(6), **row['calibration_lineage']} for row in gap_rows)
+    elif gap_rows:
+        raise ValueError('source gaps require explicit corrected calibration provenance')
+    all_codes = [str(row['code']).zfill(6) for row in all_ordered] + list(no_evidence_codes)
+    if len(set(all_codes)) != len(all_codes) or len(all_codes) != expected_stock_days:
+        raise ValueError('structural worker population is incomplete or overlaps')
     support_runs = {
         support_id: tuple(
             _decode_support(row["supports"][support_id]) for row in ordered
@@ -750,13 +763,23 @@ def merge_worker_payloads(
         "stock_day_count": expected_stock_days,
         "evidence_stock_day_count": len(ordered),
         "no_evidence_codes": list(no_evidence_codes),
+        "data_source_gap_stock_days": len(gap_rows),
+        "data_source_gaps": [row['source_gap'] for row in gap_rows],
         "rows": row_totals,
     }
     if worker_lineage is not None:
         from algobench.formal_calibration_lineage import reduce_worker_replay_lineages
-        summary = reduce_worker_replay_lineages(worker_lineage, feature_scope_identity=dict(feature_scope_identity), active_groups=groups)
+        summary = reduce_worker_replay_lineages(worker_lineage, feature_scope_identity=dict(feature_scope_identity), active_groups=groups,
+            replay_options=replay_options, source_gap_registry=source_gap_registry)
+        if replay_options.cutoff_truncation is not None:
+            from run_open5m_kernel_campaign import validate_v7_date_exceptions
+            validate_v7_date_exceptions(day, summary)
         result.update(calibration_lineage={"schema_version": "corrected-344-worker-lineage-v1", **summary},
                       active_parameter_groups=list(groups))
+        repaired = [row['registered_source_gap_strict_validation'] for row in ordered
+                    if row.get('registered_source_gap_strict_validation')]
+        if repaired:
+            result['registered_source_gap_strict_validations'] = repaired
     return result
 
 
@@ -815,14 +838,17 @@ def calibration_contract_hash(config=None):
         groups = configured_parameter_groups(config)
         scope = corrected344_scope_identity(config)
         if scope is not None:
-            from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+            from algobench.formal_calibration_source_gaps import calibration_replay_context
+            replay_options, registry = calibration_replay_context(json.dumps(config, sort_keys=True))
             from algobench.formal_calibration_lineage import scientific_code_identity
             contract.update(schema_version=config["structural_calibration"]["schema_version"],
                             parameter_groups=list(groups), feature_scope_identity=scope,
                             supports=[support for group in groups for support in PARAMETER_SUPPORTS[group]],
                             parameter_contracts={group: PARAMETER_CONTRACTS[group] for group in groups},
                             scientific_code_sha256=scientific_code_identity()["content_sha256"],
-                            replay_options=DEFAULT_REPLAY_OPTIONS.metadata())
+                            replay_options=replay_options.metadata())
+            if registry is not None:
+                contract['source_gap_registry_sha256'] = registry['sha256']
     return _sha256_json(contract)
 
 
@@ -887,7 +913,7 @@ def reuse_depth_day_supports(pack, root):
         "observation_contract": "causal_prestate_positive_depth_equal_stock_day_v1"}
 
 
-def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: float) -> None:
+def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: float, *, streaming_loader=None) -> None:
     if ("shared_compute_slots" in raw_config["structural_calibration"]["resource"]
             or raw_config["structural_calibration"].get("feature_scope_identity")):
         from run_open5m_selected_date_calibration import validate_collection_resources
@@ -935,10 +961,13 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     _write_progress(args.progress_path, phase="scheduler_start", stock_days=len(codes))
 
     section = raw_config["structural_calibration"]
+    from algobench.formal_calibration_source_gaps import calibration_replay_context
+    replay_options, source_gap_registry = calibration_replay_context(json.dumps(raw_config, sort_keys=True))
     resources = section["resource"]
     settings = SchedulerSettings.from_env(
         extract_workers=int(resources["extract_workers"]),
         compute_workers=int(resources["compute_workers"]),
+        compute_workers_after_extraction=int(resources.get('compute_workers_after_extraction', resources['compute_workers'])),
         compute_queue_depth=int(resources["compute_queue_depth"]),
         parser_threads_per_stream=int(resources["parser_threads_per_stream"]),
         materialized_day_limit=int(resources["materialized_day_limit"]),
@@ -993,7 +1022,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         handler = consumer
     if section.get("feature_scope_identity"):
         from snapshot.replay.inputs import iter_channel_closed_inputs
-        kwargs["streaming_loader"] = iter_channel_closed_inputs
+        kwargs["streaming_loader"] = streaming_loader or iter_channel_closed_inputs
     scheduler = DailyScheduler(settings, telemetry_sink=lambda row: query_telemetry.append(asdict(row)), **kwargs)
     scheduler.register("open5m_structural_calibration_v2", handler)
     plan = structural_query_plan(args.date, codes, FORMAL_L2_COLUMNS_BY_TABLE)
@@ -1017,7 +1046,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
 
     f40_manifest = None
     if section.get("f40_staged_calibration"):
-        sources = [row["f40_source"] for row in payloads]
+        sources = [row["f40_source"] for row in payloads if row.get('status') != 'data_source_gap_unavailable']
         if any(source is None for source in sources):
             raise RuntimeError("F40 compact facts are missing for an evidence stock-day")
         f40_manifest = {
@@ -1027,11 +1056,22 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         }
         if section.get("feature_scope_identity"):
             f40_manifest["calibration_identity"] = dict(calculation_contract_hash=contract_hash,
-                kernel_source=kernel_identity, feature_scope_identity=section["feature_scope_identity"])
+                kernel_source=kernel_identity, feature_scope_identity=section["feature_scope_identity"],
+                replay_options=replay_options.metadata())
+            from algobench.formal_calibration_lineage import reduce_worker_replay_lineages
+            f40_manifest['calibration_lineage'] = reduce_worker_replay_lineages(
+                [dict(code=row['code'], **row['calibration_lineage']) for row in payloads],
+                feature_scope_identity=section['feature_scope_identity'], active_groups=consumer.active_groups,
+                replay_options=replay_options, source_gap_registry=source_gap_registry)
+            if source_gap_registry is not None:
+                f40_manifest['source_gap_registry'] = dict(path=source_gap_registry['path'], sha256=source_gap_registry['sha256'])
+                f40_manifest['data_source_gaps'] = [row['source_gap'] for row in payloads if row.get('status') == 'data_source_gap_unavailable']
+                f40_manifest['calibration_identity']['source_gap_registry_sha256'] = source_gap_registry['sha256']
     def build_pack():
         pack = merge_worker_payloads(payloads, day=args.date, identity=identity,
             expected_stock_days=len(codes), no_evidence_codes=absent[args.date], metadata_by_code=metadata_by_code,
-            active_groups=consumer.active_groups, feature_scope_identity=section.get("feature_scope_identity"))
+            active_groups=consumer.active_groups, feature_scope_identity=section.get("feature_scope_identity"),
+            replay_options=replay_options, source_gap_registry=source_gap_registry)
         pack["kernel_source"] = kernel_identity
         if reuse_root is not None:
             reuse_depth_day_supports(pack, reuse_root)
@@ -1097,8 +1137,11 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         "dates": [args.date],
         "universe_hash": universe_hash,
         "stock_days": len(codes),
-        "evidence_stock_days": len(payloads),
+        "evidence_stock_days": len(payloads) - pack.get('data_source_gap_stock_days', 0),
         "no_evidence_stock_days": len(absent[args.date]),
+        "data_source_gap_stock_days": pack.get('data_source_gap_stock_days', 0),
+        "data_source_gaps": pack.get('data_source_gaps', []),
+        "calibration_lineage": pack.get('calibration_lineage'),
         "rows": pack["rows"],
         "stage_telemetry": {
             "setup_and_metadata_seconds": setup_seconds,

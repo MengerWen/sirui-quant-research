@@ -508,11 +508,16 @@ def build_selected_date_bundle(
     benchmark_only: bool = False,
     r19_runtime: Path | None = None,
     active_groups: Sequence[str] | None = None,
+    structural_only: bool = False,
 ) -> tuple[dict[str, object], dict[str, object]]:
     from algobench.formal_calibration_scope import validated_parameter_groups, PARAMETER_SUPPORTS, CORRECTED344_GROUPS, FULL_DATES_SHA256
     group_ids = validated_parameter_groups(active_groups)
     support_ids = tuple(name for name in SUPPORT_IDS if any(name in PARAMETER_SUPPORTS[group] for group in group_ids))
     corrected = active_groups is not None and group_ids == CORRECTED344_GROUPS
+    if structural_only:
+        if not corrected:
+            raise ValueError('core structural freeze requires corrected 344 provenance')
+        support_ids = tuple(name for name in support_ids if not name.startswith(('f40.', 'lambda40.')))
     expected_scope = None
     if corrected:
         from algobench.formal_corrected344_manifest import load_corrected344_manifest
@@ -645,7 +650,7 @@ def build_selected_date_bundle(
         },
         {"f31.bottleneck_quality": quality["f31.bottleneck_quality"]},
     )
-    if staged is None:
+    if staged is None and not structural_only:
         gate_names = (
             "f40.episode_gap_seconds",
             "f40.episode_gap_events",
@@ -673,7 +678,7 @@ def build_selected_date_bundle(
         ("lambda40", "lambda40.best_W", "candidate_episode_positive_weighted_p05_v1", "lambda40"),
         ("lambda42", "lambda42.best_R", "combined_own_opp_positive_weighted_p05_v1", "lambda42"),
     ):
-        if staged is not None and group_id == "lambda40":
+        if (staged is not None or structural_only) and group_id == "lambda40":
             continue
         groups[group_id] = _group_result(
             group_id,
@@ -796,32 +801,42 @@ def build_selected_date_bundle(
         groups["f40_matching_gates"]["stage_evidence"] = str(staged_path)
         groups["lambda40"] = _group_result("lambda40", "candidate_episode_positive_weighted_p05_v1",
             {"lambda40": p["lambda40"]}, {"stages": [row for row in staged["stages"] if row["stage"] == "cost"]})
-    groups = {name: groups[name] for name in group_ids}
+    groups = {name: groups[name] for name in group_ids if name in groups}
+    if structural_only:
+        groups = {name: group for name, group in groups.items() if name not in ('f40_matching_gates', 'lambda40')}
+    elif tuple(groups) != group_ids:
+        raise ValueError('required structural parameter groups are incomplete')
 
     from algobench.formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION_CONTRACT
     kernel_sources = []
     reused_supports = {}
     replay_receipts = {}
     scope_identity = None
+    strict_source_validations = []
     for row in rows:
         with pa.memory_map(str(row["pack_path"]), "r") as source:
             metadata = json.loads(pa_ipc.open_file(source).schema.metadata[b"day_pack_metadata"])
         kernel_sources.append(metadata.get("kernel_source"))
+        strict_source_validations.extend(metadata.get('registered_source_gap_strict_validations', []))
         if corrected:
-            from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+            from algobench.replay_options import ReplayOptions
             from algobench.formal_calibration_lineage import scientific_code_identity, validate_date_replay_lineage
             lineage = metadata.get("calibration_lineage", {})
+            replay_options = ReplayOptions(lineage.get('replay_options', {}).get('version'), True)
+            from algobench.formal_calibration_source_gaps import bundle_source_registry
+            registry = bundle_source_registry(lineage)
             validate_date_replay_lineage(lineage, feature_scope_identity=expected_scope,
-                                        scientific_code_sha256=scientific_code_identity()["content_sha256"])
+                scientific_code_sha256=scientific_code_identity()["content_sha256"],
+                replay_options=replay_options, source_gap_registry=registry)
             if (lineage.get("schema_version") != "corrected-344-worker-lineage-v1"
                     or lineage.get("feature_scope_identity") != expected_scope
                     or metadata.get("active_parameter_groups") != list(group_ids)
-                    or lineage.get("worker_count") != metadata["evidence_stock_day_count"]
+                    or lineage.get("observed_worker_count") != metadata["evidence_stock_day_count"]
                     or not re.fullmatch(r"[0-9a-f]{64}", lineage.get("worker_lineage_sha256", ""))
                     or not re.fullmatch(r"[0-9a-f]{64}", lineage.get("worker_codes_sha256", ""))
                     or metadata["stock_day_count"] != lineage["worker_count"] + len(metadata["no_evidence_codes"])):
                 raise ValueError("corrected 344 daily worker lineage or coverage differs")
-            if (lineage.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
+            if (lineage.get("replay_options") != replay_options.metadata()
                    or lineage.get("trade_price_source") != "execution-v1"
                    or lineage.get("active_groups") != list(group_ids)
                    or lineage.get("evidence_window") != "[09:30:00,09:35:00)"):
@@ -829,10 +844,14 @@ def build_selected_date_bundle(
             scope_identity = expected_scope
             replay_receipts[row["date"]] = dict(pack_sha256=row["sha256"],
                 worker_lineage_sha256=lineage["worker_lineage_sha256"],
-                evidence_stock_days=lineage["worker_count"], expected_stock_days=metadata["stock_day_count"],
-                no_evidence_codes=metadata["no_evidence_codes"], replay_options=DEFAULT_REPLAY_OPTIONS.metadata(),
+                evidence_stock_days=lineage["observed_worker_count"], expected_stock_days=metadata["stock_day_count"],
+                no_evidence_codes=metadata["no_evidence_codes"], replay_options=replay_options.metadata(),
                 resolved_replay_options=lineage["resolved_replay_options"],
                 scientific_code_sha256=lineage["scientific_code_sha256"])
+            for name in ('cutoff_truncation_contract', 'cutoff_truncated_blocks', 'cutoff_unpublished_quantity',
+                         'data_source_gap_stock_days', 'data_source_gaps', 'source_gap_registry_sha256'):
+                if name in lineage:
+                    replay_receipts[row['date']][name] = lineage[name]
         if metadata.get("reused_supports"):
             reused_supports[row["date"]] = metadata["reused_supports"]
     if any(value != kernel_sources[0] for value in kernel_sources):
@@ -885,7 +904,8 @@ def build_selected_date_bundle(
             "no_out_of_scope_dates": tuple(universe_hashes) == tuple(expected_dates),
             "all_day_packs_verified": len(rows) == len(expected_dates),
             "daily_universe_hashes_kept_separate": len(universe_hashes) == len(expected_dates),
-            ("exact_active_parameter_groups" if corrected else "exact_nine_parameter_groups"): tuple(groups) == group_ids,
+            ("exact_active_parameter_groups" if corrected else "exact_nine_parameter_groups"): tuple(groups) == (
+                tuple(name for name in group_ids if name not in ('f40_matching_gates', 'lambda40')) if structural_only else group_ids),
             "all_required_supports_nonempty": nonempty_supports == (
                 set(support_ids) - R19_REUSED_SUPPORTS if reused_source is not None else set(support_ids)),
             "right_continuous_exact_merge": True,
@@ -912,15 +932,30 @@ def build_selected_date_bundle(
             groups[name] == reused_groups[name] for name in reused_groups)
         acceptance["bundle_logical_sha256"] = hashlib.sha256(canonical_bytes(bundle)).hexdigest()
     if corrected:
-        from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+        if strict_source_validations:
+            bundle['registered_source_gap_strict_validations'] = strict_source_validations
         bundle.update(schema_version="open5m-structural-calibration-corrected-344-bundle-v1",
-                      active_parameter_groups=list(group_ids), feature_scope_identity=scope_identity,
-                      parameter_contracts={name: PARAMETER_CONTRACTS[name] for name in group_ids},
-                      replay_options=DEFAULT_REPLAY_OPTIONS.metadata(), daily_replay_receipts=replay_receipts,
+                      active_parameter_groups=list(groups), feature_scope_identity=scope_identity,
+                      parameter_contracts={name: PARAMETER_CONTRACTS[name] for name in groups},
+                      replay_options=replay_options.metadata(), daily_replay_receipts=replay_receipts,
                       scientific_code=scientific_code_identity(),
                       evaluation_kind="full_period_observational",
                       group_sources={name: dict(source="corrected_replay_full_period_estimate", dates=list(expected_dates),
-                                               dates_sha256=expected_dates_sha256) for name in group_ids})
+                                               dates_sha256=expected_dates_sha256) for name in groups})
+        if len({json.dumps(row['replay_options'], sort_keys=True) for row in replay_receipts.values()}) != 1:
+            raise ValueError('structural dates used different replay versions')
+        if replay_options.cutoff_truncation is not None:
+            bundle['cutoff_truncation_contract'] = replay_options.cutoff_truncation
+            for name in ('cutoff_truncated_blocks', 'cutoff_unpublished_quantity', 'data_source_gap_stock_days'):
+                bundle[name] = sum(row.get(name, 0) for row in replay_receipts.values())
+        registries = {row['source_gap_registry_sha256'] for row in replay_receipts.values() if row.get('source_gap_registry_sha256')}
+        if len(registries) > 1:
+            raise ValueError('structural dates used different source gap registries')
+        if registries:
+            bundle['source_gap_registry_sha256'] = registries.pop()
+        if structural_only:
+            bundle.update(schema_version='open5m-structural-calibration-corrected-344-core-bundle-v1',
+                parameter_validation_scope='six_core_structural_groups_f40_pending')
         acceptance["bundle_logical_sha256"] = hashlib.sha256(canonical_bytes(bundle)).hexdigest()
     return bundle, acceptance
 

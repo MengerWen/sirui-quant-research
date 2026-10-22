@@ -85,6 +85,8 @@ def reduce_worker_replay_lineages(rows, *, feature_scope_identity, active_groups
         trade_price_source="execution-v1", evidence_window="[09:30:00,09:35:00)")
     if active_groups is not None:
         result["active_groups"] = list(active_groups)
+    if source_gap_registry is not None:
+        result['source_gap_registry_sha256'] = source_gap_registry['sha256']
     if gaps:
         result.update(data_source_gap_stock_days=len(gaps), data_source_gaps=gaps,
                       source_gap_registry_sha256=source_gap_registry['sha256'])
@@ -115,6 +117,9 @@ def reduce_worker_replay_lineages(rows, *, feature_scope_identity, active_groups
 
 def validate_date_replay_lineage(lineage, *, feature_scope_identity, scientific_code_sha256=None,
                                  replay_options=DEFAULT_REPLAY_OPTIONS, source_gap_registry=None):
+    if lineage.get('source_gap_registry_sha256') is not None and (
+            source_gap_registry is None or lineage['source_gap_registry_sha256'] != source_gap_registry['sha256']):
+        raise ValueError('daily source gap registry differs')
     if (lineage.get("feature_scope_identity") != feature_scope_identity
             or lineage.get("replay_options") != replay_options.metadata()
             or lineage.get("resolved_replay_options") != replay_options.resolve(is_sse=False).metadata()

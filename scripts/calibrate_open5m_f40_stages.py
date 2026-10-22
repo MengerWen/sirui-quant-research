@@ -96,7 +96,16 @@ def _load_sources(root, dates, revision):
             raise ValueError(f"F40 source date/revision/universe mismatch: {day}")
         codes = [row["code"] for row in source["sources"]]
         absent = source["no_evidence_codes"]
-        if len(codes) != len(set(codes)) or set(codes) & set(absent) or len(codes)+len(absent) != source["expected_stock_days"]:
+        gaps = source.get('data_source_gaps', [])
+        if gaps:
+            from algobench.formal_calibration_source_gaps import load_source_gap_registry, match_source_gap, IDENTITY_FIELDS
+            reference = source['source_gap_registry']
+            registry = load_source_gap_registry(reference['path'], reference['sha256'])
+            if any(row.get('date') != day or match_source_gap(registry,
+                    **{key: row.get(key) for key in IDENTITY_FIELDS}) != row for row in gaps):
+                raise ValueError(f'F40 source gap is not registered: {day}')
+        all_codes = codes + list(absent) + [row['code'] for row in gaps]
+        if len(all_codes) != len(set(all_codes)) or len(all_codes) != source["expected_stock_days"]:
             raise ValueError(f"F40 source universe is incomplete: {day}")
         manifests[day] = (path, source)
     return manifests
@@ -155,6 +164,8 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
     stage_root.mkdir(parents=True, exist_ok=True)
     dependencies = stage_parameters(stage, parameters)
     facts = {key: source[key] for key in ("date", "universe_hash", "sources", "no_evidence_codes")}
+    if source.get('data_source_gaps'):
+        facts['data_source_gaps'] = source['data_source_gaps']
     if source.get("calibration_identity") is not None:
         facts["calibration_identity"] = source["calibration_identity"]
     identity = {"schema_version": STAGE_SCHEMA, "stage": stage, "facts_sha256": hashlib.sha256(_canonical(facts)).hexdigest(),
@@ -288,11 +299,11 @@ def stage_concurrency(stage, day_concurrency, overrides=None):
     return requested
 
 
-def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None):
+def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
-    if component_workers < 1 or workers * component_workers > 12:
-        raise ValueError("F40 workers times component workers must be between 1 and 12")
+    if component_workers < 1 or workers * component_workers > 16:
+        raise ValueError("F40 workers times component workers must be between 1 and 16")
     root = output_root.resolve()
     immutable_roots = tuple(dict.fromkeys(Path(path).resolve(strict=True) for path in _reuse_sources(reuse_root, reuse_roots)))
     for immutable_root in immutable_roots:
@@ -313,6 +324,10 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
     timing_path = root / "f40_stage_timings" / f"run-{time.monotonic_ns()}.json"
     theta_length = 1/math.log(2)
     for stage, probability in (("episode", .99), ("anchor", .999), ("cost", .05), ("match_1", .5)):
+        if stage_admission is not None:
+            admitted_root = stage_admission(stage, parameters, theta_length, manifests)
+            if admitted_root is not None:
+                immutable_roots = tuple(dict.fromkeys((*immutable_roots, Path(admitted_root))))
         stage_started = time.perf_counter()
         by_name = {}
         receipts = {}
@@ -368,6 +383,17 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
               "source_business_revisions_by_date": {day: source["business_revision"] for day, (_, source) in manifests.items()},
               "parameters": asdict(parameters), "theta40_L": theta_length, "rounds": rounds, "stages": stages,
               "source_manifest_sha256_by_date": {day: file_sha256(path) for day, (path, _) in manifests.items()}}
+    lineages = [source.get('calibration_lineage', {}) for _, source in manifests.values()]
+    if any(row.get('cutoff_truncation_contract') for row in lineages):
+        result['replay_options'] = lineages[0]['replay_options']
+        if any(row.get('replay_options') != result['replay_options'] for row in lineages):
+            raise ValueError('F40 dates used different replay versions')
+        for name in ('cutoff_truncated_blocks', 'cutoff_unpublished_quantity', 'data_source_gap_stock_days'):
+            result[name] = sum(row.get(name, 0) for row in lineages)
+        registries = {source['source_gap_registry']['sha256'] for _, source in manifests.values() if source.get('source_gap_registry')}
+        if len(registries) != 1:
+            raise ValueError('F40 dates require one source gap registry')
+        result['source_gap_registry_sha256'] = registries.pop()
     result["content_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()
     atomic_write_json(root / "f40_stages.json", result)
     return result

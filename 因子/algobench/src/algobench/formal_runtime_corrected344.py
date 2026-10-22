@@ -11,7 +11,7 @@ from .formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION
 from .formal_structural_binding import (
     _validate_structural_group_values, structural_content_hash, validate_kernel_bundle,
 )
-from .replay_options import DEFAULT_REPLAY_OPTIONS
+from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions, CUTOFF_REPLAY
 
 RUNTIME_SCHEMA = "formal_open5m_runtime_parameters_corrected_344_v1"
 STRUCTURAL_SCHEMA = "open5m-structural-calibration-corrected-344-bundle-v1"
@@ -37,21 +37,57 @@ def validate_replay_receipts(bundle):
             or not science.get("files") or science.get("content_sha256") != structural_content_hash(
                 {k: v for k, v in science.items() if k != "content_sha256"})):
         raise ValueError("corrected 344 scientific code identity is missing or invalid")
-    if (bundle.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
+    options = ReplayOptions(bundle.get('replay_options', {}).get('version', DEFAULT_REPLAY_OPTIONS.version), True)
+    if options.version not in (DEFAULT_REPLAY_OPTIONS.version, CUTOFF_REPLAY):
+        raise ValueError('corrected 344 replay version is not admitted')
+    from .formal_calibration_source_gaps import bundle_source_registry, match_source_gap, IDENTITY_FIELDS
+    registry = bundle_source_registry(bundle)
+    declaration = None
+    if bundle.get('compatibility_declaration_sha256'):
+        from .formal_calibration_lineage import REPO
+        from .formal_calibration_compatibility import load_compatibility_declaration
+        declaration = load_compatibility_declaration(REPO / '因子/algobench/configs/open5m_calibration_compatibility_s1_v7_20261022.json',
+            bundle['compatibility_declaration_sha256'])
+    if (bundle.get("replay_options") != options.metadata()
             or bundle.get("feature_scope_identity") != scope_identity()
             or bundle.get("input_policy", {}).get("labels_or_returns_read") is not False
             or bundle.get("evaluation_kind") != "full_period_observational"
             or set(receipts) != set(dates)):
         raise ValueError("corrected 344 requires current replay worker provenance and feature scope")
     for day, receipt in receipts.items():
-        if (receipt.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
-                or receipt.get("resolved_replay_options") != DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False).metadata()
-                or receipt.get("scientific_code_sha256") != science["content_sha256"]
+        source_science = receipt.get('scientific_code_sha256')
+        source_options = options
+        if source_science != science['content_sha256']:
+            pairs = [] if declaration is None else [row for row in declaration['document']['pairs']
+                if row['source_scientific_code_sha256'] == source_science
+                and row['target_scientific_code_sha256'] == science['content_sha256']
+                and row['feature_scope_identity'] == scope_identity()]
+            if (len(pairs) != 1 or receipt.get('target_scientific_code_sha256') != science['content_sha256']
+                    or receipt.get('compatibility_declaration_sha256') != declaration['sha256']):
+                raise ValueError(f'corrected 344 scientific identity transition is undeclared: {day}')
+            source_options = DEFAULT_REPLAY_OPTIONS
+        gaps = receipt.get('data_source_gaps', [])
+        if (len(gaps) != receipt.get('data_source_gap_stock_days', 0)
+                or (gaps and (registry is None or receipt.get('source_gap_registry_sha256') != registry['sha256']))
+                or any(row.get('date') != day or match_source_gap(registry,
+                    **{key: row.get(key) for key in IDENTITY_FIELDS}) != row for row in gaps)):
+            raise ValueError(f'corrected 344 source gap coverage differs: {day}')
+        if (receipt.get("replay_options") != source_options.metadata()
+                or receipt.get("resolved_replay_options") != source_options.resolve(is_sse=False).metadata()
                 or not re.fullmatch(r"[0-9a-f]{64}", receipt.get("worker_lineage_sha256", ""))
                 or receipt.get("evidence_stock_days", 0) <= 0
-                or receipt.get("expected_stock_days") != receipt["evidence_stock_days"] + len(receipt.get("no_evidence_codes", []))
+                or receipt.get("expected_stock_days") != receipt["evidence_stock_days"] + len(receipt.get("no_evidence_codes", [])) + len(gaps)
                 or receipt.get("rejected_stock_days", 0) != 0):
             raise ValueError(f"corrected 344 worker coverage or replay provenance differs: {day}")
+        if options.cutoff_truncation is not None:
+            blocks, quantity = receipt.get('cutoff_truncated_blocks', 0), receipt.get('cutoff_unpublished_quantity', 0)
+            if (type(blocks) is not int or type(quantity) is not int or blocks < 0 or quantity < 0
+                    or ((blocks or quantity) and (day != '2025-09-02' or blocks != 1 or quantity != 3400))):
+                raise ValueError(f'corrected 344 cutoff accounting differs: {day}')
+    if options.cutoff_truncation is not None:
+        for name in ('cutoff_truncated_blocks', 'cutoff_unpublished_quantity', 'data_source_gap_stock_days'):
+            if bundle.get(name, 0) != sum(row.get(name, 0) for row in receipts.values()):
+                raise ValueError(f'corrected 344 full-period accounting differs: {name}')
     if bundle.get("unresolved_data_rejections"):
         raise ValueError("corrected 344 calibration has unresolved data rejections")
 
@@ -117,6 +153,8 @@ def validate_runtime_parameters_corrected344(document, *, window_spec=None):
     if parameters != document.get("parameters"):
         raise ValueError("corrected 344 global kernels differ from their source")
     binding = corrected344_structural_binding(document["structural_calibration"])
+    if binding['bundle']['replay_options'] != kernel['replay_options']:
+        raise ValueError('corrected 344 kernel and structural replay versions differ')
     if (binding["content_sha256"] != document.get("structural_calibration_content_sha256")
             or binding["bundle"]["kernel_source"].get("sha256") != document["source_files"]["kernel"]["sha256"]):
         raise ValueError("corrected 344 structural or upstream kernel identity differs")

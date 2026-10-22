@@ -233,6 +233,10 @@ def _manifest_row(output_root: Path, day: str, *, validated_pack_sha256: str | N
         "input_receipt_path": str(input_receipt_path.resolve()),
         "sha256": validated_pack_sha256 if validated_pack_sha256 is not None else _sha256_file(pack_path),
         "bytes": pack_path.stat().st_size,
+        "f40_archive_bytes": (date_root/'f40_sources.tar').stat().st_size if (date_root/'f40_sources.tar').exists() else 0,
+        "cutoff_truncated_blocks": receipt.get('calibration_lineage', {}).get('cutoff_truncated_blocks', 0),
+        "cutoff_unpublished_quantity": receipt.get('calibration_lineage', {}).get('cutoff_unpublished_quantity', 0),
+        "data_source_gap_stock_days": receipt.get('calibration_lineage', {}).get('data_source_gap_stock_days', 0),
         "receipt_sha256": _sha256_file(receipt_path),
         "input_receipt_sha256": _sha256_file(input_receipt_path),
         "universe_hash": receipt["universe_hash"],
@@ -333,6 +337,10 @@ def _write_progress(
             "reused_date_count": len(reused_dates),
             "updated_at": datetime.now(timezone.utc).isoformat(),
             "published_pack_bytes": sum(int(rows_by_date[day]["bytes"]) for day in completed),
+            "published_f40_fact_bytes": sum(int(rows_by_date[day].get('f40_archive_bytes', 0)) for day in completed),
+            "cutoff_truncated_blocks": sum(int(rows_by_date[day].get('cutoff_truncated_blocks', 0)) for day in completed),
+            "cutoff_unpublished_quantity": sum(int(rows_by_date[day].get('cutoff_unpublished_quantity', 0)) for day in completed),
+            "data_source_gap_stock_days": sum(int(rows_by_date[day].get('data_source_gap_stock_days', 0)) for day in completed),
         },
     )
 
@@ -384,6 +392,9 @@ def _publish_child_day(
         "rows": dict(summary["rows"]),
         "evidence_stock_days": int(summary["evidence_stock_days"]),
         "no_evidence_stock_days": int(summary["no_evidence_stock_days"]),
+        "data_source_gap_stock_days": int(summary.get('data_source_gap_stock_days', 0)),
+        "data_source_gaps": summary.get('data_source_gaps', []),
+        "calibration_lineage": summary.get('calibration_lineage'),
         "scheduler_manifest_sha256": _sha256_file(scheduler_manifest),
         "child_run_summary_sha256": _sha256_file(child_root / "run_summary.json"),
     }
@@ -518,6 +529,8 @@ def validate_collection_resources(config, concurrency):
         computes = int(shared_slots)
     if (shared_slots is None and computes > 12) or parsers > 4 or computes + parsers > 16:
         raise ValueError("overlapping collection exceeds 12 compute and 4 parser workers or the shared sixteen-core budget")
+    if not int(resources['compute_workers']) <= int(resources.get('compute_workers_after_extraction', resources['compute_workers'])) <= 16:
+        raise ValueError('post-extraction workers must fit the pure-compute sixteen-core budget')
     if int(resources["extract_workers"]) != 1 or int(resources["worker_internal_threads"]) != 1:
         raise ValueError("overlapping collection requires one extractor and one internal thread per day")
 
@@ -609,6 +622,9 @@ def _summarize_run(
         "stock_days": sum(int(row["stock_days"]) for row in summaries),
         "evidence_stock_days": sum(int(row["evidence_stock_days"]) for row in summaries),
         "no_evidence_stock_days": sum(int(row["no_evidence_stock_days"]) for row in summaries),
+        "data_source_gap_stock_days": sum(int(row.get('data_source_gap_stock_days', 0)) for row in summaries),
+        "cutoff_truncated_blocks": sum(int((row.get('calibration_lineage') or {}).get('cutoff_truncated_blocks', 0)) for row in summaries),
+        "cutoff_unpublished_quantity": sum(int((row.get('calibration_lineage') or {}).get('cutoff_unpublished_quantity', 0)) for row in summaries),
         "rows": {
             name: sum(int(row["rows"][name]) for row in summaries)
             for name in ("order", "trade", "cancel", "events")
@@ -679,6 +695,8 @@ def run(args: argparse.Namespace) -> int:
             if path.exists() and any(path.iterdir()):
                 raise ValueError("single-day collection requires fresh output and scratch")
     raw_config = day_runner._load_raw_config(config_path)
+    from algobench.formal_calibration_source_gaps import calibration_replay_context
+    replay_options, source_gap_registry = calibration_replay_context(json.dumps(raw_config, sort_keys=True))
     validate_collection_resources(raw_config, getattr(args, "collection_day_concurrency", 1))
     if getattr(args, "reuse_depth_root", None) is not None:
         day_runner.validate_depth_reuse_source(args.reuse_depth_root)
@@ -733,6 +751,9 @@ def run(args: argparse.Namespace) -> int:
             "immutable_f40_reuse_roots": [str(path) for path in f40_reuse_roots],
             "formal_calendar_date_count_between_bounds": len(calendar),
             "resources": raw_config["structural_calibration"]["resource"],
+            "replay_options": replay_options.metadata(),
+            "source_gap_registry": (dict(path=source_gap_registry['path'], sha256=source_gap_registry['sha256'])
+                if source_gap_registry else None),
             "collection_day_concurrency": getattr(args, "collection_day_concurrency", 1),
         },
     )
@@ -846,6 +867,8 @@ def run(args: argparse.Namespace) -> int:
                     child_root=child_root,
                     scratch_day=scratch_day,
                 )
+                if raw_config['structural_calibration'].get('preserve_failed_day', False):
+                    raise
                 _safe_remove_tree(child_root, allowed_root=child_owner)
                 _safe_remove_tree(scratch_day, allowed_root=scratch_root)
                 if attempt >= args.max_day_attempts:
@@ -871,11 +894,11 @@ def run(args: argparse.Namespace) -> int:
         print(json.dumps({"date": day, "completed": len(rows_by_date), "selected": len(dates),
                           "pack_bytes": row["bytes"]}, ensure_ascii=False, sort_keys=True), flush=True)
 
-    if collection_date is not None:
+    if collection_date is not None or getattr(args, 'stop_after_collection', False):
         verified = all(_validate_completed_day(output_root=output_root, day=day,
             expected_identity=expected_by_date[day][0],
             selected_dates_sha256=args.expected_dates_sha256) is not None for day in run_dates)
-        if not verified or reused_dates or set(rows_by_date) != set(run_dates):
+        if not verified or (collection_date is not None and reused_dates) or set(rows_by_date) != set(run_dates):
             raise RuntimeError("collection publication validation failed")
         summary = _summarize_run(output_root=output_root, scratch_root=scratch_root,
             dates=run_dates, revision=args.expected_revision,
@@ -897,6 +920,16 @@ def run(args: argparse.Namespace) -> int:
             raise RuntimeError("single-day collection scratch contains orphan files")
         _write_progress(path=args.progress_path.resolve(), dates=dates,
             rows_by_date=rows_by_date, phase="collection_complete")
+        if collection_date is None:
+            bundle, acceptance = result_builder.build_selected_date_bundle(output_root=output_root,
+                expected_dates=dates, expected_revision=args.expected_revision,
+                expected_dates_sha256=args.expected_dates_sha256,
+                active_groups=tuple(raw_config['structural_calibration']['parameter_groups']), structural_only=True)
+            atomic_write_json(output_root / 'FROZEN_STRUCTURAL_CORE_BUNDLE.json', bundle)
+            atomic_write_json(output_root / 'STRUCTURAL_COLLECTION_COMPLETE.json', dict(
+                status='complete', revision=args.expected_revision, date_count=len(dates),
+                bundle_sha256=_sha256_file(output_root / 'FROZEN_STRUCTURAL_CORE_BUNDLE.json'),
+                acceptance=acceptance))
         return 0
     if tuple(day for day in dates if day in rows_by_date) != tuple(dates):
         raise RuntimeError("selected-date run ended without all authorized dates")
@@ -918,12 +951,23 @@ def run(args: argparse.Namespace) -> int:
     f40_started = time.perf_counter()
     if raw_config["structural_calibration"].get("f40_staged_calibration"):
         from calibrate_open5m_f40_stages import calibrate_f40_stages
+        stage_admission = None
+        admission_root = getattr(args, 'f40_stage_admission_root', None)
+        if admission_root is not None:
+            from benchmark_open5m_calibration_v7 import DATES, admit_f40_stage
+            def stage_admission(stage, parameters, theta_length, manifests):
+                sources = {day: manifests[day] for day in DATES}
+                root = admission_root / stage
+                admit_f40_stage(output_root=root, sources=sources, stage=stage,
+                    parameters=parameters, theta_length=theta_length, progress_path=args.progress_path.resolve())
+                return root / 'workers-16'
         calibrate_f40_stages(output_root=output_root, dates=dates, revision=args.expected_revision,
             dates_sha256=args.expected_dates_sha256, workers=getattr(args, "f40_workers", 2),
             day_concurrency=getattr(args, "f40_day_concurrency", 1), progress_path=args.progress_path.resolve(),
             component_workers=getattr(args, "f40_component_workers", 1),
             initial_parameters=day_runner.load_calibration_kernels(getattr(args, "kernel_bundle", None))[0],
-            source_root=immutable_source, reuse_root=immutable_source, reuse_roots=f40_reuse_roots)
+            source_root=immutable_source, reuse_root=immutable_source, reuse_roots=f40_reuse_roots,
+            stage_admission=stage_admission)
     f40_seconds = time.perf_counter() - f40_started
     merge_started = time.perf_counter()
     first_bundle, first_correctness = result_builder.build_selected_date_bundle(
@@ -1023,15 +1067,17 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--f40-workers", type=int, default=2)
     parser.add_argument("--f40-day-concurrency", type=int, default=1)
     parser.add_argument("--f40-component-workers", type=int, default=1)
+    parser.add_argument('--f40-stage-admission-root', type=Path, help='Require complete ordinary/pressure 1/4/8/16 exact admission before each F40 dependency stage')
     collection = parser.add_mutually_exclusive_group()
     collection.add_argument("--collection-only-date", help="Collect one authorized date and stop before cross-date calibration")
     collection.add_argument("--collection-only-dates", nargs="+", help="Collect at most two authorized dates for a resource benchmark")
+    collection.add_argument('--stop-after-collection', action='store_true', help='Freeze the six core structural groups before F40 admission')
     parser.add_argument("--mode", choices=(MODE,), required=True)
     args = parser.parse_args(argv)
     if args.f40_workers < 1 or args.f40_day_concurrency < 1:
         parser.error("F40 workers and day concurrency must be positive")
-    if args.f40_component_workers < 1 or args.f40_workers * args.f40_component_workers > 12:
-        parser.error("F40 workers times component workers must be between 1 and 12")
+    if args.f40_component_workers < 1 or args.f40_workers * args.f40_component_workers > 16:
+        parser.error("F40 workers times component workers must be between 1 and 16")
     if args.max_day_attempts < 1:
         parser.error("--max-day-attempts must be positive")
     try:
@@ -1044,7 +1090,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     started = time.perf_counter()
-    collection_only = args.collection_only_date is not None or args.collection_only_dates is not None
+    collection_only = args.collection_only_date is not None or args.collection_only_dates is not None or args.stop_after_collection
     result = {"schema_version": "open5m-selected-collection-result-v1" if collection_only else "open5m-frozen-parameter-delivery-v1", "business_revision": args.expected_revision,
         "passed": False, "selected_date_count": args.expected_date_count}
     try:

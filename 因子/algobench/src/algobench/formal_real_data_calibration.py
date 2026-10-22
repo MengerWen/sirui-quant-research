@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
+import json
 import time
 from types import MappingProxyType
 from typing import Mapping, Sequence
@@ -772,7 +773,25 @@ class StructuralCalibrationConsumer:
     def __call__(self, item):
         from .formal_parallel_structural_pairs import structural_cpu_slot
         with structural_cpu_slot(self.pair_cpu_slot_root):
-            return self._consume(item)
+            try:
+                return self._consume(item)
+            except ValueError as error:
+                from .formal_calibration_source_gaps import classify_source_failure
+                from .formal_calibration_lineage import scientific_code_identity
+                from .formal_runtime_corrected344 import scope_identity
+                from snapshot.scheduler import ConsumerOutput
+                _, registry = self._replay_context()
+                gap = classify_source_failure(item, error, registry)
+                return ConsumerOutput(artifact_paths=(), payload=dict(date=str(item.date),
+                    code=str(item.code).zfill(6), status='data_source_gap_unavailable', source_gap=gap,
+                    f40_source=None, worker_seconds=0., normalize_replay_seconds=0., collect_seconds=0.,
+                    calibration_lineage=dict(status='data_source_gap', source_gap=gap,
+                        scientific_code_sha256=scientific_code_identity()['content_sha256'],
+                        feature_scope_identity=scope_identity())))
+
+    def _replay_context(self):
+        from .formal_calibration_source_gaps import calibration_replay_context
+        return calibration_replay_context(json.dumps(getattr(self.cfg, 'raw', {}), sort_keys=True))
 
     def _consume(self, item):
         from snapshot.scheduler import ConsumerOutput, update_worker_progress
@@ -785,6 +804,7 @@ class StructuralCalibrationConsumer:
         from .formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
 
         started = time.perf_counter()
+        replay_options, source_gap_registry = self._replay_context()
         assert_szse_codes((item.code,), label="structural calibration scheduler task")
         for table_name, frame in (
             ("order", item.order),
@@ -804,12 +824,13 @@ class StructuralCalibrationConsumer:
         pair_reducer = _structural_pair_reducer_sink(parameters, whole_day_actions=self.bbo_whole_day_actions,
             record_action_diagnostics=self.bbo_record_action_diagnostics)
         from snapshot.replay.inputs import replay_plan_for_input
-        input_plan = replay_plan_for_input(events, item) if self.active_groups is not None else None
+        input_plan = replay_plan_for_input(events, item, replay_options=replay_options) if self.active_groups is not None else None
         if input_plan is None:
             from .szse_replay import ReplayPlan
             input_plan = ReplayPlan.from_events(events.frame if hasattr(events, 'frame') else events)
         artifacts = build_shared_artifacts(
             events,
+            replay_options=replay_options,
             replay_plan=input_plan,
             prestate_top_n=5,
             event_replay_mode="legacy",
@@ -914,12 +935,16 @@ class StructuralCalibrationConsumer:
             from .formal_runtime_corrected344 import scope_identity
             attrs = artifacts.event_prestate.attrs
             payload["calibration_lineage"] = {
-                **observed_replay_lineage(artifacts.event_prestate),
+                **observed_replay_lineage(artifacts.event_prestate, replay_options=replay_options),
                 "feature_scope_identity": scope_identity(),
                 "active_groups": list(self.active_groups),
                 "closure_diagnostics": dict(attrs.get("szse_closure_diagnostics", {})),
                 "evidence_window": "[09:30:00,09:35:00)",
             }
+            from .formal_calibration_source_gaps import registered_source_candidate
+            if registered_source_candidate(source_gap_registry, item.date, item.code):
+                payload['registered_source_gap_strict_validation'] = dict(status='passed',
+                    date=str(item.date), code=str(item.code), source_identity=input_plan.source_identity)
         update_worker_progress(
             event_type="consumer_progress",
             immediate=True,
