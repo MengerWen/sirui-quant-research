@@ -258,10 +258,19 @@ class StreamingF40Archive:
         if self.archive_path.exists():
             raise FileExistsError('streaming F40 archive requires a fresh local destination')
         self._stop = threading.Event()
-        self._executor = ThreadPoolExecutor(max_workers=1)
         self._members = None
         self.telemetry = {}
         self._started = time.perf_counter()
+        self._process = None
+        if self.publication is not None:
+            attributes = f'uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG | 0o600}'
+            self._process = subprocess.Popen([self.publication.executable, 'pipe', '--quiet',
+                '--attr', attributes, '--part-size', '16MiB', '--concurrent', '1',
+                self.publication.target(self.target)], stdin=subprocess.PIPE,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                env={**os.environ, 'GOMAXPROCS':'1'})
+        self.telemetry['f40_stream_process_start_seconds'] = time.perf_counter() - self._started
+        self._executor = ThreadPoolExecutor(max_workers=1)
         self._future = self._executor.submit(self._capture)
 
     def stop(self):
@@ -269,14 +278,7 @@ class StreamingF40Archive:
 
     def _capture(self):
         from .formal_parallel_structural_pairs import structural_cpu_slot
-        process = None
-        if self.publication is not None:
-            attributes = f'uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG | 0o600}'
-            process = subprocess.Popen([self.publication.executable, 'pipe', '--quiet',
-                '--attr', attributes, '--part-size', '8MiB', '--concurrent', '1',
-                self.publication.target(self.target)], stdin=subprocess.PIPE,
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                env={**os.environ, 'GOMAXPROCS':'1'})
+        process = self._process
         try:
             members = {}
             waiting = time.perf_counter()

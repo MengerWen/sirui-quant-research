@@ -313,7 +313,7 @@ def test_concurrent_day_publication_binds_only_verified_f40_facts(tmp_path, monk
         with pytest.raises(ValueError, match=expected):
             runner.commit_day_artifacts(build_pack, **kwargs)
         paths = runner.daily_artifact_paths(kwargs["output_root"], "2026-04-22")
-        assert "f40_sources_sha256" not in json.loads(paths.receipt_path.read_text())
+        assert not paths.receipt_path.exists()
 
 
 def test_scratch_orphans_are_reported_not_silently_accepted(tmp_path: Path) -> None:
@@ -357,6 +357,32 @@ def test_f40_transport_overlaps_independent_day_pack_publication(tmp_path, monke
         f40_manifest={"date": "2026-04-22", "sources": [source]})
     receipt = json.loads(paths.receipt_path.read_text())
     assert receipt["f40_sources_sha256"] == runner._sha256_file(paths.pack_path.with_name("f40_sources.json"))
+
+
+@pytest.mark.parametrize('failed', [False, True])
+def test_complete_day_receipt_is_written_once_after_fact_publication(tmp_path, monkeypatch, failed):
+    from concurrent.futures import Future
+    runner = _load()
+    day = '2026-04-22'
+    pack = runner.merge_worker_payloads([_payload('000001')], day=day,
+        identity=dict(business_revision='a'*40, calculation_contract_hash='b'*64,
+            config_hash='c'*64, universe_hash='d'*64, input_fingerprint='e'*64,
+            statistics_schema_version=STATISTICS_SCHEMA_VERSION), expected_stock_days=1, no_evidence_codes=())
+    facts = Future()
+    facts.set_exception(ValueError('fact publication failed')) if failed else facts.set_result('f'*64)
+    writes = []
+    write = runner.atomic_write_json
+    def record(path, value):
+        if path.name == 'receipt.json':writes.append(value)
+        return write(path, value)
+    monkeypatch.setattr(runner,'atomic_write_json',record)
+    if failed:
+        with pytest.raises(ValueError, match='fact publication failed'):
+            runner.commit_day_pack(pack, output_root=tmp_path/'out',scratch_root=tmp_path/'scratch',f40_sources_future=facts)
+        assert writes == []
+    else:
+        runner.commit_day_pack(pack, output_root=tmp_path/'out',scratch_root=tmp_path/'scratch',f40_sources_future=facts)
+        assert len(writes) == 1 and writes[0]['f40_sources_sha256'] == 'f'*64
 
 
 @pytest.mark.parametrize("corrupt", [False, True])
@@ -408,8 +434,7 @@ def test_native_structural_publication_verifies_objects_before_binding_facts(tmp
     if corrupt:
         with pytest.raises(ValueError, match="publication readback mismatch"):
             runner.commit_day_artifacts(lambda: pack, **kwargs)
-        receipt = json.loads(runner.daily_artifact_paths(output, "2026-04-22").receipt_path.read_text())
-        assert "f40_sources_sha256" not in receipt
+        assert not runner.daily_artifact_paths(output, '2026-04-22').receipt_path.exists()
     else:
         _, paths = runner.commit_day_artifacts(lambda: pack, **kwargs)
         assert {"day_pack.arrow", "f40_sources.tar", "f40_sources.json", "f40_source_validation.json"} <= set(uploaded)

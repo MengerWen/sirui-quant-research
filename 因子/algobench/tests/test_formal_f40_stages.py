@@ -60,9 +60,11 @@ def test_streaming_archive_captures_closed_sources_and_keeps_failed_evidence(tmp
         def kill(self):
             self.exited = True
     process = Process()
+    creating_thread = threading.get_ident()
     def popen(argv, **kwargs):
+        assert threading.get_ident() == creating_thread
         assert argv[:3] == ['mc','pipe','--quiet']
-        assert argv[argv.index('--part-size')+1] == '8MiB'
+        assert argv[argv.index('--part-size')+1] == '16MiB'
         assert argv[argv.index('--concurrent')+1] == '1'
         assert argv[-1] == 'company/bucket/owned/f40_sources.tar'
         return process

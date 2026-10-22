@@ -12,6 +12,7 @@ import errno
 import hashlib
 import json
 import multiprocessing
+import re
 import os
 from pathlib import Path
 import shutil
@@ -422,7 +423,8 @@ def _read_day_pack_arrow(path: Path, *, materialize: bool) -> dict[str, object]:
 
 
 def commit_day_pack(
-    pack: Mapping[str, object], *, output_root: Path, scratch_root: Path
+    pack: Mapping[str, object], *, output_root: Path, scratch_root: Path,
+    f40_sources_future=None, timings=None,
 ) -> DailyArtifactPaths:
     day = str(pack["date"])
     paths = daily_artifact_paths(output_root, day)
@@ -466,7 +468,18 @@ def commit_day_pack(
     }
     if pack.get('calibration_lineage'):
         receipt['calibration_lineage'] = pack['calibration_lineage']
+    if f40_sources_future is not None:
+        waiting = time.perf_counter()
+        source_hash = f40_sources_future.result()
+        if not isinstance(source_hash, str) or not re.fullmatch(r'[0-9a-f]{64}', source_hash):
+            raise ValueError('F40 publication must provide its verified manifest SHA-256')
+        receipt['f40_sources_sha256'] = source_hash
+        if timings is not None:
+            timings['f40_publication_remaining_wait_seconds'] = time.perf_counter() - waiting
+    binding = time.perf_counter()
     atomic_write_json(paths.receipt_path, receipt)
+    if timings is not None:
+        timings['receipt_bind_seconds'] = time.perf_counter() - binding
     return paths
 
 
@@ -605,16 +618,9 @@ def commit_day_artifacts(pack_factory, *, output_root: Path, scratch_root: Path,
         pack = pack_factory()
         measured["support_merge_seconds"] = time.perf_counter() - mark
         mark = time.perf_counter()
-        paths = commit_day_pack(pack, output_root=output_root, scratch_root=scratch_root)
+        paths = commit_day_pack(pack, output_root=output_root, scratch_root=scratch_root,
+            f40_sources_future=future, timings=measured)
         measured["day_pack_commit_seconds"] = time.perf_counter() - mark
-        if future is not None:
-            mark = time.perf_counter()
-            source_hash = future.result()
-            measured["f40_publication_remaining_wait_seconds"] = time.perf_counter() - mark
-            mark = time.perf_counter()
-            receipt = read_artifact_json(paths.receipt_path)
-            atomic_write_json(paths.receipt_path, {**receipt, "f40_sources_sha256": source_hash})
-            measured["receipt_bind_seconds"] = time.perf_counter() - mark
     return pack, paths
 
 
