@@ -182,7 +182,7 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
                            replay_options=None) -> SSEReconstruction:
     """Reconstruct one source channel; never inspect post-cutoff event payloads."""
     ensure_reuse_paths()
-    from snapshot.sse_orderbook import SSEOrderBook
+    from snapshot.sse_orderbook import SSEOrderBook, source_event_rows
     if replay_options is not None:
         from snapshot.replay.options import ReplayOptions
         if not isinstance(replay_options, ReplayOptions):
@@ -234,10 +234,11 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
         return tuple(prices), tuple(quantities)
 
     before_bid, before_ask = quote("B"), quote("S")
-    for pos, row in enumerate(frame.itertuples(index=False)):
+    source_rows = frame.itertuples(index=False) if source_checkpoint is not None else source_event_rows(frame)
+    for pos, row in enumerate(source_rows):
         if source_checkpoint is not None:
             before_bid, before_ask = quote("B"), quote("S")
-        event_ts = pd.Timestamp(row.ts)
+        event_ts = row.ts
         # New logical identities can only come from A or an unrested active T.
         birth_id = int(row.order_id) if row.etype == "order" else (
             int(row.bid_id if row.side == "B" else row.ask_id)

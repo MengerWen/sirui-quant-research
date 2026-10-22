@@ -12,6 +12,16 @@ from dataclasses import dataclass
 from .orderbook import OrderBook, normalize_side
 
 
+def source_event_rows(events):
+    """Prepare clock eligibility once without adding fields to public frames."""
+    timestamps = events["ts"]
+    seconds = timestamps.dt.hour * 3600 + timestamps.dt.minute * 60 + timestamps.dt.second
+    prepared = events.copy(deep=False)
+    prepared["sse_continuous_clock"] = ((seconds >= 34200) & (seconds <= 41400)) | (
+        (seconds >= 46800) & (seconds < 53820))
+    return prepared.itertuples(index=False)
+
+
 def passive_priority_conflicts(book, order_id, side, price_i):
     """复用同价FIFO与最优价检查；返回全部冲突，供审计计数。"""
     state = book.orders.get(int(order_id))
@@ -141,8 +151,10 @@ class SSEOrderBook(OrderBook):
         kind, seq = str(event.etype), int(event.seq)
         qty = int(event.qty)
         oid = int(event.order_id)
-        seconds = event.ts.hour * 3600 + event.ts.minute * 60 + event.ts.second
-        continuous_clock = 34200 <= seconds <= 41400 or 46800 <= seconds < 53820
+        continuous_clock = getattr(event, "sse_continuous_clock", None)
+        if continuous_clock is None:
+            seconds = event.ts.hour * 3600 + event.ts.minute * 60 + event.ts.second
+            continuous_clock = 34200 <= seconds <= 41400 or 46800 <= seconds < 53820
         # A resumed auction can occur inside clock-defined continuous hours.
         # An undirected match needs both native references and provides no
         # aggressor evidence; no FIFO claim is made for that match.

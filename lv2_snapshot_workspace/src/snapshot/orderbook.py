@@ -123,6 +123,8 @@ class OrderBook:
 
 
 def normalize_side(value: Any) -> str:
+    if type(value) is str and value in (BUY, SELL):
+        return value
     if isinstance(value, bytes):
         value = value.decode("ascii", errors="ignore")
     text = str(value).strip().upper()

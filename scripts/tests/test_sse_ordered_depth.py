@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-from snapshot.orderbook import OrderBook
-from snapshot.sse_orderbook import SSEOrderBook
+from snapshot.orderbook import OrderBook, normalize_side
+from snapshot.sse_orderbook import SSEOrderBook, source_event_rows
 
 
 class SortingBook(SSEOrderBook):
@@ -71,3 +71,18 @@ def test_level_reappearance_zero_delta_and_negative_failure_preserve_index():
         assert book.depth(side) == ([100],[7])
         with pytest.raises(TypeError):
             book.depth(side,0.0)
+
+
+def test_column_clock_matches_timestamp_clock_at_every_boundary():
+    times = ['09:29:59.999999999','09:30:00','11:30:00','11:30:00.999999999',
+             '11:30:01','12:59:59','13:00:00','14:56:59.999999999','14:57:00']
+    frame = pd.DataFrame({'ts':pd.to_datetime(['2026-06-30 '+t for t in times],format='mixed')})
+    for row in source_event_rows(frame):
+        seconds = row.ts.hour*3600+row.ts.minute*60+row.ts.second
+        assert row.sse_continuous_clock == (34200 <= seconds <= 41400 or 46800 <= seconds < 53820)
+    assert list(frame) == ['ts']
+
+
+@pytest.mark.parametrize('value,expected',[('B','B'),('S','S'),(' buy ','B'),(b'sell','S'),(1,'B'),(2,'S')])
+def test_normalized_side_fast_path_preserves_supported_values(value,expected):
+    assert normalize_side(value) == expected

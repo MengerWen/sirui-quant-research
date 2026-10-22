@@ -660,10 +660,15 @@ def build_event_prestate(
     lookback = pd.Timedelta(milliseconds=int(trade_lookback_ms))
     lookback_seconds = float(trade_lookback_ms) / 1000.0
 
-    for event in events.itertuples(index=False):
+    if is_sse:
+        from snapshot.sse_orderbook import source_event_rows
+        source_rows = source_event_rows(events)
+    else:
+        source_rows = events.itertuples(index=False)
+    for event in source_rows:
         if _replay_book is not None:
             book.begin_event(event)
-        event_ts = pd.Timestamp(event.ts)
+        event_ts = event.ts if is_sse else pd.Timestamp(event.ts)
         event_kind = str(event.etype)
         event_seq = int(event.seq)
         event_pos = int(event.event_pos)
@@ -1317,7 +1322,12 @@ def build_depth_checkpoints(
     else:
         book = OrderBook(strict=False)
     rows: list[tuple[object, ...]] = []
-    for event in events.itertuples(index=False):
+    if is_sse:
+        from snapshot.sse_orderbook import source_event_rows
+        source_rows = source_event_rows(events)
+    else:
+        source_rows = events.itertuples(index=False)
+    for event in source_rows:
         kind = str(event.etype)
         if kind == "order":
             order_id = int(event.order_id)
