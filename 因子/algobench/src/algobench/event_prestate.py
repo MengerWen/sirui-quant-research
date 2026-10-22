@@ -101,8 +101,14 @@ class _PostStateFrame:
 
     def project(self, columns):
         with self._lock:
-            if self._factory is not None and self._projection_factory is not None and not self._transforms:
-                return self._projection_factory(*self._args, columns=tuple(columns), **self._kwargs)
+            if (self._factory is not None and self._projection_factory is not None
+                    and all(len(row) == 4 and row[3] is not None for row in self._transforms)):
+                required = tuple(dict.fromkeys((*columns,
+                    *(name for row in self._transforms for name in row[3]))))
+                value = self._projection_factory(*self._args, columns=required, **self._kwargs)
+                for function, args, kwargs, _ in self._transforms:
+                    value = function(value, *args, **kwargs)
+                return value.loc[:, list(columns)]
             return self.frame.loc[:, list(columns)]
 
     @property
@@ -110,17 +116,18 @@ class _PostStateFrame:
         with self._lock:
             if self._factory is not None:
                 value = self._factory(*self._args, **self._kwargs)
-                for function, args, kwargs in self._transforms:
+                for function, args, kwargs, *_ in self._transforms:
                     value = function(value, *args, **kwargs)
                 self._frame, self._factory = value, None
                 self._projection_factory = None
                 self._args, self._kwargs, self._transforms = (), {}, []
             return self._frame
 
-    def transform(self, function, *args, **kwargs):
+    def transform(self, function, *args, projection_columns=None, **kwargs):
         with self._lock:
             if self._factory is not None:
-                self._transforms.append((function, args, kwargs))
+                self._transforms.append((function, args, kwargs,
+                    None if projection_columns is None else tuple(projection_columns)))
             else:
                 self._frame = function(self._frame, *args, **kwargs)
 

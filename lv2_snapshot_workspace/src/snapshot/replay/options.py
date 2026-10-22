@@ -248,7 +248,8 @@ def attach_replay_metadata(frame, options, *, accelerated, plan=None):
             holder = frame.attrs.get('szse_post_state_frame')
             if holder is not None:
                 if hasattr(holder, 'transform'):
-                    holder.transform(project_observable_post_frame, projection)
+                    holder.transform(project_observable_post_frame, projection,
+                        projection_columns=("event_leg", "action_order_id", "seq", "qty"))
                 else:
                     project_observable_post_frame(holder.frame, projection)
             frame = project_observable_frame(frame, projection, prestate=True)

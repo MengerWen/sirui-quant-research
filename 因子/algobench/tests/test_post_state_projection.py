@@ -37,6 +37,28 @@ def test_materialized_post_state_projection_survives_pickle():
     assert holder.project(("quote",)).quote.tolist() == [3.]
 
 
+def test_observable_post_projection_builds_identity_columns_without_book_lists():
+    from snapshot.replay.visible import project_observable_post_frame
+    calls = []
+    frame = pd.DataFrame({"event_pos": [1, 2, 3], "event_leg": ["order", "cancel", "order"],
+        "action_order_id": [7, 7, 8], "seq": [11, 12, 13], "qty": [10, 10, 30],
+        "quote": [101., 102., 103.], "book": [[1], [2], [3]]})
+
+    def materialize(*, columns=None):
+        calls.append(columns)
+        return frame.copy() if columns is None else frame.loc[:, list(columns)].copy()
+
+    holder = _PostStateFrame.deferred(materialize, projection_factory=materialize)
+    holder.transform(project_observable_post_frame,
+        {"visible_quantities": {7: 0, 8: 20}, "removed_cancel_sequences": (12,)},
+        projection_columns=("event_leg", "action_order_id", "seq", "qty"))
+    projected = holder.project(("event_pos", "quote"))
+    assert calls == [("event_pos", "quote", "event_leg", "action_order_id", "seq", "qty")]
+    assert projected.event_pos.tolist() == [3]
+    pd.testing.assert_frame_equal(projected, holder.frame[["event_pos", "quote"]], check_exact=True)
+    assert holder.frame.qty.tolist() == [20]
+
+
 def test_compiled_post_state_projection_equals_full_materialization():
     from algobench.event_prestate_accel import acceleration_available
     if not acceleration_available():
