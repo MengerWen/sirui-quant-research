@@ -260,7 +260,7 @@ def decompose(code, variant, native, public, facts, replay):
                     chosen = remaining & flag
                     parts.append((reason,np.where(chosen,numerator,0.)))
                     remaining[chosen] = False
-                parts.append(('unattributed matching/path/horizon score residual',np.where(remaining,numerator,0.)))
+                parts.append(('unattributed source order-score residual',np.where(remaining,numerator,0.)))
             else:
                 parts.append((a['kind']+' propagation',numerator))
             parts.append(('economic or purpose activity denominator',nb*(1./db-1./da)))

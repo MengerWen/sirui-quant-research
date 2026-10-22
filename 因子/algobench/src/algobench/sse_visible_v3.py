@@ -41,7 +41,7 @@ def public_revision_reasons(column):
     number = int(column[1:].split('_')[0]) if column.startswith('f') else 0
     structural_zero = (number in (110,112,114) and '__side_sell' in column
                        or number in (111,113,115) and '__side_buy' in column)
-    if number >= 54 and number != 105 and not structural_zero:
+    if number >= 54 and number != 105 and not structural_zero and not member.endswith('_eventmatch_c'):
         if number in (99,100):
             reasons.append('C2/C3 refresh and passivity; no union')
         elif number == 104:

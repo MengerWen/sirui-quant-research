@@ -50,6 +50,8 @@ def test_union_exclusion_retained_scores_and_context_form_exact_directional_cont
     'f113_trend_execution_sell__side_buy__den_all_orders__win_0930_0935',
     'f114_counterflow_buy_liquidity__side_sell__den_all_orders__win_0930_0935',
     'f115_counterflow_sell_liquidity__side_buy__den_all_orders__win_0930_0935',
+    'f66_algo_ofi8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935',
+    'f81_algo_recent_jump_eventmatch_c__side_sell__den_all_orders__win_0930_0935',
 ])
 def test_static_independent_and_directional_zero_columns_keep_their_identity(column):
     from algobench.sse_visible_v3 import public_revision_reasons
