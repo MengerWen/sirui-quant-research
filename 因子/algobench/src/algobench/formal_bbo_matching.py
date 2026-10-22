@@ -642,6 +642,29 @@ def _zero_penalty_product_count(values, offsets, minimum, groups, kernels):
     return positive
 
 
+def _reduce_zero_penalty_responses(best, buy, edge, event, chase, weighted, aggressive, retreat):
+    positive = 0
+    for i in range(len(edge)):
+        group, kernel = edge[i], weighted[i]
+        values, offsets, maximum, minimum = aggressive if chase[i] else retreat
+        # 指数和强度沿用调用方的 NumPy float64 结果，保持原乘法次序。
+        response = kernel * maximum[group]
+        if np.isfinite(response) and response > 0.:
+            side = 0 if buy[group] else 1
+            if response > best[side, event[i]]:
+                best[side, event[i]] = response
+        if not np.isfinite(kernel) or kernel <= 0.:
+            continue
+        start, stop = offsets[group], offsets[group + 1]
+        if kernel * minimum[group] > 0.:
+            positive += stop - start
+        else:
+            for position in range(start, stop):
+                if kernel * values[position] > 0.:
+                    positive += 1
+    return positive
+
+
 def _positive_product_thresholds(kernels):
     tiny = np.nextafter(0., 1.)
     thresholds = np.empty(len(kernels))
@@ -690,6 +713,7 @@ def _register_action_bitmap(old, buy, ranks, lookup):
 if njit:
     _zero_penalty_amplitudes = njit(cache=True, nogil=True)(_zero_penalty_amplitudes)
     _zero_penalty_product_count = njit(cache=True, nogil=True)(_zero_penalty_product_count)
+    _reduce_zero_penalty_responses = njit(cache=True, nogil=True)(_reduce_zero_penalty_responses)
     _positive_product_thresholds = njit(cache=True, nogil=True)(_positive_product_thresholds)
     _histogram_product_count = njit(cache=True, nogil=True)(_histogram_product_count)
     _register_action_bitmap = njit(cache=True, nogil=True)(_register_action_bitmap)
@@ -1144,6 +1168,10 @@ class BboResponseCollector:
         viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
         viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
         for edge, event, chase, weighted in self._weighted_action_windows(p, viable):
+            if zero_penalty_support and njit is not None:
+                self.positive_count += int(_reduce_zero_penalty_responses(
+                    self.best, p["buy"], edge, event, chase, weighted, *amplitudes))
+                continue
             response = weighted * np.where(chase, amplitudes[0][2][edge], amplitudes[1][2][edge])
             _update_response_best(self.best, p["buy"], edge, event, response)
             for kind, wanted in enumerate((True, False)):

@@ -116,6 +116,42 @@ def test_fused_best_updates_equal_repeated_numpy_maximum_at():
     np.testing.assert_array_equal(actual, expected)
 
 
+@pytest.mark.parametrize("readonly", [False, True])
+def test_zero_penalty_response_reduction_preserves_product_bits_and_complete_counts(readonly):
+    from algobench.formal_bbo_matching import (
+        _reduce_zero_penalty_responses, _zero_penalty_amplitudes,
+        _zero_penalty_product_count, _update_response_best,
+    )
+    rng = np.random.default_rng(20261022)
+    count = 29
+    buy = rng.choice([False, True], count)
+    edge, event = (rng.integers(0, count, 3001, dtype=np.int64) for _ in range(2))
+    chase = rng.choice([False, True], len(edge))
+    choices = np.array([0., np.nextafter(0., 1.), 1e-300, .25,
+                        np.nextafter(.25, 1.), 1., np.nan, np.inf])
+    weighted = rng.choice(choices, len(edge))
+    amplitudes = tuple(_zero_penalty_amplitudes(
+        rng.choice(choices, 377), rng.integers(0, count, 377, dtype=np.int64), count)
+        for _ in range(2))
+    expected, actual = np.zeros((2, count)), np.zeros((2, count))
+    if readonly:
+        for value in (buy, edge, event, chase, weighted, *amplitudes[0], *amplitudes[1]):
+            value.setflags(write=False)
+    with np.errstate(invalid="ignore", under="ignore"):
+        response = weighted * np.where(chase, amplitudes[0][2][edge], amplitudes[1][2][edge])
+        _update_response_best(expected, buy, edge, event, response)
+        expected_count = sum(int(_zero_penalty_product_count(
+            amplitudes[kind][0], amplitudes[kind][1], amplitudes[kind][3],
+            edge[chase == wanted], weighted[chase == wanted]))
+            for kind, wanted in enumerate((True, False)))
+        actual_count = 0
+        for positions in np.array_split(np.arange(len(edge)), 7):
+            actual_count += int(_reduce_zero_penalty_responses(actual, buy, edge[positions],
+                event[positions], chase[positions], weighted[positions], *amplitudes))
+    np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))
+    assert actual_count == expected_count
+
+
 @pytest.mark.parametrize("changes", [{"old_submit": 1}, {"terminal": .9}, {"old_price": 104},
     {"bid_after": 101, "ask_after": 105}, {"ask_after": np.nan}])
 def test_invalid_exposure_or_joint_bbo_is_excluded(changes):
@@ -316,8 +352,12 @@ def test_product_threshold_histogram_preserves_float64_underflow_boundaries():
 
 
 def test_action_bitmap_counts_all_distinct_actions_in_bounded_blocks():
-    from algobench.formal_bbo_matching import _register_action_bitmap, njit, Dict, types
-    lookup = Dict.empty(types.UniTuple(types.int64, 3), types.uint64) if njit else {}
+    from algobench.formal_bbo_matching import _register_action_bitmap, njit
+    lookup = {}
+    if njit:
+        from numba import types
+        from numba.typed import Dict
+        lookup = Dict.empty(types.UniTuple(types.int64, 3), types.uint64)
     ranks = np.arange(100_003, dtype=np.int64)
     old = np.full(len(ranks), 7, dtype=np.int64)
     buy = np.ones(len(ranks), dtype=bool)
