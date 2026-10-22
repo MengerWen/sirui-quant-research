@@ -32,6 +32,7 @@ from scan_sse_matching_timestamps_r3 import ROOT, HOT, REPO, canonical_tables
 EVENTS = None
 INDICES = None
 PHASE = None
+EXPECT_SSE = True
 R2 = Path('/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r2-20261022')
 
 
@@ -57,7 +58,7 @@ def invoke(code):
     try:
         if PHASE == 'prestate':
             value = build_event_prestate(windows, top_n=10, trade_lookback_ms=1000, accelerated=True)
-            if value.attrs.get('szse_replay_accelerated'):
+            if EXPECT_SSE and value.attrs.get('szse_replay_accelerated'):
                 raise RuntimeError('SSE production branch unexpectedly accelerated')
             output_rows = len(value)
         else:
@@ -67,7 +68,8 @@ def invoke(code):
         output_rows = 0
         failure = f'{type(error).__name__}: {error}'
     return dict(code=code, phase=PHASE, events=len(events), output_rows=output_rows,
-        wall_seconds=active_monotonic()-start, cpu_seconds=time.process_time()-cpu, failure=failure)
+        wall_seconds=active_monotonic()-start, cpu_seconds=time.process_time()-cpu, failure=failure,
+        actual_accelerated=bool(value.attrs.get('szse_replay_accelerated')) if PHASE=='prestate' and failure is None else None)
 
 
 def measured_phase(day, codes, phase, root):
