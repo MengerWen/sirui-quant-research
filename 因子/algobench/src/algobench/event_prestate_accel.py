@@ -27,6 +27,8 @@ except ImportError:  # pragma: no cover - exercised by the no-Numba test env.
 
 NUMBA_EVENT_PRESTATE_AVAILABLE = njit is not None
 _NA_INT = np.iinfo(np.int64).min
+_TOPN_LIST_COLUMNS = frozenset(('bid_prices_topn_pre', 'bid_qty_topn_pre',
+    'ask_prices_topn_pre', 'ask_qty_topn_pre'))
 
 
 def prepare_event_prestate_kernel() -> None:
@@ -239,6 +241,8 @@ def build_event_prestate_accelerated(
             "book_imbalance_pre",
         }
     )
+    # 负TopN只选择标量缓冲；扫描档数和公开元数据仍使用正的TopN。
+    compact_topn = needs_top_n and not bool(set(event_prestate_columns) & _TOPN_LIST_COLUMNS)
     replay_inputs = (
         kind,
         evidence,
@@ -255,7 +259,7 @@ def build_event_prestate_accelerated(
         ord_type,
         order_ids,
         prices,
-        int(top_n) if needs_top_n else 0,
+        (-int(top_n) if compact_topn else int(top_n)) if needs_top_n else 0,
         int(trade_lookback_ms) * 1_000_000,
         emit_mask,
         False,
@@ -281,7 +285,8 @@ def build_event_prestate_accelerated(
             trade_lookback_ms=int(trade_lookback_ms), projection_factory=_replay_post_state)
     else:
         _attach_post_state(result, windows, events, output, top_n=int(top_n),
-            trade_lookback_ms=int(trade_lookback_ms), columns=event_prestate_columns)
+            trade_lookback_ms=int(trade_lookback_ms), columns=event_prestate_columns,
+            replay_inputs=replay_inputs if compact_topn else None)
     return attach_replay_metadata(result, replay_options, accelerated=True, plan=replay_plan)
 
 
@@ -665,17 +670,23 @@ def _prepare_episodes(events, order_ids, prices, options, plan, *, cutoff=None):
     return deferred, releases, release_prices, prices
 
 
-def _attach_post_state(result, windows, events, output, *, top_n, trade_lookback_ms, columns):
+def _attach_post_state(result, windows, events, output, *, top_n, trade_lookback_ms, columns,
+        replay_inputs=None):
     if not len(output[14]):
         return
     from .event_prestate import _PostStateFrame
     result.attrs["szse_post_state_frame"] = _PostStateFrame.deferred(
         _materialize_post_state, windows, events, output, top_n=top_n,
-        trade_lookback_ms=trade_lookback_ms, projection_factory=_materialize_post_state)
+        trade_lookback_ms=trade_lookback_ms, replay_inputs=replay_inputs,
+        projection_factory=_materialize_post_state)
 
 
-def _materialize_post_state(windows, events, output, *, top_n, trade_lookback_ms, columns=None):
+def _materialize_post_state(windows, events, output, *, top_n, trade_lookback_ms, columns=None,
+        replay_inputs=None):
     from .event_prestate import EVENT_PRESTATE_COLUMNS
+    if replay_inputs is not None and (columns is None or set(columns) & _TOPN_LIST_COLUMNS):
+        return _replay_post_state(windows, events, replay_inputs, top_n=top_n,
+            trade_lookback_ms=trade_lookback_ms, columns=columns)
     post = _materialize(windows, events, (*output[:6], *output[14:22], *output[-3:]),
         top_n=top_n, trade_lookback_ms=trade_lookback_ms,
         columns=EVENT_PRESTATE_COLUMNS if columns is None else columns)
@@ -919,6 +930,10 @@ def _compiled_replay_impl(
     capture_fifo,
     capture_post,
 ):
+    compact_topn = top_n < 0
+    if compact_topn:
+        top_n = -top_n
+    top_width = 1 if compact_topn else top_n
     event_count = len(kind)
     output_count = 0
     for index in range(event_count):
@@ -947,19 +962,19 @@ def _compiled_replay_impl(
     scalar[:, _AMOUNT_REF] = _NA_INT
     floats = np.empty((output_count, 2), dtype=np.float64)
     floats[:] = np.nan
-    bid_top_prices = np.zeros((output_count, top_n), dtype=np.int64)
-    bid_top_qty = np.zeros((output_count, top_n), dtype=np.int64)
-    ask_top_prices = np.zeros((output_count, top_n), dtype=np.int64)
-    ask_top_qty = np.zeros((output_count, top_n), dtype=np.int64)
+    bid_top_prices = np.zeros((output_count, top_width), dtype=np.int64)
+    bid_top_qty = np.zeros((output_count, top_width), dtype=np.int64)
+    ask_top_prices = np.zeros((output_count, top_width), dtype=np.int64)
+    ask_top_qty = np.zeros((output_count, top_width), dtype=np.int64)
     bid_top_count = np.zeros(output_count, dtype=np.int64)
     ask_top_count = np.zeros(output_count, dtype=np.int64)
     post_count = output_count if capture_post else 0
     post_scalar = np.zeros((post_count, 26), dtype=np.int64)
     post_floats = np.empty((post_count, 2), dtype=np.float64)
-    post_bid_prices = np.zeros((post_count, top_n), dtype=np.int64)
-    post_bid_qty = np.zeros((post_count, top_n), dtype=np.int64)
-    post_ask_prices = np.zeros((post_count, top_n), dtype=np.int64)
-    post_ask_qty = np.zeros((post_count, top_n), dtype=np.int64)
+    post_bid_prices = np.zeros((post_count, top_width), dtype=np.int64)
+    post_bid_qty = np.zeros((post_count, top_width), dtype=np.int64)
+    post_ask_prices = np.zeros((post_count, top_width), dtype=np.int64)
+    post_ask_qty = np.zeros((post_count, top_width), dtype=np.int64)
     post_bid_count = np.zeros(post_count, dtype=np.int64)
     post_ask_count = np.zeros(post_count, dtype=np.int64)
     checkpoints = np.full(
@@ -1041,27 +1056,27 @@ def _compiled_replay_impl(
             best_ask_qty = ask_depth[best_ask_pos] if best_ask_pos >= 0 else 0
 
             bid_count = 0
+            bid_top_total = 0
             pos = best_bid_pos
             while pos >= 0 and bid_count < top_n:
                 if bid_depth[pos] > 0:
-                    bid_top_prices[out, bid_count] = prices[pos]
-                    bid_top_qty[out, bid_count] = bid_depth[pos]
+                    column = 0 if compact_topn else bid_count
+                    bid_top_prices[out, column] = prices[pos]
+                    bid_top_qty[out, column] = bid_depth[pos]
+                    bid_top_total += bid_depth[pos]
                     bid_count += 1
                 pos -= 1
             ask_count = 0
+            ask_top_total = 0
             pos = best_ask_pos
             while pos >= 0 and pos < price_count and ask_count < top_n:
                 if ask_depth[pos] > 0:
-                    ask_top_prices[out, ask_count] = prices[pos]
-                    ask_top_qty[out, ask_count] = ask_depth[pos]
+                    column = 0 if compact_topn else ask_count
+                    ask_top_prices[out, column] = prices[pos]
+                    ask_top_qty[out, column] = ask_depth[pos]
+                    ask_top_total += ask_depth[pos]
                     ask_count += 1
                 pos += 1
-            bid_top_total = 0
-            for value in range(bid_count):
-                bid_top_total += bid_top_qty[out, value]
-            ask_top_total = 0
-            for value in range(ask_count):
-                ask_top_total += ask_top_qty[out, value]
             complete = best_bid >= 0 and best_ask >= 0 and best_bid_qty + best_ask_qty > 0
             depth_total = bid_top_total + ask_top_total
             bbo_total = best_bid_qty + best_ask_qty
@@ -1522,8 +1537,9 @@ def _compiled_replay_impl(
                 cursor = best_bid_pos
                 while cursor >= 0 and bcount < top_n:
                     if bid_depth[cursor] > 0:
-                        post_bid_prices[row, bcount] = prices[cursor]
-                        post_bid_qty[row, bcount] = bid_depth[cursor]
+                        column = 0 if compact_topn else bcount
+                        post_bid_prices[row, column] = prices[cursor]
+                        post_bid_qty[row, column] = bid_depth[cursor]
                         bsum += bid_depth[cursor]
                         bcount += 1
                     cursor -= 1
@@ -1532,8 +1548,9 @@ def _compiled_replay_impl(
                 cursor = best_ask_pos
                 while cursor >= 0 and cursor < price_count and acount < top_n:
                     if ask_depth[cursor] > 0:
-                        post_ask_prices[row, acount] = prices[cursor]
-                        post_ask_qty[row, acount] = ask_depth[cursor]
+                        column = 0 if compact_topn else acount
+                        post_ask_prices[row, column] = prices[cursor]
+                        post_ask_qty[row, column] = ask_depth[cursor]
                         asum += ask_depth[cursor]
                         acount += 1
                     cursor += 1
@@ -1738,9 +1755,9 @@ def _materialize(
         "bid_topn_count_pre": lambda: bid_top_count,
         "ask_topn_count_pre": lambda: ask_top_count,
         "bid_topn_boundary_pre": lambda: np.where(bid_top_count > 0,
-            bid_top_prices[np.arange(row_count), np.maximum(bid_top_count - 1, 0)], np.nan),
+            bid_top_prices[np.arange(row_count), np.minimum(np.maximum(bid_top_count - 1, 0), bid_top_prices.shape[1]-1)], np.nan),
         "ask_topn_boundary_pre": lambda: np.where(ask_top_count > 0,
-            ask_top_prices[np.arange(row_count), np.maximum(ask_top_count - 1, 0)], np.nan),
+            ask_top_prices[np.arange(row_count), np.minimum(np.maximum(ask_top_count - 1, 0), ask_top_prices.shape[1]-1)], np.nan),
         "bid_prices_topn_pre": lambda: [
             bid_top_prices[i, : bid_top_count[i]].tolist()
             for i in range(row_count)

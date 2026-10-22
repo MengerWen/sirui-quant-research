@@ -457,6 +457,56 @@ def test_topn_boundary_projection_matches_full_book_prices(accelerated):
             [float(reduce(book)) if len(book) else np.nan for book in books])
 
 
+@pytest.mark.parametrize('top_n', [1,2,5])
+def test_scalar_topn_buffers_keep_exact_pre_and_post_states(top_n, monkeypatch):
+    import algobench.event_prestate_accel as module
+    from algobench.event_prestate import TOPN_BOUNDARY_COLUMNS
+    rows=[]
+    for level in range(6):
+        for side,seq,price in [('B',level*2+1,100-level),('S',level*2+2,110+level)]:
+            rows.append(_event(seq,'09:29:59.970','order',order_id=seq,
+                qty=100,price_tick=price,side=side,ord_type='L'))
+    rows.extend([
+        _event(13,'09:30:00.000','order',order_id=13,qty=20,price_tick=99,side='B',ord_type='L'),
+        _event(14,'09:30:00.010','cancel',order_id=1,qty=100),
+        _event(15,'09:30:00.020','cancel',order_id=2,qty=100),
+        _event(16,'09:30:00.030','order',order_id=16,qty=30,price_tick=109,side='S',ord_type='L'),
+        _event(17,'09:30:00.040','cancel',order_id=13,qty=20)])
+    rows.extend(_event(18+i,f'09:30:00.{50+i:03d}','cancel',order_id=oid,qty=100)
+        for i,oid in enumerate(range(3,13)))
+    windows=split_event_windows(pd.DataFrame(rows))
+    options=ReplayOptions()
+    full = build_event_prestate(windows,top_n=top_n,accelerated=False,
+        replay_options=options,capture_post=True)
+    columns=('seq','event_leg',*TOPN_BOUNDARY_COLUMNS,'bid_depth_topn_pre',
+        'ask_depth_topn_pre','book_imbalance_pre','microprice_tick_pre')
+    kernel=module._compiled_replay if acceleration_available() else module._compiled_replay_impl
+    widths=[]
+    def replay(*args):
+        output=kernel(*args)
+        widths.append((args[15],tuple(output[i].shape[1] for i in (8,9,10,11,16,17,18,19))))
+        return output
+    monkeypatch.setattr(module,'NUMBA_EVENT_PRESTATE_AVAILABLE',True)
+    monkeypatch.setattr(module,'_compiled_replay',replay)
+    projected=build_event_prestate(windows,top_n=top_n,accelerated=True,
+        projected_columns=columns,replay_options=options,capture_post=True)
+    def expected(frame):
+        frame=frame.copy()
+        for side in ('bid','ask'):
+            books=frame[f'{side}_prices_topn_pre']
+            frame[f'{side}_topn_count_pre']=[len(book) for book in books]
+            frame[f'{side}_topn_boundary_pre']=[float(book[-1]) if len(book) else np.nan for book in books]
+        return frame.loc[:,list(columns)]
+    pd.testing.assert_frame_equal(projected,expected(full),check_exact=True)
+    assert widths==[(-top_n,(1,)*8)]
+    post=projected.attrs['szse_post_state_frame']
+    reference=full.attrs['szse_post_state_frame'].frame
+    pd.testing.assert_frame_equal(post.project(columns),expected(reference),check_exact=True)
+    assert len(widths)==1
+    pd.testing.assert_frame_equal(post.frame,reference,check_exact=True)
+    assert widths[-1]==(top_n,(top_n,)*8)
+
+
 def test_order_prestate_excludes_the_current_order_and_restores_context_book():
     row = _row(build_event_prestate(_causal_windows(), top_n=2, replay_options=ReplayOptions()), 10, "order")
 
