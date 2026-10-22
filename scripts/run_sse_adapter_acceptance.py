@@ -259,6 +259,17 @@ def loop_inputs(code):
         split_event_windows(canonicalize_event_block(events, window_spec=common.WINDOW)), mode='fused',
         replay_options=source.REPLAY, replay_plan=plan), facts, variant='px')
     masked = publication(code)
+    public_order, public_trade, public_cancel = masked['frames']
+    if set(public_order.order_id) != set(facts.index[facts.has_add]):
+        raise ValueError('publication shape: visible A identities differ from v6 facts')
+    removed = set(facts.removed_cancel_seq.dropna().astype(int))
+    if set((public_cancel.seq//2).astype(int)) & removed:
+        raise ValueError('publication shape: automatic cancellation survived')
+    incoming = public_trade.assign(_active=np.where(public_trade.side.eq('B'), public_trade.bid_id, public_trade.ask_id))
+    incoming = incoming.loc[public_trade.side.isin(('B','S'))].groupby('_active').seq.max()
+    residual = public_order.loc[public_order.order_id.isin(incoming.index)]
+    if not np.array_equal(residual.seq.to_numpy(), residual.order_id.map(incoming).to_numpy()+1):
+        raise ValueError('publication shape: residual A is not immediately after last execution')
     native = build_event_stream(*masked['frames'])
     truth = TruthClock(raw, masked['frames'])
     reconstruction = reconstruct_eligible(native, window_spec=common.WINDOW, status=PhaseStatus(True))
@@ -527,7 +538,13 @@ def loop(args):
     ranked = source.population(set(codes)).set_index('code').N
     codes = sorted(codes, key=lambda c:(-int(ranked[c]), c))
     rows, timing = pool_run(loop_worker, codes, budget=max(60, args.budget-(active_monotonic()-started)))
-    save_receipt(ROOT/'loop-inputs.json.gz', dict(revision=revision(), identity=identity, records=rows,
+    bounded = 0
+    for row in rows:
+        if 'traceback' in row:
+            bounded += 1
+            if bounded > 30:
+                row.pop('traceback')
+    save_receipt(ROOT/('loop-probe-inputs.json.gz' if args.codes else 'loop-inputs.json.gz'), dict(revision=revision(), identity=identity, records=rows,
         sample=sorted(SAMPLE), publication_timing=publication_timing, input_timing=timing,
         publication_totals={k:sum(r['statistics'].get(k, 0) for r in statistics) for k in statistics[0]['statistics']}))
     if not args.skip_engine:

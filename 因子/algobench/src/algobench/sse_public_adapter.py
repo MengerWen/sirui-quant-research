@@ -38,7 +38,7 @@ def public_order_facts(replay: SSEReconstruction) -> pd.DataFrame:
 
 def build_public_input(events, *, window_spec, channel_index, variant='px', top_n=5,
                        reconstruction=None, phase=None):
-    """原生盘口只回放一次；逻辑入场仅供公共整数账本和因子层消费。"""
+    """复用原生盘口前后态；逻辑入场仅供公共整数账本和因子层消费。"""
     from types import SimpleNamespace
     from .event_windows import canonicalize_event_block, split_event_windows
     from .event_prestate import build_event_prestate, _PostStateFrame

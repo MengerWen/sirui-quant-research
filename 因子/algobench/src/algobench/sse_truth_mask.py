@@ -71,7 +71,7 @@ def szse_to_sse_publication(order, trade, cancel):
         if len(legs):
             u_prices[int(oid)] = int(round(float(legs.price.iloc[0]) * 10000))
 
-    removed, drop_orders, drop_cancels, residuals = [], [], [], []
+    drop_orders, drop_cancels, residuals = [], [], []
     own_ids=set()
     stats = dict(orders=len(order), execution_born=0, residuals=0, hidden_remainders=0, zero_fill_market=0,
                  own_best=0, own_best_unrested=0)
@@ -82,7 +82,6 @@ def szse_to_sse_publication(order, trade, cancel):
         if oid in runs.index:
             run = runs.loc[oid]
             stats["execution_born"] += 1
-            removed.append(int(row.seq))
             drop_orders.append(i)
             remainder = qty - int(run.executed)
             if remainder <= 0:
@@ -91,7 +90,6 @@ def szse_to_sse_publication(order, trade, cancel):
                       and int(cancel_hit.qty) == remainder)
             if hidden:
                 stats["hidden_remainders"] += 1
-                removed.append(int(cancel_hit.seq))
                 drop_cancels.append(int(cancel_hit._row))
                 continue
             price = float(run.last_price) if kind == "M" else float(row.price)
@@ -103,7 +101,6 @@ def szse_to_sse_publication(order, trade, cancel):
         elif kind == "M":
             if cancel_hit is not None and cancel_hit._ts == pd.Timestamp(row.data_time) and int(cancel_hit.qty) == qty:
                 stats["zero_fill_market"] += 1
-                removed += [int(row.seq), int(cancel_hit.seq)]
                 drop_orders.append(i)
                 drop_cancels.append(int(cancel_hit._row))
             else:
@@ -120,8 +117,6 @@ def szse_to_sse_publication(order, trade, cancel):
     pub_trade = trade.assign(side=side)
     # 通道原序号保留公共空隙；逐股压缩会令不同股票的发布序号相撞。
     # 双倍原序号给最后一笔执行后的余量 A 留出独立槽位。
-    removed = np.sort(np.asarray(removed, dtype=np.int64))
-
     def renumber(seqs):
         seqs = np.asarray(seqs, dtype=np.int64)
         if np.any(seqs > np.iinfo(np.int64).max//2):
