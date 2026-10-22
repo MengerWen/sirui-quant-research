@@ -854,18 +854,24 @@ class StructuralCalibrationConsumer:
             self.cfg,
         )
         event_stream_seconds = time.perf_counter() - normalize_started
+        pair_plan_started = time.perf_counter()
         parameters = self.stock_day_parameters(item.date, item.code)
         pair_reducer = _structural_pair_reducer_sink(parameters, whole_day_actions=self.bbo_whole_day_actions,
             record_action_diagnostics=self.bbo_record_action_diagnostics)
         from .event_windows import canonicalize_event_block, attach_numeric_events
         from snapshot.replay.inputs import replay_plan_for_input
+        pair_plan_seconds = time.perf_counter() - pair_plan_started
+        canonical_started = time.perf_counter()
         canonical = attach_numeric_events(canonicalize_event_block(events, window_spec=self.window_spec))
+        canonical_seconds = time.perf_counter() - canonical_started
+        replay_plan_started = time.perf_counter()
         input_plan = replay_plan_for_input(canonical, item, replay_options=replay_options) if self.active_groups is not None else None
         if input_plan is None:
             from .szse_replay import ReplayPlan
             input_plan = ReplayPlan.from_events(canonical.frame,
                 cancel_classification=replay_options.cancel_classification,
                 terminal_closure=replay_options.terminal_closure)
+        replay_plan_seconds = time.perf_counter() - replay_plan_started
         artifacts = build_shared_artifacts(
             canonical,
             replay_options=replay_options,
@@ -996,6 +1002,9 @@ class StructuralCalibrationConsumer:
             collector_phase_seconds=dict(observations.telemetry.collector_seconds),
             artifact_phase_seconds=dict(artifacts.phase_seconds),
             event_stream_seconds=event_stream_seconds,
+            pair_plan_seconds=pair_plan_seconds,
+            canonical_seconds=canonical_seconds,
+            replay_plan_seconds=replay_plan_seconds,
             market_impacts_seconds=market_impacts_seconds,
             bbo_telemetry=bbo_telemetry,
         )
