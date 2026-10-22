@@ -441,6 +441,22 @@ def test_single_trade_leg_projection_is_exact() -> None:
     assert expected.attrs == actual.attrs
 
 
+@pytest.mark.parametrize("accelerated", [False, True])
+def test_topn_boundary_projection_matches_full_book_prices(accelerated):
+    if accelerated and not acceleration_available():
+        pytest.skip("requires the Linux numeric replay runtime")
+    from algobench.event_prestate import TOPN_BOUNDARY_COLUMNS
+    full = build_event_prestate(_causal_windows(), top_n=5, accelerated=False,
+        replay_options=ReplayOptions())
+    projected = build_event_prestate(_causal_windows(), top_n=5, accelerated=accelerated,
+        projected_columns=("seq", "event_leg", *TOPN_BOUNDARY_COLUMNS), replay_options=ReplayOptions())
+    for side, reduce in (("bid", np.min), ("ask", np.max)):
+        books = full[f"{side}_prices_topn_pre"]
+        np.testing.assert_array_equal(projected[f"{side}_topn_count_pre"], [len(book) for book in books])
+        np.testing.assert_array_equal(projected[f"{side}_topn_boundary_pre"],
+            [float(reduce(book)) if len(book) else np.nan for book in books])
+
+
 def test_order_prestate_excludes_the_current_order_and_restores_context_book():
     row = _row(build_event_prestate(_causal_windows(), top_n=2, replay_options=ReplayOptions()), 10, "order")
 

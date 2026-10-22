@@ -27,6 +27,16 @@ def _visible_submitted_depth(orders, sides):
     qty = pd.to_numeric(orders.qty, errors="coerce").to_numpy(dtype=float)
     price = pd.to_numeric(orders.get("amount_reference_price_tick_pre", orders.price_tick), errors="coerce").to_numpy(dtype=float)
     for side, column in ((0, "bid_prices_topn_pre"), (1, "ask_prices_topn_pre")):
+        prefix = "bid" if side == 0 else "ask"
+        count, boundary = f"{prefix}_topn_count_pre", f"{prefix}_topn_boundary_pre"
+        if count in orders and boundary in orders:
+            widths = orders[count].to_numpy(dtype=np.int64)
+            edge = orders[boundary].to_numpy(dtype=float)
+            valid = ((sides == side) & ~market & np.isfinite(qty) & (qty >= 0)
+                & np.isfinite(price) & (price > 0) & (widths > 0) & np.isfinite(edge))
+            inside = (widths < 5) | (price >= edge if side == 0 else price <= edge)
+            visible[valid] = np.where(inside[valid], qty[valid], 0.)
+            continue
         if column not in orders:
             continue
         books = orders[column].to_numpy()

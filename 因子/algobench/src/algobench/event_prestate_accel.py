@@ -1726,6 +1726,12 @@ def _materialize(
         "best_ask_tick_pre": lambda: nullable_int(scalar[:, _BEST_ASK]),
         "best_bid_qty_pre": lambda: scalar[:, _BEST_BID_QTY],
         "best_ask_qty_pre": lambda: scalar[:, _BEST_ASK_QTY],
+        "bid_topn_count_pre": lambda: bid_top_count,
+        "ask_topn_count_pre": lambda: ask_top_count,
+        "bid_topn_boundary_pre": lambda: np.where(bid_top_count > 0,
+            bid_top_prices[np.arange(row_count), np.maximum(bid_top_count - 1, 0)], np.nan),
+        "ask_topn_boundary_pre": lambda: np.where(ask_top_count > 0,
+            ask_top_prices[np.arange(row_count), np.maximum(ask_top_count - 1, 0)], np.nan),
         "bid_prices_topn_pre": lambda: [
             bid_top_prices[i, : bid_top_count[i]].tolist()
             for i in range(row_count)

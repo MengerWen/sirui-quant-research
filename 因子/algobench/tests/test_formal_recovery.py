@@ -81,3 +81,23 @@ def test_recovery_numba_matches_independent_reference_and_row_permutation() -> N
     np.testing.assert_array_equal(fast.shock_event_positions, slow.shock_event_positions)
     np.testing.assert_array_equal(fast.observed, slow.observed)
     np.testing.assert_array_equal(fast.depletion, slow.depletion)
+
+
+def test_scalar_topn_boundaries_preserve_visible_depth_for_variable_and_missing_books():
+    from algobench.event_prestate import _project_event_prestate, TOPN_BOUNDARY_COLUMNS
+    from algobench.formal_recovery import _visible_submitted_depth
+    rng = np.random.default_rng(420)
+    count = 500
+    books = lambda: [rng.integers(90, 110, size=int(width)).astype(float).tolist()
+        for width in rng.integers(0, 9, size=count)]
+    orders = pd.DataFrame({"event_leg": "order", "ord_type": rng.choice(["L", "M", "U"], count),
+        "qty": rng.integers(1, 100, count).astype(float), "price_tick": rng.integers(88, 112, count).astype(float),
+        "bid_prices_topn_pre": books(), "ask_prices_topn_pre": books()})
+    orders.at[3, "bid_prices_topn_pre"] = [np.nan, 101.]
+    orders.at[7, "ask_prices_topn_pre"] = [101., np.nan]
+    orders.loc[11, "price_tick"] = np.nan
+    sides = rng.choice([-1, 0, 1], count)
+    expected = _visible_submitted_depth(orders, sides)
+    compact = _project_event_prestate(orders,
+        columns=("event_leg", "ord_type", "qty", "price_tick", *TOPN_BOUNDARY_COLUMNS), legs=("order",))
+    np.testing.assert_array_equal(_visible_submitted_depth(compact, sides), expected)
