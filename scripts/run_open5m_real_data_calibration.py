@@ -56,7 +56,20 @@ from algobench.formal_structural_calibration import (  # noqa: E402
     SUPPORT_IDS,
     StockMetadata,
 )
-from algobench.ml.artifacts import atomic_write_json  # noqa: E402
+from algobench.ml.artifacts import atomic_write_json as _atomic_write_json  # noqa: E402
+from algobench.artifact_io import ObjectPublication, publish_file  # noqa: E402
+
+
+def _object_publication_for(path):
+    return ObjectPublication.for_path(path)
+
+
+def atomic_write_json(path, payload):
+    publication = _object_publication_for(path)
+    if publication is None:
+        return _atomic_write_json(path, payload)
+    with tempfile.TemporaryDirectory(prefix="structural-control-publication-") as staging:
+        return _atomic_write_json(path, payload, object_publication=publication, staging_root=staging)
 
 
 PERIOD_START = date(2024, 1, 2)
@@ -303,6 +316,9 @@ def _write_day_pack_arrow(pack: Mapping[str, object], path: Path) -> None:
 
 
 def _sha256_file(path: Path) -> str:
+    publication = _object_publication_for(path)
+    if publication is not None:
+        return publication.readback_sha256(path)
     from algobench.formal_f40_stages import file_sha256
     return file_sha256(path, release_cache=path.stat().st_size >= 8 * 1024**2)
 
@@ -394,7 +410,9 @@ def commit_day_pack(
 ) -> DailyArtifactPaths:
     day = str(pack["date"])
     paths = daily_artifact_paths(output_root, day)
-    paths.pack_path.parent.mkdir(parents=True, exist_ok=True)
+    publication = _object_publication_for(paths.pack_path)
+    if publication is None:
+        paths.pack_path.parent.mkdir(parents=True, exist_ok=True)
     pending_root = scratch_root / "pending"
     pending_root.mkdir(parents=True, exist_ok=True)
     temporary = pending_root / f"{day}-{os.getpid()}-{time.monotonic_ns()}.arrow"
@@ -403,22 +421,27 @@ def commit_day_pack(
         _write_day_pack_arrow(pack, temporary)
         digest = _sha256_file(temporary)
         size = temporary.stat().st_size
-        try:
-            os.replace(temporary, paths.pack_path)
-        except OSError as exc:
-            if exc.errno != errno.EXDEV:
-                raise
-            with temporary.open("rb") as source, published_pending.open("xb") as target:
-                shutil.copyfileobj(source, target, length=1024 * 1024)
-                target.flush()
-                os.fsync(target.fileno())
-            if published_pending.stat().st_size != size or _sha256_file(published_pending) != digest:
-                raise RuntimeError("staged day pack failed hash verification")
-            os.replace(published_pending, paths.pack_path)
+        if publication is not None:
+            publish_file(temporary, paths.pack_path, expected_sha256=digest,
+                object_publication=publication, prepare_parent=False)
+        else:
+            try:
+                os.replace(temporary, paths.pack_path)
+            except OSError as exc:
+                if exc.errno != errno.EXDEV:
+                    raise
+                with temporary.open("rb") as source, published_pending.open("xb") as target:
+                    shutil.copyfileobj(source, target, length=1024 * 1024)
+                    target.flush()
+                    os.fsync(target.fileno())
+                if published_pending.stat().st_size != size or _sha256_file(published_pending) != digest:
+                    raise RuntimeError("staged day pack failed hash verification")
+                os.replace(published_pending, paths.pack_path)
     finally:
         temporary.unlink(missing_ok=True)
-        published_pending.unlink(missing_ok=True)
-    if _sha256_file(paths.pack_path) != digest:
+        if publication is None:
+            published_pending.unlink(missing_ok=True)
+    if publication is None and _sha256_file(paths.pack_path) != digest:
         raise RuntimeError("published day pack failed hash verification")
     receipt = {
         "schema_version": RECEIPT_SCHEMA_VERSION,
@@ -440,14 +463,23 @@ def load_reusable_day_pack(
     materialize: bool = True,
 ) -> dict[str, object] | None:
     try:
-        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        publication = _object_publication_for(pack_path)
+        receipt = (publication.read_json(receipt_path) if publication is not None
+                   else json.loads(receipt_path.read_text(encoding="utf-8")))
         if receipt.get("schema_version") != RECEIPT_SCHEMA_VERSION:
             return None
-        if _sha256_file(pack_path) != receipt.get("pack_sha256"):
-            return None
-        from algobench.formal_f40_stages import _archive_reader
-        with _archive_reader(pack_path):
-            pack = _read_day_pack_arrow(pack_path, materialize=materialize)
+        if publication is not None:
+            with tempfile.TemporaryDirectory(prefix="structural-pack-read-") as staging:
+                local = Path(staging) / "day_pack.arrow"
+                publication.stage_verified(pack_path, local,
+                    expected_sha256=receipt.get("pack_sha256"), maximum_bytes=512 * 1024**2)
+                pack = _read_day_pack_arrow(local, materialize=materialize)
+        else:
+            if _sha256_file(pack_path) != receipt.get("pack_sha256"):
+                return None
+            from algobench.formal_f40_stages import _archive_reader
+            with _archive_reader(pack_path):
+                pack = _read_day_pack_arrow(pack_path, materialize=materialize)
         if any(receipt.get(key) != value for key, value in expected_identity.items()):
             return None
         if any(pack.get(key) != value for key, value in expected_identity.items()):
@@ -475,18 +507,31 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path) -> str:
     source = local_manifest.with_name(manifest["archive"]["file"])
     archive = manifest_path.with_name("f40_sources.tar")
     pending = archive.with_suffix(".pending")
+    publication = _object_publication_for(archive)
     try:
-        shutil.copyfile(source, pending)
-        if pending.stat().st_size != manifest["archive"]["bytes"] or _sha256_file(pending) != manifest["archive"]["sha256"]:
-            raise ValueError("persisted F40 archive hash mismatch")
-        os.replace(pending, archive)
-        atomic_write_json(manifest_path, manifest)
-        if _sha256_file(manifest_path) != source_hash:
-            raise ValueError("persisted F40 manifest hash mismatch")
-        atomic_write_json(manifest_path.with_name("f40_source_validation.json"), validation)
-        validate_f40_sources(manifest_path)
+        if publication is not None:
+            for original, target, digest in (
+                (source, archive, manifest["archive"]["sha256"]),
+                (local_manifest, manifest_path, source_hash),
+                (local_manifest.with_name("f40_source_validation.json"),
+                 manifest_path.with_name("f40_source_validation.json"),
+                 _sha256_file(local_manifest.with_name("f40_source_validation.json"))),
+            ):
+                publish_file(original, target, expected_sha256=digest,
+                    object_publication=publication, prepare_parent=False)
+        else:
+            shutil.copyfile(source, pending)
+            if pending.stat().st_size != manifest["archive"]["bytes"] or _sha256_file(pending) != manifest["archive"]["sha256"]:
+                raise ValueError("persisted F40 archive hash mismatch")
+            os.replace(pending, archive)
+            atomic_write_json(manifest_path, manifest)
+            if _sha256_file(manifest_path) != source_hash:
+                raise ValueError("persisted F40 manifest hash mismatch")
+            atomic_write_json(manifest_path.with_name("f40_source_validation.json"), validation)
+            validate_f40_sources(manifest_path)
     finally:
-        pending.unlink(missing_ok=True)
+        if publication is None:
+            pending.unlink(missing_ok=True)
     for path in (source, local_manifest, local_manifest.with_name("f40_source_validation.json")):
         path.unlink()
     local_manifest.parent.rmdir()

@@ -72,6 +72,13 @@ class ObjectPublication:
     single_put_max_bytes: int = 512 * 1024**2
     native_control_reads: bool = False
 
+    @classmethod
+    def for_path(cls, path):
+        value = os.path.abspath(os.path.expanduser(os.fspath(path)))
+        if os.name == "posix" and value.startswith("/home/wangly/hdd-store/"):
+            return cls("/home/wangly/hdd-store", "sirui-wangly/wangly", native_control_reads=True)
+        return None
+
     def __post_init__(self):
         if not Path(self.mount_root).is_absolute() or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*", self.prefix):
             raise ValueError("object publication requires an absolute mount and alias/bucket prefix")

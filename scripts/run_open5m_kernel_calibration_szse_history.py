@@ -443,9 +443,8 @@ def _kernel_object_publication():
 
 
 def _object_publication_for(path):
-    value = os.path.abspath(os.path.expanduser(os.fspath(path)))
-    return (_kernel_object_publication() if os.name == 'posix'
-        and value.startswith('/home/wangly/hdd-store/') else None)
+    from algobench.artifact_io import ObjectPublication
+    return ObjectPublication.for_path(path)
 
 
 def _artifact_path(path):

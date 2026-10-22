@@ -326,6 +326,65 @@ def test_scratch_orphans_are_reported_not_silently_accepted(tmp_path: Path) -> N
     assert inventory["orphan_files"] == ["orphan.bin"]
 
 
+@pytest.mark.parametrize("corrupt", [False, True])
+def test_native_structural_publication_verifies_objects_before_binding_facts(tmp_path, monkeypatch, corrupt):
+    import hashlib
+    from test_formal_f40_stages import write_source
+    runner = _load()
+    output = tmp_path / "out"
+    uploaded = []
+
+    class Publication:
+        mount_root = str(output)
+
+        def upload(self, source, target):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            data = Path(source).read_bytes()
+            target.write_bytes(b"damaged" if corrupt and target.name == "f40_sources.tar" else data)
+            uploaded.append(target.name)
+
+        def readback_sha256(self, target):
+            return hashlib.sha256(target.read_bytes()).hexdigest()
+
+        def read_json(self, target, **kwargs):
+            return json.loads(target.read_text())
+
+        def target(self, target):
+            return str(target)
+
+        def stage_verified(self, source, target, *, expected_sha256, maximum_bytes):
+            data = source.read_bytes()
+            assert len(data) <= maximum_bytes
+            if hashlib.sha256(data).hexdigest() != expected_sha256:
+                raise ValueError("staged object differs")
+            target.write_bytes(data)
+
+    publication = Publication()
+    monkeypatch.setattr(runner, "_object_publication_for", lambda path:
+        publication if output in Path(path).parents else None)
+    source_root = tmp_path / "hot" / "sources"
+    _, source = write_source(source_root)
+    manifest = {"date": "2026-04-22", "sources": [source]}
+    pack = runner.merge_worker_payloads([_payload("000001")], day="2026-04-22",
+        identity={"business_revision": "a" * 40, "calculation_contract_hash": "b" * 64,
+            "config_hash": "c" * 64, "universe_hash": "d" * 64, "input_fingerprint": "e" * 64,
+            "statistics_schema_version": STATISTICS_SCHEMA_VERSION},
+        expected_stock_days=1, no_evidence_codes=())
+    kwargs = dict(output_root=output, scratch_root=tmp_path / "scratch",
+        f40_source_root=source_root, f40_manifest=manifest)
+    if corrupt:
+        with pytest.raises(ValueError, match="publication readback mismatch"):
+            runner.commit_day_artifacts(lambda: pack, **kwargs)
+        receipt = json.loads(runner.daily_artifact_paths(output, "2026-04-22").receipt_path.read_text())
+        assert "f40_sources_sha256" not in receipt
+    else:
+        _, paths = runner.commit_day_artifacts(lambda: pack, **kwargs)
+        assert {"day_pack.arrow", "f40_sources.tar", "f40_sources.json", "f40_source_validation.json"} <= set(uploaded)
+        receipt = json.loads(paths.receipt_path.read_text())
+        assert runner.load_reusable_day_pack(paths.pack_path, paths.receipt_path,
+            expected_identity={key: receipt[key] for key in runner.RESUME_IDENTITY_FIELDS}) is not None
+
+
 @pytest.mark.parametrize("local_children", [False, True])
 def test_selected_child_directory_is_bound_to_owner_and_date(tmp_path, local_children):
     runner = _load()
