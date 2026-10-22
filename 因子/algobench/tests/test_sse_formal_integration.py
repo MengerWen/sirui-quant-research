@@ -245,14 +245,15 @@ def test_paged_formal_query_audit_reports_actual_query_count():
     assert audit['l2_query_count'] == 12 and audit['l2_table_parallelism'] == 1
 
 
-def test_empty_adapted_stock_day_keeps_formal_schema_and_marker():
+def test_empty_native_stock_day_keeps_source_tables():
     empty = [f.iloc[:0] for f in source()]
     item = CodeDayInput(DAY, '600000', *empty)
     actual, diagnostic = prepare_formal_input(item, window_spec=WINDOW, profiles={5:equity_index()})
-    assert diagnostic['convention'] == SSE_ADAPTED
+    assert diagnostic == dict(contract='sse-native-v2-public-v5', source_rows=0)
+    assert actual is item
     for name in ('order', 'trade', 'cancel'):
-        assert getattr(actual, name).empty and is_adapted_frame(getattr(actual, name))
-        assert tuple(getattr(actual, name).columns) == FORMAL_L2_COLUMNS_BY_TABLE[name]
+        assert getattr(actual, name).empty and not is_adapted_frame(getattr(actual, name))
+        assert getattr(actual, name) is getattr(item, name)
 
 
 def test_cached_quote_validation_checks_hash_and_subset_without_query(tmp_path):
@@ -335,6 +336,7 @@ def test_adapted_sse_reaches_full_raw_bank_with_exchange_scoped_synthetic_parame
         pair_scoring_mode='stream', event_replay_mode='fused', response_execution_mode='optimized',
         pair_candidate_window_seconds=3.11, response_lookback_seconds=3.11, replay_options=ReplayOptions()))
     events = _synthetic_events().assign(code='600000')
+    events = events.loc[events.ts.lt(events.ts.iloc[0].normalize()+pd.Timedelta(hours=9, minutes=35))].copy()
     events[SEMANTICS_KEY] = SSE_ADAPTED
     events.attrs[SEMANTICS_KEY] = SSE_ADAPTED
     result = engine.run_stock_day(events, historical_baselines={})
