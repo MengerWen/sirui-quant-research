@@ -1,0 +1,12 @@
+{
+  "transport": "conditional native GET; stable HEAD; exact bytes; SHA-256; JSON verified",
+  "files": [
+    {
+      "name": "run-origin.json",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-control-r01/run-origin.json",
+      "bytes": 3418,
+      "sha256": "278163facf066df59bb31e7691ce9ca5aff0c1c39242f4125408f6e7b63fa96f",
+      "etag": "\"8ee1afcef7e3f0e55ffb6319afc3c660\""
+    }
+  ]
+}

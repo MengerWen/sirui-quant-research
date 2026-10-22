@@ -32,6 +32,16 @@
       "sha256": "ccb50348b142cc09300608f3db1a18c70c24a4230a2d68271088f1e4927cc9ec"
     },
     {
+      "path": "formal-r01/export-manifest.json",
+      "bytes": 459,
+      "sha256": "c049242d566bc78d651312b13841b31b0a0acb9d551118f1fa895220081937d4"
+    },
+    {
+      "path": "formal-r01/run-origin.json",
+      "bytes": 3418,
+      "sha256": "278163facf066df59bb31e7691ce9ca5aff0c1c39242f4125408f6e7b63fa96f"
+    },
+    {
       "path": "ordinary-date-proof.json",
       "bytes": 9243,
       "sha256": "fd74c8b5e1851bce496acb2fa73aeae8b8659ca4c5159149a6c1b2e2134399b3"
@@ -95,6 +105,36 @@
       "path": "r02/pressure-reference-receipt.json",
       "bytes": 3160,
       "sha256": "44c5396fb7c7496dddb0f3f9cd8034675716277c3d8fd319067512ced1d21486"
+    },
+    {
+      "path": "r03/export-manifest.json",
+      "bytes": 1967,
+      "sha256": "ab1b324a4b0dcda45c10cff781fbcbcaf22bd043a9dc3290e03fe4f533e5ee2f"
+    },
+    {
+      "path": "r03/guard.json",
+      "bytes": 8858,
+      "sha256": "6335b70131b6c6ca311ee47bd71b7fa51481f521285b4998c77a5c90c71c7518"
+    },
+    {
+      "path": "r03/pressure-seed-day-summary.json",
+      "bytes": 4718,
+      "sha256": "c6c17567a073f0671a556b2d3e593dc089a9186a1a3d19f36337f6b8a0b50a9f"
+    },
+    {
+      "path": "r03/pressure-seed-input-receipt.json",
+      "bytes": 3671,
+      "sha256": "58e2a115afa0786f5c8ba2da0b62347ca6285b4a5b5b0d5ba9439a367ebe1777"
+    },
+    {
+      "path": "r03/pressure-seed-receipt.json",
+      "bytes": 3341,
+      "sha256": "ff8c4ce6f88408bc2b100bf353395157481a4d7988e97a0ec41f6de47eb8c53f"
+    },
+    {
+      "path": "r03/result.json",
+      "bytes": 20407,
+      "sha256": "a688b99c9d93d5019cc26708750e1fb842d090af8287cc4442220345de227fe1"
     }
   ]
 }
