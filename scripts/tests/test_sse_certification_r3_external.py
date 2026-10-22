@@ -130,3 +130,11 @@ def test_exact_0925_phase3_is_a_postauction_frame():
     assert result['virtual_frames']==0
     assert result['exact_0925_nonvirtual_frames']==1
     assert result['after_cumulative']['existence_equal']==1
+
+
+def test_normal_zero_turnover_opening_frames_remain_comparable():
+    from audit_sse_zero_auction_r3 import zero_rows
+    base=dict(mdtime=92501000,tradingphasecode='3',numtrades=0,totalvolumetrade=0)
+    rows=zero_rows(pd.DataFrame([base,dict(base,tradingphasecode='1'),dict(base,numtrades=1,totalvolumetrade=100)]))
+    assert len(rows)==1
+    assert rows[0]['external_last_price'] is True
