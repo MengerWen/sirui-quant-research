@@ -1,0 +1,108 @@
+path,line,function,decision,reason,source
+因子/algobench/src/algobench/audits/visible_g1.py,80,worker,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"pure_orders=len(policy.pure_ids), transform_seconds=transform_seconds,"
+因子/algobench/src/algobench/formal_bbo_matching.py,923,prepare_pairs,C1共享入口消费端保持,四个经典入口均调用public_response_profiles；不改剪枝、BBO匹配图或评分算法,from .formal_factor_input import public_response_profiles
+因子/algobench/src/algobench/formal_bbo_matching.py,928,prepare_pairs,C1共享入口消费端保持,四个经典入口均调用public_response_profiles；不改剪枝、BBO匹配图或评分算法,"aggressive, retreat, _ = public_response_profiles(self.pair_context,signature,"
+因子/algobench/src/algobench/formal_contexts.py,509,build_order_context_matrix,C3消费端/历史保持,当前公开x06使用入场前被动性；active_policy历史入口及显示资格保持,"pure = np.isin(order_ids, tuple(visibility.pure_ids))"
+因子/algobench/src/algobench/formal_contexts.py,519,build_order_context_matrix,保持,x02纯成交=0及x15初始成交=1保持,initial = lifecycle.visible_initial_quantity.to_numpy(np.int64) > 0
+因子/algobench/src/algobench/formal_contexts.py,520,build_order_context_matrix,C3消费端/历史保持,当前公开x06使用入场前被动性；active_policy历史入口及显示资格保持,pure = ~lifecycle.visible_has_add.to_numpy(bool)
+因子/algobench/src/algobench/formal_contexts.py,525,build_order_context_matrix,C3消费端/历史保持,当前公开x06使用入场前被动性；active_policy历史入口及显示资格保持,from .formal_factor_input import display_marketability
+因子/algobench/src/algobench/formal_contexts.py,526,build_order_context_matrix,C3消费端/历史保持,当前公开x06使用入场前被动性；active_policy历史入口及显示资格保持,"displayed_m = display_marketability(lifecycle, prestates, marketability_scale, tick, options=input_options)"
+因子/algobench/src/algobench/formal_contexts.py,527,build_order_context_matrix,C3消费端/历史保持,当前公开x06使用入场前被动性；active_policy历史入口及显示资格保持,displayed = lifecycle.visible_has_add.to_numpy(bool)
+因子/algobench/src/algobench/formal_engine.py,254,<module>,保持,现有公开属性与缓存身份；不独立改变评分,display_only: bool = False
+因子/algobench/src/algobench/formal_factor_input.py,52,parameters_for_input,C2,显式 v4 分支修正；v3 历史分支保留,"return replace(params, display_only=displayed)"
+因子/algobench/src/algobench/formal_factor_input.py,65,public_response_profiles,C1,显式 v4 分支修正；v3 历史分支保留,"def public_response_profiles(context, signature, *, cancel_ids, cancel_sequences,"
+因子/algobench/src/algobench/formal_factor_input.py,71,public_response_profiles,C1,显式 v4 分支修正；v3 历史分支保留,"displayed = lookup_column(context.order_prestate, 'visible_has_add', positions, default=1.) > 0"
+因子/algobench/src/algobench/formal_factor_input.py,103,display_marketability,C3,显式 v4 分支修正；v3 历史分支保留,"def display_marketability(lifecycle, prestates, theta, tick, *, options):"
+因子/algobench/src/algobench/formal_factor_input.py,111,display_marketability,C3,显式 v4 分支修正；v3 历史分支保留,"result = np.where(lifecycle.visible_has_add.to_numpy(bool),"
+因子/algobench/src/algobench/formal_factor_input.py,114,display_marketability,C3,显式 v4 分支修正；v3 历史分支保留,result[lifecycle.visible_initial_quantity.to_numpy(np.int64) > 0] = 1.
+因子/algobench/src/algobench/formal_factor_input.py,118,public_escalation_scores,C2,显式 v4 分支修正；v3 历史分支保留,"def public_escalation_scores(artifact, lifecycle, marketability, params, *, options):"
+因子/algobench/src/algobench/formal_factor_input.py,120,public_escalation_scores,C2,显式 v4 分支修正；v3 历史分支保留,displayed = lifecycle.set_index('order_id').visible_has_add
+因子/algobench/src/algobench/formal_impacts.py,582,_queue_dilution_arrays,保持,显示队列新增只用实际挂出余量；C1的queue分量明确不改,initial_column = 'visible_initial_quantity' if public_order_behavior else 'queue_initial_quantity'
+因子/algobench/src/algobench/formal_impacts.py,617,_queue_dilution_arrays,保持,显示队列新增只用实际挂出余量；C1的queue分量明确不改,display_column = 'visible_has_add' if public_order_behavior else 'queue_has_add'
+因子/algobench/src/algobench/formal_pair_reducers.py,255,<module>,C2消费端保持,原display_only归约算法和缓存保留；v4仅priorityworse要求显示,display_only: bool = False
+因子/algobench/src/algobench/formal_pair_reducers.py,285,from_parameters,C2消费端保持,原display_only归约算法和缓存保留；v4仅priorityworse要求显示,"display_only=bool(getattr(params, 'display_only', False)),"
+因子/algobench/src/algobench/formal_pair_reducers.py,303,cache_key,C2消费端保持,原display_only归约算法和缓存保留；v4仅priorityworse要求显示,"*((""display_only"",) if self.display_only else ()),"
+因子/algobench/src/algobench/formal_pair_reducers.py,2197,consume_view,C2消费端保持,原display_only归约算法和缓存保留；v4仅priorityworse要求显示,if signature.display_only:
+因子/algobench/src/algobench/formal_pair_reducers.py,2201,consume_view,C2消费端保持,原display_only归约算法和缓存保留；v4仅priorityworse要求显示,"displayed = lookup_column(context.order_prestate, 'visible_has_add', positions, default=0.) > 0"
+因子/algobench/src/algobench/formal_response_actions.py,193,encoded_response_actions,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,"visible_pure = order_type[new_position] == ""V"""
+因子/algobench/src/algobench/formal_response_actions.py,202,encoded_response_actions,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,visible_pure = ~lifecycle.visible_has_add.to_numpy(bool)[new_position]
+因子/algobench/src/algobench/formal_response_actions.py,203,encoded_response_actions,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,market |= lifecycle.visible_initial_quantity.to_numpy(np.int64)[new_position] > 0
+因子/algobench/src/algobench/formal_response_actions.py,204,encoded_response_actions,C2,v4 的 targetrepair 使用公开 pX；原生真实市价门保持,target_market = visible_pure if public else market
+因子/algobench/src/algobench/formal_response_actions.py,206,encoded_response_actions,C2,v4 的 targetrepair 使用公开 pX；原生真实市价门保持,"target_market = np.zeros(len(selected), dtype=bool)"
+因子/algobench/src/algobench/formal_response_actions.py,208,encoded_response_actions,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,directed[visible_pure] = 0.0
+因子/algobench/src/algobench/formal_response_actions.py,209,encoded_response_actions,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,ahead[visible_pure] = 0.0 if public else np.nan
+因子/algobench/src/algobench/formal_response_actions.py,215,encoded_response_actions,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,"features[1, visible_pure] = (features[2, visible_pure] if input_options.response_variant == 'act'"
+因子/algobench/src/algobench/formal_response_actions.py,216,encoded_response_actions,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,"else features[1, visible_pure])"
+因子/algobench/src/algobench/formal_response_actions.py,217,encoded_response_actions,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,"features[3, visible_pure] = (features[2, visible_pure] if input_options.response_variant == 'act'"
+因子/algobench/src/algobench/formal_response_actions.py,218,encoded_response_actions,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,"else np.maximum(features[1, visible_pure], features[2, visible_pure]))"
+因子/algobench/src/algobench/formal_response_actions.py,219,encoded_response_actions,保持,eventmatch 模板纯成交撤退仍为0；C1只改经典响应,"features[4, visible_pure] = 0.0"
+因子/algobench/src/algobench/formal_response_actions.py,233,encoded_response_actions,C2,v4 的 targetrepair 使用公开 pX；原生真实市价门保持,"numeric_tail(prices[new_position]), numeric_tail(ahead), np.concatenate((np.zeros(n_cancel, dtype=bool), target_market)),"
+因子/algobench/src/algobench/formal_response_engine.py,4651,_batch_action_profiles,C1共享入口消费端保持,四个经典入口均调用public_response_profiles；不改剪枝、BBO匹配图或评分算法,from .formal_factor_input import public_response_profiles
+因子/algobench/src/algobench/formal_response_engine.py,4652,_batch_action_profiles,C1共享入口消费端保持,四个经典入口均调用public_response_profiles；不改剪枝、BBO匹配图或评分算法,"cached = public_response_profiles(self.context, signature,"
+因子/algobench/src/algobench/formal_response_engine.py,7184,_response_action_profile_values,C1共享入口消费端保持,四个经典入口均调用public_response_profiles；不改剪枝、BBO匹配图或评分算法,from .formal_factor_input import public_response_profiles
+因子/algobench/src/algobench/formal_response_engine.py,7185,_response_action_profile_values,C1共享入口消费端保持,四个经典入口均调用public_response_profiles；不改剪枝、BBO匹配图或评分算法,"values = public_response_profiles(context, signature,"
+因子/algobench/src/algobench/formal_response_templates.py,323,response_marketability_gain,保持,主动性仍按真实市价或公开初始成交取M=1；与targetrepair资格分开，px/act追价不改,"new_is_market: bool = False,"
+因子/algobench/src/algobench/formal_response_templates.py,338,response_marketability_gain,保持,主动性仍按真实市价或公开初始成交取M=1；与targetrepair资格分开，px/act追价不改,if new_is_market:
+因子/algobench/src/algobench/formal_response_templates.py,1095,_build_response_action_table_reference,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,"required_lifecycle.update(('visible_has_add','visible_initial_quantity'))"
+因子/algobench/src/algobench/formal_response_templates.py,1140,_build_response_action_table_reference,C2消费端保持,targetrepair原门及编码算法不改；仅公开v4生产端不再把纯成交代理标成市价,"""new_is_market"": False,"
+因子/algobench/src/algobench/formal_response_templates.py,1163,_build_response_action_table_reference,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,"visible_pure = str(getattr(new, 'ord_type', '')).upper() == 'V'"
+因子/algobench/src/algobench/formal_response_templates.py,1168,_build_response_action_table_reference,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,visible_pure = not bool(new.visible_has_add)
+因子/algobench/src/algobench/formal_response_templates.py,1169,_build_response_action_table_reference,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,if visible_pure and not public:
+因子/algobench/src/algobench/formal_response_templates.py,1182,_build_response_action_table_reference,保持,主动性仍按真实市价或公开初始成交取M=1；与targetrepair资格分开，px/act追价不改,"new_is_market=(str(getattr(new, ""ord_type"", """")).upper() in (""M"", ""V"")"
+因子/algobench/src/algobench/formal_response_templates.py,1183,_build_response_action_table_reference,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,"or (public and new.visible_initial_quantity > 0)),"
+因子/algobench/src/algobench/formal_response_templates.py,1185,_build_response_action_table_reference,保持,模板纯成交retreat=0及px/act追价保留；C1不改eventmatch模板,if visible_pure and public:
+因子/algobench/src/algobench/formal_response_templates.py,1229,_build_response_action_table_reference,保持,保留主动性、即时完成 ahead=0、动作编码及模板算法；target 资格由 v4 生产端决定,"""new_qty_ahead"": (0.0 if public else None) if visible_pure else (_finite_number(getattr(new_pre, ""qty_ahead_pre"", None)) if new_pre is not None else None),"
+因子/algobench/src/algobench/formal_response_templates.py,1231,_build_response_action_table_reference,C2,v4 的 targetrepair 使用公开 pX；原生真实市价门保持,"""new_is_market"": (visible_pure and input_options.public_definition == 'v3' if public else"
+因子/algobench/src/algobench/formal_response_templates.py,1327,_build_response_action_table_reference,C2消费端保持,targetrepair原门及编码算法不改；仅公开v4生产端不再把纯成交代理标成市价,"(bool(row.get(""new_is_market"", False)) for row in rows),"
+因子/algobench/src/algobench/formal_response_templates.py,1573,_score_response_factor_bank_kernel,C2消费端保持,targetrepair原门及编码算法不改；仅公开v4生产端不再把纯成交代理标成市价,"action_new_is_market,"
+因子/algobench/src/algobench/formal_response_templates.py,1713,_score_response_factor_bank_kernel,C2消费端保持,targetrepair原门及编码算法不改；仅公开v4生产端不再把纯成交代理标成市价,and not action_new_is_market[action_index]
+因子/algobench/src/algobench/formal_response_templates.py,2033,_score_response_factor_bank_indexed_kernel,C2消费端保持,targetrepair原门及编码算法不改；仅公开v4生产端不再把纯成交代理标成市价,"action_new_is_market,"
+因子/algobench/src/algobench/formal_response_templates.py,2202,_score_response_factor_bank_indexed_kernel,C2消费端保持,targetrepair原门及编码算法不改；仅公开v4生产端不再把纯成交代理标成市价,and not action_new_is_market[action_index]
+因子/algobench/src/algobench/formal_response_templates.py,2628,score_response_factor_bank,C2消费端保持,targetrepair原门及编码算法不改；仅公开v4生产端不再把纯成交代理标成市价,"actions.get(""new_is_market"", pd.Series(dtype=bool)).fillna(False).to_numpy(dtype=bool),"
+因子/algobench/src/algobench/formal_response_templates.py,2852,prewarm_response_factor_bank_kernel,C2消费端保持,targetrepair原门及编码算法不改；仅公开v4生产端不再把纯成交代理标成市价,"""new_is_market"": [False],"
+因子/algobench/src/algobench/formal_response_templates.py,2899,_profile_strength,C2消费端保持,targetrepair原门及编码算法不改；仅公开v4生产端不再把纯成交代理标成市价,"if str(action.action_kind) != ""replace"" or bool(action.new_is_market):"
+因子/algobench/src/algobench/formal_scorers.py,353,score_near_touch_fleeting,C3,f06公开分支传入显式v3/v4；深市分支保持,from .formal_factor_input import display_marketability
+因子/algobench/src/algobench/formal_scorers.py,354,score_near_touch_fleeting,C3,f06公开分支传入显式v3/v4；深市分支保持,"marketable = display_marketability(lifecycle, artifacts.order_prestate,"
+因子/algobench/src/algobench/formal_scorers.py,650,score_queue_priority_component,保持,现有公开属性与缓存身份；不独立改变评分,if params.display_only:
+因子/algobench/src/algobench/formal_scorers.py,651,score_queue_priority_component,保持,现有公开属性与缓存身份；不独立改变评分,"cache_key = (*cache_key, 'display_only')"
+因子/algobench/src/algobench/formal_scorers.py,1480,score_aggressive_escalation_run,C2,f36公开价格分支计入纯成交，原生链评分保持,from .formal_factor_input import public_escalation_scores
+因子/algobench/src/algobench/formal_scorers.py,1482,score_aggressive_escalation_run,C2,f36公开价格分支计入纯成交，原生链评分保持,"public_escalation_scores(chain_artifact,artifacts.lifecycle,marketability_by_order,params,"
+因子/algobench/src/algobench/formal_scorers.py,1809,_compute_f40_path_score,C2,v4 生命周期含纯成交；v3 继续显示过滤,lifecycle = lifecycle.loc[lifecycle.visible_has_add].copy()
+因子/algobench/src/algobench/formal_scorers.py,3288,build,保持,现有公开属性与缓存身份；不独立改变评分,initial = lifecycle.visible_initial_quantity.to_numpy(np.int64) > 0
+因子/algobench/src/algobench/formal_scorers.py,5949,_response_action_profile,保持,现有公开属性与缓存身份；不独立改变评分,if visibility is not None and int(edge.replacement_order_id) in visibility.pure_ids:
+因子/algobench/src/algobench/formal_scorers.py,5954,_response_action_profile,C1共享入口消费端保持,经典标量响应调用同一公开撤退修正，不改追价和队列,from .formal_factor_input import public_response_profiles
+因子/algobench/src/algobench/formal_scorers.py,5965,_response_action_profile,C1共享入口消费端保持,经典标量响应调用同一公开撤退修正，不改追价和队列,"values = public_response_profiles(context, signature, **arguments, profiles=profiles[signature])"
+因子/algobench/src/algobench/formal_scorers.py,7057,_marketability_for_order,保持,现有公开属性与缓存身份；不独立改变评分,if artifacts.input_options.public_order_behavior and row.visible_initial_quantity > 0:
+因子/algobench/src/algobench/formal_scoring_workspace.py,74,pair_score_key,保持,现有公开属性与缓存身份；不独立改变评分,"*((""display_only"",) if getattr(params, 'display_only', False) else ()),"
+因子/algobench/src/algobench/sse_visible_input.py,19,substitute_public_input,保持,公开has_add、初始量、Qv、pA/pX投影保持，新增显式v3/v4选项,lifecycle['visible_has_add'] = aligned.has_add.to_numpy(bool)
+因子/algobench/src/algobench/sse_visible_input.py,20,substitute_public_input,保持,公开has_add、初始量、Qv、pA/pX投影保持，新增显式v3/v4选项,lifecycle['visible_initial_quantity'] = aligned.initial_quantity.to_numpy(np.int64)
+因子/algobench/src/algobench/sse_visible_input.py,33,substitute_public_input,保持,公开has_add、初始量、Qv、pA/pX投影保持，新增显式v3/v4选项,prestate['visible_has_add'] = prestate.action_order_id.map(facts.has_add).fillna(True).to_numpy(bool)
+因子/algobench/src/algobench/sse_visible_input.py,34,substitute_public_input,保持,公开has_add、初始量、Qv、pA/pX投影保持，新增显式v3/v4选项,prestate['visible_initial_quantity'] = prestate.action_order_id.map(facts.initial_quantity).fillna(0).to_numpy(np.int64)
+因子/algobench/src/algobench/sse_visible_input.py,38,substitute_public_input,保持,公开has_add、初始量、Qv、pA/pX投影保持，新增显式v3/v4选项,selected = known & order & prestate.visible_initial_quantity.gt(0)
+因子/algobench/src/algobench/sse_visible_input.py,52,substitute_public_input,保持,公开has_add、初始量、Qv、pA/pX投影保持，新增显式v3/v4选项,"prestate.loc[known & order & prestate.visible_initial_quantity.gt(0),'qty_ahead_pre'] = 0."
+因子/algobench/src/algobench/sse_visible_v3.py,195,__init__,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,self.pure_ids = frozenset(facts.index[~facts.has_add].astype(int))
+因子/algobench/src/algobench/sse_visible_v3.py,196,__init__,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"self._pure_index = pd.Index(sorted(self.pure_ids), dtype='int64')"
+因子/algobench/src/algobench/sse_visible_v3.py,261,lifecycle,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,result['visible_has_add'] = ~pure
+因子/algobench/src/algobench/sse_visible_v3.py,286,prestate,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,pure = ids.isin(self.pure_ids)
+因子/algobench/src/algobench/sse_visible_v3.py,334,canonical,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"result.loc[selected & result.order_id.isin(self.pure_ids),'price_tick'] = self.placeholder[0]"
+因子/algobench/src/algobench/sse_visible_v3.py,335,canonical,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"result.loc[selected, 'ord_type'] = np.where(result.loc[selected, 'order_id'].isin(self.pure_ids), 'V', 'L')"
+因子/algobench/src/algobench/sse_visible_v3.py,342,display_marketability,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"def display_marketability(self, lifecycle, prestates, theta, tick):"
+因子/algobench/src/algobench/sse_visible_v3.py,382,classic_profiles,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"pure = np.isin(ids, tuple(self.pure_ids))"
+因子/algobench/src/algobench/sse_visible_v3.py,425,bbo_profiles,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"pure = np.isin(new_ids, tuple(self.pure_ids))"
+因子/algobench/src/algobench/sse_visible_v3.py,461,filter_pairs,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,return frame.loc[~frame.replacement_order_id.isin(self.pure_ids)].copy() if self.cache_group == 'A' else frame
+因子/algobench/src/algobench/sse_visible_v3.py,468,prepare_pairs,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"pure = np.isin(ids, tuple(self.pure_ids))"
+因子/algobench/src/algobench/visible_candidate_policy.py,41,__init__,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"self.pure_ids = frozenset(int(v) for v in visible.order.loc[~visible.order.visible_has_add, 'order_id'])"
+因子/algobench/src/algobench/visible_candidate_policy.py,50,__init__,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,if oid in self.pure_ids and oid not in self.entry_times:
+因子/algobench/src/algobench/visible_candidate_policy.py,64,__init__,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,for oid in self.pure_ids:
+因子/algobench/src/algobench/visible_candidate_policy.py,78,__init__,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,if set(self.entry_times) != set(self.pure_ids):
+因子/algobench/src/algobench/visible_candidate_policy.py,80,__init__,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"self._pure_index = pd.Index(sorted(self.pure_ids), dtype='int64')"
+因子/algobench/src/algobench/visible_candidate_policy.py,118,replay_order,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,pure = result.order_id.isin(self.pure_ids)
+因子/algobench/src/algobench/visible_candidate_policy.py,142,lifecycle,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,pure = result.order_id.isin(self.pure_ids).to_numpy()
+因子/algobench/src/algobench/visible_candidate_policy.py,143,lifecycle,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,result['visible_has_add'] = ~pure
+因子/algobench/src/algobench/visible_candidate_policy.py,158,filter_pairs,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,pure = frame.replacement_order_id.isin(self.pure_ids).to_numpy()
+因子/algobench/src/algobench/visible_candidate_policy.py,183,price_signs,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,if oid not in self.pure_ids or not np.isfinite(row.old_price_tick):
+因子/algobench/src/algobench/visible_response_execution.py,16,__init__,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"def __init__(self, *, pure_ids, **kwargs):"
+因子/algobench/src/algobench/visible_response_execution.py,17,__init__,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"self.pure_ids = np.asarray(sorted(pure_ids), dtype=np.int64)"
+因子/algobench/src/algobench/visible_response_execution.py,22,_batch_action_profiles,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"pure = np.isin(kwargs['replacement_ids'], self.pure_ids)"
+因子/algobench/src/algobench/visible_response_execution.py,45,build_visible_response_transform,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"evaluator = VisibleResponseBatchEvaluator(pure_ids=policy.pure_ids, context=context,"
+因子/algobench/src/algobench/visible_stream_execution.py,77,bind_context,保持,显式历史策略、审计或注册入口；当前公开引擎使用substitute_public_input，历史评分不改,"sink._response_evaluator = VisibleResponseBatchEvaluator(pure_ids=self.policy.pure_ids,"

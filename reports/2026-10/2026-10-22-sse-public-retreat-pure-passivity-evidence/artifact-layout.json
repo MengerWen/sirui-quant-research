@@ -1,0 +1,24 @@
+{
+  "server_delivery": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/delivery",
+  "manifest": "delivery/manifest.json",
+  "transfer_verified_files": 68,
+  "relocations": [
+    {
+      "server_delivery_path": "2026-10-21-sse-visible-v3-columns.csv",
+      "repository_path": "reports/2026-10/2026-10-21-sse-visible-v3-columns.csv",
+      "exported_sha256": "9000de11cec02b8c0747abc2ac2fef173d8c98584e4ae45c6b89a38077289b09"
+    },
+    {
+      "server_delivery_path": "2026-10-21-sse-visible-v3-substitution-rules.csv",
+      "repository_path": "reports/2026-10/2026-10-21-sse-visible-v3-substitution-rules.csv",
+      "exported_sha256": "27a71f6afeb056d11431be9839bfdf0e627533e69cbf6f11d9e02f924a32104c"
+    },
+    {
+      "server_delivery_path": "2026-10-22-sse-public-retreat-pure-passivity.md",
+      "repository_path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity.md",
+      "exported_sha256": "fd34bfad894514d543ba0b23c2406f50d9d18b99612f700e2d9c0caa017fb12e"
+    }
+  ],
+  "final_report_scope": "Computed results preserved; evidence links, publication/closeout notes and statistical domains reviewed.",
+  "final_report_sha256": "322e1d6466355f32b5f5ee677d36f7dd4c1a0f9ee316832c2d1a9aacfd429797"
+}

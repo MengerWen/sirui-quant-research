@@ -1,0 +1,378 @@
+{
+  "scope": "Report publication payload; post-push publication-receipt.json is attested by its own Git commit.",
+  "byte_hash_scope": "Verified LF export and reviewed working files. Git blob identities are canonical across checkout line-ending conversion.",
+  "files": [
+    {
+      "path": "PLAN/2026-10-22-sse-public-retreat-pure-passivity.md",
+      "bytes": 8551,
+      "sha256": "9ee6ee84f42adf7a99bd4fcf7f5d65bfbd607e64914c418e569ed5ead52f0758",
+      "git_blob_oid": "db8c92f9b6fc38c19daa99d753d9d5ce2c1d70bc"
+    },
+    {
+      "path": "reports/2026-10/2026-10-21-sse-visible-v3-columns.csv",
+      "bytes": 2285076,
+      "sha256": "9000de11cec02b8c0747abc2ac2fef173d8c98584e4ae45c6b89a38077289b09",
+      "git_blob_oid": "a67edcd689ed09588455cf4929d0170eda39686d"
+    },
+    {
+      "path": "reports/2026-10/2026-10-21-sse-visible-v3-substitution-rules.csv",
+      "bytes": 1115880,
+      "sha256": "27a71f6afeb056d11431be9839bfdf0e627533e69cbf6f11d9e02f924a32104c",
+      "git_blob_oid": "7f452bad88c4a1c215af81021ea8de4e72c6ee86"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/README.md",
+      "bytes": 3681,
+      "sha256": "d9bdcbb14149575fdedad117baca79a79cc20ce1eba5e27ca2b9dd9f6eb732d3",
+      "git_blob_oid": "a5eee0023e43652c3d55dee10956690bdb664b55"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/artifact-layout.json",
+      "bytes": 1276,
+      "sha256": "0a38ce324cc58f8f8d29d5841da7277b76f8105e6b3853315233552270a85f22",
+      "git_blob_oid": "250681fae0065acc2bfc274be33d0430dcad4317"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/class3-attribution-required.csv",
+      "bytes": 6520,
+      "sha256": "ca647ca20f7b8f279252bf522c2a976a11aa55e247fce1b502c1ad70bc7c8146",
+      "git_blob_oid": "34fae7a3e2ae1dbe5e703ef418ae9ec1fa9f6141"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/cleanup-plan.json",
+      "bytes": 13056,
+      "sha256": "6ba3c1123fd9ed035d2d7bdf2a22b1267ce84ad9b31f101c8e0463f893ac655e",
+      "git_blob_oid": "d79a8f34894ac1b66a613d94b8abaf7dcb56b677"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/column-attribution.csv",
+      "bytes": 12179,
+      "sha256": "968d204b054bc6fe92d3eb35437ec82b3db5337b1435d02aca8d93fc72dd1223",
+      "git_blob_oid": "1e7b8cc416d850ca1ae3a6aee3065384ab1f3346"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/diagnostic-checks.json",
+      "bytes": 22978,
+      "sha256": "6a7891cef84ff946dbc11771dedc6002dc16a9ff05e917a4b3c45a2970766b9a",
+      "git_blob_oid": "f3f56afa41ecb2a6141eff94fcd2e7e56181f9c4"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/directional-order-closure.csv",
+      "bytes": 247006,
+      "sha256": "b6b23b8f16fc6d8c3cdddaa5b90d443ea5689769b1c80fc52f6ec258d4be33ef",
+      "git_blob_oid": "c33a067a1c68ea8249a014178c738e53e0fbf3a8"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/directional-order-decomposition.csv.gz",
+      "bytes": 98246,
+      "sha256": "c81b9d46be2b67e9f244af6ef04a10a2fb6654016dc7c1407a4706dc56e5ec60",
+      "git_blob_oid": "7139df901a136965053be130dd73a7cb4fcbf8e1"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/directional-order-examples.csv.gz",
+      "bytes": 270262,
+      "sha256": "bd40c97b731d0b2cc26f85b6273fb7331c003e6b3e499f8a998c93d0d3a36746",
+      "git_blob_oid": "5a1d2fb99ff3d2b2ce93c579be005c99a2901e98"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/dispatch-order.json",
+      "bytes": 42353,
+      "sha256": "cefae476c4e55550848016b4413ad9c8c0c081d6c4ea667feb935aa41b475242",
+      "git_blob_oid": "876d1471eef7afc993f1859c2e8b1a5d2e796631"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/engine-timings.csv",
+      "bytes": 282161,
+      "sha256": "f5571ef607fa8d61c314dd4175fd3043a9078b59f9974824018e461ac6d69795",
+      "git_blob_oid": "baf0762678802a65995a4e8d2cabe83cf5b4b775"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/execution-source-equivalence.json",
+      "bytes": 1152,
+      "sha256": "a98ab3878f77a93e54aef402d69a1e4667d08b88bc37eda33fef60ae33354dd4",
+      "git_blob_oid": "967c229771d694b117105fc43cbcfb0ea745affc"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/group-summary.json",
+      "bytes": 121,
+      "sha256": "85b78ef58ed15276392e5842c5aab7e8e19d7c223887ba22f94f01665fc3ab78",
+      "git_blob_oid": "7085f197de5dd08b80a97b37d797f4bf56521981"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guard-status.json",
+      "bytes": 4353,
+      "sha256": "be055d79206ef10b3463b31bfbf46fc6783668ae93aa4244f2862a014de887de",
+      "git_blob_oid": "728342d22c078ad778e0fe1a33aaa2de1e2c9bbe"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/diagnostics-guard.json",
+      "bytes": 6457,
+      "sha256": "bbfe22124a1dabeef449a3cdb6098f898377412c8bc165f4d402dd073c8bf2be",
+      "git_blob_oid": "7715caa6767640aeb5e8b5ccdd52aa1aa3b63f1a"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/diagnostics-guard.pointer.txt",
+      "bytes": 150,
+      "sha256": "3b757c9dd96698e00145cc21f814b47be4a77122bd19e6614f6efc3b8e37bad8",
+      "git_blob_oid": "2db65837178957096e2935fa9da0841fa05b12f0"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/export-guard.json",
+      "bytes": 6411,
+      "sha256": "6b1df869617bbe7b95b32a269e302e069ff194888812e3b5fa10a87ede00a193",
+      "git_blob_oid": "5d6dbda14f377e4c2a319f8887ad75ba427c75e4"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/export-guard.pointer.txt",
+      "bytes": 139,
+      "sha256": "47b57c2421e6d5e80ba1fa7691ff2cfb6321ac636d91c0599967268af70fccb4",
+      "git_blob_oid": "87aeccc09285805570b4e70350ac01a0777cd445"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/export2-guard.json",
+      "bytes": 6438,
+      "sha256": "5e0950e5fd37042d06f25cdfd0fcbbe92f21b78cbe9cf72a1797ba0022207ff9",
+      "git_blob_oid": "9451baf40e0bb99601723fee2710ee345c89e574"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/export2-guard.pointer.txt",
+      "bytes": 140,
+      "sha256": "8c4b4cb70a8951b1eca1dd5e9ef633d50e3aa41e837d570872e2d7a41b4f0135",
+      "git_blob_oid": "82fbb5420ba9f93e7e981360e283e9822ab4cda0"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/export3-guard.json",
+      "bytes": 6420,
+      "sha256": "ccf8480aa2e4224012149fb19183424baf312a43bcca05c365d72bd1096d56fb",
+      "git_blob_oid": "040b1ee3b782bad14a7f0f7c023c81e2425d59fa"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/export3-guard.pointer.txt",
+      "bytes": 140,
+      "sha256": "28b53ac2c02682c8c63eb55b35cf06bf3f0f1491c2f9aa6de2a009ac9b8ecb3a",
+      "git_blob_oid": "2764f116b14e445725f0f34efd00abc51b3c1baa"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/export4-guard.json",
+      "bytes": 6421,
+      "sha256": "4c465c45c7b3e661644766db1c254dfacdb27eb05bcb58073694c4cd1bc93399",
+      "git_blob_oid": "350bfd8ab5293fd7772a0ab12a4b08d3552d1835"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/export4-guard.pointer.txt",
+      "bytes": 140,
+      "sha256": "5814bf538c4016e392a8ec167d0ea3c7759f1d4ae8fb207fdc9f5dd94489d325",
+      "git_blob_oid": "7b7e3c4f6175b3ddac65ef1fce6ce429ce58fe21"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/inspection-guard.json",
+      "bytes": 6433,
+      "sha256": "d512aacc1b782336ca26c7ac8b2edd91e7a9e182cab8ce36257eaf8952d53a9e",
+      "git_blob_oid": "73cb80221971ed86763f42d7e66c69e26db2dccc"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/inspection-guard.pointer.txt",
+      "bytes": 143,
+      "sha256": "03a3d85fff97202d66a9eece919a3273da1cc5545c1c81beef8fa5416bd83d9c",
+      "git_blob_oid": "a431bbe39e2ea2d9295e23470fbf4f5ab9eb0d6a"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/market-guard.json",
+      "bytes": 9040,
+      "sha256": "240a056b6ce2a4704ae0e0bccfaba689198888316db8a41c27a135ca0a82914b",
+      "git_blob_oid": "5db0243feac848f4e97330222ac606711c0d537c"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/market-guard.pointer.txt",
+      "bytes": 139,
+      "sha256": "434576694c961cbe1cf21800b8e71b3361c1f0401ec4f79a7dfef9a48c994e77",
+      "git_blob_oid": "ec01ac9020d6b8a24d0142b96f792806e56aaa2f"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/regression-guard.json",
+      "bytes": 6581,
+      "sha256": "336864b4fd7dd89ec698837edea73718f00aba4301e241d28cecb417652ff225",
+      "git_blob_oid": "8ddb671824a16fa25623536dc883ecaa206ee017"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/regression-guard.pointer.txt",
+      "bytes": 143,
+      "sha256": "5e59cdceb264d9a7942509ac8660c0fd8309e36d5db5f471689af443859a6caa",
+      "git_blob_oid": "728e0d70d766556d600dcece7b425e36afedffc6"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/unit-guard.json",
+      "bytes": 6689,
+      "sha256": "d980781d2eacc11a400edec32c1425d98b7906781426fa192e3684c6e8558002",
+      "git_blob_oid": "17e3d650164e81c0bd3ba5739737ae17fc36ff5b"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/unit-guard.pointer.txt",
+      "bytes": 137,
+      "sha256": "6d2eaff51f384a7266a9f213b42b175b530b4f10db02af4fc430ad02702188a8",
+      "git_blob_oid": "2f0574d9763136a1511b989c99e01a41a86484d3"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/unit2-guard.json",
+      "bytes": 6690,
+      "sha256": "a36ad0cb5c25f4038c240d0d0dd98cada64654f603f9ea08496fba2ba018089d",
+      "git_blob_oid": "eeb97e367d25745fe2c2a53b31f393cf43e4f7c1"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/unit2-guard.pointer.txt",
+      "bytes": 138,
+      "sha256": "d6ef37e57f2f06c09715511958298f48f28ac0985348edb6e7c767893e623706",
+      "git_blob_oid": "d5e26fd02ec6bf0fc3d6f667789972560749db2c"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/unit3-guard.json",
+      "bytes": 6827,
+      "sha256": "ed279bc6b37205a5069b0118e4ce3a3129f758f98fce09b50c6775080fc02544",
+      "git_blob_oid": "b51e51438227da6253643e1b401c18e866ceddcd"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/unit3-guard.pointer.txt",
+      "bytes": 138,
+      "sha256": "1cd51b1c2f199851e370e2eb96da3707af730a4962d116828d6963b95d430cf4",
+      "git_blob_oid": "3e175f635ac94295a13e8d125f1cd77b5ea663e2"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/unit4-guard.json",
+      "bytes": 6796,
+      "sha256": "995a75a1b361b114562ce91a9ec527e6c59c02f0f662bd1795f77c5ec8ff086b",
+      "git_blob_oid": "64bcb7aa757af1bfe6e0f9076680219e6ea73c79"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/guards/unit4-guard.pointer.txt",
+      "bytes": 138,
+      "sha256": "f20c287eed812053923e00aafe96bf1ecb49e3696143d69cb1e1ebe1989f8abc",
+      "git_blob_oid": "d236545df3e66416f9fe8c8bf733b9080e94538b"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/historical-identity-check.csv",
+      "bytes": 209407,
+      "sha256": "c15f8d58f4271b90fb0259b0f427f12ba816b2c7bec4f3bccc73e2d710706346",
+      "git_blob_oid": "fc3bed21ae2e3ca553e4ea57360679507cef7530"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/historical-v3-columns.csv",
+      "bytes": 1840762,
+      "sha256": "a3a80a1d6bc22eedf21a57ebe1fd94a6a08c1c4db14889eae254b2d501a4a850",
+      "git_blob_oid": "16d0a8e47ed6d23d1a7f82bc0392653d826222dd"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/manifest.json",
+      "bytes": 10988,
+      "sha256": "34db99c14d3ecea9ffb92d0a0b75d26de7c7daa20f0964d9dc1663bd6829d9e3",
+      "git_blob_oid": "6df46fad160a3bcbdba17bb086582f9bed7a5668"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/member-before-after.csv",
+      "bytes": 2183,
+      "sha256": "fe784928a47ebd7e0698ab26c0cddc4e0a3af538e1b979646427b3e5823c1d4f",
+      "git_blob_oid": "f3661df869e581f5916e3283d515959d01e7a0b2"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/order-examples.csv.gz",
+      "bytes": 188100,
+      "sha256": "2d8633ded6d5771561b150ceaf22528d6834b5dcf68de8fc2e341fae44c2cd3a",
+      "git_blob_oid": "4fac7347470211153d5ee0738ef639201eb6fcc2"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/order-score-differences.csv.gz",
+      "bytes": 74692,
+      "sha256": "5b6a799f8d2303679421bec30084c52fbc1ac770b59d69b5bc4910a93a921bbb",
+      "git_blob_oid": "211c3ddf4f6d35c83aa81901e65fa1cb7ed3cb50"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/pure-contributions.csv",
+      "bytes": 11647,
+      "sha256": "86df6b26c7155af076ab8d3603bd89930df2941a7775327b097ca5dfba333d21",
+      "git_blob_oid": "24179f661c724ce1940dce323d566c0e3eb404ff"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/pure-execution-branches.csv",
+      "bytes": 26388,
+      "sha256": "4f4eb6f62c7f2f1163c764a0e422a9ecdb095e158c9b6eb8b4048c216f03e4f4",
+      "git_blob_oid": "5d328512ee64f8e0a43766d19786aff1b97221dc"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/r2-full-market-f16-attribution.csv",
+      "bytes": 548072,
+      "sha256": "04acfc554af9707e91087c5d61d6361e3b458911821a9b877b75e875f5fd14ee",
+      "git_blob_oid": "f2be3e0b9574ce5653385ac604d6be77145fba1b"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/resources.json",
+      "bytes": 17705,
+      "sha256": "1c018ec400153f2233e97973b5a81b3b50a08c331a919660e7d4ad48704b1129",
+      "git_blob_oid": "391ebb540bfb6a451673844e03d9889208541bbe"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/root-comparisons.csv",
+      "bytes": 33856,
+      "sha256": "973ab2cae1d6b8b05f2415926ba441959fe97df4ad0a52f39c27fab7a0087b2e",
+      "git_blob_oid": "486e9f0f7efdda7b541383e2f3f20a9537bb4169"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/scope-resource-tail.csv",
+      "bytes": 6225,
+      "sha256": "d5a30b225b4a35371870787911a17eb66a1675f772cb7056532590c0268bba8c",
+      "git_blob_oid": "6a71ab5106328d500d2c367e2c4b86e9114e1079"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/source-audit.json",
+      "bytes": 1308,
+      "sha256": "e9ab166788ed23f268370eaf8f21870b5815048b37b0d42add9520062f7fdb5f",
+      "git_blob_oid": "283c0214dfafc99534d2eeb73a7522b69ed35dd5"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/source-comparisons.csv",
+      "bytes": 705463,
+      "sha256": "dd03410eb434ae250bb1f4adb60af7fd03eaed47269cfe33ad52bd73df278235",
+      "git_blob_oid": "774ab66fa0d2b1a850c2ffa8cbed389293870fdc"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/storage-closeout.json",
+      "bytes": 1904,
+      "sha256": "b9f6028f5bfa6352f2e94a6dde088005878baaec1e094909dee502d1e4454ad7",
+      "git_blob_oid": "0d80a58231f2940fe62479cf76585a701f7fb500"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/summary.json",
+      "bytes": 27618,
+      "sha256": "ff83ce393bfcc500ade684c4300705b34e2f27aaf3480ea9c24294640b26155e",
+      "git_blob_oid": "10360ff7493f2cf8a1a0b703f99f0f643bca549f"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/union.json",
+      "bytes": 4565,
+      "sha256": "ec787c66d045e790378064f9d696a3bbbae3f5ea8c01b73d7372b7e81860472f",
+      "git_blob_oid": "b0caaa232bc1d500c6b1fed2520b873def5414b2"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/verification-receipt.json",
+      "bytes": 686719,
+      "sha256": "d5e2e62e7a1844126957d5a7f17c0d06ef99d396f487a619068e512f5df26044",
+      "git_blob_oid": "71b209a27c74f3b3c80a44af847959cd2d60e57d"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/model-audit.json",
+      "bytes": 876,
+      "sha256": "d95871f94e2e75723589801e4b686b74c1c999e6291d45de82eddbe0768ea8ea",
+      "git_blob_oid": "7753cd5aaf29a178779ecbc5e83835b9227628df"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity.md",
+      "bytes": 27042,
+      "sha256": "322e1d6466355f32b5f5ee677d36f7dd4c1a0f9ee316832c2d1a9aacfd429797",
+      "git_blob_oid": "760953068c955dd6af23185efb508ab6906b8312"
+    },
+    {
+      "path": "scripts/summarize_sse_public_corrections.py",
+      "bytes": 42222,
+      "sha256": "6679a5357da00960a24f017206cd1a9098f7b0a99574682a3944602e68549d42",
+      "git_blob_oid": "38b900d9518e2ff0ce7ebfc4ffb4d5f909a20e0d"
+    }
+  ]
+}

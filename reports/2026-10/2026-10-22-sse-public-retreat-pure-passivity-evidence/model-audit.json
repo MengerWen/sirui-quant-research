@@ -1,0 +1,29 @@
+{
+  "thread": "01a16107-fe24-7d21-9366-daed0c3381d5",
+  "configuration": [
+    "review_model = \"gpt-6.1-sol\"",
+    "model = \"gpt-6.1-sol\"",
+    "model_reasoning_effort = \"xhigh\"",
+    "consolidation_model = \"gpt-6.1-sol\"",
+    "extract_model = \"gpt-6.1-sol\"",
+    "generate_memories = false",
+    "use_memories = false"
+  ],
+  "actual_turn_contexts": [
+    {
+      "timestamp": "2026-10-22T00:34:44.14Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "reasoning_effort": null
+    },
+    {
+      "timestamp": "2026-10-22T02:00:03.78Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "reasoning_effort": null
+    }
+  ],
+  "subagent_calls": 0,
+  "business_model_calls": 0,
+  "boundary": "App-internal auxiliary calls without per-call controls are outside this audit; this is not an enforced model whitelist."
+}

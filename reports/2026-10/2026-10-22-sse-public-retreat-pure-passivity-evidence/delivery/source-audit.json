@@ -1,0 +1,37 @@
+{
+  "numeric_definition_commit": "92203ac1fdc5f0b8aa54b30938515b67c805b779",
+  "changed_source_files": [
+    "\u56e0\u5b50/algobench/src/algobench/formal_contexts.py",
+    "\u56e0\u5b50/algobench/src/algobench/formal_factor_input.py",
+    "\u56e0\u5b50/algobench/src/algobench/formal_response_actions.py",
+    "\u56e0\u5b50/algobench/src/algobench/formal_response_templates.py",
+    "\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+    "\u56e0\u5b50/algobench/src/algobench/sse_visible_input.py",
+    "\u56e0\u5b50/algobench/src/algobench/sse_visible_v3.py"
+  ],
+  "forbidden_files_changed": false,
+  "native_branch_audit": "All numerical edits are under existing public_order_behavior branches or public-only helpers; options/registration are metadata.",
+  "classic_consumers": [
+    {
+      "path": "formal_response_engine.py",
+      "line": 4652
+    },
+    {
+      "path": "formal_response_engine.py",
+      "line": 7185
+    },
+    {
+      "path": "formal_scorers.py",
+      "line": 5965
+    },
+    {
+      "path": "formal_bbo_matching.py",
+      "line": 928
+    }
+  ],
+  "branch_rows": 107,
+  "model": "gpt-6.1-sol",
+  "effort": "xhigh",
+  "subagents": 0,
+  "auxiliary_call_boundary": "App-internal auxiliary calls without per-call controls are not certified by the main turn_context record."
+}

@@ -1,0 +1,35 @@
+{
+  "account": "wenjie",
+  "checked_at": "2026-10-22T02:35:17.964468+00:00",
+  "task_root": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022",
+  "deleted": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress.json.gz",
+      "absent": true
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts",
+      "absent": true
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/write-readback-probe.bin",
+      "absent": true
+    }
+  ],
+  "deleted_logical_bytes": 29850839,
+  "canonical_full_header_sha256": "2389ddce2e11f680bfa55b44505e70b16dc652c5aad583cb01a4473908800817",
+  "retained_purposes": "Canonical vectors; bounded attribution; frozen registry exports; correctness/resource evidence. Review on 2026-11-22.",
+  "final_budget_bytes": 67108864,
+  "peak_budget_bytes": 134217728,
+  "s3_quota": "Reliable live quota unavailable; task-prefix logical bytes are not physical free capacity.",
+  "quota_stdout": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6598380  10000000 10000000          121478       0       0        \n",
+  "quota_stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n",
+  "tmp_filesystem": "Filesystem     Type     1B-blocks        Used    Available Use% Mounted on\ntmpfs          tmpfs 403259772928 27051847680 376207925248   7% /tmp\n",
+  "task_timers_remaining": [],
+  "task_guard_scratch_remaining": [],
+  "worktrees_created": 0,
+  "wangly_touched": false,
+  "original_cache_or_r2_deleted": false,
+  "retained_logical_bytes": 40052560,
+  "retained_files": 145
+}

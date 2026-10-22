@@ -1,0 +1,251 @@
+{
+  "task_root": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022",
+  "targets": [
+    "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress.json.gz",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/write-readback-probe.bin"
+  ],
+  "files": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress.json.gz",
+      "bytes": 15183,
+      "sha256": "31e6836790c38c1ed754fbc2c2f21a55277dd9055ad4e3e371aa108e37a83356"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0000.json.gz",
+      "bytes": 737788,
+      "sha256": "eac4c964c95e4da85ff7259229ca6ce287cd605e63cc84c07e0d4ec2d4993527"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0001.json.gz",
+      "bytes": 702471,
+      "sha256": "b2d1e26993df4e70656d890a5ff61014edba2281c1cc57b34e12919c8674470e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0002.json.gz",
+      "bytes": 740979,
+      "sha256": "2d1e466dcb858e8274f1a7bd5a08d9a93e8ee852567a86b0166f9f115d15578d"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0003.json.gz",
+      "bytes": 708890,
+      "sha256": "098f6fcbad9fb71e5e88ec808c58d807d90c36dd27d668749c06be9f8848f515"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0004.json.gz",
+      "bytes": 706851,
+      "sha256": "b3928ce4832faa32a6f4143b7a57724afad9d5e8d5f129ef1022e58c7561062d"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0005.json.gz",
+      "bytes": 704982,
+      "sha256": "274f4847735c1e9b2c97468743e771821b81ba2612780903a565a19afbc97fe9"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0006.json.gz",
+      "bytes": 701444,
+      "sha256": "9751ded320f2ba380d0a41ff2be32e0df70704c6daefed4e0819be89333b567c"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0007.json.gz",
+      "bytes": 735284,
+      "sha256": "8c5cdc0f04f0a75b84ab22f9b60d1722d0b0d4b8fe0622cb554155c5ce3bb1b8"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0008.json.gz",
+      "bytes": 699287,
+      "sha256": "d924aa72be3f202c60c554594505e5c1dfd96ef6d9f23e7cc54737339eec3db9"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0009.json.gz",
+      "bytes": 729543,
+      "sha256": "ebbba2da7b4fbf03c0f045c073330efc6b03a707b992739932bdfb55148ea096"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0010.json.gz",
+      "bytes": 711514,
+      "sha256": "0b98deaf873247a53b5a68af5de0c3969b10ca055777b6310a0370171be96f94"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0011.json.gz",
+      "bytes": 708900,
+      "sha256": "b6a30aa7bedeae0c8dff772e757c722f751b88728f4f63020f5ab3f8fde6bcb9"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0012.json.gz",
+      "bytes": 691910,
+      "sha256": "6fe8acb5b8b5fc7c0a214231d5f895739d77d9e4c9122220189ac120f19dc838"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0013.json.gz",
+      "bytes": 688910,
+      "sha256": "36f688ec47cc88f18d81edf1a5eacd8692f1fa0ea705b1e4c67f895c8a31d2cd"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0014.json.gz",
+      "bytes": 701083,
+      "sha256": "b6762b38d0f8e5a29e32e866edee3a43b1c225ed397350b7cf9f49b8cd67551d"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0015.json.gz",
+      "bytes": 686683,
+      "sha256": "a5029bb08f54a970b4ee76bb54c91ffb7c10dbdd61feb9779274556143392d47"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0016.json.gz",
+      "bytes": 701435,
+      "sha256": "84886a47c3a90769aed35ad94ffca4e1917effed123544924503b6fac91d3851"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0017.json.gz",
+      "bytes": 687329,
+      "sha256": "565cd8e9a0df64e9d349035a8213ace08481a9c8abb94e9704e032fb85b48a64"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0018.json.gz",
+      "bytes": 674493,
+      "sha256": "41ad8e4378ecf5b98c2fc9ffeadcf65bfd551802a4cbe412b12782eb93d63909"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0019.json.gz",
+      "bytes": 687442,
+      "sha256": "83ff40d2340dcd9898491eeb164622f9693f78c6eac1d605a479e0b26f43811b"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0020.json.gz",
+      "bytes": 685016,
+      "sha256": "c7bb39e0f089c9679fe3df6bed412e63d246698ecf2dc002bad5b48f03f54139"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0021.json.gz",
+      "bytes": 656962,
+      "sha256": "a87dc7216bcf284be6769a358266609e976d5c026efed72144e8bfc51e87c336"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0022.json.gz",
+      "bytes": 660289,
+      "sha256": "d59519438627a13a7ee6d2eeff62fd3e2be9dc7df02f1eeeddd4a78753444643"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0023.json.gz",
+      "bytes": 684067,
+      "sha256": "7423422744a3a6715e15c7a82d052c9f410a7a5fad207dc2ca1986834ba21d6f"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0024.json.gz",
+      "bytes": 660389,
+      "sha256": "781761588a99c67c0b9da55f81bc0f04980283ecda6ae8a06eb22eb7225c5372"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0025.json.gz",
+      "bytes": 655719,
+      "sha256": "4960b76b1e85eb4cc6f7f12d499d5b62f034fd25826ea4fb73921ed3c26bf9cd"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0026.json.gz",
+      "bytes": 660991,
+      "sha256": "a1e6b99c48bb427fbb4987db5fb3c98ffcb9f29a58660690e7f0f06e2f0d125b"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0027.json.gz",
+      "bytes": 655309,
+      "sha256": "76c10a7ed7d7421aad19698a9e684bc7fb12cf06c2c7aac8cf22012fac3ca6ed"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0028.json.gz",
+      "bytes": 642009,
+      "sha256": "cd36fc9f7d9acfd0fad29d128c5832c12ae8020b261df64f5736e7b580c5ab62"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0029.json.gz",
+      "bytes": 646373,
+      "sha256": "7cbd48e1a5c0f34e9b62df388163e75e68022dec42981ec5d4b5b0ea8b68eef3"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0030.json.gz",
+      "bytes": 660919,
+      "sha256": "1577b45a465ad0f8ceb17be1827aa81641e4e53d68bdc7f358998c8cf92324f2"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0031.json.gz",
+      "bytes": 639123,
+      "sha256": "8bf17dcc241c13c6cb6016f32219046bb096f17966896c9721abfadcb4cf62f0"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0032.json.gz",
+      "bytes": 640361,
+      "sha256": "7e57d90682d370e894cdcdfbd98ab92786fe8b8fd8ea4144e256e2e1ace7d340"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0033.json.gz",
+      "bytes": 635171,
+      "sha256": "771a203f5537944dbb1de83fd49881efe61f70ab3754f62c5b14bcb687d1267c"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0034.json.gz",
+      "bytes": 629036,
+      "sha256": "eef15134fcc576a0dc45f0c38e8d00f58c0e4c01e3cb33496e6572e782f1c93c"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0035.json.gz",
+      "bytes": 620229,
+      "sha256": "9a86d513b9294ac6ddd141b00e9fc58b781ffce74c0dcec1dcece0055aa8c123"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0036.json.gz",
+      "bytes": 630930,
+      "sha256": "fcd5e0bd63ad25d43632d22edba5b9b72777ddfa8d496d8100517e4bf5a642fe"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0037.json.gz",
+      "bytes": 625391,
+      "sha256": "ebca2cc234db88a9267997406d1e2b40f361a4a592486e2230bb7fe6009726a5"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0038.json.gz",
+      "bytes": 611085,
+      "sha256": "478e202e360b0ecfa5b1ea6cdfc1e5152cd433d37598bb0bd3cc4b1abfc69a69"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0039.json.gz",
+      "bytes": 611595,
+      "sha256": "9f7181cf4853f21accc76e21079eb75a1f142bbfc304677220edac14b7c4f87c"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0040.json.gz",
+      "bytes": 603150,
+      "sha256": "8b13ce11f04d2fe6fe3f10a325a6173261fa4dd9885986a91ff7abf6afe8ba7a"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0041.json.gz",
+      "bytes": 599000,
+      "sha256": "be6b3f2614b0ef8e943a4f73a4601acface69410e2481e2501c3f71b63e00c60"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0042.json.gz",
+      "bytes": 580934,
+      "sha256": "f17293ee24913df9240755bba19794bf89987a4e081b1451019cae151697f982"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0043.json.gz",
+      "bytes": 565645,
+      "sha256": "782df94774b5c42bd3c61811c33dfc340304c10c0ba809c728022e675643e113"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/progress-parts/records-0044.json.gz",
+      "bytes": 468711,
+      "sha256": "be2dcfdce549f367c6a47f739087e6115e8d87ece5c2f6b1572b8fb235e6a0cb"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/write-readback-probe.bin",
+      "bytes": 34,
+      "sha256": "fe560a1ffff65fb6bf405cd22581bcf781ac7f8452b04f0f1ab980cee0c6b0a9"
+    }
+  ],
+  "reason": "Full receipt and every shard verified; completed checkpoint records identical to canonical full receipt; no checkpoint reader remains. Probe readback passed.",
+  "retained_canonical": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/full.json.gz",
+  "recovery": "Read canonical full receipt; checkpoint exact original bytes retired",
+  "logical_bytes": 29850839,
+  "symlinks": false,
+  "owner": "wenjie"
+}

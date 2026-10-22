@@ -1,0 +1,39 @@
+{
+  "execution_revision": "70495bf21adcc6c585f2d5da5de92faeff09e4e7",
+  "registration_revision": "87be6614245ed608268fb1568fced2e80054499e",
+  "files": [
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/formal_factor_input.py",
+      "numerical_ast_equal": true
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/sse_visible_input.py",
+      "numerical_ast_equal": true
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "numerical_ast_equal": true
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/formal_contexts.py",
+      "numerical_ast_equal": true
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/formal_response_actions.py",
+      "numerical_ast_equal": true
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/formal_response_templates.py",
+      "numerical_ast_equal": true
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/sse_visible_v3.py",
+      "numerical_ast_equal": true
+    }
+  ],
+  "excluded_metadata_functions": [
+    "registration_rows",
+    "public_revision_reasons",
+    "public_revision_construction"
+  ]
+}

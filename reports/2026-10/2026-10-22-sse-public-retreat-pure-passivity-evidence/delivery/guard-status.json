@@ -1,0 +1,110 @@
+[
+  {
+    "role": "diagnostics",
+    "exit_code": 0,
+    "guard_cleanup_observation": null,
+    "current_scope_absent": true,
+    "canonical_manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-public-c123-order-diagnostics_20261022T020137Z_7fa08e2644f34400bb121fdcf35652a9.json",
+    "cpu_seconds": 112.282822,
+    "wall_seconds": 115.52687755785882
+  },
+  {
+    "role": "export",
+    "exit_code": 0,
+    "guard_cleanup_observation": null,
+    "current_scope_absent": true,
+    "canonical_manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-public-c123-export_20261022T020416Z_d20d9a7ba3074c3cbdef6fd32389a5b8.json",
+    "cpu_seconds": 6.432632,
+    "wall_seconds": 58.92212765105069
+  },
+  {
+    "role": "export2",
+    "exit_code": 0,
+    "guard_cleanup_observation": null,
+    "current_scope_absent": true,
+    "canonical_manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-public-c123-export2_20261022T020843Z_ad2f9d7929b341ada235c085d9f989d4.json",
+    "cpu_seconds": 6.854518,
+    "wall_seconds": 112.00907056033611
+  },
+  {
+    "role": "export3",
+    "exit_code": 0,
+    "guard_cleanup_observation": null,
+    "current_scope_absent": true,
+    "canonical_manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-public-c123-export3_20261022T021225Z_78608538944c4cf7b6218e6cab47603b.json",
+    "cpu_seconds": 6.363497,
+    "wall_seconds": 92.46436882950366
+  },
+  {
+    "role": "export4",
+    "exit_code": 0,
+    "guard_cleanup_observation": null,
+    "current_scope_absent": true,
+    "canonical_manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-public-c123-export4_20261022T022120Z_2f1d5abbd92a4bb0837cecd22c86397c.json",
+    "cpu_seconds": 6.403116,
+    "wall_seconds": 79.42333770915866
+  },
+  {
+    "role": "inspection",
+    "exit_code": 0,
+    "guard_cleanup_observation": null,
+    "current_scope_absent": true,
+    "canonical_manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-public-c123-inspection_20261022T003810Z_0d64358c847a45d1aa770e4bbf32a021.json",
+    "cpu_seconds": 2.584965,
+    "wall_seconds": 6.492015501484275
+  },
+  {
+    "role": "market",
+    "exit_code": 0,
+    "guard_cleanup_observation": null,
+    "current_scope_absent": true,
+    "canonical_manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-public-c123-market_20261022T004723Z_21e8e15b8f584d77b85954517b32dff5.json",
+    "cpu_seconds": 10257.870326,
+    "wall_seconds": 3812.1860636286438
+  },
+  {
+    "role": "regression",
+    "exit_code": 0,
+    "guard_cleanup_observation": null,
+    "current_scope_absent": true,
+    "canonical_manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-public-c123-regression_20261022T004655Z_fcaa7033bc5940748f34af7f5e280d36.json",
+    "cpu_seconds": 14.712181,
+    "wall_seconds": 24.85939104668796
+  },
+  {
+    "role": "unit",
+    "exit_code": 1,
+    "guard_cleanup_observation": null,
+    "current_scope_absent": true,
+    "canonical_manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-public-c123-unit_20261022T004202Z_99aec507c0e445c0908035970a64a0d2.json",
+    "cpu_seconds": 10.136322,
+    "wall_seconds": 10.583267111331224
+  },
+  {
+    "role": "unit2",
+    "exit_code": 0,
+    "guard_cleanup_observation": null,
+    "current_scope_absent": true,
+    "canonical_manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-public-c123-unit2_20261022T004607Z_6af063447acd4842a29b79b99a9e152f.json",
+    "cpu_seconds": 9.494815,
+    "wall_seconds": 10.636828662827611
+  },
+  {
+    "role": "unit3",
+    "exit_code": 1,
+    "guard_cleanup_observation": null,
+    "current_scope_absent": true,
+    "canonical_manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-public-c123-unit3_20261022T015549Z_95eeb01ffd544fc9a9907cc8097374d9.json",
+    "cpu_seconds": 9.827563,
+    "wall_seconds": 12.346585422754288
+  },
+  {
+    "role": "unit4",
+    "exit_code": 0,
+    "guard_cleanup_observation": null,
+    "current_scope_absent": true,
+    "canonical_manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-public-c123-unit4_20261022T020056Z_83c326879d7742458cdb457096192559.json",
+    "cpu_seconds": 10.269701,
+    "wall_seconds": 18.74312258325517
+  }
+]

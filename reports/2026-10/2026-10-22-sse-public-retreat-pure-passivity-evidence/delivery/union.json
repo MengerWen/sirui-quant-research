@@ -1,0 +1,152 @@
+{
+  "px": {
+    "new_sample30": {
+      "orders": 496773,
+      "order_correlation": 0.9363410437048508,
+      "winning_family_changed": 48146,
+      "winning_family_changed_share": 0.0969175055810199,
+      "exclusion_eligible": 387259,
+      "exclusion_winner_changed": 30705,
+      "exclusion_winner_changed_share": 0.07928802171156771,
+      "families": {
+        "L": {
+          "eligible": 74198,
+          "changed": 0,
+          "exclusion_eligible": 74198,
+          "exclusion_changed": 0,
+          "changed_share": 0.0,
+          "exclusion_changed_share": 0.0
+        },
+        "P": {
+          "eligible": 186271,
+          "changed": 60752,
+          "exclusion_eligible": 185372,
+          "exclusion_changed": 59224,
+          "changed_share": 0.3261484611131094,
+          "exclusion_changed_share": 0.3194873012105388
+        },
+        "C": {
+          "eligible": 331922,
+          "changed": 25811,
+          "exclusion_eligible": 320704,
+          "exclusion_changed": 2524,
+          "changed_share": 0.07776224534679835,
+          "exclusion_changed_share": 0.007870185591698263
+        },
+        "R": {
+          "eligible": 193442,
+          "changed": 20621,
+          "exclusion_eligible": 185903,
+          "exclusion_changed": 0,
+          "changed_share": 0.10660042803527672,
+          "exclusion_changed_share": 0.0
+        }
+      }
+    },
+    "r2_same_sample30": {
+      "orders": 496773,
+      "order_correlation": 0.8419115653306487,
+      "winning_family_changed_share": 0.20388386647422466,
+      "moments": {
+        "n": 496773,
+        "x": 281409.162142524,
+        "y": 246520.48986336438,
+        "xx": 234720.35643588332,
+        "yy": 205871.92787232806,
+        "xy": 206425.30810328174
+      }
+    },
+    "r2_full_market": {
+      "orders": 14079004,
+      "order_correlation": 0.9127681310407225,
+      "winning_family_changed_share": 0.1746400526628162,
+      "moments": {
+        "n": 14079004,
+        "x": 6887986.2945127105,
+        "y": 6190326.793115983,
+        "xx": 5490075.3178961,
+        "yy": 5003148.827108776,
+        "xy": 5036001.384252205
+      }
+    },
+    "new_full_market": {
+      "status": "unavailable",
+      "reason": "r2 per-order union arrays retired; prohibited full-market native rerun"
+    }
+  },
+  "act": {
+    "new_sample30": {
+      "orders": 496773,
+      "order_correlation": 0.9342916711936388,
+      "winning_family_changed": 49000,
+      "winning_family_changed_share": 0.0986366006204041,
+      "exclusion_eligible": 387259,
+      "exclusion_winner_changed": 30705,
+      "exclusion_winner_changed_share": 0.07928802171156771,
+      "families": {
+        "L": {
+          "eligible": 74198,
+          "changed": 0,
+          "exclusion_eligible": 74198,
+          "exclusion_changed": 0,
+          "changed_share": 0.0,
+          "exclusion_changed_share": 0.0
+        },
+        "P": {
+          "eligible": 186271,
+          "changed": 60752,
+          "exclusion_eligible": 185372,
+          "exclusion_changed": 59224,
+          "changed_share": 0.3261484611131094,
+          "exclusion_changed_share": 0.3194873012105388
+        },
+        "C": {
+          "eligible": 331922,
+          "changed": 25813,
+          "exclusion_eligible": 320704,
+          "exclusion_changed": 2524,
+          "changed_share": 0.07776827085881623,
+          "exclusion_changed_share": 0.007870185591698263
+        },
+        "R": {
+          "eligible": 194782,
+          "changed": 25799,
+          "exclusion_eligible": 185903,
+          "exclusion_changed": 0,
+          "changed_share": 0.13245063712252672,
+          "exclusion_changed_share": 0.0
+        }
+      }
+    },
+    "r2_same_sample30": {
+      "orders": 496773,
+      "order_correlation": 0.8417971192202109,
+      "winning_family_changed_share": 0.2041999061945798,
+      "moments": {
+        "n": 496773,
+        "x": 281409.162142524,
+        "y": 246694.95228845635,
+        "xx": 234720.35643588332,
+        "yy": 205909.20849455084,
+        "xy": 206460.71399580312
+      }
+    },
+    "r2_full_market": {
+      "orders": 14079004,
+      "order_correlation": 0.9125219777371567,
+      "winning_family_changed_share": 0.17499646992074155,
+      "moments": {
+        "n": 14079004,
+        "x": 6887986.2945127105,
+        "y": 6192823.049999435,
+        "xx": 5490075.3178961,
+        "yy": 5003526.45250719,
+        "xy": 5035881.493758444
+      }
+    },
+    "new_full_market": {
+      "status": "unavailable",
+      "reason": "r2 per-order union arrays retired; prohibited full-market native rerun"
+    }
+  }
+}
