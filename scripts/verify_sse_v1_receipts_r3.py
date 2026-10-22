@@ -1,12 +1,14 @@
 """Replay one v1 day in the retained r2 comparison namespace, including hashes."""
 from concurrent.futures import ProcessPoolExecutor,as_completed
 import hashlib
+import gzip
 import json
 import multiprocessing
 import os
 from pathlib import Path
 import runpy
 import subprocess
+import sys
 
 os.environ['PYTHONDONTWRITEBYTECODE']='1'
 for name in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','NUMEXPR_NUM_THREADS','ARROW_NUM_THREADS'):
@@ -41,6 +43,8 @@ def main():
             row['historical_snapshot_only_identity']=prior[row['code']]['historical_snapshot_only_identity']
             rows.append(row)
     r2.save_day(ROOT/'v1'/f'{day}.jsonl.gz',rows)
+    with gzip.open(ROOT/'v1'/f'{day}.jsonl.gz','rt') as stream:
+        rows=[json.loads(line) for line in stream]
     differences=[]
     scientific=[]
     for row in sorted(rows,key=lambda r:r['code']):
@@ -69,8 +73,32 @@ def main():
             '因子/algobench/src/algobench/event_prestate_accel.py','lv2_snapshot_workspace/src/snapshot/events.py')})
     write(ROOT/'v1/verification.json',receipt)
     r2.remove_day(HOT/day,paths,ROOT/'v1')
-    print(json.dumps(receipt),flush=True)
+    print(json.dumps({k:v for k,v in receipt.items() if k!='differences'}),flush=True)
+
+
+def compare_only():
+    day='2026-06-01'
+    path=ROOT/'v1/verification.json'
+    receipt=json.loads(path.read_text())
+    prior=old_receipts(day)
+    with gzip.open(ROOT/'v1'/f'{day}.jsonl.gz','rt') as stream:
+        rows=[json.loads(line) for line in stream]
+    clean=lambda r:{k:v for k,v in r.items() if k not in ('wall_seconds','cpu_seconds')}
+    current={r['code']:clean(r) for r in rows}
+    expected={k:clean(v) for k,v in prior.items()}
+    differences=[dict(code=c,fields=[k for k in set(current[c])|set(expected[c]) if current[c].get(k)!=expected[c].get(k)])
+        for c in sorted(current) if current[c]!=expected[c]]
+    if set(current)!=set(expected):raise ValueError('v1 persisted comparison coverage differs')
+    digest=lambda v:hashlib.sha256(json.dumps([v[c] for c in sorted(v)],sort_keys=True).encode()).hexdigest()
+    receipt.update(scientific_records_exact_equal=not differences,differences=differences,
+        prior_scientific_sha256=digest(expected),current_scientific_sha256=digest(current),
+        comparison_representation='persisted canonical JSON; exact fields and serialized identity hashes',
+        current_receipt_sha256=sha(ROOT/'v1'/f'{day}.jsonl.gz'),
+        comparison_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
+    write(path,receipt)
+    print(json.dumps(dict(scientific_records_exact_equal=not differences,differences=len(differences),
+        scientific_sha256=receipt['current_scientific_sha256'])),flush=True)
 
 
 if __name__=='__main__':
-    main()
+    compare_only() if '--compare-only' in sys.argv else main()
