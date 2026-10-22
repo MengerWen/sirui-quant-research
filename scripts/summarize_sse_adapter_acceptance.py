@@ -138,13 +138,19 @@ def summary():
         regression = read(ROOT/'regression.json.gz')
         result['regression'] = {k:regression[k] for k in ('revision','reference','depth_reference','timing','records','default_replay')}
     guards = []
-    for pointer in sorted(ROOT.glob('*.pointer')):
+    for pointer in sorted([*ROOT.glob('*.pointer'), *ROOT.glob('*-guard.json')]):
         path = Path(pointer.read_text().strip())
         value = read(path)
         guards.append(dict(pointer=str(pointer), manifest=str(path), sha256=sha(path),
             **{k:value.get(k) for k in ('name','git_revision','start_ts','end_ts','exit_code','cpu_quota','memory_max',
                 'memory_high','memory_swap_max','termination_reason','resource_usage','scope','trading_window')}))
     result['guards'] = guards
+    result['guard_wall_seconds'] = sum((datetime.fromisoformat(g['end_ts'])-datetime.fromisoformat(g['start_ts'])).total_seconds()
+        for g in guards if g.get('end_ts') and g.get('start_ts'))
+    for name in ('default-resolution-audit','loop-batch-budget-snapshot'):
+        path = ROOT/(name+'.json')
+        if path.exists():
+            result[name] = read(path)
     write(ROOT/'summary.json', result)
     print(json.dumps({k:result.get(k) for k in ('loop','engines')},ensure_ascii=False)[:2500])
 
