@@ -1,0 +1,16 @@
+Running as unit: guard-sse-native-cleanup-tests-98271d6c.scope; invocation ID: 2b8e3b1b0c72486fb1a7a0b292aefdbd
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.6.0 -- /tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python
+rootdir: /home/wenjie/src/sirui-quant-research
+collecting ... collected 8 items
+
+scripts/tests/test_sse_native_certification_inputs.py::test_readable_hash_conflict_never_uses_recovery PASSED [ 12%]
+scripts/tests/test_sse_native_certification_inputs.py::test_missing_mount_uses_recovery_and_checks_returned_bytes PASSED [ 25%]
+scripts/tests/test_sse_native_certification_inputs.py::test_cumulative_pair_cannot_substitute_for_external_triple PASSED [ 37%]
+scripts/tests/test_sse_native_certification_inputs.py::test_empty_snapshot_page_does_not_fabricate_auction_coverage PASSED [ 50%]
+scripts/tests/test_sse_native_certification_inputs.py::test_actual_parquet_metadata_and_row_counts_are_checked PASSED [ 62%]
+scripts/tests/test_sse_native_certification_inputs.py::test_recovery_cleanup_cannot_remove_persistent_source PASSED [ 75%]
+scripts/tests/test_sse_native_certification_inputs.py::test_hot_inventory_rejects_unregistered_members PASSED [ 87%]
+scripts/tests/test_sse_native_certification_inputs.py::test_hot_inventory_rejects_external_symlink PASSED [100%]
+
+============================== 8 passed in 0.18s ===============================

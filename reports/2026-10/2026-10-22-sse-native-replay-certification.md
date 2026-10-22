@@ -90,7 +90,7 @@
 
 该输入核验阶段不足五分钟，末尾五分钟窗口截为整个已运行阶段，平均 0.4122 核；未另采样一个完整五分钟区间。正式回放没有运行，其墙钟、总 CPU、平均核数和最后五分钟核利用率均不适用。没有速度门或因耗时退出。
 
-最终 Linux 检查 **8 passed**，覆盖可读原件哈希冲突、不可读来源恢复后的内容校验、外部三元组要求、空快照覆盖、Parquet 行数、持久原件保护、未知热目录成员和越界符号链接保护。[测试记录](2026-10-22-sse-native-replay-certification-evidence/cleanup-tests.log)和[guard 证据](2026-10-22-sse-native-replay-certification-evidence/cleanup-tests-guard.json)均来自 wenjie。没有把这些接口测试算作真实回放认证。
+最终 Linux 检查 **8 passed**，覆盖可读原件哈希冲突、不可读来源恢复后的内容校验、外部三元组要求、空快照覆盖、Parquet 行数、持久原件保护、未知热目录成员和越界符号链接保护。[测试记录](2026-10-22-sse-native-replay-certification-evidence/cleanup-tests.txt)和[guard 证据](2026-10-22-sse-native-replay-certification-evidence/cleanup-tests-guard.json)均来自 wenjie。没有把这些接口测试算作真实回放认证。
 
 个人 ext4 配额收尾占用 6,574,920 KiB、硬限额 10,000,000 KiB，余量约 3.27 GiB。`quota -w` 对 tmpfs 给出无法 stat 的提示；ext4 配额行仍可读取。桶配额直接查询返回 `Access Denied`，没有改权限或访问其他账户；本轮仅进行计划内有界核验，未据历史配额开展长期写入。
 

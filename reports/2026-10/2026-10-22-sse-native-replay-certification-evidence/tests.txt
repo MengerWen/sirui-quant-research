@@ -1,0 +1,14 @@
+Running as unit: guard-sse-native-input-tests-r03-72e475c2.scope; invocation ID: 5a77147054d440cc8f9c47c98c816f84
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.6.0 -- /tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python
+rootdir: /home/wenjie/src/sirui-quant-research
+collecting ... collected 6 items
+
+scripts/tests/test_sse_native_certification_inputs.py::test_readable_hash_conflict_never_uses_recovery PASSED [ 16%]
+scripts/tests/test_sse_native_certification_inputs.py::test_missing_mount_uses_recovery_and_checks_returned_bytes PASSED [ 33%]
+scripts/tests/test_sse_native_certification_inputs.py::test_cumulative_pair_cannot_substitute_for_external_triple PASSED [ 50%]
+scripts/tests/test_sse_native_certification_inputs.py::test_empty_snapshot_page_does_not_fabricate_auction_coverage PASSED [ 66%]
+scripts/tests/test_sse_native_certification_inputs.py::test_actual_parquet_metadata_and_row_counts_are_checked PASSED [ 83%]
+scripts/tests/test_sse_native_certification_inputs.py::test_recovery_cleanup_cannot_remove_persistent_source PASSED [100%]
+
+============================== 6 passed in 0.18s ===============================

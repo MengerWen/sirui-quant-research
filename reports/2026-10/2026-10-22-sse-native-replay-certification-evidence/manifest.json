@@ -5,7 +5,7 @@
     "sha256": "a66565a8fd081daac1b0e65b14d7db2291ff8f0ad3b68449f57755eaebc78c00"
   },
   {
-    "name": "cleanup-tests.log",
+    "name": "cleanup-tests.txt",
     "bytes": 1470,
     "sha256": "3a958751974344fcc351127b05f2255a516afa4912033f5984d31db2dcb39b63"
   },
@@ -60,7 +60,7 @@
     "sha256": "1645c15696596ad74f16557d7f7c8dd7788386fcc31bb9baf01296fea5cfe851"
   },
   {
-    "name": "tests.log",
+    "name": "tests.txt",
     "bytes": 1242,
     "sha256": "00ef90c1643e31ae01f982a17b451622d1567ba991efcdc73a4d418421a3019a"
   },
