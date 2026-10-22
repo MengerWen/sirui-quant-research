@@ -52,3 +52,19 @@ def test_phase_gateway_uses_bounded_single_day_ranges(monkeypatch):
     frame, audit = load_sse_phase_codes('2026-06-30', ['600000', '600001'])
     assert frame.nescsecurityid.tolist() == ['600000.SH'] and len(calls) == 1
     assert audit['rows'] == 1 and audit['pages'][0]['query_count'] == 1
+
+
+def test_formal_universe_excludes_stock_day_once_before_dispatch(monkeypatch):
+    from algobench.formal.panel import exclude_sse_suspended
+    calls = []
+    def read(day, codes):
+        calls.append((day,codes))
+        return pd.DataFrame(dict(nescsecurityid=['600000.SH','600001.SH'],
+            mdtime=[93000000,93000000],tradingphasecode=[3,8])), dict(rows=2)
+    monkeypatch.setattr('snapshot.external_snapshot.load_sse_phase_codes', read)
+    universe = pd.DataFrame(dict(date=['2026-06-30']*3,code=['000001','600000','600001']))
+    output, statuses, audit = exclude_sse_suspended(universe)
+    assert output.code.tolist() == ['000001','600000']
+    assert calls == [('2026-06-30',['600000','600001'])]
+    assert statuses['2026-06-30']['600001'].excluded
+    assert audit['excluded'] == [dict(date='2026-06-30',code='600001',reason='停牌（阶段码）')]

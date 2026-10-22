@@ -3526,6 +3526,8 @@ def _day_fingerprint(
     }
     if "sse_adapter_clock" in universe_identity:
         payload["sse_adapter_clock"] = universe_identity["sse_adapter_clock"]
+    if "sse_phase_exclusion" in universe_identity:
+        payload["sse_phase_exclusion"] = universe_identity["sse_phase_exclusion"]
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode(
         "utf-8"
     )
@@ -4609,7 +4611,10 @@ class _PanelExecution:
                 from dataclasses import asdict
                 self.asdict = asdict
                 self.universe_identity = {**self.universe_identity, "sse_adapter_clock": {
-                    str(k): v.identity for k, v in self.sse_profiles.get(self.day, {}).items()}}
+                    str(k): v.identity for k, v in self.sse_profiles.get(self.day, {}).items()},
+                    "sse_phase_exclusion": dict(
+                        statuses={c: asdict(s) for c,s in self.sse_phase_statuses.get(self.day, {}).items()},
+                        excluded=[r for r in self.sse_phase_audit['excluded'] if r['date'] == self.day])}
             self.fingerprint = _day_fingerprint(
                 date=self.day,
                 phase=self.phase,
@@ -6020,7 +6025,10 @@ class _WindowExecution:
                 from dataclasses import asdict
                 self.asdict = asdict
                 self.universe_identity = {**self.universe_identity, "sse_adapter_clock": {
-                    str(k): v.identity for k, v in self.sse_profiles.get(self.day, {}).items()}}
+                    str(k): v.identity for k, v in self.sse_profiles.get(self.day, {}).items()},
+                    "sse_phase_exclusion": dict(
+                        statuses={c: asdict(s) for c,s in self.sse_phase_statuses.get(self.day, {}).items()},
+                        excluded=[r for r in self.sse_phase_audit['excluded'] if r['date'] == self.day])}
             for self.window in self.windows:
                 self.window_id = self.window.window_id
                 self.columns = self.formal_columns_by_window[self.window_id]
