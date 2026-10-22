@@ -40,3 +40,17 @@ def test_observed_invalid_components_are_zero(change):
     for p in simple_path_quality(frame):
         assert p.observed and not p.valid
         assert path_strength(p, theta_length=2) == 0
+
+
+def test_bottleneck_support_equals_full_components_with_branches_cycles_and_missing_edges():
+    rng = np.random.default_rng(3140)
+    for _ in range(100):
+        n = int(rng.integers(1, 80))
+        frame = pd.DataFrame({"cancel_order_id": rng.integers(-30, 30, n),
+            "replacement_order_id": rng.integers(-30, 30, n), "cancel_seq": rng.integers(1, 100, n),
+            "replacement_submit_seq": rng.integers(1, 100, n),
+            "edge_score": rng.choice([0., .2, .8, 1., np.nan, np.inf, -1.], n)})
+        frame = pd.concat([frame, edges().assign(cancel_order_id=lambda x: x.cancel_order_id + 100,
+            replacement_order_id=lambda x: x.replacement_order_id + 100)], ignore_index=True).sample(frac=1, random_state=7)
+        expected = [row.minimum for row in simple_path_quality(frame) if row.valid and row.minimum > 0]
+        np.testing.assert_array_equal(simple_path_bottlenecks(frame), expected)

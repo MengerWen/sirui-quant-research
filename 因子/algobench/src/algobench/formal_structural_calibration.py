@@ -216,8 +216,8 @@ def f16_priority_raw_observations(
 
 def simple_path_bottlenecks(edges: pd.DataFrame) -> np.ndarray:
     """仅从完整可观察的因果简单路径收集正瓶颈值。"""
-    from .formal_simple_paths import simple_path_quality
-    return positive_values([row.minimum for row in simple_path_quality(edges) if row.valid])
+    from .formal_simple_paths import simple_path_positive_bottlenecks
+    return simple_path_positive_bottlenecks(edges)
 
 
 def build_f40_trade_episodes(
@@ -1926,10 +1926,13 @@ def collect_structural_calibration_observations(
     mark = time.perf_counter()
     depletion = p03_depletions(event_prestate, market_impacts=getattr(replay, "market_impacts", None), theta_wall=parameters.theta_wall_seconds, theta_events=parameters.theta_events)
     phase["p03"] = time.perf_counter() - mark
+    mark = time.perf_counter()
+    bottlenecks = simple_path_bottlenecks(edges)
+    phase["f31"] = time.perf_counter() - mark
     raw: dict[str, np.ndarray] = {
         "f16.queue_improvement_ratio": positive_values(queue),
         "f16.price_priority_ticks": positive_values(price),
-        "f31.bottleneck_quality": simple_path_bottlenecks(edges),
+        "f31.bottleneck_quality": bottlenecks,
         "lambda42.best_R": f42,
         "p03.depletion": depletion,
         "f85.two_sided_best_depth": two_sided_best_depth(order_prestate),
