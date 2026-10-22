@@ -48,7 +48,9 @@ def layers(rows,*,r3):
             monotone_failed_stock_days=sum(not r['w4']['monotone']['path_exists'] for r in native),
             cutoff_closure={k:sum(r['cutoff_closure'].get(k,0) for r in native) for k in
                 ('closed_orders','complete_changes','E_flag_changes','incomplete_episodes_changes')},
-            queue=dict(sum((Counter({k:v for k,v in r['w4']['queue'].items() if isinstance(v,(int,float))}) for r in native),Counter())))
+            queue=dict(sum((Counter({k:v for k,v in r['w4']['queue'].items() if isinstance(v,(int,float))})
+                for r in native if 'status' not in r['w4']['queue']),Counter())),
+            queue_diagnostic=dict(sum((Counter(r['w4']['queue_candidate_matches']) for r in native),Counter())))
     return result
 
 def tv(a,b):

@@ -127,7 +127,9 @@ def summarize(records):
     result['external'] = dict(sum((Counter(r['w4']['counts']) for r in records), Counter()))
     result['monotone'] = dict(path_stock_days=sum(r['w4']['monotone']['path_exists'] for r in records),
         failed_stock_days=sum(not r['w4']['monotone']['path_exists'] for r in records))
-    result['queue'] = dict(sum((Counter({k:v for k,v in r['w4']['queue'].items() if isinstance(v,(int,float))}) for r in records), Counter()))
+    result['queue'] = dict(sum((Counter({k:v for k,v in r['w4']['queue'].items() if isinstance(v,(int,float))})
+        for r in records if 'status' not in r['w4']['queue']), Counter()))
+    result['queue_diagnostic'] = dict(sum((Counter(r['w4']['queue_candidate_matches']) for r in records),Counter()))
     result['queue_semantic_evidence'] = dict(sum((Counter(r['w4']['queue_semantic_evidence']) for r in records), Counter()))
     result['clock_fits'] = dict(Counter(r['w4']['fixed_fit']['status'] for r in records))
     opening = Counter()
