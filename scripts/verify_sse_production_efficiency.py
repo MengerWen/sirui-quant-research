@@ -106,7 +106,7 @@ def exception_record(error):
                 origin={k:v for k,v in stack[-1].items() if k != 'line'}, stack=stack)
 
 
-def verify_stock(code):
+def verify_stock(code, labels=None):
     events = speed.source(code)
     windows = speed.split_event_windows(speed.canonicalize_event_block(events, window_spec=speed.SPEC))
     result = dict(code=code, events=len(events), outputs={})
@@ -117,6 +117,8 @@ def verify_stock(code):
                 replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True)), reconstruction_digest),
              ('depth', lambda: build_depth_checkpoints(windows, top_n=10), frame_digest)]
     for label, call, fingerprint in calls:
+        if labels is not None and label not in labels:
+            continue
         wall, cpu = speed.active_monotonic(), time.process_time()
         try:
             value = call()
@@ -204,7 +206,7 @@ def measure_micro(day, revisions):
     for revision in revisions:
         load_production_revision(revision)
         wall,cpu = speed.active_monotonic(),time.process_time()
-        row = verify_stock('600584')
+        row = verify_stock('600584', labels=('prestate','v1'))
         variants.append(dict(revision=revision,wall_seconds=speed.active_monotonic()-wall,
             cpu_seconds=time.process_time()-cpu,**row))
     summary = dict(date=day,variants=variants,
