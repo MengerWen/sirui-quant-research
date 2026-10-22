@@ -17,7 +17,7 @@ DEFAULT_SCOPE = REPO / "因子/algobench/configs/open5m_corrected_344_scope_v1.j
 
 
 def build_corrected344_manifest(*, registry=None):
-    registry = registry or load_count_proxy_registry(OLD_REGISTRY)
+    registry = registry or load_count_proxy_registry(OLD_REGISTRY, historical_registration=True)
     base = load_feature_manifest(REPO / "因子/algobench/configs/szse_model328_feature_manifest_v1.json")
     features = deepcopy(base["features"])
     for number in RESTORED_FACTORS:

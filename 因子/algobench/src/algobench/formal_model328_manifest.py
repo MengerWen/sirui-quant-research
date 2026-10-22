@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from .cancel_phase_registry import cancel_phase_columns, cancel_phase_registry_hash
-from .depth_match_registry import depth_match_columns, depth_match_registry_hash, parse_depth_match_column
+from .depth_match_registry import depth_match_columns, depth_match_registry_hash, depth_match_contract, parse_depth_match_column
 from .formal_preregister_loader import COUNT_PROXY_RAW_BANK_SCHEMA_VERSION, load_count_proxy_registry
 
 SCHEMA = "szse-model328-feature-manifest-v1"
@@ -84,7 +84,7 @@ def build_feature_manifest(observation, *, registry=None):
     used = model_source.get("used_feature_indices")
     if not isinstance(used, list) or len(used) != 325 or used != sorted(set(used)) or not set(used) <= set(range(328)):
         raise ValueError("tree usage observation differs; all 328 inputs remain required")
-    registry = registry or load_count_proxy_registry(OLD_REGISTRY)
+    registry = registry or load_count_proxy_registry(OLD_REGISTRY, historical_registration=True)
     if registry.schema_version != COUNT_PROXY_RAW_BANK_SCHEMA_VERSION:
         raise ValueError("old source requires the v5 registry")
     old = {item["factor_id"]: item for item in registry.manifest}
@@ -106,7 +106,7 @@ def build_feature_manifest(observation, *, registry=None):
         authorities={"mapping": {k: v for k, v in mapping_source.items() if k != "bytes_base64"},
                      "model": {k: v for k, v in model_source.items() if k != "feature_names"}},
         registry_hashes={"old": registry.registry_hash, "cancel": cancel_phase_registry_hash(),
-                         "depth": depth_match_registry_hash()},
+                         "depth": depth_match_registry_hash(depth_match_contract(historical=True))},
         window={"start": "09:30:00", "end_exclusive": "09:35:00", "timezone": "Asia/Shanghai"})
     result["content_sha256"] = content_hash(result)
     return result
@@ -116,7 +116,7 @@ def validate_feature_manifest(document, *, registry=None):
     if document.get("schema_version") == "open5m-corrected-344-scope-v1":
         from .formal_corrected344_manifest import validate_corrected344_manifest
         return validate_corrected344_manifest(document, registry=registry)
-    registry = registry or load_count_proxy_registry(OLD_REGISTRY)
+    registry = registry or load_count_proxy_registry(OLD_REGISTRY, historical_registration=True)
     # Reconstruct the immutable mapping and cross-check every field against authority.
     authority_path = REPO / "因子/algobench/configs/szse_model328_authority_observation_v1.json"
     reference = build_feature_manifest(json.loads(authority_path.read_text(encoding="utf-8")), registry=registry)
