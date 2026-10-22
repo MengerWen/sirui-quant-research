@@ -25,9 +25,8 @@ def run(args):
     from algobench.paths import ensure_reuse_paths
     from algobench.formal_reference import load_formal_universe
     from algobench.formal_evaluation_specs import load_formal_evaluation_specs
-    from algobench.formal_real_data_calibration import StructuralCalibrationConsumer
+    from algobench.formal_real_data_calibration import StructuralCalibrationConsumer, prepare_structural_calibration_kernels
     from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE
-    from algobench.event_prestate_accel import prepare_event_prestate_kernel
     from algobench.ml.artifacts import atomic_write_json
     cfg = load_config(args.config)
     raw_config = day_runner._load_raw_config(args.config)
@@ -62,7 +61,7 @@ def run(args):
     item = items[0]
     window = load_formal_evaluation_specs(day_runner.REPO_ROOT /
         "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml").factor_windows["open5m_v1"]
-    prepare_event_prestate_kernel()
+    prepare_structural_calibration_kernels()
     baseline = None
     try:
         for mode in args.modes:
@@ -78,7 +77,14 @@ def run(args):
                 consumer = replace(consumer, pair_cancel_workers=args.pair_workers, pair_parallel_min_rows=0,
                     pair_cpu_slot_root=args.hot_root / "cpu_slots")
             mark = time.perf_counter()
-            payload = consumer(item).payload
+            if getattr(args, "profile_output", None) is not None:
+                import cProfile
+                profiler = cProfile.Profile()
+                payload = profiler.runcall(consumer, item).payload
+                args.profile_output.mkdir(parents=True, exist_ok=True)
+                profiler.dump_stats(str(args.profile_output / (mode + ".pstats")))
+            else:
+                payload = consumer(item).payload
             facts = payload["f40_source"]
             identity = {"supports": support_identity(payload), "coverage": payload["coverage"],
                         "rows": payload["rows"], "f40_facts_sha256": facts["sha256"],
@@ -118,6 +124,7 @@ def parse_args(argv=None):
     parser.add_argument("--pair-workers", type=int, default=4)
     parser.add_argument("--record-action-diagnostics", action="store_true")
     parser.add_argument("--sharded-whole-day-actions", action="store_true")
+    parser.add_argument("--profile-output", type=Path)
     return parser.parse_args(argv)
 
 
