@@ -65,7 +65,7 @@ def test_streaming_archive_captures_closed_sources_and_keeps_failed_evidence(tmp
         assert threading.get_ident() == creating_thread
         assert argv[:3] == ['mc','pipe','--quiet']
         assert argv[argv.index('--part-size')+1] == '16MiB'
-        assert argv[argv.index('--concurrent')+1] == '1'
+        assert argv[argv.index('--concurrent')+1] == '4'
         assert argv[-1] == 'company/bucket/owned/f40_sources.tar'
         return process
     monkeypatch.setattr(module.subprocess, 'Popen', popen)

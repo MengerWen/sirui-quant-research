@@ -265,7 +265,7 @@ class StreamingF40Archive:
         if self.publication is not None:
             attributes = f'uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG | 0o600}'
             self._process = subprocess.Popen([self.publication.executable, 'pipe', '--quiet',
-                '--attr', attributes, '--part-size', '16MiB', '--concurrent', '1',
+                '--attr', attributes, '--part-size', '16MiB', '--concurrent', '4',
                 self.publication.target(self.target)], stdin=subprocess.PIPE,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 env={**os.environ, 'GOMAXPROCS':'1'})
