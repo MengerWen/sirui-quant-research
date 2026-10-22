@@ -17,6 +17,7 @@ from scan_sse_matching_timestamps_r3 import ROOT,HOT,REPO,KNOWN
 from certify_sse_native_replay_r3 import R2,read_projection,old_receipts
 from sse_certification_r2_independent import parse_queue
 from sse_certification_r3_external import has_queue
+from sse_certification_r3_policy import report_state
 
 
 def latest(day):
@@ -62,7 +63,7 @@ def main():
     for day in DATES:
         with gzip.open(ROOT/'receipts'/f'{day}.jsonl.gz','rt') as stream:
             records=[json.loads(line) for line in stream]
-        native={r['code']:r for r in records if not r['snapshot_only']}
+        native={r['code']:dict(r,**report_state(r)) for r in records if not r['snapshot_only']}
         all_records.update({(day,c):r for c,r in native.items()})
         for code,frame in q1[day].groupby('code',sort=False):
             if code not in native:

@@ -12,6 +12,7 @@ from algobench.audits.server_inputs import write,sha
 from audit_sse_native_certification_inputs import DATES
 from scan_sse_matching_timestamps_r3 import ROOT,KNOWN
 from certify_sse_native_replay_r3 import R2
+from sse_certification_r3_policy import report_state
 
 def load(path):
     with gzip.open(path,'rt') as stream:
@@ -22,6 +23,7 @@ def add(rows,key):
 
 def layers(rows,*,r3):
     native=[r for r in rows if not r['snapshot_only']]
+    if r3:native=[dict(r,**report_state(r)) for r in native]
     result=dict(stock_days=len(rows),native_stock_days=len(native),snapshot_only_stock_days=len(rows)-len(native),
         events=sum(r['canonical_events'] for r in native),
         w1_differing_stock_days=sum(any(r['w1_differences'].values()) for r in native),
@@ -40,6 +42,7 @@ def layers(rows,*,r3):
         r['w4']['counts'].get('existence_equal',0)<r['w4']['counts'].get('existence_compared',0) for r in native)
     if r3:
         result.update(unusable_stock_days=sum(r['unusable'] for r in native),
+            strict_rule_rejected_stock_days=sum(r['strict_rule_rejected'] for r in native),
             unusable_reasons=dict(Counter(reason for r in native for reason in r['unusable_reasons'])),
             monotone_path_stock_days=sum(r['w4']['monotone']['path_exists'] for r in native),
             monotone_failed_stock_days=sum(not r['w4']['monotone']['path_exists'] for r in native),
@@ -122,7 +125,7 @@ def main():
         'independent_orders','independent_negative_remaining','independent_quantity_conservation_failures','independent_totals',
         'production_observed_orders','order_identity_set_differences','grid','w6','w3_formula_branches')
     for day in DATES:
-        rows=load(ROOT/'receipts'/f'{day}.jsonl.gz');prior=load(R2/'receipts'/f'{day}.jsonl.gz')
+        rows=[dict(r,**report_state(r)) for r in load(ROOT/'receipts'/f'{day}.jsonl.gz')];prior=load(R2/'receipts'/f'{day}.jsonl.gz')
         new.extend(rows);old.extend(prior);lookup={r['code']:r for r in prior}
         days.append(dict(date=day,**layers(rows,r3=True)));old_days.append(dict(date=day,**layers(prior,r3=False)))
         summary=json.loads((ROOT/'days'/f'{day}.json').read_text());summaries.append(summary)
@@ -150,6 +153,7 @@ def main():
             if differing:stable_differences.append(dict(date=day,code=r['code'],fields=differing))
             if not r['snapshot_only'] and (r['unusable'] or not r['w4']['monotone']['path_exists'] or any(r['w2'].values())):
                 failures.append(dict(date=day,code=r['code'],unusable=r['unusable'],reasons=r['unusable_reasons'],failures=r['failures'],
+                    strict_rule_rejected=r['strict_rule_rejected'],
                     production_events=r['production_replayed_events'],events=r['canonical_events'],w2=r['w2'],external=r['w4']['counts'],
                     monotone=r['w4']['monotone'],samples=r['samples'],external_samples=r['w4']['samples']))
     write(ROOT/'layered-analysis.json',dict(total=layers(new,r3=True),days=days,r2_total=layers(old,r3=False),r2_days=old_days,

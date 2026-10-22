@@ -27,6 +27,7 @@ from audit_sse_native_certification_inputs import DATES, A_PREFIXES, CacheIntegr
 from fetch_sse_certification_r3_snapshots import QUEUE_DAYS
 from scan_sse_matching_timestamps_r3 import ROOT, HOT, REPO, KNOWN
 from sse_certification_r3_external import OrderedExternalAudit, describe_times, decode_clock
+from sse_certification_r3_policy import report_state
 
 R2 = Path('/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r2-20261022')
 Q1, Q2 = {}, {}
@@ -103,11 +104,7 @@ def stock(code):
     result.pop('status', None)
     result.pop('internal_passed', None)
     result.pop('main_holdout_certified', None)
-    complete = result['production_replayed_events'] == result['canonical_events']
-    differences = bool(result['failures'] or any(result['w1_differences'].values()) or any(result['w3_differences'].values()))
-    external_bad = complete and result['w4']['counts'].get('existence_compared',0) > result['w4']['counts'].get('existence_equal',0)
-    result['unusable'] = bool(differences or external_bad)
-    result['unusable_reasons'] = (['internal_implementation_error'] if differences else []) + (['external_book_mismatch'] if external_bad else [])
+    result.update(report_state(result))
     return result
 
 
@@ -204,7 +201,7 @@ def main(args):
         external_catalogs={kind:sha(args.root/kind/'catalog.json') if (args.root/kind/'catalog.json').exists() else None
             for kind in ('q1','q2')}, r2_supplement_catalog=sha(R2/'supplement/catalog.json'),
         source_files={name:sha(REPO/name) for name in ('scripts/certify_sse_native_replay_r3.py',
-            'scripts/sse_certification_r3_external.py','scripts/sse_certification_r3_forensics.py',
+            'scripts/sse_certification_r3_external.py','scripts/sse_certification_r3_forensics.py','scripts/sse_certification_r3_policy.py',
             'scripts/certify_sse_native_replay_r2.py','scripts/sse_certification_r2_independent.py',
             'lv2_snapshot_workspace/src/snapshot/sse_orderbook.py','lv2_snapshot_workspace/src/snapshot/replay/options.py',
             '因子/algobench/src/algobench/sse_reconstruction.py',
