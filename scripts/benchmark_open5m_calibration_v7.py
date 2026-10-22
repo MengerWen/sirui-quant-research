@@ -64,12 +64,28 @@ def structural_admission(args):
     args.hot_root.mkdir(parents=True, exist_ok=False)
     dates = selected.read_selected_dates(args.dates_file, expected_sha256=args.expected_dates_sha256, expected_count=601)
     cfg_context, _ = selected._load_context(args.config, dates)
+    benchmark_dates = tuple(getattr(args, 'benchmark_dates', DATES))
+    if not benchmark_dates or len(benchmark_dates) != len(set(benchmark_dates)) or not set(benchmark_dates).issubset(DATES):
+        raise ValueError('structural admission requires distinct authorized benchmark dates')
     results = dict(status='running', revision=args.expected_revision,
-        scientific_code_sha256=scientific_code_identity()['content_sha256'], dates=list(DATES),
+        scientific_code_sha256=scientific_code_identity()['content_sha256'], dates=list(benchmark_dates),
         kernel_sha256=file_sha256(args.kernel_bundle), raw_data_persisted=False,
         input_memory_limit_bytes=32*1024**3, profiles=['4-batch', '4-whole', '8-whole', '16-whole'], measurements={}, comparisons={})
     seed_rows = {}
     for day in DATES:
+        if day in benchmark_dates:
+            continue
+        identity, _ = selected._expected_day_identity(cfg=cfg_context,
+            config_path=args.config, day=day, revision=args.expected_revision)
+        daily.bind_calibration_dependencies(identity, args.kernel_bundle)
+        row = selected._validate_completed_day(output_root=args.formal_seed_root,
+            day=day, expected_identity=identity, selected_dates_sha256=args.expected_dates_sha256,
+            read_only=True)
+        if row is None:
+            raise ValueError('unrequested benchmark date requires a verified complete formal seed: '+day)
+        seed_rows[day] = row
+    results['reused_seed_dates'] = sorted(seed_rows)
+    for day in benchmark_dates:
         universe = load_formal_universe(cfg, (day,))
         codes = tuple(sorted(universe.code.astype(str).str.zfill(6).unique()))
         plan = daily.structural_query_plan(day, codes, FORMAL_L2_COLUMNS_BY_TABLE)
@@ -133,7 +149,7 @@ def structural_admission(args):
     selected._write_manifest(output_root=args.formal_seed_root, dates=dates,
         selected_dates_sha256=args.expected_dates_sha256, rows_by_date=seed_rows)
     results.update(status='complete', passed=True, seeded_dates=sorted(seed_rows),
-        formal_seed_root=str(args.formal_seed_root), admission_scope='complete ordinary and pressure days; identical inputs; exact supports, coverage and all F40 facts')
+        formal_seed_root=str(args.formal_seed_root), admission_scope='complete requested benchmark dates; identical inputs; exact supports, coverage and all F40 facts')
     atomic_write_json(args.output_root/'result.json', results)
     return results
 
@@ -185,13 +201,22 @@ def admit_f40_stage(*, output_root, sources, stage, parameters, theta_length, pr
     return results
 
 
-def main():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('config', 'kernel-bundle', 'dates-file', 'output-root', 'hot-root', 'formal-seed-root'):
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--expected-revision', required=True)
     parser.add_argument('--expected-dates-sha256', required=True)
-    structural_admission(parser.parse_args())
+    parser.add_argument('--benchmark-dates', nargs='+', choices=DATES, default=DATES,
+        help='Run only the named complete benchmark dates when other dates already have exact proofs')
+    args = parser.parse_args(argv)
+    if len(args.benchmark_dates) != len(set(args.benchmark_dates)):
+        parser.error('benchmark dates must be distinct')
+    return args
+
+
+def main():
+    structural_admission(parse_args())
     return 0
 
 
