@@ -52,7 +52,7 @@ def verify_opening_time_boundary(root,audit):
         if page['label']!='auction': continue
         if core.sha(page['path'])!=page['sha256']:
             raise ValueError('auction source hash differs during causal-time verification')
-        frame=pd.read_parquet(page['path'],columns=['code','mdtime'])
+        frame=pd.read_parquet(page['path'],columns=['code','mdtime'],use_threads=False)
         frame=frame.loc[frame.mdtime.astype('int64').gt(92500000)]
         for code,at in frame.groupby('code').mdtime.min().items():
             current=snapshot_ns(page['date'],int(at))
@@ -73,7 +73,7 @@ def verify_opening_time_boundary(root,audit):
 
 def snapshot_frame_page(item):
     source,method=core.read_verified(item,Path('/tmp/wenjie-sse-cert-r2-samples-20261022'))
-    frame=pd.read_parquet(source)
+    frame=pd.read_parquet(source,use_threads=False)
     frame=frame.loc[frame.nescsecurityid.astype(str).str[:3].isin(core.A_PREFIXES)]
     result=dict(date=item['date'],rows=len(frame),duplicates=int(frame.duplicated().sum()))
     if method=='verified_object_restore':
