@@ -29,6 +29,28 @@ def residual():
     ])
 
 
+def test_adjacent_quotes_equal_previous_checkpoints_and_remain_immutable():
+    replay = reconstruct_sse_orders(residual(), window_spec=WINDOW)
+    for order in replay.orders.values():
+        if order.first_pos == 0:
+            assert order.pre_bid == order.pre_ask == ((), ())
+            continue
+        previous = replay.checkpoints[order.first_pos-1]
+        for quote, offset in ((order.pre_bid, 0), (order.pre_ask, 4)):
+            expected = [(int(previous[i]),int(previous[i+1]))
+                        for i in range(offset,offset+4,2) if previous[i]]
+            assert quote == (tuple(p for p,q in expected),tuple(q for p,q in expected))
+
+
+def test_checkpoint_callback_preserves_next_event_quote_observation():
+    def callback(row, book):
+        if row.seq == 1:
+            book._add_level('B',99900,7)
+    replay = reconstruct_sse_orders(residual(),window_spec=WINDOW,source_checkpoint=callback)
+    assert replay.checkpoints[0,1] == 500
+    assert replay.orders[2].pre_bid == ((99900,),(507,))
+
+
 def facts(**overrides):
     return SubmissionEvidence(**(dict(evidence_id="synthetic_original_submission",known_at=pd.Timestamp("2026-06-30 09:30:00"),
                                       submit_ts=pd.Timestamp("2026-06-30 09:30:00"),qty=1000,

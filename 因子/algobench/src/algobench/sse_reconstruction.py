@@ -233,8 +233,11 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
         prices, quantities = book.depth(side, 2)
         return tuple(prices), tuple(quantities)
 
+    before_bid, before_ask = quote("B"), quote("S")
     for pos, row in enumerate(frame.itertuples(index=False)):
-        before_bid, before_ask = quote("B"), quote("S")
+        if source_checkpoint is not None:
+            before_bid, before_ask = quote("B"), quote("S")
+        event_ts = pd.Timestamp(row.ts)
         # New logical identities can only come from A or an unrested active T.
         birth_id = int(row.order_id) if row.etype == "order" else (
             int(row.bid_id if row.side == "B" else row.ask_id)
@@ -243,21 +246,21 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
         book.apply_source_event(row)
         if is_birth:
             observed = book.observed_orders[birth_id]
-            orders[birth_id] = LogicalOrder(birth_id, observed.side, int(row.seq), pd.Timestamp(row.ts),
+            orders[birth_id] = LogicalOrder(birth_id, observed.side, int(row.seq), event_ts,
                                             pos, before_bid, before_ask)
         if row.etype == "order":
             order = orders[int(row.order_id)]
-            order.native_add_seq, order.native_add_ts = int(row.seq), pd.Timestamp(row.ts)
+            order.native_add_seq, order.native_add_ts = int(row.seq), event_ts
             order.native_add_qty, order.resting_price = int(row.qty), int(row.price_tick)
         elif row.etype == "trade":
             active = birth_id if birth_id is not None and book.pending_aggressor == birth_id else None
             for oid in (int(row.bid_id), int(row.ask_id)):
                 target = orders[oid].initial_trades if oid == active else orders[oid].passive_trades
-                target.append((int(row.seq), pd.Timestamp(row.ts), int(row.qty), int(row.price_tick)))
+                target.append((int(row.seq), event_ts, int(row.qty), int(row.price_tick)))
         elif row.etype == "cancel":
-            orders[int(row.order_id)].cancels.append((int(row.seq), pd.Timestamp(row.ts), int(row.qty)))
-        for offset, side in ((0, "B"), (4, "S")):
-            prices, quantities = quote(side)
+            orders[int(row.order_id)].cancels.append((int(row.seq), event_ts, int(row.qty)))
+        before_bid, before_ask = quote("B"), quote("S")
+        for offset, (prices, quantities) in ((0, before_bid), (4, before_ask)):
             for level in range(min(2, len(prices))):
                 checkpoints[pos, offset+2*level:offset+2*level+2] = prices[level], quantities[level]
         if source_checkpoint is not None:
