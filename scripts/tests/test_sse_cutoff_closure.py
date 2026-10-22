@@ -32,7 +32,7 @@ def tail(*,exhausted=True,successor=False):
 
 def test_v2_closes_at_last_observed_sequence_and_keeps_original_quantity_unknown():
     frame=tail()
-    v1=reconstruct_sse_orders(frame,window_spec=cert.SPEC)
+    v1=reconstruct_sse_orders(frame,window_spec=cert.SPEC,replay_options=ReplayOptions(NATIVE_SSE_REPLAY,True))
     v2=reconstruct_sse_orders(frame,window_spec=cert.SPEC,replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY,True))
     assert v1.orders[2].episode_closed_seq is None
     assert v2.orders[2].episode_closed_seq==2
@@ -49,8 +49,9 @@ def test_midstream_closure_and_explicit_v1_are_bitwise_unchanged():
     default=reconstruct_sse_orders(frame,window_spec=cert.SPEC)
     explicit=reconstruct_sse_orders(frame,window_spec=cert.SPEC,replay_options=ReplayOptions(NATIVE_SSE_REPLAY,True))
     v2=reconstruct_sse_orders(frame,window_spec=cert.SPEC,replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY,True))
-    assert hashlib.sha256(pickle.dumps(default)).digest()==hashlib.sha256(pickle.dumps(explicit)).digest()
     assert hashlib.sha256(pickle.dumps(default)).digest()==hashlib.sha256(pickle.dumps(v2)).digest()
+    assert default.orders == explicit.orders
+    np.testing.assert_array_equal(default.checkpoints, explicit.checkpoints)
     assert v2.orders[2].episode_closed_seq==3
 
 
@@ -61,14 +62,21 @@ def test_nonexhausting_tail_closes_without_changing_identified_quantity():
     assert v2.orders[2].original_qty==50
 
 
-def test_default_metadata_and_v1_identity_remain_exact():
+def test_default_metadata_uses_v2_and_szse_still_uses_v6():
     options=DEFAULT_REPLAY_OPTIONS.resolve(is_sse=True)
-    expected=dict(version='sse-native-resting-v1',post_event_hold=True,fix_a=False,fix_c=False,
+    expected=dict(version='sse-native-resting-v2',post_event_hold=True,fix_a=False,fix_c=False,
         temporal_state_contract='post-event-hold-grid-lag-v1',terminal_closure_contract='same-channel-native-successor-v1',
-        trade_price_source='execution-v1',input_quality_contract='native-resting-passive-ledger-v1')
+        trade_price_source='execution-v1',input_quality_contract='native-resting-passive-ledger-v1',
+        sse_cutoff_closure_contract=SSE_CUTOFF_CLOSURE_CONTRACT)
     assert json.dumps(options.metadata(),sort_keys=True)==json.dumps(expected,sort_keys=True)
     explicit=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY,True)
     assert explicit.sse_cutoff_closure==SSE_CUTOFF_CLOSURE_CONTRACT
+    assert DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False).version == 'szse-matching-episodes-v6'
+    assert DEFAULT_REPLAY_OPTIONS.metadata()['market_contracts']['XSHG'] == NATIVE_SSE_CUTOFF_REPLAY
+    value = reconstruct_sse_orders(tail(), window_spec=cert.SPEC)
+    assert value.diagnostics()['replay_contract'] == NATIVE_SSE_CUTOFF_REPLAY
+    assert value.diagnostics()['cutoff_truncation_diagnostics'] == dict(
+        contract=SSE_CUTOFF_CLOSURE_CONTRACT, blocks=1, observed_quantity=100)
     with pytest.raises(ValueError):
         explicit.resolve(is_sse=False)
 

@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 from algobench.audits.server_inputs import sha, write
 from algobench.event_prestate import build_depth_checkpoints
-from snapshot.replay.options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
+from snapshot.replay.options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY, NATIVE_SSE_REPLAY
 
 ROOT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-production-efficiency-20261022')
 HOT = Path('/tmp/wenjie-sse-production-efficiency-20261022')
@@ -113,8 +113,10 @@ def verify_stock(code, labels=None):
     windows = speed.split_event_windows(speed.canonicalize_event_block(events, window_spec=speed.SPEC))
     result = dict(code=code, events=len(events), outputs={})
     calls = [('prestate', lambda: speed.build_event_prestate(windows, top_n=10,
-                trade_lookback_ms=1000, accelerated=True), frame_digest),
-             ('v1', lambda: speed.reconstruct_sse_orders(events, window_spec=speed.SPEC), reconstruction_digest),
+                trade_lookback_ms=1000, accelerated=True,
+                replay_options=ReplayOptions(NATIVE_SSE_REPLAY, True)), frame_digest),
+             ('v1', lambda: speed.reconstruct_sse_orders(events, window_spec=speed.SPEC,
+                replay_options=ReplayOptions(NATIVE_SSE_REPLAY, True)), reconstruction_digest),
              ('v2', lambda: speed.reconstruct_sse_orders(events, window_spec=speed.SPEC,
                 replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True)), reconstruction_digest),
              ('depth', lambda: build_depth_checkpoints(windows, top_n=10), frame_digest)]
@@ -193,7 +195,8 @@ def attribution_stock(code):
     events = speed.source(code)
     cpu = time.process_time()
     try:
-        value = speed.reconstruct_sse_orders(events,window_spec=speed.SPEC)
+        value = speed.reconstruct_sse_orders(events,window_spec=speed.SPEC,
+            replay_options=ReplayOptions(NATIVE_SSE_REPLAY, True))
         del value
     finally:
         module.SSEOrderBook = original
@@ -312,8 +315,10 @@ def measure_speed(day, codes, root):
         windows = speed.split_event_windows(speed.canonicalize_event_block(events,window_spec=speed.SPEC))
         profile = cProfile.Profile()
         profile.enable()
-        speed.build_event_prestate(windows,top_n=10,trade_lookback_ms=1000,accelerated=True)
-        speed.reconstruct_sse_orders(events,window_spec=speed.SPEC)
+        speed.build_event_prestate(windows,top_n=10,trade_lookback_ms=1000,accelerated=True,
+            replay_options=ReplayOptions(NATIVE_SSE_REPLAY, True))
+        speed.reconstruct_sse_orders(events,window_spec=speed.SPEC,
+            replay_options=ReplayOptions(NATIVE_SSE_REPLAY, True))
         profile.disable()
         functions=[dict(file=k[0],line=k[1],function=k[2],calls=v[1],own_seconds=v[2],cumulative_seconds=v[3])
                    for k,v in pstats.Stats(profile).stats.items()]

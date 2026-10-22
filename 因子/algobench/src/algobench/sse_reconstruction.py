@@ -127,6 +127,8 @@ class SSEReconstruction:
     code: str
     channel_no: int
     cutoff: pd.Timestamp
+    replay_version: str = "sse-native-resting-v2"
+    cutoff_truncation_diagnostics: dict = field(default_factory=dict)
 
     def evidence_orders(self) -> list[LogicalOrder]:
         start = self.day + pd.Timedelta(hours=self.window_spec.evidence_start.hour,
@@ -155,7 +157,9 @@ class SSEReconstruction:
     def diagnostics(self) -> dict:
         orders = self.evidence_orders()
         execution_only = [o for o in orders if o.native_add_seq is None]
-        return dict(source_rows=len(self.events), logical_orders=len(self.orders),
+        return dict(replay_contract=self.replay_version,
+                    cutoff_truncation_diagnostics=dict(self.cutoff_truncation_diagnostics),
+                    source_rows=len(self.events), logical_orders=len(self.orders),
                     observed_window_orders=len(orders),
                     execution_born_orders=sum(bool(o.initial_trades) for o in orders),
                     execution_only_orders=len(execution_only),
@@ -183,11 +187,11 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
     """Reconstruct one source channel; never inspect post-cutoff event payloads."""
     ensure_reuse_paths()
     from snapshot.sse_orderbook import SSEOrderBook, source_event_rows
-    if replay_options is not None:
-        from snapshot.replay.options import ReplayOptions
-        if not isinstance(replay_options, ReplayOptions):
-            raise TypeError('replay_options must be ReplayOptions')
-        replay_options = replay_options.resolve(is_sse=True)
+    from snapshot.replay.options import DEFAULT_REPLAY_OPTIONS, ReplayOptions
+    replay_options = DEFAULT_REPLAY_OPTIONS if replay_options is None else replay_options
+    if not isinstance(replay_options, ReplayOptions):
+        raise TypeError('replay_options must be ReplayOptions')
+    replay_options = replay_options.resolve(is_sse=True)
 
     frame = events.rename(columns={"evtype": "etype", "price_i": "price_tick"}).copy()
     if frame.empty:
@@ -266,8 +270,8 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
                 checkpoints[pos, offset+2*level:offset+2*level+2] = prices[level], quantities[level]
         if source_checkpoint is not None:
             source_checkpoint(row, book)
-    if replay_options is not None:
-        book.finalize_source_stream(last_seq=int(frame.seq.iloc[-1]), contract=replay_options.sse_cutoff_closure)
+    cutoff_proofs = book.finalize_source_stream(last_seq=int(frame.seq.iloc[-1]),
+        contract=replay_options.sse_cutoff_closure)
     book.assert_conservation()
     for oid, order in orders.items():
         observed = book.observed_orders[oid]
@@ -320,7 +324,11 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
                 raise ValueError("original limit conflicts with executions")
         order.evidence = evidence
     return SSEReconstruction(frame, orders, checkpoints, window_spec, day,
-                             str(frame.code.iloc[0]), int(frame.channel_no.iloc[0]), cutoff)
+                             str(frame.code.iloc[0]), int(frame.channel_no.iloc[0]), cutoff,
+                             replay_options.version,
+                             dict(contract=replay_options.sse_cutoff_closure, blocks=len(cutoff_proofs),
+                                  observed_quantity=sum(sum(t[2] for t in orders[oid].initial_trades)
+                                                        for oid in cutoff_proofs)))
 
 
 def phase_lifecycle(replay: SSEReconstruction, *, require_identified=True) -> pd.DataFrame:

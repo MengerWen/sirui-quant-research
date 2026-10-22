@@ -1,4 +1,7 @@
-"""Order-level research projections beside the strict native publication book."""
+"""Order-level research projections beside the strict native publication book.
+
+独立研究循环仅支持 sse-native-resting-v1，不提供 v2 截止闭合。
+"""
 from __future__ import annotations
 from dataclasses import asdict
 import time

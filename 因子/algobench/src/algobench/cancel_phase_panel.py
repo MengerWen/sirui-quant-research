@@ -111,7 +111,7 @@ def compute_cancel_phase_directions_stock_day(events: pd.DataFrame, *, day: str,
         if replay_options.fix_a:
             raise ValueError("SZSE replay options require native SZSE events")
         reconstructed = reconstruct_sse_orders(canonical.frame, window_spec=windows.window_spec,
-                                               submissions=submission_evidence)
+                                               submissions=submission_evidence, replay_options=replay_options)
         lifecycle = phase_lifecycle(reconstructed, require_identified=False)
         factor_events = reconstructed.events
     else:

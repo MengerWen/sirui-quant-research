@@ -35,6 +35,7 @@ from algobench.formal_evaluation_specs import FactorWindowSpec
 from algobench.sse_reconstruction import reconstruct_sse_orders
 from snapshot.events import build_event_stream
 from snapshot.sse_orderbook import SSEOrderBook
+from snapshot.replay.options import ReplayOptions, NATIVE_SSE_REPLAY
 from sirui_trading_window import active_monotonic
 from audit_sse_native_certification_inputs import read_verified, CacheIntegrityError, DATES, A_PREFIXES, ROOT as OLD
 from fetch_sse_certification_r2_snapshots import ROOT
@@ -207,7 +208,8 @@ def certify_stock(code, *, replay_options=None):
     prefix = events.iloc[:processed].copy()
     if len(prefix):
         windows = split_event_windows(canonicalize_event_block(prefix, window_spec=SPEC))
-        pre = build_event_prestate(windows, top_n=10, trade_lookback_ms=1000, accelerated=True)
+        pre = build_event_prestate(windows, top_n=10, trade_lookback_ms=1000, accelerated=True,
+            replay_options=replay_options or ReplayOptions(NATIVE_SSE_REPLAY, True))
         if pre.attrs.get('szse_replay_accelerated'):
             raise RuntimeError('SSE must use the Python pre-state path')
         selected = pre[['seq','event_leg','action_order_id',*PRE_STATE_FEATURE_COLUMNS]]
@@ -281,7 +283,8 @@ def certify_stock(code, *, replay_options=None):
     n1,d1,s1,n5,d5,s5 = Counter(),Counter(),[],Counter(),Counter(),[]
     if processed == len(events) and not result['canonical_field_differences']:
         logical = (reconstruct_sse_orders(events, window_spec=SPEC, replay_options=replay_options)
-            if replay_options is not None else reconstruct_sse_orders(events, window_spec=SPEC)) if len(events) else None
+            if replay_options is not None else reconstruct_sse_orders(events, window_spec=SPEC,
+                replay_options=ReplayOptions(NATIVE_SSE_REPLAY, True))) if len(events) else None
         result['production_observed_orders'] = len(production.observed_orders)
         result['order_identity_set_differences'] = len(set(reference.facts)^set(production.observed_orders))
         for oid, fact in reference.facts.items():

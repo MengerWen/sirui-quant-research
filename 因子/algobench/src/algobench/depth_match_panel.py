@@ -200,7 +200,8 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
     if is_sse_frame(events):
         if replay_options.fix_a or replay_plan is not None:
             raise ValueError("SZSE replay options require native SZSE events")
-        replay = reconstruct_sse_orders(events, window_spec=WINDOW, submissions=submission_evidence)
+        replay = reconstruct_sse_orders(events, window_spec=WINDOW, submissions=submission_evidence,
+                                        replay_options=replay_options)
         return depth_projection(replay)
     if order_domain not in ('v6_economic', 'historical_all_submissions'):
         raise ValueError('unknown DM order domain')

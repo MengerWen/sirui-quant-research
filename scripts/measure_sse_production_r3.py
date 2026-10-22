@@ -24,6 +24,7 @@ from algobench.audits.server_inputs import sha, write
 from algobench.event_prestate import build_event_prestate
 from algobench.event_windows import canonicalize_event_block, split_event_windows
 from algobench.sse_reconstruction import reconstruct_sse_orders
+from snapshot.replay.options import ReplayOptions, NATIVE_SSE_REPLAY, DEFAULT_REPLAY_OPTIONS
 from sirui_trading_window import active_monotonic
 from audit_sse_native_certification_inputs import CacheIntegrityError,A_PREFIXES
 from certify_sse_native_replay_r2 import stage_day, remove_day, SPEC
@@ -57,12 +58,14 @@ def invoke(code):
     failure = None
     try:
         if PHASE == 'prestate':
-            value = build_event_prestate(windows, top_n=10, trade_lookback_ms=1000, accelerated=True)
+            value = build_event_prestate(windows, top_n=10, trade_lookback_ms=1000, accelerated=True,
+                replay_options=ReplayOptions(NATIVE_SSE_REPLAY, True) if EXPECT_SSE else DEFAULT_REPLAY_OPTIONS)
             if EXPECT_SSE and value.attrs.get('szse_replay_accelerated'):
                 raise RuntimeError('SSE production branch unexpectedly accelerated')
             output_rows = len(value)
         else:
-            value = reconstruct_sse_orders(events, window_spec=SPEC)
+            value = reconstruct_sse_orders(events, window_spec=SPEC,
+                replay_options=ReplayOptions(NATIVE_SSE_REPLAY, True))
             output_rows = len(value.orders)
     except (ValueError, KeyError) as error:
         output_rows = 0
@@ -160,8 +163,9 @@ def main(args):
     profiler=cProfile.Profile()
     profiler.enable()
     try:
-        build_event_prestate(windows,top_n=10,trade_lookback_ms=1000,accelerated=True)
-        reconstruct_sse_orders(events,window_spec=SPEC)
+        build_event_prestate(windows,top_n=10,trade_lookback_ms=1000,accelerated=True,
+            replay_options=ReplayOptions(NATIVE_SSE_REPLAY, True))
+        reconstruct_sse_orders(events,window_spec=SPEC,replay_options=ReplayOptions(NATIVE_SSE_REPLAY, True))
         failure=None
     except (ValueError,KeyError) as error:
         failure=f'{type(error).__name__}: {error}'

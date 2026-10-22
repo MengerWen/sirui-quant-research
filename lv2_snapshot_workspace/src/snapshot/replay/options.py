@@ -40,7 +40,7 @@ class ReplayOptions:
 
     def resolve(self, *, is_sse):
         if self.version == NATIVE_REPLAY:
-            return ReplayOptions(NATIVE_SSE_REPLAY if is_sse else OBSERVABLE_REPLAY, True)
+            return ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY if is_sse else OBSERVABLE_REPLAY, True)
         if (is_sse and self.fix_a) or (not is_sse and self.version in (NATIVE_SSE_REPLAY, NATIVE_SSE_CUTOFF_REPLAY)):
             raise ValueError('replay contract differs from the native source exchange')
         return self
@@ -93,7 +93,7 @@ class ReplayOptions:
         if self.execution_prices:
             result.update(trade_price_source="execution-v1", input_quality_contract="complete-known-contiguous-v1")
         if self.version == NATIVE_REPLAY:
-            result['market_contracts'] = dict(XSHE=OBSERVABLE_REPLAY, XSHG=NATIVE_SSE_REPLAY)
+            result['market_contracts'] = dict(XSHE=OBSERVABLE_REPLAY, XSHG=NATIVE_SSE_CUTOFF_REPLAY)
             result['input_quality_contract'] = 'native-market-specific-v1'
         elif self.version in (NATIVE_SSE_REPLAY, NATIVE_SSE_CUTOFF_REPLAY):
             result['input_quality_contract'] = 'native-resting-passive-ledger-v1'

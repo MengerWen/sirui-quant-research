@@ -89,7 +89,7 @@ def test_execution_only_order_is_retained_with_unknown_total():
     assert order.execution_exhausted_level is True
     assert order.observed_qty == 600 and order.original_qty is None
     assert order.submit_ts == order.first_ts
-    assert order.episode_closed_seq is None and order.live_qty == 0
+    assert order.episode_closed_seq == 5 and order.live_qty == 0
     projection = project_depth_match_events(frame)
     assert len(projection) == 1 and projection.A.iloc[0] == 1
     assert not projection.Q_observable.iloc[0]
