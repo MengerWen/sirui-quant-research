@@ -169,12 +169,16 @@ def _prepare_calibration_kernels(*, extra_preparer=None):
     cache.mkdir(parents=True, exist_ok=True)
     if _filesystem_type(cache) in REMOTE_HOT_FILESYSTEMS:
         raise ValueError('calibration kernel cache must use local storage')
-    with (cache/'calibration-compile.lock').open('a+b') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        prepare_event_prestate_kernel()
-        prepare_visible_numeric_kernel()
-        if extra_preparer is not None:
-            extra_preparer()
+    families = [('prestate', prepare_event_prestate_kernel), ('visible', prepare_visible_numeric_kernel)]
+    if extra_preparer is not None:
+        key = hashlib.sha256((extra_preparer.__module__ + '.' + extra_preparer.__qualname__).encode()).hexdigest()[:16]
+        families.append(('extra-' + key, extra_preparer))
+    identity = multiprocessing.current_process()._identity
+    offset = identity[-1] % len(families) if identity else 0
+    for name, prepare in families[offset:] + families[:offset]:
+        with (cache/('calibration-compile-' + name + '.lock')).open('a+b') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            prepare()
 
 
 def _initialize_calibration_worker(*, prepare_kernels=None):

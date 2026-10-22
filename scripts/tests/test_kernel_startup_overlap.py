@@ -1,5 +1,6 @@
 """编译可与取数重叠；消费者必须等待完成且传播编译错误。"""
 import threading
+import os
 from pathlib import Path
 import sys
 
@@ -33,3 +34,49 @@ def test_worker_initialization_allows_extraction_and_certifies_before_consuming(
         assert usage['wall_seconds'] >= 0 and usage['cpu_seconds'] >= 0
         assert kernel._wait_calibration_kernels() == dict(wall_seconds=0., cpu_seconds=0.)
     assert not kernel._CALIBRATION_KERNEL_THREAD.is_alive()
+
+
+@pytest.mark.skipif(os.name != 'posix', reason='requires the Linux fork and file-lock runtime')
+def test_independent_kernel_families_compile_concurrently_with_per_family_exclusion(tmp_path, monkeypatch):
+    import multiprocessing
+    import algobench.event_prestate_accel as prestate
+    import snapshot.replay.visible_numeric as visible
+    context = multiprocessing.get_context('fork')
+    entered = [context.Event() for _ in range(3)]
+    active = context.Array('i', 3, lock=False)
+    maxima = context.Array('i', 3, lock=False)
+    calls = context.Array('i', 3, lock=False)
+    gate = context.Lock()
+
+    def prepare(index):
+        with gate:
+            active[index] += 1
+            maxima[index] = max(maxima[index], active[index])
+            calls[index] += 1
+        entered[index].set()
+        try:
+            assert all(event.wait(8) for event in entered)
+        finally:
+            with gate:
+                active[index] -= 1
+
+    monkeypatch.setenv('NUMBA_CACHE_DIR', str(tmp_path / 'kernels'))
+    monkeypatch.setattr(kernel, '_filesystem_type', lambda path: 'tmpfs')
+    monkeypatch.setattr(prestate, 'prepare_event_prestate_kernel', lambda: prepare(0))
+    monkeypatch.setattr(visible, 'prepare_visible_numeric_kernel', lambda: prepare(1))
+    extra = lambda: prepare(2)
+    children = [context.Process(target=kernel._prepare_calibration_kernels,
+        kwargs={'extra_preparer': extra}) for _ in range(3)]
+    try:
+        for child in children:
+            child.start()
+        for child in children:
+            child.join(12)
+        assert [child.exitcode for child in children] == [0, 0, 0]
+        assert list(calls) == [3, 3, 3]
+        assert list(maxima) == [1, 1, 1]
+    finally:
+        for child in children:
+            if child.is_alive():
+                child.terminate()
+                child.join(5)
