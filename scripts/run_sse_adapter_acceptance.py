@@ -75,20 +75,38 @@ def pool_run(function, tasks, *, budget, consume=None):
     reclaim_worker_memory()
     if not tasks:
         return [], dict(wall_seconds=0., cpu_seconds=0., average_effective_cores=0., tasks=0, throughput=0.)
+    pending_at_budget = []
     with ProcessPoolExecutor(max_workers=min(16,len(tasks)), mp_context=multiprocessing.get_context('fork')) as pool:
         futures = {}
+        future_tasks = {}
         while futures or cursor < len(tasks):
             if active_monotonic()-start > budget:
-                for future in futures:
-                    future.cancel()
-                raise TimeoutError('registered stage compute budget exceeded')
+                for future in list(futures):
+                    if future.done():
+                        row = future.result()
+                        records.append(row) if consume is None else consume(row)
+                        futures.pop(future)
+                        future_tasks.pop(future)
+                pending_at_budget = list(future_tasks.values())+tasks[cursor:]
+                pool.terminate_workers()
+                if consume is not None:
+                    raise TimeoutError('registered stage compute budget exceeded')
+                for task in pending_at_budget:
+                    row = dict(code=task[0] if isinstance(task,tuple) else task,
+                        status='error',error='registered stage compute budget exceeded')
+                    if isinstance(task,tuple):
+                        row['variant'] = task[1]
+                    records.append(row)
+                break
             while cursor < len(tasks) and len(futures) < 16:
                 task = tasks[cursor]
                 code = task[0] if isinstance(task, tuple) else task
                 reservation = (8 if code == '000725' else 4)*1024**3
                 if reserved+reservation > 64*1024**3 or scope_sample()['memory_bytes'] >= 76*1024**3:
                     break
-                futures[pool.submit(function, task)] = reservation
+                future = pool.submit(function, task)
+                futures[future] = reservation
+                future_tasks[future] = task
                 reserved += reservation
                 cursor += 1
             if not futures:
@@ -96,6 +114,7 @@ def pool_run(function, tasks, *, budget, consume=None):
             done, _ = wait(futures, timeout=10, return_when=FIRST_COMPLETED)
             for future in done:
                 reserved -= futures.pop(future)
+                future_tasks.pop(future)
                 row = future.result()
                 if consume is None:
                     records.append(row)
@@ -108,7 +127,9 @@ def pool_run(function, tasks, *, budget, consume=None):
     after = scope_sample()
     wall, cpu = after['wall']-before['wall'], after['cpu_seconds']-before['cpu_seconds']
     return records, dict(wall_seconds=wall, cpu_seconds=cpu, average_effective_cores=cpu/wall,
-        memory_peak_bytes=after['memory_peak_bytes'], tasks=len(tasks), throughput=len(tasks)/wall)
+        memory_peak_bytes=after['memory_peak_bytes'], tasks=len(tasks),
+        completed_tasks=len(tasks)-len(pending_at_budget), budget_incomplete=len(pending_at_budget),
+        throughput=(len(tasks)-len(pending_at_budget))/wall)
 
 
 def checked_path(path, expected):
@@ -642,6 +663,8 @@ def loop(args):
     codes, identity = initialize_szse()
     if args.codes:
         codes = args.codes
+    elif args.engine_only:
+        codes = sorted(SAMPLE)
     parts = [[], [], []]
     statistics = []
     def consume(row):
@@ -654,21 +677,24 @@ def loop(args):
     del frames, parts
     ranked = source.population(set(codes)).set_index('code').N
     codes = sorted(codes, key=lambda c:(-int(ranked[c]), c))
-    rows, timing = pool_run(loop_worker, codes, budget=max(60, args.budget-(active_monotonic()-started)))
+    rows, timing = ([], {}) if args.engine_only else pool_run(loop_worker, codes, budget=max(60, args.budget-(active_monotonic()-started)))
     bounded = 0
     for row in rows:
         if 'traceback' in row:
             bounded += 1
             if bounded > 30:
                 row.pop('traceback')
-    save_receipt(ROOT/('loop-probe-inputs.json.gz' if args.codes else 'loop-inputs.json.gz'), dict(revision=revision(), identity=identity,
+    if not args.engine_only:
+        save_receipt(ROOT/('loop-probe-inputs.json.gz' if args.codes else 'loop-inputs.json.gz'), dict(revision=revision(), identity=identity,
         fingerprint_contract='formal-exactness-identity-v1+attrs-index-post-sha256-v1', records=rows,
         sample=sorted(SAMPLE), publication_timing=publication_timing, input_timing=timing,
         clock_timing=clock_timing,
-        publication_totals={k:sum(r['statistics'].get(k, 0) for r in statistics) for k in statistics[0]['statistics']}))
+            publication_totals={k:sum(r['statistics'].get(k, 0) for r in statistics) for k in statistics[0]['statistics']}))
     if not args.skip_engine:
-        tasks = [(c,v) for c in codes if c in SAMPLE for v in ('px','act')]
+        tasks = [(c,v) for c in codes if c in SAMPLE and c not in args.exclude_engine_codes for v in ('px','act')]
         engines, engine_timing = pool_run(engine_worker, tasks, budget=max(60, args.budget-(active_monotonic()-started)))
+        engines.extend(dict(code=c,variant=v,status='error',error='A6 compute budget: heavy stock engine incomplete')
+            for c in codes if c in args.exclude_engine_codes for v in ('px','act'))
         summarize_engines(engines, engine_timing)
 
 
@@ -807,6 +833,8 @@ def main():
     parser.add_argument('--mode', choices=('prepare', 'loop', 'smoke', 'regression', 'diagnose', 'publication-diagnose'), required=True)
     parser.add_argument('--codes', nargs='+')
     parser.add_argument('--skip-engine', action='store_true')
+    parser.add_argument('--engine-only', action='store_true')
+    parser.add_argument('--exclude-engine-codes', nargs='*', default=[])
     parser.add_argument('--budget', type=float, default=2700)
     parser.add_argument('--nonproduction-szse-parameters', action='store_true')
     args = parser.parse_args()
