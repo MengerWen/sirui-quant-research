@@ -107,6 +107,11 @@ def report(evidence,output):
         '独立参考的标准库实现和生产沪市 Python 路径分离；静态证明、开始/结束 protected blob、模型原始运行摘录、guard 清单与热目录删除收据均在 evidence。认证不保存完整订单长表、原始逐笔导出或完整盘口序列。','',
         '## 提交、推送、同步与运行','',table(['环节','实际状态'],state.items()), '',
         '本地和服务器实际检出 SHA 分别核对，推送完成不代替同步或业务完成。wenjie HEAD 取自现场；wangly 没有访问或同步。'])
+    opening=summary.get('opening_causal',{}).get('counts',{})
+    first=next(i for i,line in enumerate(out) if line.startswith('1. **'))
+    out[first]+=' 不可用原因是 7,477 个股票日闭合字段不等，以及四个已知失败股票日；严格回放中断的两例属于后者。'
+    third=next(i for i,line in enumerate(out) if line.startswith('3. **'))
+    out[third]+=f" 另按开盘因果截点核对：有恰为 09:25:00 外部帧的证券日 {opening.get('stock_days_with_exact_0925',0):,}，缺该帧 {opening.get('stock_days_without_exact_0925',0):,}；该时刻累计笔数、量、最新价对全部竞价成交分别不等 {opening.get('exact_0925_count_mismatch',0):,}/{opening.get('exact_0925_volume_mismatch',0):,}/{opening.get('exact_0925_last_price_mismatch',0):,}。最后一笔竞价成交后的十档对首张后续快照 {opening.get('auction_result_book_equal',0):,}/{opening.get('auction_result_book_compared',0):,} 全等；在首帧标签截取的源盘口 {opening.get('first_label_book_equal',0):,}/{opening.get('first_label_book_compared',0):,} 全等。原生源时刻非单调而未作截点比较 {opening.get('nonmonotonic_source_stock_days',0):,} 个证券日。"
     output.write_text('\n'.join(out)+'\n',encoding='utf-8')
 
 
