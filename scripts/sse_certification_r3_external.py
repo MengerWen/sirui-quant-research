@@ -1,5 +1,6 @@
 """Bounded cumulative-interval, monotone and native queue evidence."""
 from collections import Counter
+from decimal import InvalidOperation
 import json
 import numpy as np
 import pandas as pd
@@ -8,6 +9,11 @@ from sse_certification_r2_independent import parse_queue
 from sse_certification_r3_forensics import ForensicAudit
 
 QUEUE_FIELDS = ('buyorderqueue', 'sellorderqueue', 'buynumordersqueue', 'sellnumordersqueue')
+
+
+def has_queue(row):
+    return all(field in row and row[field] is not None and str(row[field]).upper() not in
+        ('NULL','\\N','NAN','NONE','<NA>') for field in QUEUE_FIELDS)
 
 
 def queue_signature(book):
@@ -105,12 +111,14 @@ class OrderedExternalAudit(ExternalAudit):
                 continue
             self.matched_frames.add(probe['index'])
             row = self.rows[probe['index']]
-            if self.book is None or not all(field in row and row[field] is not None for field in QUEUE_FIELDS):
+            if probe.get('queue_matched') or self.book is None or not has_queue(row):
                 continue
             try:
                 expected, actual = external_queue(row), queue_signature(self.book)
-            except (ValueError, TypeError, json.JSONDecodeError) as error:
-                self.queue_description['parse_failures'] += 1
+            except (ValueError, TypeError, InvalidOperation, json.JSONDecodeError) as error:
+                if not probe.get('queue_parse_failed'):
+                    self.queue_description['parse_failures'] += 1
+                    probe['queue_parse_failed'] = True
                 continue
             probe['queue_compared'] = True
             probe['queue_matched'] |= queue_equal(expected, actual)
@@ -138,6 +146,8 @@ class OrderedExternalAudit(ExternalAudit):
         value['monotone'] = dict(frames=len(self.ordered), selected=self.cursor,
             path_exists=self.cursor == len(self.ordered), first_breakpoint=self.breakpoint)
         queued = [p for p in self.probes if p['kind'] == 'existence' and p['matched'] and p.get('queue_compared')]
+        self.queue_description['matched_frames_missing_queue_fields'] = sum(
+            p['kind']=='existence' and p['matched'] and not has_queue(self.rows[p['index']]) for p in self.probes)
         counts = Counter(frames=len(queued))
         for probe in queued:
             counts['equal'] += probe.get('queue_matched', False)

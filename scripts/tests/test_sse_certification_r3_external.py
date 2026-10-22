@@ -4,7 +4,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sse_certification_r3_external import OrderedExternalAudit, queue_equal, queue_signature, decode_clock, describe_times
+from sse_certification_r3_external import OrderedExternalAudit, queue_equal, queue_signature, decode_clock, describe_times,has_queue
 from sse_certification_r3_forensics import auction_price_volume
 from snapshot.sse_orderbook import SSEOrderBook
 
@@ -47,6 +47,10 @@ def test_native_queue_order_detects_a_depth_invariant_swap():
     expected = queue_signature(first)
     assert not queue_equal(expected, queue_signature(second))
     assert queue_equal(((100,), (), *expected[2:]), expected)
+
+
+def test_sql_null_queue_fields_are_missing_inputs():
+    assert not has_queue(dict.fromkeys(('buyorderqueue','sellorderqueue','buynumordersqueue','sellnumordersqueue'),'NULL'))
 
 
 def test_source_subseconds_require_variation_within_one_mdtime_second():

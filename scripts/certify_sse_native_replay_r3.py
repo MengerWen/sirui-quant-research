@@ -41,7 +41,7 @@ def read_projection(root, kind, day):
         return pd.DataFrame(), [dict(kind=kind, reason='missing_catalog')]
     frames, errors = [], []
     for item in json.loads(path.read_text())['pages']:
-        if item['date'] != day:
+        if item['date'] != day or item.get('use') == 'diagnostic_only':
             continue
         if not Path(item['path']).exists() or sha(item['path']) != item['sha256']:
             errors.append(dict(kind=kind, path=item['path'], reason='external_input_unreadable_or_hash_changed'))
@@ -89,6 +89,7 @@ def stock(code):
         r2.AUCTIONS[code], align['q1_opening'] = merge_projection(
             r2.AUCTIONS[code].drop_duplicates(), Q1[code], r2.DAY, clock=True)
     if len(cached):
+        align['snapshot_exact_duplicates_removed'] = len(cached)-len(cached.drop_duplicates())
         cached = cached.drop_duplicates()
         for kind, projection in (('q1', Q1), ('q2', Q2)):
             if code in projection:
@@ -166,6 +167,18 @@ def main(args):
     global Q1,Q2,SUBSECOND,QUEUE_SEMANTICS,VERSION
     if os.name!='posix' or os.environ.get('USER')!='wenjie':
         raise RuntimeError('r3 certification requires wenjie')
+    if args.pilot:
+        source_root=args.root
+        args.root=source_root/f'pilot-{args.pilot}'
+        for relative in ('q1/catalog.json','q2/catalog.json','time-policy.json','queue-semantics.json'):
+            source=source_root/relative
+            if source.exists():
+                target=args.root/relative
+                target.parent.mkdir(parents=True,exist_ok=True)
+                if target.exists() and sha(target)!=sha(source):
+                    raise ValueError('pilot input catalog differs')
+                if not target.exists():
+                    target.write_bytes(source.read_bytes())
     VERSION=args.version
     audit_path=REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json'
     if sha(audit_path)!='1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a':
@@ -174,8 +187,13 @@ def main(args):
     time_policy=json.loads((args.root/'time-policy.json').read_text()) if (args.root/'time-policy.json').exists() else {}
     SUBSECOND=bool(time_policy.get('has_registered_subsecond_information',False))
     QUEUE_SEMANTICS=bool(args.queue_semantics_confirmed)
+    if QUEUE_SEMANTICS:
+        witness=args.root/'queue-semantics.json'
+        if not witness.exists() or not json.loads(witness.read_text()).get('confirmed'):
+            raise ValueError('queue comparison requires the completed semantic witness')
     identity=dict(version=VERSION, options=ReplayOptions(VERSION,True).metadata(),
         audit_sha256=sha(audit_path), time_policy=time_policy,
+        queue_semantics_confirmed=QUEUE_SEMANTICS,
         external_catalogs={kind:sha(args.root/kind/'catalog.json') if (args.root/kind/'catalog.json').exists() else None
             for kind in ('q1','q2')}, r2_supplement_catalog=sha(R2/'supplement/catalog.json'),
         source_files={name:sha(REPO/name) for name in ('scripts/certify_sse_native_replay_r3.py',
@@ -196,6 +214,8 @@ def main(args):
                 prior=[json.loads(line) for line in stream]
             if any(r['input_identity']!=r2.IDENTITY for r in prior):
                 raise ValueError('r3 day receipt identity differs')
+            if not args.pilot and {r['code'] for r in prior}!=set(old_receipts(day)):
+                raise ValueError('r3 receipt does not cover the full registered stock-day universe')
             all_records.extend(prior)
             continue
         start=active_monotonic()
