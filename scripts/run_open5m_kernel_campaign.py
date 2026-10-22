@@ -74,6 +74,26 @@ def validate_p75_performance(proof, guard, receipt, expected):
         measured_revision=proof['revision'], scientific_code_sha256=expected['scientific_code_sha256'])
 
 
+def validate_v7_date_exceptions(day, lineage):
+    """Campaign admission permits only the two registered source exceptions."""
+    count = int(lineage.get('cutoff_truncated_blocks', 0))
+    quantity = int(lineage.get('cutoff_unpublished_quantity', 0))
+    truncations = lineage.get('cutoff_truncations', [])
+    if count or quantity or truncations:
+        expected = dict(code='002838', blocks=1, quantity=3400,
+            source_identity='6c8c76eed6481aff163dde0cb75d3e293aa4d0f2021403e18f781d721be5ea37')
+        if (day != '2025-09-02' or count != 1 or quantity != 3400 or len(truncations) != 1
+                or any(truncations[0].get(k) != v for k, v in expected.items())):
+            raise ValueError('unexpected cutoff truncation in v7 calibration campaign')
+    gaps = lineage.get('data_source_gaps', [])
+    if lineage.get('data_source_gap_stock_days', 0) or gaps:
+        if (day != '2026-06-30' or len(gaps) != 1 or lineage['data_source_gap_stock_days'] != 1
+                or gaps[0].get('code') != '302132'
+                or gaps[0].get('source_identity') != '7d4716ddaf39c51ac1dde1e9632391ea70d5566db5f3e12c33516bfb8c823500'
+                or gaps[0].get('rejection_reason') != 'corrected replay has unknown order references'):
+            raise ValueError('unexpected source gap in v7 calibration campaign')
+
+
 class Campaign:
     def __init__(self, args):
         self.args = args
@@ -112,6 +132,11 @@ class Campaign:
             '--compute-memory-budget-gib', '64',
             '--parser-threads', '4', '--materialized-day-limit', '1', '--candidate-retention', 'none',
             '--large-stock-shards', '16', '--compute-memory-bytes-per-input-row', '26000']
+        for name in ('replay_version', 'source_gap_registry', 'source_gap_registry_sha256',
+                     'compatibility_declaration', 'compatibility_declaration_sha256'):
+            value = getattr(a, name, None)
+            if value is not None:
+                command.extend(['--'+name.replace('_', '-'), str(value)])
         for root in a.reuse_root:
             command.extend(['--reuse-root', str(root)])
         if a.reuse_root:
@@ -150,6 +175,21 @@ class Campaign:
             stock_day_count=len(codes), source_universe_sha256=kernel.sequence_hash(
                 [P75_REFERENCE_DATE+'|'+code for code in codes]))
         result = validate_p75_performance(proof, guard, receipt, expected)
+        if getattr(self.args, 'replay_version', None) == kernel.CUTOFF_REPLAY:
+            replicates = proof.get('cold_replicates', [])
+            if len(replicates) != 2 or len({row['guard_path'] for row in replicates}) != 2:
+                raise ValueError('v7 requires two distinct complete P75 cold runs')
+            seconds = []
+            for row in replicates:
+                raw_guard, guard_hash = self.publication.read_json(row['guard_path'], with_sha256=True)
+                raw_receipt, receipt_hash = self.publication.read_json(row['receipt_path'], with_sha256=True)
+                if guard_hash != row['guard_sha256'] or receipt_hash != row['receipt_sha256']:
+                    raise ValueError('P75 replicate evidence SHA-256 differs')
+                seconds.append(validate_p75_performance(row, raw_guard, raw_receipt, expected)['whole_command_seconds'])
+                if raw_receipt['calibration_lineage']['resolved_replay_options']['version'] != kernel.CUTOFF_REPLAY:
+                    raise ValueError('P75 replicate did not execute v7')
+            if result['whole_command_seconds'] != max(seconds):
+                raise ValueError('P75 admission must use the slower cold run')
         subprocess.run(['git', 'merge-base', '--is-ancestor', proof['revision'],
             self.args.expected_revision], check=True, capture_output=True)
         return {**result, 'proof_path': str(path), 'proof_sha256': proof_sha}
@@ -245,9 +285,16 @@ class Campaign:
                 nonlocal last_completion
                 receipt, sha = self.publication.read_json(
                     self.args.output_root/('completed_dates/date='+day+'.json'), with_sha256=True)
+                actual_science = receipt['calibration_lineage']['scientific_code_sha256']
+                reuse = receipt.get('reuse', {})
+                declared_source = (actual_science != science and reuse.get('source_scientific_code_sha256') == actual_science
+                    and reuse.get('target_scientific_code_sha256') == science
+                    and reuse.get('compatibility_declaration_sha256') == getattr(self.args, 'compatibility_declaration_sha256', None))
                 if (receipt['status'] != 'complete' or receipt['revision'] != revision
-                        or receipt['calibration_lineage']['scientific_code_sha256'] != science):
+                        or (actual_science != science and not declared_source)):
                     raise ValueError('campaign day receipt differs from admitted identity')
+                if getattr(self.args, 'replay_version', None) == kernel.CUTOFF_REPLAY:
+                    validate_v7_date_exceptions(day, receipt['calibration_lineage'])
                 if set(completed_dates) != set(self.progress['completed_dates']) | {day}:
                     raise ValueError('campaign completion observer skipped a date receipt')
                 now = time.monotonic()
@@ -330,6 +377,11 @@ def parse_args():
     parser.add_argument('--reuse-root', type=Path, action='append', default=[])
     parser.add_argument('--reuse-compatible-revision', action='append', default=[])
     parser.add_argument('--performance-admission', type=Path)
+    parser.add_argument('--replay-version', choices=(kernel.DEFAULT_REPLAY_OPTIONS.version, kernel.CUTOFF_REPLAY))
+    parser.add_argument('--source-gap-registry', type=Path)
+    parser.add_argument('--source-gap-registry-sha256')
+    parser.add_argument('--compatibility-declaration', type=Path)
+    parser.add_argument('--compatibility-declaration-sha256')
     parser.add_argument('--guard-pid', type=int)
     parser.add_argument('--guard-start-ticks')
     parser.add_argument('--guard-path', type=Path)
