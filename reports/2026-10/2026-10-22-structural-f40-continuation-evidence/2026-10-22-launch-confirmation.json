@@ -1,0 +1,115 @@
+{
+  "observed_utc": "2026-10-22T15:58:01.422511+00:00",
+  "guard_pid": 1725556,
+  "guard_alive": true,
+  "scope": "guard-structural601-p75-resume-r02-37cd1203.scope loaded active running [systemd-run] /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python /home/wangly/src/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /tmp/wangly-structural601-p75-resume-20261022-r02/guard-runtime/guard-structural601-p75-resume-r02-37cd1203.scope-ec01r7r8/exit-code --ready-file /tmp/wangly-structural601-p75-resume-20261022-r02/guard-runtime/guard-structural601-p75-resume-r02-37cd1203.scope-ec01r7r8/ready --start-file /tmp/wangly-structural601-p75-resume-20261022-r02/guard-runtime/guard-structural601-p75-resume-r02-37cd1203.scope-ec01r7r8/start --release-file /tmp/wangly-structural601-p75-resume-20261022-r02/guard-runtime/guard-structural601-p75-resume-r02-37cd1203.scope-ec01r7r8/release --command-timing-file /tmp/wangly-structural601-p75-resume-20261022-r02/guard-runtime/guard-structural601-p75-resume-r02-37cd1203.scope-ec01r7r8/command-timing.json --timeout 600 --guard-pid 1725556 -- env SIRUI_STRUCTURAL_CPU_SLOT_ROOT=/tmp/wangly-structural601-p75-resume-20261022-r02/cpu_slots SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY=16 SIRUI_STRUCTURAL_PAIR_WORKERS=16 SIRUI_STRUCTURAL_OVERLAP_MIN_ROWS=0 SIRUI_STRUCTURAL_RANGE_PRIORITY_CODES=001391,002361,002580 SIRUI_STRUCTURAL_STREAM_F40=1 SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH=1 python -u scripts/run_open5m_selected_date_calibration.py --config /home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/structural-config-1efa0029e515e4417f0d83803ac5e27e8f1724339ff458c1f704403d6d3cbf37.yaml --kernel-bundle /home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/kernel-3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac.json --dates-file 因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt --expected-dates-sha256 1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1 --expected-date-count 601 --output-root /home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01 --scratch-root /tmp/wangly-structural601-p75-resume-20261022-r02/work --expected-revision d1bdda681d90320cce183587ae808af39e30b109 --progress-path /home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/progress.json --max-day-attempts 1 --collection-day-concurrency 1 --compatibility-declaration 因子/algobench/configs/open5m_structural_compatibility_p75_20261022.json --expected-compatibility-sha256 3629e6b4ca2a3661f1d1e46bbce02503164b21e497390e35cf422793dc129801 --stop-after-collection --mode selected-date-calibration\n",
+  "progress": {
+    "active_date": "2024-01-17",
+    "completed_date_count": 14,
+    "cutoff_truncated_blocks": 0,
+    "cutoff_unpublished_quantity": 0,
+    "data_source_gap_stock_days": 0,
+    "phase": "date_published",
+    "published_f40_fact_bytes": 2313871360,
+    "published_pack_bytes": 260694788,
+    "reused_date_count": 2,
+    "schema_version": "open5m-structural-calibration-selected-progress-v1",
+    "selected_date_count": 601,
+    "updated_at": "2026-10-22T10:27:12.681838+00:00"
+  },
+  "run_origin": {
+    "account_observation": {
+      "access": {
+        "read": true,
+        "write": true
+      },
+      "created": "2026-07-13T10:39:32.326832512Z",
+      "details": {
+        "locking": false,
+        "quota": {
+          "quota": 500000000000,
+          "quotatype": "hard",
+          "rate": 0,
+          "requests": 0,
+          "size": 0
+        },
+        "replication": false,
+        "tags": null,
+        "versioning": false,
+        "versioningSuspended": false
+      },
+      "name": "wangly",
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 91086,
+        "BETWEEN_1024_B_AND_64_KB": 64806,
+        "BETWEEN_10_MB_AND_64_MB": 2360,
+        "BETWEEN_128_MB_AND_512_MB": 38,
+        "BETWEEN_1_MB_AND_10_MB": 18569,
+        "BETWEEN_256_KB_AND_512_KB": 2164,
+        "BETWEEN_512_KB_AND_1_MB": 9444,
+        "BETWEEN_64_KB_AND_256_KB": 14672,
+        "BETWEEN_64_MB_AND_128_MB": 98,
+        "GREATER_THAN_512_MB": 3,
+        "LESS_THAN_1024_B": 99460
+      },
+      "objects": 211614,
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 211614
+      },
+      "prefixUsage": {
+        ".venvs": 5701454722,
+        ".venvs/": 0,
+        "_write_test": 0,
+        "build_snapshot_100ms.py": 16623,
+        "home": 0,
+        "home/": 0,
+        "outputs": 136441178510,
+        "outputs/": 0,
+        "read_day_parquet.py": 5896,
+        "scratch": 17784517,
+        "scratch/": 0
+      },
+      "size": 142160440268
+    },
+    "capacity": {
+      "account": "wangly",
+      "account_scanner_bytes": 142160440268,
+      "account_scanner_is_realtime": false,
+      "already_included_formal_payload_bytes": 2574566148,
+      "cleanup_credit_bytes": 0,
+      "conservative_peak_bytes": 494075154632,
+      "failure_reserve_bytes": 68719476736,
+      "hot_budget_bytes": 17179869184,
+      "limitations": "Task-prefix full list timed out; use known full payload receipts plus entire 16GiB validation envelope, without crediting deletion. No other wangly compute or writes were observed; cleanup has at most16MiB added evidence.",
+      "optimization_headroom_including_unlisted_controls_bytes": 17179869184,
+      "optimization_persistent_payload_bytes": 7178033400,
+      "optimization_snapshot": "2026-10-22T15:39:47.544306+00:00",
+      "optimization_snapshot_source": "/home/wangly/.local/state/sirui/structural-p75-cleanup-20261022/inventory.json",
+      "other_task_control_bytes": 8589934592,
+      "quota_bytes": 500000000000,
+      "remaining_quota_margin_bytes": 5924845368,
+      "remaining_structural_envelope_bytes": 257425433852,
+      "system_additional_bytes": 52428800
+    },
+    "config_sha256": "1efa0029e515e4417f0d83803ac5e27e8f1724339ff458c1f704403d6d3cbf37",
+    "kernel_sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac",
+    "monitoring": "current chat; every30 minutes; no scheduled automation",
+    "next_date": "2024-01-18",
+    "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "remaining_date_count": 587,
+    "runtime_revision": "d1bdda681d90320cce183587ae808af39e30b109",
+    "scientific_code_sha256": "978f5f3eb46e3265051d71c39de856ebe290a8fb362e6bb95e8fce496a84f58f",
+    "scope": "structural_parameter_collection_and_core_freeze",
+    "source_receipt_count": 14,
+    "source_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01",
+    "started_at_utc": "2026-10-22T15:57:37.035577+00:00",
+    "trading_window": "freeze"
+  },
+  "log_tail": "Running as unit: guard-structural601-p75-resume-r02-37cd1203.scope; invocation ID: 4295bf2454d34abcaf945d703e949da2\n"
+}
