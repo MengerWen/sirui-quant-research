@@ -128,7 +128,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     if public_events.seq.duplicated().any():
         raise ValueError('public logical birth conflicts with channel clock')
     public_events['event_pos'] = np.arange(len(public_events), dtype=np.int64)
-    public_events.loc[public_events.etype.eq('trade'), 'side'] = ''
+    public_events.loc[~public_events.etype.eq('order'), 'side'] = ''
     positions = public_events.set_index('seq').event_pos
 
     def project_states(frame, added):
@@ -150,6 +150,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
 
     public_pre = project_states(pre, birth_pre)
     public_post = project_states(projected_post, birth_post)
+    for name in ('best_bid_tick_pre', 'best_ask_tick_pre', 'spread_ticks_pre', 'pre_state_complete_pre'):
+        public_post[name] = list(public_post[name])
     public_post.attrs = {}
     public_pre.attrs['szse_post_state_frame'] = _PostStateFrame(public_post)
     mapped_facts = facts.copy()

@@ -229,7 +229,7 @@ def remap_input(value, mapping):
 
 
 def column_hash(frame, name):
-    projected = frame[[name]].copy()
+    projected = frame[[name]].reset_index(drop=True)
     projected.attrs = {}
     return frame_digest(projected)
 
@@ -247,6 +247,8 @@ def compare_input(left, right):
         attrs_a = {k:v for k,v in a.attrs.items() if k != 'szse_post_state_frame'}
         attrs_b = {k:v for k,v in b.attrs.items() if k != 'szse_post_state_frame'}
         result[name] = dict(equal=full_a == full_b, hashes=[full_a, full_b], rows=[len(a), len(b)],
+            index_equal=digest((type(a.index).__name__, a.index.names, a.index.tolist())) ==
+                digest((type(b.index).__name__, b.index.names, b.index.tolist())),
             column_order=list(a.columns) == list(b.columns), extra_columns=sorted(set(b)-set(a)),
             changed_columns=differences, dtype_differences={c:[str(a[c].dtype), str(b[c].dtype)] for c in a if c in b and a[c].dtype != b[c].dtype},
             attrs_changed=[k for k in set(attrs_a)|set(attrs_b) if digest(attrs_a.get(k)) != digest(attrs_b.get(k))])
@@ -270,7 +272,8 @@ def loop_inputs(code):
     residual = public_order.loc[public_order.order_id.isin(incoming.index)]
     if not np.array_equal(residual.seq.to_numpy(), residual.order_id.map(incoming).to_numpy()+1):
         raise ValueError('publication shape: residual A is not immediately after last execution')
-    native = build_event_stream(*masked['frames'])
+    native = common.events_from_tables(*masked['frames'], common.CONFIG,
+        continuous_only=False, passthrough_vendor_side=True)
     truth = TruthClock(raw, masked['frames'])
     reconstruction = reconstruct_eligible(native, window_spec=common.WINDOW, status=PhaseStatus(True))
     h, diagnostic = build_public_input(native, window_spec=common.WINDOW, channel_index=truth,
@@ -330,7 +333,8 @@ def smoke_worker(task):
     wall, cpu = active_monotonic(), time.process_time()
     try:
         raw = [SSE_TABLES[n].iloc[SSE_INDICES[n].get(code, [])] for n in ('order', 'trade', 'cancel')]
-        events = build_event_stream(*raw)
+        events = common.events_from_tables(*raw, common.CONFIG,
+            continuous_only=False, passthrough_vendor_side=True)
         reconstruction, replay_timing = measure(reconstruct_eligible, events,
             window_spec=common.WINDOW, status=PHASES[code])
         value, diagnostics = build_public_input(events, window_spec=common.WINDOW,
@@ -585,9 +589,84 @@ def revision():
     return subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
 
 
+def regression_worker(code):
+    from run_sse_visible_substitution_acceptance import native_worker
+    result = native_worker(code)
+    reclaim_worker_memory()
+    return result
+
+
+def regression(args):
+    import run_sse_visible_substitution_acceptance as prior
+    identity = common.prepare()
+    reference = read_receipt(prior.REFERENCE)
+    if tuple(reference['identity']['columns']) != common.COLUMNS:
+        raise ValueError('saved native reference columns differ')
+    golden = {r['code']:r['values']['native'] for r in reference['records'] if 'native' in r.get('values', {})}
+    depth_path = REPO/'reports/2026-10/2026-10-21-sse-visible-v3-substitution-acceptance-evidence/historical-depth-trace.json.gz'
+    extra = read_receipt(depth_path)
+    if extra['identity']['code_revision'] != reference['identity']['code_revision']:
+        raise ValueError('supplemental depth reference revision differs')
+    scope = json.loads((REPO/'因子/algobench/configs/open5m_corrected_344_scope_v1.json').read_text())
+    columns = [r['original_column']+('__side_'+r['source'][7:] if r['source'].startswith('cancel_') else '') for r in scope['features']]
+    if len(columns) != 344 or set(golden) != set(source.NATIVE_CODES):
+        raise ValueError('native regression must cover five stocks and 344 columns')
+    rows, timing = pool_run(regression_worker, source.NATIVE_CODES, budget=args.budget)
+    for row in rows:
+        if row['status'] != 'completed':
+            continue
+        reference_values = dict(zip(common.COLUMNS, golden[row['code']]))
+        reference_values.update(extra['depth'][row['code']])
+        values = row.pop('values')
+        a = np.asarray([reference_values[c] for c in columns], float)
+        b = np.asarray([values[c] for c in columns], float)
+        equal = (a.view(np.uint64) == b.view(np.uint64)) | (np.isnan(a) & np.isnan(b))
+        row.update(status='passed' if equal.all() else 'different', compared_columns=len(columns),
+            changed_columns=[c for c, ok in zip(columns, equal) if not ok],
+            reference_sha256=digest(a), current_sha256=digest(b))
+    save_receipt(ROOT/'regression.json.gz', dict(revision=revision(), identity=identity,
+        default_replay=common.ENGINE.config.replay_options.metadata(), reference=dict(path=str(prior.REFERENCE), sha256=sha(prior.REFERENCE)),
+        depth_reference=dict(path=str(depth_path), sha256=sha(depth_path)), records=rows, timing=timing))
+    print(json.dumps(dict(regression=[{k:r.get(k) for k in ('code','status','compared_columns','changed_columns','error')} for r in rows])), flush=True)
+
+
+def diagnose(args):
+    global FAKE, Q
+    codes = args.codes or ['000001', '000333']
+    common.prepare(codes=codes)
+    common.ENGINE.config = replace(common.ENGINE.config, replay_options=source.REPLAY)
+    FAKE = {c:str(600000+i) for i,c in enumerate(codes)}
+    rows, examples = [], []
+    for code in codes:
+        raw = szse_raw(code)
+        frames = publication(code)['frames']
+        Q[int(raw[0].channel_no.iloc[0])] = TruthClock(raw, frames)
+        s,h,*_ = loop_inputs(code)
+        comparison = compare_input(s,h)
+        for name in ('events','lifecycle','event_prestate','poststate'):
+            a = getattr(s,name) if name != 'poststate' else s.event_prestate.attrs['szse_post_state_frame'].frame
+            b = getattr(h,name) if name != 'poststate' else h.event_prestate.attrs['szse_post_state_frame'].frame
+            a,b = a.reset_index(drop=True),b.reset_index(drop=True)
+            for column in comparison[name]['changed_columns']:
+                if len(examples) >= 30:
+                    break
+                for i,(x,y) in enumerate(zip(a[column],b[column])):
+                    if digest(x) != digest(y):
+                        if isinstance(x,list) and x and isinstance(x[0],dict) and isinstance(y,list) and y:
+                            keys = sorted(k for k in set(x[0])|set(y[0]) if digest(x[0].get(k)) != digest(y[0].get(k)))
+                            left,right = {k:x[0].get(k) for k in keys},{k:y[0].get(k) for k in keys}
+                        else:
+                            left,right = str(x)[:256],str(y)[:256]
+                        examples.append(dict(code=code,table=name,column=column,row=i,left=left,right=right))
+                        break
+        rows.append(dict(code=code,comparison=comparison))
+    write(ROOT/'diagnose.json',dict(revision=revision(),records=rows,examples=examples))
+    print(json.dumps(dict(records=rows,examples=examples),ensure_ascii=False,default=str),flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode', choices=('prepare', 'loop', 'smoke'), required=True)
+    parser.add_argument('--mode', choices=('prepare', 'loop', 'smoke', 'regression', 'diagnose'), required=True)
     parser.add_argument('--codes', nargs='+')
     parser.add_argument('--skip-engine', action='store_true')
     parser.add_argument('--budget', type=float, default=2700)
@@ -603,6 +682,10 @@ def main():
         prepare()
     elif args.mode == 'smoke':
         smoke(args)
+    elif args.mode == 'regression':
+        regression(args)
+    elif args.mode == 'diagnose':
+        diagnose(args)
     else:
         loop(args)
 
