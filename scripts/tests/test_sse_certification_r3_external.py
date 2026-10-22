@@ -64,3 +64,19 @@ def test_auction_midpoint_and_maximum_volume_use_full_pretrade_depth():
     assert result['price'] == 100000 and result['volume'] == 100
     assert result['candidate_prices'] == 2
     assert auction_price_volume({90000: 100}, {110000: 100})['volume'] == 0
+
+
+def test_forensic_counts_continue_after_a_strict_known_failure(monkeypatch):
+    import certify_sse_native_replay_r2 as cert
+    from test_sse_certification_r2 import source,DAY
+    from snapshot.replay.options import ReplayOptions
+    frames=source()
+    frames[1].loc[frames[1].seq.eq(9),'qty']=30
+    tables=dict(zip(('order','trade','cancel'),frames))
+    for key,value in dict(DAY=DAY,TABLES=tables,INDICES={t:f.groupby('code').indices for t,f in tables.items()},
+        SNAPSHOTS={},SUPPLEMENTS={},AUCTIONS={},CHANNEL_LAST={1:12},ExternalAudit=OrderedExternalAudit).items():
+        monkeypatch.setattr(cert,key,value)
+    result=cert.certify_stock('600000',replay_options=ReplayOptions('sse-native-resting-v2',True))
+    assert result['production_replayed_events']<result['canonical_events']
+    assert result['w4']['forensic_reference_fallback'] is True
+    assert result['w4']['forensic']['opening']['actual']['volume']==20
