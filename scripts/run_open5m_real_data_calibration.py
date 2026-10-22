@@ -959,11 +959,15 @@ def calibration_contract_hash(config=None):
 
 def structural_query_plan(day, codes, columns_by_table):
     from snapshot.query_plan import QueryPlan
+    from snapshot.io import validate_codes
+    requested = os.environ.get('SIRUI_STRUCTURAL_RANGE_PRIORITY_CODES', '')
+    priorities = validate_codes(tuple(requested.split(','))) if requested else ()
 
     return QueryPlan.for_research(
         day, codes, tables=("order", "trade", "cancel"),
         data_time_upper_bound=f"{day} 09:35:00",
         columns_by_table=columns_by_table,
+        range_priority_codes=tuple(code for code in priorities if code in codes),
     )
 
 
@@ -1261,6 +1265,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             pair_parallel_min_rows=consumer.pair_parallel_min_rows,
             pair_overlap_min_rows=consumer.pair_overlap_min_rows,
             structural_cpu_slot_capacity=int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '12')),
+            range_priority_codes=list(plan.range_priority_codes),
             bbo_whole_day_actions=bool(section.get('bbo_whole_day_actions', False))),
         "stage_telemetry": {
             "setup_and_metadata_seconds": setup_seconds,

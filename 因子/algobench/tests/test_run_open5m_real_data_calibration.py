@@ -471,6 +471,18 @@ def test_cli_matches_guarded_launcher_contract() -> None:
     assert args.progress_path is None
 
 
+def test_structural_priorities_reuse_complete_disjoint_range_pages(monkeypatch):
+    runner = _load()
+    monkeypatch.setenv('SIRUI_STRUCTURAL_RANGE_PRIORITY_CODES', '000003,000002')
+    codes = ('000001', '000003', '000004', '300001')
+    plan = runner.structural_query_plan('2026-04-22', codes, {})
+    assert plan.range_priority_codes == ('000003',)
+    assert plan.code_range_blocks()[0] == ('000003',)
+    assert sorted(code for block in plan.code_range_blocks() for code in block) == list(codes)
+    assert plan.tables == ('order', 'trade', 'cancel')
+    assert plan.data_time_upper_bound == '2026-04-22 09:35:00'
+
+
 def test_structural_loader_releases_parser_capacity_only_after_complete_source(tmp_path, monkeypatch):
     runner = _load()
     import snapshot.replay.inputs as inputs
