@@ -348,7 +348,7 @@ class Campaign:
             self.progress = json.loads((self.hot/'progress.json').read_text())
         try:
             source = Path(a.guard_path.read_text().strip())
-            manifest = json.loads(source.read_text())
+            manifest = kernel.read_committed_json(source)
         except (FileNotFoundError, json.JSONDecodeError):
             source = None
             manifest = dict(exit_code=1, termination_reason='guard_manifest_unavailable')
@@ -362,8 +362,7 @@ class Campaign:
             guard_termination_reason=manifest.get('termination_reason'))
         self.update(**final)
         if source is not None:
-            publish_file(source, a.control_root/'guard_manifest.json',
-                prepare_parent=False, object_publication=self.publication)
+            kernel._atomic_copy_verified(source, a.control_root/'guard_manifest.json', kernel.sha256_file(source))
         self.save('terminal-receipt.json', final)
         return 0
 
