@@ -69,7 +69,16 @@ def atomic_write_json(path, payload):
     if publication is None:
         return _atomic_write_json(path, payload)
     with tempfile.TemporaryDirectory(prefix="structural-control-publication-") as staging:
-        return _atomic_write_json(path, payload, object_publication=publication, staging_root=staging)
+        local = Path(staging) / Path(path).name
+        digest = _atomic_write_json(local, payload)
+        publish_file(local, path, expected_sha256=digest, object_publication=publication, prepare_parent=False)
+        return digest
+
+
+def read_artifact_json(path):
+    publication = _object_publication_for(path)
+    return (publication.read_json(path) if publication is not None
+            else json.loads(Path(path).read_text(encoding="utf-8")))
 
 
 PERIOD_START = date(2024, 1, 2)
@@ -538,7 +547,7 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path) -> str:
 
 
 def commit_day_artifacts(pack_factory, *, output_root: Path, scratch_root: Path,
-                         f40_source_root: Path | None = None, f40_manifest=None):
+                         f40_source_root: Path | None = None, f40_manifest=None, timings=None):
     """Prepare independent day artifacts concurrently and publish verified bytes."""
     with ThreadPoolExecutor(max_workers=1) as preparation:
         future = None
@@ -546,12 +555,24 @@ def commit_day_artifacts(pack_factory, *, output_root: Path, scratch_root: Path,
             manifest_path = daily_artifact_paths(output_root, str(f40_manifest["date"])).pack_path.with_name("f40_sources.json")
             local_manifest = f40_source_root.parent / "f40_publication" / "f40_sources.json"
             future = preparation.submit(_prepare_f40_day_sources, f40_source_root, local_manifest, f40_manifest)
+        measured = {} if timings is None else timings
+        mark = time.perf_counter()
         pack = pack_factory()
+        measured["support_merge_seconds"] = time.perf_counter() - mark
+        mark = time.perf_counter()
         paths = commit_day_pack(pack, output_root=output_root, scratch_root=scratch_root)
+        measured["day_pack_commit_seconds"] = time.perf_counter() - mark
         if future is not None:
-            source_hash = _persist_f40_day_sources(future.result(), manifest_path)
-            receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
+            mark = time.perf_counter()
+            local_manifest = future.result()
+            measured["f40_prepare_remaining_wait_seconds"] = time.perf_counter() - mark
+            mark = time.perf_counter()
+            source_hash = _persist_f40_day_sources(local_manifest, manifest_path)
+            measured["f40_persistent_commit_seconds"] = time.perf_counter() - mark
+            mark = time.perf_counter()
+            receipt = read_artifact_json(paths.receipt_path)
             atomic_write_json(paths.receipt_path, {**receipt, "f40_sources_sha256": source_hash})
+            measured["receipt_bind_seconds"] = time.perf_counter() - mark
     return pack, paths
 
 
@@ -1137,13 +1158,15 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             reuse_depth_day_supports(pack, reuse_root)
         return pack
     merge_started = time.perf_counter()
+    publication_steps = {}
     pack, paths = commit_day_artifacts(build_pack, output_root=daily_output_root, scratch_root=args.scratch_root,
-        f40_source_root=(hot_root / "f40_sources") if f40_manifest is not None else None, f40_manifest=f40_manifest)
+        f40_source_root=(hot_root / "f40_sources") if f40_manifest is not None else None,
+        f40_manifest=f40_manifest, timings=publication_steps)
     if any(hot_root.iterdir()):
         raise RuntimeError("scheduler left hot progress files behind")
     hot_root.rmdir()
     merge_write_seconds = time.perf_counter() - merge_started
-    receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
+    receipt = read_artifact_json(paths.receipt_path)
     if load_reusable_day_pack(
         paths.pack_path,
         paths.receipt_path,
@@ -1191,6 +1214,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     wall_limit = None if section.get("feature_scope_identity") else SINGLE_DAY_WALL_LIMIT_SECONDS
     summary = {
         "schema_version": "open5m-structural-calibration-run-summary-v2",
+        "publication_step_seconds": publication_steps,
         "status": "complete",
         "business_exit_code": 0,
         "business_revision": args.expected_revision,
