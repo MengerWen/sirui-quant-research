@@ -87,5 +87,7 @@
     "retired_logical_bytes": 29850839
   },
   "report_sha256": "322e1d6466355f32b5f5ee677d36f7dd4c1a0f9ee316832c2d1a9aacfd429797",
-  "artifact_manifest_sha256": "6340fcb78e66f24e401649865141d472bbce57ae9441e6a7011e7fbe7773cdfb"
+  "artifact_manifest_sha256": "6a38544390494cca261064a1d17143bb014b9b589cfddd96b0f31abbc1877461",
+  "artifact_manifest_hash_scope": "Canonical Git blob bytes; text uses LF.",
+  "artifact_manifest_git_blob_oid": "8d41bac8272949e173a3b7c954c0fe07f9b0c732"
 }
