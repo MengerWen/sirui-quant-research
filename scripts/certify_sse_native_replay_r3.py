@@ -32,6 +32,7 @@ R2 = Path('/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r2-2026
 Q1, Q2 = {}, {}
 SUBSECOND = False
 QUEUE_SEMANTICS = False
+QUEUE_COMPARABLE_DATES = set()
 VERSION = 'sse-native-resting-v2'
 
 
@@ -79,7 +80,7 @@ def merge_projection(cached, extra, day, *, clock=False):
 
 def external_factory(events, rows, auction, day):
     return OrderedExternalAudit(events, rows, auction, day,
-        queue_semantics=QUEUE_SEMANTICS, subsecond=SUBSECOND)
+        queue_semantics=QUEUE_SEMANTICS and day in QUEUE_COMPARABLE_DATES, subsecond=SUBSECOND)
 
 
 def stock(code):
@@ -167,7 +168,7 @@ def summarize(records):
 
 
 def main(args):
-    global Q1,Q2,SUBSECOND,QUEUE_SEMANTICS,VERSION
+    global Q1,Q2,SUBSECOND,QUEUE_SEMANTICS,QUEUE_COMPARABLE_DATES,VERSION
     if os.name!='posix' or os.environ.get('USER')!='wenjie':
         raise RuntimeError('r3 certification requires wenjie')
     if args.pilot:
@@ -192,11 +193,14 @@ def main(args):
     QUEUE_SEMANTICS=bool(args.queue_semantics_confirmed)
     if QUEUE_SEMANTICS:
         witness=args.root/'queue-semantics.json'
-        if not witness.exists() or not json.loads(witness.read_text()).get('confirmed'):
+        proof=json.loads(witness.read_text()) if witness.exists() else {}
+        if not (proof.get('confirmed') or proof.get('available_dates_confirmed')):
             raise ValueError('queue comparison requires the completed semantic witness')
+        QUEUE_COMPARABLE_DATES=set(proof.get('comparable_dates',QUEUE_DAYS))
     identity=dict(version=VERSION, options=ReplayOptions(VERSION,True).metadata(),
         audit_sha256=sha(audit_path), time_policy=time_policy,
         queue_semantics_confirmed=QUEUE_SEMANTICS,
+        queue_comparable_dates=sorted(QUEUE_COMPARABLE_DATES),
         external_catalogs={kind:sha(args.root/kind/'catalog.json') if (args.root/kind/'catalog.json').exists() else None
             for kind in ('q1','q2')}, r2_supplement_catalog=sha(R2/'supplement/catalog.json'),
         source_files={name:sha(REPO/name) for name in ('scripts/certify_sse_native_replay_r3.py',

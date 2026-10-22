@@ -2,9 +2,10 @@
 from pathlib import Path
 import sys
 import pandas as pd
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sse_certification_r3_external import OrderedExternalAudit, queue_equal, queue_signature, decode_clock, describe_times,has_queue
+from sse_certification_r3_external import OrderedExternalAudit, queue_equal, queue_signature, decode_clock, describe_times,has_queue,parse_order_prefix
 from sse_certification_r3_forensics import auction_price_volume
 from snapshot.sse_orderbook import SSEOrderBook
 
@@ -51,6 +52,13 @@ def test_native_queue_order_detects_a_depth_invariant_swap():
 
 def test_sql_null_queue_fields_are_missing_inputs():
     assert not has_queue(dict.fromkeys(('buyorderqueue','sellorderqueue','buynumordersqueue','sellnumordersqueue'),'NULL'))
+
+
+def test_best_price_prefix_accepts_fifty_slots_and_trims_only_empty_tail():
+    assert parse_order_prefix('|'.join(map(str,[13589,30000]+[0]*48)))==(13589,30000)
+    assert parse_order_prefix('|'.join(['0']*50))==()
+    with pytest.raises(ValueError):
+        parse_order_prefix('100|0|200')
 
 
 def test_source_subseconds_require_variation_within_one_mdtime_second():

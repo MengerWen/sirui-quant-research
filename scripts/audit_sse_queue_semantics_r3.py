@@ -69,7 +69,8 @@ def main():
     audit=json.loads((REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json').read_text())
     HOT.mkdir(exist_ok=True)
     all_rows=[]
-    for day in QUEUE_DAYS:
+    available_days=[r['date'] for r in survey if r['joint_nonnull_rows']]
+    for day in available_days:
         paths=r2.stage_day(day,audit,HOT)
         r2.load_day(day,paths,r3.R2)
         queue,errors=r3.read_projection(ROOT,'q2',day)
@@ -95,14 +96,23 @@ def main():
         all(semantic[side+'_sum_le_best_qty']==frames and semantic[side+'_best_order_count_ge_published_length']==frames
             and semantic[side+'_num_level_entries_10']==frames for side in ('buy','sell')))
     confirmed=shape and counts['equal']>=.99*frames
+    available_shape=(frames>0 and semantic['parse_failures']==0 and
+        all(by_day[day]>=100 for day in available_days) and
+        all(semantic[side+'_sum_le_best_qty']==frames and semantic[side+'_best_order_count_ge_published_length']==frames
+            and semantic[side+'_num_level_entries_10']==frames for side in ('buy','sell')))
+    available_confirmed=available_shape and counts['equal']>=.99*frames
     write(ROOT/'queue-semantics.json',dict(confirmed=confirmed,shape_checks_passed=shape,
+        available_dates_confirmed=available_confirmed,comparable_dates=available_days if available_confirmed else [],
+        blocked_dates=[day for day in QUEUE_DAYS if day not in available_days],
         frames=frames,matching_native_ordered_prefix_and_ten_level_counts=counts['equal'],semantic=dict(semantic),
         stock_days=len(all_rows),frames_by_date=by_day,
         survey=survey,
         preregistered_acceptance='all parsed shapes, sums <= best volume, order counts >= prefix length, ten levels; >=99% joint native-state witnesses',
-        interpretation='best-price remaining-quantity prefix in priority order; ten-level resting-order counts' if confirmed else 'unconfirmed',
-        sample_files=[str(ROOT/'queue-semantics'/f'{day}.json') for day in QUEUE_DAYS]))
-    print(json.dumps(dict(confirmed=confirmed,frames=frames,equal=counts['equal'],shape_checks_passed=shape)),flush=True)
+        interpretation='best-price positive quantity prefix, fifty zero-padded slots, in priority order; ten-level order counts' if available_confirmed else 'unconfirmed',
+        available_date_rule='same shape and witness thresholds on source-available dates; absent dates remain blocked',
+        sample_files=[str(ROOT/'queue-semantics'/f'{day}.json') for day in available_days]))
+    print(json.dumps(dict(confirmed=confirmed,available_dates_confirmed=available_confirmed,frames=frames,
+        equal=counts['equal'],shape_checks_passed=shape)),flush=True)
 
 
 if __name__=='__main__':

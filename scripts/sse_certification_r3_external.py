@@ -1,6 +1,6 @@
 """Bounded cumulative-interval, monotone and native queue evidence."""
 from collections import Counter
-from decimal import InvalidOperation
+from decimal import Decimal,InvalidOperation
 import json
 import numpy as np
 import pandas as pd
@@ -28,7 +28,34 @@ def queue_signature(book):
 
 
 def external_queue(row):
-    return tuple(parse_queue(row[field]) for field in QUEUE_FIELDS)
+    return (parse_order_prefix(row['buyorderqueue']),parse_order_prefix(row['sellorderqueue']),
+        parse_level_order_counts(row['buynumordersqueue']),parse_level_order_counts(row['sellnumordersqueue']))
+
+
+def native_slots(value):
+    raw=str(value).strip()
+    return json.loads(raw) if raw.startswith('[') else raw.split('|') if raw else []
+
+
+def parse_level_order_counts(value):
+    if len(native_slots(value))!=10:
+        raise ValueError('native order-count queue requires ten published levels')
+    return parse_queue(value)
+
+
+def parse_order_prefix(value):
+    values=native_slots(value)
+    if len(values)>50:
+        raise ValueError('native best-price queue exceeds fifty slots')
+    numbers=[Decimal(str(v)) for v in values]
+    if any(v<0 or v!=int(v) for v in numbers):
+        raise ValueError('native queue requires nonnegative integer quantities')
+    result=[int(v) for v in numbers]
+    while result and result[-1]==0:
+        result.pop()
+    if 0 in result:
+        raise ValueError('native positive queue prefix contains an empty interior slot')
+    return tuple(result)
 
 
 def queue_equal(expected, actual):
@@ -160,6 +187,8 @@ class OrderedExternalAudit(ExternalAudit):
                 self.queue_description[side+'_sum_eq_best_qty'] += total == depth
                 self.queue_description[side+'_published_orders'] += len(expected[k])
                 self.queue_description[side+'_published_length_'+str(len(expected[k]))] += 1
+                field='buyorderqueue' if side=='buy' else 'sellorderqueue'
+                self.queue_description[side+'_raw_slots_'+str(len(native_slots(row[field])))] += 1
                 if expected[k+2]:
                     self.queue_description[side+'_best_order_count_ge_published_length'] += expected[k+2][0] >= len(expected[k])
                 self.queue_description[side+'_num_level_entries_'+str(len(expected[k+2]))] += 1
