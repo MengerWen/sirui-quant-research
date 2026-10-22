@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor,as_completed
 import gzip
+import hashlib
 import json
 import multiprocessing
 import os
@@ -124,18 +125,24 @@ def run():
     if core.sha(audit_path)!='1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a':
         raise core.CacheIntegrityError('prior input receipt differs')
     audit=json.loads(audit_path.read_text());protected=core.protected_identity()
+    identity=dict(admission=core.sha(audit_path),script=core.sha(__file__),
+        supplement=core.sha(root/'supplement/catalog.json'),protected=protected)
+    identity_sha=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
+    write(target/'identity.json',dict(identity,input_identity=identity_sha))
     costs,_=core.historical_costs(root);records=[]
     for day in core.DATES:
         receipt=target/'receipts'/f'{day}.jsonl.gz'
         if receipt.exists():
-            with gzip.open(receipt,'rt') as stream:records.extend(json.loads(s) for s in stream)
+            with gzip.open(receipt,'rt') as stream:previous=[json.loads(s) for s in stream]
+            if any(r.get('input_identity')!=identity_sha for r in previous):raise ValueError('opening receipt identity differs')
+            records.extend(previous)
             continue
         paths=core.stage_day(day,audit,hot);core.load_day(day,paths,root)
         codes=sorted((c for c in core.AUCTIONS if c[:3] in core.A_PREFIXES),key=lambda c:(-costs.get((day,c),0),c))
         day_records=[]
         with ProcessPoolExecutor(max_workers=16,mp_context=multiprocessing.get_context('fork')) as pool:
             futures=[pool.submit(opening_stock,c) for c in codes]
-            for result in as_completed(futures):day_records.append(result.result())
+            for result in as_completed(futures):day_records.append(dict(result.result(),input_identity=identity_sha))
         core.save_day(receipt,day_records);records.extend(day_records)
         core.remove_day(hot/day,paths,target)
         print(json.dumps(dict(event='opening_day_complete',date=day,stock_days=len(day_records))),flush=True)
@@ -150,6 +157,7 @@ def run():
     hot.rmdir()
     write(target/'cleanup/hot-root.json',dict(path=str(hot),root_absent=not hot.exists(),references=references))
     value=dict(counts=dict(counts),samples=samples,protected_start=protected,protected_end=core.protected_identity(),
+        input_identity=identity_sha,
         revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         method='exact 09:25 source prefix and first strictly later snapshot-label source prefix; no source time later than cutoff',
         row_policy='identical snapshot variants deduplicated within each selected timestamp; absent exact 09:25 snapshot remains unavailable',

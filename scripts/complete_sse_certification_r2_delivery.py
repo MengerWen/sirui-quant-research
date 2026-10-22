@@ -58,6 +58,9 @@ def complete(root):
     summary['auction_change_samples']=opening_samples(root)
     opening=json.loads((destination/'opening-causal.json').read_text())
     summary['opening_causal']=opening
+    for name in ('opening-causal','tests-opening'):
+        write(destination/(name+'-guard.json'),guard(root,name))
+    shutil.copyfile(root/'tests-opening.log',destination/'tests-opening.txt')
     duplicate_rows=sum(r['duplicates'] for r in summary['snapshot_frame_identity_counts'].values())
     duplicate_days={d for d,r in summary['snapshot_frame_identity_counts'].items() if r['duplicates']}
     day_rows={r['value']:r for r in summary['strata'] if r['dimension']=='date'}
@@ -91,7 +94,7 @@ def complete(root):
     state=dict(local_commit=f"正式认证源码 {summary['revision']}；连续资源复验 {tail['revision']}；交付脚本 {current}，均从本地主 main 提交分发",
         github_push=f"核对 origin/main {remote}，包含上述全部提交",
         wenjie_sync=f"{datetime.now(timezone.utc).isoformat()}，现场 main HEAD {current}；工作区清洁："+str(not subprocess.check_output(['git','status','--porcelain'],text=True).strip()),
-        business_run=f"13 日正式运行 SHA {summary['revision']}、来源复验 SHA b0847789ada2c22f3c8d45fc8eddf0b191f315ab、连续资源复验 SHA {tail['revision']}，各最终 guard exit_code=0")
+        business_run=f"13 日正式运行 SHA {summary['revision']}、来源复验 SHA b0847789ada2c22f3c8d45fc8eddf0b191f315ab、连续资源复验 SHA {tail['revision']}、开盘截点复验 SHA {opening['revision']}，各最终 guard exit_code=0")
     for name,value in (('summary.json',summary),('resources.json',resource),('supplement-summary.json',source),
         ('publication-state.json',state),('resource-stage-ledger.json',ledger),
         ('auction-change-samples.json',summary['auction_change_samples']),('resource-tail-final-guard.json',tail_guard)):
@@ -99,6 +102,15 @@ def complete(root):
     for folder in ('resource-tail-complete','opening-causal'):
         for path in (root/folder/'cleanup').glob('*.json'):
             shutil.copyfile(path,destination/'cleanup'/(folder+'-'+path.name))
+    inventory=[p for p in root.rglob('*') if p.is_file()]
+    total=sum(p.stat().st_size for p in inventory)
+    derived=total-source['snapshot_bytes']
+    if derived>256*1024**2:raise ValueError('task-wide derived evidence exceeds 256 MiB')
+    resource.update(storage_inventory_utc=datetime.now(timezone.utc).isoformat(),
+        task_retained_logical_bytes_at_inventory=total,all_derived_bytes_including_delivery_at_inventory=derived,
+        all_derived_budget_bytes=256*1024**2,
+        opening_hot_root_absent=not Path('/tmp/wenjie-sse-cert-r2-opening-20261022').exists())
+    write(destination/'resources.json',resource)
     report(destination,root/'2026-10-22-sse-native-replay-certification-r2.md')
     files=[dict(path=str(p.relative_to(destination)),bytes=p.stat().st_size,sha256=sha(p)) for p in destination.rglob('*') if p.is_file() and p.name!='manifest.json']
     write(destination/'manifest.json',dict(files=sorted(files,key=lambda r:r['path']),report_sha256=sha(root/'2026-10-22-sse-native-replay-certification-r2.md'),
