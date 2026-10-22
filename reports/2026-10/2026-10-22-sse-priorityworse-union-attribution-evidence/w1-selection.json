@@ -1,0 +1,279 @@
+{
+  "selected": [
+    {
+      "code": "000001",
+      "reasons": [
+        "fixed"
+      ]
+    },
+    {
+      "code": "000581",
+      "reasons": [
+        "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "000665",
+      "reasons": [
+        "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "000810",
+      "reasons": [
+        "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "001380",
+      "reasons": [
+        "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "002032",
+      "reasons": [
+        "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "002065",
+      "reasons": [
+        "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "002407",
+      "reasons": [
+        "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "002939",
+      "reasons": [
+        "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "003000",
+      "reasons": [
+        "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "300015",
+      "reasons": [
+        "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "300493",
+      "reasons": [
+        "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "300508",
+      "reasons": [
+        "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "300619",
+      "reasons": [
+        "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "300667",
+      "reasons": [
+        "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "300750",
+      "reasons": [
+        "fixed"
+      ]
+    },
+    {
+      "code": "300765",
+      "reasons": [
+        "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "300905",
+      "reasons": [
+        "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "301060",
+      "reasons": [
+        "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "301120",
+      "reasons": [
+        "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "301173",
+      "reasons": [
+        "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935"
+      ]
+    },
+    {
+      "code": "301525",
+      "reasons": [
+        "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935"
+      ]
+    }
+  ],
+  "ranks": [
+    {
+      "code": "301173",
+      "column": "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+      "relative": 1.7488153250441918,
+      "absolute_difference": 0.01796689089135017,
+      "rank": 1
+    },
+    {
+      "code": "301120",
+      "column": "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+      "relative": 1.5901334435269703,
+      "absolute_difference": 0.016336632961410066,
+      "rank": 2
+    },
+    {
+      "code": "002065",
+      "column": "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+      "relative": 1.581439228382325,
+      "absolute_difference": 0.016247310771323575,
+      "rank": 3
+    },
+    {
+      "code": "002032",
+      "column": "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+      "relative": 1.2054394812985845,
+      "absolute_difference": 0.012384383488902766,
+      "rank": 4
+    },
+    {
+      "code": "001380",
+      "column": "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+      "relative": 1.1981311154836245,
+      "absolute_difference": 0.012309299167927855,
+      "rank": 5
+    },
+    {
+      "code": "300015",
+      "column": "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+      "relative": 1.078096644499745,
+      "absolute_difference": 0.014719932100518895,
+      "rank": 6
+    },
+    {
+      "code": "002939",
+      "column": "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+      "relative": 1.0115383000095386,
+      "absolute_difference": 0.010392291289095353,
+      "rank": 7
+    },
+    {
+      "code": "000581",
+      "column": "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+      "relative": 0.9017253734486129,
+      "absolute_difference": 0.009264100769647485,
+      "rank": 8
+    },
+    {
+      "code": "301525",
+      "column": "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+      "relative": 0.899551394750714,
+      "absolute_difference": 0.009241765856689033,
+      "rank": 9
+    },
+    {
+      "code": "300667",
+      "column": "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+      "relative": 0.8839565132106799,
+      "absolute_difference": 0.009081547947410222,
+      "rank": 10
+    },
+    {
+      "code": "002407",
+      "column": "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+      "relative": 1.216485044009821,
+      "absolute_difference": 0.026469130320957476,
+      "rank": 1
+    },
+    {
+      "code": "300493",
+      "column": "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+      "relative": 1.1967086724329474,
+      "absolute_difference": 0.01313518146375956,
+      "rank": 2
+    },
+    {
+      "code": "003000",
+      "column": "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+      "relative": 1.1779992628905118,
+      "absolute_difference": 0.012576350490953602,
+      "rank": 3
+    },
+    {
+      "code": "300765",
+      "column": "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+      "relative": 0.9262421148473302,
+      "absolute_difference": 0.01209050384226954,
+      "rank": 4
+    },
+    {
+      "code": "301060",
+      "column": "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+      "relative": 0.8596054280808237,
+      "absolute_difference": 0.009177169704626072,
+      "rank": 5
+    },
+    {
+      "code": "000665",
+      "column": "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+      "relative": 0.7610029349311531,
+      "absolute_difference": 0.008124486946498264,
+      "rank": 6
+    },
+    {
+      "code": "300508",
+      "column": "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+      "relative": 0.7573255947957338,
+      "absolute_difference": 0.008878397948617042,
+      "rank": 7
+    },
+    {
+      "code": "300619",
+      "column": "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+      "relative": 0.7509825675412848,
+      "absolute_difference": 0.008017509245991147,
+      "rank": 8
+    },
+    {
+      "code": "300905",
+      "column": "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+      "relative": 0.7059272365898865,
+      "absolute_difference": 0.007656469476280266,
+      "rank": 9
+    },
+    {
+      "code": "000810",
+      "column": "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+      "relative": 0.7015624399633158,
+      "absolute_difference": 0.024232029472235787,
+      "rank": 10
+    }
+  ],
+  "selection_rule": "per-side top10 r2-scaled relative difference, code ascending ties, plus fixed stocks"
+}

@@ -1,0 +1,18 @@
+{
+  "checked_at": "2026-10-22T03:31:02.8605920Z",
+  "session_id": "01a16193-a672-7bf2-968b-5c286d0f8a90",
+  "turn_timestamp": "2026-10-22T03:07:13.257Z",
+  "model": "gpt-6.1-sol",
+  "effort": "xhigh",
+  "collaboration_model": "gpt-6.1-sol",
+  "collaboration_effort": "xhigh",
+  "config_settings": [
+    "plan_mode_reasoning_effort = \"xhigh\"",
+    "review_model = \"gpt-6.1-sol\"",
+    "model = \"gpt-6.1-sol\"",
+    "model_reasoning_effort = \"xhigh\""
+  ],
+  "subagents": 0,
+  "business_model_calls": 0,
+  "auxiliary_scope": "Application internal calls without per-call override are outside this attestation"
+}
