@@ -959,7 +959,8 @@ def structural_query_plan(day, codes, columns_by_table):
 
 def structural_streaming_loader(plan, **kwargs):
     from snapshot.replay.inputs import iter_channel_closed_inputs
-    return iter_channel_closed_inputs(plan, overlap_preparation=True, early_row_limit=500_000, **kwargs)
+    return iter_channel_closed_inputs(plan, overlap_preparation=True, early_row_limit=500_000,
+        early_witness_policy='observed', **kwargs)
 
 
 def validate_depth_reuse_source(root):

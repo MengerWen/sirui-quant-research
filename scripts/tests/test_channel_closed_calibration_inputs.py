@@ -51,6 +51,52 @@ def test_channel_loader_requires_exclusive_cutoff_before_reading(monkeypatch):
         list(iter_channel_closed_inputs(plan))
 
 
+@pytest.mark.parametrize('change_after_delivery', [False, True])
+def test_observed_native_witness_closes_stock_before_full_read_and_is_verified_at_end(monkeypatch, change_after_delivery):
+    import snapshot.query_plan as gateway
+    import snapshot.replay.inputs as inputs
+    from dataclasses import replace
+    items = source_items()
+    items[1].order.loc[:, 'seq'] = 20
+    last_tables = tuple(frame.copy() for frame in (items[1].order, items[1].trade, items[1].cancel))
+    for frame in last_tables:
+        frame.loc[:, 'code'] = '000003'
+        frame.loc[:, 'seq'] = 10
+    items.append(RawCodeFrames('2026-06-30', '000003', *last_tables))
+    read = []
+
+    def source(*args, **kwargs):
+        for item in items:
+            read.append(item.code)
+            yield item
+
+    monkeypatch.setattr(gateway, 'iter_raw_day_by_code', source)
+    monkeypatch.setattr(inputs, '_EARLY_CHANNEL_BATCH', 2)
+    plan = QueryPlan.for_research('2026-06-30', [row.code for row in items], tables=('order', 'trade', 'cancel'),
+        data_time_upper_bound='2026-06-30 09:35:00')
+    stream = iter_channel_closed_inputs(plan, overlap_preparation=True, early_row_limit=500_000,
+        early_witness_policy='observed')
+    assert next(stream).code == '000002'
+    early = next(stream)
+    assert early.code == '000001' and read == ['000001', '000002']
+    block = build_calibration_event_block(early.order, early.trade, early.cancel,
+        date=early.date, code=early.code, include_preopen_context=True)
+    actual = replay_plan_for_input(block, early)
+    validate_replay_plan(ReplayOptions.corrected(), actual, events=block.frame)
+    if change_after_delivery:
+        items[1].order.loc[:, 'seq'] = 21
+        with pytest.raises(ValueError, match='witness differs'):
+            list(stream)
+    else:
+        list(stream)
+        complete = list(iter_channel_closed_inputs(plan))
+        full = replay_plan_for_input(block, replace(early,
+            channel_closure_evidence=complete[0].channel_closure_evidence))
+        assert actual.classifications == full.classifications
+        assert actual.closure_proofs[10] == 20 and full.closure_proofs[10] == 10
+        assert actual.closure_diagnostics['terminal_closed'] == full.closure_diagnostics['terminal_closed']
+
+
 def test_channel_loader_keeps_unclosed_stock_and_rejects_future_source(monkeypatch):
     import snapshot.query_plan as gateway
     plan = QueryPlan.for_research('2026-06-30', ['000001', '000002'],

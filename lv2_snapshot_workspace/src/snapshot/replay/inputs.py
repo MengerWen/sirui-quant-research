@@ -50,6 +50,48 @@ def _contiguous_channel_evidence(channel, last_seq, order_ids, native, diagnosti
     return ChannelClosureEvidence({channel: values}, dict(diagnostics))
 
 
+def _remember_channel_latest(item, latest, lower, upper):
+    from ..events import datetime_series
+    for kind, frame in enumerate((item.order, item.trade, item.cancel)):
+        if frame.empty:
+            continue
+        channels = frame.channel_no.to_numpy(np.int64)
+        seq = frame.seq.to_numpy(np.int64)
+        for channel in np.unique(channels):
+            positions = np.flatnonzero(channels == channel)
+            position = int(positions[np.argmax(seq[positions])])
+            stamp = datetime_series(frame.data_time).iloc[position]
+            if not pd.Timestamp(lower) <= stamp < pd.Timestamp(upper):
+                continue
+            row = (int(seq[position]), int(frame.bid_id.iloc[position]), int(frame.ask_id.iloc[position])) if kind == 1 else (int(seq[position]), 0, 0)
+            key = int(channel), kind
+            if key not in latest or row[0] > latest[key][0]:
+                latest[key] = row
+
+
+def _observed_channel_evidence(channel, last_seq, order_ids, latest, diagnostics):
+    candidates = sorted(row for (key, _), row in latest.items() if key == channel and row[0] > last_seq)
+    witnesses = {}
+    for oid in order_ids:
+        witness = next((row for row in candidates if oid not in row[1:]), None)
+        if witness is None:
+            return None
+        witnesses[witness[0]] = witness
+    values = np.asarray([witnesses[key] for key in sorted(witnesses)], dtype=np.int64)
+    values.setflags(write=False)
+    return ChannelClosureEvidence({channel: values}, dict(diagnostics))
+
+
+def _validate_observed_evidence(early, complete):
+    for channel, rows in early.channels.items():
+        full = complete.channels.get(channel)
+        if full is None or not len(full):
+            raise ValueError('early channel witness differs from complete native input')
+        positions = np.searchsorted(full[:, 0], rows[:, 0])
+        if np.any(positions >= len(full)) or not np.array_equal(full[positions], rows):
+            raise ValueError('early channel witness differs from complete native input')
+
+
 def closure_evidence_identity(evidence):
     if evidence is None:
         return None
@@ -81,14 +123,18 @@ def _stock_evidence(item, evidence):
     return ChannelClosureEvidence(channels, dict(evidence.source_diagnostics))
 
 
-def iter_channel_closed_inputs(plan, *, overlap_preparation=False, early_row_limit=0, **kwargs):
+def iter_channel_closed_inputs(plan, *, overlap_preparation=False, early_row_limit=0,
+                               early_witness_policy='contiguous', **kwargs):
     """复用范围页取数；整日原始行仅驻内存，证据不跨排他截止。"""
     from ..query_plan import iter_raw_day_by_code
     if plan.data_time_upper_bound is None or set(plan.tables) != {'order', 'trade', 'cancel'}:
         raise ValueError('频道闭合输入必须提供三表和排他截止 cutoff')
     if overlap_preparation and (type(early_row_limit) is not int or early_row_limit <= 0):
         raise ValueError('overlapping channel inputs require a positive early stock-row limit')
+    if early_witness_policy not in ('contiguous', 'observed') or (early_witness_policy == 'observed' and not overlap_preparation):
+        raise ValueError('early channel witness policy requires an explicit overlapping input contract')
     items, early, pending, native = [], {}, [], {}
+    latest = {}
     provisional = None
     lower = plan.date+' 09:30:00'
     for item in iter_raw_day_by_code(plan, **kwargs):
@@ -97,7 +143,10 @@ def iter_channel_closed_inputs(plan, *, overlap_preparation=False, early_row_lim
         rows = sum(len(frame) for frame in frames)
         if not overlap_preparation:
             continue
-        _remember_channel_tail(item, native, lower)
+        if early_witness_policy == 'observed':
+            _remember_channel_latest(item, latest, lower, plan.data_time_upper_bound)
+        else:
+            _remember_channel_tail(item, native, lower)
         if rows and provisional is None:
             from .szse import _closure_time_bounds
             _, _, diagnostics = _closure_time_bounds(frames,
@@ -116,7 +165,9 @@ def iter_channel_closed_inputs(plan, *, overlap_preparation=False, early_row_lim
         if len(items) % _EARLY_CHANNEL_BATCH == 0 and provisional is not None:
             waiting = []
             for position, channel, last_seq, oids in pending:
-                proof = _contiguous_channel_evidence(channel, last_seq, oids, native, provisional.source_diagnostics)
+                proof = (_observed_channel_evidence(channel, last_seq, oids, latest, provisional.source_diagnostics)
+                    if early_witness_policy == 'observed' else
+                    _contiguous_channel_evidence(channel, last_seq, oids, native, provisional.source_diagnostics))
                 if proof is None:
                     waiting.append((position, channel, last_seq, oids))
                 else:
@@ -132,12 +183,14 @@ def iter_channel_closed_inputs(plan, *, overlap_preparation=False, early_row_lim
             if overlap_preparation else {}))
     if provisional is not None and evidence.source_diagnostics != provisional.source_diagnostics:
         raise ValueError('overlapping channel inputs require unique native identities for the complete date')
-    del groups, pending, native
+    del groups, pending, native, latest
     for position in range(len(items)):
         item = items[position]
         items[position] = None
         if position in early:
-            if closure_evidence_identity(early[position]) != closure_evidence_identity(_stock_evidence(item, evidence)):
+            if early_witness_policy == 'observed':
+                _validate_observed_evidence(early[position], evidence)
+            elif closure_evidence_identity(early[position]) != closure_evidence_identity(_stock_evidence(item, evidence)):
                 raise ValueError('early channel evidence differs from the complete date')
             continue
         yield replace(item, channel_closure_evidence=_stock_evidence(item, evidence))
