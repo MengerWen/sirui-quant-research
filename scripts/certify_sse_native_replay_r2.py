@@ -120,6 +120,10 @@ def certify_stock(code):
     cutoff = stamp(day+' 09:35:00')
     independent, duplicates = canonical_raw(raw, cutoff)
     del raw
+    for frame in sources:
+        for field in ('data_time','received_time'):
+            if field in frame:
+                frame[field]=pd.to_datetime(frame[field],format='mixed')
     events = build_event_stream(*sources).rename(columns={'evtype':'etype','price_i':'price_tick'})
     events = events.loc[events.ts.lt(day+' 09:35:00')].copy()
     keys = [name for name in events if name != 'received_ts']
@@ -380,7 +384,7 @@ def remove_day(directory, registered, root):
 
 
 def save_day(path,records):
-    data=gzip.compress(('\n'.join(json.dumps(r,ensure_ascii=False,default=str) for r in sorted(records,key=lambda r:r['code']))+'\n').encode(),mtime=0)
+    data=gzip.compress(('\n'.join(json.dumps(r,ensure_ascii=False,default=lambda x:x.item() if isinstance(x,np.generic) else str(x)) for r in sorted(records,key=lambda r:r['code']))+'\n').encode(),mtime=0)
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_bytes(data)
     if hashlib.sha256(path.read_bytes()).digest()!=hashlib.sha256(data).digest():
