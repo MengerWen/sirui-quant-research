@@ -411,8 +411,7 @@ def commit_day_pack(
     day = str(pack["date"])
     paths = daily_artifact_paths(output_root, day)
     publication = _object_publication_for(paths.pack_path)
-    if publication is None:
-        paths.pack_path.parent.mkdir(parents=True, exist_ok=True)
+    paths.pack_path.parent.mkdir(parents=True, exist_ok=True)
     pending_root = scratch_root / "pending"
     pending_root.mkdir(parents=True, exist_ok=True)
     temporary = pending_root / f"{day}-{os.getpid()}-{time.monotonic_ns()}.arrow"

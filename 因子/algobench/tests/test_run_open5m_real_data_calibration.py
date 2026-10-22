@@ -338,7 +338,7 @@ def test_native_structural_publication_verifies_objects_before_binding_facts(tmp
         mount_root = str(output)
 
         def upload(self, source, target):
-            target.parent.mkdir(parents=True, exist_ok=True)
+            assert target.parent.is_dir()
             data = Path(source).read_bytes()
             target.write_bytes(b"damaged" if corrupt and target.name == "f40_sources.tar" else data)
             uploaded.append(target.name)
