@@ -170,3 +170,31 @@ def test_f40_stage_admission_failure_precedes_formal_work(tmp_path, monkeypatch)
         module._calibrate_f40_stages(output_root=tmp_path/'out', dates=['2025-04-02'],
             revision='a'*40, dates_sha256='b'*64, workers=16, stage_admission=reject)
     assert calls == ['episode']
+
+
+def test_registry_reference_does_not_change_structural_scientific_config(tmp_path):
+    import run_open5m_real_data_calibration as runner
+    import yaml
+    original=runner._load_raw_config(REPO/'因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v7.yaml')
+    first=tmp_path/'first.yaml'
+    second=tmp_path/'second.yaml'
+    first.write_text(yaml.safe_dump(original,allow_unicode=True),encoding='utf-8')
+    changed=deepcopy(original)
+    changed['structural_calibration']['source_gap_registry']={'path':'different.json','sha256':'f'*64}
+    second.write_text(yaml.safe_dump(changed,allow_unicode=True),encoding='utf-8')
+    assert runner.calibration_config_identity(first)==runner.calibration_config_identity(second)
+    changed['runtime']['price_scale']=100
+    second.write_text(yaml.safe_dump(changed,allow_unicode=True),encoding='utf-8')
+    assert runner.calibration_config_identity(first)!=runner.calibration_config_identity(second)
+
+
+def test_zero_gap_lineage_remains_independent_of_registry_bytes():
+    from algobench.formal_calibration_lineage import reduce_worker_replay_lineages
+    frame=pd.DataFrame()
+    frame.attrs.update(replay_options=V7.metadata(),trade_price_source='execution-v1',
+        cutoff_truncation_diagnostics=dict(contract=V7.cutoff_truncation,blocks=0,quantity=0))
+    row=dict(code='000001',feature_scope_identity=scope_identity(),**observed_replay_lineage(frame,replay_options=V7))
+    first=dict(document=dict(entries=[]),sha256='a'*64)
+    second=dict(document=dict(entries=[]),sha256='b'*64)
+    kwargs=dict(feature_scope_identity=scope_identity(),replay_options=V7)
+    assert reduce_worker_replay_lineages([row],source_gap_registry=first,**kwargs)==reduce_worker_replay_lineages([row],source_gap_registry=second,**kwargs)

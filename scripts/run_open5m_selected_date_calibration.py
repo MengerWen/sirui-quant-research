@@ -145,7 +145,7 @@ def _expected_day_identity(
             {"date": day, "codes": list(codes)}
         ),
         "calculation_contract_hash": contract_hash,
-        "config_hash": _sha256_file(config_path),
+        "config_hash": day_runner.calibration_config_identity(config_path),
         "statistics_schema_version": STATISTICS_SCHEMA_VERSION,
     }
     metadata = {
@@ -250,6 +250,7 @@ def _validate_completed_day(
     expected_identity: Mapping[str, object],
     selected_dates_sha256: str,
     read_only: bool = False,
+    source_gap_registry=None,
 ) -> dict[str, object] | None:
     date_root = output_root / "daily_supports" / f"date={day}"
     pack_path = date_root / "day_pack.arrow"
@@ -277,13 +278,21 @@ def _validate_completed_day(
                 validate_f40_sources(date_root / "f40_sources.json", read_only=True)
             else:
                 validate_f40_sources(date_root / "f40_sources.json")
-        if day_runner.load_reusable_day_pack(
+        pack = day_runner.load_reusable_day_pack(
             pack_path,
             receipt_path,
             expected_identity=compatible_identity,
             materialize=False,
-        ) is None:
+        )
+        if pack is None:
             return None
+        lineage = pack.get('calibration_lineage') or {}
+        if lineage.get('data_source_gap_stock_days', 0):
+            from algobench.formal_calibration_lineage import validate_date_replay_lineage, scientific_code_identity
+            from algobench.replay_options import ReplayOptions, CUTOFF_REPLAY
+            validate_date_replay_lineage(lineage, feature_scope_identity=lineage['feature_scope_identity'],
+                scientific_code_sha256=scientific_code_identity()['content_sha256'],
+                replay_options=ReplayOptions(CUTOFF_REPLAY, True), source_gap_registry=source_gap_registry)
         return {**_manifest_row(output_root, day, validated_pack_sha256=receipt["pack_sha256"]), "source_business_revision": receipt["business_revision"],
             "compatible_for_business_revision": expected_identity["business_revision"]}
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
@@ -775,6 +784,7 @@ def run(args: argparse.Namespace) -> int:
             day=day,
             expected_identity=identity,
             selected_dates_sha256=args.expected_dates_sha256,
+            source_gap_registry=source_gap_registry,
             **({"read_only": True} if immutable_source is not None else {}),
         )
         if immutable_source is not None:
@@ -791,6 +801,8 @@ def run(args: argparse.Namespace) -> int:
         else:
             date_root = output_root / "daily_supports" / f"date={day}"
             if date_root.exists():
+                if raw_config['structural_calibration'].get('preserve_failed_day', False):
+                    raise ValueError(f'published date identity differs; retained for inspection: {day}')
                 _invalid_published_day_record(
                     output_root=output_root,
                     day=day,
@@ -897,7 +909,7 @@ def run(args: argparse.Namespace) -> int:
     if collection_date is not None or getattr(args, 'stop_after_collection', False):
         verified = all(_validate_completed_day(output_root=output_root, day=day,
             expected_identity=expected_by_date[day][0],
-            selected_dates_sha256=args.expected_dates_sha256) is not None for day in run_dates)
+            selected_dates_sha256=args.expected_dates_sha256, source_gap_registry=source_gap_registry) is not None for day in run_dates)
         if not verified or (collection_date is not None and reused_dates) or set(rows_by_date) != set(run_dates):
             raise RuntimeError("collection publication validation failed")
         summary = _summarize_run(output_root=output_root, scratch_root=scratch_root,

@@ -390,10 +390,12 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
             raise ValueError('F40 dates used different replay versions')
         for name in ('cutoff_truncated_blocks', 'cutoff_unpublished_quantity', 'data_source_gap_stock_days'):
             result[name] = sum(row.get(name, 0) for row in lineages)
-        registries = {source['source_gap_registry']['sha256'] for _, source in manifests.values() if source.get('source_gap_registry')}
-        if len(registries) != 1:
-            raise ValueError('F40 dates require one source gap registry')
-        result['source_gap_registry_sha256'] = registries.pop()
+        registries = {source['source_gap_registry']['sha256'] for _, source in manifests.values() if source.get('data_source_gaps')}
+        if len(registries) > 1:
+            raise ValueError('F40 affected dates require one source gap registry')
+        audit_registries = {source['source_gap_registry']['sha256'] for _, source in manifests.values() if source.get('source_gap_registry')}
+        if registries or len(audit_registries) == 1:
+            result['source_gap_registry_sha256'] = next(iter(registries or audit_registries))
     result["content_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()
     atomic_write_json(root / "f40_stages.json", result)
     return result

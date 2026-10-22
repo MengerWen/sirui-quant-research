@@ -556,6 +556,17 @@ def _load_raw_config(path: Path) -> Mapping[str, object]:
     return value
 
 
+def calibration_config_identity(path):
+    """Bind scientific settings independently of the separately pinned gap registry."""
+    raw = _load_raw_config(Path(path))
+    from algobench.replay_options import CUTOFF_REPLAY
+    if raw.get('structural_calibration', {}).get('replay_version') != CUTOFF_REPLAY:
+        return _sha256_file(Path(path))
+    section = dict(raw['structural_calibration'])
+    section.pop('source_gap_registry', None)
+    return _sha256_json({**raw, 'structural_calibration': section})
+
+
 def _write_progress(path: Path, **payload: object) -> None:
     atomic_write_json(path, {"updated_monotonic_ns": time.monotonic_ns(), **payload})
 
@@ -847,8 +858,6 @@ def calibration_contract_hash(config=None):
                             parameter_contracts={group: PARAMETER_CONTRACTS[group] for group in groups},
                             scientific_code_sha256=scientific_code_identity()["content_sha256"],
                             replay_options=replay_options.metadata())
-            if registry is not None:
-                contract['source_gap_registry_sha256'] = registry['sha256']
     return _sha256_json(contract)
 
 
@@ -945,7 +954,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         raise ValueError("benchmark universe is empty")
     universe_records = universe.sort_values(["date", "code"], kind="mergesort").to_dict("records")
     universe_hash = _sha256_json(universe_records)
-    config_hash = hashlib.sha256(args.config.read_bytes()).hexdigest()
+    config_hash = calibration_config_identity(args.config)
     contract_hash = calibration_contract_hash(raw_config)
     identity = {
         "business_revision": args.expected_revision,
@@ -1066,7 +1075,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             if source_gap_registry is not None:
                 f40_manifest['source_gap_registry'] = dict(path=source_gap_registry['path'], sha256=source_gap_registry['sha256'])
                 f40_manifest['data_source_gaps'] = [row['source_gap'] for row in payloads if row.get('status') == 'data_source_gap_unavailable']
-                f40_manifest['calibration_identity']['source_gap_registry_sha256'] = source_gap_registry['sha256']
+                if f40_manifest['data_source_gaps']:
+                    f40_manifest['calibration_identity']['source_gap_registry_sha256'] = source_gap_registry['sha256']
     def build_pack():
         pack = merge_worker_payloads(payloads, day=args.date, identity=identity,
             expected_stock_days=len(codes), no_evidence_codes=absent[args.date], metadata_by_code=metadata_by_code,
