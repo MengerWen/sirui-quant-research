@@ -233,6 +233,7 @@ def main():
             current.at[i,'full_market_acceptance']='False'
             current.at[i,'masking_consistency']='historical_passed; v5_real_cache_not_run_per_user_scope'
             current.at[i,'placeholder_audit']='historical_passed; v5_real_cache_not_run_per_user_scope'
+            current.at[i,'current_hidden_field_validation']='v5_real_cache_not_run_per_user_scope'
     current.to_csv(output/registry_path.name,index=False)
     pd.DataFrame(identity_checks).to_csv(output/'registration-identity-check.csv',index=False)
     rule_path=registry_path.with_name('2026-10-21-sse-visible-v3-substitution-rules.csv')
