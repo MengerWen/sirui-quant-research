@@ -1,0 +1,459 @@
+{
+  "comparisons": [
+    {
+      "candidate_edge_count": 68700477,
+      "candidate_fingerprint_manifest_sha256": "5b055682a8e2132221dfa08c9191793efeef045544f53d93e1de083b44a1c391",
+      "components": {
+        "source": {
+          "candidate_fingerprints_sha256": "e760f4fbfb1482146500f68a5fa5156754794960e5f61ca717376553b92176c2",
+          "date_median_sha256": "86d28ea42dd0af01fb5dfc67a2869f4033cc339d298fd47feaa386b80f9b3c2c",
+          "raw_summary_sha256": "5b98e12a4380bbe548a7ab4cf53ccf62a15b1a78a42b87c0f9c43fc99ef1a6b0",
+          "statistics_sha256": "e569b26d75df3c96a24aca37c4d411fa7c29798166347073c35e91cab833b0de"
+        },
+        "target": {
+          "candidate_fingerprints_sha256": "e760f4fbfb1482146500f68a5fa5156754794960e5f61ca717376553b92176c2",
+          "date_median_sha256": "86d28ea42dd0af01fb5dfc67a2869f4033cc339d298fd47feaa386b80f9b3c2c",
+          "raw_summary_sha256": "95660369be9158838028146ff512f80ce6cf2049ab3b0e592ade1805d9088588",
+          "statistics_sha256": "e569b26d75df3c96a24aca37c4d411fa7c29798166347073c35e91cab833b0de"
+        }
+      },
+      "date": "2026-04-22",
+      "lineage_identity_derivatives": [
+        "worker_lineage_sha256"
+      ],
+      "source_scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+      "source_universe_sha256": "50a902e13997941c42ac995e9970e9674838ebfd60cbb89579f6a67b856492de",
+      "statistics_columns": [
+        "date",
+        "code",
+        "candidate_edge_count",
+        "sequence_cancel_first_count",
+        "sequence_replace_first_count",
+        "theta_wall_seconds__median",
+        "theta_wall_seconds__positive_count",
+        "theta_wall_seconds__zero_count",
+        "theta_wall_seconds__missing_count",
+        "theta_events__median",
+        "theta_events__positive_count",
+        "theta_events__zero_count",
+        "theta_events__missing_count",
+        "theta_qty__median",
+        "theta_qty__positive_count",
+        "theta_qty__zero_count",
+        "theta_qty__missing_count",
+        "theta_price_ticks__median",
+        "theta_price_ticks__positive_count",
+        "theta_price_ticks__zero_count",
+        "theta_price_ticks__missing_count",
+        "theta_bbo_ticks__median",
+        "theta_bbo_ticks__positive_count",
+        "theta_bbo_ticks__zero_count",
+        "theta_bbo_ticks__missing_count",
+        "theta_marketability_ticks__median",
+        "theta_marketability_ticks__positive_count",
+        "theta_marketability_ticks__zero_count",
+        "theta_marketability_ticks__missing_count",
+        "input_identity"
+      ],
+      "status": "exact",
+      "stock_day_count": 2889,
+      "target_scientific_code_sha256": "7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9"
+    },
+    {
+      "candidate_edge_count": 68700477,
+      "candidate_fingerprint_manifest_sha256": "5b055682a8e2132221dfa08c9191793efeef045544f53d93e1de083b44a1c391",
+      "components": {
+        "source": {
+          "candidate_fingerprints_sha256": "e760f4fbfb1482146500f68a5fa5156754794960e5f61ca717376553b92176c2",
+          "date_median_sha256": "86d28ea42dd0af01fb5dfc67a2869f4033cc339d298fd47feaa386b80f9b3c2c",
+          "raw_summary_sha256": "5b98e12a4380bbe548a7ab4cf53ccf62a15b1a78a42b87c0f9c43fc99ef1a6b0",
+          "statistics_sha256": "e569b26d75df3c96a24aca37c4d411fa7c29798166347073c35e91cab833b0de"
+        },
+        "target": {
+          "candidate_fingerprints_sha256": "e760f4fbfb1482146500f68a5fa5156754794960e5f61ca717376553b92176c2",
+          "date_median_sha256": "86d28ea42dd0af01fb5dfc67a2869f4033cc339d298fd47feaa386b80f9b3c2c",
+          "raw_summary_sha256": "330f7fa29aa693dba485851e106749efc7ced4cb0c81b455eaccbf8c97787281",
+          "statistics_sha256": "e569b26d75df3c96a24aca37c4d411fa7c29798166347073c35e91cab833b0de"
+        }
+      },
+      "date": "2026-04-22",
+      "lineage_identity_derivatives": [
+        "worker_lineage_sha256"
+      ],
+      "source_scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+      "source_universe_sha256": "50a902e13997941c42ac995e9970e9674838ebfd60cbb89579f6a67b856492de",
+      "statistics_columns": [
+        "date",
+        "code",
+        "candidate_edge_count",
+        "sequence_cancel_first_count",
+        "sequence_replace_first_count",
+        "theta_wall_seconds__median",
+        "theta_wall_seconds__positive_count",
+        "theta_wall_seconds__zero_count",
+        "theta_wall_seconds__missing_count",
+        "theta_events__median",
+        "theta_events__positive_count",
+        "theta_events__zero_count",
+        "theta_events__missing_count",
+        "theta_qty__median",
+        "theta_qty__positive_count",
+        "theta_qty__zero_count",
+        "theta_qty__missing_count",
+        "theta_price_ticks__median",
+        "theta_price_ticks__positive_count",
+        "theta_price_ticks__zero_count",
+        "theta_price_ticks__missing_count",
+        "theta_bbo_ticks__median",
+        "theta_bbo_ticks__positive_count",
+        "theta_bbo_ticks__zero_count",
+        "theta_bbo_ticks__missing_count",
+        "theta_marketability_ticks__median",
+        "theta_marketability_ticks__positive_count",
+        "theta_marketability_ticks__zero_count",
+        "theta_marketability_ticks__missing_count",
+        "input_identity"
+      ],
+      "status": "exact",
+      "stock_day_count": 2889,
+      "target_scientific_code_sha256": "7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9"
+    },
+    {
+      "candidate_edge_count": 14192242,
+      "candidate_fingerprint_manifest_sha256": "631d1c8375d93f0af5ec72f9346df9e590e24c998ce685854ca4909e16a80e85",
+      "components": {
+        "source": {
+          "candidate_fingerprints_sha256": "8f36457a406a0c74e5651ba9a4573e373e7f49976d2d6a9d9b6813f650c717f9",
+          "date_median_sha256": "2592010d3d0e6e94e3fa57d74f541a94a93467528689412adf16e4dfc9bdfdcc",
+          "raw_summary_sha256": "d7163ef9badf5ce8afe7b93ff2bd84f78d85d4bf8668769e1d7c788152018c96",
+          "statistics_sha256": "1a869ecae90efcf666260dd81a2fe20b5248cb1fa2c44a4c7d8274612361f421"
+        },
+        "target": {
+          "candidate_fingerprints_sha256": "8f36457a406a0c74e5651ba9a4573e373e7f49976d2d6a9d9b6813f650c717f9",
+          "date_median_sha256": "2592010d3d0e6e94e3fa57d74f541a94a93467528689412adf16e4dfc9bdfdcc",
+          "raw_summary_sha256": "8dfdaa459962c36d2f7c171e1b844d3bed7a8213ffc498ff8ee819b60759f5c2",
+          "statistics_sha256": "1a869ecae90efcf666260dd81a2fe20b5248cb1fa2c44a4c7d8274612361f421"
+        }
+      },
+      "date": "2024-01-02",
+      "lineage_identity_derivatives": [
+        "worker_lineage_sha256"
+      ],
+      "source_scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+      "source_universe_sha256": "2599a953fb7e862b376a2781b2413f68869b971d4092e360cef05636db1f631d",
+      "statistics_columns": [
+        "date",
+        "code",
+        "candidate_edge_count",
+        "sequence_cancel_first_count",
+        "sequence_replace_first_count",
+        "theta_wall_seconds__median",
+        "theta_wall_seconds__positive_count",
+        "theta_wall_seconds__zero_count",
+        "theta_wall_seconds__missing_count",
+        "theta_events__median",
+        "theta_events__positive_count",
+        "theta_events__zero_count",
+        "theta_events__missing_count",
+        "theta_qty__median",
+        "theta_qty__positive_count",
+        "theta_qty__zero_count",
+        "theta_qty__missing_count",
+        "theta_price_ticks__median",
+        "theta_price_ticks__positive_count",
+        "theta_price_ticks__zero_count",
+        "theta_price_ticks__missing_count",
+        "theta_bbo_ticks__median",
+        "theta_bbo_ticks__positive_count",
+        "theta_bbo_ticks__zero_count",
+        "theta_bbo_ticks__missing_count",
+        "theta_marketability_ticks__median",
+        "theta_marketability_ticks__positive_count",
+        "theta_marketability_ticks__zero_count",
+        "theta_marketability_ticks__missing_count",
+        "input_identity"
+      ],
+      "status": "exact",
+      "stock_day_count": 2839,
+      "target_scientific_code_sha256": "7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9"
+    },
+    {
+      "candidate_edge_count": 8301087,
+      "candidate_fingerprint_manifest_sha256": "291943dfc1d8ee3f0a14a20f565bf1b80f376fbdafb48036f46da8be904789f6",
+      "components": {
+        "source": {
+          "candidate_fingerprints_sha256": "f5e2c1f5ba5b8a225a59ff6587a06b07b158106b489cd7e51c943569ee877df5",
+          "date_median_sha256": "964a6e283ef659a06d95c6499293add1b6ecb88a7c22f7f46ee3ae9be6765047",
+          "raw_summary_sha256": "9aa83f85b40bfb8d4e0f4ee9305fb506787b97eede876d58170cd817d628a57e",
+          "statistics_sha256": "bfa75fdef0a7d7a5a96cd7e5b5626021e06fc2244bcfb2ec4844c37cd46026e3"
+        },
+        "target": {
+          "candidate_fingerprints_sha256": "f5e2c1f5ba5b8a225a59ff6587a06b07b158106b489cd7e51c943569ee877df5",
+          "date_median_sha256": "964a6e283ef659a06d95c6499293add1b6ecb88a7c22f7f46ee3ae9be6765047",
+          "raw_summary_sha256": "151dbc9bdb6251e1ddd0457077373a2c37876cbfc10bdeef5ec07feedd6c28c0",
+          "statistics_sha256": "bfa75fdef0a7d7a5a96cd7e5b5626021e06fc2244bcfb2ec4844c37cd46026e3"
+        }
+      },
+      "date": "2024-07-08",
+      "lineage_identity_derivatives": [
+        "worker_lineage_sha256"
+      ],
+      "source_scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+      "source_universe_sha256": "4cf58fbcf846e4d377daf3aa98b249e71fa4d3be3c7fac9052b3b8f480e94bab",
+      "statistics_columns": [
+        "date",
+        "code",
+        "candidate_edge_count",
+        "sequence_cancel_first_count",
+        "sequence_replace_first_count",
+        "theta_wall_seconds__median",
+        "theta_wall_seconds__positive_count",
+        "theta_wall_seconds__zero_count",
+        "theta_wall_seconds__missing_count",
+        "theta_events__median",
+        "theta_events__positive_count",
+        "theta_events__zero_count",
+        "theta_events__missing_count",
+        "theta_qty__median",
+        "theta_qty__positive_count",
+        "theta_qty__zero_count",
+        "theta_qty__missing_count",
+        "theta_price_ticks__median",
+        "theta_price_ticks__positive_count",
+        "theta_price_ticks__zero_count",
+        "theta_price_ticks__missing_count",
+        "theta_bbo_ticks__median",
+        "theta_bbo_ticks__positive_count",
+        "theta_bbo_ticks__zero_count",
+        "theta_bbo_ticks__missing_count",
+        "theta_marketability_ticks__median",
+        "theta_marketability_ticks__positive_count",
+        "theta_marketability_ticks__zero_count",
+        "theta_marketability_ticks__missing_count",
+        "input_identity"
+      ],
+      "status": "exact",
+      "stock_day_count": 2847,
+      "target_scientific_code_sha256": "7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9"
+    },
+    {
+      "candidate_edge_count": 709615102,
+      "candidate_fingerprint_manifest_sha256": "34728d786db13f0152fa17418106ef18b5e288882251a9a968cd2b5803bd99b7",
+      "components": {
+        "source": {
+          "candidate_fingerprints_sha256": "a11468c854927245356772e7719206642af20dd970f347de40541ddbbf438e0b",
+          "date_median_sha256": "7ce2f19b5c3ef809ab2e1a17edada42b541325228a447d632fc8cc95e7eec715",
+          "raw_summary_sha256": "997919dac975407706c4ddc2c6e7a48a1bf99797b9a06230ab1b6419174c403d",
+          "statistics_sha256": "8f5948a11e806986f55b372efaf343c86972f3d77ff5f3644229b07c515b1144"
+        },
+        "target": {
+          "candidate_fingerprints_sha256": "a11468c854927245356772e7719206642af20dd970f347de40541ddbbf438e0b",
+          "date_median_sha256": "7ce2f19b5c3ef809ab2e1a17edada42b541325228a447d632fc8cc95e7eec715",
+          "raw_summary_sha256": "c94d8eea014b989c4c3a3cbd5c144bae4789735c58896f47072bb97141241ebc",
+          "statistics_sha256": "8f5948a11e806986f55b372efaf343c86972f3d77ff5f3644229b07c515b1144"
+        }
+      },
+      "date": "2024-12-30",
+      "lineage_identity_derivatives": [
+        "worker_lineage_sha256"
+      ],
+      "source_scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+      "source_universe_sha256": "8000ca760afd6e31b3c2635e37ccaaf860ee7c9fb722f2188117f574c00ba042",
+      "statistics_columns": [
+        "date",
+        "code",
+        "candidate_edge_count",
+        "sequence_cancel_first_count",
+        "sequence_replace_first_count",
+        "theta_wall_seconds__median",
+        "theta_wall_seconds__positive_count",
+        "theta_wall_seconds__zero_count",
+        "theta_wall_seconds__missing_count",
+        "theta_events__median",
+        "theta_events__positive_count",
+        "theta_events__zero_count",
+        "theta_events__missing_count",
+        "theta_qty__median",
+        "theta_qty__positive_count",
+        "theta_qty__zero_count",
+        "theta_qty__missing_count",
+        "theta_price_ticks__median",
+        "theta_price_ticks__positive_count",
+        "theta_price_ticks__zero_count",
+        "theta_price_ticks__missing_count",
+        "theta_bbo_ticks__median",
+        "theta_bbo_ticks__positive_count",
+        "theta_bbo_ticks__zero_count",
+        "theta_bbo_ticks__missing_count",
+        "theta_marketability_ticks__median",
+        "theta_marketability_ticks__positive_count",
+        "theta_marketability_ticks__zero_count",
+        "theta_marketability_ticks__missing_count",
+        "input_identity"
+      ],
+      "status": "exact",
+      "stock_day_count": 2848,
+      "target_scientific_code_sha256": "7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9"
+    },
+    {
+      "candidate_edge_count": 38556224,
+      "candidate_fingerprint_manifest_sha256": "f576863f76757a44c19dd6a6fe82f14a7415794716ddee91ef782db8268b3d3c",
+      "components": {
+        "source": {
+          "candidate_fingerprints_sha256": "9e8502640fb328ebbe9b844a6924fc95df2097b7dcf6aa3a9bfde0d66ece3c75",
+          "date_median_sha256": "d22a4706a1530cb2d2dabcc1ca67b19c0f65245bd9566b88bffa624d23817402",
+          "raw_summary_sha256": "e35af9edb55c69ed3193f56443d98a15ccb84103f453b1fac39912c12221e5b3",
+          "statistics_sha256": "99879dc25f23ee02c23f2d06ac0cc5a32bbc510e8eb1eda938ac8e5443265ec5"
+        },
+        "target": {
+          "candidate_fingerprints_sha256": "9e8502640fb328ebbe9b844a6924fc95df2097b7dcf6aa3a9bfde0d66ece3c75",
+          "date_median_sha256": "d22a4706a1530cb2d2dabcc1ca67b19c0f65245bd9566b88bffa624d23817402",
+          "raw_summary_sha256": "5f4af6eda14bc4787a0ed8f95bd0d53619dc45d750430c4d51b43abcd5151f91",
+          "statistics_sha256": "99879dc25f23ee02c23f2d06ac0cc5a32bbc510e8eb1eda938ac8e5443265ec5"
+        }
+      },
+      "date": "2025-09-03",
+      "lineage_identity_derivatives": [
+        "worker_lineage_sha256"
+      ],
+      "source_scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+      "source_universe_sha256": "c04ffe8dc8dbd69cfbf686191f34fcf423d1ca8fa18d0c1ec14a4e0dfead9b9f",
+      "statistics_columns": [
+        "date",
+        "code",
+        "candidate_edge_count",
+        "sequence_cancel_first_count",
+        "sequence_replace_first_count",
+        "theta_wall_seconds__median",
+        "theta_wall_seconds__positive_count",
+        "theta_wall_seconds__zero_count",
+        "theta_wall_seconds__missing_count",
+        "theta_events__median",
+        "theta_events__positive_count",
+        "theta_events__zero_count",
+        "theta_events__missing_count",
+        "theta_qty__median",
+        "theta_qty__positive_count",
+        "theta_qty__zero_count",
+        "theta_qty__missing_count",
+        "theta_price_ticks__median",
+        "theta_price_ticks__positive_count",
+        "theta_price_ticks__zero_count",
+        "theta_price_ticks__missing_count",
+        "theta_bbo_ticks__median",
+        "theta_bbo_ticks__positive_count",
+        "theta_bbo_ticks__zero_count",
+        "theta_bbo_ticks__missing_count",
+        "theta_marketability_ticks__median",
+        "theta_marketability_ticks__positive_count",
+        "theta_marketability_ticks__zero_count",
+        "theta_marketability_ticks__missing_count",
+        "input_identity"
+      ],
+      "status": "exact",
+      "stock_day_count": 2870,
+      "target_scientific_code_sha256": "7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9"
+    },
+    {
+      "candidate_edge_count": 126525779,
+      "candidate_fingerprint_manifest_sha256": "b7249af60720687a6ef5a8b7ccf26fce78fb5fa1edd9ce801d724fbffa1ceea4",
+      "components": {
+        "source": {
+          "candidate_fingerprints_sha256": "85510e4fdf4c10511e0967edfbd61aaf125932b0fadd35173647c39e12bbaed2",
+          "date_median_sha256": "e80251ad3953988dd124173ad5d8df1a65d07b0eceb46c4a408acc50bca54919",
+          "raw_summary_sha256": "81a2aeee8a2c117cd305987b967d15328add3d6f8878f4924e08f878c195b726",
+          "statistics_sha256": "f9b30dad972c8ac740051ee5f1c65e9886102eabb1cee8f0ac4f165e055ac369"
+        },
+        "target": {
+          "candidate_fingerprints_sha256": "85510e4fdf4c10511e0967edfbd61aaf125932b0fadd35173647c39e12bbaed2",
+          "date_median_sha256": "e80251ad3953988dd124173ad5d8df1a65d07b0eceb46c4a408acc50bca54919",
+          "raw_summary_sha256": "1e3916faec8b065dabca4c739de638215667a5d72a08db043fc256527603677b",
+          "statistics_sha256": "f9b30dad972c8ac740051ee5f1c65e9886102eabb1cee8f0ac4f165e055ac369"
+        }
+      },
+      "date": "2026-06-29",
+      "lineage_identity_derivatives": [
+        "worker_lineage_sha256"
+      ],
+      "source_scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+      "source_universe_sha256": "4e127b35fbfb21554ed3de0b122897f50d474fa22c577ba506e8be414820c7b8",
+      "statistics_columns": [
+        "date",
+        "code",
+        "candidate_edge_count",
+        "sequence_cancel_first_count",
+        "sequence_replace_first_count",
+        "theta_wall_seconds__median",
+        "theta_wall_seconds__positive_count",
+        "theta_wall_seconds__zero_count",
+        "theta_wall_seconds__missing_count",
+        "theta_events__median",
+        "theta_events__positive_count",
+        "theta_events__zero_count",
+        "theta_events__missing_count",
+        "theta_qty__median",
+        "theta_qty__positive_count",
+        "theta_qty__zero_count",
+        "theta_qty__missing_count",
+        "theta_price_ticks__median",
+        "theta_price_ticks__positive_count",
+        "theta_price_ticks__zero_count",
+        "theta_price_ticks__missing_count",
+        "theta_bbo_ticks__median",
+        "theta_bbo_ticks__positive_count",
+        "theta_bbo_ticks__zero_count",
+        "theta_bbo_ticks__missing_count",
+        "theta_marketability_ticks__median",
+        "theta_marketability_ticks__positive_count",
+        "theta_marketability_ticks__zero_count",
+        "theta_marketability_ticks__missing_count",
+        "input_identity"
+      ],
+      "status": "exact",
+      "stock_day_count": 2894,
+      "target_scientific_code_sha256": "7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9"
+    }
+  ],
+  "p75_cold_runs": [
+    {
+      "admitted": true,
+      "cache_entries_before": 0,
+      "cache_path": "/tmp/wangly-v7-admission-20261022-r03/p75-cold-r01-numba",
+      "candidate_fingerprints_exact": true,
+      "date": "2026-04-22",
+      "fresh_empty_numba_cache": true,
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/p75-cold-r01/guard.json",
+      "guard_sha256": "747155d94dfd859a98a636468966aee026939604063be7ea88aa83e77fa4416d",
+      "input_identity_exact": true,
+      "receipt_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/p75-cold-r01/completed_dates/date=2026-04-22.json",
+      "receipt_sha256": "4c545288b8444af9440a41786e57a66717dbbc4232b3cb16f979c183013410a8",
+      "reused_daily_results": false,
+      "revision": "cbe2f0d5647e0abbb33f1bc8cf204705bcdd4da0",
+      "schema_version": "open5m-kernel-p75-admission-v1",
+      "statistics_exact": true,
+      "whole_command_seconds": 55.35194327682257
+    },
+    {
+      "admitted": true,
+      "cache_entries_before": 0,
+      "cache_path": "/tmp/wangly-v7-admission-20261022-r03/p75-cold-r02-numba",
+      "candidate_fingerprints_exact": true,
+      "date": "2026-04-22",
+      "fresh_empty_numba_cache": true,
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/p75-cold-r02/guard.json",
+      "guard_sha256": "97db3b8a7e3db1f2b66b0c7422349b6b715106878bff7c8404603d284d135695",
+      "input_identity_exact": true,
+      "receipt_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/p75-cold-r02/completed_dates/date=2026-04-22.json",
+      "receipt_sha256": "bfb72bf651b479a2cc3c3839ad4785c03675d6d90696ce301ae0adc53d7908a6",
+      "reused_daily_results": false,
+      "revision": "cbe2f0d5647e0abbb33f1bc8cf204705bcdd4da0",
+      "schema_version": "open5m-kernel-p75-admission-v1",
+      "statistics_exact": true,
+      "whole_command_seconds": 55.51001596264541
+    }
+  ],
+  "performance_admitted": true,
+  "revision": "cbe2f0d5647e0abbb33f1bc8cf204705bcdd4da0",
+  "status": "exact",
+  "target_scientific_code_sha256": "7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9"
+}

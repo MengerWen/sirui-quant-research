@@ -1,0 +1,59 @@
+{
+  "candidate_edge_count": 709615102,
+  "candidate_fingerprint_manifest_sha256": "34728d786db13f0152fa17418106ef18b5e288882251a9a968cd2b5803bd99b7",
+  "components": {
+    "source": {
+      "candidate_fingerprints_sha256": "a11468c854927245356772e7719206642af20dd970f347de40541ddbbf438e0b",
+      "date_median_sha256": "7ce2f19b5c3ef809ab2e1a17edada42b541325228a447d632fc8cc95e7eec715",
+      "raw_summary_sha256": "997919dac975407706c4ddc2c6e7a48a1bf99797b9a06230ab1b6419174c403d",
+      "statistics_sha256": "8f5948a11e806986f55b372efaf343c86972f3d77ff5f3644229b07c515b1144"
+    },
+    "target": {
+      "candidate_fingerprints_sha256": "a11468c854927245356772e7719206642af20dd970f347de40541ddbbf438e0b",
+      "date_median_sha256": "7ce2f19b5c3ef809ab2e1a17edada42b541325228a447d632fc8cc95e7eec715",
+      "raw_summary_sha256": "c94d8eea014b989c4c3a3cbd5c144bae4789735c58896f47072bb97141241ebc",
+      "statistics_sha256": "8f5948a11e806986f55b372efaf343c86972f3d77ff5f3644229b07c515b1144"
+    }
+  },
+  "date": "2024-12-30",
+  "lineage_identity_derivatives": [
+    "worker_lineage_sha256"
+  ],
+  "source_scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+  "source_universe_sha256": "8000ca760afd6e31b3c2635e37ccaaf860ee7c9fb722f2188117f574c00ba042",
+  "statistics_columns": [
+    "date",
+    "code",
+    "candidate_edge_count",
+    "sequence_cancel_first_count",
+    "sequence_replace_first_count",
+    "theta_wall_seconds__median",
+    "theta_wall_seconds__positive_count",
+    "theta_wall_seconds__zero_count",
+    "theta_wall_seconds__missing_count",
+    "theta_events__median",
+    "theta_events__positive_count",
+    "theta_events__zero_count",
+    "theta_events__missing_count",
+    "theta_qty__median",
+    "theta_qty__positive_count",
+    "theta_qty__zero_count",
+    "theta_qty__missing_count",
+    "theta_price_ticks__median",
+    "theta_price_ticks__positive_count",
+    "theta_price_ticks__zero_count",
+    "theta_price_ticks__missing_count",
+    "theta_bbo_ticks__median",
+    "theta_bbo_ticks__positive_count",
+    "theta_bbo_ticks__zero_count",
+    "theta_bbo_ticks__missing_count",
+    "theta_marketability_ticks__median",
+    "theta_marketability_ticks__positive_count",
+    "theta_marketability_ticks__zero_count",
+    "theta_marketability_ticks__missing_count",
+    "input_identity"
+  ],
+  "status": "exact",
+  "stock_day_count": 2848,
+  "target_scientific_code_sha256": "7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9"
+}

@@ -1,0 +1,17 @@
+{
+  "cache_entries_before": 0,
+  "cache_path": "/tmp/wangly-v7-admission-20261022-r02/p75-cold-r02-numba",
+  "candidate_fingerprints_exact": true,
+  "date": "2026-04-22",
+  "fresh_empty_numba_cache": true,
+  "guard_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r02/guard.json",
+  "guard_sha256": "fdb1c6eb0400ba2417dee67f4ddf81a945001b146b3d7284d02a886966bb981c",
+  "input_identity_exact": true,
+  "receipt_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r02/completed_dates/date=2026-04-22.json",
+  "receipt_sha256": "d637688b6dbb9916954809e33208f10e72a6e670a9017cb18a78c3e13d367240",
+  "reused_daily_results": false,
+  "revision": "8376655d26a215643c464a25681e9b4304a683fd",
+  "schema_version": "open5m-kernel-p75-admission-v1",
+  "statistics_exact": true,
+  "whole_command_seconds": 80.65467288158834
+}

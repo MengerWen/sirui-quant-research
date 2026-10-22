@@ -20,7 +20,7 @@
       "path": "lv2_snapshot_workspace/src/snapshot/replay/options.py",
       "rationale": "S1签收的股票日无terminal_incomplete；新增v7分支为空，原数值路径保持。",
       "source_sha256": "056f29ea97f64b311e2b95611a34fe71b72e44a1d282891bb8847465231b0c34",
-      "target_sha256": "1ab56d0387645541efbdd373567eb35fefc33a33e0584f070a0455858ee19c39"
+      "target_sha256": "9bd21f8d49644b40435eadc6092a9cf0c15e2842e1ab572db5e9bbab37a646d4"
     },
     {
       "canonical_git_bytes": true,
@@ -43,7 +43,7 @@
       "path": "lv2_snapshot_workspace/src/snapshot/replay/visible.py",
       "rationale": "S1签收的股票日无terminal_incomplete；新增v7分支为空，原数值路径保持。",
       "source_sha256": "9f6242fa75d4aea88046c56fee80119e75c0e95312e32db45c615352740a12d4",
-      "target_sha256": "e60cc3a9349dd9dc1c6679ec68a05a85fb1c1ff967632ea0982b9a05cfa842a3"
+      "target_sha256": "58ab1545b28708d8a06c9cc1c5e012466a1d1f19d40f18eb6d20def28f7a1b3d"
     },
     {
       "canonical_git_bytes": true,
@@ -67,6 +67,7 @@
         "CalibrationStockDayConsumer._record_source_gap",
         "CalibrationStockDayConsumer._source_gap_registry",
         "_atomic_copy_verified",
+        "_load_source_gap_registry_cached",
         "_run",
         "_run.on_day_complete",
         "_run_calibration_candidate_shard",
@@ -82,7 +83,7 @@
       "path": "scripts/run_open5m_kernel_calibration_szse_history.py",
       "rationale": "复用既有候选、sink、正值过滤及三层中位数；缺口仅在精确失败四元组匹配时生效。",
       "source_sha256": "ead59001531886a9291c4349cc5f994095b32a1698c214cf015592e0d7b778c2",
-      "target_sha256": "88f62422a62b6af1ff056f6dc17bf43855b8154e477df8df3a3d4efeeb2052bb"
+      "target_sha256": "ea20870c7c32ed7335fad718761dd7c91376c9fceebbd500467079addd9f9207"
     },
     {
       "canonical_git_bytes": true,
@@ -343,7 +344,7 @@
       "path": "因子/algobench/src/algobench/sse_visible_v3.py",
       "rationale": "沪市可见口径及深度匹配因子不在SZSE六核候选统计依赖闭包内。",
       "source_sha256": "61c2127fed002d124055e011f139f98cafe60b06ced9b93bf27ceb53998259fa",
-      "target_sha256": "d208de23353e83391e5f73129a92c72a11217eef4f7d05240949e79d914aed07"
+      "target_sha256": "fe6c9632b2c53f1309e8fee365a4cd541e382c22bbaa6ee351a123aaedce932b"
     },
     {
       "canonical_git_bytes": true,
@@ -363,6 +364,6 @@
     "pairs"
   ],
   "prior_acceptance_invariant": "all S1 signed stock-days passed the complete-known-contiguous-v1 strict terminal closure check",
-  "target_revision": "6b38e751fef5c740cb9ea6e45c05737a7256be14",
-  "target_scientific_code_sha256": "86c7dc5de759dc03e185c4c738dd1b1f7ddc98ea30cfd5f781a7df487aac4708"
+  "target_revision": "cbe2f0d5647e0abbb33f1bc8cf204705bcdd4da0",
+  "target_scientific_code_sha256": "7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9"
 }

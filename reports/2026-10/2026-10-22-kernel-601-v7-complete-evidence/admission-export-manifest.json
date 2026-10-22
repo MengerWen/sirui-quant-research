@@ -1,0 +1,254 @@
+[
+  {
+    "path": "admission-r03/preflight.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/preflight.json",
+    "bytes": 45915,
+    "sha256": "46f7640f7958dd0380f671f4012dceb4d0b578172419e0521725429a8db8a484"
+  },
+  {
+    "path": "admission-r03/COMPLETE.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/COMPLETE.json",
+    "bytes": 181,
+    "sha256": "03b4701c5404c21f3377c41bccb42e020612b97a30ea53d8c77dcea8fd4c9c5a"
+  },
+  {
+    "path": "admission-r03/empirical-proof.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/empirical-proof.json",
+    "bytes": 21551,
+    "sha256": "66ba913d9512983cdc7c036b67f0b4d8be1438936c812ba93c490c33d35c650e"
+  },
+  {
+    "path": "admission-r03/P75_ADMISSION.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/P75_ADMISSION.json",
+    "bytes": 3101,
+    "sha256": "8b6bb700a67cf1c27ba0b93023903b673924a7d2b35905b28d5a8aa42079def0"
+  },
+  {
+    "path": "admission-r03/linux-regression/guard.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/linux-regression/guard.json",
+    "bytes": 6970,
+    "sha256": "893d9c83a68d87fb52abebe6631c9d9829ce3605cb6b296df502617d9f8c5e79"
+  },
+  {
+    "path": "admission-r03/cutoff-002838/guard.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/cutoff-002838/guard.json",
+    "bytes": 9192,
+    "sha256": "d70bba283e7a46ca0095d27fd1b2661b275df9118e729da635b9009d2638f16e"
+  },
+  {
+    "path": "admission-r03/cutoff-002838/real-cutoff-acceptance.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/cutoff-002838/real-cutoff-acceptance.json",
+    "bytes": 4870,
+    "sha256": "ca03cc6a2b8ff8db66668a8aa779ee0b91e53ea9eb3d524f86b8cf7a4b07a6e6"
+  },
+  {
+    "path": "admission-r03/p75-cold-r01/guard.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/p75-cold-r01/guard.json",
+    "bytes": 9145,
+    "sha256": "747155d94dfd859a98a636468966aee026939604063be7ea88aa83e77fa4416d"
+  },
+  {
+    "path": "admission-r03/p75-cold-r01/progress.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/p75-cold-r01/progress.json",
+    "bytes": 1242,
+    "sha256": "b1180eba30cdc85f07abc0977b0a255b4cbffd922cc305451677fc4e8c6b9b7c"
+  },
+  {
+    "path": "admission-r03/p75-cold-r01/exact-comparison.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/p75-cold-r01/exact-comparison.json",
+    "bytes": 2504,
+    "sha256": "c610096c21a455398a5fd368f49fc52a9172b1fe62aba3161af049d06a59ef73"
+  },
+  {
+    "path": "admission-r03/p75-cold-r02/guard.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/p75-cold-r02/guard.json",
+    "bytes": 9126,
+    "sha256": "97db3b8a7e3db1f2b66b0c7422349b6b715106878bff7c8404603d284d135695"
+  },
+  {
+    "path": "admission-r03/p75-cold-r02/progress.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/p75-cold-r02/progress.json",
+    "bytes": 1243,
+    "sha256": "579f8a32a376d582d81572a298f3be489723afeeac2e8f7083b9b2bfc3ae8759"
+  },
+  {
+    "path": "admission-r03/p75-cold-r02/exact-comparison.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/p75-cold-r02/exact-comparison.json",
+    "bytes": 2504,
+    "sha256": "9ab38b3caa5fd3a92584de4d922fbac4a3a1fa8150a80f504e4efc60ce508b00"
+  },
+  {
+    "path": "admission-r03/compare-2024-01-02/guard.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2024-01-02/guard.json",
+    "bytes": 9199,
+    "sha256": "c88b830ef283e75a59cf3ffafc52e842abb7568a74469ad0a80ca5f2c8734814"
+  },
+  {
+    "path": "admission-r03/compare-2024-01-02/progress.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2024-01-02/progress.json",
+    "bytes": 1241,
+    "sha256": "93a828c8b3a4b6d1ef3219509d0fb7536435f63bae533bde0e0ca942d818d933"
+  },
+  {
+    "path": "admission-r03/compare-2024-01-02/exact-comparison.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2024-01-02/exact-comparison.json",
+    "bytes": 2504,
+    "sha256": "d29dc5653ee949e9cc01edc21815017e133f30ebec205fea32cd66f6ac53c435"
+  },
+  {
+    "path": "admission-r03/compare-2024-07-08/guard.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2024-07-08/guard.json",
+    "bytes": 9179,
+    "sha256": "e45b98e824d04e52d1ea453881aff04a4917daaaad49fd227d7cb76c2348599f"
+  },
+  {
+    "path": "admission-r03/compare-2024-07-08/progress.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2024-07-08/progress.json",
+    "bytes": 1232,
+    "sha256": "fa66340fafb16b6ce159c95e2919cd47ffb41e6dde50b6e1327d0347c23b4a08"
+  },
+  {
+    "path": "admission-r03/compare-2024-07-08/exact-comparison.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2024-07-08/exact-comparison.json",
+    "bytes": 2503,
+    "sha256": "563407ef9d531af6368c49bba2dd140ec287a3d2b0671fb6c916b30c7bb1d5ff"
+  },
+  {
+    "path": "admission-r03/compare-2024-12-30/guard.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2024-12-30/guard.json",
+    "bytes": 9193,
+    "sha256": "b78084a1ae210704dfca0116397d2ab126494d2e0a50b3b1fa6e176083994c76"
+  },
+  {
+    "path": "admission-r03/compare-2024-12-30/progress.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2024-12-30/progress.json",
+    "bytes": 1239,
+    "sha256": "6b12f26e95393ab0ef2804e255e2657e58c1b6e7c455a17fcbd191074a48a5d2"
+  },
+  {
+    "path": "admission-r03/compare-2024-12-30/exact-comparison.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2024-12-30/exact-comparison.json",
+    "bytes": 2505,
+    "sha256": "db71a5b3103e63f3ebdce2f4b20624a2bd0484bd52e3a43fe85c50d95206104b"
+  },
+  {
+    "path": "admission-r03/compare-2025-09-03/guard.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2025-09-03/guard.json",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "admission-r03/compare-2025-09-03/progress.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2025-09-03/progress.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r03/compare-2025-09-03/exact-comparison.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2025-09-03/exact-comparison.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r03/compare-2026-06-29/guard.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2026-06-29/guard.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r03/compare-2026-06-29/progress.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2026-06-29/progress.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r03/compare-2026-06-29/exact-comparison.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2026-06-29/exact-comparison.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r03/p75-cold-r01/performance-proof.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/p75-cold-r01/performance-proof.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r03/p75-cold-r02/performance-proof.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/p75-cold-r02/performance-proof.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r02/p75-cold-r01/guard.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r01/guard.json",
+    "bytes": 9152,
+    "sha256": "53860826ca8f7a1df3157342ec93828a614e73c5e6092263b41698386fc2d44a"
+  },
+  {
+    "path": "admission-r02/p75-cold-r01/progress.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r01/progress.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r02/p75-cold-r01/exact-comparison.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r01/exact-comparison.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r02/p75-cold-r02/guard.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r02/guard.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r02/p75-cold-r02/progress.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r02/progress.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r02/p75-cold-r02/exact-comparison.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r02/exact-comparison.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r02/p75-cold-r03/guard.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r03/guard.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r02/p75-cold-r03/progress.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r03/progress.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r02/p75-cold-r03/exact-comparison.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r03/exact-comparison.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r02/p75-cold-r04/guard.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r04/guard.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r02/p75-cold-r04/progress.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r04/progress.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  },
+  {
+    "path": "admission-r02/p75-cold-r04/exact-comparison.json",
+    "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r04/exact-comparison.json",
+    "bytes": 41,
+    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+  }
+]

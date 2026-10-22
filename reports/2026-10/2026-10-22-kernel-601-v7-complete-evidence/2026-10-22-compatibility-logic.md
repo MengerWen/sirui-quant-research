@@ -1,6 +1,6 @@
 # 六核 S1 → S2 静态兼容证明
 
-S1为`67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d`，执行提交`64bbcf065c7b10a46267d5d9c5d5ffcef2cd71ff`。S2为`86c7dc5de759dc03e185c4c738dd1b1f7ddc98ea30cfd5f781a7df487aac4708`，科学代码取自`6b38e751fef5c740cb9ea6e45c05737a7256be14`的Git规范字节。两者之间有92个提交，科学身份范围内28个文件改变。文档、声明及证明文件不参与科学身份或config_hash，后续仅增加这些材料不会形成自引用。
+S1为`67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d`，执行提交`64bbcf065c7b10a46267d5d9c5d5ffcef2cd71ff`。S2为`7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9`，科学代码取自`cbe2f0d5647e0abbb33f1bc8cf204705bcdd4da0`的Git规范字节。两者之间有98个提交，科学身份范围内28个文件改变。文档、声明及证明文件不参与科学身份或config_hash，后续仅增加这些材料不会形成自引用。
 
 ## 数值路径与适用总体
 
@@ -22,7 +22,7 @@ S1严格签收的有证据股票日已通过未知引用、价格、连续性、
 | `lv2_snapshot_workspace/src/snapshot/replay/szse.py` | `SZSEReplayBook.__init__`、`SZSEReplayBook.apply_order` | S1签收的股票日无terminal_incomplete；新增v7分支为空，原数值路径保持。 |
 | `lv2_snapshot_workspace/src/snapshot/replay/visible.py` | `observable_projection` | S1签收的股票日无terminal_incomplete；新增v7分支为空，原数值路径保持。 |
 | `scripts/build_open5m_kernel_calibration_result.py` | `_atomic_write_parquet`、`build_calibration_result`、`collect_committed_stock_days`、`run` | 复用既有候选、sink、正值过滤及三层中位数；缺口仅在精确失败四元组匹配时生效。 |
-| `scripts/run_open5m_kernel_calibration_szse_history.py` | `CalibrationStockDayConsumer.__call__`、`CalibrationStockDayConsumer._consume`、`CalibrationStockDayConsumer._record_source_gap`、`CalibrationStockDayConsumer._source_gap_registry`、`_atomic_copy_verified`、`_run`、`_run.on_day_complete`、`_run_calibration_candidate_shard`、`build_parser`、`compacted_date_markers`、`import_compatible_completed_date`、`load_completed_date_receipt`、`publish_completed_date`、`read_committed_json`、`read_committed_parquet` | 复用既有候选、sink、正值过滤及三层中位数；缺口仅在精确失败四元组匹配时生效。 |
+| `scripts/run_open5m_kernel_calibration_szse_history.py` | `CalibrationStockDayConsumer.__call__`、`CalibrationStockDayConsumer._consume`、`CalibrationStockDayConsumer._record_source_gap`、`CalibrationStockDayConsumer._source_gap_registry`、`_atomic_copy_verified`、`_load_source_gap_registry_cached`、`_run`、`_run.on_day_complete`、`_run_calibration_candidate_shard`、`build_parser`、`compacted_date_markers`、`import_compatible_completed_date`、`load_completed_date_receipt`、`publish_completed_date`、`read_committed_json`、`read_committed_parquet` | 复用既有候选、sink、正值过滤及三层中位数；缺口仅在精确失败四元组匹配时生效。 |
 | `因子/algobench/src/algobench/depth_match_panel.py` | `project_depth_match_events` | 沪市可见口径及深度匹配因子不在SZSE六核候选统计依赖闭包内。 |
 | `因子/algobench/src/algobench/depth_match_registry.py` | `depth_match_contract` | 沪市可见口径及深度匹配因子不在SZSE六核候选统计依赖闭包内。 |
 | `因子/algobench/src/algobench/event_prestate.py` | `build_event_prestate` | S1签收的股票日无terminal_incomplete；新增v7分支为空，原数值路径保持。 |

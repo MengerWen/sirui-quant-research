@@ -1,0 +1,40 @@
+{
+  "completed_date_count": 1,
+  "completed_dates": [
+    "2026-04-22"
+  ],
+  "end_to_end_wall_seconds": 50.10024399869144,
+  "exit_code": 0,
+  "finished_at": "2026-10-22T04:24:57.332853+00:00",
+  "schema_version": "open5m-kernel-calibration-progress-v1",
+  "selected_date_count": 1,
+  "stage_cpu_seconds": {
+    "candidate_build": 188.66124557699953,
+    "date_reduce": 0.3882288549999977,
+    "fragment_write": 14.26289762600004,
+    "input_identity": 7.278667877000041,
+    "kernel_startup": 12.815498019999998,
+    "normalization": 186.22074362099963,
+    "stock_day_reduce": 6.526685307000057
+  },
+  "stage_wall_seconds": {
+    "candidate_build": 189.97912198118865,
+    "date_reduce": 1.8108155243098736,
+    "doris_read": 20.719596119597554,
+    "fragment_write": 14.353578973561525,
+    "input_identity": 7.387379873543978,
+    "kernel_startup": 188.8780094664544,
+    "normalization": 187.94223423488438,
+    "stock_day_reduce": 6.585410201922059
+  },
+  "status": "complete",
+  "terminal": true,
+  "updated_at": "2026-10-22T04:24:57.332853+00:00",
+  "workload": {
+    "candidate_edge_count": 68700477,
+    "output_bytes": 70130389,
+    "peak_rss_bytes": 4241002496,
+    "raw_event_count": 25851605,
+    "stock_day_count": 2889
+  }
+}
