@@ -199,8 +199,9 @@ def summarize(root, output):
         selected = diagonal.loc[diagonal.version.eq(row['version']) & diagonal.column.eq(row['column'])]
         if len(selected):
             for reason, group in selected.groupby('reason', sort=False):
-                type_gate_proven = (reason=='true market type vs public price eligibility' and member in
-                    ('f40_iceberg_c','f42_bq_own_targetrepair_c','f42_bq_opp_targetrepair_c'))
+                type_gate_proven = (reason in ('true market type vs public price eligibility','displayed true market type vs public L') and member in
+                    ('f40_iceberg_c','f42_bq_own_targetrepair_c','f42_bq_opp_targetrepair_c')) or (
+                    reason=='displayed native U type vs public L' and member=='f40_iceberg_c')
                 attribution.append(dict(column=row['column'], version=row['version'], reason=reason,
                     scope='000001/300577/300750; exact directional stock-day column contribution',
                     stocks=group.code.nunique(), orders=int(group.orders.sum()),

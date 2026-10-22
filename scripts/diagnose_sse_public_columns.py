@@ -212,6 +212,8 @@ def decompose(code, variant, native, public, facts, replay):
     flags = [
         ('public economic order domain', (li<0)|(ri<0)),
         ('true market type vs public price eligibility',pure & original.ord_type.isin(('M','V')).to_numpy()),
+        ('displayed true market type vs public L',~pure & visible.has_add.eq(True).to_numpy() & original.ord_type.isin(('M','V')).to_numpy()),
+        ('displayed native U type vs public L',~pure & visible.has_add.eq(True).to_numpy() & original.ord_type.eq('U').to_numpy()),
         ('pX vs native effective order price',pure & (projected!=original_price)),
         ('Qv vs native submit quantity',visible.quantity.to_numpy(float)!=original.submit_qty.to_numpy(float)),
         ('first public message vs submission time',pd.to_datetime(visible.first_time).to_numpy()!=pd.to_datetime(original.submit_ts).to_numpy()),
