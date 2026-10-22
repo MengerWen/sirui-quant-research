@@ -597,6 +597,7 @@ def test_direct_pair_preparation_preserves_exact_candidates(monkeypatch):
     events = canonicalize_event_block(_synthetic_events())
     reference = build_shared_artifacts(
         events,
+        required_artifacts={Artifact.PRESTATE, Artifact.LIFECYCLE, Artifact.ORDER_PRESTATE, Artifact.PAIRS},
         pair_candidate_window_seconds=300.0,
         pair_candidate_window_events=100_000,
         build_pair_stock_context_on_return=False,
@@ -604,6 +605,7 @@ def test_direct_pair_preparation_preserves_exact_candidates(monkeypatch):
     )
     direct = build_shared_artifacts(
         events,
+        required_artifacts={Artifact.PRESTATE, Artifact.LIFECYCLE, Artifact.ORDER_PRESTATE, Artifact.PAIRS},
         pair_candidate_window_seconds=300.0,
         pair_candidate_window_events=100_000,
         build_pair_stock_context_on_return=False,
@@ -631,6 +633,17 @@ def test_direct_pair_preparation_preserves_exact_candidates(monkeypatch):
     finally:
         reference.pair_candidates.close(remove_owned_staging=True)
         direct.pair_candidates.close(remove_owned_staging=True)
+
+
+def test_direct_pair_preparation_aligns_canonical_and_permuted_prestate_by_order_identity():
+    from algobench.formal_engine import _prepare_direct_pair_inputs
+    from algobench.event_prestate import build_event_prestate
+    from algobench.event_windows import split_event_windows
+    windows = split_event_windows(canonicalize_event_block(_synthetic_events()))
+    prestate = build_event_prestate(windows)
+    expected, _ = _prepare_direct_pair_inputs(windows, prestate)
+    actual, _ = _prepare_direct_pair_inputs(windows, prestate.sample(frac=1., random_state=17))
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
 
 
 def test_direct_pair_preparation_supports_structural_reducer():

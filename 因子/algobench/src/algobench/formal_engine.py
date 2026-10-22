@@ -1463,38 +1463,34 @@ def _prepare_direct_pair_inputs(
     submit_seq = target["seq"].to_numpy(dtype=np.int64, copy=True)
 
     prestate_orders = event_prestate.loc[
-        event_prestate["event_leg"].eq("order")
+        event_prestate["event_leg"].eq("order"),
+        ["seq", "action_order_id", "amount_reference_price_tick_pre", "best_bid_tick_pre", "best_ask_tick_pre"],
     ]
-    prestate_keys = pairing._structured_pair_keys(
-        pd.to_numeric(prestate_orders["seq"], errors="coerce").to_numpy(
-            dtype=np.int64,
-            copy=False,
-        ),
-        pd.to_numeric(
-            prestate_orders["action_order_id"], errors="coerce"
-        ).to_numpy(dtype=np.int64, copy=False),
-    )
-    prestate_sort = np.argsort(prestate_keys, kind="stable")
-    prestate_keys = prestate_keys[prestate_sort]
-    if prestate_keys.size:
-        duplicate = (
-            (prestate_keys["seq"][1:] == prestate_keys["seq"][:-1])
-            & (
-                prestate_keys["order_id"][1:]
-                == prestate_keys["order_id"][:-1]
+    prestate_seq = pd.to_numeric(prestate_orders["seq"], errors="coerce").to_numpy(dtype=np.int64, copy=False)
+    prestate_ids = pd.to_numeric(prestate_orders["action_order_id"], errors="coerce").to_numpy(dtype=np.int64, copy=False)
+    prestate_aligned = (np.array_equal(prestate_seq, submit_seq) and np.array_equal(prestate_ids, order_id))
+    if not prestate_aligned:
+        prestate_keys = pairing._structured_pair_keys(prestate_seq, prestate_ids)
+        prestate_sort = np.argsort(prestate_keys, kind="stable")
+        prestate_keys = prestate_keys[prestate_sort]
+        if prestate_keys.size:
+            duplicate = (
+                (prestate_keys["seq"][1:] == prestate_keys["seq"][:-1])
+                & (prestate_keys["order_id"][1:] == prestate_keys["order_id"][:-1])
             )
-        )
-        if duplicate.any():
-            raise ValueError("duplicate order event pre-state row")
-    order_keys = pairing._structured_pair_keys(submit_seq, order_id)
+            if duplicate.any():
+                raise ValueError("duplicate order event pre-state row")
+        order_keys = pairing._structured_pair_keys(submit_seq, order_id)
 
     def prestate_values(column: str) -> np.ndarray:
         values = pd.to_numeric(
             prestate_orders[column], errors="coerce"
-        ).to_numpy(dtype=np.float64, copy=True)[prestate_sort]
+        ).to_numpy(dtype=np.float64, copy=True)
+        if prestate_aligned:
+            return values
         return pairing._lookup_structured_keys(
             prestate_keys,
-            values,
+            values[prestate_sort],
             order_keys,
             missing=np.nan,
         )
@@ -1700,7 +1696,16 @@ def _prepare_direct_pair_inputs(
     empty_events = np.empty(len(orders), dtype=object)
     empty_events.fill(None)
 
-    def optional_integer_values(values: np.ndarray) -> list[object]:
+    def optional_integer_values(values: np.ndarray):
+        finite = np.isfinite(values)
+        selected = values[finite]
+        if len(values) and np.all(selected >= -(2.**63)) and np.all(selected < 2.**63):
+            if finite.all():
+                return values.astype(np.int64)
+            result = np.empty(len(values), dtype=object)
+            result[finite] = selected.astype(np.int64)
+            result[~finite] = pd.NA
+            return result
         return [
             int(value) if np.isfinite(value) else pd.NA
             for value in values
