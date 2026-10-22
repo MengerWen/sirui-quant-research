@@ -471,6 +471,20 @@ def test_cli_matches_guarded_launcher_contract() -> None:
     assert args.progress_path is None
 
 
+def test_child_control_placement_uses_explicit_execution_override(tmp_path, monkeypatch):
+    runner = _load()
+    config = dict(structural_calibration=dict(resource=dict(child_runs_in_scratch=False)))
+    owner, scratch = tmp_path/'out', tmp_path/'work'
+    args = SimpleNamespace(date='2026-04-22', daily_output_root=owner,
+        scratch_root=scratch/'date=2026-04-22', output_root=scratch/'.day_runs/date=2026-04-22')
+    monkeypatch.setenv('SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH','1')
+    runner.validate_daily_output_owner(args, config)
+    assert config['structural_calibration']['resource']['child_runs_in_scratch'] is False
+    monkeypatch.setenv('SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH','0')
+    with pytest.raises(ValueError, match='own'):
+        runner.validate_daily_output_owner(args, config)
+
+
 def test_structural_priorities_reuse_complete_disjoint_range_pages(monkeypatch):
     runner = _load()
     monkeypatch.setenv('SIRUI_STRUCTURAL_RANGE_PRIORITY_CODES', '000003,000002')

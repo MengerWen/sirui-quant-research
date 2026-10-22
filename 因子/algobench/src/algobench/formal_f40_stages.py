@@ -473,6 +473,21 @@ def validate_f40_sources(manifest_path, *, read_only=False, validation_workers=1
     from .ml.artifacts import atomic_write_json
     if type(validation_workers) is not int or not 1 <= validation_workers <= 16:
         raise ValueError('F40 validation workers must be within the sixteen-core budget')
+    from .artifact_io import ObjectPublication
+    publication = ObjectPublication.for_path(manifest_path)
+    if publication is not None:
+        remote_manifest, remote_hash = publication.read_json(manifest_path, with_sha256=True)
+        remote_archive = remote_manifest.get('archive')
+        if remote_archive:
+            if remote_archive.get('compression') not in (None, 'zstd'):
+                raise ValueError('unsupported F40 archive compression')
+            proof = publication.read_json(manifest_path.with_name('f40_source_validation.json'), optional=True)
+            if proof == dict(schema_version=SOURCE_SCHEMA, manifest_sha256=remote_hash, content_validated=True):
+                archive_path = manifest_path.parent / remote_archive['file']
+                if (archive_path.stat().st_size != remote_archive['bytes']
+                        or publication.readback_sha256(archive_path) != remote_archive['sha256']):
+                    raise ValueError('F40 source archive hash mismatch')
+                return
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     identity = {"schema_version": SOURCE_SCHEMA, "manifest_sha256": file_sha256(manifest_path)}
     archive = manifest.get("archive")

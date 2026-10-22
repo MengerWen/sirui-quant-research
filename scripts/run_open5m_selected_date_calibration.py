@@ -45,7 +45,6 @@ from algobench.formal_calibration_statistics import (  # noqa: E402
     STATISTICS_SCHEMA_VERSION,
 )
 from algobench.formal_structural_calibration import SUPPORT_IDS  # noqa: E402
-from algobench.ml.artifacts import atomic_write_json  # noqa: E402
 import build_open5m_selected_date_calibration_result as result_builder  # noqa: E402
 import run_open5m_real_data_calibration as day_runner  # noqa: E402
 from algobench.formal_calibration_scope import (  # noqa: E402
@@ -61,8 +60,12 @@ MODE = "selected-date-calibration"
 
 
 def _sha256_file(path: Path) -> str:
-    from algobench.formal_f40_stages import file_sha256
-    return file_sha256(path, release_cache=path.stat().st_size >= 8 * 1024**2)
+    return day_runner._sha256_file(path)
+
+
+def atomic_write_json(path, payload):
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    return day_runner.atomic_write_json(path, payload)
 
 
 def _canonical_bytes(value: object) -> bytes:
@@ -77,7 +80,9 @@ def _canonical_bytes(value: object) -> bytes:
 
 def _load_mapping(path: Path, label: str) -> dict[str, object]:
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
+        publication = day_runner._object_publication_for(path)
+        value = (publication.read_json(path, optional=True) if publication is not None else
+            json.loads(path.read_text(encoding="utf-8")))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"cannot read {label}: {path}") from exc
     if not isinstance(value, dict):
@@ -232,7 +237,7 @@ def _manifest_row(output_root: Path, day: str, *, validated_pack_sha256: str | N
         "receipt_path": str(receipt_path.resolve()),
         "input_receipt_path": str(input_receipt_path.resolve()),
         "sha256": validated_pack_sha256 if validated_pack_sha256 is not None else _sha256_file(pack_path),
-        "bytes": pack_path.stat().st_size,
+        "bytes": receipt['pack_bytes'],
         "f40_archive_bytes": (date_root/'f40_sources.tar').stat().st_size if (date_root/'f40_sources.tar').exists() else 0,
         "cutoff_truncated_blocks": receipt.get('calibration_lineage', {}).get('cutoff_truncated_blocks', 0),
         "cutoff_unpublished_quantity": receipt.get('calibration_lineage', {}).get('cutoff_unpublished_quantity', 0),
@@ -458,9 +463,15 @@ def _publish_child_day(
         os.replace(source_root, final_root)
     evidence_root = output_root / "daily_evidence" / f"date={day}"
     evidence_root.mkdir(parents=True, exist_ok=False)
-    for source in sorted(scratch_day.glob("scheduler*")):
-        if source.is_file():
-            shutil.copyfile(source, evidence_root / source.name)
+    evidence_sources = [source for source in sorted(scratch_day.glob('scheduler*')) if source.is_file()]
+    if evidence_sources:
+        with ThreadPoolExecutor(max_workers=min(4, len(evidence_sources))) as evidence_uploads:
+            from algobench.artifact_io import publish_file, ObjectPublication
+            futures = [evidence_uploads.submit(publish_file, source, evidence_root/source.name,
+                object_publication=ObjectPublication.for_path(evidence_root/source.name), prepare_parent=False)
+                for source in evidence_sources]
+            for future in futures:
+                future.result()
     _safe_remove_tree(child_root, allowed_root=(scratch_root if scratch_root.resolve() in child_root.resolve().parents else output_root))
     _safe_remove_tree(scratch_day, allowed_root=scratch_root)
     return _manifest_row(output_root, day)
@@ -789,6 +800,7 @@ def run(args: argparse.Namespace) -> int:
             "collection_day_concurrency": getattr(args, "collection_day_concurrency", 1),
             "compatibility_declaration": (compatibility_reference(compatibility_declaration)
                 if compatibility_declaration else None),
+            "child_runs_in_scratch": day_runner.child_runs_in_scratch(raw_config),
         },
     )
 
@@ -851,7 +863,7 @@ def run(args: argparse.Namespace) -> int:
     )
 
     concurrency = getattr(args, "collection_day_concurrency", 1)
-    child_owner = (scratch_root if raw_config["structural_calibration"]["resource"].get("child_runs_in_scratch", False) else output_root)
+    child_owner = scratch_root if day_runner.child_runs_in_scratch(raw_config) else output_root
     def collect_day(day, cancel_event=None):
         identity, metadata = expected_by_date[day]
         child_root = child_owner / ".day_runs" / f"date={day}"

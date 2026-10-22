@@ -1343,11 +1343,20 @@ def validate_daily_output_owner(args: argparse.Namespace, config: Mapping[str, o
     if args.daily_output_root is None:
         return
     owner = args.daily_output_root
-    if config["structural_calibration"]["resource"].get("child_runs_in_scratch", False):
+    if child_runs_in_scratch(config):
         owner = args.scratch_root.parent
     expected = owner / ".day_runs" / f"date={args.date}"
     if args.output_root != expected or args.scratch_root.name != f"date={args.date}":
         raise ValueError("daily output root must own this selected-run child directory")
+
+
+def child_runs_in_scratch(config):
+    override = os.environ.get('SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH')
+    if override is None:
+        return bool(config['structural_calibration']['resource'].get('child_runs_in_scratch', False))
+    if override not in ('0', '1'):
+        raise ValueError('child control placement must be explicitly zero or one')
+    return override == '1'
 
 
 def main(argv: Sequence[str] | None = None) -> int:

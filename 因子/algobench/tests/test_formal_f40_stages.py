@@ -195,6 +195,40 @@ def test_anchor_pass_has_no_search_cap_dependency(tmp_path):
     assert telemetry["candidates"] == 0
 
 
+@pytest.mark.parametrize('fault', [None, 'archive', 'proof'])
+def test_persistent_source_verification_reuses_content_proof_and_reads_complete_bytes(tmp_path, monkeypatch, fault):
+    import algobench.formal_f40_stages as module
+    import algobench.artifact_io as artifacts
+    path, source = write_source(tmp_path/'sources')
+    published = tmp_path/'publication'
+    archive = archive_f40_sources(path.parent,published/'f40_sources.tar',[source],compression='zstd')
+    manifest_path = published/'f40_sources.json'
+    manifest_path.write_text(json.dumps(dict(sources=[source],archive=archive)))
+    module.validate_f40_sources(manifest_path)
+    proof_path = published/'f40_source_validation.json'
+    if fault == 'proof':proof_path.write_text('{}')
+    reads, decodes = [], []
+    class Publication:
+        def read_json(self, path, *, optional=False, with_sha256=False):
+            data=path.read_bytes();value=json.loads(data)
+            return (value,hashlib.sha256(data).hexdigest()) if with_sha256 else value
+        def readback_sha256(self, path):
+            reads.append(path)
+            return '0'*64 if fault == 'archive' else hashlib.sha256(path.read_bytes()).hexdigest()
+    monkeypatch.setattr(artifacts.ObjectPublication,'for_path',lambda path:Publication())
+    validate = module._validate_f40_table
+    def decode(table, expected):
+        decodes.append(expected['code']);validate(table,expected)
+    monkeypatch.setattr(module,'_validate_f40_table',decode)
+    if fault == 'archive':
+        with pytest.raises(ValueError,match='hash mismatch'):
+            module.validate_f40_sources(manifest_path,read_only=True)
+    else:
+        module.validate_f40_sources(manifest_path,read_only=True)
+        assert len(decodes) == (1 if fault == 'proof' else 0)
+        assert len(reads) == (0 if fault == 'proof' else 1)
+
+
 @pytest.mark.parametrize('corrupt', [False, True])
 def test_archive_validation_decodes_bounded_parallel_members_before_receipt(tmp_path, monkeypatch, corrupt):
     import threading
