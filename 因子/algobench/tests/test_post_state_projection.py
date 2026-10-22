@@ -43,8 +43,16 @@ def test_compiled_post_state_projection_equals_full_materialization():
         pytest.skip("requires the Linux numeric replay runtime")
     from algobench.event_prestate import build_event_prestate
     from algobench.replay_options import ReplayOptions
-    from test_event_prestate import _causal_windows
-    value = build_event_prestate(_causal_windows(), capture_post=True, replay_options=ReplayOptions())
+    from algobench.event_windows import split_event_windows
+    from test_event_prestate import _event
+    events = pd.DataFrame([
+        _event(1, "09:29:59.970", "order", order_id=1, qty=100, price_tick=99, side="B", ord_type="L"),
+        _event(2, "09:29:59.980", "order", order_id=2, qty=100, price_tick=102, side="S", ord_type="L"),
+        _event(3, "09:30:00.000", "order", order_id=3, qty=20, price_tick=98, side="B", ord_type="L"),
+        _event(4, "09:30:01.000", "order", order_id=4, qty=20, price_tick=103, side="S", ord_type="L"),
+    ])
+    value = build_event_prestate(split_event_windows(events), capture_post=True,
+        replay_options=ReplayOptions("szse-matching-episodes-v7", True))
     holder = value.attrs["szse_post_state_frame"]
     columns = ("ts", "event_pos", "best_bid_tick_pre", "best_ask_tick_pre",
                "best_bid_qty_pre", "best_ask_qty_pre")

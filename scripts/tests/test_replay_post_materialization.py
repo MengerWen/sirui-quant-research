@@ -37,7 +37,7 @@ def test_projected_replay_materializes_complete_post_only_when_read(numeric_kern
     assert holder.frame is post
     with monkeypatch.context() as eager:
         eager.setattr(_PostStateFrame, 'deferred', classmethod(
-            lambda cls, factory, *args, **kwargs: cls(factory(*args, **kwargs))))
+            lambda cls, factory, *args, projection_factory=None, **kwargs: cls(factory(*args, **kwargs))))
         reference = build_event_prestate(windows, replay_options=ReplayOptions.corrected(),
             projected_columns=PAIR_CANDIDATE_PRESTATE_COLUMNS,
             emitted_event_legs=PAIR_CANDIDATE_PRESTATE_LEGS)
