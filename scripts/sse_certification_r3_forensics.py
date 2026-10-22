@@ -51,7 +51,8 @@ def auction_price_volume(bids, asks):
     unmatched = demand+supply-2*volume
     valid &= unmatched == unmatched[valid].min()
     selected = prices[valid]
-    return dict(price=(int(selected[0])+int(selected[-1]))//2, volume=best,
+    midpoint=(int(selected[0])+int(selected[-1]))//2
+    return dict(price=((midpoint+50)//100)*100, midpoint_price=midpoint,volume=best,
         candidate_prices=len(selected), candidate_min=int(selected[0]), candidate_max=int(selected[-1]),
         unmatched_volume=int(unmatched[valid][0]))
 

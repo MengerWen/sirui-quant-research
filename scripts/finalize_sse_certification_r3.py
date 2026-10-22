@@ -52,7 +52,8 @@ def package():
     target=ROOT/'delivery/evidence'
     target.mkdir(parents=True,exist_ok=True)
     fixed=['identity.json','summary.json','layered-analysis.json','time-policy.json','q1-alignment-and-phases.json',
-        'queue-semantics.json','known-phases.json','known-phase-flags.jsonl.gz','hot-deletion-plan.json','hot-deletion.json']
+        'queue-semantics.json','known-phases.json','known-phase-flags.jsonl.gz','hot-deletion-plan.json','hot-deletion.json',
+        'opening-rule-audit.json','auction-rule-source.json']
     selected=[ROOT/p for p in fixed if (ROOT/p).exists()]
     for name in ('closure','days','receipts','v1','power','speed','opening-zero','queue-semantics','q1','q2'):
         directory=ROOT/name

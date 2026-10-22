@@ -138,3 +138,10 @@ def test_normal_zero_turnover_opening_frames_remain_comparable():
     rows=zero_rows(pd.DataFrame([base,dict(base,tradingphasecode='1'),dict(base,numtrades=1,totalvolumetrade=100)]))
     assert len(rows)==1
     assert rows[0]['external_last_price'] is True
+
+
+def test_auction_midpoint_uses_sse_minimum_quote_rounding():
+    value=auction_price_volume({225300:100},{225200:100})
+    assert value['midpoint_price']==225250
+    assert value['price']==225300
+    assert value['volume']==100
