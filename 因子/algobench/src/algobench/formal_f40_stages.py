@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, replace
 from contextlib import contextmanager
 import hashlib
+import io
 import json
 import math
 import os
@@ -154,14 +155,46 @@ def file_sha256(path: Path, *, release_cache: bool = False) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
-def archive_f40_sources(source_root: Path, destination: Path, sources) -> dict[str, object]:
+@contextmanager
+def _archive_payload(handle, archive):
+    compression = archive.get("compression")
+    if compression is None:
+        yield handle
+    elif compression == "zstd":
+        class Input(io.RawIOBase):
+            def readable(self):
+                return True
+
+            def read(self, size=-1):
+                return handle.read(size)
+
+        with pa.CompressedInputStream(pa.PythonFile(Input(), mode="r"), "zstd") as stream:
+            yield stream
+    else:
+        raise ValueError("unsupported F40 archive compression")
+
+
+@contextmanager
+def _archive_bundle_writer(path, compression):
+    if compression is None:
+        with tarfile.open(path, "w") as archive:
+            yield archive
+    elif compression == "zstd":
+        with pa.OSFile(str(path), "wb") as raw, pa.CompressedOutputStream(raw, "zstd") as stream:
+            with tarfile.open(fileobj=stream, mode="w|") as archive:
+                yield archive
+    else:
+        raise ValueError("unsupported F40 archive compression")
+
+
+def archive_f40_sources(source_root: Path, destination: Path, sources, *, compression=None) -> dict[str, object]:
     """将一次回放的已哈希事实按日顺序打包，远程存储只接收一个文件。"""
     names = sorted(row["file"] for row in sources)
     if len(names) != len(set(names)) or any(Path(name).name != name for name in names):
         raise ValueError("F40 source names must be unique basenames")
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = source_root.parent / "f40_sources.tar"
-    with tarfile.open(temporary, "w") as archive:
+    with _archive_bundle_writer(temporary, compression) as archive:
         for name in names:
             path = source_root / name
             info = archive.gettarinfo(str(path), arcname=name)
@@ -177,6 +210,8 @@ def archive_f40_sources(source_root: Path, destination: Path, sources) -> dict[s
         raise ValueError("persisted F40 source archive hash mismatch")
     pending.replace(destination)
     result = {"file": destination.name, "sha256": expected_hash, "bytes": destination.stat().st_size}
+    if compression is not None:
+        result["compression"] = compression
     # 只移除本次清单逐项列出的临时文件；意外文件使rmdir失败并保留现场。
     for name in names:
         (source_root / name).unlink()
@@ -224,23 +259,26 @@ def _extract_f40_archive(manifest_path, manifest, root):
 
     with _archive_reader(path) as handle:
         reader = HashingReader(handle)
-        with tarfile.open(fileobj=reader, mode="r|", bufsize=1024**2) as bundle:
-            for entry in bundle:
-                if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
-                    raise ValueError("unexpected F40 archive entry")
-                found.add(entry.name)
-                row = expected[entry.name]
-                if entry.size != row["bytes"]:
-                    raise ValueError("F40 archive member hash mismatch")
-                digest = hashlib.sha256()
-                size = 0
-                with bundle.extractfile(entry) as source, (root / entry.name).open("wb") as output:
-                    while data := source.read(1024**2):
-                        digest.update(data)
-                        size += len(data)
-                        output.write(data)
-                if size != row["bytes"] or digest.hexdigest() != row["sha256"]:
-                    raise ValueError("F40 archive member hash mismatch")
+        with _archive_payload(reader, archive) as contents:
+            with tarfile.open(fileobj=contents, mode="r|", bufsize=1024**2) as bundle:
+                for entry in bundle:
+                    if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
+                        raise ValueError("unexpected F40 archive entry")
+                    found.add(entry.name)
+                    row = expected[entry.name]
+                    if entry.size != row["bytes"]:
+                        raise ValueError("F40 archive member hash mismatch")
+                    digest = hashlib.sha256()
+                    size = 0
+                    with bundle.extractfile(entry) as source, (root / entry.name).open("wb") as output:
+                        while data := source.read(1024**2):
+                            digest.update(data)
+                            size += len(data)
+                            output.write(data)
+                    if size != row["bytes"] or digest.hexdigest() != row["sha256"]:
+                        raise ValueError("F40 archive member hash mismatch")
+            while contents.read(1024**2):
+                pass
         # tar 结束标记后的填充也属于完整归档的字节身份。
         while reader.read(1024**2):
             pass
@@ -311,6 +349,8 @@ def validate_f40_sources(manifest_path, *, read_only=False):
     identity = {"schema_version": SOURCE_SCHEMA, "manifest_sha256": file_sha256(manifest_path)}
     archive = manifest.get("archive")
     if archive:
+        if archive.get("compression") not in (None, "zstd"):
+            raise ValueError("unsupported F40 archive compression")
         path = manifest_path.parent / archive["file"]
         if path.stat().st_size != archive["bytes"] or file_sha256(path, release_cache=True) != archive["sha256"]:
             raise ValueError("F40 source archive hash mismatch")
@@ -325,7 +365,7 @@ def validate_f40_sources(manifest_path, *, read_only=False):
     if archive:
         expected = {row["file"]: row for row in manifest["sources"]}
         found = set()
-        with _archive_reader(path) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
+        with _archive_reader(path) as handle, _archive_payload(handle, archive) as contents, tarfile.open(fileobj=contents, mode="r|") as bundle:
             for entry in bundle:
                 if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
                     raise ValueError("unexpected F40 archive entry")

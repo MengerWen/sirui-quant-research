@@ -499,7 +499,7 @@ def load_reusable_day_pack(
 
 def _prepare_f40_day_sources(source_root: Path, manifest_path: Path, manifest: Mapping[str, object]) -> Path:
     from algobench.formal_f40_stages import archive_f40_sources, validate_f40_sources
-    archive = archive_f40_sources(source_root, manifest_path.with_name("f40_sources.tar"), manifest["sources"])
+    archive = archive_f40_sources(source_root, manifest_path.with_name("f40_sources.tar"), manifest["sources"], compression="zstd")
     atomic_write_json(manifest_path, {**manifest, "archive": archive})
     validate_f40_sources(manifest_path)
     return manifest_path

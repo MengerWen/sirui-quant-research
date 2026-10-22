@@ -101,10 +101,11 @@ def test_compact_source_roundtrip_and_tamper_rejection(tmp_path):
         read_f40_source(path, receipt)
 
 
-def test_daily_source_validation_decodes_counts_and_identity(tmp_path):
+@pytest.mark.parametrize("compression", [None, "zstd"])
+def test_daily_source_validation_decodes_counts_and_identity(tmp_path, compression):
     from algobench.formal_f40_stages import validate_f40_sources
     path, source = write_source(tmp_path / "local")
-    archive = archive_f40_sources(path.parent, tmp_path / "facts.tar", [source])
+    archive = archive_f40_sources(path.parent, tmp_path / "facts.tar", [source], compression=compression)
     manifest = {"sources": [source], "archive": archive}
     target = tmp_path / "f40_sources.json"
     target.write_text(json.dumps(manifest))
@@ -146,7 +147,8 @@ def test_branching_order_component_does_not_become_a_path():
     assert not scores.any() and evidence.empty
 
 
-def test_single_matching_calibration_freezes_scale_and_reuses_verified_stages(tmp_path, monkeypatch):
+@pytest.mark.parametrize("compression", [None, "zstd"])
+def test_single_matching_calibration_freezes_scale_and_reuses_verified_stages(tmp_path, monkeypatch, compression):
     scripts = Path(__file__).resolve().parents[3] / "scripts"
     sys.path.insert(0, str(scripts))
     import calibrate_open5m_f40_stages as stages_module
@@ -175,7 +177,7 @@ def test_single_matching_calibration_freezes_scale_and_reuses_verified_stages(tm
     root = tmp_path / "daily_supports" / f"date={day}"
     _, source = write_source(root / "f40_sources")
     manifest = {"date": day, "business_revision": "rev", "universe_hash": "u", "expected_stock_days": 1, "no_evidence_codes": [], "sources": [source]}
-    manifest["archive"] = archive_f40_sources(root / "f40_sources", root / "facts.tar", [source])
+    manifest["archive"] = archive_f40_sources(root / "f40_sources", root / "facts.tar", [source], compression=compression)
     manifest_path = root / "f40_sources.json"
     manifest_path.write_text(json.dumps(manifest))
     (root / "receipt.json").write_text(json.dumps({"universe_hash": "u", "f40_sources_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest()}))
@@ -189,9 +191,10 @@ def test_single_matching_calibration_freezes_scale_and_reuses_verified_stages(tm
     assert len(entries) == 8
 
 
-def test_daily_archive_preserves_source_hash_and_rejects_modified_archive(tmp_path):
+@pytest.mark.parametrize("compression", [None, "zstd"])
+def test_daily_archive_preserves_source_hash_and_rejects_modified_archive(tmp_path, compression):
     path, receipt = write_source(tmp_path / "local")
-    archive = archive_f40_sources(path.parent, tmp_path / "facts.tar", [receipt])
+    archive = archive_f40_sources(path.parent, tmp_path / "facts.tar", [receipt], compression=compression)
     assert not path.parent.exists()
     manifest = {"sources": [receipt], "archive": archive}
     with local_f40_sources(tmp_path / "manifest.json", manifest) as local:
