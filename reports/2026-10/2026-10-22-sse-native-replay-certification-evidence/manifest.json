@@ -1,0 +1,82 @@
+[
+  {
+    "name": "cleanup-tests-guard.json",
+    "bytes": 6360,
+    "sha256": "a66565a8fd081daac1b0e65b14d7db2291ff8f0ad3b68449f57755eaebc78c00"
+  },
+  {
+    "name": "cleanup-tests.log",
+    "bytes": 1470,
+    "sha256": "3a958751974344fcc351127b05f2255a516afa4912033f5984d31db2dcb39b63"
+  },
+  {
+    "name": "dates.csv",
+    "bytes": 1469,
+    "sha256": "ca187094340da721058c27593215b47349c39ed43aabff520719110e3e928e7a"
+  },
+  {
+    "name": "hot-cleanup-plan.json",
+    "bytes": 16483,
+    "sha256": "3f4e5120b583c99d83e4cc966bcf557c2a8d17557cf8c214282429366d96ae8f"
+  },
+  {
+    "name": "hot-cleanup.json",
+    "bytes": 5791,
+    "sha256": "c9a0715a5aa3e11dc7f6d6f4f8a707181d23494857af08f15245ac1e5a9af9c7"
+  },
+  {
+    "name": "input-audit.json",
+    "bytes": 799635,
+    "sha256": "1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a"
+  },
+  {
+    "name": "input-guard.json",
+    "bytes": 6028,
+    "sha256": "6198096e53ede073422bd1b68e74bf3ba9936b78b4775ef3d31cb23374650770"
+  },
+  {
+    "name": "input-guard.pointer.json",
+    "bytes": 139,
+    "sha256": "66a13c6ea0fec932b627575cb6b0afa6f71210018bfccbc52dca438f4ea36e51"
+  },
+  {
+    "name": "model-runtime.json",
+    "bytes": 50,
+    "sha256": "d37f0595158b7b7e76ee11a20d1b20ae8c7dbf0817e372d807373b2a334f0955"
+  },
+  {
+    "name": "protected-source-blobs.txt",
+    "bytes": 1371,
+    "sha256": "b3c4922a02a6e82ba2ff449c1eb6582303f757067684c01aa7801f910ac637cb"
+  },
+  {
+    "name": "tests-guard.json",
+    "bytes": 6364,
+    "sha256": "c1c887b4e62bd0da097186c486c26ed6a5b87883cfe6bd802f47b45e32a0f672"
+  },
+  {
+    "name": "tests-guard.pointer.json",
+    "bytes": 143,
+    "sha256": "1645c15696596ad74f16557d7f7c8dd7788386fcc31bb9baf01296fea5cfe851"
+  },
+  {
+    "name": "tests.log",
+    "bytes": 1242,
+    "sha256": "00ef90c1643e31ae01f982a17b451622d1567ba991efcdc73a4d418421a3019a"
+  },
+  {
+    "name": "wenjie-final-state.txt",
+    "bytes": 638,
+    "sha256": "28fc30baf6cb08040402daced389613aab1acc52d55c7f49b4a6ed1a21eedc59"
+  },
+  {
+    "name": "wenjie-preflight.txt",
+    "bytes": 4165,
+    "sha256": "1da9ec8f47d63ccb14750cf95c6b63ef600f11494aeb41b11de49184cac4233c"
+  },
+  {
+    "name": "wenjie-sync.txt",
+    "bytes": 3125,
+    "sha256": "4323ddc4d66028eb99d8c809534f8f93831c2b5e9cd8e9ce69aa61d2bd4880ea"
+  }
+]

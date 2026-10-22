@@ -1,0 +1,52 @@
+PID=77727
+lrwxrwxrwx 1 wenjie wenjie  0 Oct 21 02:25 /proc/77727/cwd
+dr-x------ 2 wenjie wenjie 55 Oct 21 22:01 /proc/77727/fd
+-r--r--r-- 1 wenjie wenjie  0 Oct 21 02:25 /proc/77727/maps
+/usr/lib/systemd/systemd --user --deserialize=10
+PID=77729
+lrwxrwxrwx 1 root root 0 Oct 21 02:25 /proc/77729/cwd
+dr-x------ 2 root root 9 Oct 21 02:25 /proc/77729/fd
+-r--r--r-- 1 root root 0 Oct 21 02:25 /proc/77729/maps
+(sd-pam)
+PID=77858
+lrwxrwxrwx 1 wenjie wenjie  0 Oct 21 02:25 /proc/77858/cwd -> /home/wenjie
+dr-x------ 2 wenjie wenjie 12 Oct 21 22:01 /proc/77858/fd
+-r--r--r-- 1 wenjie wenjie  0 Oct 21 02:25 /proc/77858/maps
+/home/wenjie/.vscode-server/code-125df4672b8a6a34975303c6b0baa124e560a4f7 --cli-data-dir /home/wenjie/.vscode-server/cli agent host
+PID=1171539
+lrwxrwxrwx 1 wenjie wenjie  0 Oct 17 10:39 /proc/1171539/cwd -> /home/wenjie
+dr-x------ 2 wenjie wenjie 12 Oct 21 22:06 /proc/1171539/fd
+-r--r--r-- 1 wenjie wenjie  0 Oct 17 10:39 /proc/1171539/maps
+/home/wenjie/.vscode-server/code-a5b500951314efd502d07465bd138dfbd714a960 --cli-data-dir /home/wenjie/.vscode-server/cli agent host
+PID=1982990
+lrwxrwxrwx 1 wenjie wenjie  0 Oct 21 02:27 /proc/1982990/cwd -> /home/wenjie
+dr-x------ 2 wenjie wenjie 14 Oct 21 22:01 /proc/1982990/fd
+-r--r--r-- 1 wenjie wenjie  0 Oct 21 02:27 /proc/1982990/maps
+/usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+Updating a2e244a8..5696be5b
+Fast-forward
+ ...026-10-20-corrected-replay-344-recalibration.md |  10 +
+ PLAN/2026-10-22-sse-native-replay-certification.md |  45 ++++
+ scripts/audit_sse_native_certification_inputs.py   | 257 +++++++++++++++++++++
+ scripts/benchmark_open5m_calibration_v7.py         | 196 ++++++++++++++++
+ ...uild_open5m_selected_date_calibration_result.py |  65 ++++--
+ scripts/calibrate_open5m_f40_stages.py             |  34 ++-
+ scripts/run_open5m_real_data_calibration.py        |  65 +++++-
+ scripts/run_open5m_selected_date_calibration.py    |  58 ++++-
+ scripts/tests/test_calibration_downstream_v7.py    | 172 ++++++++++++++
+ .../tests/test_sse_native_certification_inputs.py  |  68 ++++++
+ ..._data_calibration_open5m_corrected_344_v7.yaml" |  97 ++++++++
+ .../src/algobench/formal_calibration_lineage.py"   |   5 +
+ .../algobench/formal_calibration_source_gaps.py"   |  44 ++++
+ .../algobench/src/algobench/formal_engine.py"      |   2 +
+ .../src/algobench/formal_real_data_calibration.py" |  31 ++-
+ .../src/algobench/formal_runtime_corrected344.py"  |  50 +++-
+ .../algobench/src/algobench/formal_runtime_v2.py"  |   2 +-
+ 17 files changed, 1155 insertions(+), 46 deletions(-)
+ create mode 100644 PLAN/2026-10-22-sse-native-replay-certification.md
+ create mode 100644 scripts/audit_sse_native_certification_inputs.py
+ create mode 100644 scripts/benchmark_open5m_calibration_v7.py
+ create mode 100644 scripts/tests/test_calibration_downstream_v7.py
+ create mode 100644 scripts/tests/test_sse_native_certification_inputs.py
+ create mode 100644 "\345\233\240\345\255\220/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v7.yaml"
+5696be5bbfe836ff6f3ea51ff9a63ae3bbfc19ea

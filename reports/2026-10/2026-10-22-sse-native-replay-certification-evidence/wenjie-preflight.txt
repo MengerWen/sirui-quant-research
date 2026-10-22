@@ -1,0 +1,37 @@
+origin	git@github.com:MengerWen/sirui-quant-research.git (fetch)
+origin	DISABLED_SERVER_PULL_ONLY (push)
+/home/wenjie/src/sirui-quant-research a2e244a8 [main]
+.local-output/outputs/algobench/reports/guard/chinext-diagnosis-cases-r02_20261017T154007Z_ba996252a15a45f380fd48efd5e8732d.json
+.local-output/outputs/algobench/reports/guard/chinext-diagnosis-cases_20261017T153506Z_bd52781dbc644dd4b5602d84f5934567.json
+.local-output/outputs/algobench/reports/guard/chinext-diagnosis-export_20261017T154059Z_9f85e5bbc45e47bc9f84b042eb346e5e.json
+.local-output/outputs/algobench/reports/guard/chinext-diagnosis-full_20261017T152939Z_90b3ad5ef4124f0c85a2102c6f411bed.json
+.local-output/outputs/algobench/reports/guard/chinext-diagnosis-interval_20261017T153231Z_5d552377e86e484697c4c706084caef7.json
+.local-output/outputs/algobench/reports/guard/chinext-diagnosis-native-tests_20261017T154045Z_79b47a9001ab4dec9f7c686df0e557c3.json
+.local-output/outputs/algobench/reports/guard/chinext-diagnosis-offset_20261017T153718Z_b97a611be561478ca1bb71721ce8f44e.json
+.local-output/outputs/algobench/reports/guard/chinext-diagnosis-pilot_20261017T152654Z_c059b803d8e749fbb19f8f27c53e89ef.json
+.local-output/outputs/algobench/reports/guard/chinext-diagnosis-retire_20261017T154312Z_a83a5d1ff3a644e5a2b71cef3eb26483.json
+.local-output/outputs/algobench/reports/guard/chinext-retired-reader-check_20261017T154809Z_060784ecf9204f6298c716269fe772ff.json
+.local-output/outputs/algobench/reports/guard/chinext-snapshot-fetch_20261017T152328Z_0581b580b0bb4a1798884fc770d90c0f.json
+.local-output/outputs/algobench/reports/guard/default-server-environment_20261020T055820Z_d5b0bba84a634977b072ca6dcf154f56.json
+.local-output/outputs/algobench/reports/guard/default-server-environment_20261020T060735Z_c3019fa0291340ab8d55a66e569c5588.json
+.local-output/outputs/algobench/reports/guard/default-server-environment_20261020T061822Z_da3e316d214e458eaa8f73727a2c014e.json
+.local-output/outputs/algobench/reports/guard/default-server-environment_20261020T063151Z_4c3aaf9c9afa43d9a5a2551a260efbb5.json
+.local-output/outputs/algobench/reports/guard/default-server-environment_20261020T064245Z_11a9664649904436aad22313e96578d2.json
+.local-output/outputs/algobench/reports/guard/default-server-environment_20261020T064727Z_a6f6aa6b60b040e6aa2c5af451208907.json
+.local-output/outputs/algobench/reports/guard/default-server-environment_20261020T070224Z_3bf8fa18590f4be9a46c99a39af92e88.json
+.local-output/outputs/algobench/reports/guard/environment-content-verification_20261020T070733Z_fe468459a3244fb5869705200973db4b.json
+.local-output/outputs/algobench/reports/guard/g1-candidate-tests-20261016_20261016T150012Z_cb7c25b475f3437695bf3edee1e366d4.json
+PID 77727 PID 77729 PID 77858 /home/wenjie
+PID 312401 PID 312409 /home/wenjie/src/sirui-quant-research
+PID 312437 PID 1171539 /home/wenjie
+PID 1982990 /home/wenjie
+    PID    PPID %CPU   RSS     ELAPSED COMMAND
+1171539       1  0.0 11904 64-22:17:56 /home/wenjie/.vscode-server/code-a5b500951314efd502d07465bd138dfbd714a960 --cli-data-dir /home/wenjie/.vscode-server/cli agent host
+  77858       1  0.0 11776 97-20:08:17 /home/wenjie/.vscode-server/code-125df4672b8a6a34975303c6b0baa124e560a4f7 --cli-data-dir /home/wenjie/.vscode-server/cli agent host
+  77727       1  0.0 10348 97-20:08:17 /usr/lib/systemd/systemd --user --deserialize=10
+1982990   77727  0.0   892 97-13:50:49 /usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+  77729   77727  0.0  2028 97-20:08:17 (sd-pam)
+ 312401  312306  0.0  7592       00:00 sshd-session: wenjie@notty
+ 312409  312401  0.0  4112       00:00 bash -c cd /home/wenjie/src/sirui-quant-research && git remote -v && git status --porcelain=v1 --untracked-files=all && git worktree list && git ls-files --others --ignored --exclude-standard | head -20; for pid in $(ps -u wenjie -o pid=); do printf "PID %s " "$pid"; readlink /proc/$pid/cwd; done; ps -u wenjie -o pid,ppid,pcpu,rss,etime,args --sort=-pcpu | head -20
+ 312446  312409  0.0  5468       00:00 ps -u wenjie -o pid,ppid,pcpu,rss,etime,args --sort=-pcpu
+ 312447  312409  0.0  7788       00:00 head -20

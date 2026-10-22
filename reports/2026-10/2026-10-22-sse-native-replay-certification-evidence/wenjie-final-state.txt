@@ -1,0 +1,8 @@
+HOT_ROOT_ABSENT
+Disk quotas for user wenjie (uid 1005):
+     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace
+      /dev/sdi2 6574920  10000000 10000000          114710       0       0
+830203	/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-20261022
+1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a  /home/wenjie/hdd-store/outputs/sirui/sse-native-certification-20261022/input-audit.json
+c9a0715a5aa3e11dc7f6d6f4f8a707181d23494857af08f15245ac1e5a9af9c7  /home/wenjie/hdd-store/outputs/sirui/sse-native-certification-20261022/hot-cleanup.json
+5fc1733f4a1a044b30e72750537d9c01788b551c

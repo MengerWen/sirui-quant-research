@@ -1,0 +1,462 @@
+{
+  "hot_root": "/tmp/wenjie-sse-native-certification-20261022",
+  "inventory": [
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/guard",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62826262,
+      "mtime_ns": 1792646641135452111
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/guard/trading-events",
+      "bytes": 40,
+      "allocated_bytes": 0,
+      "inode": 62826263,
+      "mtime_ns": 1792646102410508880
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r02",
+      "bytes": 200,
+      "allocated_bytes": 0,
+      "inode": 62826318,
+      "mtime_ns": 1792646143740082950
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_actual_parquet_metadata_a0",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62826325,
+      "mtime_ns": 1792646143738899240
+    },
+    {
+      "kind": "file",
+      "sha256": "c2aebef42773e4ab5d4de0314fb5e4309302cdd309ad6605bc0e3657a5c8b474",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_actual_parquet_metadata_a0/snapshot.parquet",
+      "bytes": 744,
+      "allocated_bytes": 4096,
+      "inode": 62826327,
+      "mtime_ns": 1792646143740082950
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_actual_parquet_metadata_a0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_actual_parquet_metadata_acurrent",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62826326,
+      "mtime_ns": 1792646143625895439
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_missing_mount_uses_recove0",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62826322,
+      "mtime_ns": 1792646143604242373
+    },
+    {
+      "kind": "file",
+      "sha256": "6896191a14f6c66534bac457f50996b9330cd702cb6dbaae4c08d1d213e93d98",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_missing_mount_uses_recove0/restored",
+      "bytes": 8,
+      "allocated_bytes": 4096,
+      "inode": 62826324,
+      "mtime_ns": 1792646143604983551
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_missing_mount_uses_recove0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_missing_mount_uses_recovecurrent",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62826323,
+      "mtime_ns": 1792646143604242373
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_readable_hash_conflict_ne0",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62826319,
+      "mtime_ns": 1792646143603979867
+    },
+    {
+      "kind": "file",
+      "sha256": "9d463bde2a7e62f4cec6f00fd5e1b2511e92b5999abe43bdfba68f355f560099",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_readable_hash_conflict_ne0/source",
+      "bytes": 8,
+      "allocated_bytes": 4096,
+      "inode": 62826321,
+      "mtime_ns": 1792646143604242373
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_readable_hash_conflict_ne0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_readable_hash_conflict_necurrent",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62826320,
+      "mtime_ns": 1792646143603979867
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_recovery_cleanup_cannot_r0",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62826328,
+      "mtime_ns": 1792646143740082950
+    },
+    {
+      "kind": "file",
+      "sha256": "0682c5f2076f099c34cfdd15a9e063849ed437a49677e6fcc5b4198c76575be5",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_recovery_cleanup_cannot_r0/source.parquet",
+      "bytes": 8,
+      "allocated_bytes": 4096,
+      "inode": 62826330,
+      "mtime_ns": 1792646143741629387
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_recovery_cleanup_cannot_r0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r02/test_recovery_cleanup_cannot_rcurrent",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62826329,
+      "mtime_ns": 1792646143740082950
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r03",
+      "bytes": 200,
+      "allocated_bytes": 0,
+      "inode": 62826379,
+      "mtime_ns": 1792646183521237589
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_actual_parquet_metadata_a0",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62826387,
+      "mtime_ns": 1792646183520237555
+    },
+    {
+      "kind": "file",
+      "sha256": "c2aebef42773e4ab5d4de0314fb5e4309302cdd309ad6605bc0e3657a5c8b474",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_actual_parquet_metadata_a0/snapshot.parquet",
+      "bytes": 744,
+      "allocated_bytes": 4096,
+      "inode": 62826389,
+      "mtime_ns": 1792646183521214170
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_actual_parquet_metadata_a0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_actual_parquet_metadata_acurrent",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62826388,
+      "mtime_ns": 1792646183411321735
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_missing_mount_uses_recove0",
+      "bytes": 80,
+      "allocated_bytes": 0,
+      "inode": 62826383,
+      "mtime_ns": 1792646183411236933
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_missing_mount_uses_recove0/restored",
+      "bytes": 40,
+      "allocated_bytes": 0,
+      "inode": 62826386,
+      "mtime_ns": 1792646183411236933
+    },
+    {
+      "kind": "file",
+      "sha256": "469c8c9a12d61eda0699469d4554b6d497bb3921280e94e23e1c6c53932bb786",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_missing_mount_uses_recove0/restored-source.bin",
+      "bytes": 8,
+      "allocated_bytes": 4096,
+      "inode": 62826385,
+      "mtime_ns": 1792646183411321735
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_missing_mount_uses_recove0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_missing_mount_uses_recovecurrent",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62826384,
+      "mtime_ns": 1792646183410491805
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_readable_hash_conflict_ne0",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62826380,
+      "mtime_ns": 1792646183410242319
+    },
+    {
+      "kind": "file",
+      "sha256": "9d463bde2a7e62f4cec6f00fd5e1b2511e92b5999abe43bdfba68f355f560099",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_readable_hash_conflict_ne0/source",
+      "bytes": 8,
+      "allocated_bytes": 4096,
+      "inode": 62826382,
+      "mtime_ns": 1792646183410491805
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_readable_hash_conflict_ne0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_readable_hash_conflict_necurrent",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62826381,
+      "mtime_ns": 1792646183410242319
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_recovery_cleanup_cannot_r0",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62826390,
+      "mtime_ns": 1792646183521237589
+    },
+    {
+      "kind": "file",
+      "sha256": "0682c5f2076f099c34cfdd15a9e063849ed437a49677e6fcc5b4198c76575be5",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_recovery_cleanup_cannot_r0/source.parquet",
+      "bytes": 8,
+      "allocated_bytes": 4096,
+      "inode": 62826392,
+      "mtime_ns": 1792646183522702585
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_recovery_cleanup_cannot_r0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r03/test_recovery_cleanup_cannot_rcurrent",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62826391,
+      "mtime_ns": 1792646183521237589
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04",
+      "bytes": 280,
+      "allocated_bytes": 0,
+      "inode": 62828991,
+      "mtime_ns": 1792646640610942191
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_actual_parquet_metadata_a0",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62828999,
+      "mtime_ns": 1792646640607384507
+    },
+    {
+      "kind": "file",
+      "sha256": "c2aebef42773e4ab5d4de0314fb5e4309302cdd309ad6605bc0e3657a5c8b474",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_actual_parquet_metadata_a0/snapshot.parquet",
+      "bytes": 744,
+      "allocated_bytes": 4096,
+      "inode": 62829001,
+      "mtime_ns": 1792646640608384538
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_actual_parquet_metadata_a0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_actual_parquet_metadata_acurrent",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62829000,
+      "mtime_ns": 1792646640500747899
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_hot_inventory_rejects_ext0",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62829008,
+      "mtime_ns": 1792646640610942191
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_hot_inventory_rejects_ext0/task",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62829010,
+      "mtime_ns": 1792646640610942191
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_hot_inventory_rejects_ext0/task/guard",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62829011,
+      "mtime_ns": 1792646640610942191
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_hot_inventory_rejects_ext0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_hot_inventory_rejects_ext0/task/guard/outside",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62829012,
+      "mtime_ns": 1792646640610942191
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_hot_inventory_rejects_ext0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_hot_inventory_rejects_extcurrent",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62829009,
+      "mtime_ns": 1792646640610942191
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_hot_inventory_rejects_unr0",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62829005,
+      "mtime_ns": 1792646640610384600
+    },
+    {
+      "kind": "file",
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_hot_inventory_rejects_unr0/unrelated-result",
+      "bytes": 8,
+      "allocated_bytes": 4096,
+      "inode": 62829007,
+      "mtime_ns": 1792646640610942191
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_hot_inventory_rejects_unr0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_hot_inventory_rejects_unrcurrent",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62829006,
+      "mtime_ns": 1792646640610324998
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_missing_mount_uses_recove0",
+      "bytes": 80,
+      "allocated_bytes": 0,
+      "inode": 62828995,
+      "mtime_ns": 1792646640500672317
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_missing_mount_uses_recove0/restored",
+      "bytes": 40,
+      "allocated_bytes": 0,
+      "inode": 62828998,
+      "mtime_ns": 1792646640500672317
+    },
+    {
+      "kind": "file",
+      "sha256": "469c8c9a12d61eda0699469d4554b6d497bb3921280e94e23e1c6c53932bb786",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_missing_mount_uses_recove0/restored-source.bin",
+      "bytes": 8,
+      "allocated_bytes": 4096,
+      "inode": 62828997,
+      "mtime_ns": 1792646640500747899
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_missing_mount_uses_recove0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_missing_mount_uses_recovecurrent",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62828996,
+      "mtime_ns": 1792646640499970562
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_readable_hash_conflict_ne0",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62828992,
+      "mtime_ns": 1792646640499719577
+    },
+    {
+      "kind": "file",
+      "sha256": "9d463bde2a7e62f4cec6f00fd5e1b2511e92b5999abe43bdfba68f355f560099",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_readable_hash_conflict_ne0/source",
+      "bytes": 8,
+      "allocated_bytes": 4096,
+      "inode": 62828994,
+      "mtime_ns": 1792646640499970562
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_readable_hash_conflict_ne0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_readable_hash_conflict_necurrent",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62828993,
+      "mtime_ns": 1792646640499719577
+    },
+    {
+      "kind": "directory",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_recovery_cleanup_cannot_r0",
+      "bytes": 60,
+      "allocated_bytes": 0,
+      "inode": 62829002,
+      "mtime_ns": 1792646640609384569
+    },
+    {
+      "kind": "file",
+      "sha256": "0682c5f2076f099c34cfdd15a9e063849ed437a49677e6fcc5b4198c76575be5",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_recovery_cleanup_cannot_r0/source.parquet",
+      "bytes": 8,
+      "allocated_bytes": 4096,
+      "inode": 62829004,
+      "mtime_ns": 1792646640610324998
+    },
+    {
+      "kind": "symlink",
+      "target": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_recovery_cleanup_cannot_r0",
+      "path": "/tmp/wenjie-sse-native-certification-20261022/tests-r04/test_recovery_cleanup_cannot_rcurrent",
+      "bytes": 87,
+      "allocated_bytes": 0,
+      "inode": 62829003,
+      "mtime_ns": 1792646640609384569
+    }
+  ],
+  "running": {
+    "references": [],
+    "unreadable_system_services": [
+      {
+        "pid": 77727,
+        "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+        "identified_system_service": true
+      },
+      {
+        "pid": 77729,
+        "command": "(sd-pam) ",
+        "identified_system_service": true
+      },
+      {
+        "pid": 391569,
+        "command": "sshd-session: wenjie@notty               ",
+        "identified_system_service": true
+      }
+    ]
+  },
+  "input_audit_sha256": "1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a"
+}
