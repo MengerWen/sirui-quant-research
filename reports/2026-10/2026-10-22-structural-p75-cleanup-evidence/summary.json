@@ -1,0 +1,83 @@
+{
+  "schema_version": "structural-p75-cleanup-closeout-v1",
+  "work_date": "2026-10-22",
+  "server": {
+    "schema_version": "structural-p75-cleanup-summary-v1",
+    "completed_utc": "2026-10-22T15:57:38.368021+00:00",
+    "s3_removed_objects": 39,
+    "s3_removed_logical_bytes": 5709168756,
+    "s3_new_evidence_object_count": 32,
+    "s3_new_evidence_logical_bytes": 38723923,
+    "s3_net_logical_bytes_reclaimed": 5670444833,
+    "hot_removed_files": 6408,
+    "hot_removed_logical_bytes": 2351110622,
+    "hot_removed_allocated_bytes": 2364231680,
+    "hot_remaining_logical_bytes": 124048761,
+    "local_trace_duplicate_removed_bytes": 33243152,
+    "trace_archive_retained_bytes": 33243152,
+    "trace_archive_sha256": "4a1ef032e85541e280447719d68f11ab02d01698db7f067050ebcf16540b5d92",
+    "preserved_full_hash_count": 43,
+    "formal_original_identity_readonly_loaded_dates": 14,
+    "warm_numba_cache_retained": true,
+    "frozen_parameter_hash_count": 2,
+    "all_s3_targets_absent": true,
+    "all_hot_targets_absent": true,
+    "durable_control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-p75-cleanup-20261022",
+    "account_scanner_is_not_realtime": true,
+    "metadata_bytes_system_disk": 5476352,
+    "system_disk_quota_after": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5329660  10000000 10000000           94987       0       0        \n",
+    "cleanup_implementation_revision": "8d1e9d028f570c759216cfb1b0c3a438c54269a8",
+    "closeout_repository_revision": "d1bdda681d90320cce183587ae808af39e30b109",
+    "formal_completed_dates_at_postcheck": 14,
+    "formal_progress_sha256_at_postcheck": "a703969b5bb83db5c10befd471be09b76f8bae27b46df76ac8e08b35e29354d3",
+    "full_period_started_by_cleanup": false,
+    "f40_calibration_started_by_cleanup": false,
+    "independent_full_period_processes_at_closeout": {
+      "observed_utc": "2026-10-22T15:59:53.146380+00:00",
+      "runs": [
+        {
+          "guard_pid": 1725556,
+          "run": "structural601-p75-resume-r02",
+          "revision": "d1bdda681d90320cce183587ae808af39e30b109",
+          "started_or_interrupted_by_cleanup": false,
+          "uses_separate_scratch": true
+        }
+      ]
+    },
+    "formal_completed_dates_at_closeout": 14,
+    "formal_phase_at_closeout": "date_published",
+    "formal_closeout_is_separate_run": true,
+    "cleanup_source_files_unchanged_from_implementation_commit": true
+  },
+  "local_preview": {
+    "target": "D:\\MG\\！Internship\\BUILD\\汇报\\data\\structural-p75-report-20261022-verify-r01",
+    "complete": true,
+    "removed_files": 6609,
+    "removed_logical_bytes": 888436848.0,
+    "drive_free_before": 401174634496,
+    "drive_free_after": 402077634560,
+    "observed_drive_free_change": 903000064,
+    "deletion_used_force": false,
+    "source_repository_head": "547a6e92d25a5fb9c11b4034966a0d9f9d37b23e",
+    "source_content_still_present": true,
+    "source_assets_still_present": true
+  },
+  "validation": {
+    "windows_tests_passed": 33,
+    "linux_tests_passed": 33,
+    "preserved_object_full_hashes": 43,
+    "original_formal_days_readonly_loads": 14,
+    "raw_l2_exported": false
+  },
+  "scope": "This task structural P75 benchmarks and its isolated report build only",
+  "archives": {
+    "local-preview-metadata.tar.gz": {
+      "bytes": 188793,
+      "sha256": "336acf15c3fee9979c0ae8d5a1bf4b6a20a7352f18ec3c05b8a4dbe58c1ecb8b"
+    },
+    "metadata.tar.gz": {
+      "bytes": 654816,
+      "sha256": "f50a6a1082bee60ecae3033ef0187743164fb19368eb56a0e76ab99aba78f9b5"
+    }
+  }
+}

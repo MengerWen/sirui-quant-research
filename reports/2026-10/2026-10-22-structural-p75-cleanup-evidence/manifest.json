@@ -1,0 +1,24 @@
+{
+  "files": [
+    {
+      "path": "reports/2026-10/2026-10-22-structural-p75-cleanup-evidence/local-preview-metadata.tar.gz",
+      "bytes": 188793,
+      "sha256": "336acf15c3fee9979c0ae8d5a1bf4b6a20a7352f18ec3c05b8a4dbe58c1ecb8b"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-structural-p75-cleanup-evidence/metadata.tar.gz",
+      "bytes": 654816,
+      "sha256": "f50a6a1082bee60ecae3033ef0187743164fb19368eb56a0e76ab99aba78f9b5"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-structural-p75-cleanup-evidence/summary.json",
+      "bytes": 3676,
+      "sha256": "b199f5b98da38c8b3353a31c6f3b417ba451b2a6f0958298f3cfa8b5003e2a99"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-structural-p75-cleanup.md",
+      "bytes": 4509,
+      "sha256": "107153e0b3ce8e1de7197c1f4b4028a545fba7899cb0cf361a74ec35dfa10ce8"
+    }
+  ]
+}
