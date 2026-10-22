@@ -64,3 +64,5 @@ W2 首批 44 项测试及验收工具相关 86 项测试通过（其中 3 项重
 恢复执行采用 c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211，复用 ad623c57 的 32 股、96 个版本任务。数值身份从 f05a8ded 生效，注册说明明确只有 priorityworse 采用 v5，其余根分量沿用 v4；数值执行与注册代码分别登记。
 
 收尾复用 `export_open5m_queue_decisions.runtime_references` 的同账户精确目录 lsof 检查。其 `precleanup` 绑定旧任务热输入路径，不能原样用于本轮压缩检查点；本轮汇总器只准备进度头及 `progress-parts/records-NNNN.json.gz` 的绝对路径白名单，逐个核对属主、设备、无链接、哈希、运行引用和完整向量保存。删除与准备、回执写入分别执行，认证缓存、参数、r2/v4 参考及最终规范分片均不进入删除清单。
+
+发布后复现复用 `summarize_sse_public_corrections.historical_registry`，增加可选 revision，原默认 c63014b0 不变；本轮显式冻结 b5c95384 的两张 v4 登记表，避免当前表更新为 v5 后丢失比较基线。该函数只读取 Git 对象并解析小型 CSV，不运行引擎；通过已保留完整结果再汇总验收。进度材料到期后，汇总器核对规范头身份和删除目标仍缺失，保留原处置凭证，不覆盖成空清单。

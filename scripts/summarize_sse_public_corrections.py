@@ -35,9 +35,9 @@ def pointer(path):
     return json.loads(text) if text.startswith('{') else json.loads(Path(text).read_text())
 
 
-def historical_registry(name):
+def historical_registry(name, *, revision='c63014b0'):
     source = subprocess.check_output(['git','show',
-        'c63014b0:reports/2026-10/'+name],text=True)
+        revision+':reports/2026-10/'+name],text=True,encoding='utf-8')
     return pd.read_csv(StringIO(source),dtype=str,keep_default_na=False)
 
 

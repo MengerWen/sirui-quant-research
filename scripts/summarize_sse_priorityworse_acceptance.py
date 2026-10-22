@@ -16,7 +16,7 @@ import diagnose_sse_priorityworse as diag
 import run_sse_public_corrections as run
 from algobench.audits.server_inputs import ROOT,sha,write
 from algobench.audits.visible_factors import read_receipt
-from summarize_sse_public_corrections import pointer,pool_saved_union
+from summarize_sse_public_corrections import historical_registry,pointer,pool_saved_union
 from summarize_sse_substitution_acceptance_r2 import exact_equal,metrics
 
 
@@ -59,7 +59,13 @@ def prepare_closeout(root,receipt,output):
             manifest.append(dict(path=path.name,bytes=path.stat().st_size,sha256=identity))
     write(output/'manifest.json',dict(files=manifest,canonical_header=str(canonical),canonical_sha256=sha(canonical),
         canonical_record_shards_verified=len(read_receipt(canonical)['record_shards']),review_by='2026-11-22'))
-    write(output/'cleanup-plan.json',dict(canonical_header=str(canonical),canonical_sha256=sha(canonical),
+    cleanup_path=output/'cleanup-plan.json'
+    if not targets and cleanup_path.exists():
+        prior=json.loads(cleanup_path.read_text())
+        if prior['canonical_sha256']!=sha(canonical) or any(Path(r['path']).exists() for r in prior['targets']):
+            raise ValueError('retired progress cleanup receipt differs')
+        return
+    write(cleanup_path,dict(canonical_header=str(canonical),canonical_sha256=sha(canonical),
         checks=checks,targets=targets,logical_bytes=sum(r['bytes'] for r in targets),
         delete_after='full-market correctness, delivery readback, exact vector preservation and no runtime references verified',
         retained='certified raw cache, R19 parameters, r2/v4 references, canonical final vectors, sufficient statistics, bounded attribution and guards',
@@ -199,7 +205,7 @@ def main():
     old_registry={r['column']:r for r in registration_rows(inventory,public_definition='v4')}
     new_registry={r['column']:r for r in registration_rows(inventory,public_definition=definition)}
     registry_path=ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-columns.csv'
-    current=pd.read_csv(registry_path,dtype=str,keep_default_na=False)
+    current=historical_registry(registry_path.name,revision='b5c95384e4ec8fd847cf8c0f713ce8d829d19645')
     identity_checks=[]
     stats={(r['column'],r['version']):r for r in comparisons if r['comparison']=='current_vs_native'}
     report_name='2026-10-22-sse-priorityworse-union-attribution.md'
@@ -237,7 +243,7 @@ def main():
     current.to_csv(output/registry_path.name,index=False)
     pd.DataFrame(identity_checks).to_csv(output/'registration-identity-check.csv',index=False)
     rule_path=registry_path.with_name('2026-10-21-sse-visible-v3-substitution-rules.csv')
-    rules=pd.read_csv(rule_path,dtype=str,keep_default_na=False)
+    rules=historical_registry(rule_path.name,revision='b5c95384e4ec8fd847cf8c0f713ce8d829d19645')
     for i,row in rules.iterrows():
         regs=[r for r in new_registry.values() if r['source_column']==row.column]
         if not regs:continue
