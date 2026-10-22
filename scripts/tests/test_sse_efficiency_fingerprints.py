@@ -67,3 +67,14 @@ def test_complete_quote_timer_preserves_every_reconstruction_field():
     actual = namespace['reconstruct_sse_orders'](tail(),window_spec=SPEC)
     assert reconstruction_digest(expected) == reconstruction_digest(actual)
     assert accumulator[0] > 0 and accumulator[1] == 2*(len(actual.events)+1)
+
+
+def test_default_checkpoint_is_exact_two_level_projection_of_top_ten():
+    from algobench.event_prestate import build_depth_checkpoints
+    from algobench.event_windows import canonicalize_event_block, split_event_windows
+    windows = split_event_windows(canonicalize_event_block(tail(),window_spec=SPEC))
+    default = build_depth_checkpoints(windows)
+    ten = build_depth_checkpoints(windows,top_n=10)
+    assert default.attrs['top_n'] == 2 and ten.attrs['top_n'] == 10
+    ten.attrs['top_n'] = 2
+    assert frame_digest(default) == frame_digest(ten)
