@@ -205,7 +205,12 @@ def public_order_facts(plan, trade):
             complete=not bool(item.terminal_incomplete)))
     columns = ('order_id','side','quantity','has_add','initial_quantity','display_price',
         'execution_price','first_time','initial_end_seq','last_initial_time','removed_cancel_seq','complete')
-    return pd.DataFrame(rows, columns=columns).set_index('order_id', drop=False)
+    result = pd.DataFrame(rows, columns=columns).set_index('order_id', drop=False)
+    # 零可见量订单不入事实表，其自动撤单仍须从公开消息流排除。
+    result.attrs['removed_cancel_sequences'] = tuple(sorted({
+        int(item.removed_cancel_seq) for item in plan.classifications.values()
+        if pd.notna(item.removed_cancel_seq)}))
+    return result
 
 
 class VisibleV3Policy:

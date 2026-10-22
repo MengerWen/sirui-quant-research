@@ -62,6 +62,7 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
     canonical.loc[selected,'qty'] = canonical.loc[selected,'order_id'].map(facts.quantity).to_numpy()
     canonical.loc[selected,'ts'] = pd.to_datetime(canonical.loc[selected,'order_id'].map(facts.first_time)).to_numpy()
     removed = set(facts.removed_cancel_seq.dropna().astype(int))
+    removed.update(facts.attrs.get('removed_cancel_sequences', ()))
     canonical = canonical.loc[(~canonical.etype.eq('order') | canonical.order_id.isin(ids))
         & ~(canonical.etype.eq('cancel') & canonical.seq.isin(removed))].copy()
     prestate = prestate.loc[(~order | known)
