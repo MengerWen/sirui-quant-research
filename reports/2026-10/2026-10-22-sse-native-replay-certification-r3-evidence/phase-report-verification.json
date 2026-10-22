@@ -1,0 +1,25 @@
+{
+  "server_head": "a8ab9f0aa5a1157352893100ce452b4290d62d5b",
+  "files": [
+    {
+      "destination": "phase-report-audit.json",
+      "sha256": "736137ef05aa98b726abd3592d2d04a93cd4a82b8357a84f83b63ebd0b2f2f39",
+      "bytes": 21069
+    },
+    {
+      "destination": "resources/phase-report-guard.json",
+      "sha256": "d712ffdbd35867698abb72e2933ac719183ab6a404ce52e041327881d3748f94",
+      "bytes": 5974
+    }
+  ],
+  "closing_metadata_observed_bytes": 33228,
+  "additional_closing_allowance_bytes": 8192,
+  "closing_limit_bytes": 65536,
+  "task_prefix_certification_upper_bound": 124252744,
+  "referenced_guard_source_files": 38,
+  "referenced_guard_source_bytes": 232972,
+  "all_s3_certification_upper_bound": 124485716,
+  "limit_bytes": 268435456,
+  "hot_absent": true,
+  "classification_contract": "first-opening-frame-phase-and-population-v1"
+}

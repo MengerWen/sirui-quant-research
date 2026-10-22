@@ -1,0 +1,787 @@
+{
+  "contract": "first-opening-frame-phase-and-population-v1",
+  "opening_mismatch_categories": {
+    "phase_1___actual_auction": 4914,
+    "phase_1___no_auction_trade": 7
+  },
+  "opening_samples": {
+    "phase_1___actual_auction": [
+      {
+        "date": "2024-01-02",
+        "code": "600007",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 23,
+        "actual_auction_volume": 6500,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600055",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 22,
+        "actual_auction_volume": 11400,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600062",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 63,
+        "actual_auction_volume": 25700,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600072",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 164,
+        "actual_auction_volume": 185300,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600125",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 58,
+        "actual_auction_volume": 88100,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600171",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 58,
+        "actual_auction_volume": 25800,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600193",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 15,
+        "actual_auction_volume": 13300,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600203",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 36,
+        "actual_auction_volume": 30700,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600206",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 22,
+        "actual_auction_volume": 9900,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600211",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 26,
+        "actual_auction_volume": 5900,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600226",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 19,
+        "actual_auction_volume": 57900,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600258",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 70,
+        "actual_auction_volume": 34000,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600269",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 25,
+        "actual_auction_volume": 10042,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600284",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 36,
+        "actual_auction_volume": 33700,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600303",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 28,
+        "actual_auction_volume": 124600,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600336",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 59,
+        "actual_auction_volume": 107300,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600356",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 29,
+        "actual_auction_volume": 13400,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600378",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 22,
+        "actual_auction_volume": 5710,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600419",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 25,
+        "actual_auction_volume": 26800,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      },
+      {
+        "date": "2024-01-02",
+        "code": "600422",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 20,
+        "actual_auction_volume": 13900,
+        "legacy_diagnostic": "first_frame_precedes_auction_cumulative_publication"
+      }
+    ],
+    "phase_1___no_auction_trade": [
+      {
+        "date": "2024-07-01",
+        "code": "603639",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 0,
+        "actual_auction_volume": 0,
+        "legacy_diagnostic": "first_frame_no_cumulative_interval_match"
+      },
+      {
+        "date": "2025-01-02",
+        "code": "688410",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 0,
+        "actual_auction_volume": 0,
+        "legacy_diagnostic": "first_frame_no_cumulative_interval_match"
+      },
+      {
+        "date": "2025-04-01",
+        "code": "600287",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 0,
+        "actual_auction_volume": 0,
+        "legacy_diagnostic": "first_frame_no_cumulative_interval_match"
+      },
+      {
+        "date": "2025-04-01",
+        "code": "688695",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 0,
+        "actual_auction_volume": 0,
+        "legacy_diagnostic": "first_frame_no_cumulative_interval_match"
+      },
+      {
+        "date": "2026-04-01",
+        "code": "688529",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 0,
+        "actual_auction_volume": 0,
+        "legacy_diagnostic": "first_frame_no_cumulative_interval_match"
+      },
+      {
+        "date": "2026-06-30",
+        "code": "600365",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 0,
+        "actual_auction_volume": 0,
+        "legacy_diagnostic": "first_frame_no_cumulative_interval_match"
+      },
+      {
+        "date": "2026-06-30",
+        "code": "605005",
+        "mdtime": 92501000,
+        "phase": "1",
+        "actual_auction_trades": 0,
+        "actual_auction_volume": 0,
+        "legacy_diagnostic": "first_frame_no_cumulative_interval_match"
+      }
+    ]
+  },
+  "snapshot_only_stock_days": 43,
+  "snapshot_only_phase_frames": {
+    "8": 2018
+  },
+  "snapshot_only_candidates": {
+    "a_nonmodal_phase": 43,
+    "b_invalid_preopen_limits": 0,
+    "c_equal_positive_preopen_limits": 0
+  },
+  "snapshot_only_rows": [
+    {
+      "date": "2026-01-05",
+      "code": "600058",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-01-05",
+      "code": "600721",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-01-05",
+      "code": "603508",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-01-05",
+      "code": "603828",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-01-05",
+      "code": "605255",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "code": "600721",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "code": "600735",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "code": "603182",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "code": "603843",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "code": "603933",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "code": "603950",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "code": "605555",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "code": "600193",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "code": "600421",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "code": "600599",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "code": "600608",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "code": "600636",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "code": "600696",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "code": "600958",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "code": "601003",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "code": "603779",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "code": "605081",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "code": "688121",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "code": "688287",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-01",
+      "code": "600193",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-01",
+      "code": "600608",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-01",
+      "code": "603721",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-01",
+      "code": "605081",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-01",
+      "code": "688121",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600193",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600608",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600892",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "601369",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603001",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603137",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603389",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603580",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603722",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603789",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "605081",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "688072",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "688121",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "688260",
+      "a_nonmodal_phase": true,
+      "b_invalid_preopen_limits": false,
+      "c_equal_positive_preopen_limits": false,
+      "preopen_frame_missing": false,
+      "native_events": 0,
+      "phase_values": [
+        "8"
+      ]
+    }
+  ],
+  "source_main_identity_sha256": "47e850f10f341b6b4e0895d374728dfca4e9a45bcdeec27260dc1742c6ecb134",
+  "q1_catalog_sha256": "89562a17c4d1b7f1ca1d7c8eb129356c9a14fc0c9f55a3dae2f025a05ac841a0",
+  "revision": "a8ab9f0aa5a1157352893100ce452b4290d62d5b",
+  "scope": "metadata and signed receipts only; native replay and original diagnostic counts retained"
+}

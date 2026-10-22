@@ -81,6 +81,16 @@
       "sha256": "8071cba613cce5a1f8292d4e495d37288e7ad1130cb716347fa272b9ef728396"
     },
     {
+      "path": "phase-report-audit.json",
+      "bytes": 21069,
+      "sha256": "736137ef05aa98b726abd3592d2d04a93cd4a82b8357a84f83b63ebd0b2f2f39"
+    },
+    {
+      "path": "phase-report-verification.json",
+      "bytes": 855,
+      "sha256": "772d882360f98f29dd4de3938900396ac8f61415f7c7613eb4ba4a70670862f5"
+    },
+    {
       "path": "post-final-tests.txt",
       "bytes": 210,
       "sha256": "4abdd980a930c4cbefac8ed0db515ab550f3cef78f5db8c0ef404c148f544f39"
@@ -996,6 +1006,11 @@
       "sha256": "1b02119e165c994e5bbe642138bde4dcb1a7ead78fb9f3e17556a46510e2b6d6"
     },
     {
+      "path": "resources/phase-report-guard.json",
+      "bytes": 5974,
+      "sha256": "d712ffdbd35867698abb72e2933ac719183ab6a404ce52e041327881d3748f94"
+    },
+    {
       "path": "resources/post-final-tests-guard.json",
       "bytes": 6481,
       "sha256": "d0c949465e5f9943b6b6e764df5a0affbe5ff4fca0c685ff08c59259c091e1af"
@@ -1203,7 +1218,8 @@
   ],
   "source_archive_sha256": "5f4c79f8a05a74149dbb5fbfdbafde6a8d771eb518beb4b4c3201ac2c9476db2",
   "source_archive_files_verified": 197,
-  "additional_server_files_verified": 38,
+  "additional_server_files_verified": 40,
+  "phase_verification_receipt_sha256": "772d882360f98f29dd4de3938900396ac8f61415f7c7613eb4ba4a70670862f5",
   "git_storage_contract": "Directory-scoped -text preserves all evidence bytes; CRLF is a valid line ending for whitespace checks",
   "raw_three_tables_exported": false,
   "raw_q1_parquet_exported": false,
