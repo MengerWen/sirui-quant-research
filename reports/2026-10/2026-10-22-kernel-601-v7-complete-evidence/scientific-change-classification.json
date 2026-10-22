@@ -1,0 +1,368 @@
+{
+  "base_revision": "64bbcf065c7b10a46267d5d9c5d5ffcef2cd71ff",
+  "changed_file_count": 28,
+  "changes": [
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "ReplayOptions.__post_init__",
+        "ReplayOptions.cancel_classification",
+        "ReplayOptions.cutoff_truncation",
+        "ReplayOptions.execution_prices",
+        "ReplayOptions.fix_a",
+        "ReplayOptions.fix_c",
+        "ReplayOptions.metadata",
+        "ReplayOptions.terminal_closure",
+        "attach_replay_metadata",
+        "validate_replay_plan"
+      ],
+      "classification": "replay_path",
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/options.py",
+      "rationale": "S1签收的股票日无terminal_incomplete；新增v7分支为空，原数值路径保持。",
+      "source_sha256": "056f29ea97f64b311e2b95611a34fe71b72e44a1d282891bb8847465231b0c34",
+      "target_sha256": "1ab56d0387645541efbdd373567eb35fefc33a33e0584f070a0455858ee19c39"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "SZSEReplayBook.__init__",
+        "SZSEReplayBook.apply_order"
+      ],
+      "classification": "replay_path",
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/szse.py",
+      "rationale": "S1签收的股票日无terminal_incomplete；新增v7分支为空，原数值路径保持。",
+      "source_sha256": "4f5ea9759ab98f9a4846c906dd97e13c534bf1330afc29bfa53a2907e59ad08b",
+      "target_sha256": "950f3721561f27e156d7fab5aee6a95d561fba2a4a38014e5a4f4c8e6866e8e3"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "observable_projection"
+      ],
+      "classification": "replay_path",
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/visible.py",
+      "rationale": "S1签收的股票日无terminal_incomplete；新增v7分支为空，原数值路径保持。",
+      "source_sha256": "9f6242fa75d4aea88046c56fee80119e75c0e95312e32db45c615352740a12d4",
+      "target_sha256": "e60cc3a9349dd9dc1c6679ec68a05a85fb1c1ff967632ea0982b9a05cfa842a3"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "_atomic_write_parquet",
+        "build_calibration_result",
+        "collect_committed_stock_days",
+        "run"
+      ],
+      "classification": "calibration_control_and_lineage",
+      "path": "scripts/build_open5m_kernel_calibration_result.py",
+      "rationale": "复用既有候选、sink、正值过滤及三层中位数；缺口仅在精确失败四元组匹配时生效。",
+      "source_sha256": "e2d95f3b60d21b6663b2ad819bd71fe9058af885ec0758bd8c9025cb69418cdc",
+      "target_sha256": "d88c782f897e69be6144e8a9dfa7deded7b8e3b9f99c7230f7adf5f650aa74d4"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "CalibrationStockDayConsumer.__call__",
+        "CalibrationStockDayConsumer._consume",
+        "CalibrationStockDayConsumer._record_source_gap",
+        "CalibrationStockDayConsumer._source_gap_registry",
+        "_atomic_copy_verified",
+        "_run",
+        "_run.on_day_complete",
+        "_run_calibration_candidate_shard",
+        "build_parser",
+        "compacted_date_markers",
+        "import_compatible_completed_date",
+        "load_completed_date_receipt",
+        "publish_completed_date",
+        "read_committed_json",
+        "read_committed_parquet"
+      ],
+      "classification": "calibration_control_and_lineage",
+      "path": "scripts/run_open5m_kernel_calibration_szse_history.py",
+      "rationale": "复用既有候选、sink、正值过滤及三层中位数；缺口仅在精确失败四元组匹配时生效。",
+      "source_sha256": "ead59001531886a9291c4349cc5f994095b32a1698c214cf015592e0d7b778c2",
+      "target_sha256": "88f62422a62b6af1ff056f6dc17bf43855b8154e477df8df3a3d4efeeb2052bb"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "project_depth_match_events"
+      ],
+      "classification": "outside_szse_kernel_path",
+      "path": "因子/algobench/src/algobench/depth_match_panel.py",
+      "rationale": "沪市可见口径及深度匹配因子不在SZSE六核候选统计依赖闭包内。",
+      "source_sha256": "831f5cd94b2f9667cdb9bdb36c80ccf5fa6e8789e8c72d9d1441eabe1af4cff4",
+      "target_sha256": "719301b9398c8f1ac74486d01518a0e99a8f4cda33dd91dcbf81a3a1a0428758"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "depth_match_contract"
+      ],
+      "classification": "outside_szse_kernel_path",
+      "path": "因子/algobench/src/algobench/depth_match_registry.py",
+      "rationale": "沪市可见口径及深度匹配因子不在SZSE六核候选统计依赖闭包内。",
+      "source_sha256": "56121ec0b076d2e68e4b7903bccbf7939a4c3b59ad4a994a050416467dc2a964",
+      "target_sha256": "783a25ddae512da0379a2f8493b0f0422d883c26ebaf57e39171f78fe0105187"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "build_event_prestate"
+      ],
+      "classification": "replay_path",
+      "path": "因子/algobench/src/algobench/event_prestate.py",
+      "rationale": "S1签收的股票日无terminal_incomplete；新增v7分支为空，原数值路径保持。",
+      "source_sha256": "e3580769eb4f6e5948a07a50d642dbc667c2ae665a89533b5efcc9dc4a08a967",
+      "target_sha256": "7485df7403b57e135d0f8fa30119302a0e1a72e8823945db1018f5624c5424bb"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "_prepare_episodes"
+      ],
+      "classification": "replay_path",
+      "path": "因子/algobench/src/algobench/event_prestate_accel.py",
+      "rationale": "S1签收的股票日无terminal_incomplete；新增v7分支为空，原数值路径保持。",
+      "source_sha256": "6fb506c460904b9ed6b50da1d20c8092ebea4628fc42a845d6427072918c248b",
+      "target_sha256": "2ce844032fd9fc88993737b964ea89136c6e13ddde15999a0ac4f2d1bf7f1a56"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "load_count_proxy_registry"
+      ],
+      "classification": "frozen_scope_identity",
+      "path": "因子/algobench/src/algobench/formal/preregister.py",
+      "rationale": "冻结清单按其历史注册定义重建；344身份及六核config_hash与S1一致。",
+      "source_sha256": "bf15c313b7ecbdb79cab73575e82a8332ec218008868cb6c5e3104c0074471ab",
+      "target_sha256": "1967f56327999ce7c30eefa1c77228482cc022e56bef2de71c7dcc22d7519a98"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "load_compatibility_declaration",
+        "require_declared_compatibility"
+      ],
+      "classification": "calibration_control_and_lineage",
+      "path": "因子/algobench/src/algobench/formal_calibration_compatibility.py",
+      "rationale": "复用既有候选、sink、正值过滤及三层中位数；缺口仅在精确失败四元组匹配时生效。",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "target_sha256": "7324d4470398ef9a050ed06335d74b1feb63378313a8bd46d47317c345b36673"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "observed_replay_lineage",
+        "reduce_worker_replay_lineages",
+        "validate_date_replay_lineage"
+      ],
+      "classification": "calibration_control_and_lineage",
+      "path": "因子/algobench/src/algobench/formal_calibration_lineage.py",
+      "rationale": "复用既有候选、sink、正值过滤及三层中位数；缺口仅在精确失败四元组匹配时生效。",
+      "source_sha256": "d3e5d2bb8b5deec5a570defacbee42d64480d61c3baf199cea85cc7a9268c649",
+      "target_sha256": "d35f0b1ca79e1fbee4357235193c286427b977b93a36028c93312d94de3ba30e"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "load_source_gap_registry",
+        "match_source_gap",
+        "registered_source_candidate"
+      ],
+      "classification": "calibration_control_and_lineage",
+      "path": "因子/algobench/src/algobench/formal_calibration_source_gaps.py",
+      "rationale": "复用既有候选、sink、正值过滤及三层中位数；缺口仅在精确失败四元组匹配时生效。",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "target_sha256": "8a000cb753d3c38aea3bf2ff432ee33ec35440af809e3f1d12f2090064e8970e"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "build_order_context_matrix"
+      ],
+      "classification": "outside_kernel_statistical_path",
+      "path": "因子/algobench/src/algobench/formal_contexts.py",
+      "rationale": "结构、冲击、响应和评分定义在候选统计sink之后；六核不请求这些结果。",
+      "source_sha256": "eee051ad3e0d72fc01c556b093c81768c1f34100737349e1912ef318dcd430fc",
+      "target_sha256": "1f5089c2992b21aadb189f1b2ae86d37d0bb9c2ef15cb26071429d21f2b72c1e"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "build_corrected344_manifest"
+      ],
+      "classification": "frozen_scope_identity",
+      "path": "因子/algobench/src/algobench/formal_corrected344_manifest.py",
+      "rationale": "冻结清单按其历史注册定义重建；344身份及六核config_hash与S1一致。",
+      "source_sha256": "a8c9f5436d44c228d84eb418a6edaed6a884f9a9bcbd93ea30b6f2c6d9aa4a55",
+      "target_sha256": "87b1cdbc8910a5adbcfc4f4dc519cd4283e3ab5f11ee63cf594685b570264e1c"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "column_definition",
+        "version_manifest"
+      ],
+      "classification": "outside_kernel_statistical_path",
+      "path": "因子/algobench/src/algobench/formal_definition_versions.py",
+      "rationale": "结构、冲击、响应和评分定义在候选统计sink之后；六核不请求这些结果。",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "target_sha256": "1f51986d3712310be9df55b460deb9f6d7f96abb09ab28a6c2fb836275c6a373"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "_SharedArtifactBuild._build_graph",
+        "_SharedArtifactBuild._build_graph.build_impacts"
+      ],
+      "classification": "shared_graph_inactive_impacts_branch",
+      "path": "因子/algobench/src/algobench/formal_engine.py",
+      "rationale": "六核仅请求PAIRS或LIFECYCLE；依赖闭包不含IMPACTS，改动的market impacts构造不执行。",
+      "source_sha256": "7a25abc0d03cc5383b631a330714c09286c28f875db8d253af3f0da177661585",
+      "target_sha256": "c760f6af787d271540c537c5a795215c4d60c0f4c2e93877d1e722daf71a8d8c"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "FactorInputOptions.__post_init__",
+        "display_marketability",
+        "parameters_for_input",
+        "public_escalation_scores",
+        "public_response_profiles"
+      ],
+      "classification": "outside_kernel_statistical_path",
+      "path": "因子/algobench/src/algobench/formal_factor_input.py",
+      "rationale": "结构、冲击、响应和评分定义在候选统计sink之后；六核不请求这些结果。",
+      "source_sha256": "9deac99c22caf04e90c6c4d0a65acd2e38cdd307bd4ff9272726d9b860d825f3",
+      "target_sha256": "0e1269c65e37b16136486caabed5d9b2e72ce06d668b57454ff0c855683bc5d7"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "_queue_dilution",
+        "_queue_dilution_arrays",
+        "build_market_impacts",
+        "queue_evidence"
+      ],
+      "classification": "outside_kernel_statistical_path",
+      "path": "因子/algobench/src/algobench/formal_impacts.py",
+      "rationale": "结构、冲击、响应和评分定义在候选统计sink之后；六核不请求这些结果。",
+      "source_sha256": "a29f191a6a260d35e13079bb87f45114507b8d3d4c5a8ed0d31f38f821dfe8f7",
+      "target_sha256": "2543f6f3b0753233e6f8737725a2bbfa2db35fd3f793f9e7000dd125c2c7d45c"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "build_feature_manifest",
+        "validate_feature_manifest"
+      ],
+      "classification": "frozen_scope_identity",
+      "path": "因子/algobench/src/algobench/formal_model328_manifest.py",
+      "rationale": "冻结清单按其历史注册定义重建；344身份及六核config_hash与S1一致。",
+      "source_sha256": "4d465e029e0b19ae2c3d9d4fb2e0d90ff2d9f672a8a99962da08c93fe88e581a",
+      "target_sha256": "1ac8fa48d83289b1bdcc64589e49f526e5341a701b39b7b7efb352bb6179944d"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [],
+      "classification": "outside_kernel_statistical_path",
+      "path": "因子/algobench/src/algobench/formal_parameter_contracts.py",
+      "rationale": "结构、冲击、响应和评分定义在候选统计sink之后；六核不请求这些结果。",
+      "source_sha256": "a18819a785ac5cfb37d544a79a02545eb71f9972c1ca522da25344d9de39c186",
+      "target_sha256": "dec045dbbf09a93d19b641dc8ee3da9729577c97ebbd9d89e337c10a182fc30b"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "StructuralCalibrationConsumer._consume"
+      ],
+      "classification": "outside_kernel_statistical_path",
+      "path": "因子/algobench/src/algobench/formal_real_data_calibration.py",
+      "rationale": "结构、冲击、响应和评分定义在候选统计sink之后；六核不请求这些结果。",
+      "source_sha256": "0a032aa10ee719ea60ef2cf1ed906f6d5babd6877b9c7bdcda9dd65ec2bf35ca",
+      "target_sha256": "33fec1482de925f20cf445718d4b9201669dd6b984e5d43e50c5e462c71cd19f"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "encoded_response_actions"
+      ],
+      "classification": "outside_kernel_statistical_path",
+      "path": "因子/algobench/src/algobench/formal_response_actions.py",
+      "rationale": "结构、冲击、响应和评分定义在候选统计sink之后；六核不请求这些结果。",
+      "source_sha256": "cd0845ca5aea44f2f29c01c33432e980e9fb7ca7e04261e169affaaa8a3d21e0",
+      "target_sha256": "59b668262cbcde479cf745cfb251e36b5620da58293b92283b5d43172b061931"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "_build_response_action_table_reference"
+      ],
+      "classification": "outside_kernel_statistical_path",
+      "path": "因子/algobench/src/algobench/formal_response_templates.py",
+      "rationale": "结构、冲击、响应和评分定义在候选统计sink之后；六核不请求这些结果。",
+      "source_sha256": "658b9aa8d4dcfbbc47bbcff7fa7a1a592b48c467e620d2b14b7c238d8ff77c8d",
+      "target_sha256": "bca3e230f06d53ca1885e8c6735d97c212bf6b22fa3a8b1c6584e5ab0818a33b"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "_compute_f40_path_score",
+        "score_aggressive_escalation_run",
+        "score_near_touch_fleeting",
+        "score_queue_priority_component"
+      ],
+      "classification": "outside_kernel_statistical_path",
+      "path": "因子/algobench/src/algobench/formal_scorers.py",
+      "rationale": "结构、冲击、响应和评分定义在候选统计sink之后；六核不请求这些结果。",
+      "source_sha256": "d1985732c5967c7fa9daf614b018dfde33fa0e562ea0eeb47212346cca6ec812",
+      "target_sha256": "a3f2e80140e36b1d0b0f547ef360da85669d64c6962fee5ac2a6404de5ce0905"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "substitute_public_input"
+      ],
+      "classification": "outside_szse_kernel_path",
+      "path": "因子/algobench/src/algobench/sse_visible_input.py",
+      "rationale": "沪市可见口径及深度匹配因子不在SZSE六核候选统计依赖闭包内。",
+      "source_sha256": "59f5e103272049d2d127f43ddfe761db849ca1da83506bdf364d0157a4cc8868",
+      "target_sha256": "db76a2582f86e4f9fa5ee4a73a6b46167df6f2138dac5af01f58deb437f514b8"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "priorityworse_revision_reasons",
+        "public_revision_construction",
+        "public_revision_reasons",
+        "registration_rows"
+      ],
+      "classification": "outside_szse_kernel_path",
+      "path": "因子/algobench/src/algobench/sse_visible_v3.py",
+      "rationale": "沪市可见口径及深度匹配因子不在SZSE六核候选统计依赖闭包内。",
+      "source_sha256": "61c2127fed002d124055e011f139f98cafe60b06ced9b93bf27ceb53998259fa",
+      "target_sha256": "d208de23353e83391e5f73129a92c72a11217eef4f7d05240949e79d914aed07"
+    },
+    {
+      "canonical_git_bytes": true,
+      "changed_functions": [
+        "historical_contracts"
+      ],
+      "classification": "outside_szse_kernel_path",
+      "path": "因子/algobench/src/algobench/sse_visible_v3_parameters.py",
+      "rationale": "沪市可见口径及深度匹配因子不在SZSE六核候选统计依赖闭包内。",
+      "source_sha256": "cec6b37411def0cf6b2f2c54869ee681afe9451651d79930858ef70e5dac56d2",
+      "target_sha256": "a43e9667c5871be7ac4bc82b8084b4f603c21ade942009628d12093a10226dae"
+    }
+  ],
+  "kernel_dependency_closure": [
+    "prestate",
+    "lifecycle",
+    "pairs"
+  ],
+  "prior_acceptance_invariant": "all S1 signed stock-days passed the complete-known-contiguous-v1 strict terminal closure check",
+  "target_revision": "6b38e751fef5c740cb9ea6e45c05737a7256be14",
+  "target_scientific_code_sha256": "86c7dc5de759dc03e185c4c738dd1b1f7ddc98ea30cfd5f781a7df487aac4708"
+}
