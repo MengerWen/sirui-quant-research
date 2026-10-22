@@ -549,13 +549,22 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path) -> str:
 def commit_day_artifacts(pack_factory, *, output_root: Path, scratch_root: Path,
                          f40_source_root: Path | None = None, f40_manifest=None, timings=None):
     """Prepare independent day artifacts concurrently and publish verified bytes."""
+    measured = {} if timings is None else timings
     with ThreadPoolExecutor(max_workers=1) as preparation:
         future = None
         if f40_source_root is not None:
             manifest_path = daily_artifact_paths(output_root, str(f40_manifest["date"])).pack_path.with_name("f40_sources.json")
+            manifest_path.parent.mkdir(parents=True, exist_ok=True)
             local_manifest = f40_source_root.parent / "f40_publication" / "f40_sources.json"
-            future = preparation.submit(_prepare_f40_day_sources, f40_source_root, local_manifest, f40_manifest)
-        measured = {} if timings is None else timings
+            def publish_facts():
+                mark = time.perf_counter()
+                prepared = _prepare_f40_day_sources(f40_source_root, local_manifest, f40_manifest)
+                measured["f40_prepare_seconds"] = time.perf_counter() - mark
+                mark = time.perf_counter()
+                source_hash = _persist_f40_day_sources(prepared, manifest_path)
+                measured["f40_persistent_commit_seconds"] = time.perf_counter() - mark
+                return source_hash
+            future = preparation.submit(publish_facts)
         mark = time.perf_counter()
         pack = pack_factory()
         measured["support_merge_seconds"] = time.perf_counter() - mark
@@ -564,11 +573,8 @@ def commit_day_artifacts(pack_factory, *, output_root: Path, scratch_root: Path,
         measured["day_pack_commit_seconds"] = time.perf_counter() - mark
         if future is not None:
             mark = time.perf_counter()
-            local_manifest = future.result()
-            measured["f40_prepare_remaining_wait_seconds"] = time.perf_counter() - mark
-            mark = time.perf_counter()
-            source_hash = _persist_f40_day_sources(local_manifest, manifest_path)
-            measured["f40_persistent_commit_seconds"] = time.perf_counter() - mark
+            source_hash = future.result()
+            measured["f40_publication_remaining_wait_seconds"] = time.perf_counter() - mark
             mark = time.perf_counter()
             receipt = read_artifact_json(paths.receipt_path)
             atomic_write_json(paths.receipt_path, {**receipt, "f40_sources_sha256": source_hash})

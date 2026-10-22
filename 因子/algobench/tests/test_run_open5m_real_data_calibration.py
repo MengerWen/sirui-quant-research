@@ -326,6 +326,39 @@ def test_scratch_orphans_are_reported_not_silently_accepted(tmp_path: Path) -> N
     assert inventory["orphan_files"] == ["orphan.bin"]
 
 
+def test_f40_transport_overlaps_independent_day_pack_publication(tmp_path, monkeypatch):
+    from test_formal_f40_stages import write_source
+    runner = _load()
+    source_root = tmp_path / "hot" / "sources"
+    _, source = write_source(source_root)
+    pack = runner.merge_worker_payloads([_payload("000001")], day="2026-04-22",
+        identity={"business_revision": "a" * 40, "calculation_contract_hash": "b" * 64,
+            "config_hash": "c" * 64, "universe_hash": "d" * 64, "input_fingerprint": "e" * 64,
+            "statistics_schema_version": STATISTICS_SCHEMA_VERSION},
+        expected_stock_days=1, no_evidence_codes=())
+    transport_started = threading.Event()
+    pack_waiting = threading.Event()
+    original_pack, original_facts = runner.commit_day_pack, runner._persist_f40_day_sources
+
+    def publish_pack(*args, **kwargs):
+        pack_waiting.set()
+        assert transport_started.wait(3)
+        return original_pack(*args, **kwargs)
+
+    def publish_facts(*args, **kwargs):
+        assert pack_waiting.wait(3)
+        transport_started.set()
+        return original_facts(*args, **kwargs)
+
+    monkeypatch.setattr(runner, "commit_day_pack", publish_pack)
+    monkeypatch.setattr(runner, "_persist_f40_day_sources", publish_facts)
+    _, paths = runner.commit_day_artifacts(lambda: pack, output_root=tmp_path / "out",
+        scratch_root=tmp_path / "scratch", f40_source_root=source_root,
+        f40_manifest={"date": "2026-04-22", "sources": [source]})
+    receipt = json.loads(paths.receipt_path.read_text())
+    assert receipt["f40_sources_sha256"] == runner._sha256_file(paths.pack_path.with_name("f40_sources.json"))
+
+
 @pytest.mark.parametrize("corrupt", [False, True])
 def test_native_structural_publication_verifies_objects_before_binding_facts(tmp_path, monkeypatch, corrupt):
     import hashlib
