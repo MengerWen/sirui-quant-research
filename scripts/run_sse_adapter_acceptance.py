@@ -770,9 +770,32 @@ def diagnose(args):
     print(json.dumps(dict(records=rows,examples=examples),ensure_ascii=False,default=str),flush=True)
 
 
+def publication_diagnose(args):
+    global FAKE
+    codes = args.codes or ['002491']
+    common.prepare(codes=codes)
+    FAKE = {c:str(600000+i) for i,c in enumerate(codes)}
+    records = []
+    for code in codes:
+        raw, _, plan, facts, _ = source.stock_inputs(code)
+        published = publication(code)
+        actual = set(published['frames'][0].order_id)
+        expected = set(facts.index[facts.has_add])
+        differences = actual ^ expected
+        samples = []
+        for oid in sorted(differences)[:max(0,30-sum(len(r['samples']) for r in records))]:
+            samples.append(dict(order_id=oid, in_publication=oid in actual, in_v6=oid in expected,
+                source_order=raw[0].loc[raw[0].order_id.eq(oid)].to_dict('records'),
+                public_order=published['frames'][0].loc[published['frames'][0].order_id.eq(oid)].to_dict('records'),
+                classification=vars(plan.classifications[oid]), fact=facts.loc[oid].to_dict() if oid in facts.index else None))
+        records.append(dict(code=code, extra_adds=len(actual-expected), missing_adds=len(expected-actual), samples=samples))
+    write(ROOT/'publication-diagnose.json',dict(revision=revision(),records=records))
+    print(json.dumps(records,ensure_ascii=False,default=str),flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode', choices=('prepare', 'loop', 'smoke', 'regression', 'diagnose'), required=True)
+    parser.add_argument('--mode', choices=('prepare', 'loop', 'smoke', 'regression', 'diagnose', 'publication-diagnose'), required=True)
     parser.add_argument('--codes', nargs='+')
     parser.add_argument('--skip-engine', action='store_true')
     parser.add_argument('--budget', type=float, default=2700)
@@ -792,6 +815,8 @@ def main():
         regression(args)
     elif args.mode == 'diagnose':
         diagnose(args)
+    elif args.mode == 'publication-diagnose':
+        publication_diagnose(args)
     else:
         loop(args)
 
