@@ -435,7 +435,7 @@ def _smoke_task(task):
                 return dict(exchange='XSHE', board='ChiNext' if str(stock).startswith('688') else 'Main', liquidity='global')
             return original(binding, stock, date=date)
         # 此入口只有 --mode smoke --nonproduction-szse-parameters 能启动。
-        # 不改冻结束、不声称 XSHG 定参，沿冻结深市板块与全市场回退值取尺度。
+        # 不改参数束，沿冻结深市板块与全市场回退值取尺度。
         projection = depth_projection(reconstruction)
         projection['Q_observable'] = True
         projection['origin_observable'] = True
@@ -446,7 +446,8 @@ def _smoke_task(task):
         with patch.object(structural, 'resolve_stock_metadata', frozen_szse_metadata):
             vector, timing = engine_values(value, baseline, native_depth=projection, facts=facts)
         result = dict(code=code, variant=variant, status='success', values=vector.tolist(),
-            phases=diagnostics['phases'], engine=timing, missing_baselines=sorted(set(common.ENGINE.historical_baseline_kinds)-set(baseline)),
+            phases=diagnostics['phases'], engine={k:v for k,v in timing.items() if k not in ('phases','scorers')},
+            missing_baselines=sorted(set(common.ENGINE.historical_baseline_kinds)-set(baseline)),
             missing_baseline_reasons=baseline_reasons,
             source_rows=len(events), input_hashes={n:frame_digest(getattr(value, n)) for n in ('events','lifecycle','event_prestate')})
     except SSEDayExcluded as error:
