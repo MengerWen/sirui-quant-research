@@ -121,6 +121,8 @@ def mutate(events,kind,seed):
         later_seq.index=orders.index[orders.next_index.notna()]
         next_ids=events.order_id.reindex(orders.next_index.dropna().astype(int))
         next_ids.index=orders.index[orders.next_index.notna()]
+        next_ids=next_ids.reindex(orders.index)
+        later_seq=later_seq.reindex(orders.index)
         valid=(orders.next_index.notna() & ~orders.order_id.isin(passive|active) & ~next_ids.isin(passive|active)
                & (orders.order_id.map(first_cancel).fillna(np.inf)>later_seq))
         candidates=orders.loc[valid,['next_index']].reset_index().to_numpy()
