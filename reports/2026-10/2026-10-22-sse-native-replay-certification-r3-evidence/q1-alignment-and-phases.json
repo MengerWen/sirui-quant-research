@@ -1,0 +1,871 @@
+{
+  "days": [
+    {
+      "date": "2024-01-02",
+      "q1_rows": 220207,
+      "q1_exact_duplicate_rows": 0,
+      "q1_duplicate_key_rows": 0,
+      "q1_duplicate_keys": 0,
+      "r2_rows": 220207,
+      "r2_duplicate_keys": 0,
+      "matching_keys": 220207,
+      "q1_missing_keys": 0,
+      "q1_extra_keys": 0,
+      "phases": [
+        {
+          "code": "1",
+          "rows": 757,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000,
+          "preopen_rows": 757,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 219450,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 2254,
+          "continuous_clock_rows": 217196
+        }
+      ],
+      "errors": [],
+      "raw_samples": [
+        {
+          "code": "600000",
+          "mdtime": 92500000,
+          "tradingphasecode": "1",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "72800",
+          "minpx": "59600"
+        },
+        {
+          "code": "600000",
+          "mdtime": 92503000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "72800",
+          "minpx": "59600"
+        },
+        {
+          "code": "600000",
+          "mdtime": 93000000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "72800",
+          "minpx": "59600"
+        }
+      ]
+    },
+    {
+      "date": "2024-04-01",
+      "q1_rows": 221666,
+      "q1_exact_duplicate_rows": 0,
+      "q1_duplicate_key_rows": 0,
+      "q1_duplicate_keys": 0,
+      "r2_rows": 221666,
+      "r2_duplicate_keys": 0,
+      "matching_keys": 221666,
+      "q1_missing_keys": 0,
+      "q1_extra_keys": 0,
+      "phases": [
+        {
+          "code": "1",
+          "rows": 724,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000,
+          "preopen_rows": 724,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 220942,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 2266,
+          "continuous_clock_rows": 218676
+        }
+      ],
+      "errors": [],
+      "raw_samples": [
+        {
+          "code": "600000",
+          "mdtime": 92500000,
+          "tradingphasecode": "1",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "78400",
+          "minpx": "64200"
+        },
+        {
+          "code": "600000",
+          "mdtime": 92503000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "78400",
+          "minpx": "64200"
+        },
+        {
+          "code": "600000",
+          "mdtime": 93000000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "78400",
+          "minpx": "64200"
+        }
+      ]
+    },
+    {
+      "date": "2024-07-01",
+      "q1_rows": 212297,
+      "q1_exact_duplicate_rows": 0,
+      "q1_duplicate_key_rows": 0,
+      "q1_duplicate_keys": 0,
+      "r2_rows": 212297,
+      "r2_duplicate_keys": 0,
+      "matching_keys": 212297,
+      "q1_missing_keys": 0,
+      "q1_extra_keys": 0,
+      "phases": [
+        {
+          "code": "1",
+          "rows": 528,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000,
+          "preopen_rows": 528,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 211769,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 2258,
+          "continuous_clock_rows": 209511
+        }
+      ],
+      "errors": [],
+      "raw_samples": [
+        {
+          "code": "600000",
+          "mdtime": 92502000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "90500",
+          "minpx": "74100"
+        },
+        {
+          "code": "600000",
+          "mdtime": 93002000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "90500",
+          "minpx": "74100"
+        },
+        {
+          "code": "600000",
+          "mdtime": 93005000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "90500",
+          "minpx": "74100"
+        }
+      ]
+    },
+    {
+      "date": "2024-10-08",
+      "q1_rows": 228293,
+      "q1_exact_duplicate_rows": 0,
+      "q1_duplicate_key_rows": 0,
+      "q1_duplicate_keys": 0,
+      "r2_rows": 228293,
+      "r2_duplicate_keys": 0,
+      "matching_keys": 228293,
+      "q1_missing_keys": 0,
+      "q1_extra_keys": 0,
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1715,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92503000,
+          "preopen_rows": 1715,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 226508,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 2259,
+          "continuous_clock_rows": 224249
+        },
+        {
+          "code": "8",
+          "rows": 70,
+          "first_mdtime": 93131000,
+          "last_mdtime": 93458000,
+          "preopen_rows": 0,
+          "continuous_clock_rows": 70
+        }
+      ],
+      "errors": [],
+      "raw_samples": [
+        {
+          "code": "600000",
+          "mdtime": 92502000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "111400",
+          "minpx": "91200"
+        },
+        {
+          "code": "600000",
+          "mdtime": 93002000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "111400",
+          "minpx": "91200"
+        },
+        {
+          "code": "600000",
+          "mdtime": 93005000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "111400",
+          "minpx": "91200"
+        }
+      ]
+    },
+    {
+      "date": "2025-01-02",
+      "q1_rows": 301809,
+      "q1_exact_duplicate_rows": 81369,
+      "q1_duplicate_key_rows": 0,
+      "q1_duplicate_keys": 0,
+      "r2_rows": 301809,
+      "r2_duplicate_keys": 81369,
+      "matching_keys": 220440,
+      "q1_missing_keys": 0,
+      "q1_extra_keys": 0,
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1043,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000,
+          "preopen_rows": 1043,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 300766,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 3125,
+          "continuous_clock_rows": 297641
+        }
+      ],
+      "errors": [],
+      "raw_samples": [
+        {
+          "code": "600000",
+          "mdtime": 92502000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "113200",
+          "minpx": "92600"
+        },
+        {
+          "code": "600000",
+          "mdtime": 93002000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "113200",
+          "minpx": "92600"
+        },
+        {
+          "code": "600000",
+          "mdtime": 93005000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "113200",
+          "minpx": "92600"
+        }
+      ]
+    },
+    {
+      "date": "2025-04-01",
+      "q1_rows": 222940,
+      "q1_exact_duplicate_rows": 0,
+      "q1_duplicate_key_rows": 0,
+      "q1_duplicate_keys": 0,
+      "r2_rows": 222940,
+      "r2_duplicate_keys": 0,
+      "matching_keys": 222940,
+      "q1_missing_keys": 0,
+      "q1_extra_keys": 0,
+      "phases": [
+        {
+          "code": "1",
+          "rows": 891,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000,
+          "preopen_rows": 891,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 222049,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 2270,
+          "continuous_clock_rows": 219779
+        }
+      ],
+      "errors": [],
+      "raw_samples": [
+        {
+          "code": "600000",
+          "mdtime": 92501000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "114700",
+          "minpx": "93900"
+        },
+        {
+          "code": "600000",
+          "mdtime": 93001000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "114700",
+          "minpx": "93900"
+        },
+        {
+          "code": "600000",
+          "mdtime": 93004000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "114700",
+          "minpx": "93900"
+        }
+      ]
+    },
+    {
+      "date": "2025-07-01",
+      "q1_rows": 223294,
+      "q1_exact_duplicate_rows": 0,
+      "q1_duplicate_key_rows": 0,
+      "q1_duplicate_keys": 0,
+      "r2_rows": 223294,
+      "r2_duplicate_keys": 0,
+      "matching_keys": 223294,
+      "q1_missing_keys": 0,
+      "q1_extra_keys": 0,
+      "phases": [
+        {
+          "code": "1",
+          "rows": 858,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000,
+          "preopen_rows": 858,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 222436,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 2274,
+          "continuous_clock_rows": 220162
+        }
+      ],
+      "errors": [],
+      "raw_samples": [
+        {
+          "code": "600000",
+          "mdtime": 92502000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "152700",
+          "minpx": "124900"
+        },
+        {
+          "code": "600000",
+          "mdtime": 93002000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "152700",
+          "minpx": "124900"
+        },
+        {
+          "code": "600000",
+          "mdtime": 93005000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "152700",
+          "minpx": "124900"
+        }
+      ]
+    },
+    {
+      "date": "2025-10-09",
+      "q1_rows": 227443,
+      "q1_exact_duplicate_rows": 0,
+      "q1_duplicate_key_rows": 0,
+      "q1_duplicate_keys": 0,
+      "r2_rows": 227443,
+      "r2_duplicate_keys": 0,
+      "matching_keys": 227443,
+      "q1_missing_keys": 0,
+      "q1_extra_keys": 0,
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1275,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000,
+          "preopen_rows": 1275,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 226168,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 2276,
+          "continuous_clock_rows": 223892
+        }
+      ],
+      "errors": [],
+      "raw_samples": [
+        {
+          "code": "600000",
+          "mdtime": 92500000,
+          "tradingphasecode": "1",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "130900",
+          "minpx": "107100"
+        },
+        {
+          "code": "600000",
+          "mdtime": 92503000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "130900",
+          "minpx": "107100"
+        },
+        {
+          "code": "600000",
+          "mdtime": 93000000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "130900",
+          "minpx": "107100"
+        }
+      ]
+    },
+    {
+      "date": "2026-01-05",
+      "q1_rows": 252163,
+      "q1_exact_duplicate_rows": 0,
+      "q1_duplicate_key_rows": 0,
+      "q1_duplicate_keys": 0,
+      "r2_rows": 252163,
+      "r2_duplicate_keys": 0,
+      "matching_keys": 252163,
+      "q1_missing_keys": 0,
+      "q1_extra_keys": 0,
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1198,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000,
+          "preopen_rows": 1198,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 250740,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 24963,
+          "continuous_clock_rows": 225777
+        },
+        {
+          "code": "8",
+          "rows": 225,
+          "first_mdtime": 92501000,
+          "last_mdtime": 93458000,
+          "preopen_rows": 50,
+          "continuous_clock_rows": 175
+        }
+      ],
+      "errors": [],
+      "raw_samples": [
+        {
+          "code": "600000",
+          "mdtime": 92500000,
+          "tradingphasecode": "1",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "136800",
+          "minpx": "112000"
+        },
+        {
+          "code": "600000",
+          "mdtime": 92503000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "136800",
+          "minpx": "112000"
+        },
+        {
+          "code": "600000",
+          "mdtime": 92518000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "136800",
+          "minpx": "112000"
+        }
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "q1_rows": 254244,
+      "q1_exact_duplicate_rows": 0,
+      "q1_duplicate_key_rows": 0,
+      "q1_duplicate_keys": 0,
+      "r2_rows": 254244,
+      "r2_duplicate_keys": 0,
+      "matching_keys": 254244,
+      "q1_missing_keys": 0,
+      "q1_extra_keys": 0,
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1193,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000,
+          "preopen_rows": 1193,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 252743,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 25073,
+          "continuous_clock_rows": 227670
+        },
+        {
+          "code": "8",
+          "rows": 308,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 72,
+          "continuous_clock_rows": 236
+        }
+      ],
+      "errors": [],
+      "raw_samples": [
+        {
+          "code": "600000",
+          "mdtime": 92501000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "112000",
+          "minpx": "91600"
+        },
+        {
+          "code": "600000",
+          "mdtime": 92504000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "112000",
+          "minpx": "91600"
+        },
+        {
+          "code": "600000",
+          "mdtime": 92510000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "112000",
+          "minpx": "91600"
+        }
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "q1_rows": 255714,
+      "q1_exact_duplicate_rows": 0,
+      "q1_duplicate_key_rows": 0,
+      "q1_duplicate_keys": 0,
+      "r2_rows": 255714,
+      "r2_duplicate_keys": 0,
+      "matching_keys": 255714,
+      "q1_missing_keys": 0,
+      "q1_extra_keys": 0,
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1330,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000,
+          "preopen_rows": 1330,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 253613,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 25068,
+          "continuous_clock_rows": 228545
+        },
+        {
+          "code": "8",
+          "rows": 771,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 124,
+          "continuous_clock_rows": 647
+        }
+      ],
+      "errors": [],
+      "raw_samples": [
+        {
+          "code": "600000",
+          "mdtime": 92500000,
+          "tradingphasecode": "1",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "102000",
+          "minpx": "83400"
+        },
+        {
+          "code": "600000",
+          "mdtime": 92503000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "102000",
+          "minpx": "83400"
+        },
+        {
+          "code": "600000",
+          "mdtime": 92524000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "102000",
+          "minpx": "83400"
+        }
+      ]
+    },
+    {
+      "date": "2026-06-01",
+      "q1_rows": 255468,
+      "q1_exact_duplicate_rows": 0,
+      "q1_duplicate_key_rows": 0,
+      "q1_duplicate_keys": 0,
+      "r2_rows": 255468,
+      "r2_duplicate_keys": 0,
+      "matching_keys": 255468,
+      "q1_missing_keys": 0,
+      "q1_extra_keys": 0,
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1190,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000,
+          "preopen_rows": 1190,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 253807,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 25160,
+          "continuous_clock_rows": 228647
+        },
+        {
+          "code": "8",
+          "rows": 471,
+          "first_mdtime": 92501000,
+          "last_mdtime": 93458000,
+          "preopen_rows": 50,
+          "continuous_clock_rows": 421
+        }
+      ],
+      "errors": [],
+      "raw_samples": [
+        {
+          "code": "600000",
+          "mdtime": 92501000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "103100",
+          "minpx": "84300"
+        },
+        {
+          "code": "600000",
+          "mdtime": 92525000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "103100",
+          "minpx": "84300"
+        },
+        {
+          "code": "600000",
+          "mdtime": 92555000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "103100",
+          "minpx": "84300"
+        }
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "q1_rows": 253593,
+      "q1_exact_duplicate_rows": 0,
+      "q1_duplicate_key_rows": 0,
+      "q1_duplicate_keys": 0,
+      "r2_rows": 253593,
+      "r2_duplicate_keys": 0,
+      "matching_keys": 253593,
+      "q1_missing_keys": 0,
+      "q1_extra_keys": 0,
+      "phases": [
+        {
+          "code": "1",
+          "rows": 932,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000,
+          "preopen_rows": 932,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 252144,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 25015,
+          "continuous_clock_rows": 227129
+        },
+        {
+          "code": "8",
+          "rows": 517,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93458000,
+          "preopen_rows": 144,
+          "continuous_clock_rows": 373
+        }
+      ],
+      "errors": [],
+      "raw_samples": [
+        {
+          "code": "600000",
+          "mdtime": 92502000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "96000",
+          "minpx": "78600"
+        },
+        {
+          "code": "600000",
+          "mdtime": 92505000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "96000",
+          "minpx": "78600"
+        },
+        {
+          "code": "600000",
+          "mdtime": 92535000,
+          "tradingphasecode": "3",
+          "exchangedate": "NULL",
+          "exchangetime": "NULL",
+          "receivedatetime": "NULL",
+          "maxpx": "96000",
+          "minpx": "78600"
+        }
+      ]
+    }
+  ]
+}

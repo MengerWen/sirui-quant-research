@@ -1,0 +1,195 @@
+{
+  "has_registered_subsecond_information": false,
+  "primary": "cumulative_existence_monotone_second_window",
+  "registered_rule": "nonzero exchange milliseconds and multiple exchange values within one security/mdtime second",
+  "descriptions": [
+    {
+      "date": "2024-01-02",
+      "rows": 217196,
+      "fields": {
+        "exchangetime": {
+          "raw_samples": [
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL"
+          ],
+          "decimal_lengths": {
+            "4": 217196
+          },
+          "unparsed": 217196,
+          "milliseconds": {},
+          "delta_ms_quantiles": {
+            "0.0": null,
+            "0.01": null,
+            "0.25": null,
+            "0.5": null,
+            "0.75": null,
+            "0.99": null,
+            "1.0": null
+          },
+          "decreasing_adjacent_rows": 0,
+          "has_registered_subsecond_information": false
+        },
+        "receivedatetime": {
+          "raw_samples": [
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL"
+          ],
+          "decimal_lengths": {
+            "4": 217196
+          },
+          "unparsed": 217196,
+          "milliseconds": {},
+          "delta_ms_quantiles": {
+            "0.0": null,
+            "0.01": null,
+            "0.25": null,
+            "0.5": null,
+            "0.75": null,
+            "0.99": null,
+            "1.0": null
+          },
+          "decreasing_adjacent_rows": 0,
+          "has_registered_subsecond_information": false
+        }
+      }
+    },
+    {
+      "date": "2025-07-01",
+      "rows": 220162,
+      "fields": {
+        "exchangetime": {
+          "raw_samples": [
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL"
+          ],
+          "decimal_lengths": {
+            "4": 220162
+          },
+          "unparsed": 220162,
+          "milliseconds": {},
+          "delta_ms_quantiles": {
+            "0.0": null,
+            "0.01": null,
+            "0.25": null,
+            "0.5": null,
+            "0.75": null,
+            "0.99": null,
+            "1.0": null
+          },
+          "decreasing_adjacent_rows": 0,
+          "has_registered_subsecond_information": false
+        },
+        "receivedatetime": {
+          "raw_samples": [
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL"
+          ],
+          "decimal_lengths": {
+            "4": 220162
+          },
+          "unparsed": 220162,
+          "milliseconds": {},
+          "delta_ms_quantiles": {
+            "0.0": null,
+            "0.01": null,
+            "0.25": null,
+            "0.5": null,
+            "0.75": null,
+            "0.99": null,
+            "1.0": null
+          },
+          "decreasing_adjacent_rows": 0,
+          "has_registered_subsecond_information": false
+        }
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "rows": 227502,
+      "fields": {
+        "exchangetime": {
+          "raw_samples": [
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL"
+          ],
+          "decimal_lengths": {
+            "4": 227502
+          },
+          "unparsed": 227502,
+          "milliseconds": {},
+          "delta_ms_quantiles": {
+            "0.0": null,
+            "0.01": null,
+            "0.25": null,
+            "0.5": null,
+            "0.75": null,
+            "0.99": null,
+            "1.0": null
+          },
+          "decreasing_adjacent_rows": 0,
+          "has_registered_subsecond_information": false
+        },
+        "receivedatetime": {
+          "raw_samples": [
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL"
+          ],
+          "decimal_lengths": {
+            "4": 227502
+          },
+          "unparsed": 227502,
+          "milliseconds": {},
+          "delta_ms_quantiles": {
+            "0.0": null,
+            "0.01": null,
+            "0.25": null,
+            "0.5": null,
+            "0.75": null,
+            "0.99": null,
+            "1.0": null
+          },
+          "decreasing_adjacent_rows": 0,
+          "has_registered_subsecond_information": false
+        }
+      }
+    }
+  ],
+  "q1_catalog_sha256": "89562a17c4d1b7f1ca1d7c8eb129356c9a14fc0c9f55a3dae2f025a05ac841a0",
+  "r2_supplement_catalog_sha256": "644992bf68bcfe76ebf275f6d6916b1622d5f9648d6f0540b486c5a35ca35433"
+}

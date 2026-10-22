@@ -1,0 +1,56 @@
+{
+  "days": [
+    {
+      "date": "2026-06-30",
+      "staging": {
+        "wall_seconds": 4.825267279520631,
+        "cpu_seconds": 0.6651619999999998,
+        "memory_peak_bytes": 949293056,
+        "average_effective_cores": 0.1378497731769339
+      },
+      "preparation": {
+        "wall_seconds": 85.64323569089174,
+        "cpu_seconds": 85.63187500000001,
+        "memory_peak_bytes": 15285764096,
+        "events": 18948950,
+        "average_effective_cores": 0.9998673486493115
+      },
+      "production_wall_seconds": 103.01283173635602,
+      "production_cpu_seconds": 1599.831983,
+      "cpu_microseconds_per_event": 84.42852944358394,
+      "heaviest_stock": {
+        "code": "600584",
+        "seconds": 33.27208278514445
+      }
+    },
+    {
+      "date": "2026-05-06",
+      "staging": {
+        "wall_seconds": 1.0123137552291155,
+        "cpu_seconds": 0.36146400000006906,
+        "memory_peak_bytes": 35459444736,
+        "average_effective_cores": 0.35706716236238384
+      },
+      "preparation": {
+        "wall_seconds": 79.76394938118756,
+        "cpu_seconds": 79.76511099999993,
+        "memory_peak_bytes": 35459444736,
+        "events": 20191001,
+        "average_effective_cores": 1.0000145632058266
+      },
+      "production_wall_seconds": 107.83082669600844,
+      "production_cpu_seconds": 1670.2413529999997,
+      "cpu_microseconds_per_event": 82.72206776672438,
+      "heaviest_stock": {
+        "code": "603986",
+        "seconds": 16.661642238497734
+      }
+    }
+  ],
+  "workers": 16,
+  "native_threads": 1,
+  "independent_implementation_run": false,
+  "comparisons_run": false,
+  "version": "sse-native-resting-v1",
+  "revision": "04dc705c0e1be03284c720db434adab0a58252b6"
+}

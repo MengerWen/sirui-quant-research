@@ -1,0 +1,8 @@
+{
+  "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-22-sse-native-replay-certification-r3-evidence.tar.gz",
+  "removed": true,
+  "sha256": "5f4c79f8a05a74149dbb5fbfdbafde6a8d771eb518beb4b4c3201ac2c9476db2",
+  "bytes": 23056929,
+  "reason": "All archived evidence files and supplementary source identities verified; retained S3 transport source and extracted deliverables",
+  "method": "PowerShell Remove-Item -LiteralPath without Force"
+}

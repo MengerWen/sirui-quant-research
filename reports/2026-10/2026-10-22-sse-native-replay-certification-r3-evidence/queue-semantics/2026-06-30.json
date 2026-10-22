@@ -1,0 +1,236 @@
+{
+  "rows": [
+    {
+      "date": "2026-06-30",
+      "code": "603970",
+      "alignment": {
+        "source_rows": 96,
+        "exact_duplicate_rows": 0,
+        "duplicate_key_rows": 0,
+        "duplicate_keys": 0,
+        "cached_rows": 96,
+        "aligned_rows": 96,
+        "missing_keys": 0
+      },
+      "semantic": {
+        "matched_frames_missing_queue_fields": 96
+      },
+      "candidates": {
+        "frames": 0
+      },
+      "mismatch_samples": [],
+      "raw_samples": [
+        {
+          "mdtime": 93004000,
+          "buyorderqueue": "NULL",
+          "sellorderqueue": "NULL",
+          "buynumordersqueue": "NULL",
+          "sellnumordersqueue": "NULL"
+        }
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600597",
+      "alignment": {
+        "source_rows": 99,
+        "exact_duplicate_rows": 0,
+        "duplicate_key_rows": 0,
+        "duplicate_keys": 0,
+        "cached_rows": 99,
+        "aligned_rows": 99,
+        "missing_keys": 0
+      },
+      "semantic": {
+        "matched_frames_missing_queue_fields": 99
+      },
+      "candidates": {
+        "frames": 0
+      },
+      "mismatch_samples": [],
+      "raw_samples": [
+        {
+          "mdtime": 93002000,
+          "buyorderqueue": "NULL",
+          "sellorderqueue": "NULL",
+          "buynumordersqueue": "NULL",
+          "sellnumordersqueue": "NULL"
+        }
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600629",
+      "alignment": {
+        "source_rows": 100,
+        "exact_duplicate_rows": 0,
+        "duplicate_key_rows": 0,
+        "duplicate_keys": 0,
+        "cached_rows": 100,
+        "aligned_rows": 100,
+        "missing_keys": 0
+      },
+      "semantic": {
+        "matched_frames_missing_queue_fields": 100
+      },
+      "candidates": {
+        "frames": 0
+      },
+      "mismatch_samples": [],
+      "raw_samples": [
+        {
+          "mdtime": 93000000,
+          "buyorderqueue": "NULL",
+          "sellorderqueue": "NULL",
+          "buynumordersqueue": "NULL",
+          "sellnumordersqueue": "NULL"
+        }
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600000",
+      "alignment": {
+        "source_rows": 100,
+        "exact_duplicate_rows": 0,
+        "duplicate_key_rows": 0,
+        "duplicate_keys": 0,
+        "cached_rows": 100,
+        "aligned_rows": 100,
+        "missing_keys": 0
+      },
+      "semantic": {
+        "matched_frames_missing_queue_fields": 100
+      },
+      "candidates": {
+        "frames": 0
+      },
+      "mismatch_samples": [],
+      "raw_samples": [
+        {
+          "mdtime": 93002000,
+          "buyorderqueue": "NULL",
+          "sellorderqueue": "NULL",
+          "buynumordersqueue": "NULL",
+          "sellnumordersqueue": "NULL"
+        }
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603662",
+      "alignment": {
+        "source_rows": 100,
+        "exact_duplicate_rows": 0,
+        "duplicate_key_rows": 0,
+        "duplicate_keys": 0,
+        "cached_rows": 100,
+        "aligned_rows": 100,
+        "missing_keys": 0
+      },
+      "semantic": {
+        "matched_frames_missing_queue_fields": 100
+      },
+      "candidates": {
+        "frames": 0
+      },
+      "mismatch_samples": [],
+      "raw_samples": [
+        {
+          "mdtime": 93000000,
+          "buyorderqueue": "NULL",
+          "sellorderqueue": "NULL",
+          "buynumordersqueue": "NULL",
+          "sellnumordersqueue": "NULL"
+        }
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "601318",
+      "alignment": {
+        "source_rows": 100,
+        "exact_duplicate_rows": 0,
+        "duplicate_key_rows": 0,
+        "duplicate_keys": 0,
+        "cached_rows": 100,
+        "aligned_rows": 100,
+        "missing_keys": 0
+      },
+      "semantic": {
+        "matched_frames_missing_queue_fields": 100
+      },
+      "candidates": {
+        "frames": 0
+      },
+      "mismatch_samples": [],
+      "raw_samples": [
+        {
+          "mdtime": 93000000,
+          "buyorderqueue": "NULL",
+          "sellorderqueue": "NULL",
+          "buynumordersqueue": "NULL",
+          "sellnumordersqueue": "NULL"
+        }
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "688981",
+      "alignment": {
+        "source_rows": 100,
+        "exact_duplicate_rows": 0,
+        "duplicate_key_rows": 0,
+        "duplicate_keys": 0,
+        "cached_rows": 100,
+        "aligned_rows": 100,
+        "missing_keys": 0
+      },
+      "semantic": {
+        "matched_frames_missing_queue_fields": 100
+      },
+      "candidates": {
+        "frames": 0
+      },
+      "mismatch_samples": [],
+      "raw_samples": [
+        {
+          "mdtime": 93002000,
+          "buyorderqueue": "NULL",
+          "sellorderqueue": "NULL",
+          "buynumordersqueue": "NULL",
+          "sellnumordersqueue": "NULL"
+        }
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600584",
+      "alignment": {
+        "source_rows": 100,
+        "exact_duplicate_rows": 0,
+        "duplicate_key_rows": 0,
+        "duplicate_keys": 0,
+        "cached_rows": 100,
+        "aligned_rows": 100,
+        "missing_keys": 0
+      },
+      "semantic": {
+        "matched_frames_missing_queue_fields": 100
+      },
+      "candidates": {
+        "frames": 0
+      },
+      "mismatch_samples": [],
+      "raw_samples": [
+        {
+          "mdtime": 93000000,
+          "buyorderqueue": "NULL",
+          "sellorderqueue": "NULL",
+          "buynumordersqueue": "NULL",
+          "sellnumordersqueue": "NULL"
+        }
+      ]
+    }
+  ]
+}

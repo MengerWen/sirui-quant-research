@@ -1,0 +1,928 @@
+{
+  "clock_days": [
+    {
+      "date": "2024-01-02",
+      "unique_eligible_stock_days": 2226,
+      "unique_all_equal_stock_days": 2220,
+      "unique_differing_stock_days": 6,
+      "unique_inapplicable_stock_days": 28,
+      "fitted_stock_days": 780,
+      "point_holdout_all_equal_stock_days": 33
+    },
+    {
+      "date": "2024-04-01",
+      "unique_eligible_stock_days": 2240,
+      "unique_all_equal_stock_days": 2232,
+      "unique_differing_stock_days": 8,
+      "unique_inapplicable_stock_days": 26,
+      "fitted_stock_days": 719,
+      "point_holdout_all_equal_stock_days": 34
+    },
+    {
+      "date": "2024-07-01",
+      "unique_eligible_stock_days": 2216,
+      "unique_all_equal_stock_days": 2208,
+      "unique_differing_stock_days": 8,
+      "unique_inapplicable_stock_days": 42,
+      "fitted_stock_days": 1114,
+      "point_holdout_all_equal_stock_days": 59
+    },
+    {
+      "date": "2024-10-08",
+      "unique_eligible_stock_days": 2166,
+      "unique_all_equal_stock_days": 2140,
+      "unique_differing_stock_days": 26,
+      "unique_inapplicable_stock_days": 93,
+      "fitted_stock_days": 306,
+      "point_holdout_all_equal_stock_days": 4
+    },
+    {
+      "date": "2025-01-02",
+      "unique_eligible_stock_days": 2229,
+      "unique_all_equal_stock_days": 2212,
+      "unique_differing_stock_days": 17,
+      "unique_inapplicable_stock_days": 39,
+      "fitted_stock_days": 779,
+      "point_holdout_all_equal_stock_days": 34
+    },
+    {
+      "date": "2025-04-01",
+      "unique_eligible_stock_days": 2235,
+      "unique_all_equal_stock_days": 2218,
+      "unique_differing_stock_days": 17,
+      "unique_inapplicable_stock_days": 35,
+      "fitted_stock_days": 714,
+      "point_holdout_all_equal_stock_days": 23
+    },
+    {
+      "date": "2025-07-01",
+      "unique_eligible_stock_days": 2229,
+      "unique_all_equal_stock_days": 2208,
+      "unique_differing_stock_days": 21,
+      "unique_inapplicable_stock_days": 45,
+      "fitted_stock_days": 680,
+      "point_holdout_all_equal_stock_days": 21
+    },
+    {
+      "date": "2025-10-09",
+      "unique_eligible_stock_days": 2215,
+      "unique_all_equal_stock_days": 2190,
+      "unique_differing_stock_days": 25,
+      "unique_inapplicable_stock_days": 61,
+      "fitted_stock_days": 415,
+      "point_holdout_all_equal_stock_days": 10
+    },
+    {
+      "date": "2026-01-05",
+      "unique_eligible_stock_days": 2217,
+      "unique_all_equal_stock_days": 2192,
+      "unique_differing_stock_days": 25,
+      "unique_inapplicable_stock_days": 76,
+      "fitted_stock_days": 442,
+      "point_holdout_all_equal_stock_days": 11
+    },
+    {
+      "date": "2026-04-01",
+      "unique_eligible_stock_days": 2216,
+      "unique_all_equal_stock_days": 2186,
+      "unique_differing_stock_days": 30,
+      "unique_inapplicable_stock_days": 84,
+      "fitted_stock_days": 354,
+      "point_holdout_all_equal_stock_days": 3
+    },
+    {
+      "date": "2026-05-06",
+      "unique_eligible_stock_days": 2192,
+      "unique_all_equal_stock_days": 2165,
+      "unique_differing_stock_days": 27,
+      "unique_inapplicable_stock_days": 107,
+      "fitted_stock_days": 237,
+      "point_holdout_all_equal_stock_days": 4
+    },
+    {
+      "date": "2026-06-01",
+      "unique_eligible_stock_days": 2211,
+      "unique_all_equal_stock_days": 2192,
+      "unique_differing_stock_days": 19,
+      "unique_inapplicable_stock_days": 98,
+      "fitted_stock_days": 355,
+      "point_holdout_all_equal_stock_days": 4
+    },
+    {
+      "date": "2026-06-30",
+      "unique_eligible_stock_days": 2193,
+      "unique_all_equal_stock_days": 2166,
+      "unique_differing_stock_days": 27,
+      "unique_inapplicable_stock_days": 103,
+      "fitted_stock_days": 449,
+      "point_holdout_all_equal_stock_days": 13
+    }
+  ],
+  "phase_distinct_keys": [
+    {
+      "date": "2024-01-02",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 757,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000
+        },
+        {
+          "code": "3",
+          "rows": 219450,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        }
+      ]
+    },
+    {
+      "date": "2024-04-01",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 724,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000
+        },
+        {
+          "code": "3",
+          "rows": 220942,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        }
+      ]
+    },
+    {
+      "date": "2024-07-01",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 528,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000
+        },
+        {
+          "code": "3",
+          "rows": 211769,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        }
+      ]
+    },
+    {
+      "date": "2024-10-08",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1715,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92503000
+        },
+        {
+          "code": "3",
+          "rows": 226508,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        },
+        {
+          "code": "8",
+          "rows": 70,
+          "first_mdtime": 93131000,
+          "last_mdtime": 93458000
+        }
+      ]
+    },
+    {
+      "date": "2025-01-02",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 767,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000
+        },
+        {
+          "code": "3",
+          "rows": 219673,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        }
+      ]
+    },
+    {
+      "date": "2025-04-01",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 891,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000
+        },
+        {
+          "code": "3",
+          "rows": 222049,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        }
+      ]
+    },
+    {
+      "date": "2025-07-01",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 858,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000
+        },
+        {
+          "code": "3",
+          "rows": 222436,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        }
+      ]
+    },
+    {
+      "date": "2025-10-09",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1275,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000
+        },
+        {
+          "code": "3",
+          "rows": 226168,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        }
+      ]
+    },
+    {
+      "date": "2026-01-05",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1198,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000
+        },
+        {
+          "code": "3",
+          "rows": 250740,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        },
+        {
+          "code": "8",
+          "rows": 225,
+          "first_mdtime": 92501000,
+          "last_mdtime": 93458000
+        }
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1193,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000
+        },
+        {
+          "code": "3",
+          "rows": 252743,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        },
+        {
+          "code": "8",
+          "rows": 308,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        }
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1330,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000
+        },
+        {
+          "code": "3",
+          "rows": 253613,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        },
+        {
+          "code": "8",
+          "rows": 771,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        }
+      ]
+    },
+    {
+      "date": "2026-06-01",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1190,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000
+        },
+        {
+          "code": "3",
+          "rows": 253807,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        },
+        {
+          "code": "8",
+          "rows": 471,
+          "first_mdtime": 92501000,
+          "last_mdtime": 93458000
+        }
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 932,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000
+        },
+        {
+          "code": "3",
+          "rows": 252144,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000
+        },
+        {
+          "code": "8",
+          "rows": 517,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93458000
+        }
+      ]
+    }
+  ],
+  "phase_raw_rows": [
+    {
+      "date": "2024-01-02",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 757,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000,
+          "preopen_rows": 757,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 219450,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 2254,
+          "continuous_clock_rows": 217196
+        }
+      ]
+    },
+    {
+      "date": "2024-04-01",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 724,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000,
+          "preopen_rows": 724,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 220942,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 2266,
+          "continuous_clock_rows": 218676
+        }
+      ]
+    },
+    {
+      "date": "2024-07-01",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 528,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000,
+          "preopen_rows": 528,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 211769,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 2258,
+          "continuous_clock_rows": 209511
+        }
+      ]
+    },
+    {
+      "date": "2024-10-08",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1715,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92503000,
+          "preopen_rows": 1715,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 226508,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 2259,
+          "continuous_clock_rows": 224249
+        },
+        {
+          "code": "8",
+          "rows": 70,
+          "first_mdtime": 93131000,
+          "last_mdtime": 93458000,
+          "preopen_rows": 0,
+          "continuous_clock_rows": 70
+        }
+      ]
+    },
+    {
+      "date": "2025-01-02",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1043,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000,
+          "preopen_rows": 1043,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 300766,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 3125,
+          "continuous_clock_rows": 297641
+        }
+      ]
+    },
+    {
+      "date": "2025-04-01",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 891,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000,
+          "preopen_rows": 891,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 222049,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 2270,
+          "continuous_clock_rows": 219779
+        }
+      ]
+    },
+    {
+      "date": "2025-07-01",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 858,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000,
+          "preopen_rows": 858,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 222436,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 2274,
+          "continuous_clock_rows": 220162
+        }
+      ]
+    },
+    {
+      "date": "2025-10-09",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1275,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000,
+          "preopen_rows": 1275,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 226168,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 2276,
+          "continuous_clock_rows": 223892
+        }
+      ]
+    },
+    {
+      "date": "2026-01-05",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1198,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000,
+          "preopen_rows": 1198,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 250740,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 24963,
+          "continuous_clock_rows": 225777
+        },
+        {
+          "code": "8",
+          "rows": 225,
+          "first_mdtime": 92501000,
+          "last_mdtime": 93458000,
+          "preopen_rows": 50,
+          "continuous_clock_rows": 175
+        }
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1193,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000,
+          "preopen_rows": 1193,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 252743,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 25073,
+          "continuous_clock_rows": 227670
+        },
+        {
+          "code": "8",
+          "rows": 308,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 72,
+          "continuous_clock_rows": 236
+        }
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1330,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000,
+          "preopen_rows": 1330,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 253613,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 25068,
+          "continuous_clock_rows": 228545
+        },
+        {
+          "code": "8",
+          "rows": 771,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 124,
+          "continuous_clock_rows": 647
+        }
+      ]
+    },
+    {
+      "date": "2026-06-01",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 1190,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92502000,
+          "preopen_rows": 1190,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 253807,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 25160,
+          "continuous_clock_rows": 228647
+        },
+        {
+          "code": "8",
+          "rows": 471,
+          "first_mdtime": 92501000,
+          "last_mdtime": 93458000,
+          "preopen_rows": 50,
+          "continuous_clock_rows": 421
+        }
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "phases": [
+        {
+          "code": "1",
+          "rows": 932,
+          "first_mdtime": 92500000,
+          "last_mdtime": 92501000,
+          "preopen_rows": 932,
+          "continuous_clock_rows": 0
+        },
+        {
+          "code": "3",
+          "rows": 252144,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93459000,
+          "preopen_rows": 25015,
+          "continuous_clock_rows": 227129
+        },
+        {
+          "code": "8",
+          "rows": 517,
+          "first_mdtime": 92500000,
+          "last_mdtime": 93458000,
+          "preopen_rows": 144,
+          "continuous_clock_rows": 373
+        }
+      ]
+    }
+  ],
+  "opening_days": [
+    {
+      "date": "2024-01-02",
+      "after_cumulative": {
+        "snapshot_rows": 2254,
+        "auction_rows": 0,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 2199,
+        "last_price_mismatch": 0,
+        "existence_compared": 2254,
+        "existence_equal": 2254,
+        "existence_incomplete": 0,
+        "auction_missing_stock_days": 2309
+      }
+    },
+    {
+      "date": "2024-04-01",
+      "after_cumulative": {
+        "snapshot_rows": 2266,
+        "auction_rows": 0,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 2221,
+        "last_price_mismatch": 0,
+        "existence_compared": 2266,
+        "existence_equal": 2266,
+        "existence_incomplete": 0,
+        "auction_missing_stock_days": 2311
+      }
+    },
+    {
+      "date": "2024-07-01",
+      "after_cumulative": {
+        "snapshot_rows": 2258,
+        "auction_rows": 0,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 2136,
+        "last_price_mismatch": 0,
+        "existence_compared": 2258,
+        "existence_equal": 2258,
+        "existence_incomplete": 0,
+        "auction_missing_stock_days": 2380
+      }
+    },
+    {
+      "date": "2024-10-08",
+      "after_cumulative": {
+        "snapshot_rows": 2259,
+        "auction_rows": 0,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 2259,
+        "last_price_mismatch": 0,
+        "existence_compared": 2259,
+        "existence_equal": 2259,
+        "existence_incomplete": 0,
+        "auction_missing_stock_days": 2259
+      }
+    },
+    {
+      "date": "2025-01-02",
+      "after_cumulative": {
+        "snapshot_rows": 2268,
+        "auction_rows": 0,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 2188,
+        "last_price_mismatch": 0,
+        "existence_compared": 2268,
+        "existence_equal": 2268,
+        "existence_incomplete": 0,
+        "auction_missing_stock_days": 2348
+      }
+    },
+    {
+      "date": "2025-04-01",
+      "after_cumulative": {
+        "snapshot_rows": 2270,
+        "auction_rows": 0,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 2203,
+        "last_price_mismatch": 0,
+        "existence_compared": 2270,
+        "existence_equal": 2270,
+        "existence_incomplete": 0,
+        "auction_missing_stock_days": 2337
+      }
+    },
+    {
+      "date": "2025-07-01",
+      "after_cumulative": {
+        "snapshot_rows": 2274,
+        "auction_rows": 0,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 2248,
+        "last_price_mismatch": 0,
+        "existence_compared": 2274,
+        "existence_equal": 2274,
+        "existence_incomplete": 0,
+        "auction_missing_stock_days": 2300
+      }
+    },
+    {
+      "date": "2025-10-09",
+      "after_cumulative": {
+        "snapshot_rows": 2276,
+        "auction_rows": 0,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 2259,
+        "last_price_mismatch": 0,
+        "existence_compared": 2276,
+        "existence_equal": 2276,
+        "existence_incomplete": 0,
+        "auction_missing_stock_days": 2293
+      }
+    },
+    {
+      "date": "2026-01-05",
+      "after_cumulative": {
+        "snapshot_rows": 24963,
+        "auction_rows": 0,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 24809,
+        "last_price_mismatch": 0,
+        "existence_compared": 24963,
+        "existence_equal": 24963,
+        "existence_incomplete": 0,
+        "window_compared": 5583,
+        "window_unique_compared": 3139,
+        "window_unique_equal": 3139,
+        "auction_missing_stock_days": 2312,
+        "window_multiple_compared": 2444,
+        "window_multiple_exists": 2444
+      }
+    },
+    {
+      "date": "2026-04-01",
+      "after_cumulative": {
+        "snapshot_rows": 25073,
+        "auction_rows": 0,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 24998,
+        "last_price_mismatch": 0,
+        "existence_compared": 25073,
+        "existence_equal": 25073,
+        "existence_incomplete": 0,
+        "auction_missing_stock_days": 2314,
+        "window_compared": 6109,
+        "window_unique_compared": 3683,
+        "window_unique_equal": 3683,
+        "window_multiple_compared": 2426,
+        "window_multiple_exists": 2426
+      }
+    },
+    {
+      "date": "2026-05-06",
+      "after_cumulative": {
+        "snapshot_rows": 25068,
+        "auction_rows": 0,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 25025,
+        "last_price_mismatch": 0,
+        "existence_compared": 25068,
+        "existence_equal": 25068,
+        "existence_incomplete": 0,
+        "window_compared": 5403,
+        "window_unique_compared": 3066,
+        "window_unique_equal": 3066,
+        "auction_missing_stock_days": 2315,
+        "window_multiple_compared": 2337,
+        "window_multiple_exists": 2337
+      }
+    },
+    {
+      "date": "2026-06-01",
+      "after_cumulative": {
+        "snapshot_rows": 25160,
+        "auction_rows": 0,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 25008,
+        "last_price_mismatch": 0,
+        "existence_compared": 25160,
+        "existence_equal": 25160,
+        "existence_incomplete": 0,
+        "window_compared": 5380,
+        "window_unique_compared": 2752,
+        "window_unique_equal": 2752,
+        "auction_missing_stock_days": 2328,
+        "window_multiple_compared": 2628,
+        "window_multiple_exists": 2628
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "after_cumulative": {
+        "snapshot_rows": 25015,
+        "auction_rows": 0,
+        "volume_mismatch": 0,
+        "count_mismatch": 0,
+        "last_price_compared": 24625,
+        "last_price_mismatch": 0,
+        "existence_compared": 25015,
+        "existence_equal": 25015,
+        "existence_incomplete": 0,
+        "window_compared": 7272,
+        "window_unique_compared": 3647,
+        "window_unique_equal": 3647,
+        "auction_missing_stock_days": 2346,
+        "window_multiple_compared": 3625,
+        "window_multiple_exists": 3625
+      }
+    }
+  ],
+  "phase_identity": "identical Q1 projection rows coalesced; conflicting keys rejected; main complete-snapshot receipts remain authoritative",
+  "main_identity_sha256": "47e850f10f341b6b4e0895d374728dfca4e9a45bcdeec27260dc1742c6ecb134",
+  "layered_analysis_sha256": "2d906c11b67fb66294509ad0648d9feb517fecf4a357f730eb302cd126b13d2b"
+}

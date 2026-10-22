@@ -1,0 +1,423 @@
+{
+  "days": [
+    {
+      "date": "2024-01-02",
+      "excluded_codes": [
+        "689009"
+      ],
+      "excluded_counts": {
+        "canonical_events": 1481,
+        "matching_segments": 161,
+        "residual_segments": 38,
+        "timestamp_exceptions": 0,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_not_next_cached_channel_message": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_channel_interleaved": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "trade_segments_other_stock_interleaved": 0
+      },
+      "counts": {
+        "residual_segments": 99745,
+        "residual_not_next_cached_channel_message": 0,
+        "matching_segments": 1420789,
+        "trade_segments_other_stock_interleaved": 0,
+        "canonical_events": 7977528,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "timestamp_exceptions": 0,
+        "trade_segments_channel_interleaved": 0
+      },
+      "excluded_timestamp_exceptions": 0
+    },
+    {
+      "date": "2024-04-01",
+      "excluded_codes": [
+        "689009"
+      ],
+      "excluded_counts": {
+        "canonical_events": 1983,
+        "matching_segments": 426,
+        "residual_segments": 57,
+        "timestamp_exceptions": 0,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_not_next_cached_channel_message": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_channel_interleaved": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "trade_segments_other_stock_interleaved": 0
+      },
+      "counts": {
+        "residual_segments": 115752,
+        "residual_not_next_cached_channel_message": 0,
+        "matching_segments": 1647730,
+        "trade_segments_other_stock_interleaved": 0,
+        "canonical_events": 8796391,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "timestamp_exceptions": 0,
+        "trade_segments_channel_interleaved": 0
+      },
+      "excluded_timestamp_exceptions": 0
+    },
+    {
+      "date": "2024-07-01",
+      "excluded_codes": [
+        "689009"
+      ],
+      "excluded_counts": {
+        "canonical_events": 2556,
+        "matching_segments": 393,
+        "residual_segments": 100,
+        "timestamp_exceptions": 0,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_not_next_cached_channel_message": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_channel_interleaved": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "trade_segments_other_stock_interleaved": 0
+      },
+      "counts": {
+        "residual_segments": 84000,
+        "residual_not_next_cached_channel_message": 0,
+        "matching_segments": 1121640,
+        "trade_segments_other_stock_interleaved": 0,
+        "canonical_events": 6127618,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "timestamp_exceptions": 0,
+        "trade_segments_channel_interleaved": 0
+      },
+      "excluded_timestamp_exceptions": 0
+    },
+    {
+      "date": "2024-10-08",
+      "excluded_codes": [
+        "689009"
+      ],
+      "excluded_counts": {
+        "canonical_events": 7307,
+        "matching_segments": 1243,
+        "residual_segments": 154,
+        "timestamp_exceptions": 0,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_not_next_cached_channel_message": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_channel_interleaved": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "trade_segments_other_stock_interleaved": 0
+      },
+      "counts": {
+        "residual_segments": 168711,
+        "residual_not_next_cached_channel_message": 1,
+        "trade_segments_same_stock_interleaved": 0,
+        "matching_segments": 2927221,
+        "trade_segments_other_stock_interleaved": 0,
+        "canonical_events": 19006213,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_sequence_not_plus_one": 1,
+        "timestamp_exceptions": 0,
+        "trade_segments_channel_interleaved": 0
+      },
+      "excluded_timestamp_exceptions": 0
+    },
+    {
+      "date": "2025-01-02",
+      "excluded_codes": [
+        "689009"
+      ],
+      "excluded_counts": {
+        "canonical_events": 4094,
+        "matching_segments": 686,
+        "residual_segments": 121,
+        "timestamp_exceptions": 0,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_not_next_cached_channel_message": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_channel_interleaved": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "trade_segments_other_stock_interleaved": 0
+      },
+      "counts": {
+        "residual_segments": 133980,
+        "residual_not_next_cached_channel_message": 0,
+        "matching_segments": 1821433,
+        "trade_segments_other_stock_interleaved": 0,
+        "canonical_events": 9570129,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "timestamp_exceptions": 0,
+        "trade_segments_channel_interleaved": 0
+      },
+      "excluded_timestamp_exceptions": 0
+    },
+    {
+      "date": "2025-04-01",
+      "excluded_codes": [
+        "689009"
+      ],
+      "excluded_counts": {
+        "canonical_events": 2729,
+        "matching_segments": 391,
+        "residual_segments": 63,
+        "timestamp_exceptions": 0,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_not_next_cached_channel_message": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_channel_interleaved": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "trade_segments_other_stock_interleaved": 0
+      },
+      "counts": {
+        "residual_segments": 118357,
+        "residual_not_next_cached_channel_message": 0,
+        "matching_segments": 1660547,
+        "trade_segments_other_stock_interleaved": 0,
+        "canonical_events": 9769025,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "timestamp_exceptions": 0,
+        "trade_segments_channel_interleaved": 0
+      },
+      "excluded_timestamp_exceptions": 0
+    },
+    {
+      "date": "2025-07-01",
+      "excluded_codes": [
+        "689009"
+      ],
+      "excluded_counts": {
+        "canonical_events": 3818,
+        "matching_segments": 588,
+        "residual_segments": 82,
+        "timestamp_exceptions": 0,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_not_next_cached_channel_message": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_channel_interleaved": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "trade_segments_other_stock_interleaved": 0
+      },
+      "counts": {
+        "residual_segments": 117128,
+        "residual_not_next_cached_channel_message": 0,
+        "matching_segments": 1742582,
+        "trade_segments_other_stock_interleaved": 0,
+        "canonical_events": 10389223,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "timestamp_exceptions": 0,
+        "trade_segments_channel_interleaved": 0
+      },
+      "excluded_timestamp_exceptions": 0
+    },
+    {
+      "date": "2025-10-09",
+      "excluded_codes": [
+        "689009"
+      ],
+      "excluded_counts": {
+        "canonical_events": 5156,
+        "matching_segments": 951,
+        "residual_segments": 101,
+        "timestamp_exceptions": 0,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_not_next_cached_channel_message": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_channel_interleaved": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "trade_segments_other_stock_interleaved": 0
+      },
+      "counts": {
+        "residual_segments": 163760,
+        "residual_not_next_cached_channel_message": 0,
+        "matching_segments": 2872387,
+        "trade_segments_other_stock_interleaved": 0,
+        "canonical_events": 16221124,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "timestamp_exceptions": 0,
+        "trade_segments_channel_interleaved": 0
+      },
+      "excluded_timestamp_exceptions": 0
+    },
+    {
+      "date": "2026-01-05",
+      "excluded_codes": [
+        "689009"
+      ],
+      "excluded_counts": {
+        "canonical_events": 3834,
+        "matching_segments": 557,
+        "residual_segments": 81,
+        "timestamp_exceptions": 0,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_not_next_cached_channel_message": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_channel_interleaved": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "trade_segments_other_stock_interleaved": 0
+      },
+      "counts": {
+        "residual_segments": 155534,
+        "residual_not_next_cached_channel_message": 0,
+        "matching_segments": 2768967,
+        "trade_segments_other_stock_interleaved": 0,
+        "canonical_events": 15854658,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "timestamp_exceptions": 0,
+        "trade_segments_channel_interleaved": 0
+      },
+      "excluded_timestamp_exceptions": 0
+    },
+    {
+      "date": "2026-04-01",
+      "excluded_codes": [
+        "689009"
+      ],
+      "excluded_counts": {
+        "canonical_events": 5183,
+        "matching_segments": 849,
+        "residual_segments": 93,
+        "timestamp_exceptions": 0,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_not_next_cached_channel_message": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_channel_interleaved": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "trade_segments_other_stock_interleaved": 0
+      },
+      "counts": {
+        "residual_segments": 150882,
+        "residual_not_next_cached_channel_message": 0,
+        "matching_segments": 3013016,
+        "trade_segments_other_stock_interleaved": 0,
+        "canonical_events": 17526208,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "timestamp_exceptions": 0,
+        "trade_segments_channel_interleaved": 0
+      },
+      "excluded_timestamp_exceptions": 0
+    },
+    {
+      "date": "2026-05-06",
+      "excluded_codes": [
+        "689009"
+      ],
+      "excluded_counts": {
+        "canonical_events": 5841,
+        "matching_segments": 1053,
+        "residual_segments": 82,
+        "timestamp_exceptions": 0,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_not_next_cached_channel_message": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_channel_interleaved": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "trade_segments_other_stock_interleaved": 0
+      },
+      "counts": {
+        "residual_segments": 188165,
+        "residual_not_next_cached_channel_message": 0,
+        "matching_segments": 3712577,
+        "trade_segments_other_stock_interleaved": 0,
+        "canonical_events": 20191001,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "timestamp_exceptions": 0,
+        "trade_segments_channel_interleaved": 0
+      },
+      "excluded_timestamp_exceptions": 0
+    },
+    {
+      "date": "2026-06-01",
+      "excluded_codes": [
+        "689009"
+      ],
+      "excluded_counts": {
+        "canonical_events": 4461,
+        "matching_segments": 746,
+        "residual_segments": 79,
+        "timestamp_exceptions": 0,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_not_next_cached_channel_message": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_channel_interleaved": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "trade_segments_other_stock_interleaved": 0
+      },
+      "counts": {
+        "residual_segments": 181057,
+        "residual_not_next_cached_channel_message": 1,
+        "trade_segments_same_stock_interleaved": 0,
+        "matching_segments": 3513913,
+        "trade_segments_other_stock_interleaved": 0,
+        "canonical_events": 20141762,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_sequence_not_plus_one": 1,
+        "timestamp_exceptions": 0,
+        "trade_segments_channel_interleaved": 0
+      },
+      "excluded_timestamp_exceptions": 0
+    },
+    {
+      "date": "2026-06-30",
+      "excluded_codes": [
+        "689009"
+      ],
+      "excluded_counts": {
+        "canonical_events": 4770,
+        "matching_segments": 683,
+        "residual_segments": 80,
+        "timestamp_exceptions": 0,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_not_next_cached_channel_message": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_channel_interleaved": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "trade_segments_other_stock_interleaved": 0
+      },
+      "counts": {
+        "residual_segments": 168852,
+        "residual_not_next_cached_channel_message": 0,
+        "matching_segments": 3149234,
+        "trade_segments_other_stock_interleaved": 0,
+        "canonical_events": 18948950,
+        "timestamp_exceptions_outside_known": 0,
+        "residual_sequence_not_plus_one": 0,
+        "trade_segments_same_stock_interleaved": 0,
+        "timestamp_exceptions": 0,
+        "trade_segments_channel_interleaved": 0
+      },
+      "excluded_timestamp_exceptions": 0
+    }
+  ],
+  "counts": {
+    "residual_not_next_cached_channel_message": 2,
+    "matching_segments": 31372036,
+    "trade_segments_same_stock_interleaved": 0,
+    "trade_segments_channel_interleaved": 0,
+    "residual_segments": 1845923,
+    "trade_segments_other_stock_interleaved": 0,
+    "canonical_events": 180519830,
+    "timestamp_exceptions_outside_known": 0,
+    "residual_sequence_not_plus_one": 2,
+    "timestamp_exceptions": 0
+  },
+  "prediction_A": true,
+  "original_full_channel_receipt_sha256": "d560403fcfd0b85200e329329a15eb4826ecac32d29cab72f8f4ad9f77637872",
+  "selected_closure_contract": "sse-cutoff-same-timestamp-matching-v1",
+  "excluded_events": 53213
+}

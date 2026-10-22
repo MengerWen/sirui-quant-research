@@ -1,0 +1,1568 @@
+{
+  "source": "l2.official_snapshot_history_raw",
+  "columns": [
+    "code",
+    "mdtime",
+    "buyorderqueue",
+    "sellorderqueue",
+    "buynumordersqueue",
+    "sellnumordersqueue"
+  ],
+  "physical_columns": [
+    "nescsecurityid",
+    "mdtime",
+    "buyorderqueue",
+    "sellorderqueue",
+    "buynumordersqueue",
+    "sellnumordersqueue"
+  ],
+  "interval": [
+    "09:30:00",
+    "09:35:00"
+  ],
+  "raw_three_table_persisted": false,
+  "hot_only": true,
+  "pages": [
+    {
+      "date": "2026-06-01",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-01/600421-600696.parquet",
+      "bytes": 4472,
+      "rows": 300,
+      "sha256": "da8df0fc1d8ffffb82e85d82ea1bdc41c59bd63745e024f0ed4637e61fffed49",
+      "code_range": [
+        "600421",
+        "600696"
+      ],
+      "metrics": {
+        "rows": 300,
+        "read_rows": 20983,
+        "retained_rows": 300,
+        "discarded_rows": 20683,
+        "bytes_read": 818337,
+        "first_row_seconds": 0.2596202492713928,
+        "elapsed_seconds": 1.49572622962296,
+        "peak_rss_bytes": 205934592,
+        "query_count": 1,
+        "drain_seconds": 0.26401520520448685,
+        "sql_lock_wait_seconds": 6.010197103023529e-05,
+        "trading_window_wait_seconds": 0.00013603270053863525,
+        "sql_first_byte_seconds": 0.2585114724934101,
+        "transfer_after_first_byte_seconds": 0.002834238111972809,
+        "parse_seconds": 0.08745645545423031,
+        "grouping_seconds": 0.019583534449338913,
+        "max_completed_query_rows": 20983,
+        "max_completed_query_bytes": 818337
+      },
+      "use": "diagnostic_only"
+    },
+    {
+      "date": "2024-01-02",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2024-01-02/600000-600108.parquet",
+      "bytes": 320866,
+      "rows": 7923,
+      "sha256": "a1dbe8bce9202bd80036b87f8943b1edafda0bf31fb19a913b7a0c5215303b8f",
+      "code_range": [
+        "600000",
+        "600108"
+      ],
+      "metrics": {
+        "rows": 7923,
+        "read_rows": 7923,
+        "retained_rows": 7923,
+        "discarded_rows": 0,
+        "bytes_read": 2989584,
+        "first_row_seconds": 5.2082439716905355,
+        "elapsed_seconds": 10.135070765390992,
+        "peak_rss_bytes": 246337536,
+        "query_count": 1,
+        "drain_seconds": 6.525296399369836,
+        "sql_lock_wait_seconds": 5.245208740234375e-05,
+        "trading_window_wait_seconds": 8.475221693515778e-05,
+        "sql_first_byte_seconds": 5.206786377355456,
+        "transfer_after_first_byte_seconds": 1.3133432772010565,
+        "parse_seconds": 0.03648019954562187,
+        "grouping_seconds": 0.017029602080583572,
+        "max_completed_query_rows": 7923,
+        "max_completed_query_bytes": 2989584
+      }
+    },
+    {
+      "date": "2024-01-02",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2024-01-02/600109-600753.parquet",
+      "bytes": 1785396,
+      "rows": 50224,
+      "sha256": "b455f6fdfb5639af4a3b495909acbbb2ea32f228035d0b6943b52b85192b7103",
+      "code_range": [
+        "600109",
+        "600753"
+      ],
+      "metrics": {
+        "rows": 50224,
+        "read_rows": 50224,
+        "retained_rows": 50224,
+        "discarded_rows": 0,
+        "bytes_read": 17738161,
+        "first_row_seconds": 1.0748835261911154,
+        "elapsed_seconds": 8.208340523764491,
+        "peak_rss_bytes": 345829376,
+        "query_count": 1,
+        "drain_seconds": 2.6126060467213392,
+        "sql_lock_wait_seconds": 8.139200508594513e-05,
+        "trading_window_wait_seconds": 4.214979708194733e-05,
+        "sql_first_byte_seconds": 1.0733305476605892,
+        "transfer_after_first_byte_seconds": 1.5306198485195637,
+        "parse_seconds": 1.1378553863614798,
+        "grouping_seconds": 0.08564839512109756,
+        "max_completed_query_rows": 50224,
+        "max_completed_query_bytes": 17738161
+      }
+    },
+    {
+      "date": "2024-01-02",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2024-01-02/600754-601999.parquet",
+      "bytes": 1549199,
+      "rows": 40497,
+      "sha256": "214f31770e4c834a2ff9d7489dd924153055e00793d53ffbb94e4de181464c5c",
+      "code_range": [
+        "600754",
+        "601999"
+      ],
+      "metrics": {
+        "rows": 40497,
+        "read_rows": 40497,
+        "retained_rows": 40497,
+        "discarded_rows": 0,
+        "bytes_read": 14985161,
+        "first_row_seconds": 0.03717241808772087,
+        "elapsed_seconds": 4.2868534084409475,
+        "peak_rss_bytes": 375791616,
+        "query_count": 1,
+        "drain_seconds": 0.5317691471427679,
+        "sql_lock_wait_seconds": 7.062219083309174e-05,
+        "trading_window_wait_seconds": 3.4751370549201965e-05,
+        "sql_first_byte_seconds": 0.0355446171015501,
+        "transfer_after_first_byte_seconds": 0.4889763742685318,
+        "parse_seconds": 0.35647638887166977,
+        "grouping_seconds": 0.11456470191478729,
+        "max_completed_query_rows": 40497,
+        "max_completed_query_bytes": 14985161
+      }
+    },
+    {
+      "date": "2024-01-02",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2024-01-02/603000-603095.parquet",
+      "bytes": 221037,
+      "rows": 7800,
+      "sha256": "87dedbcbb4808768b2aa4a313010ab83bb9f89d721bdc4f9fe3d417338305581",
+      "code_range": [
+        "603000",
+        "603095"
+      ],
+      "metrics": {
+        "rows": 7800,
+        "read_rows": 7800,
+        "retained_rows": 7800,
+        "discarded_rows": 0,
+        "bytes_read": 2271105,
+        "first_row_seconds": 0.03370705246925354,
+        "elapsed_seconds": 2.272094262763858,
+        "peak_rss_bytes": 378773504,
+        "query_count": 1,
+        "drain_seconds": 0.04202673397958279,
+        "sql_lock_wait_seconds": 6.375089287757874e-05,
+        "trading_window_wait_seconds": 2.53189355134964e-05,
+        "sql_first_byte_seconds": 0.03273835964500904,
+        "transfer_after_first_byte_seconds": 0.007181493565440178,
+        "parse_seconds": 0.0060328952968120575,
+        "grouping_seconds": 0.007788278162479401,
+        "max_completed_query_rows": 7800,
+        "max_completed_query_bytes": 2271105
+      }
+    },
+    {
+      "date": "2024-01-02",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2024-01-02/603096-603999.parquet",
+      "bytes": 1314980,
+      "rows": 48368,
+      "sha256": "eea7aad0460c90f131d3dbd65c19a64795269a55bf85d71880a2cd6d246c9caa",
+      "code_range": [
+        "603096",
+        "603999"
+      ],
+      "metrics": {
+        "rows": 48368,
+        "read_rows": 48368,
+        "retained_rows": 48368,
+        "discarded_rows": 0,
+        "bytes_read": 13925764,
+        "first_row_seconds": 0.041897330433130264,
+        "elapsed_seconds": 3.696442738175392,
+        "peak_rss_bytes": 378773504,
+        "query_count": 1,
+        "drain_seconds": 0.09785695001482964,
+        "sql_lock_wait_seconds": 5.8760866522789e-05,
+        "trading_window_wait_seconds": 2.5169923901557922e-05,
+        "sql_first_byte_seconds": 0.040840594097971916,
+        "transfer_after_first_byte_seconds": 0.05280545353889465,
+        "parse_seconds": 0.1649910993874073,
+        "grouping_seconds": 0.03988274186849594,
+        "max_completed_query_rows": 48368,
+        "max_completed_query_bytes": 13925764
+      }
+    },
+    {
+      "date": "2024-01-02",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2024-01-02/605001-605303.parquet",
+      "bytes": 176964,
+      "rows": 7743,
+      "sha256": "63bb2c2f7beb8930cb0a86e9c2981b7809d8db298cb667401f12df08ad0b5c7d",
+      "code_range": [
+        "605001",
+        "605303"
+      ],
+      "metrics": {
+        "rows": 7743,
+        "read_rows": 7743,
+        "retained_rows": 7743,
+        "discarded_rows": 0,
+        "bytes_read": 2193286,
+        "first_row_seconds": 0.033198580145835876,
+        "elapsed_seconds": 3.397670552134514,
+        "peak_rss_bytes": 380964864,
+        "query_count": 1,
+        "drain_seconds": 0.042210036888718605,
+        "sql_lock_wait_seconds": 5.8881938457489014e-05,
+        "trading_window_wait_seconds": 2.61794775724411e-05,
+        "sql_first_byte_seconds": 0.031669383868575096,
+        "transfer_after_first_byte_seconds": 0.007257545366883278,
+        "parse_seconds": 0.04519114829599857,
+        "grouping_seconds": 0.010929593816399574,
+        "max_completed_query_rows": 7743,
+        "max_completed_query_bytes": 2193286
+      }
+    },
+    {
+      "date": "2024-01-02",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2024-01-02/605305-605599.parquet",
+      "bytes": 82612,
+      "rows": 3231,
+      "sha256": "15f65d6a5b848762c0ba6e8b335a8aead2f474972d30561f9c6f7271752fac4c",
+      "code_range": [
+        "605305",
+        "605599"
+      ],
+      "metrics": {
+        "rows": 3231,
+        "read_rows": 3231,
+        "retained_rows": 3231,
+        "discarded_rows": 0,
+        "bytes_read": 900921,
+        "first_row_seconds": 0.029140712693333626,
+        "elapsed_seconds": 3.495872911065817,
+        "peak_rss_bytes": 380964864,
+        "query_count": 1,
+        "drain_seconds": 0.03345346637070179,
+        "sql_lock_wait_seconds": 5.293264985084534e-05,
+        "trading_window_wait_seconds": 2.306140959262848e-05,
+        "sql_first_byte_seconds": 0.027960384264588356,
+        "transfer_after_first_byte_seconds": 0.003285568207502365,
+        "parse_seconds": 0.020526865497231483,
+        "grouping_seconds": 0.0040572769939899445,
+        "max_completed_query_rows": 3231,
+        "max_completed_query_bytes": 900921
+      }
+    },
+    {
+      "date": "2024-01-02",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2024-01-02/688001-688091.parquet",
+      "bytes": 140870,
+      "rows": 7369,
+      "sha256": "9c49528e4262453158e632e1034800054fa9a63fc22901ecbaf0284442c7fe7d",
+      "code_range": [
+        "688001",
+        "688091"
+      ],
+      "metrics": {
+        "rows": 7369,
+        "read_rows": 7369,
+        "retained_rows": 7369,
+        "discarded_rows": 0,
+        "bytes_read": 2003190,
+        "first_row_seconds": 0.02961130440235138,
+        "elapsed_seconds": 2.7359444610774517,
+        "peak_rss_bytes": 380964864,
+        "query_count": 1,
+        "drain_seconds": 0.03700539283454418,
+        "sql_lock_wait_seconds": 5.144067108631134e-05,
+        "trading_window_wait_seconds": 2.3750588297843933e-05,
+        "sql_first_byte_seconds": 0.02841523475944996,
+        "transfer_after_first_byte_seconds": 0.006520137190818787,
+        "parse_seconds": 0.004764515906572342,
+        "grouping_seconds": 0.01657331921160221,
+        "max_completed_query_rows": 7369,
+        "max_completed_query_bytes": 2003190
+      }
+    },
+    {
+      "date": "2024-01-02",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2024-01-02/688092-688981.parquet",
+      "bytes": 831711,
+      "rows": 44041,
+      "sha256": "042e2204853c0aae6d19d4f6ac2aa8c6824b99046b5c4194c2a779ef1a2fa3b0",
+      "code_range": [
+        "688092",
+        "688981"
+      ],
+      "metrics": {
+        "rows": 44041,
+        "read_rows": 44041,
+        "retained_rows": 44041,
+        "discarded_rows": 0,
+        "bytes_read": 11951822,
+        "first_row_seconds": 0.035663919523358345,
+        "elapsed_seconds": 2.0075570214539766,
+        "peak_rss_bytes": 380964864,
+        "query_count": 1,
+        "drain_seconds": 0.1793923582881689,
+        "sql_lock_wait_seconds": 5.407072603702545e-05,
+        "trading_window_wait_seconds": 2.3711472749710083e-05,
+        "sql_first_byte_seconds": 0.03458453342318535,
+        "transfer_after_first_byte_seconds": 0.14208093844354153,
+        "parse_seconds": 0.035729020833969116,
+        "grouping_seconds": 0.03708806447684765,
+        "max_completed_query_rows": 44041,
+        "max_completed_query_bytes": 11951822
+      }
+    },
+    {
+      "date": "2024-10-08",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2024-10-08/688615-688615.parquet",
+      "bytes": 6285,
+      "rows": 100,
+      "sha256": "3212797b2d6ada31e1f3bc35eb31bfa4ebfb5f801e627197014f2b6692566bce",
+      "code_range": [
+        "688615",
+        "688615"
+      ],
+      "metrics": {
+        "rows": 100,
+        "read_rows": 100,
+        "retained_rows": 100,
+        "discarded_rows": 0,
+        "bytes_read": 26291,
+        "first_row_seconds": 1.5491082053631544,
+        "elapsed_seconds": 5.463951589539647,
+        "peak_rss_bytes": 388399104,
+        "query_count": 1,
+        "drain_seconds": 1.5504473876208067,
+        "sql_lock_wait_seconds": 4.591234028339386e-05,
+        "trading_window_wait_seconds": 2.2079795598983765e-05,
+        "sql_first_byte_seconds": 1.548068329691887,
+        "transfer_after_first_byte_seconds": 0.00043288059532642365,
+        "parse_seconds": 0.0010565053671598434,
+        "grouping_seconds": 0.0018822047859430313,
+        "max_completed_query_rows": 100,
+        "max_completed_query_bytes": 26291
+      }
+    },
+    {
+      "date": "2025-07-01",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2025-07-01/600000-600110.parquet",
+      "bytes": 335009,
+      "rows": 7919,
+      "sha256": "1a70675914c2cd89f282e1b8887746a4d9da0aa591e6c2e76550c23c10bf93d2",
+      "code_range": [
+        "600000",
+        "600110"
+      ],
+      "metrics": {
+        "rows": 7919,
+        "read_rows": 7919,
+        "retained_rows": 7919,
+        "discarded_rows": 0,
+        "bytes_read": 3044387,
+        "first_row_seconds": 3.9662411268800497,
+        "elapsed_seconds": 9.926691010594368,
+        "peak_rss_bytes": 388399104,
+        "query_count": 1,
+        "drain_seconds": 6.767595883458853,
+        "sql_lock_wait_seconds": 3.692135214805603e-05,
+        "trading_window_wait_seconds": 2.2970139980316162e-05,
+        "sql_first_byte_seconds": 3.9651805609464645,
+        "transfer_after_first_byte_seconds": 2.7997564990073442,
+        "parse_seconds": 0.00632433220744133,
+        "grouping_seconds": 0.0072897449135780334,
+        "max_completed_query_rows": 7919,
+        "max_completed_query_bytes": 3044387
+      }
+    },
+    {
+      "date": "2025-07-01",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2025-07-01/600111-600769.parquet",
+      "bytes": 1891718,
+      "rows": 50421,
+      "sha256": "5501bc2678414ba55b0a27847673b160ac90ab7471f5b33e42ac8594e6e8d819",
+      "code_range": [
+        "600111",
+        "600769"
+      ],
+      "metrics": {
+        "rows": 50421,
+        "read_rows": 50421,
+        "retained_rows": 50421,
+        "discarded_rows": 0,
+        "bytes_read": 18148251,
+        "first_row_seconds": 0.6634645741432905,
+        "elapsed_seconds": 5.640315312892199,
+        "peak_rss_bytes": 404373504,
+        "query_count": 1,
+        "drain_seconds": 2.924803586676717,
+        "sql_lock_wait_seconds": 5.3340569138526917e-05,
+        "trading_window_wait_seconds": 2.6639550924301147e-05,
+        "sql_first_byte_seconds": 0.6624428983777761,
+        "transfer_after_first_byte_seconds": 2.2586188055574894,
+        "parse_seconds": 0.017429150640964508,
+        "grouping_seconds": 0.062313953414559364,
+        "max_completed_query_rows": 50421,
+        "max_completed_query_bytes": 18148251
+      }
+    },
+    {
+      "date": "2025-07-01",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2025-07-01/600770-601999.parquet",
+      "bytes": 1568924,
+      "rows": 38316,
+      "sha256": "6725fca0b1cd6eae1976e1a9ba4bde368968e129c337c5eb2e0d20b7fe010214",
+      "code_range": [
+        "600770",
+        "601999"
+      ],
+      "metrics": {
+        "rows": 38316,
+        "read_rows": 38316,
+        "retained_rows": 38316,
+        "discarded_rows": 0,
+        "bytes_read": 14467727,
+        "first_row_seconds": 0.031115349382162094,
+        "elapsed_seconds": 2.7038898076862097,
+        "peak_rss_bytes": 432320512,
+        "query_count": 1,
+        "drain_seconds": 0.07830690778791904,
+        "sql_lock_wait_seconds": 5.261227488517761e-05,
+        "trading_window_wait_seconds": 2.230145037174225e-05,
+        "sql_first_byte_seconds": 0.030309420078992844,
+        "transfer_after_first_byte_seconds": 0.04463478736579418,
+        "parse_seconds": 0.021667154505848885,
+        "grouping_seconds": 0.03265872783958912,
+        "max_completed_query_rows": 38316,
+        "max_completed_query_bytes": 14467727
+      }
+    },
+    {
+      "date": "2025-07-01",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2025-07-01/603000-603089.parquet",
+      "bytes": 221816,
+      "rows": 7791,
+      "sha256": "8b957a449907da2394c4f76257c2a2d15fb3bc8149e48d7325cd6c4a9b9fa546",
+      "code_range": [
+        "603000",
+        "603089"
+      ],
+      "metrics": {
+        "rows": 7791,
+        "read_rows": 7791,
+        "retained_rows": 7791,
+        "discarded_rows": 0,
+        "bytes_read": 2283826,
+        "first_row_seconds": 0.03445583023130894,
+        "elapsed_seconds": 4.178534675389528,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.04356411099433899,
+        "sql_lock_wait_seconds": 6.394088268280029e-05,
+        "trading_window_wait_seconds": 3.715977072715759e-05,
+        "sql_first_byte_seconds": 0.03311955742537975,
+        "transfer_after_first_byte_seconds": 0.007490731775760651,
+        "parse_seconds": 0.006712799891829491,
+        "grouping_seconds": 0.009022517129778862,
+        "max_completed_query_rows": 7791,
+        "max_completed_query_bytes": 2283826
+      }
+    },
+    {
+      "date": "2025-07-01",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2025-07-01/603090-603993.parquet",
+      "bytes": 1351287,
+      "rows": 49677,
+      "sha256": "aee3d37ffd05c9e0edf705baacded496a35112fcb25430694ce55a3a8b43b08b",
+      "code_range": [
+        "603090",
+        "603993"
+      ],
+      "metrics": {
+        "rows": 49677,
+        "read_rows": 49677,
+        "retained_rows": 49677,
+        "discarded_rows": 0,
+        "bytes_read": 14373003,
+        "first_row_seconds": 0.041272515431046486,
+        "elapsed_seconds": 2.5464675594121218,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.20430542714893818,
+        "sql_lock_wait_seconds": 5.3962692618370056e-05,
+        "trading_window_wait_seconds": 2.3169443011283875e-05,
+        "sql_first_byte_seconds": 0.04021486081182957,
+        "transfer_after_first_byte_seconds": 0.16061035357415676,
+        "parse_seconds": 0.03218722715973854,
+        "grouping_seconds": 0.05376012623310089,
+        "max_completed_query_rows": 49677,
+        "max_completed_query_bytes": 14373003
+      }
+    },
+    {
+      "date": "2025-07-01",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2025-07-01/603995-603999.parquet",
+      "bytes": 18162,
+      "rows": 399,
+      "sha256": "88078e596cb33edf9dd45786d96aaad3a6bc52c733caca6e8044cc7fc130abbb",
+      "code_range": [
+        "603995",
+        "603999"
+      ],
+      "metrics": {
+        "rows": 399,
+        "read_rows": 399,
+        "retained_rows": 399,
+        "discarded_rows": 0,
+        "bytes_read": 120636,
+        "first_row_seconds": 0.0288469847291708,
+        "elapsed_seconds": 2.066326128318906,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.030375313013792038,
+        "sql_lock_wait_seconds": 5.1449984312057495e-05,
+        "trading_window_wait_seconds": 2.462044358253479e-05,
+        "sql_first_byte_seconds": 0.02780825085937977,
+        "transfer_after_first_byte_seconds": 0.0006443150341510773,
+        "parse_seconds": 0.0013325214385986328,
+        "grouping_seconds": 0.002366555854678154,
+        "max_completed_query_rows": 399,
+        "max_completed_query_bytes": 120636
+      }
+    },
+    {
+      "date": "2025-07-01",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2025-07-01/605001-605303.parquet",
+      "bytes": 186877,
+      "rows": 7786,
+      "sha256": "de9904db9bf54957d52859184ab6cb132ae7687025666e39588d8a69cc710e78",
+      "code_range": [
+        "605001",
+        "605303"
+      ],
+      "metrics": {
+        "rows": 7786,
+        "read_rows": 7786,
+        "retained_rows": 7786,
+        "discarded_rows": 0,
+        "bytes_read": 2213999,
+        "first_row_seconds": 0.035016145557165146,
+        "elapsed_seconds": 1.9306146763265133,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.043027209118008614,
+        "sql_lock_wait_seconds": 5.557015538215637e-05,
+        "trading_window_wait_seconds": 2.3739412426948547e-05,
+        "sql_first_byte_seconds": 0.03387078642845154,
+        "transfer_after_first_byte_seconds": 0.006953446194529533,
+        "parse_seconds": 0.01201809011399746,
+        "grouping_seconds": 0.008662829175591469,
+        "max_completed_query_rows": 7786,
+        "max_completed_query_bytes": 2213999
+      }
+    },
+    {
+      "date": "2025-07-01",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2025-07-01/605305-605599.parquet",
+      "bytes": 80370,
+      "rows": 3191,
+      "sha256": "27c05cb6b952c443b01eea898eb4180fe5cb097e813b42724ee7c2af16e1007f",
+      "code_range": [
+        "605305",
+        "605599"
+      ],
+      "metrics": {
+        "rows": 3191,
+        "read_rows": 3191,
+        "retained_rows": 3191,
+        "discarded_rows": 0,
+        "bytes_read": 899530,
+        "first_row_seconds": 0.029667474329471588,
+        "elapsed_seconds": 1.9136889278888702,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.033591778948903084,
+        "sql_lock_wait_seconds": 5.212053656578064e-05,
+        "trading_window_wait_seconds": 2.396106719970703e-05,
+        "sql_first_byte_seconds": 0.02863156981766224,
+        "transfer_after_first_byte_seconds": 0.002977462485432625,
+        "parse_seconds": 0.0024481285363435745,
+        "grouping_seconds": 0.004296824336051941,
+        "max_completed_query_rows": 3191,
+        "max_completed_query_bytes": 899530
+      }
+    },
+    {
+      "date": "2025-07-01",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2025-07-01/688001-688091.parquet",
+      "bytes": 162763,
+      "rows": 7539,
+      "sha256": "2f9fbe15603f0fdbccacd5b66f5c680f2e70aad1ae0f8c371dbc02050e2b7a3d",
+      "code_range": [
+        "688001",
+        "688091"
+      ],
+      "metrics": {
+        "rows": 7539,
+        "read_rows": 7539,
+        "retained_rows": 7539,
+        "discarded_rows": 0,
+        "bytes_read": 2056832,
+        "first_row_seconds": 0.03467687591910362,
+        "elapsed_seconds": 1.5663939509540796,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.04235807992517948,
+        "sql_lock_wait_seconds": 6.114132702350616e-05,
+        "trading_window_wait_seconds": 2.4450942873954773e-05,
+        "sql_first_byte_seconds": 0.033535780385136604,
+        "transfer_after_first_byte_seconds": 0.006477154791355133,
+        "parse_seconds": 0.007846171036362648,
+        "grouping_seconds": 0.007334187626838684,
+        "max_completed_query_rows": 7539,
+        "max_completed_query_bytes": 2056832
+      }
+    },
+    {
+      "date": "2025-07-01",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2025-07-01/688092-688981.parquet",
+      "bytes": 1017235,
+      "rows": 47123,
+      "sha256": "1f62526db121e7b9467b1fbfa7f35e2e7f3447f8f76758d60c81e648fafa3914",
+      "code_range": [
+        "688092",
+        "688981"
+      ],
+      "metrics": {
+        "rows": 47123,
+        "read_rows": 47123,
+        "retained_rows": 47123,
+        "discarded_rows": 0,
+        "bytes_read": 12874305,
+        "first_row_seconds": 0.030925005674362183,
+        "elapsed_seconds": 1.6773246470838785,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.07318923436105251,
+        "sql_lock_wait_seconds": 5.3511932492256165e-05,
+        "trading_window_wait_seconds": 2.5531277060508728e-05,
+        "sql_first_byte_seconds": 0.03009909577667713,
+        "transfer_after_first_byte_seconds": 0.04061782918870449,
+        "parse_seconds": 0.01936475746333599,
+        "grouping_seconds": 0.043338995426893234,
+        "max_completed_query_rows": 47123,
+        "max_completed_query_bytes": 12874305
+      }
+    },
+    {
+      "date": "2026-06-01",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-01/600421-600421.parquet",
+      "bytes": 4239,
+      "rows": 100,
+      "sha256": "d5a995f1ccbc6470f2dbd198592ec8d92a4510672483da5f782b62d780bc86ff",
+      "code_range": [
+        "600421",
+        "600421"
+      ],
+      "metrics": {
+        "rows": 100,
+        "read_rows": 100,
+        "retained_rows": 100,
+        "discarded_rows": 0,
+        "bytes_read": 3900,
+        "first_row_seconds": 0.051198685541749,
+        "elapsed_seconds": 2.999846486374736,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.0521899089217186,
+        "sql_lock_wait_seconds": 4.5321881771087646e-05,
+        "trading_window_wait_seconds": 2.1981075406074524e-05,
+        "sql_first_byte_seconds": 0.05003664642572403,
+        "transfer_after_first_byte_seconds": 4.839152097702026e-06,
+        "parse_seconds": 0.0010157544165849686,
+        "grouping_seconds": 0.002009458839893341,
+        "max_completed_query_rows": 100,
+        "max_completed_query_bytes": 3900
+      }
+    },
+    {
+      "date": "2026-06-01",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-01/600599-600599.parquet",
+      "bytes": 4310,
+      "rows": 100,
+      "sha256": "9d28fbd0b91a4afb9c00c7921621cd948c2cda553016396f5c24f67214f80a4b",
+      "code_range": [
+        "600599",
+        "600599"
+      ],
+      "metrics": {
+        "rows": 100,
+        "read_rows": 100,
+        "retained_rows": 100,
+        "discarded_rows": 0,
+        "bytes_read": 3900,
+        "first_row_seconds": 0.049654267728328705,
+        "elapsed_seconds": 2.462587697431445,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.05078286491334438,
+        "sql_lock_wait_seconds": 5.389191210269928e-05,
+        "trading_window_wait_seconds": 2.4020671844482422e-05,
+        "sql_first_byte_seconds": 0.04880686663091183,
+        "transfer_after_first_byte_seconds": 4.800036549568176e-06,
+        "parse_seconds": 0.0009698737412691116,
+        "grouping_seconds": 0.002030668780207634,
+        "max_completed_query_rows": 100,
+        "max_completed_query_bytes": 3900
+      }
+    },
+    {
+      "date": "2026-06-01",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-01/600696-600696.parquet",
+      "bytes": 4239,
+      "rows": 100,
+      "sha256": "1b7e2b60eb910d7d9ba2f9ccf6dea14d13640617f12d4259fefa00cc7c75b61c",
+      "code_range": [
+        "600696",
+        "600696"
+      ],
+      "metrics": {
+        "rows": 100,
+        "read_rows": 100,
+        "retained_rows": 100,
+        "discarded_rows": 0,
+        "bytes_read": 3900,
+        "first_row_seconds": 0.05520755238831043,
+        "elapsed_seconds": 1.9222390931099653,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.05658232606947422,
+        "sql_lock_wait_seconds": 6.0420483350753784e-05,
+        "trading_window_wait_seconds": 2.7390196919441223e-05,
+        "sql_first_byte_seconds": 0.053878989070653915,
+        "transfer_after_first_byte_seconds": 5.790963768959045e-06,
+        "parse_seconds": 0.0009619444608688354,
+        "grouping_seconds": 0.0028121676295995712,
+        "max_completed_query_rows": 100,
+        "max_completed_query_bytes": 3900
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-30/600000-600110.parquet",
+      "bytes": 8317,
+      "rows": 7895,
+      "sha256": "05ebd554eba44d5ba0f7c511ac59165f027af38f0e86792f8c51950d76d63c17",
+      "code_range": [
+        "600000",
+        "600110"
+      ],
+      "metrics": {
+        "rows": 7895,
+        "read_rows": 7895,
+        "retained_rows": 7895,
+        "discarded_rows": 0,
+        "bytes_read": 307905,
+        "first_row_seconds": 0.212740371003747,
+        "elapsed_seconds": 2.99690012447536,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.21538574434816837,
+        "sql_lock_wait_seconds": 4.8279762268066406e-05,
+        "trading_window_wait_seconds": 2.493150532245636e-05,
+        "sql_first_byte_seconds": 0.21186657063663006,
+        "transfer_after_first_byte_seconds": 0.0013480111956596375,
+        "parse_seconds": 0.005621625110507011,
+        "grouping_seconds": 0.011407865211367607,
+        "max_completed_query_rows": 7895,
+        "max_completed_query_bytes": 307905
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-30/600111-600779.parquet",
+      "bytes": 21917,
+      "rows": 50520,
+      "sha256": "7530915dbef2c5f6b870e9d76339136feee1896e8c1c8832e03799b4a0f2076d",
+      "code_range": [
+        "600111",
+        "600779"
+      ],
+      "metrics": {
+        "rows": 50520,
+        "read_rows": 50520,
+        "retained_rows": 50520,
+        "discarded_rows": 0,
+        "bytes_read": 1970280,
+        "first_row_seconds": 0.03337619639933109,
+        "elapsed_seconds": 2.0723817050457,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.0407347846776247,
+        "sql_lock_wait_seconds": 5.671195685863495e-05,
+        "trading_window_wait_seconds": 2.3169443011283875e-05,
+        "sql_first_byte_seconds": 0.03222299739718437,
+        "transfer_after_first_byte_seconds": 0.0058771707117557526,
+        "parse_seconds": 0.0057333167642354965,
+        "grouping_seconds": 0.06246296688914299,
+        "max_completed_query_rows": 50520,
+        "max_completed_query_bytes": 1970280
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-30/600780-601999.parquet",
+      "bytes": 16064,
+      "rows": 37867,
+      "sha256": "88cb0aa8ea46a321ebd8bc3b30af56a3ab59f551b65f4e175b86ba093f9a5e91",
+      "code_range": [
+        "600780",
+        "601999"
+      ],
+      "metrics": {
+        "rows": 37867,
+        "read_rows": 37867,
+        "retained_rows": 37867,
+        "discarded_rows": 0,
+        "bytes_read": 1476813,
+        "first_row_seconds": 0.03516927734017372,
+        "elapsed_seconds": 1.836579069495201,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.04093504697084427,
+        "sql_lock_wait_seconds": 5.469098687171936e-05,
+        "trading_window_wait_seconds": 2.4260953068733215e-05,
+        "sql_first_byte_seconds": 0.03412005305290222,
+        "transfer_after_first_byte_seconds": 0.004456577822566032,
+        "parse_seconds": 0.004945257678627968,
+        "grouping_seconds": 0.02546941488981247,
+        "max_completed_query_rows": 37867,
+        "max_completed_query_bytes": 1476813
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-30/603000-603090.parquet",
+      "bytes": 8102,
+      "rows": 7860,
+      "sha256": "2d650b4a453a2ea6fcf86bf8c9a30852104b5a9f1b2290adcdde6dc6441276d4",
+      "code_range": [
+        "603000",
+        "603090"
+      ],
+      "metrics": {
+        "rows": 7860,
+        "read_rows": 7860,
+        "retained_rows": 7860,
+        "discarded_rows": 0,
+        "bytes_read": 306540,
+        "first_row_seconds": 0.02820875123143196,
+        "elapsed_seconds": 1.727350352331996,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.030431894585490227,
+        "sql_lock_wait_seconds": 5.118176341056824e-05,
+        "trading_window_wait_seconds": 2.2679567337036133e-05,
+        "sql_first_byte_seconds": 0.027049671858549118,
+        "transfer_after_first_byte_seconds": 0.001264430582523346,
+        "parse_seconds": 0.0016052406281232834,
+        "grouping_seconds": 0.017837921157479286,
+        "max_completed_query_rows": 7860,
+        "max_completed_query_bytes": 306540
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-30/603091-603968.parquet",
+      "bytes": 22735,
+      "rows": 50082,
+      "sha256": "e156fc0dde029137e982421dca0c8675378d5117573cb2e6401e9df9b6183cba",
+      "code_range": [
+        "603091",
+        "603968"
+      ],
+      "metrics": {
+        "rows": 50082,
+        "read_rows": 50082,
+        "retained_rows": 50082,
+        "discarded_rows": 0,
+        "bytes_read": 1953198,
+        "first_row_seconds": 0.031083889305591583,
+        "elapsed_seconds": 2.7967564053833485,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.037807151675224304,
+        "sql_lock_wait_seconds": 5.840137600898743e-05,
+        "trading_window_wait_seconds": 2.4810433387756348e-05,
+        "sql_first_byte_seconds": 0.02981535904109478,
+        "transfer_after_first_byte_seconds": 0.005562394857406616,
+        "parse_seconds": 0.005706677213311195,
+        "grouping_seconds": 0.04110356234014034,
+        "max_completed_query_rows": 50082,
+        "max_completed_query_bytes": 1953198
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-30/603969-603999.parquet",
+      "bytes": 6354,
+      "rows": 2192,
+      "sha256": "62e9e1d292fef694404d4c9fd39a8194b07f2ba0dd550aed8aa1959c464c7e6f",
+      "code_range": [
+        "603969",
+        "603999"
+      ],
+      "metrics": {
+        "rows": 2192,
+        "read_rows": 2192,
+        "retained_rows": 2192,
+        "discarded_rows": 0,
+        "bytes_read": 85488,
+        "first_row_seconds": 0.025985294952988625,
+        "elapsed_seconds": 2.1979041527956724,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.02771213836967945,
+        "sql_lock_wait_seconds": 5.225092172622681e-05,
+        "trading_window_wait_seconds": 2.750195562839508e-05,
+        "sql_first_byte_seconds": 0.025112533941864967,
+        "transfer_after_first_byte_seconds": 0.0006492063403129578,
+        "parse_seconds": 0.0014373250305652618,
+        "grouping_seconds": 0.003726009279489517,
+        "max_completed_query_rows": 2192,
+        "max_completed_query_bytes": 85488
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-30/605001-605303.parquet",
+      "bytes": 8430,
+      "rows": 7832,
+      "sha256": "ebfe721bc3023cbf1edf1786de50ab0a79df33592a8621b2bb04c9d0d9b195a2",
+      "code_range": [
+        "605001",
+        "605303"
+      ],
+      "metrics": {
+        "rows": 7832,
+        "read_rows": 7832,
+        "retained_rows": 7832,
+        "discarded_rows": 0,
+        "bytes_read": 305448,
+        "first_row_seconds": 0.027898773550987244,
+        "elapsed_seconds": 2.0847297739237547,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.030855193734169006,
+        "sql_lock_wait_seconds": 5.667097866535187e-05,
+        "trading_window_wait_seconds": 2.470053732395172e-05,
+        "sql_first_byte_seconds": 0.026704004034399986,
+        "transfer_after_first_byte_seconds": 0.0018312633037567139,
+        "parse_seconds": 0.001645078882575035,
+        "grouping_seconds": 0.01155356876552105,
+        "max_completed_query_rows": 7832,
+        "max_completed_query_bytes": 305448
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-30/605305-605599.parquet",
+      "bytes": 6915,
+      "rows": 3239,
+      "sha256": "94d69c9cde5cd900dca30531ee0f94ad7ecf7738c51210a6c1f63420f731bc90",
+      "code_range": [
+        "605305",
+        "605599"
+      ],
+      "metrics": {
+        "rows": 3239,
+        "read_rows": 3239,
+        "retained_rows": 3239,
+        "discarded_rows": 0,
+        "bytes_read": 126321,
+        "first_row_seconds": 0.026181360706686974,
+        "elapsed_seconds": 2.445789972320199,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.02805713564157486,
+        "sql_lock_wait_seconds": 5.412101745605469e-05,
+        "trading_window_wait_seconds": 2.4011358618736267e-05,
+        "sql_first_byte_seconds": 0.025089934468269348,
+        "transfer_after_first_byte_seconds": 0.0007073264569044113,
+        "parse_seconds": 0.001350902020931244,
+        "grouping_seconds": 0.004372125491499901,
+        "max_completed_query_rows": 3239,
+        "max_completed_query_bytes": 126321
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-30/688001-688091.parquet",
+      "bytes": 8186,
+      "rows": 7874,
+      "sha256": "1fd616f8cb48ee4f654d3e8f3e74f50c25688911c1623358b0c0f07930ae90bf",
+      "code_range": [
+        "688001",
+        "688091"
+      ],
+      "metrics": {
+        "rows": 7874,
+        "read_rows": 7874,
+        "retained_rows": 7874,
+        "discarded_rows": 0,
+        "bytes_read": 307086,
+        "first_row_seconds": 0.025181477889418602,
+        "elapsed_seconds": 1.973444139584899,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.02745807357132435,
+        "sql_lock_wait_seconds": 5.4391101002693176e-05,
+        "trading_window_wait_seconds": 2.3989006876945496e-05,
+        "sql_first_byte_seconds": 0.024119241163134575,
+        "transfer_after_first_byte_seconds": 0.0011900980025529861,
+        "parse_seconds": 0.0017820224165916443,
+        "grouping_seconds": 0.009610950946807861,
+        "max_completed_query_rows": 7874,
+        "max_completed_query_bytes": 307086
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-30/688092-688795.parquet",
+      "bytes": 21645,
+      "rows": 50462,
+      "sha256": "d54f3451f810996dfb76ffd98c52c3bb94b99433ac6e5aac816352a7a970940f",
+      "code_range": [
+        "688092",
+        "688795"
+      ],
+      "metrics": {
+        "rows": 50462,
+        "read_rows": 50462,
+        "retained_rows": 50462,
+        "discarded_rows": 0,
+        "bytes_read": 1968018,
+        "first_row_seconds": 0.02779841050505638,
+        "elapsed_seconds": 1.7273163627833128,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.03442488983273506,
+        "sql_lock_wait_seconds": 5.527213215827942e-05,
+        "trading_window_wait_seconds": 2.5929883122444153e-05,
+        "sql_first_byte_seconds": 0.026594271883368492,
+        "transfer_after_first_byte_seconds": 0.0055169835686683655,
+        "parse_seconds": 0.004927229136228561,
+        "grouping_seconds": 0.05222555994987488,
+        "max_completed_query_rows": 50462,
+        "max_completed_query_bytes": 1968018
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "source": "l2.official_snapshot_history_raw",
+      "columns": [
+        "nescsecurityid",
+        "mdtime",
+        "buyorderqueue",
+        "sellorderqueue",
+        "buynumordersqueue",
+        "sellnumordersqueue"
+      ],
+      "interval": [
+        "09:30:00",
+        "09:35:00"
+      ],
+      "path": "/tmp/wenjie-sse-native-certification-r3-20261022/q2/2026-06-30/688796-688981.parquet",
+      "bytes": 5772,
+      "rows": 1679,
+      "sha256": "892473ffda17fda8c579536f4d19031350e3c6028075e29a45f6ac01875e231c",
+      "code_range": [
+        "688796",
+        "688981"
+      ],
+      "metrics": {
+        "rows": 1679,
+        "read_rows": 1679,
+        "retained_rows": 1679,
+        "discarded_rows": 0,
+        "bytes_read": 65481,
+        "first_row_seconds": 0.024342037737369537,
+        "elapsed_seconds": 2.5484105367213488,
+        "peak_rss_bytes": 444899328,
+        "query_count": 1,
+        "drain_seconds": 0.025991277769207954,
+        "sql_lock_wait_seconds": 5.089305341243744e-05,
+        "trading_window_wait_seconds": 2.4180859327316284e-05,
+        "sql_first_byte_seconds": 0.02328389137983322,
+        "transfer_after_first_byte_seconds": 0.0005454327911138535,
+        "parse_seconds": 0.0011065863072872162,
+        "grouping_seconds": 0.003162804991006851,
+        "max_completed_query_rows": 1679,
+        "max_completed_query_bytes": 65481
+      }
+    }
+  ]
+}

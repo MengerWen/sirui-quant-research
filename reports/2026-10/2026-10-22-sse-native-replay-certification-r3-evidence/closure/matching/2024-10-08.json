@@ -1,0 +1,45 @@
+{
+  "date": "2024-10-08",
+  "counts": {
+    "canonical_events": 19013520,
+    "matching_segments": 2928464,
+    "residual_segments": 168865,
+    "residual_not_next_cached_channel_message": 1,
+    "residual_sequence_not_plus_one": 1
+  },
+  "span_ns_distribution": {
+    "0": 2928464
+  },
+  "exception_samples": [
+    {
+      "channel_no": 6,
+      "code": "688615",
+      "active": 1934532,
+      "trades": 4,
+      "first_seq": 2764807,
+      "last_seq": 2764810,
+      "first_ts": "2024-10-08T09:31:29.680000000",
+      "last_ts": "2024-10-08T09:31:29.680000000",
+      "first_channel_pos": 2150207,
+      "last_channel_pos": 2150210,
+      "first_stock_pos": 20888,
+      "last_stock_pos": 20891,
+      "add_seq": 6417525.0,
+      "add_ts": "2024-10-08T09:31:29.680000000",
+      "add_channel_pos": 3440172.0,
+      "has_add": true,
+      "span_ns": 0,
+      "known": true,
+      "channel_intervening": 0,
+      "same_stock_intervening": 0,
+      "other_stock_intervening": 0
+    }
+  ],
+  "sample_limit": 50,
+  "workers": 16,
+  "channel_universe": "all messages present in hash-verified registered three-table cache",
+  "wall_seconds": 99.28147110156715,
+  "cpu_seconds": 105.52074547599999,
+  "scanner_sha256": "7ae208285e2696d266167748cc3929c4013d173fd932d0fc96a4cea7d2935ff5",
+  "revision": "7c1c549a17f84ce56d8325783cd2f9f6355288e9"
+}

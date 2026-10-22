@@ -1,0 +1,8 @@
+{
+  "root": "/tmp/wenjie-sse-native-certification-r3-20261022",
+  "root_absent": true,
+  "removed_files": 35,
+  "logical_bytes": 13415778,
+  "q2_catalog_sha256": "6c66f8aa36f45f100bd69e38d6f0336c5c1d19216edd4e8f413c4494f7a1ead8",
+  "lost_capability": "Q2 original bytes require a new source query; derived comparisons and bounded samples retained"
+}

@@ -1,0 +1,235 @@
+{
+  "version": "sse-native-resting-v2",
+  "options": {
+    "version": "sse-native-resting-v2",
+    "post_event_hold": true,
+    "fix_a": false,
+    "fix_c": false,
+    "temporal_state_contract": "post-event-hold-grid-lag-v1",
+    "terminal_closure_contract": "same-channel-native-successor-v1",
+    "trade_price_source": "execution-v1",
+    "input_quality_contract": "native-resting-passive-ledger-v1",
+    "sse_cutoff_closure_contract": "sse-cutoff-same-timestamp-matching-v1"
+  },
+  "audit_sha256": "1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a",
+  "time_policy": {
+    "has_registered_subsecond_information": false,
+    "primary": "cumulative_existence_monotone_second_window",
+    "registered_rule": "nonzero exchange milliseconds and multiple exchange values within one security/mdtime second",
+    "descriptions": [
+      {
+        "date": "2024-01-02",
+        "rows": 217196,
+        "fields": {
+          "exchangetime": {
+            "raw_samples": [
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL"
+            ],
+            "decimal_lengths": {
+              "4": 217196
+            },
+            "unparsed": 217196,
+            "milliseconds": {},
+            "delta_ms_quantiles": {
+              "0.0": null,
+              "0.01": null,
+              "0.25": null,
+              "0.5": null,
+              "0.75": null,
+              "0.99": null,
+              "1.0": null
+            },
+            "decreasing_adjacent_rows": 0,
+            "has_registered_subsecond_information": false
+          },
+          "receivedatetime": {
+            "raw_samples": [
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL"
+            ],
+            "decimal_lengths": {
+              "4": 217196
+            },
+            "unparsed": 217196,
+            "milliseconds": {},
+            "delta_ms_quantiles": {
+              "0.0": null,
+              "0.01": null,
+              "0.25": null,
+              "0.5": null,
+              "0.75": null,
+              "0.99": null,
+              "1.0": null
+            },
+            "decreasing_adjacent_rows": 0,
+            "has_registered_subsecond_information": false
+          }
+        }
+      },
+      {
+        "date": "2025-07-01",
+        "rows": 220162,
+        "fields": {
+          "exchangetime": {
+            "raw_samples": [
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL"
+            ],
+            "decimal_lengths": {
+              "4": 220162
+            },
+            "unparsed": 220162,
+            "milliseconds": {},
+            "delta_ms_quantiles": {
+              "0.0": null,
+              "0.01": null,
+              "0.25": null,
+              "0.5": null,
+              "0.75": null,
+              "0.99": null,
+              "1.0": null
+            },
+            "decreasing_adjacent_rows": 0,
+            "has_registered_subsecond_information": false
+          },
+          "receivedatetime": {
+            "raw_samples": [
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL"
+            ],
+            "decimal_lengths": {
+              "4": 220162
+            },
+            "unparsed": 220162,
+            "milliseconds": {},
+            "delta_ms_quantiles": {
+              "0.0": null,
+              "0.01": null,
+              "0.25": null,
+              "0.5": null,
+              "0.75": null,
+              "0.99": null,
+              "1.0": null
+            },
+            "decreasing_adjacent_rows": 0,
+            "has_registered_subsecond_information": false
+          }
+        }
+      },
+      {
+        "date": "2026-06-30",
+        "rows": 227502,
+        "fields": {
+          "exchangetime": {
+            "raw_samples": [
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL"
+            ],
+            "decimal_lengths": {
+              "4": 227502
+            },
+            "unparsed": 227502,
+            "milliseconds": {},
+            "delta_ms_quantiles": {
+              "0.0": null,
+              "0.01": null,
+              "0.25": null,
+              "0.5": null,
+              "0.75": null,
+              "0.99": null,
+              "1.0": null
+            },
+            "decreasing_adjacent_rows": 0,
+            "has_registered_subsecond_information": false
+          },
+          "receivedatetime": {
+            "raw_samples": [
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL",
+              "NULL"
+            ],
+            "decimal_lengths": {
+              "4": 227502
+            },
+            "unparsed": 227502,
+            "milliseconds": {},
+            "delta_ms_quantiles": {
+              "0.0": null,
+              "0.01": null,
+              "0.25": null,
+              "0.5": null,
+              "0.75": null,
+              "0.99": null,
+              "1.0": null
+            },
+            "decreasing_adjacent_rows": 0,
+            "has_registered_subsecond_information": false
+          }
+        }
+      }
+    ],
+    "q1_catalog_sha256": "89562a17c4d1b7f1ca1d7c8eb129356c9a14fc0c9f55a3dae2f025a05ac841a0",
+    "r2_supplement_catalog_sha256": "644992bf68bcfe76ebf275f6d6916b1622d5f9648d6f0540b486c5a35ca35433"
+  },
+  "queue_semantics_confirmed": true,
+  "queue_comparable_dates": [
+    "2024-01-02",
+    "2025-07-01"
+  ],
+  "external_catalogs": {
+    "q1": "89562a17c4d1b7f1ca1d7c8eb129356c9a14fc0c9f55a3dae2f025a05ac841a0",
+    "q2": "6c66f8aa36f45f100bd69e38d6f0336c5c1d19216edd4e8f413c4494f7a1ead8"
+  },
+  "r2_supplement_catalog": "644992bf68bcfe76ebf275f6d6916b1622d5f9648d6f0540b486c5a35ca35433",
+  "source_files": {
+    "scripts/certify_sse_native_replay_r3.py": "499f8902cdfa85599cac15a2f3e40b47b9bad12fbdc9c86f9c5616186e2025ca",
+    "scripts/sse_certification_r3_external.py": "b9e57b87128364236cb2b0c61c314842291f40da50dc1ac33953d55ec1ae1426",
+    "scripts/sse_certification_r3_forensics.py": "83e766556a79b95e76af360ef4abec1ab511992ba3c1a4532c0029bba2d20bc6",
+    "scripts/certify_sse_native_replay_r2.py": "d66b0f34a488c0765ab0c6bcee99a6a92e0aba65fd00c279e69a8c99b98e2820",
+    "scripts/sse_certification_r2_independent.py": "81b37412780b00f3a26e7a5938d1824d4effa4e27625434fa2c5e051e792af30",
+    "lv2_snapshot_workspace/src/snapshot/sse_orderbook.py": "627cbd700507c139ed540ae46dee3d6b01b51c07b2cb5c17cd1fcabbe19282cd",
+    "lv2_snapshot_workspace/src/snapshot/replay/options.py": "6baa2a2934aa7cc50e222d3b371c229aab987581d078834bdb1a973fb1fea69b",
+    "\u56e0\u5b50/algobench/src/algobench/sse_reconstruction.py": "7b90a7999c3a0572e9072defbeb17343eb2479b9a0186d92c52e1edad420da4b",
+    "\u56e0\u5b50/algobench/src/algobench/event_prestate.py": "a2dc49f0f7b8b6387023cbfc442623c9d874130c44a30dddb745d8c236d7b4f3",
+    "\u56e0\u5b50/algobench/src/algobench/event_prestate_accel.py": "3dcbf6093960aaac8c15dee023263e4ceddf1654eb20bf38a078cebaff400f95",
+    "lv2_snapshot_workspace/src/snapshot/events.py": "57c6c86f24d1c96f600b07013364f70af1482903d41b2af8b2872a93b74d9d92"
+  },
+  "identity_sha256": "a0783d6d9ed92c2cc787d9c890c8216673bce3d35ef1f32433880f615de4c0ce",
+  "revision": "00ef631433c19304a28e09cbb812088affba26fe"
+}

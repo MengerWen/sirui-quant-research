@@ -1,0 +1,18 @@
+{
+  "XSHG": {
+    "query_count": 35,
+    "bytes_read": 149170396,
+    "read_rows": 686243,
+    "retained_rows": 665560,
+    "max_queries": 1200,
+    "max_bytes": 15000000000
+  },
+  "XSHE": {
+    "query_count": 0,
+    "bytes_read": 0,
+    "read_rows": 0,
+    "retained_rows": 0,
+    "max_queries": 50,
+    "max_bytes": 2000000000
+  }
+}

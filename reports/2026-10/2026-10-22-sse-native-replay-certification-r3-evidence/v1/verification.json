@@ -1,0 +1,27 @@
+{
+  "date": "2026-06-01",
+  "stock_days": 2314,
+  "scientific_records_exact_equal": true,
+  "differences": [],
+  "prior_scientific_sha256": "b6ea29870f253bf8c61f58afa879562ed93932e834352ad0dae24b1b27b45c4c",
+  "current_scientific_sha256": "b6ea29870f253bf8c61f58afa879562ed93932e834352ad0dae24b1b27b45c4c",
+  "comparison_namespace": "8bbf71a15c2c18629035752fb556e9a1be299a9b7d2daba67cfbae4aaf6f8bbb",
+  "comparison_namespace_meaning": "retained r2 certificate/input provenance; execution identity recorded separately",
+  "excluded_fields": [
+    "wall_seconds",
+    "cpu_seconds"
+  ],
+  "execution_revision": "04dc705c0e1be03284c720db434adab0a58252b6",
+  "execution_source_hashes": {
+    "scripts/certify_sse_native_replay_r2.py": "d66b0f34a488c0765ab0c6bcee99a6a92e0aba65fd00c279e69a8c99b98e2820",
+    "lv2_snapshot_workspace/src/snapshot/replay/options.py": "6baa2a2934aa7cc50e222d3b371c229aab987581d078834bdb1a973fb1fea69b",
+    "lv2_snapshot_workspace/src/snapshot/sse_orderbook.py": "627cbd700507c139ed540ae46dee3d6b01b51c07b2cb5c17cd1fcabbe19282cd",
+    "\u56e0\u5b50/algobench/src/algobench/sse_reconstruction.py": "7b90a7999c3a0572e9072defbeb17343eb2479b9a0186d92c52e1edad420da4b",
+    "\u56e0\u5b50/algobench/src/algobench/event_prestate.py": "cdd1aa5b19b01af1958c8ecc10f0c394f73bc1beacd74eb681912561f5e2e871",
+    "\u56e0\u5b50/algobench/src/algobench/event_prestate_accel.py": "e6fa3e8b291f8400a104705b41727ba3d110599034479ef7333fd1a1be369a10",
+    "lv2_snapshot_workspace/src/snapshot/events.py": "57c6c86f24d1c96f600b07013364f70af1482903d41b2af8b2872a93b74d9d92"
+  },
+  "comparison_representation": "persisted canonical JSON; exact fields and serialized identity hashes",
+  "current_receipt_sha256": "ad3edddc1ca9abb83eb15d2a1f18a7e88afa536450fc08da6d07fe916de9c136",
+  "comparison_revision": "6ee16f7e5c4aed1454997e8bfa5e8506d70a299c"
+}

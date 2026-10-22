@@ -1,0 +1,1505 @@
+{
+  "contract": "sse-auction-maximum-volume-minimum-unmatched-midpoint-quote-rounding-v1",
+  "rule_articles": [
+    "2023 3.5.2",
+    "2023 3.5.4"
+  ],
+  "effective_scope": "all thirteen source dates precede the 2026 edition effective date 2026-07-06",
+  "counts": {
+    "actual_compared": 29135,
+    "actual_price_equal": 29135,
+    "actual_volume_equal": 29135,
+    "raw_midpoint_price_equal": 29101,
+    "virtual_frames": 8437,
+    "native_virtual_frames": 8437,
+    "virtual_compared": 8412,
+    "virtual_price_equal": 8406,
+    "virtual_volume_equal": 8389,
+    "virtual_calculation_unavailable": 25,
+    "native_virtual_unavailable": 25,
+    "snapshot_only_virtual_frames": 0
+  },
+  "days": [
+    {
+      "date": "2024-01-02",
+      "counts": {
+        "actual_compared": 2199,
+        "actual_price_equal": 2199,
+        "actual_volume_equal": 2199,
+        "raw_midpoint_price_equal": 2195,
+        "virtual_frames": 618,
+        "native_virtual_frames": 618,
+        "virtual_compared": 616,
+        "virtual_price_equal": 616,
+        "virtual_volume_equal": 616,
+        "virtual_calculation_unavailable": 2,
+        "native_virtual_unavailable": 2
+      },
+      "projection_errors": []
+    },
+    {
+      "date": "2024-04-01",
+      "counts": {
+        "actual_compared": 2221,
+        "actual_price_equal": 2221,
+        "actual_volume_equal": 2221,
+        "raw_midpoint_price_equal": 2218,
+        "virtual_frames": 622,
+        "native_virtual_frames": 622,
+        "virtual_compared": 618,
+        "virtual_price_equal": 618,
+        "virtual_volume_equal": 618,
+        "virtual_calculation_unavailable": 4,
+        "native_virtual_unavailable": 4
+      },
+      "projection_errors": []
+    },
+    {
+      "date": "2024-07-01",
+      "counts": {
+        "actual_compared": 2136,
+        "actual_price_equal": 2136,
+        "actual_volume_equal": 2136,
+        "raw_midpoint_price_equal": 2130,
+        "virtual_frames": 517,
+        "native_virtual_frames": 517,
+        "virtual_compared": 511,
+        "virtual_price_equal": 511,
+        "virtual_volume_equal": 511,
+        "virtual_calculation_unavailable": 6,
+        "native_virtual_unavailable": 6
+      },
+      "projection_errors": []
+    },
+    {
+      "date": "2024-10-08",
+      "counts": {
+        "actual_compared": 2259,
+        "actual_price_equal": 2259,
+        "actual_volume_equal": 2259,
+        "raw_midpoint_price_equal": 2259,
+        "virtual_frames": 660,
+        "native_virtual_frames": 660,
+        "virtual_compared": 660,
+        "virtual_price_equal": 660,
+        "virtual_volume_equal": 660
+      },
+      "projection_errors": []
+    },
+    {
+      "date": "2025-01-02",
+      "counts": {
+        "actual_compared": 2188,
+        "actual_price_equal": 2188,
+        "actual_volume_equal": 2188,
+        "raw_midpoint_price_equal": 2187,
+        "virtual_frames": 595,
+        "native_virtual_frames": 595,
+        "virtual_compared": 590,
+        "virtual_price_equal": 590,
+        "virtual_volume_equal": 590,
+        "virtual_calculation_unavailable": 5,
+        "native_virtual_unavailable": 5
+      },
+      "projection_errors": []
+    },
+    {
+      "date": "2025-04-01",
+      "counts": {
+        "actual_compared": 2203,
+        "actual_price_equal": 2203,
+        "actual_volume_equal": 2203,
+        "raw_midpoint_price_equal": 2200,
+        "virtual_frames": 629,
+        "native_virtual_frames": 629,
+        "virtual_compared": 627,
+        "virtual_price_equal": 627,
+        "virtual_volume_equal": 627,
+        "virtual_calculation_unavailable": 2,
+        "native_virtual_unavailable": 2
+      },
+      "projection_errors": []
+    },
+    {
+      "date": "2025-07-01",
+      "counts": {
+        "actual_compared": 2248,
+        "actual_price_equal": 2248,
+        "actual_volume_equal": 2248,
+        "raw_midpoint_price_equal": 2245,
+        "virtual_frames": 652,
+        "native_virtual_frames": 652,
+        "virtual_compared": 652,
+        "virtual_price_equal": 652,
+        "virtual_volume_equal": 652
+      },
+      "projection_errors": []
+    },
+    {
+      "date": "2025-10-09",
+      "counts": {
+        "actual_compared": 2259,
+        "actual_price_equal": 2259,
+        "actual_volume_equal": 2259,
+        "raw_midpoint_price_equal": 2257,
+        "virtual_frames": 672,
+        "native_virtual_frames": 672,
+        "virtual_compared": 672,
+        "virtual_price_equal": 671,
+        "virtual_volume_equal": 670
+      },
+      "projection_errors": []
+    },
+    {
+      "date": "2026-01-05",
+      "counts": {
+        "actual_compared": 2279,
+        "actual_price_equal": 2279,
+        "actual_volume_equal": 2279,
+        "raw_midpoint_price_equal": 2278,
+        "virtual_frames": 714,
+        "native_virtual_frames": 714,
+        "virtual_compared": 714,
+        "virtual_price_equal": 714,
+        "virtual_volume_equal": 714,
+        "snapshot_only_virtual_frames": 0
+      },
+      "projection_errors": []
+    },
+    {
+      "date": "2026-04-01",
+      "counts": {
+        "actual_compared": 2293,
+        "actual_price_equal": 2293,
+        "actual_volume_equal": 2293,
+        "raw_midpoint_price_equal": 2290,
+        "virtual_frames": 719,
+        "native_virtual_frames": 719,
+        "virtual_compared": 718,
+        "virtual_price_equal": 716,
+        "virtual_volume_equal": 715,
+        "snapshot_only_virtual_frames": 0,
+        "virtual_calculation_unavailable": 1,
+        "native_virtual_unavailable": 1
+      },
+      "projection_errors": []
+    },
+    {
+      "date": "2026-05-06",
+      "counts": {
+        "actual_compared": 2295,
+        "actual_price_equal": 2295,
+        "actual_volume_equal": 2295,
+        "raw_midpoint_price_equal": 2293,
+        "virtual_frames": 698,
+        "native_virtual_frames": 698,
+        "virtual_compared": 698,
+        "virtual_price_equal": 698,
+        "virtual_volume_equal": 694,
+        "snapshot_only_virtual_frames": 0
+      },
+      "projection_errors": []
+    },
+    {
+      "date": "2026-06-01",
+      "counts": {
+        "actual_compared": 2295,
+        "actual_price_equal": 2295,
+        "actual_volume_equal": 2295,
+        "raw_midpoint_price_equal": 2292,
+        "virtual_frames": 691,
+        "native_virtual_frames": 691,
+        "virtual_compared": 691,
+        "virtual_price_equal": 691,
+        "virtual_volume_equal": 688,
+        "snapshot_only_virtual_frames": 0
+      },
+      "projection_errors": []
+    },
+    {
+      "date": "2026-06-30",
+      "counts": {
+        "actual_compared": 2260,
+        "actual_price_equal": 2260,
+        "actual_volume_equal": 2260,
+        "raw_midpoint_price_equal": 2257,
+        "virtual_frames": 650,
+        "native_virtual_frames": 650,
+        "virtual_compared": 645,
+        "virtual_price_equal": 642,
+        "virtual_volume_equal": 634,
+        "snapshot_only_virtual_frames": 0,
+        "virtual_calculation_unavailable": 5,
+        "native_virtual_unavailable": 5
+      },
+      "projection_errors": []
+    }
+  ],
+  "virtual_mismatch_samples": [
+    {
+      "date": "2025-10-09",
+      "code": "600095",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 130100,
+      "calculated_volume": 1222600,
+      "actual": {
+        "trades": 904,
+        "volume": 1222600,
+        "prices": [
+          130100
+        ]
+      },
+      "virtual_bid": 130100,
+      "virtual_ask": 130100,
+      "virtual_bid_volume": 1219100,
+      "virtual_ask_volume": 1219100,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2025-10-09",
+      "code": "600714",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 118800,
+      "calculated_volume": 18300,
+      "actual": {
+        "trades": 56,
+        "volume": 18300,
+        "prices": [
+          118800
+        ]
+      },
+      "virtual_bid": 118900,
+      "virtual_ask": 118900,
+      "virtual_bid_volume": 15700,
+      "virtual_ask_volume": 15700,
+      "price_equal": false,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-04-01",
+      "code": "600125",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 69500,
+      "calculated_volume": 432900,
+      "actual": {
+        "trades": 232,
+        "volume": 432900,
+        "prices": [
+          69500
+        ]
+      },
+      "virtual_bid": 69400,
+      "virtual_ask": 69400,
+      "virtual_bid_volume": 431100,
+      "virtual_ask_volume": 431100,
+      "price_equal": false,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-04-01",
+      "code": "600330",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 162100,
+      "calculated_volume": 1330500,
+      "actual": {
+        "trades": 705,
+        "volume": 1330500,
+        "prices": [
+          162100
+        ]
+      },
+      "virtual_bid": 162000,
+      "virtual_ask": 162000,
+      "virtual_bid_volume": 1329400,
+      "virtual_ask_volume": 1329400,
+      "price_equal": false,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-04-01",
+      "code": "600552",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 121000,
+      "calculated_volume": 143500,
+      "actual": {
+        "trades": 113,
+        "volume": 143500,
+        "prices": [
+          121000
+        ]
+      },
+      "virtual_bid": 121000,
+      "virtual_ask": 121000,
+      "virtual_bid_volume": 142700,
+      "virtual_ask_volume": 142700,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-05-06",
+      "code": "600078",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 132100,
+      "calculated_volume": 105900,
+      "actual": {
+        "trades": 93,
+        "volume": 105900,
+        "prices": [
+          132100
+        ]
+      },
+      "virtual_bid": 132100,
+      "virtual_ask": 132100,
+      "virtual_bid_volume": 105800,
+      "virtual_ask_volume": 105800,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-05-06",
+      "code": "603026",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 1156600,
+      "calculated_volume": 195585,
+      "actual": {
+        "trades": 624,
+        "volume": 195585,
+        "prices": [
+          1156600
+        ]
+      },
+      "virtual_bid": 1156600,
+      "virtual_ask": 1156600,
+      "virtual_bid_volume": 195485,
+      "virtual_ask_volume": 195485,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-05-06",
+      "code": "603529",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 234500,
+      "calculated_volume": 79200,
+      "actual": {
+        "trades": 96,
+        "volume": 79200,
+        "prices": [
+          234500
+        ]
+      },
+      "virtual_bid": 234500,
+      "virtual_ask": 234500,
+      "virtual_bid_volume": 78800,
+      "virtual_ask_volume": 78800,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-05-06",
+      "code": "603657",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 287800,
+      "calculated_volume": 75800,
+      "actual": {
+        "trades": 111,
+        "volume": 75800,
+        "prices": [
+          287800
+        ]
+      },
+      "virtual_bid": 287800,
+      "virtual_ask": 287800,
+      "virtual_bid_volume": 70500,
+      "virtual_ask_volume": 70500,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-06-01",
+      "code": "600036",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 380000,
+      "calculated_volume": 942600,
+      "actual": {
+        "trades": 707,
+        "volume": 942600,
+        "prices": [
+          380000
+        ]
+      },
+      "virtual_bid": 380000,
+      "virtual_ask": 380000,
+      "virtual_bid_volume": 942500,
+      "virtual_ask_volume": 942500,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-06-01",
+      "code": "600552",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 178900,
+      "calculated_volume": 270800,
+      "actual": {
+        "trades": 240,
+        "volume": 270800,
+        "prices": [
+          178900
+        ]
+      },
+      "virtual_bid": 178900,
+      "virtual_ask": 178900,
+      "virtual_bid_volume": 270300,
+      "virtual_ask_volume": 270300,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-06-01",
+      "code": "688146",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 1851000,
+      "calculated_volume": 303071,
+      "actual": {
+        "trades": 649,
+        "volume": 303071,
+        "prices": [
+          1851000
+        ]
+      },
+      "virtual_bid": 1851000,
+      "virtual_ask": 1851000,
+      "virtual_bid_volume": 302871,
+      "virtual_ask_volume": 302871,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600158",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 67700,
+      "calculated_volume": 163700,
+      "actual": {
+        "trades": 90,
+        "volume": 163700,
+        "prices": [
+          67700
+        ]
+      },
+      "virtual_bid": 67700,
+      "virtual_ask": 67700,
+      "virtual_bid_volume": 162800,
+      "virtual_ask_volume": 162800,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600212",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 52000,
+      "calculated_volume": 12600,
+      "actual": {
+        "trades": 26,
+        "volume": 12600,
+        "prices": [
+          52000
+        ]
+      },
+      "virtual_bid": 52000,
+      "virtual_ask": 52000,
+      "virtual_bid_volume": 12300,
+      "virtual_ask_volume": 12300,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600545",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 72700,
+      "calculated_volume": 7312505,
+      "actual": {
+        "trades": 2358,
+        "volume": 7312505,
+        "prices": [
+          72700
+        ]
+      },
+      "virtual_bid": 72700,
+      "virtual_ask": 72700,
+      "virtual_bid_volume": 7310505,
+      "virtual_ask_volume": 7310505,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600577",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 94200,
+      "calculated_volume": 792200,
+      "actual": {
+        "trades": 316,
+        "volume": 792200,
+        "prices": [
+          94200
+        ]
+      },
+      "virtual_bid": 94200,
+      "virtual_ask": 94200,
+      "virtual_bid_volume": 790800,
+      "virtual_ask_volume": 790800,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600703",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 206800,
+      "calculated_volume": 5777230,
+      "actual": {
+        "trades": 3771,
+        "volume": 5777230,
+        "prices": [
+          206800
+        ]
+      },
+      "virtual_bid": 206800,
+      "virtual_ask": 206800,
+      "virtual_bid_volume": 5777130,
+      "virtual_ask_volume": 5777130,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600981",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 22300,
+      "calculated_volume": 74600,
+      "actual": {
+        "trades": 43,
+        "volume": 74600,
+        "prices": [
+          22300
+        ]
+      },
+      "virtual_bid": 22200,
+      "virtual_ask": 22200,
+      "virtual_bid_volume": 68700,
+      "virtual_ask_volume": 68700,
+      "price_equal": false,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603023",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 35900,
+      "calculated_volume": 76900,
+      "actual": {
+        "trades": 104,
+        "volume": 76900,
+        "prices": [
+          35900
+        ]
+      },
+      "virtual_bid": 35900,
+      "virtual_ask": 35900,
+      "virtual_bid_volume": 72800,
+      "virtual_ask_volume": 72800,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603040",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 609900,
+      "calculated_volume": 13700,
+      "actual": {
+        "trades": 37,
+        "volume": 13700,
+        "prices": [
+          609900
+        ]
+      },
+      "virtual_bid": 609900,
+      "virtual_ask": 609900,
+      "virtual_bid_volume": 10600,
+      "virtual_ask_volume": 10600,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603298",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 245500,
+      "calculated_volume": 11800,
+      "actual": {
+        "trades": 16,
+        "volume": 11800,
+        "prices": [
+          245500
+        ]
+      },
+      "virtual_bid": 245500,
+      "virtual_ask": 245500,
+      "virtual_bid_volume": 11700,
+      "virtual_ask_volume": 11700,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603335",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 80200,
+      "calculated_volume": 820000,
+      "actual": {
+        "trades": 418,
+        "volume": 820000,
+        "prices": [
+          80200
+        ]
+      },
+      "virtual_bid": 80200,
+      "virtual_ask": 80200,
+      "virtual_bid_volume": 811600,
+      "virtual_ask_volume": 811600,
+      "price_equal": true,
+      "volume_equal": false
+    },
+    {
+      "date": "2026-06-30",
+      "code": "688010",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 428400,
+      "calculated_volume": 37288,
+      "actual": {
+        "trades": 44,
+        "volume": 37288,
+        "prices": [
+          428400
+        ]
+      },
+      "virtual_bid": 426500,
+      "virtual_ask": 426500,
+      "virtual_bid_volume": 37288,
+      "virtual_ask_volume": 37288,
+      "price_equal": false,
+      "volume_equal": true
+    },
+    {
+      "date": "2026-06-30",
+      "code": "688017",
+      "mdtime": 92500000,
+      "phase": "1",
+      "calculated_price": 3720000,
+      "calculated_volume": 114064,
+      "actual": {
+        "trades": 414,
+        "volume": 114064,
+        "prices": [
+          3720000
+        ]
+      },
+      "virtual_bid": 3719000,
+      "virtual_ask": 3719000,
+      "virtual_bid_volume": 109316,
+      "virtual_ask_volume": 109316,
+      "price_equal": false,
+      "volume_equal": false
+    }
+  ],
+  "raw_midpoint_difference_samples": [
+    {
+      "date": "2024-01-02",
+      "code": "603173",
+      "midpoint": 225250,
+      "rounded_price": 225300,
+      "actual": [
+        225300
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "603566",
+      "midpoint": 226250,
+      "rounded_price": 226300,
+      "actual": [
+        226300
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "605255",
+      "midpoint": 175450,
+      "rounded_price": 175500,
+      "actual": [
+        175500
+      ]
+    },
+    {
+      "date": "2024-01-02",
+      "code": "688577",
+      "midpoint": 941450,
+      "rounded_price": 941500,
+      "actual": [
+        941500
+      ]
+    },
+    {
+      "date": "2024-04-01",
+      "code": "600084",
+      "midpoint": 63750,
+      "rounded_price": 63800,
+      "actual": [
+        63800
+      ]
+    },
+    {
+      "date": "2024-04-01",
+      "code": "603983",
+      "midpoint": 291850,
+      "rounded_price": 291900,
+      "actual": [
+        291900
+      ]
+    },
+    {
+      "date": "2024-04-01",
+      "code": "688359",
+      "midpoint": 485250,
+      "rounded_price": 485300,
+      "actual": [
+        485300
+      ]
+    },
+    {
+      "date": "2024-07-01",
+      "code": "600099",
+      "midpoint": 68650,
+      "rounded_price": 68700,
+      "actual": [
+        68700
+      ]
+    },
+    {
+      "date": "2024-07-01",
+      "code": "600511",
+      "midpoint": 308750,
+      "rounded_price": 308800,
+      "actual": [
+        308800
+      ]
+    },
+    {
+      "date": "2024-07-01",
+      "code": "601858",
+      "midpoint": 190350,
+      "rounded_price": 190400,
+      "actual": [
+        190400
+      ]
+    },
+    {
+      "date": "2024-07-01",
+      "code": "603048",
+      "midpoint": 146750,
+      "rounded_price": 146800,
+      "actual": [
+        146800
+      ]
+    },
+    {
+      "date": "2024-07-01",
+      "code": "603059",
+      "midpoint": 197150,
+      "rounded_price": 197200,
+      "actual": [
+        197200
+      ]
+    },
+    {
+      "date": "2024-07-01",
+      "code": "603823",
+      "midpoint": 96550,
+      "rounded_price": 96600,
+      "actual": [
+        96600
+      ]
+    },
+    {
+      "date": "2025-01-02",
+      "code": "688212",
+      "midpoint": 403350,
+      "rounded_price": 403400,
+      "actual": [
+        403400
+      ]
+    },
+    {
+      "date": "2025-04-01",
+      "code": "600855",
+      "midpoint": 107250,
+      "rounded_price": 107300,
+      "actual": [
+        107300
+      ]
+    },
+    {
+      "date": "2025-04-01",
+      "code": "603156",
+      "midpoint": 225350,
+      "rounded_price": 225400,
+      "actual": [
+        225400
+      ]
+    },
+    {
+      "date": "2025-04-01",
+      "code": "603983",
+      "midpoint": 357850,
+      "rounded_price": 357900,
+      "actual": [
+        357900
+      ]
+    },
+    {
+      "date": "2025-07-01",
+      "code": "603590",
+      "midpoint": 312950,
+      "rounded_price": 313000,
+      "actual": [
+        313000
+      ]
+    },
+    {
+      "date": "2025-07-01",
+      "code": "603960",
+      "midpoint": 187650,
+      "rounded_price": 187700,
+      "actual": [
+        187700
+      ]
+    },
+    {
+      "date": "2025-07-01",
+      "code": "605369",
+      "midpoint": 189950,
+      "rounded_price": 190000,
+      "actual": [
+        190000
+      ]
+    },
+    {
+      "date": "2025-10-09",
+      "code": "603072",
+      "midpoint": 477550,
+      "rounded_price": 477600,
+      "actual": [
+        477600
+      ]
+    },
+    {
+      "date": "2025-10-09",
+      "code": "603713",
+      "midpoint": 637350,
+      "rounded_price": 637400,
+      "actual": [
+        637400
+      ]
+    },
+    {
+      "date": "2026-01-05",
+      "code": "603863",
+      "midpoint": 200450,
+      "rounded_price": 200500,
+      "actual": [
+        200500
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "code": "603033",
+      "midpoint": 99350,
+      "rounded_price": 99400,
+      "actual": [
+        99400
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "code": "603173",
+      "midpoint": 411250,
+      "rounded_price": 411300,
+      "actual": [
+        411300
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "code": "605389",
+      "midpoint": 722150,
+      "rounded_price": 722200,
+      "actual": [
+        722200
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "code": "603040",
+      "midpoint": 797950,
+      "rounded_price": 798000,
+      "actual": [
+        798000
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "code": "603285",
+      "midpoint": 440850,
+      "rounded_price": 440900,
+      "actual": [
+        440900
+      ]
+    },
+    {
+      "date": "2026-06-01",
+      "code": "603222",
+      "midpoint": 87450,
+      "rounded_price": 87500,
+      "actual": [
+        87500
+      ]
+    },
+    {
+      "date": "2026-06-01",
+      "code": "603262",
+      "midpoint": 268450,
+      "rounded_price": 268500,
+      "actual": [
+        268500
+      ]
+    },
+    {
+      "date": "2026-06-01",
+      "code": "605116",
+      "midpoint": 196550,
+      "rounded_price": 196600,
+      "actual": [
+        196600
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600419",
+      "midpoint": 76450,
+      "rounded_price": 76500,
+      "actual": [
+        76500
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600536",
+      "midpoint": 277450,
+      "rounded_price": 277500,
+      "actual": [
+        277500
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603768",
+      "midpoint": 92750,
+      "rounded_price": 92800,
+      "actual": [
+        92800
+      ]
+    }
+  ],
+  "legacy_examples": [
+    {
+      "date": "2024-01-02",
+      "code": "600007",
+      "mismatches": 1,
+      "actual": {
+        "trades": 23,
+        "volume": 6500,
+        "prices": [
+          193600
+        ]
+      },
+      "calculated": {
+        "price": 193600,
+        "volume": 6500,
+        "candidate_prices": 1,
+        "candidate_min": 193600,
+        "candidate_max": 193600,
+        "unmatched_volume": 1400
+      },
+      "category": "first_frame_precedes_auction_cumulative_publication",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 193600,
+      "ask": 193600,
+      "bid_volume": 6500,
+      "ask_volume": 6500
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600055",
+      "mismatches": 1,
+      "actual": {
+        "trades": 22,
+        "volume": 11400,
+        "prices": [
+          170200
+        ]
+      },
+      "calculated": {
+        "price": 170200,
+        "volume": 11400,
+        "candidate_prices": 1,
+        "candidate_min": 170200,
+        "candidate_max": 170200,
+        "unmatched_volume": 12100
+      },
+      "category": "first_frame_precedes_auction_cumulative_publication",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 170200,
+      "ask": 170200,
+      "bid_volume": 11400,
+      "ask_volume": 11400
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600062",
+      "mismatches": 1,
+      "actual": {
+        "trades": 63,
+        "volume": 25700,
+        "prices": [
+          186500
+        ]
+      },
+      "calculated": {
+        "price": 186500,
+        "volume": 25700,
+        "candidate_prices": 1,
+        "candidate_min": 186500,
+        "candidate_max": 186500,
+        "unmatched_volume": 5500
+      },
+      "category": "first_frame_precedes_auction_cumulative_publication",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 186500,
+      "ask": 186500,
+      "bid_volume": 25700,
+      "ask_volume": 25700
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600072",
+      "mismatches": 1,
+      "actual": {
+        "trades": 164,
+        "volume": 185300,
+        "prices": [
+          185300
+        ]
+      },
+      "calculated": {
+        "price": 185300,
+        "volume": 185300,
+        "candidate_prices": 1,
+        "candidate_min": 185300,
+        "candidate_max": 185300,
+        "unmatched_volume": 1800
+      },
+      "category": "first_frame_precedes_auction_cumulative_publication",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 185300,
+      "ask": 185300,
+      "bid_volume": 185300,
+      "ask_volume": 185300
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600125",
+      "mismatches": 1,
+      "actual": {
+        "trades": 58,
+        "volume": 88100,
+        "prices": [
+          60800
+        ]
+      },
+      "calculated": {
+        "price": 60800,
+        "volume": 88100,
+        "candidate_prices": 1,
+        "candidate_min": 60800,
+        "candidate_max": 60800,
+        "unmatched_volume": 30700
+      },
+      "category": "first_frame_precedes_auction_cumulative_publication",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 60800,
+      "ask": 60800,
+      "bid_volume": 88100,
+      "ask_volume": 88100
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600171",
+      "mismatches": 1,
+      "actual": {
+        "trades": 58,
+        "volume": 25800,
+        "prices": [
+          142800
+        ]
+      },
+      "calculated": {
+        "price": 142800,
+        "volume": 25800,
+        "candidate_prices": 1,
+        "candidate_min": 142800,
+        "candidate_max": 142800,
+        "unmatched_volume": 15700
+      },
+      "category": "first_frame_precedes_auction_cumulative_publication",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 142800,
+      "ask": 142800,
+      "bid_volume": 25800,
+      "ask_volume": 25800
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600193",
+      "mismatches": 1,
+      "actual": {
+        "trades": 15,
+        "volume": 13300,
+        "prices": [
+          52000
+        ]
+      },
+      "calculated": {
+        "price": 52000,
+        "volume": 13300,
+        "candidate_prices": 1,
+        "candidate_min": 52000,
+        "candidate_max": 52000,
+        "unmatched_volume": 9200
+      },
+      "category": "first_frame_precedes_auction_cumulative_publication",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 52000,
+      "ask": 52000,
+      "bid_volume": 13300,
+      "ask_volume": 13300
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600203",
+      "mismatches": 1,
+      "actual": {
+        "trades": 36,
+        "volume": 30700,
+        "prices": [
+          74100
+        ]
+      },
+      "calculated": {
+        "price": 74100,
+        "volume": 30700,
+        "candidate_prices": 1,
+        "candidate_min": 74100,
+        "candidate_max": 74100,
+        "unmatched_volume": 10500
+      },
+      "category": "first_frame_precedes_auction_cumulative_publication",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 74100,
+      "ask": 74100,
+      "bid_volume": 30700,
+      "ask_volume": 30700
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600206",
+      "mismatches": 1,
+      "actual": {
+        "trades": 22,
+        "volume": 9900,
+        "prices": [
+          124100
+        ]
+      },
+      "calculated": {
+        "price": 124100,
+        "volume": 9900,
+        "candidate_prices": 1,
+        "candidate_min": 124100,
+        "candidate_max": 124100,
+        "unmatched_volume": 11700
+      },
+      "category": "first_frame_precedes_auction_cumulative_publication",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 124100,
+      "ask": 124100,
+      "bid_volume": 9900,
+      "ask_volume": 9900
+    },
+    {
+      "date": "2024-01-02",
+      "code": "600211",
+      "mismatches": 1,
+      "actual": {
+        "trades": 26,
+        "volume": 5900,
+        "prices": [
+          489500
+        ]
+      },
+      "calculated": {
+        "price": 489500,
+        "volume": 5900,
+        "candidate_prices": 1,
+        "candidate_min": 489500,
+        "candidate_max": 489500,
+        "unmatched_volume": 5700
+      },
+      "category": "first_frame_precedes_auction_cumulative_publication",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 489500,
+      "ask": 489500,
+      "bid_volume": 5900,
+      "ask_volume": 5900
+    },
+    {
+      "date": "2024-07-01",
+      "code": "603639",
+      "mismatches": 1,
+      "actual": {
+        "trades": 0,
+        "volume": 0,
+        "prices": []
+      },
+      "calculated": null,
+      "category": "zero_cumulative_frame_has_matching_state",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 0,
+      "ask": 0,
+      "bid_volume": 0,
+      "ask_volume": 0
+    },
+    {
+      "date": "2025-01-02",
+      "code": "688410",
+      "mismatches": 1,
+      "actual": {
+        "trades": 0,
+        "volume": 0,
+        "prices": []
+      },
+      "calculated": null,
+      "category": "zero_cumulative_frame_has_matching_state",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 0,
+      "ask": 0,
+      "bid_volume": 0,
+      "ask_volume": 0
+    },
+    {
+      "date": "2025-04-01",
+      "code": "600287",
+      "mismatches": 1,
+      "actual": {
+        "trades": 0,
+        "volume": 0,
+        "prices": []
+      },
+      "calculated": null,
+      "category": "zero_cumulative_frame_has_matching_state",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 0,
+      "ask": 0,
+      "bid_volume": 0,
+      "ask_volume": 0
+    },
+    {
+      "date": "2025-04-01",
+      "code": "688695",
+      "mismatches": 1,
+      "actual": {
+        "trades": 0,
+        "volume": 0,
+        "prices": []
+      },
+      "calculated": null,
+      "category": "zero_cumulative_frame_has_matching_state",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 0,
+      "ask": 0,
+      "bid_volume": 0,
+      "ask_volume": 0
+    },
+    {
+      "date": "2026-04-01",
+      "code": "688529",
+      "mismatches": 1,
+      "actual": {
+        "trades": 0,
+        "volume": 0,
+        "prices": []
+      },
+      "calculated": null,
+      "category": "zero_cumulative_frame_has_matching_state",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 0,
+      "ask": 0,
+      "bid_volume": 0,
+      "ask_volume": 0
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600365",
+      "mismatches": 1,
+      "actual": {
+        "trades": 0,
+        "volume": 0,
+        "prices": []
+      },
+      "calculated": null,
+      "category": "zero_cumulative_frame_has_matching_state",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 0,
+      "ask": 0,
+      "bid_volume": 0,
+      "ask_volume": 0
+    },
+    {
+      "date": "2026-06-30",
+      "code": "605005",
+      "mismatches": 1,
+      "actual": {
+        "trades": 0,
+        "volume": 0,
+        "prices": []
+      },
+      "calculated": null,
+      "category": "zero_cumulative_frame_has_matching_state",
+      "first_after_mdtime": 92501000,
+      "phase": "1",
+      "cumulative_count": 0,
+      "cumulative_volume": 0,
+      "lastpx": 0,
+      "bid": 0,
+      "ask": 0,
+      "bid_volume": 0,
+      "ask_volume": 0
+    }
+  ],
+  "main_receipt_identity_sha256": "47e850f10f341b6b4e0895d374728dfca4e9a45bcdeec27260dc1742c6ecb134",
+  "r2_catalog_sha256": "644992bf68bcfe76ebf275f6d6916b1622d5f9648d6f0540b486c5a35ca35433",
+  "revision": "6ee16f7e5c4aed1454997e8bfa5e8506d70a299c",
+  "scientific_scope": "scalar opening-price rounding and source virtual-frame comparisons; no event replay or production/factor changes"
+}

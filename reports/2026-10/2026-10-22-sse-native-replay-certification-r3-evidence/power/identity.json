@@ -1,0 +1,12 @@
+{
+  "replay_version": "sse-native-resting-v1",
+  "audit_sha256": "1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a",
+  "q2_catalog_sha256": "6c66f8aa36f45f100bd69e38d6f0336c5c1d19216edd4e8f413c4494f7a1ead8",
+  "r2_supplement_catalog_sha256": "644992bf68bcfe76ebf275f6d6916b1622d5f9648d6f0540b486c5a35ca35433",
+  "source_files": {
+    "scripts/run_sse_certification_r3_power.py": "cfb8cc264c693645647f4200e04b59103cd4818d725e60020f78341b8172118d",
+    "scripts/sse_certification_r3_external.py": "b9e57b87128364236cb2b0c61c314842291f40da50dc1ac33953d55ec1ae1426",
+    "lv2_snapshot_workspace/src/snapshot/sse_orderbook.py": "627cbd700507c139ed540ae46dee3d6b01b51c07b2cb5c17cd1fcabbe19282cd"
+  },
+  "revision": "04dc705c0e1be03284c720db434adab0a58252b6"
+}

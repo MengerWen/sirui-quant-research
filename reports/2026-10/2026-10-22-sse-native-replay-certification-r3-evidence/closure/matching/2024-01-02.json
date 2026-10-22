@@ -1,0 +1,19 @@
+{
+  "date": "2024-01-02",
+  "counts": {
+    "canonical_events": 7979009,
+    "matching_segments": 1420950,
+    "residual_segments": 99783
+  },
+  "span_ns_distribution": {
+    "0": 1420950
+  },
+  "exception_samples": [],
+  "sample_limit": 50,
+  "workers": 16,
+  "channel_universe": "all messages present in hash-verified registered three-table cache",
+  "wall_seconds": 65.04664864577353,
+  "cpu_seconds": 59.73553657,
+  "scanner_sha256": "7ae208285e2696d266167748cc3929c4013d173fd932d0fc96a4cea7d2935ff5",
+  "revision": "7c1c549a17f84ce56d8325783cd2f9f6355288e9"
+}

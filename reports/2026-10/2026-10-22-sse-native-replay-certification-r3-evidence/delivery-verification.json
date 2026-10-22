@@ -1,0 +1,244 @@
+{
+  "server_head": "55843108f2064a857d64e9bb150e835b24def737",
+  "branch": "main",
+  "server_worktree_clean": true,
+  "hot_absent": true,
+  "archived_manifest_sha256": "1bd6e6f1bda414552913ea74c8557186b91ee6446745fff2abb9c12292bc335b",
+  "archive_sha256": "5f4c79f8a05a74149dbb5fbfdbafde6a8d771eb518beb4b4c3201ac2c9476db2",
+  "certification_bytes_at_package": 123437334,
+  "additional_files_bytes_upper_bound": 749874,
+  "closing_metadata_allowance_bytes": 65536,
+  "certification_bytes_upper_bound": 124252744,
+  "limit_bytes": 268435456,
+  "q1_retained_bytes": 2560740,
+  "extra_evidence_files": [
+    {
+      "destination": "report-metrics.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/report-metrics.json",
+      "bytes": 23419,
+      "sha256": "710fd81d99d1462fdee7d765673fd1c94116ca4dca9c633cac99e405fda5590b"
+    },
+    {
+      "destination": "cancellation-samples.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cancellation-samples.json",
+      "bytes": 89152,
+      "sha256": "442c5227ce8dd39c127d57a2d60cb13344445b0fb3cd2f8ba680221eccdd0e85"
+    },
+    {
+      "destination": "storage-final.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/storage-final.json",
+      "bytes": 389,
+      "sha256": "722f76001efaf4d155d375eb987896380bce1a0ba99b4577d604a36204a870af"
+    },
+    {
+      "destination": "closure-tests.txt",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/closure-tests.txt",
+      "bytes": 1994,
+      "sha256": "252b99ce4e3771cab092cd3aa8466508e29674a2c9b63cf4aabe6baff83c73db"
+    },
+    {
+      "destination": "q1/query-budget/queries.jsonl",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/q1/query-budget/queries.jsonl",
+      "bytes": 105042,
+      "sha256": "a4dc3fa8a915873804679cfd002e9fc243d0573c9138589f802eb4b759b1c2bc"
+    },
+    {
+      "destination": "q2/query-budget/queries.jsonl",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/q2/query-budget/queries.jsonl",
+      "bytes": 28247,
+      "sha256": "99b7d2066b935d5611987600771d42739f0a34b72b00a3ebcc86e503aa864015"
+    },
+    {
+      "destination": "report-tables/cancellation-0915-seconds.csv",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/report-tables/cancellation-0915-seconds.csv",
+      "bytes": 94414,
+      "sha256": "34bbfc7b5a20387bd51f0bae554710e55763708ec322de568f7339111f76ed05"
+    },
+    {
+      "destination": "report-tables/cancellation-0930-seconds.csv",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/report-tables/cancellation-0930-seconds.csv",
+      "bytes": 484317,
+      "sha256": "ea9c943a05bef1233b117c4bfbaff34e9a0fc716bf57f6cdf34be2d9390bab64"
+    },
+    {
+      "destination": "report-tables/cancellation-cross.csv",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/report-tables/cancellation-cross.csv",
+      "bytes": 57368,
+      "sha256": "d81b782597ab795edd74ba0678513eeb35549ef5a967e92e463d7286ead83a5a"
+    },
+    {
+      "destination": "cleanup/2024-01-02-plan.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2024-01-02-plan.json",
+      "bytes": 12391,
+      "sha256": "edc2181e916b0f0c0df6c21f0ed5e785854e5c8e0e64cadbb658c4bbafb2fa8c"
+    },
+    {
+      "destination": "cleanup/2024-01-02.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2024-01-02.json",
+      "bytes": 151,
+      "sha256": "d3ef88a55fbccc330d753187cc32fb23ae650c59e6081d631d2b32fcb5b04510"
+    },
+    {
+      "destination": "cleanup/2024-04-01-plan.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2024-04-01-plan.json",
+      "bytes": 12846,
+      "sha256": "2f34fe9aad39a2c3326c9acf97aa3dbf4025ef266c276632e7d51324fb8e1b8f"
+    },
+    {
+      "destination": "cleanup/2024-04-01.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2024-04-01.json",
+      "bytes": 151,
+      "sha256": "31f0e32290f99c2f9527da986155230285ebc9dfc44b6ae41786efbbf9f1a5dd"
+    },
+    {
+      "destination": "cleanup/2024-07-01-plan.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2024-07-01-plan.json",
+      "bytes": 12163,
+      "sha256": "29f807921fa20540fadf672710de5bc66ffb0df1bd8f400f77b8d82c8915b334"
+    },
+    {
+      "destination": "cleanup/2024-07-01.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2024-07-01.json",
+      "bytes": 151,
+      "sha256": "37a033d12e03a7532753bf847c820364edcf29c6e86c6ad30a632d36afbb98aa"
+    },
+    {
+      "destination": "cleanup/2024-10-08-plan.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2024-10-08-plan.json",
+      "bytes": 15348,
+      "sha256": "49932acd825191f0f5f51a0631d0ae1a6b81647677c1741c8927d7695fbb80b1"
+    },
+    {
+      "destination": "cleanup/2024-10-08.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2024-10-08.json",
+      "bytes": 152,
+      "sha256": "4184863e1267ed421bcda1fdd45eb3963b7f8227cfba66aaf29d5959ec58da95"
+    },
+    {
+      "destination": "cleanup/2025-01-02-plan.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2025-01-02-plan.json",
+      "bytes": 12847,
+      "sha256": "2e549ab87a5dd5f9b3cff42d8bfc01de44f58d78ce5b8333552b6a514c58b5cc"
+    },
+    {
+      "destination": "cleanup/2025-01-02.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2025-01-02.json",
+      "bytes": 152,
+      "sha256": "344dc50999fa467e30dca6e3e09559aded844c0afda5929932552ee8f345e280"
+    },
+    {
+      "destination": "cleanup/2025-04-01-plan.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2025-04-01-plan.json",
+      "bytes": 13073,
+      "sha256": "bf3bfc3b42e27ddc68b23b5dba33a6072c93ff802a0eb2236aea532539ccc2f0"
+    },
+    {
+      "destination": "cleanup/2025-04-01.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2025-04-01.json",
+      "bytes": 152,
+      "sha256": "837dc6981216189cee87ffe6eb14c3bbc54207361c56b9b58bebcff828c16b8c"
+    },
+    {
+      "destination": "cleanup/2025-07-01-plan.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2025-07-01-plan.json",
+      "bytes": 13072,
+      "sha256": "386d9667c4bc27998dd6e48de1bc5501012b5896c7d1e33d9494412c20761af6"
+    },
+    {
+      "destination": "cleanup/2025-07-01.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2025-07-01.json",
+      "bytes": 152,
+      "sha256": "6eb4f5e3a8dd792c4c2985f83f335f563677febde444df15c17221001a3a4012"
+    },
+    {
+      "destination": "cleanup/2025-10-09-plan.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2025-10-09-plan.json",
+      "bytes": 14894,
+      "sha256": "179f3e2fcfd3bdf270884ace070eba3cd195b1f5f568c91905a405faf605730a"
+    },
+    {
+      "destination": "cleanup/2025-10-09.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2025-10-09.json",
+      "bytes": 152,
+      "sha256": "c611b3fbe0cd03bb422702eb951f1e49c732443662ad0012c5ac2e60871447f7"
+    },
+    {
+      "destination": "cleanup/2026-01-05-plan.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2026-01-05-plan.json",
+      "bytes": 14664,
+      "sha256": "651134a0fadc700ee99d581f942ab83063834f7e3c677879886863375a93d552"
+    },
+    {
+      "destination": "cleanup/2026-01-05.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2026-01-05.json",
+      "bytes": 152,
+      "sha256": "8c9c230af597b157242e5f793812f1f161270b48e14f5f84d411c1d4bc3b8a2c"
+    },
+    {
+      "destination": "cleanup/2026-04-01-plan.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2026-04-01-plan.json",
+      "bytes": 15346,
+      "sha256": "7cfaecaa8dfc1a1ea483e65888bac69ae5da58d18004e78e98f46428b8cc2333"
+    },
+    {
+      "destination": "cleanup/2026-04-01.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2026-04-01.json",
+      "bytes": 152,
+      "sha256": "f987e5a731a03ec5883c61c7c15822bfb9aad014953b36b117272e1667399bfc"
+    },
+    {
+      "destination": "cleanup/2026-05-06-plan.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2026-05-06-plan.json",
+      "bytes": 15576,
+      "sha256": "402c01ce59ae75e4cbfbc471a53576141b4e2d09803ce12704aaa67536c62d2f"
+    },
+    {
+      "destination": "cleanup/2026-05-06.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2026-05-06.json",
+      "bytes": 152,
+      "sha256": "743669fe7f96f3986555627ed85eff7894720d47669a3ff29599658fc8f8f2bf"
+    },
+    {
+      "destination": "cleanup/2026-06-01-plan.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2026-06-01-plan.json",
+      "bytes": 15804,
+      "sha256": "e39969ae207127cebd21ae70e804ffc3c538b791ed42b0b9f803157e76e00968"
+    },
+    {
+      "destination": "cleanup/2026-06-01.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2026-06-01.json",
+      "bytes": 152,
+      "sha256": "b431eb7a2c3f63ae8e39eb8d0551bba95d786870848d1b6756b774942f8699bd"
+    },
+    {
+      "destination": "cleanup/2026-06-30-plan.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2026-06-30-plan.json",
+      "bytes": 70643,
+      "sha256": "1c8d8288cfd50398938120053a62e4bb9dd78c745396ccfd6a6d73dc994d5409"
+    },
+    {
+      "destination": "cleanup/2026-06-30.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022/cleanup/2026-06-30.json",
+      "bytes": 153,
+      "sha256": "10304ea567546d5260fbf897a8a3dee90ca55790fea77faef1026d36a895115a"
+    },
+    {
+      "destination": "resources/package-guard.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-r3-package_20261022T124225Z_d03cca9dbe064068ac87e39e955bae34.json",
+      "bytes": 6008,
+      "sha256": "1b02119e165c994e5bbe642138bde4dcb1a7ead78fb9f3e17556a46510e2b6d6"
+    },
+    {
+      "destination": "resources/report-metrics-guard.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-r3-report-metrics_20261022T125049Z_eb50a3e059e64996b88b8fa706a416c9.json",
+      "bytes": 5976,
+      "sha256": "14517fc3ab00235178b23fe227ad7b956ac489517ed7ffd2cbb2743b13f63893"
+    },
+    {
+      "destination": "resources/report-samples-guard.json",
+      "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-r3-report-samples_20261022T131409Z_ed0a67020a564f1883f9ee9a14c318da.json",
+      "bytes": 5979,
+      "sha256": "a11a636ff7229c4c1e8342d5517c533f6f18638108866ef2abbd112602f12cf7"
+    }
+  ]
+}

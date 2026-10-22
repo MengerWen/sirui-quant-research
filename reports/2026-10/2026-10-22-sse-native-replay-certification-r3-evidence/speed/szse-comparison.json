@@ -1,0 +1,68 @@
+{
+  "status": "measured",
+  "date": "2026-06-30",
+  "queries": 0,
+  "scope": "build_event_prestate accelerated=True only",
+  "sources": {
+    "order": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+      "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1",
+      "files": 32
+    },
+    "trade": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+      "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6",
+      "files": 21
+    },
+    "cancel": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-complete.json",
+      "sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce",
+      "files": 7
+    }
+  },
+  "staging_wall_seconds": 19.972341541200876,
+  "staging_cpu_seconds": 1.046448,
+  "preparation_wall_seconds": 113.14054217003286,
+  "preparation_cpu_seconds": 113.142471,
+  "scheduling": "descending event count proxy; no SSE historical stock costs apply to XSHE",
+  "jit_cache": "existing runtime cache retained; no claim of cold compilation",
+  "actual_accelerated_stock_days": 2888,
+  "revision": "04dc705c0e1be03284c720db434adab0a58252b6",
+  "result": {
+    "date": "2026-06-30",
+    "phase": "prestate",
+    "wall_seconds": 45.18700547516346,
+    "cpu_seconds": 666.2240650000001,
+    "average_effective_cores": 14.743709125982752,
+    "events": 28772925,
+    "events_per_second": 636752.196730866,
+    "cpu_microseconds_per_event": 23.154547721512504,
+    "memory_peak_bytes": 43361107968,
+    "production_call_cpu_seconds": 539.8343402580001,
+    "heaviest_stock": {
+      "code": "000725",
+      "phase": "prestate",
+      "events": 733336,
+      "output_rows": 912578,
+      "wall_seconds": 21.411614142358303,
+      "cpu_seconds": 21.39744139,
+      "failure": null,
+      "actual_accelerated": true
+    },
+    "failures": [
+      {
+        "code": "302132",
+        "phase": "prestate",
+        "events": 1043,
+        "output_rows": 0,
+        "wall_seconds": 0.012271864339709282,
+        "cpu_seconds": 0.01227713199999414,
+        "failure": "ValueError: corrected replay has unknown order references",
+        "actual_accelerated": null
+      }
+    ],
+    "wall_boundary": "fork, descending stock dispatch, production calls, return and worker shutdown; source selection/window preparation included",
+    "timed_calls": "default XSHE build_event_prestate accelerated=True",
+    "market": "XSHE"
+  }
+}

@@ -1,0 +1,1007 @@
+{
+  "date": "2026-06-30",
+  "stocks": [
+    {
+      "code": "603187",
+      "quartile": 1,
+      "events": 1152
+    },
+    {
+      "code": "688089",
+      "quartile": 1,
+      "events": 1358
+    },
+    {
+      "code": "600526",
+      "quartile": 1,
+      "events": 1900
+    },
+    {
+      "code": "600987",
+      "quartile": 1,
+      "events": 1517
+    },
+    {
+      "code": "603153",
+      "quartile": 1,
+      "events": 1231
+    },
+    {
+      "code": "688439",
+      "quartile": 1,
+      "events": 1857
+    },
+    {
+      "code": "603037",
+      "quartile": 1,
+      "events": 1661
+    },
+    {
+      "code": "688177",
+      "quartile": 1,
+      "events": 1919
+    },
+    {
+      "code": "601949",
+      "quartile": 1,
+      "events": 1931
+    },
+    {
+      "code": "688708",
+      "quartile": 1,
+      "events": 1432
+    },
+    {
+      "code": "603416",
+      "quartile": 1,
+      "events": 1860
+    },
+    {
+      "code": "688755",
+      "quartile": 1,
+      "events": 1163
+    },
+    {
+      "code": "605169",
+      "quartile": 1,
+      "events": 1898
+    },
+    {
+      "code": "603055",
+      "quartile": 1,
+      "events": 1766
+    },
+    {
+      "code": "688566",
+      "quartile": 1,
+      "events": 1875
+    },
+    {
+      "code": "605005",
+      "quartile": 1,
+      "events": 467
+    },
+    {
+      "code": "601512",
+      "quartile": 1,
+      "events": 1413
+    },
+    {
+      "code": "603418",
+      "quartile": 1,
+      "events": 1829
+    },
+    {
+      "code": "603334",
+      "quartile": 1,
+      "events": 839
+    },
+    {
+      "code": "600605",
+      "quartile": 1,
+      "events": 1681
+    },
+    {
+      "code": "600538",
+      "quartile": 1,
+      "events": 1339
+    },
+    {
+      "code": "600753",
+      "quartile": 1,
+      "events": 289
+    },
+    {
+      "code": "605089",
+      "quartile": 1,
+      "events": 957
+    },
+    {
+      "code": "600287",
+      "quartile": 1,
+      "events": 1664
+    },
+    {
+      "code": "688768",
+      "quartile": 1,
+      "events": 732
+    },
+    {
+      "code": "603557",
+      "quartile": 1,
+      "events": 664
+    },
+    {
+      "code": "600020",
+      "quartile": 1,
+      "events": 1403
+    },
+    {
+      "code": "603378",
+      "quartile": 1,
+      "events": 1042
+    },
+    {
+      "code": "603511",
+      "quartile": 1,
+      "events": 997
+    },
+    {
+      "code": "603350",
+      "quartile": 1,
+      "events": 954
+    },
+    {
+      "code": "601033",
+      "quartile": 1,
+      "events": 1074
+    },
+    {
+      "code": "601686",
+      "quartile": 1,
+      "events": 1165
+    },
+    {
+      "code": "603091",
+      "quartile": 1,
+      "events": 1386
+    },
+    {
+      "code": "688565",
+      "quartile": 1,
+      "events": 1204
+    },
+    {
+      "code": "688623",
+      "quartile": 1,
+      "events": 489
+    },
+    {
+      "code": "603376",
+      "quartile": 1,
+      "events": 822
+    },
+    {
+      "code": "600035",
+      "quartile": 1,
+      "events": 1081
+    },
+    {
+      "code": "600119",
+      "quartile": 1,
+      "events": 267
+    },
+    {
+      "code": "603585",
+      "quartile": 1,
+      "events": 1884
+    },
+    {
+      "code": "600897",
+      "quartile": 1,
+      "events": 1469
+    },
+    {
+      "code": "603008",
+      "quartile": 1,
+      "events": 646
+    },
+    {
+      "code": "605055",
+      "quartile": 1,
+      "events": 1860
+    },
+    {
+      "code": "688269",
+      "quartile": 1,
+      "events": 1260
+    },
+    {
+      "code": "688712",
+      "quartile": 1,
+      "events": 1326
+    },
+    {
+      "code": "600106",
+      "quartile": 1,
+      "events": 1323
+    },
+    {
+      "code": "600081",
+      "quartile": 1,
+      "events": 1705
+    },
+    {
+      "code": "603309",
+      "quartile": 1,
+      "events": 1422
+    },
+    {
+      "code": "603299",
+      "quartile": 1,
+      "events": 1522
+    },
+    {
+      "code": "605319",
+      "quartile": 1,
+      "events": 1552
+    },
+    {
+      "code": "603096",
+      "quartile": 1,
+      "events": 1288
+    },
+    {
+      "code": "688237",
+      "quartile": 2,
+      "events": 2084
+    },
+    {
+      "code": "688091",
+      "quartile": 2,
+      "events": 2973
+    },
+    {
+      "code": "600927",
+      "quartile": 2,
+      "events": 3150
+    },
+    {
+      "code": "600749",
+      "quartile": 2,
+      "events": 2276
+    },
+    {
+      "code": "600262",
+      "quartile": 2,
+      "events": 2022
+    },
+    {
+      "code": "603968",
+      "quartile": 2,
+      "events": 1999
+    },
+    {
+      "code": "688377",
+      "quartile": 2,
+      "events": 2595
+    },
+    {
+      "code": "600212",
+      "quartile": 2,
+      "events": 2238
+    },
+    {
+      "code": "600052",
+      "quartile": 2,
+      "events": 3518
+    },
+    {
+      "code": "688671",
+      "quartile": 2,
+      "events": 2573
+    },
+    {
+      "code": "605108",
+      "quartile": 2,
+      "events": 2336
+    },
+    {
+      "code": "603188",
+      "quartile": 2,
+      "events": 2962
+    },
+    {
+      "code": "688513",
+      "quartile": 2,
+      "events": 2254
+    },
+    {
+      "code": "600881",
+      "quartile": 2,
+      "events": 3063
+    },
+    {
+      "code": "600761",
+      "quartile": 2,
+      "events": 2483
+    },
+    {
+      "code": "603810",
+      "quartile": 2,
+      "events": 2086
+    },
+    {
+      "code": "603101",
+      "quartile": 2,
+      "events": 2223
+    },
+    {
+      "code": "603095",
+      "quartile": 2,
+      "events": 3300
+    },
+    {
+      "code": "605068",
+      "quartile": 2,
+      "events": 2334
+    },
+    {
+      "code": "603339",
+      "quartile": 2,
+      "events": 2887
+    },
+    {
+      "code": "603298",
+      "quartile": 2,
+      "events": 3223
+    },
+    {
+      "code": "600594",
+      "quartile": 2,
+      "events": 3412
+    },
+    {
+      "code": "600463",
+      "quartile": 2,
+      "events": 2366
+    },
+    {
+      "code": "600960",
+      "quartile": 2,
+      "events": 3278
+    },
+    {
+      "code": "688278",
+      "quartile": 2,
+      "events": 2088
+    },
+    {
+      "code": "603279",
+      "quartile": 2,
+      "events": 3527
+    },
+    {
+      "code": "603992",
+      "quartile": 2,
+      "events": 3285
+    },
+    {
+      "code": "600956",
+      "quartile": 2,
+      "events": 2947
+    },
+    {
+      "code": "600448",
+      "quartile": 2,
+      "events": 2461
+    },
+    {
+      "code": "688510",
+      "quartile": 2,
+      "events": 2555
+    },
+    {
+      "code": "601086",
+      "quartile": 2,
+      "events": 2230
+    },
+    {
+      "code": "688475",
+      "quartile": 2,
+      "events": 2303
+    },
+    {
+      "code": "688448",
+      "quartile": 2,
+      "events": 2320
+    },
+    {
+      "code": "600848",
+      "quartile": 2,
+      "events": 2092
+    },
+    {
+      "code": "688073",
+      "quartile": 2,
+      "events": 2579
+    },
+    {
+      "code": "603014",
+      "quartile": 2,
+      "events": 3491
+    },
+    {
+      "code": "600734",
+      "quartile": 2,
+      "events": 3430
+    },
+    {
+      "code": "688296",
+      "quartile": 2,
+      "events": 2106
+    },
+    {
+      "code": "600282",
+      "quartile": 2,
+      "events": 3489
+    },
+    {
+      "code": "688373",
+      "quartile": 2,
+      "events": 3480
+    },
+    {
+      "code": "600651",
+      "quartile": 2,
+      "events": 3097
+    },
+    {
+      "code": "600975",
+      "quartile": 2,
+      "events": 2425
+    },
+    {
+      "code": "688227",
+      "quartile": 2,
+      "events": 3194
+    },
+    {
+      "code": "603595",
+      "quartile": 2,
+      "events": 2430
+    },
+    {
+      "code": "601128",
+      "quartile": 2,
+      "events": 3136
+    },
+    {
+      "code": "603871",
+      "quartile": 2,
+      "events": 3204
+    },
+    {
+      "code": "600215",
+      "quartile": 2,
+      "events": 2484
+    },
+    {
+      "code": "688029",
+      "quartile": 2,
+      "events": 2294
+    },
+    {
+      "code": "600984",
+      "quartile": 2,
+      "events": 3311
+    },
+    {
+      "code": "688528",
+      "quartile": 2,
+      "events": 2207
+    },
+    {
+      "code": "600763",
+      "quartile": 3,
+      "events": 7353
+    },
+    {
+      "code": "600023",
+      "quartile": 3,
+      "events": 4859
+    },
+    {
+      "code": "688208",
+      "quartile": 3,
+      "events": 6448
+    },
+    {
+      "code": "688028",
+      "quartile": 3,
+      "events": 7199
+    },
+    {
+      "code": "688765",
+      "quartile": 3,
+      "events": 4385
+    },
+    {
+      "code": "600791",
+      "quartile": 3,
+      "events": 5849
+    },
+    {
+      "code": "600586",
+      "quartile": 3,
+      "events": 4135
+    },
+    {
+      "code": "600108",
+      "quartile": 3,
+      "events": 7937
+    },
+    {
+      "code": "600880",
+      "quartile": 3,
+      "events": 4074
+    },
+    {
+      "code": "688027",
+      "quartile": 3,
+      "events": 4038
+    },
+    {
+      "code": "603699",
+      "quartile": 3,
+      "events": 7305
+    },
+    {
+      "code": "600433",
+      "quartile": 3,
+      "events": 4891
+    },
+    {
+      "code": "600621",
+      "quartile": 3,
+      "events": 3712
+    },
+    {
+      "code": "688176",
+      "quartile": 3,
+      "events": 3763
+    },
+    {
+      "code": "603903",
+      "quartile": 3,
+      "events": 6309
+    },
+    {
+      "code": "601101",
+      "quartile": 3,
+      "events": 6729
+    },
+    {
+      "code": "605299",
+      "quartile": 3,
+      "events": 4922
+    },
+    {
+      "code": "603927",
+      "quartile": 3,
+      "events": 3600
+    },
+    {
+      "code": "600579",
+      "quartile": 3,
+      "events": 6352
+    },
+    {
+      "code": "600295",
+      "quartile": 3,
+      "events": 5036
+    },
+    {
+      "code": "688478",
+      "quartile": 3,
+      "events": 5554
+    },
+    {
+      "code": "688360",
+      "quartile": 3,
+      "events": 4776
+    },
+    {
+      "code": "603883",
+      "quartile": 3,
+      "events": 3961
+    },
+    {
+      "code": "688031",
+      "quartile": 3,
+      "events": 5047
+    },
+    {
+      "code": "603660",
+      "quartile": 3,
+      "events": 6668
+    },
+    {
+      "code": "688655",
+      "quartile": 3,
+      "events": 3560
+    },
+    {
+      "code": "688219",
+      "quartile": 3,
+      "events": 5350
+    },
+    {
+      "code": "603612",
+      "quartile": 3,
+      "events": 6002
+    },
+    {
+      "code": "603717",
+      "quartile": 3,
+      "events": 3665
+    },
+    {
+      "code": "601618",
+      "quartile": 3,
+      "events": 6054
+    },
+    {
+      "code": "600380",
+      "quartile": 3,
+      "events": 5427
+    },
+    {
+      "code": "688428",
+      "quartile": 3,
+      "events": 8182
+    },
+    {
+      "code": "688006",
+      "quartile": 3,
+      "events": 6789
+    },
+    {
+      "code": "688662",
+      "quartile": 3,
+      "events": 6555
+    },
+    {
+      "code": "605288",
+      "quartile": 3,
+      "events": 4304
+    },
+    {
+      "code": "688498",
+      "quartile": 3,
+      "events": 6520
+    },
+    {
+      "code": "600785",
+      "quartile": 3,
+      "events": 4330
+    },
+    {
+      "code": "688686",
+      "quartile": 3,
+      "events": 4213
+    },
+    {
+      "code": "603162",
+      "quartile": 3,
+      "events": 7668
+    },
+    {
+      "code": "688411",
+      "quartile": 3,
+      "events": 7127
+    },
+    {
+      "code": "600502",
+      "quartile": 3,
+      "events": 4720
+    },
+    {
+      "code": "600320",
+      "quartile": 3,
+      "events": 4518
+    },
+    {
+      "code": "601880",
+      "quartile": 3,
+      "events": 4146
+    },
+    {
+      "code": "600845",
+      "quartile": 3,
+      "events": 6328
+    },
+    {
+      "code": "600008",
+      "quartile": 3,
+      "events": 4706
+    },
+    {
+      "code": "688209",
+      "quartile": 3,
+      "events": 6095
+    },
+    {
+      "code": "600741",
+      "quartile": 3,
+      "events": 4504
+    },
+    {
+      "code": "600963",
+      "quartile": 3,
+      "events": 4078
+    },
+    {
+      "code": "603201",
+      "quartile": 3,
+      "events": 4488
+    },
+    {
+      "code": "601000",
+      "quartile": 3,
+      "events": 4000
+    },
+    {
+      "code": "600563",
+      "quartile": 4,
+      "events": 17224
+    },
+    {
+      "code": "603501",
+      "quartile": 4,
+      "events": 17170
+    },
+    {
+      "code": "600641",
+      "quartile": 4,
+      "events": 35812
+    },
+    {
+      "code": "603366",
+      "quartile": 4,
+      "events": 13123
+    },
+    {
+      "code": "603583",
+      "quartile": 4,
+      "events": 12030
+    },
+    {
+      "code": "688343",
+      "quartile": 4,
+      "events": 14219
+    },
+    {
+      "code": "601100",
+      "quartile": 4,
+      "events": 11243
+    },
+    {
+      "code": "688516",
+      "quartile": 4,
+      "events": 12966
+    },
+    {
+      "code": "688388",
+      "quartile": 4,
+      "events": 22976
+    },
+    {
+      "code": "600490",
+      "quartile": 4,
+      "events": 9479
+    },
+    {
+      "code": "688559",
+      "quartile": 4,
+      "events": 17610
+    },
+    {
+      "code": "600789",
+      "quartile": 4,
+      "events": 16355
+    },
+    {
+      "code": "600113",
+      "quartile": 4,
+      "events": 19940
+    },
+    {
+      "code": "605366",
+      "quartile": 4,
+      "events": 24794
+    },
+    {
+      "code": "600497",
+      "quartile": 4,
+      "events": 107341
+    },
+    {
+      "code": "688535",
+      "quartile": 4,
+      "events": 13462
+    },
+    {
+      "code": "688352",
+      "quartile": 4,
+      "events": 11211
+    },
+    {
+      "code": "688733",
+      "quartile": 4,
+      "events": 9267
+    },
+    {
+      "code": "688319",
+      "quartile": 4,
+      "events": 8683
+    },
+    {
+      "code": "600409",
+      "quartile": 4,
+      "events": 10268
+    },
+    {
+      "code": "605018",
+      "quartile": 4,
+      "events": 8603
+    },
+    {
+      "code": "601995",
+      "quartile": 4,
+      "events": 14950
+    },
+    {
+      "code": "600219",
+      "quartile": 4,
+      "events": 14036
+    },
+    {
+      "code": "603859",
+      "quartile": 4,
+      "events": 10084
+    },
+    {
+      "code": "600028",
+      "quartile": 4,
+      "events": 17152
+    },
+    {
+      "code": "600759",
+      "quartile": 4,
+      "events": 15177
+    },
+    {
+      "code": "603341",
+      "quartile": 4,
+      "events": 9176
+    },
+    {
+      "code": "601519",
+      "quartile": 4,
+      "events": 13424
+    },
+    {
+      "code": "601288",
+      "quartile": 4,
+      "events": 27216
+    },
+    {
+      "code": "600345",
+      "quartile": 4,
+      "events": 13562
+    },
+    {
+      "code": "600795",
+      "quartile": 4,
+      "events": 10366
+    },
+    {
+      "code": "601133",
+      "quartile": 4,
+      "events": 61736
+    },
+    {
+      "code": "601099",
+      "quartile": 4,
+      "events": 8659
+    },
+    {
+      "code": "600096",
+      "quartile": 4,
+      "events": 29175
+    },
+    {
+      "code": "601888",
+      "quartile": 4,
+      "events": 35037
+    },
+    {
+      "code": "603698",
+      "quartile": 4,
+      "events": 23316
+    },
+    {
+      "code": "600601",
+      "quartile": 4,
+      "events": 47171
+    },
+    {
+      "code": "688035",
+      "quartile": 4,
+      "events": 8453
+    },
+    {
+      "code": "605133",
+      "quartile": 4,
+      "events": 11558
+    },
+    {
+      "code": "600481",
+      "quartile": 4,
+      "events": 15341
+    },
+    {
+      "code": "688361",
+      "quartile": 4,
+      "events": 10138
+    },
+    {
+      "code": "600063",
+      "quartile": 4,
+      "events": 20898
+    },
+    {
+      "code": "603296",
+      "quartile": 4,
+      "events": 13875
+    },
+    {
+      "code": "600016",
+      "quartile": 4,
+      "events": 10227
+    },
+    {
+      "code": "601360",
+      "quartile": 4,
+      "events": 11590
+    },
+    {
+      "code": "600660",
+      "quartile": 4,
+      "events": 11129
+    },
+    {
+      "code": "688313",
+      "quartile": 4,
+      "events": 13947
+    },
+    {
+      "code": "603867",
+      "quartile": 4,
+      "events": 9130
+    },
+    {
+      "code": "600674",
+      "quartile": 4,
+      "events": 9245
+    },
+    {
+      "code": "601975",
+      "quartile": 4,
+      "events": 21853
+    }
+  ],
+  "queue_input_errors": [],
+  "selection": "rank by canonical events/code; four equal rank bins; lowest SHA256(date|code|selection) fifty per bin"
+}

@@ -1,0 +1,7 @@
+{
+  "revision": "04dc705c0e1be03284c720db434adab0a58252b6",
+  "audit_sha256": "1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a",
+  "source_sha256": "6f5ed2f11dbacd4437ccc6ab956560ba4492d6fe4fb9e9a8c9853c1780395bbb",
+  "selection": "native stock-days with zero pre-09:30 trades in completed r3 receipts",
+  "scope": "only normal-phase post-09:25 zero cumulative frames absent from the positive-turnover audit"
+}

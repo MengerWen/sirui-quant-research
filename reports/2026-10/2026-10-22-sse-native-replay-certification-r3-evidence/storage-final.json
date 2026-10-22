@@ -1,0 +1,11 @@
+{
+  "root": "/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022",
+  "total_bytes": 125998074,
+  "q1_bytes": 2560740,
+  "certification_bytes": 123437334,
+  "certification_limit_bytes": 268435456,
+  "q1_limit_bytes": 536870912,
+  "hot_absent": true,
+  "archive_sha256": "5f4c79f8a05a74149dbb5fbfdbafde6a8d771eb518beb4b4c3201ac2c9476db2",
+  "archive_bytes": 23056929
+}

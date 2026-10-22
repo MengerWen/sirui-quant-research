@@ -1,0 +1,17 @@
+Running as unit: guard-sse-r3-evidence-tests-1ce2e995.scope; invocation ID: c67628961fe940b4be33c4cd85e1ccda
+.............................................................            [100%]
+=============================== warnings summary ===============================
+scripts/tests/test_native_replay_certificate.py::test_quote_consumer_certificate_requires_actual_numeric_kernel
+  /home/wenjie/src/sirui-quant-research/scripts/certify_native_replay_foundation.py:249: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+    if not np.array_equal(selected[name].to_numpy(np.int64),post[target].fillna(0).clip(lower=0).to_numpy(np.int64)):
+
+scripts/tests/test_native_replay_certificate.py::test_quote_consumer_certificate_requires_actual_numeric_kernel
+  /home/wenjie/src/sirui-quant-research/scripts/certify_native_replay_foundation.py:254: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+    wanted = expected['best_'+side+'_tick_pre'].fillna(0).clip(lower=0).to_numpy(np.int64)
+
+scripts/tests/test_native_replay_consumers.py::test_second_grid_never_reads_the_later_part_of_its_second
+  /home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+61 passed, 3 warnings in 14.40s

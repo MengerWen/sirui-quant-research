@@ -1,0 +1,8 @@
+{
+  "source": "l2.official_snapshot_history_raw",
+  "catalog_sha256": "89562a17c4d1b7f1ca1d7c8eb129356c9a14fc0c9f55a3dae2f025a05ac841a0",
+  "rows": 3129131,
+  "bytes": 2261393,
+  "pages": 130,
+  "revision": "73f17be84dd2741fab405bcc2637bf20d5edee10"
+}

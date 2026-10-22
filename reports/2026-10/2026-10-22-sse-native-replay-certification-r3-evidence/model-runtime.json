@@ -1,0 +1,21 @@
+{
+  "source_log": "C:/Users/19927/.codex/sessions/2026/10/22/rollout-2026-10-22T17-53-41-01a16307-d891-7931-9d99-4b4206540bb4.jsonl",
+  "contexts": [
+    {
+      "timestamp": "2026-10-22T09:53:49.442Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "timestamp": "2026-10-22T11:49:59.533Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ],
+  "configured_model": "gpt-6.1-sol",
+  "configured_effort": "xhigh",
+  "subagents_spawned": 0,
+  "auxiliary_model_calls_requested": 0,
+  "translation_calls_requested": 0,
+  "scope": "Observed primary turn contexts and explicit controllable calls; application-internal auxiliary behavior is not exposed by this interface and is not claimed to be whitelisted"
+}
