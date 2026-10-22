@@ -69,6 +69,37 @@ def test_native_controls_reject_foreign_namespace_before_client_access(tmp_path)
         ObjectPublication(str(tmp_path), "company/bucket", native_control_reads="true")
 
 
+def test_native_json_publication_preserves_bytes_and_owned_object_metadata(tmp_path, monkeypatch):
+    import io
+    import stat
+    from contextlib import contextmanager
+    import algobench.artifact_io as module
+    monkeypatch.setattr(module.os, "getuid", lambda: 123, raising=False)
+    monkeypatch.setattr(module.os, "getgid", lambda: 456, raising=False)
+    calls = []
+
+    class Objects:
+        @contextmanager
+        def request(self, method, path, **kwargs):
+            calls.append((method, path, kwargs))
+            yield io.BytesIO(b"")
+
+    publication = module.ObjectPublication(str(tmp_path), "sirui-wangly/wangly", native_control_reads=True)
+    reader = module._ObjectControlReader(publication, Objects())
+    monkeypatch.setattr(module.ObjectPublication, "_native_reader", lambda self: reader)
+    source = tmp_path / "local.json"
+    source.write_bytes(b'{"value":123}\n')
+    publication.upload(source, tmp_path / "outputs/sirui/day/receipt.json")
+    method, path, kwargs = calls.pop()
+    assert (method, path, kwargs["data"]) == ("PUT", "/wangly/outputs/sirui/day/receipt.json", source.read_bytes())
+    assert kwargs["headers"] == {"Content-Type": "application/json", "x-amz-meta-uid": "123",
+        "x-amz-meta-gid": "456", "x-amz-meta-mode": str(stat.S_IFREG | 0o600)}
+    source.write_bytes(b"x" * (4 * 1024**2 + 1))
+    with pytest.raises(ValueError, match="four MiB"):
+        reader.upload_json(source, tmp_path / "outputs/sirui/day/receipt.json")
+    assert not calls
+
+
 def test_native_control_reader_uses_publication_mapping_for_all_bound_inputs(tmp_path, monkeypatch):
     import sys
     from types import SimpleNamespace

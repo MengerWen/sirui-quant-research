@@ -178,6 +178,10 @@ class ObjectPublication:
         return (value, hashlib.sha256(result.stdout).hexdigest()) if with_sha256 else value
 
     def upload(self, source, target):
+        if (self.native_control_reads and Path(source).suffix == ".json"
+                and Path(target).suffix == ".json" and Path(source).stat().st_size <= 4 * 1024**2):
+            self._native_reader().upload_json(source, target)
+            return
         attributes = f"uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG | 0o600}"
         arguments = [self.executable, "cp", "--quiet", "--attr", attributes]
         # 单日组件已有独立的大小准入及完整 GET/SHA；小对象不需要分片会话。
@@ -196,6 +200,19 @@ class _ObjectControlReader:
 
     def key(self, path):
         return self.publication.target(path).split("/", 2)[2]
+
+    def upload_json(self, source, target):
+        key = self.key(target)
+        if Path(source).suffix != ".json" or Path(target).suffix != ".json":
+            raise ValueError("native control publication requires JSON paths")
+        with Path(source).open("rb") as handle:
+            data = handle.read(4 * 1024**2 + 1)
+        if len(data) > 4 * 1024**2:
+            raise ValueError("native control publication exceeds four MiB")
+        with self.objects.request("PUT", "/wangly/" + key, data=data,
+                headers={"Content-Type": "application/json", "x-amz-meta-uid": str(os.getuid()),
+                    "x-amz-meta-gid": str(os.getgid()), "x-amz-meta-mode": str(stat.S_IFREG | 0o600)}) as response:
+            response.read()
 
     def readback_sha256(self, path):
         return self.objects.hash(self.objects.head(self.key(path)))
