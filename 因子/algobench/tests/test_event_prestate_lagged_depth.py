@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pandas as pd
+import pytest
 
 from algobench.event_prestate import (
     attach_lagged_opponent_depth,
@@ -8,6 +9,7 @@ from algobench.event_prestate import (
     build_event_prestate,
 )
 from algobench.event_prestate_accel import (
+    acceleration_available,
     attach_lagged_opponent_depth_accelerated,
     build_event_prestate_with_depth_accelerated,
     count_lagged_opponent_depth_accelerated,
@@ -114,6 +116,7 @@ def test_missing_history_and_missing_second_level_are_explicit() -> None:
     assert pd.isna(one_level["second_ask_tick"])
 
 
+@pytest.mark.skipif(not acceleration_available(), reason="数值深度检查点需要 Numba")
 def test_one_pass_compact_checkpoints_match_dataframe_reference() -> None:
     windows = _windows()
     columns = (
@@ -189,6 +192,7 @@ def test_one_pass_compact_checkpoints_match_dataframe_reference() -> None:
         assert counts.loc[offset, "q_gt_d_orders"] == int((q > d).sum())
 
 
+@pytest.mark.skipif(not acceleration_available(), reason="数值深度检查点需要 Numba")
 def test_checkpoint_only_replay_matches_full_emission():
     import numpy as np
     windows = _windows()

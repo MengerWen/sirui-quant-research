@@ -6,6 +6,7 @@ import pytest
 
 from algobench.cancel_phase_panel import WINDOW, compute_cancel_phase_directions_stock_day
 from algobench.depth_match_panel import project_depth_match_events
+from algobench.event_prestate_accel import acceleration_available
 from algobench.depth_match_factors import score_depth_match, aggregate_depth_match
 from algobench.sse_reconstruction import (
     SubmissionEvidence, SSEInputUnavailable, reconstruct_sse_orders, phase_lifecycle,
@@ -111,6 +112,7 @@ def test_phase_accepts_time_evidence_without_price_type_or_original_quantity():
                 np.testing.assert_equal(actual[side][0][column],value)
 
 
+@pytest.mark.skipif(not acceleration_available(), reason="深市参考深度投影需要 Numba")
 def test_depth_projection_and_scores_equal_full_submission_reference():
     expected = project_depth_match_events(gold(residual()))
     actual = project_depth_match_events(residual(),submission_evidence={10:facts()})
@@ -161,6 +163,7 @@ def partial_level():
 
 
 @pytest.mark.parametrize("limit",[100000,100100])
+@pytest.mark.skipif(not acceleration_available(), reason="深市参考深度投影需要 Numba")
 def test_execution_leaving_level_depth_identifies_quantity_and_depth_scores(limit):
     frame = partial_level()
     order = reconstruct_sse_orders(frame,window_spec=WINDOW).orders[10]
@@ -191,6 +194,7 @@ def residual_beyond_executions():
     ])
 
 
+@pytest.mark.skipif(not acceleration_available(), reason="深市参考深度投影需要 Numba")
 def test_residual_beyond_executed_levels_identifies_limit_order():
     frame = residual_beyond_executions()
     order = reconstruct_sse_orders(frame,window_spec=WINDOW).orders[10]

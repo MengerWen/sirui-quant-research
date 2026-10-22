@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 
 from algobench.event_prestate import build_event_prestate
+from algobench.event_prestate_accel import acceleration_available
 from algobench.event_windows import canonicalize_event_block, split_event_windows
 from algobench.cancel_phase_panel import WINDOW
 from snapshot.events import build_event_stream
@@ -173,6 +174,7 @@ def test_sse_cutoff_and_acceleration_preserve_native_prestate():
 
 
 @pytest.mark.parametrize("side", ["B", "S"])
+@pytest.mark.skipif(not acceleration_available(), reason="深市参考深度投影需要 Numba")
 def test_original_scores_are_not_identified_by_complete_visible_sse_events(side):
     from algobench.depth_match_panel import project_depth_match_events
     from algobench.depth_match_factors import score_depth_match, aggregate_depth_match
