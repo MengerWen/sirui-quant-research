@@ -1,0 +1,59 @@
+{
+  "r23": {
+    "passed": true,
+    "date": "2026-04-22",
+    "support_count": 2894,
+    "disabled_r19_only_supports": [],
+    "f40_stock_count": 2883,
+    "array_hashes_equal": true,
+    "coverage_equal": true,
+    "all_f40_source_identities_equal": true,
+    "reference_day_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-p75-opt-baseline-r01/daily_supports/date=2026-04-22",
+    "actual_day_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-p75-opt-r23/daily_supports/date=2026-04-22",
+    "reference_pack_sha256": "84c4c30aa01fa8874c28e970fe08c35f6057a7e0dd1a48f38852c92e292334e2",
+    "actual_pack_sha256": "72ca82d117ee11584722b1248edfe98776cde906f2c0f929066a7b3b2b26c4df",
+    "proof": "passed publication receipts bind file bytes; array identities bind complete float64 values and weights",
+    "lambda42_positive_counts_equal": true,
+    "positive_count_stock_count": 2883,
+    "reference_trace_path": "/tmp/wangly-structural-p75-opt-20261022-baseline-r01/work/scheduler_progress.jsonl",
+    "reference_trace_sha256": "3d9d53e85440f8fb8bc1614a99d975da52cd471e8347eeb10b239604fccf1561",
+    "actual_trace_sha256": "34b52adbaf5f3abdd7a13d325cdfc76789c744db4004539adc1231839d9ddf67"
+  },
+  "r24": {
+    "passed": true,
+    "date": "2026-04-22",
+    "support_count": 2894,
+    "disabled_r19_only_supports": [],
+    "f40_stock_count": 2883,
+    "array_hashes_equal": true,
+    "coverage_equal": true,
+    "all_f40_source_identities_equal": true,
+    "reference_day_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-p75-opt-baseline-r01/daily_supports/date=2026-04-22",
+    "actual_day_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-p75-opt-r24/daily_supports/date=2026-04-22",
+    "reference_pack_sha256": "84c4c30aa01fa8874c28e970fe08c35f6057a7e0dd1a48f38852c92e292334e2",
+    "actual_pack_sha256": "72ca82d117ee11584722b1248edfe98776cde906f2c0f929066a7b3b2b26c4df",
+    "proof": "passed publication receipts bind file bytes; array identities bind complete float64 values and weights",
+    "lambda42_positive_counts_equal": true,
+    "positive_count_stock_count": 2883,
+    "reference_trace_path": "/tmp/wangly-structural-p75-opt-20261022-baseline-r01/work/scheduler_progress.jsonl",
+    "reference_trace_sha256": "3d9d53e85440f8fb8bc1614a99d975da52cd471e8347eeb10b239604fccf1561",
+    "actual_trace_sha256": "4f0d2f56a1774ef4b7dad9e86a2fc7af8f440c9949c94bd1988a4a0f1a347868"
+  },
+  "archive-proof": {
+    "passed": true,
+    "date": "2026-04-22",
+    "independent_archive_extraction": true,
+    "all_member_hashes_verified": true,
+    "all_member_parquet_contents_validated": true,
+    "source_count": 2883,
+    "manifest_sha256": "3c9352d6c8a10926d1f728337163abc6e4105e906cb4aa7518b8485db00245e6",
+    "archive": {
+      "bytes": 238607250,
+      "compression": "zstd",
+      "file": "f40_sources.tar",
+      "sha256": "52368b6c574c083771580eb52d4431e8069d143c0a2637b6b80e932376285d15"
+    },
+    "seconds": 3.7289530634880066,
+    "raw_l2_read": false
+  }
+}

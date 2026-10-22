@@ -1,0 +1,40 @@
+{
+  "schema_version": "structural-p75-efficiency-evidence-manifest-v1",
+  "files": [
+    {
+      "path": "reports/2026-10/2026-10-22-structural-p75-efficiency-evidence/2026-10-22-compilation-preparation.json",
+      "bytes": 163,
+      "sha256": "916640024d38216378704bb9643a0ae7686ebd7fe69084afb6932dabee8b0b5d"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-structural-p75-efficiency-evidence/2026-10-22-final-admission.json",
+      "bytes": 74936,
+      "sha256": "c8f4d8b7bc908c248f375563250dcf6f4fcd405c25de27a905dc46c17c8feb05"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-structural-p75-efficiency-evidence/2026-10-22-final-correctness.json",
+      "bytes": 3172,
+      "sha256": "2a22fa3554a833fe96a6bd4f3a62d73b39d9bc79ed3e840c9415991e7a3d3b5c"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-structural-p75-efficiency-evidence/2026-10-22-measurements.json",
+      "bytes": 338718,
+      "sha256": "b7bdbec29f8c8297324fd020396210937c0af4a4ecaa0c710a008081b049522b"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-structural-p75-efficiency-evidence/2026-10-22-reuse-source-inventory.json",
+      "bytes": 62692,
+      "sha256": "b605485d1aac86af80bb9b6518676ca3f6280c92379bad73e1befc9eeb9575f7"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-structural-p75-efficiency-evidence/2026-10-22-source-and-tests.json",
+      "bytes": 12608,
+      "sha256": "2f6ad1e229952309d81afe85026d583a25a7b7e059bcbf72284a4c892f7ff1a4"
+    },
+    {
+      "path": "PLAN/2026-10-22-structural-p75-efficiency.md",
+      "bytes": 20186,
+      "sha256": "68e98238c96c08449f5a298845d91a762d4145bcf636bf1e0a1eb12fdc2f51e3"
+    }
+  ]
+}

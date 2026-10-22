@@ -1,0 +1,1832 @@
+{
+  "captured_at_utc": "2026-10-22T15:24:42.651869+00:00",
+  "days": {
+    "2024-12-30": {
+      "structural-601-v7-r01": {
+        "day_summary": {
+          "business_command_wall_seconds": 1866.2524808607996,
+          "business_exit_code": 0,
+          "business_revision": "1ceb00e62f210e50cc2479b459ee9469311febae",
+          "calibration_lineage": {
+            "active_groups": [
+              "f16_priority_scales",
+              "f31_bottleneck_threshold",
+              "f40_matching_gates",
+              "lambda40",
+              "lambda42",
+              "f85_depth_scale",
+              "lambda_RV",
+              "p03_depletion_scale"
+            ],
+            "cancel_classification_contract": "szse-observable-immediate-residual-v1",
+            "cutoff_truncated_blocks": 0,
+            "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+            "cutoff_unpublished_quantity": 0,
+            "evidence_window": "[09:30:00,09:35:00)",
+            "feature_scope_identity": {
+              "content_sha256": "fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18",
+              "dependency_inventory_sha256": "698b3b57d5ebde7e4172ecd34aea42a5455e5d419d2260f0797713ba91759c2c",
+              "feature_manifest_sha256": "be00f59304680b34ee6f37d8dad608fd9a241c20585a61638317e1eadd714e99"
+            },
+            "immediate_residual_orders": 335,
+            "immediate_residual_removed_quantity": 2316400,
+            "no_evidence_codes": [],
+            "observed_worker_count": 2837,
+            "replay_options": {
+              "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+              "fix_a": true,
+              "fix_c": true,
+              "input_quality_contract": "complete-known-contiguous-v1",
+              "post_event_hold": true,
+              "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+              "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+              "temporal_state_contract": "post-event-hold-grid-lag-v1",
+              "terminal_closure_contract": "same-channel-or-limit-price-v1",
+              "trade_price_source": "execution-v1",
+              "version": "szse-matching-episodes-v7"
+            },
+            "resolved_replay_options": {
+              "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+              "fix_a": true,
+              "fix_c": true,
+              "input_quality_contract": "complete-known-contiguous-v1",
+              "post_event_hold": true,
+              "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+              "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+              "temporal_state_contract": "post-event-hold-grid-lag-v1",
+              "terminal_closure_contract": "same-channel-or-limit-price-v1",
+              "trade_price_source": "execution-v1",
+              "version": "szse-matching-episodes-v7"
+            },
+            "schema_version": "corrected-344-worker-lineage-v1",
+            "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653",
+            "terminal_price_closed": 45,
+            "terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+            "trade_price_source": "execution-v1",
+            "worker_codes_sha256": "19fb0d59a30598fc07c3c0f36265221bc672d818b45d17d03ec48a50a126f346",
+            "worker_count": 2837,
+            "worker_lineage_sha256": "8d8c80e9630f72fc8d2cdc13f265a8f8fefaa6912839a79c31c65ebab8f496b0"
+          },
+          "correctness": {
+            "checks": {
+              "all_required_supports_nonempty": true,
+              "all_stock_days_accounted": true,
+              "collected_support_inventory": [
+                "f16.queue_improvement_ratio",
+                "f16.price_priority_ticks",
+                "f31.bottleneck_quality",
+                "f40.episode_gap_seconds",
+                "f40.episode_gap_events",
+                "lambda42.best_R",
+                "f85.two_sided_best_depth",
+                "lambda_RV.v32",
+                "p03.depletion"
+              ],
+              "day_pack_verified": true,
+              "f40_source_capture": true,
+              "labels_or_returns_read": false,
+              "scratch_has_no_orphans": true,
+              "synthetic_data_used": false
+            },
+            "empty_fail_closed_supports": [],
+            "passed": true,
+            "schema_version": "open5m-structural-calibration-correctness-v2"
+          },
+          "data_source_gap_stock_days": 0,
+          "data_source_gaps": [],
+          "dates": [
+            "2024-12-30"
+          ],
+          "evidence_stock_days": 2837,
+          "execution_settings": {
+            "bbo_whole_day_actions": false,
+            "compute_workers": 12,
+            "parser_threads": 4,
+            "streaming_compute_workers_after_extraction": 16
+          },
+          "input_receipt_sha256": "58e2a115afa0786f5c8ba2da0b62347ca6285b4a5b5b0d5ba9439a367ebe1777",
+          "no_evidence_stock_days": 11,
+          "peak_rss_bytes": 4823597056,
+          "query_telemetry": [],
+          "return_labels_read": false,
+          "rows": {
+            "cancel": 1985590,
+            "events": 20105685,
+            "order": 11735155,
+            "trade": 6384940
+          },
+          "schema_version": "open5m-structural-calibration-run-summary-v2",
+          "scratch_before_cleanup": {
+            "file_count": 3,
+            "files": [
+              {
+                "bytes": 0,
+                "path": "scheduler_manifest.failures.jsonl"
+              },
+              {
+                "bytes": 1439340,
+                "path": "scheduler_manifest.jsonl"
+              },
+              {
+                "bytes": 25604040,
+                "path": "scheduler_progress.jsonl"
+              }
+            ],
+            "orphan_files": [],
+            "schema_version": "open5m-structural-calibration-scratch-inventory-v2",
+            "scratch_root": "/tmp/wangly-structural-v7-admission-20261022-r03/work/16-batch/date=2024-12-30",
+            "total_bytes": 27043380
+          },
+          "single_day_wall_limit_seconds": null,
+          "single_day_wall_pass": null,
+          "stage_telemetry": {
+            "all_worker_seconds": 2529.7802519667894,
+            "date_merge_and_write_seconds": 57.82807076908648,
+            "normalize_and_replay_worker_seconds": 2270.043854089454,
+            "replay_kernel_compile_seconds": 0.0002336055040359497,
+            "setup_and_metadata_seconds": 4.437643392011523,
+            "source_read_and_scheduler_seconds": 1796.879814343527,
+            "structural_collection_worker_seconds": 257.70005092583597
+          },
+          "status": "complete",
+          "stock_days": 2848,
+          "synthetic_data_used": false,
+          "universe_hash": "ab847e9c9e328547ac3901998cdbbcbad8117b7edf4d39335f691434087bf6fb"
+        },
+        "collection_timing": null
+      },
+      "structural-final-admission-r01": {
+        "day_summary": {
+          "business_command_wall_seconds": 316.21252028271556,
+          "business_exit_code": 0,
+          "business_revision": "0582d483220c382684a6a106b51551fe37d91713",
+          "calibration_lineage": {
+            "active_groups": [
+              "f16_priority_scales",
+              "f31_bottleneck_threshold",
+              "f40_matching_gates",
+              "lambda40",
+              "lambda42",
+              "f85_depth_scale",
+              "lambda_RV",
+              "p03_depletion_scale"
+            ],
+            "cancel_classification_contract": "szse-observable-immediate-residual-v1",
+            "cutoff_truncated_blocks": 0,
+            "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+            "cutoff_unpublished_quantity": 0,
+            "evidence_window": "[09:30:00,09:35:00)",
+            "feature_scope_identity": {
+              "content_sha256": "fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18",
+              "dependency_inventory_sha256": "698b3b57d5ebde7e4172ecd34aea42a5455e5d419d2260f0797713ba91759c2c",
+              "feature_manifest_sha256": "be00f59304680b34ee6f37d8dad608fd9a241c20585a61638317e1eadd714e99"
+            },
+            "immediate_residual_orders": 335,
+            "immediate_residual_removed_quantity": 2316400,
+            "no_evidence_codes": [],
+            "observed_worker_count": 2837,
+            "replay_options": {
+              "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+              "fix_a": true,
+              "fix_c": true,
+              "input_quality_contract": "complete-known-contiguous-v1",
+              "post_event_hold": true,
+              "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+              "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+              "temporal_state_contract": "post-event-hold-grid-lag-v1",
+              "terminal_closure_contract": "same-channel-or-limit-price-v1",
+              "trade_price_source": "execution-v1",
+              "version": "szse-matching-episodes-v7"
+            },
+            "resolved_replay_options": {
+              "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+              "fix_a": true,
+              "fix_c": true,
+              "input_quality_contract": "complete-known-contiguous-v1",
+              "post_event_hold": true,
+              "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+              "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+              "temporal_state_contract": "post-event-hold-grid-lag-v1",
+              "terminal_closure_contract": "same-channel-or-limit-price-v1",
+              "trade_price_source": "execution-v1",
+              "version": "szse-matching-episodes-v7"
+            },
+            "schema_version": "corrected-344-worker-lineage-v1",
+            "scientific_code_sha256": "7e4956f0a62bf629a81f80dc47cec5cd96cc498f8f25ae0559c741bf586ae771",
+            "terminal_price_closed": 45,
+            "terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+            "trade_price_source": "execution-v1",
+            "worker_codes_sha256": "19fb0d59a30598fc07c3c0f36265221bc672d818b45d17d03ec48a50a126f346",
+            "worker_count": 2837,
+            "worker_lineage_sha256": "71eb476ac55db6af2ec35b2c868de7f79074bb2c0f1fecb635aec9124539aad9"
+          },
+          "correctness": {
+            "checks": {
+              "all_required_supports_nonempty": true,
+              "all_stock_days_accounted": true,
+              "collected_support_inventory": [
+                "f16.queue_improvement_ratio",
+                "f16.price_priority_ticks",
+                "f31.bottleneck_quality",
+                "f40.episode_gap_seconds",
+                "f40.episode_gap_events",
+                "lambda42.best_R",
+                "f85.two_sided_best_depth",
+                "lambda_RV.v32",
+                "p03.depletion"
+              ],
+              "day_pack_verified": true,
+              "f40_source_capture": true,
+              "labels_or_returns_read": false,
+              "scratch_has_no_orphans": true,
+              "synthetic_data_used": false
+            },
+            "empty_fail_closed_supports": [],
+            "passed": true,
+            "schema_version": "open5m-structural-calibration-correctness-v2"
+          },
+          "data_source_gap_stock_days": 0,
+          "data_source_gaps": [],
+          "dates": [
+            "2024-12-30"
+          ],
+          "evidence_stock_days": 2837,
+          "execution_settings": {
+            "bbo_whole_day_actions": false,
+            "compute_workers": 12,
+            "pair_cancel_workers": 16,
+            "pair_overlap_min_rows": 0,
+            "pair_parallel_min_rows": 1000000,
+            "parser_threads": 4,
+            "range_priority_codes": [
+              "001391",
+              "002361",
+              "002580"
+            ],
+            "streaming_compute_workers_after_extraction": 16,
+            "streaming_f40_archive": true,
+            "structural_cpu_slot_capacity": 16
+          },
+          "input_receipt_sha256": "1f23d47df679c4261d1a7078baabca52326f6a1988ef94f996a3cc90cbe8caa7",
+          "no_evidence_stock_days": 11,
+          "peak_rss_bytes": 3516313600,
+          "publication_step_seconds": {
+            "day_pack_commit_seconds": 2.015552196651697,
+            "f40_persistent_commit_seconds": 1.7042347341775894,
+            "f40_prepare_seconds": 1.558083649724722,
+            "f40_publication_remaining_wait_seconds": 0.9742275439202785,
+            "f40_stream_cpu_slot_wait_seconds": 0.04053397290408611,
+            "f40_stream_first_member_seconds": 7.82397235929966,
+            "f40_stream_last_member_seconds": 310.27311712130904,
+            "f40_stream_process_start_seconds": 0.002821020781993866,
+            "f40_stream_upload_finished_seconds": 312.20997520908713,
+            "receipt_bind_seconds": 0.09368555806577206,
+            "support_merge_seconds": 1.3404957354068756
+          },
+          "query_telemetry": [
+            {
+              "bytes_read": 859079516,
+              "code_count": 2837,
+              "data_time_intervals": [
+                {
+                  "end_exclusive": "2024-12-30 09:35:00",
+                  "start_inclusive": null
+                }
+              ],
+              "data_time_intervals_fingerprint": "ed3530079c154d97015693e8ec95fbc84344329df1f7b935f85ef1c54d2104bf",
+              "data_time_upper_bound": "2024-12-30 09:35:00",
+              "date": "2024-12-30",
+              "discarded_rows": 995513,
+              "drain_seconds": 17.445634309202433,
+              "elapsed_seconds": 22.479187874123454,
+              "first_row_seconds": 1.2614964246749878,
+              "grouping_seconds": 3.3876703958958387,
+              "max_completed_query_bytes": 55839173,
+              "max_completed_query_rows": 828969,
+              "parse_seconds": 1.3682333957403898,
+              "parser_threads_per_query": 4,
+              "peak_rss_bytes": 2273640448,
+              "planned_tables": [
+                "order",
+                "trade",
+                "cancel"
+              ],
+              "query_count": 26,
+              "query_pushdown_fallback": false,
+              "read_rows": 12730668,
+              "retained_rows": 11735155,
+              "rows": 11735155,
+              "sql_first_byte_seconds": 7.125828200951219,
+              "sql_lock_wait_seconds": 0.058121638372540474,
+              "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+              "table": "order",
+              "table_parallelism": 1,
+              "trading_window_wait_seconds": 0.0009758342057466507,
+              "transfer_after_first_byte_seconds": 10.069477653130889
+            },
+            {
+              "bytes_read": 469122864,
+              "code_count": 2837,
+              "data_time_intervals": [
+                {
+                  "end_exclusive": "2024-12-30 09:35:00",
+                  "start_inclusive": null
+                }
+              ],
+              "data_time_intervals_fingerprint": "ed3530079c154d97015693e8ec95fbc84344329df1f7b935f85ef1c54d2104bf",
+              "data_time_upper_bound": "2024-12-30 09:35:00",
+              "date": "2024-12-30",
+              "discarded_rows": 0,
+              "drain_seconds": 8.213877003639936,
+              "elapsed_seconds": 10.206662733107805,
+              "first_row_seconds": 0.03666420467197895,
+              "grouping_seconds": 1.4246664997190237,
+              "max_completed_query_bytes": 40887230,
+              "max_completed_query_rows": 556705,
+              "parse_seconds": 0.42327179946005344,
+              "parser_threads_per_query": 4,
+              "peak_rss_bytes": 2273640448,
+              "planned_tables": [
+                "order",
+                "trade",
+                "cancel"
+              ],
+              "query_count": 24,
+              "query_pushdown_fallback": false,
+              "read_rows": 6384940,
+              "retained_rows": 6384940,
+              "rows": 6384940,
+              "sql_first_byte_seconds": 2.586720323190093,
+              "sql_lock_wait_seconds": 0.015598522499203682,
+              "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+              "table": "trade",
+              "table_parallelism": 1,
+              "trading_window_wait_seconds": 0.0010563209652900696,
+              "transfer_after_first_byte_seconds": 5.458928616717458
+            },
+            {
+              "bytes_read": 115390809,
+              "code_count": 2837,
+              "data_time_intervals": [
+                {
+                  "end_exclusive": "2024-12-30 09:35:00",
+                  "start_inclusive": null
+                }
+              ],
+              "data_time_intervals_fingerprint": "ed3530079c154d97015693e8ec95fbc84344329df1f7b935f85ef1c54d2104bf",
+              "data_time_upper_bound": "2024-12-30 09:35:00",
+              "date": "2024-12-30",
+              "discarded_rows": 0,
+              "drain_seconds": 5.808089846745133,
+              "elapsed_seconds": 6.8894678726792336,
+              "first_row_seconds": 0.03573954105377197,
+              "grouping_seconds": 0.8430357351899147,
+              "max_completed_query_bytes": 13748862,
+              "max_completed_query_rows": 237188,
+              "parse_seconds": 0.18637639097869396,
+              "parser_threads_per_query": 4,
+              "peak_rss_bytes": 2273640448,
+              "planned_tables": [
+                "order",
+                "trade",
+                "cancel"
+              ],
+              "query_count": 24,
+              "query_pushdown_fallback": false,
+              "read_rows": 1985590,
+              "retained_rows": 1985590,
+              "rows": 1985590,
+              "sql_first_byte_seconds": 3.658247185871005,
+              "sql_lock_wait_seconds": 0.011870339512825012,
+              "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+              "table": "cancel",
+              "table_parallelism": 1,
+              "trading_window_wait_seconds": 0.000978739932179451,
+              "transfer_after_first_byte_seconds": 1.9863052498549223
+            }
+          ],
+          "return_labels_read": false,
+          "rows": {
+            "cancel": 1985590,
+            "events": 20105685,
+            "order": 11735155,
+            "trade": 6384940
+          },
+          "schema_version": "open5m-structural-calibration-run-summary-v2",
+          "scratch_before_cleanup": {
+            "file_count": 3,
+            "files": [
+              {
+                "bytes": 0,
+                "path": "scheduler_manifest.failures.jsonl"
+              },
+              {
+                "bytes": 1438722,
+                "path": "scheduler_manifest.jsonl"
+              },
+              {
+                "bytes": 26689595,
+                "path": "scheduler_progress.jsonl"
+              }
+            ],
+            "orphan_files": [],
+            "schema_version": "open5m-structural-calibration-scratch-inventory-v2",
+            "scratch_root": "/tmp/wangly-structural-p75-opt-20261022-final-admission-r01/work/date=2024-12-30",
+            "total_bytes": 28128317
+          },
+          "single_day_wall_limit_seconds": null,
+          "single_day_wall_pass": null,
+          "stage_telemetry": {
+            "all_worker_seconds": 756.80522425659,
+            "date_merge_and_write_seconds": 3.3574677500873804,
+            "normalize_and_replay_worker_seconds": 644.3286883551627,
+            "replay_kernel_compile_seconds": 0.0,
+            "setup_and_metadata_seconds": 0.45123003236949444,
+            "source_read_and_scheduler_seconds": 311.6997541580349,
+            "structural_collection_worker_seconds": 110.39699743129313
+          },
+          "status": "complete",
+          "stock_days": 2848,
+          "synthetic_data_used": false,
+          "universe_hash": "ab847e9c9e328547ac3901998cdbbcbad8117b7edf4d39335f691434087bf6fb"
+        },
+        "collection_timing": {
+          "boundary": "before child launch through child exit, daily publication validation and manifest write",
+          "child_command_wall_seconds": 317.7257591020316,
+          "collection_and_publication_wall_seconds": 321.7799214627594,
+          "collection_day_concurrency": 1,
+          "date": "2024-12-30"
+        }
+      },
+      "comparison": {
+        "actual_day_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-final-admission-r01/daily_supports/date=2024-12-30",
+        "actual_pack_sha256": "e7e16c8cdb52f891425c8d808423c958b6ebb53a9a2c07db7540d851bb107138",
+        "actual_trace_sha256": "1e50354cad88f19c3e8f9196081f8296115bdb31f0d54d8dad539394e602412b",
+        "all_f40_source_identities_equal": true,
+        "array_hashes_equal": true,
+        "coverage_equal": true,
+        "date": "2024-12-30",
+        "disabled_r19_only_supports": [],
+        "f40_stock_count": 2837,
+        "lambda42_positive_count_totals": {
+          "best_quote_response_opposite_bbo": 15500556921,
+          "best_quote_response_own_bbo": 52037251592
+        },
+        "lambda42_positive_counts_equal": true,
+        "passed": true,
+        "positive_count_stock_count": 2837,
+        "proof": "passed publication receipts bind file bytes; array identities bind complete float64 values and weights",
+        "reference_day_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-12-30",
+        "reference_pack_sha256": "912467708f1096ad155fbe4ee0c5f30f2b3d1741805bdb5a88c5d7e1db6b427c",
+        "reference_trace_sha256": "6498c86d9cdd46a0081a7769b0a021a7bd930c95c6599240a6b71ed740ce64e3",
+        "support_count": 2848
+      },
+      "comparison_guard_manifest_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural-admission-compare-2024-12-30_20261022T152358Z_1847af991d6440a09a0cfc43d70d67e0.json",
+      "comparison_guard_manifest": {
+        "argv": [
+          "python",
+          "scripts/compare_open5m_structural_observations.py",
+          "--reference",
+          "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-12-30",
+          "--actual",
+          "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-final-admission-r01/daily_supports/date=2024-12-30",
+          "--compare-lambda42-positive-counts",
+          "--output",
+          "/tmp/wangly-structural-p75-opt-20261022-admission-comparison-r01/2024-12-30.json"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 5.060182522982359,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "python",
+            "scripts/compare_open5m_structural_observations.py",
+            "--reference",
+            "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-12-30",
+            "--actual",
+            "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-final-admission-r01/daily_supports/date=2024-12-30",
+            "--compare-lambda42-positive-counts",
+            "--output",
+            "/tmp/wangly-structural-p75-opt-20261022-admission-comparison-r01/2024-12-30.json"
+          ],
+          "end_epoch": 1792682644.046603,
+          "exit_code": 0,
+          "raw_wall_seconds": 5.060146953910589,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1792682638.9864547
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-10-22T15:24:04.601840Z",
+        "exit_code": 0,
+        "git_revision": "0582d483220c382684a6a106b51551fe37d91713",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "structural-admission-compare-2024-12-30",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 12305182720
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.54 avg60=0.12 avg300=0.07 total=54250639728\nfull avg10=0.54 avg60=0.12 avg300=0.07 total=53920936356",
+          "start": "some avg10=0.00 avg60=0.03 avg300=0.05 total=54250637288\nfull avg10=0.00 avg60=0.03 avg300=0.05 total=53920933916"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.23813626904664603,
+          "cpu_system_seconds": 0.23745,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 1.314928,
+          "cpu_user_seconds": 1.077478,
+          "io_read_bytes": 16384,
+          "io_read_operations": 19120,
+          "io_write_bytes": 0,
+          "io_write_operations": 6,
+          "memory_current_end_bytes": 127508480,
+          "memory_peak_bytes": 298311680,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 5.521746037527919
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 298311680,
+        "scope_unit": "guard-structural-admission-compare-2024-12-30-56c71087.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-22T15:23:58.897025Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 5.521746037527919,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-10-22T08:57:00+08:00",
+              "missing_started": "2026-10-22T08:52:00+08:00",
+              "thaw": "2026-10-22T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/tmp/wangly-structural-p75-opt-20261022-admission-comparison-r01/guard-runtime/trading-events/guard-structural-admission-compare-2024-12-30-56c71087.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 0.000147,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 60.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 27444
+          },
+          "enabled": true,
+          "idle_seconds": 5.598999951034784,
+          "last_progress_source": "command_started",
+          "last_progress_ts": "2026-10-22T15:23:58.984079Z",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    "2025-04-02": {
+      "structural-601-v7-r01": {
+        "day_summary": {
+          "business_command_wall_seconds": 85.48997648246586,
+          "business_exit_code": 0,
+          "business_revision": "1ceb00e62f210e50cc2479b459ee9469311febae",
+          "calibration_lineage": {
+            "active_groups": [
+              "f16_priority_scales",
+              "f31_bottleneck_threshold",
+              "f40_matching_gates",
+              "lambda40",
+              "lambda42",
+              "f85_depth_scale",
+              "lambda_RV",
+              "p03_depletion_scale"
+            ],
+            "cancel_classification_contract": "szse-observable-immediate-residual-v1",
+            "cutoff_truncated_blocks": 0,
+            "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+            "cutoff_unpublished_quantity": 0,
+            "evidence_window": "[09:30:00,09:35:00)",
+            "feature_scope_identity": {
+              "content_sha256": "fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18",
+              "dependency_inventory_sha256": "698b3b57d5ebde7e4172ecd34aea42a5455e5d419d2260f0797713ba91759c2c",
+              "feature_manifest_sha256": "be00f59304680b34ee6f37d8dad608fd9a241c20585a61638317e1eadd714e99"
+            },
+            "immediate_residual_orders": 250,
+            "immediate_residual_removed_quantity": 1096264,
+            "no_evidence_codes": [],
+            "observed_worker_count": 2858,
+            "replay_options": {
+              "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+              "fix_a": true,
+              "fix_c": true,
+              "input_quality_contract": "complete-known-contiguous-v1",
+              "post_event_hold": true,
+              "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+              "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+              "temporal_state_contract": "post-event-hold-grid-lag-v1",
+              "terminal_closure_contract": "same-channel-or-limit-price-v1",
+              "trade_price_source": "execution-v1",
+              "version": "szse-matching-episodes-v7"
+            },
+            "resolved_replay_options": {
+              "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+              "fix_a": true,
+              "fix_c": true,
+              "input_quality_contract": "complete-known-contiguous-v1",
+              "post_event_hold": true,
+              "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+              "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+              "temporal_state_contract": "post-event-hold-grid-lag-v1",
+              "terminal_closure_contract": "same-channel-or-limit-price-v1",
+              "trade_price_source": "execution-v1",
+              "version": "szse-matching-episodes-v7"
+            },
+            "schema_version": "corrected-344-worker-lineage-v1",
+            "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653",
+            "terminal_price_closed": 52,
+            "terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+            "trade_price_source": "execution-v1",
+            "worker_codes_sha256": "aeeeb33ed48a83e804939618a4dfabe843d43486cc65b61e52cef59c4ba24b52",
+            "worker_count": 2858,
+            "worker_lineage_sha256": "403027fbae8e00eee9ca2a59a3c3d93e995834074185ece226a7a2ccaff03fcd"
+          },
+          "correctness": {
+            "checks": {
+              "all_required_supports_nonempty": true,
+              "all_stock_days_accounted": true,
+              "collected_support_inventory": [
+                "f16.queue_improvement_ratio",
+                "f16.price_priority_ticks",
+                "f31.bottleneck_quality",
+                "f40.episode_gap_seconds",
+                "f40.episode_gap_events",
+                "lambda42.best_R",
+                "f85.two_sided_best_depth",
+                "lambda_RV.v32",
+                "p03.depletion"
+              ],
+              "day_pack_verified": true,
+              "f40_source_capture": true,
+              "labels_or_returns_read": false,
+              "scratch_has_no_orphans": true,
+              "synthetic_data_used": false
+            },
+            "empty_fail_closed_supports": [],
+            "passed": true,
+            "schema_version": "open5m-structural-calibration-correctness-v2"
+          },
+          "data_source_gap_stock_days": 0,
+          "data_source_gaps": [],
+          "dates": [
+            "2025-04-02"
+          ],
+          "evidence_stock_days": 2858,
+          "execution_settings": {
+            "bbo_whole_day_actions": true,
+            "compute_workers": 12,
+            "parser_threads": 4,
+            "streaming_compute_workers_after_extraction": 16
+          },
+          "input_receipt_sha256": "b82846e242803422eedec5ae6ca6d2e74fcf11602f631946cb72609c201b283b",
+          "no_evidence_stock_days": 5,
+          "peak_rss_bytes": 2862923776,
+          "query_telemetry": [],
+          "return_labels_read": false,
+          "rows": {
+            "cancel": 1454996,
+            "events": 14852615,
+            "order": 9066461,
+            "trade": 4331158
+          },
+          "schema_version": "open5m-structural-calibration-run-summary-v2",
+          "scratch_before_cleanup": {
+            "file_count": 3,
+            "files": [
+              {
+                "bytes": 0,
+                "path": "scheduler_manifest.failures.jsonl"
+              },
+              {
+                "bytes": 1447879,
+                "path": "scheduler_manifest.jsonl"
+              },
+              {
+                "bytes": 25765172,
+                "path": "scheduler_progress.jsonl"
+              }
+            ],
+            "orphan_files": [],
+            "schema_version": "open5m-structural-calibration-scratch-inventory-v2",
+            "scratch_root": "/tmp/wangly-structural-v7-admission-20261022-r01/work/16-whole/date=2025-04-02",
+            "total_bytes": 27213051
+          },
+          "single_day_wall_limit_seconds": null,
+          "single_day_wall_pass": null,
+          "stage_telemetry": {
+            "all_worker_seconds": 653.9124326407909,
+            "date_merge_and_write_seconds": 15.962430614978075,
+            "normalize_and_replay_worker_seconds": 470.8074650093913,
+            "replay_kernel_compile_seconds": 0.00019971653819084167,
+            "setup_and_metadata_seconds": 1.8038882594555616,
+            "source_read_and_scheduler_seconds": 66.7026362977922,
+            "structural_collection_worker_seconds": 181.20407168753445
+          },
+          "status": "complete",
+          "stock_days": 2863,
+          "synthetic_data_used": false,
+          "universe_hash": "809d7b15662f4e0c84cdbff01a4d097890518afe8b87febd8e1eda2af22af4cc"
+        },
+        "collection_timing": null
+      },
+      "structural-final-admission-r01": {
+        "day_summary": {
+          "business_command_wall_seconds": 48.586788633838296,
+          "business_exit_code": 0,
+          "business_revision": "0582d483220c382684a6a106b51551fe37d91713",
+          "calibration_lineage": {
+            "active_groups": [
+              "f16_priority_scales",
+              "f31_bottleneck_threshold",
+              "f40_matching_gates",
+              "lambda40",
+              "lambda42",
+              "f85_depth_scale",
+              "lambda_RV",
+              "p03_depletion_scale"
+            ],
+            "cancel_classification_contract": "szse-observable-immediate-residual-v1",
+            "cutoff_truncated_blocks": 0,
+            "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+            "cutoff_unpublished_quantity": 0,
+            "evidence_window": "[09:30:00,09:35:00)",
+            "feature_scope_identity": {
+              "content_sha256": "fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18",
+              "dependency_inventory_sha256": "698b3b57d5ebde7e4172ecd34aea42a5455e5d419d2260f0797713ba91759c2c",
+              "feature_manifest_sha256": "be00f59304680b34ee6f37d8dad608fd9a241c20585a61638317e1eadd714e99"
+            },
+            "immediate_residual_orders": 250,
+            "immediate_residual_removed_quantity": 1096264,
+            "no_evidence_codes": [],
+            "observed_worker_count": 2858,
+            "replay_options": {
+              "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+              "fix_a": true,
+              "fix_c": true,
+              "input_quality_contract": "complete-known-contiguous-v1",
+              "post_event_hold": true,
+              "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+              "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+              "temporal_state_contract": "post-event-hold-grid-lag-v1",
+              "terminal_closure_contract": "same-channel-or-limit-price-v1",
+              "trade_price_source": "execution-v1",
+              "version": "szse-matching-episodes-v7"
+            },
+            "resolved_replay_options": {
+              "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+              "fix_a": true,
+              "fix_c": true,
+              "input_quality_contract": "complete-known-contiguous-v1",
+              "post_event_hold": true,
+              "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+              "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+              "temporal_state_contract": "post-event-hold-grid-lag-v1",
+              "terminal_closure_contract": "same-channel-or-limit-price-v1",
+              "trade_price_source": "execution-v1",
+              "version": "szse-matching-episodes-v7"
+            },
+            "schema_version": "corrected-344-worker-lineage-v1",
+            "scientific_code_sha256": "7e4956f0a62bf629a81f80dc47cec5cd96cc498f8f25ae0559c741bf586ae771",
+            "terminal_price_closed": 52,
+            "terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+            "trade_price_source": "execution-v1",
+            "worker_codes_sha256": "aeeeb33ed48a83e804939618a4dfabe843d43486cc65b61e52cef59c4ba24b52",
+            "worker_count": 2858,
+            "worker_lineage_sha256": "8d43d32748d1e4dc7ed282020cd057e9a02a5983119449f59add4d720411f461"
+          },
+          "correctness": {
+            "checks": {
+              "all_required_supports_nonempty": true,
+              "all_stock_days_accounted": true,
+              "collected_support_inventory": [
+                "f16.queue_improvement_ratio",
+                "f16.price_priority_ticks",
+                "f31.bottleneck_quality",
+                "f40.episode_gap_seconds",
+                "f40.episode_gap_events",
+                "lambda42.best_R",
+                "f85.two_sided_best_depth",
+                "lambda_RV.v32",
+                "p03.depletion"
+              ],
+              "day_pack_verified": true,
+              "f40_source_capture": true,
+              "labels_or_returns_read": false,
+              "scratch_has_no_orphans": true,
+              "synthetic_data_used": false
+            },
+            "empty_fail_closed_supports": [],
+            "passed": true,
+            "schema_version": "open5m-structural-calibration-correctness-v2"
+          },
+          "data_source_gap_stock_days": 0,
+          "data_source_gaps": [],
+          "dates": [
+            "2025-04-02"
+          ],
+          "evidence_stock_days": 2858,
+          "execution_settings": {
+            "bbo_whole_day_actions": false,
+            "compute_workers": 12,
+            "pair_cancel_workers": 16,
+            "pair_overlap_min_rows": 0,
+            "pair_parallel_min_rows": 1000000,
+            "parser_threads": 4,
+            "range_priority_codes": [
+              "001391",
+              "002361",
+              "002580"
+            ],
+            "streaming_compute_workers_after_extraction": 16,
+            "streaming_f40_archive": true,
+            "structural_cpu_slot_capacity": 16
+          },
+          "input_receipt_sha256": "af52920f29f2e5cda442ca61759c28f1a810ad1d4ef6dad99f09bf85d8f528d3",
+          "no_evidence_stock_days": 5,
+          "peak_rss_bytes": 2651787264,
+          "publication_step_seconds": {
+            "day_pack_commit_seconds": 1.9986187387257814,
+            "f40_persistent_commit_seconds": 1.1912093721330166,
+            "f40_prepare_seconds": 1.3766012508422136,
+            "f40_publication_remaining_wait_seconds": 2.57100909948349e-05,
+            "f40_stream_cpu_slot_wait_seconds": 0.028087221086025238,
+            "f40_stream_first_member_seconds": 1.2423311546444893,
+            "f40_stream_last_member_seconds": 42.905522072687745,
+            "f40_stream_process_start_seconds": 0.0036209411919116974,
+            "f40_stream_upload_finished_seconds": 45.47161660157144,
+            "receipt_bind_seconds": 0.22469902224838734,
+            "support_merge_seconds": 1.023324416950345
+          },
+          "query_telemetry": [
+            {
+              "bytes_read": 608735850,
+              "code_count": 2858,
+              "data_time_intervals": [
+                {
+                  "end_exclusive": "2025-04-02 09:35:00",
+                  "start_inclusive": null
+                }
+              ],
+              "data_time_intervals_fingerprint": "10b1ce42d1797c0808576a1015e7eb4ebe66e1622769b023e35d865bc677d232",
+              "data_time_upper_bound": "2025-04-02 09:35:00",
+              "date": "2025-04-02",
+              "discarded_rows": 0,
+              "drain_seconds": 6.740029310807586,
+              "elapsed_seconds": 10.245494771748781,
+              "first_row_seconds": 0.11072820983827114,
+              "grouping_seconds": 2.6357993353158236,
+              "max_completed_query_bytes": 63737895,
+              "max_completed_query_rows": 952929,
+              "parse_seconds": 0.6612387541681528,
+              "parser_threads_per_query": 4,
+              "peak_rss_bytes": 1821323264,
+              "planned_tables": [
+                "order",
+                "trade",
+                "cancel"
+              ],
+              "query_count": 22,
+              "query_pushdown_fallback": false,
+              "read_rows": 9066461,
+              "retained_rows": 9066461,
+              "rows": 9066461,
+              "sql_first_byte_seconds": 0.7387389596551657,
+              "sql_lock_wait_seconds": 0.03947097808122635,
+              "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+              "table": "order",
+              "table_parallelism": 1,
+              "trading_window_wait_seconds": 0.0007736403495073318,
+              "transfer_after_first_byte_seconds": 5.780728060752153
+            },
+            {
+              "bytes_read": 316756547,
+              "code_count": 2858,
+              "data_time_intervals": [
+                {
+                  "end_exclusive": "2025-04-02 09:35:00",
+                  "start_inclusive": null
+                }
+              ],
+              "data_time_intervals_fingerprint": "10b1ce42d1797c0808576a1015e7eb4ebe66e1622769b023e35d865bc677d232",
+              "data_time_upper_bound": "2025-04-02 09:35:00",
+              "date": "2025-04-02",
+              "discarded_rows": 0,
+              "drain_seconds": 6.730492575094104,
+              "elapsed_seconds": 8.33863210491836,
+              "first_row_seconds": 0.3305459301918745,
+              "grouping_seconds": 1.142650369554758,
+              "max_completed_query_bytes": 33580334,
+              "max_completed_query_rows": 461020,
+              "parse_seconds": 0.3656600695103407,
+              "parser_threads_per_query": 4,
+              "peak_rss_bytes": 1821323264,
+              "planned_tables": [
+                "order",
+                "trade",
+                "cancel"
+              ],
+              "query_count": 22,
+              "query_pushdown_fallback": false,
+              "read_rows": 4331158,
+              "retained_rows": 4331158,
+              "rows": 4331158,
+              "sql_first_byte_seconds": 4.035412011668086,
+              "sql_lock_wait_seconds": 0.009356679394841194,
+              "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+              "table": "trade",
+              "table_parallelism": 1,
+              "trading_window_wait_seconds": 0.0009049978107213974,
+              "transfer_after_first_byte_seconds": 2.508900700137019
+            },
+            {
+              "bytes_read": 84133371,
+              "code_count": 2858,
+              "data_time_intervals": [
+                {
+                  "end_exclusive": "2025-04-02 09:35:00",
+                  "start_inclusive": null
+                }
+              ],
+              "data_time_intervals_fingerprint": "10b1ce42d1797c0808576a1015e7eb4ebe66e1622769b023e35d865bc677d232",
+              "data_time_upper_bound": "2025-04-02 09:35:00",
+              "date": "2025-04-02",
+              "discarded_rows": 0,
+              "drain_seconds": 3.709821032360196,
+              "elapsed_seconds": 4.468174839392304,
+              "first_row_seconds": 0.3060016892850399,
+              "grouping_seconds": 0.5844298414885998,
+              "max_completed_query_bytes": 7983838,
+              "max_completed_query_rows": 138145,
+              "parse_seconds": 0.1418181098997593,
+              "parser_threads_per_query": 4,
+              "peak_rss_bytes": 1821323264,
+              "planned_tables": [
+                "order",
+                "trade",
+                "cancel"
+              ],
+              "query_count": 22,
+              "query_pushdown_fallback": false,
+              "read_rows": 1454996,
+              "retained_rows": 1454996,
+              "rows": 1454996,
+              "sql_first_byte_seconds": 2.5572467390447855,
+              "sql_lock_wait_seconds": 0.002992488443851471,
+              "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+              "table": "cancel",
+              "table_parallelism": 1,
+              "trading_window_wait_seconds": 0.0008505396544933319,
+              "transfer_after_first_byte_seconds": 1.026575906202197
+            }
+          ],
+          "return_labels_read": false,
+          "rows": {
+            "cancel": 1454996,
+            "events": 14852615,
+            "order": 9066461,
+            "trade": 4331158
+          },
+          "schema_version": "open5m-structural-calibration-run-summary-v2",
+          "scratch_before_cleanup": {
+            "file_count": 3,
+            "files": [
+              {
+                "bytes": 0,
+                "path": "scheduler_manifest.failures.jsonl"
+              },
+              {
+                "bytes": 1448206,
+                "path": "scheduler_manifest.jsonl"
+              },
+              {
+                "bytes": 26864543,
+                "path": "scheduler_progress.jsonl"
+              }
+            ],
+            "orphan_files": [],
+            "schema_version": "open5m-structural-calibration-scratch-inventory-v2",
+            "scratch_root": "/tmp/wangly-structural-p75-opt-20261022-final-admission-r01/work/date=2025-04-02",
+            "total_bytes": 28312749
+          },
+          "single_day_wall_limit_seconds": null,
+          "single_day_wall_pass": null,
+          "stage_telemetry": {
+            "all_worker_seconds": 423.81126132421196,
+            "date_merge_and_write_seconds": 3.0294939260929823,
+            "normalize_and_replay_worker_seconds": 331.16295051574707,
+            "replay_kernel_compile_seconds": 0.0,
+            "setup_and_metadata_seconds": 0.4775592256337404,
+            "source_read_and_scheduler_seconds": 44.29706020094454,
+            "structural_collection_worker_seconds": 90.79068042337894
+          },
+          "status": "complete",
+          "stock_days": 2863,
+          "synthetic_data_used": false,
+          "universe_hash": "809d7b15662f4e0c84cdbff01a4d097890518afe8b87febd8e1eda2af22af4cc"
+        },
+        "collection_timing": {
+          "boundary": "before child launch through child exit, daily publication validation and manifest write",
+          "child_command_wall_seconds": 49.90545989014208,
+          "collection_and_publication_wall_seconds": 57.0472123529762,
+          "collection_day_concurrency": 1,
+          "date": "2025-04-02"
+        }
+      },
+      "comparison": {
+        "actual_day_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-final-admission-r01/daily_supports/date=2025-04-02",
+        "actual_pack_sha256": "7f1b40a973192caf99fbe0a5fd152ab2f5015d0cb2ea2de76e062f1ed93a8f76",
+        "actual_trace_sha256": "fdd6d2b7b4d3ee0d9335f626cc1586b1c6843da1dba988598c787f5ce1a8ac77",
+        "all_f40_source_identities_equal": true,
+        "array_hashes_equal": true,
+        "coverage_equal": true,
+        "date": "2025-04-02",
+        "disabled_r19_only_supports": [],
+        "f40_stock_count": 2858,
+        "lambda42_positive_count_totals": {
+          "best_quote_response_opposite_bbo": 53237431,
+          "best_quote_response_own_bbo": 70179112
+        },
+        "lambda42_positive_counts_equal": true,
+        "passed": true,
+        "positive_count_stock_count": 2858,
+        "proof": "passed publication receipts bind file bytes; array identities bind complete float64 values and weights",
+        "reference_day_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2025-04-02",
+        "reference_pack_sha256": "e06a6272fbeff3a9fd058f1c1cf79e2beb22bb5dde1fcbf5defd50982ddb1339",
+        "reference_trace_sha256": "685d07a39893053e2cc02d087ad2ac62e74b6e8d8c59eedb29834167d6d923c6",
+        "support_count": 2869
+      },
+      "comparison_guard_manifest_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural-admission-compare-2025-04-02_20261022T152406Z_8b89bdad30f545bd80bb157a94a0cbe5.json",
+      "comparison_guard_manifest": {
+        "argv": [
+          "python",
+          "scripts/compare_open5m_structural_observations.py",
+          "--reference",
+          "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2025-04-02",
+          "--actual",
+          "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-final-admission-r01/daily_supports/date=2025-04-02",
+          "--compare-lambda42-positive-counts",
+          "--output",
+          "/tmp/wangly-structural-p75-opt-20261022-admission-comparison-r01/2025-04-02.json"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 3.913241198286414,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "python",
+            "scripts/compare_open5m_structural_observations.py",
+            "--reference",
+            "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2025-04-02",
+            "--actual",
+            "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-final-admission-r01/daily_supports/date=2025-04-02",
+            "--compare-lambda42-positive-counts",
+            "--output",
+            "/tmp/wangly-structural-p75-opt-20261022-admission-comparison-r01/2025-04-02.json"
+          ],
+          "end_epoch": 1792682650.0731075,
+          "exit_code": 0,
+          "raw_wall_seconds": 3.9132214076817036,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1792682646.1598842
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-10-22T15:24:10.225240Z",
+        "exit_code": 0,
+        "git_revision": "0582d483220c382684a6a106b51551fe37d91713",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "structural-admission-compare-2025-04-02",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 12303142912
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.29 avg60=0.11 avg300=0.07 total=54250643204\nfull avg10=0.29 avg60=0.11 avg300=0.07 total=53920939812",
+          "start": "some avg10=0.44 avg60=0.12 avg300=0.07 total=54250640412\nfull avg10=0.44 avg60=0.12 avg300=0.07 total=53920937040"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.31126675811747556,
+          "cpu_system_seconds": 0.245648,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 1.251128,
+          "cpu_user_seconds": 1.00548,
+          "io_read_bytes": 0,
+          "io_read_operations": 16830,
+          "io_write_bytes": 0,
+          "io_write_operations": 5,
+          "memory_current_end_bytes": 113696768,
+          "memory_peak_bytes": 299999232,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 4.019471939653158
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 299999232,
+        "scope_unit": "guard-structural-admission-compare-2025-04-02-13b518df.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-22T15:24:06.074226Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 4.019471939653158,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-10-22T08:57:00+08:00",
+              "missing_started": "2026-10-22T08:52:00+08:00",
+              "thaw": "2026-10-22T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/tmp/wangly-structural-p75-opt-20261022-admission-comparison-r01/guard-runtime/trading-events/guard-structural-admission-compare-2025-04-02-13b518df.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 7.400000000000001e-05,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 60.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 28782
+          },
+          "enabled": true,
+          "idle_seconds": 4.050267713144422,
+          "last_progress_source": "command_started",
+          "last_progress_ts": "2026-10-22T15:24:06.157351Z",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    }
+  },
+  "guard_manifest_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural-final-admission-r01_20261022T151653Z_ff2dfb7f7c314f46a40bf9db8b58fade.json",
+  "guard_manifest": {
+    "argv": [
+      "env",
+      "SIRUI_STRUCTURAL_CPU_SLOT_ROOT=/tmp/wangly-structural-p75-opt-20261022-final-admission-r01/cpu_slots",
+      "SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY=16",
+      "SIRUI_STRUCTURAL_PAIR_WORKERS=16",
+      "SIRUI_STRUCTURAL_OVERLAP_MIN_ROWS=0",
+      "SIRUI_STRUCTURAL_RANGE_PRIORITY_CODES=001391,002361,002580",
+      "SIRUI_STRUCTURAL_STREAM_F40=1",
+      "SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH=1",
+      "python",
+      "-u",
+      "scripts/run_open5m_selected_date_calibration.py",
+      "--config",
+      "/home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/structural-config-1efa0029e515e4417f0d83803ac5e27e8f1724339ff458c1f704403d6d3cbf37.yaml",
+      "--kernel-bundle",
+      "/home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/kernel-3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac.json",
+      "--dates-file",
+      "因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt",
+      "--expected-dates-sha256",
+      "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+      "--expected-date-count",
+      "601",
+      "--output-root",
+      "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-final-admission-r01",
+      "--scratch-root",
+      "/tmp/wangly-structural-p75-opt-20261022-final-admission-r01/work",
+      "--expected-revision",
+      "0582d483220c382684a6a106b51551fe37d91713",
+      "--progress-path",
+      "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-final-admission-r01/progress.json",
+      "--max-day-attempts",
+      "1",
+      "--collection-day-concurrency",
+      "1",
+      "--collection-only-dates",
+      "2024-12-30",
+      "2025-04-02",
+      "--mode",
+      "selected-date-calibration"
+    ],
+    "business_command_timing": {
+      "active_wall_seconds": 386.56042625568807,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "env",
+        "SIRUI_STRUCTURAL_CPU_SLOT_ROOT=/tmp/wangly-structural-p75-opt-20261022-final-admission-r01/cpu_slots",
+        "SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY=16",
+        "SIRUI_STRUCTURAL_PAIR_WORKERS=16",
+        "SIRUI_STRUCTURAL_OVERLAP_MIN_ROWS=0",
+        "SIRUI_STRUCTURAL_RANGE_PRIORITY_CODES=001391,002361,002580",
+        "SIRUI_STRUCTURAL_STREAM_F40=1",
+        "SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH=1",
+        "python",
+        "-u",
+        "scripts/run_open5m_selected_date_calibration.py",
+        "--config",
+        "/home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/structural-config-1efa0029e515e4417f0d83803ac5e27e8f1724339ff458c1f704403d6d3cbf37.yaml",
+        "--kernel-bundle",
+        "/home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/kernel-3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac.json",
+        "--dates-file",
+        "因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt",
+        "--expected-dates-sha256",
+        "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+        "--expected-date-count",
+        "601",
+        "--output-root",
+        "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-final-admission-r01",
+        "--scratch-root",
+        "/tmp/wangly-structural-p75-opt-20261022-final-admission-r01/work",
+        "--expected-revision",
+        "0582d483220c382684a6a106b51551fe37d91713",
+        "--progress-path",
+        "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-final-admission-r01/progress.json",
+        "--max-day-attempts",
+        "1",
+        "--collection-day-concurrency",
+        "1",
+        "--collection-only-dates",
+        "2024-12-30",
+        "2025-04-02",
+        "--mode",
+        "selected-date-calibration"
+      ],
+      "end_epoch": 1792682600.3206654,
+      "exit_code": 0,
+      "raw_wall_seconds": 386.5603926833719,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792682213.7602706
+    },
+    "cleanup_elapsed_seconds": 0.0,
+    "cpu_quota": "1600%",
+    "end_ts": "2026-10-22T15:23:20.585973Z",
+    "exit_code": 0,
+    "git_revision": "0582d483220c382684a6a106b51551fe37d91713",
+    "guard_error": null,
+    "hostname": "dataserver-2",
+    "killed_by_guard": false,
+    "lock_name": "heavy_task",
+    "memory_high": null,
+    "memory_max": "100G",
+    "memory_swap_max": "0",
+    "mode": "systemd",
+    "name": "structural-final-admission-r01",
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+      "peak_bytes": 36509892608
+    },
+    "peak_source": "memory.peak",
+    "psi_memory": {
+      "end": "some avg10=0.00 avg60=0.07 avg300=0.06 total=54250625397\nfull avg10=0.00 avg60=0.07 avg300=0.06 total=53920922027",
+      "start": "some avg10=0.39 avg60=0.11 avg300=0.02 total=54250093339\nfull avg10=0.39 avg60=0.11 avg300=0.02 total=53920402501"
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "resource_usage": {
+      "average_effective_cores": 6.822420053815553,
+      "cpu_system_seconds": 77.287386,
+      "cpu_throttled_seconds": 0.156053,
+      "cpu_usage_seconds": 2638.361313,
+      "cpu_user_seconds": 2561.073927,
+      "io_read_bytes": 18202624,
+      "io_read_operations": 1983317,
+      "io_write_bytes": 470,
+      "io_write_operations": 3772357,
+      "memory_current_end_bytes": 31711232,
+      "memory_peak_bytes": 24679682048,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 386.7192714884877
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scope_cleanup_by_guard": false,
+    "scope_empty_after_cleanup": null,
+    "scope_kill_escalated": false,
+    "scope_memory_peak_bytes": 24679682048,
+    "scope_unit": "guard-structural-final-admission-r01-afdda652.scope",
+    "sentinel_exit_code": 0,
+    "start_ts": "2026-10-22T15:16:53.671584Z",
+    "termination_reason": null,
+    "trading_window": {
+      "active_wall_seconds": 386.7192714884877,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-22T08:57:00+08:00",
+          "missing_started": "2026-10-22T08:52:00+08:00",
+          "thaw": "2026-10-22T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/tmp/wangly-structural-p75-opt-20261022-final-admission-r01/guard-runtime/trading-events/guard-structural-final-admission-r01-afdda652.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 0.000268,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    },
+    "watchdog": {
+      "check_interval_seconds": 60.0,
+      "cpu_progress": {
+        "enabled": true,
+        "last_observed_delta_usec": 349783142,
+        "marks": 6,
+        "min_delta_usec": 1000000,
+        "usage_baseline_usec": 2479574151
+      },
+      "enabled": true,
+      "idle_seconds": 2.7720127664506435,
+      "last_progress_source": "guard_log",
+      "last_progress_ts": "2026-10-22T15:23:17.796643Z",
+      "paths": [
+        "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-final-admission-r01/progress.json"
+      ],
+      "termination_reason": null,
+      "timeout_seconds": 600.0,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  },
+  "formal_progress": {
+    "active_date": "2024-01-17",
+    "completed_date_count": 14,
+    "completed_dates": [
+      "2024-01-02",
+      "2024-01-03",
+      "2024-01-04",
+      "2024-01-05",
+      "2024-01-08",
+      "2024-01-09",
+      "2024-01-10",
+      "2024-01-11",
+      "2024-01-12",
+      "2024-01-15",
+      "2024-01-16",
+      "2024-01-17",
+      "2024-12-30",
+      "2025-04-02"
+    ],
+    "cutoff_truncated_blocks": 0,
+    "cutoff_unpublished_quantity": 0,
+    "data_source_gap_stock_days": 0,
+    "phase": "date_published",
+    "published_f40_fact_bytes": 2313871360,
+    "published_pack_bytes": 260694788,
+    "reused_date_count": 2,
+    "schema_version": "open5m-structural-calibration-selected-progress-v1",
+    "selected_date_count": 601,
+    "updated_at": "2026-10-22T10:27:12.681838+00:00"
+  },
+  "formal_progress_sha256": "a703969b5bb83db5c10befd471be09b76f8bae27b46df76ac8e08b35e29354d3",
+  "formal_receipts": [
+    {
+      "date": "2024-01-02",
+      "receipt_sha256": "6d0c66a10319fad52397ea62c64964677d6232ff7de6f546db7de01e4c597809"
+    },
+    {
+      "date": "2024-01-03",
+      "receipt_sha256": "74edc65023dd0d575f255e60195ed125c64ce21224a0085ef7df8f4a98068eda"
+    },
+    {
+      "date": "2024-01-04",
+      "receipt_sha256": "65d9ddd035c653e02ffe8205d9ca18566c94cce674752263b796c10d0d6b3faf"
+    },
+    {
+      "date": "2024-01-05",
+      "receipt_sha256": "9c45e3c0b0adf894ee0399ad5eb58a95ff0bb4cadc9f9ec629b4befec49400a8"
+    },
+    {
+      "date": "2024-01-08",
+      "receipt_sha256": "66a831901715395a6a33d24dfc8c0d1b12855332871a583baa97669feb91ee94"
+    },
+    {
+      "date": "2024-01-09",
+      "receipt_sha256": "2157ab5333abc0265530585ee73fffa3dd213e6bdf4bf78136d1690d7d796afb"
+    },
+    {
+      "date": "2024-01-10",
+      "receipt_sha256": "bca8634aa163d18d2f0adbfbc837fea207d24e64d43dc736d4b9c23879142a9b"
+    },
+    {
+      "date": "2024-01-11",
+      "receipt_sha256": "c59cee1d7e05d77126db2c1a5995b2eef07273a2594ce31695858851797ef081"
+    },
+    {
+      "date": "2024-01-12",
+      "receipt_sha256": "1cf7ea0fd63c349681e6a047dab5f6e6f057779fd4b33a6257b7962395d8860a"
+    },
+    {
+      "date": "2024-01-15",
+      "receipt_sha256": "c4da3a02fce613372fb107d634d4694533e3818a7967bb17901c835a37f684ed"
+    },
+    {
+      "date": "2024-01-16",
+      "receipt_sha256": "edb1ecb9471d7ac3ca25b3ecfa808b5923b7da80ca9634b06d8cc1018517c4d3"
+    },
+    {
+      "date": "2024-01-17",
+      "receipt_sha256": "2bf14cb9473dd706200277d554f01392ba993f92d61abd44d0be1c103c1704ec"
+    },
+    {
+      "date": "2024-12-30",
+      "receipt_sha256": "ff8c4ce6f88408bc2b100bf353395157481a4d7988e97a0ec41f6de47eb8c53f"
+    },
+    {
+      "date": "2025-04-02",
+      "receipt_sha256": "08c294aa50f29ca6cfc04b80d4b41f30f25546ea6fbf4486d87c6e85d894825a"
+    }
+  ],
+  "full_period_started": false,
+  "f40_started": false
+}

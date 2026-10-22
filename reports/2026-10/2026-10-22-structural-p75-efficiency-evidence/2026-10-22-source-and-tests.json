@@ -1,0 +1,333 @@
+{
+  "final_receipt": {
+    "business_revision": "0582d483220c382684a6a106b51551fe37d91713",
+    "calculation_contract_hash": "29db7010167b2187bd68e3f68b61b6f022c6020751416e7d1a5a22395c10ff36",
+    "calibration_lineage": {
+      "active_groups": [
+        "f16_priority_scales",
+        "f31_bottleneck_threshold",
+        "f40_matching_gates",
+        "lambda40",
+        "lambda42",
+        "f85_depth_scale",
+        "lambda_RV",
+        "p03_depletion_scale"
+      ],
+      "cancel_classification_contract": "szse-observable-immediate-residual-v1",
+      "cutoff_truncated_blocks": 0,
+      "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+      "cutoff_unpublished_quantity": 0,
+      "evidence_window": "[09:30:00,09:35:00)",
+      "feature_scope_identity": {
+        "content_sha256": "fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18",
+        "dependency_inventory_sha256": "698b3b57d5ebde7e4172ecd34aea42a5455e5d419d2260f0797713ba91759c2c",
+        "feature_manifest_sha256": "be00f59304680b34ee6f37d8dad608fd9a241c20585a61638317e1eadd714e99"
+      },
+      "immediate_residual_orders": 446,
+      "immediate_residual_removed_quantity": 1816049,
+      "no_evidence_codes": [],
+      "observed_worker_count": 2883,
+      "replay_options": {
+        "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+        "fix_a": true,
+        "fix_c": true,
+        "input_quality_contract": "complete-known-contiguous-v1",
+        "post_event_hold": true,
+        "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+        "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+        "temporal_state_contract": "post-event-hold-grid-lag-v1",
+        "terminal_closure_contract": "same-channel-or-limit-price-v1",
+        "trade_price_source": "execution-v1",
+        "version": "szse-matching-episodes-v7"
+      },
+      "resolved_replay_options": {
+        "cutoff_truncation_contract": "szse-observable-cutoff-truncation-v1",
+        "fix_a": true,
+        "fix_c": true,
+        "input_quality_contract": "complete-known-contiguous-v1",
+        "post_event_hold": true,
+        "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+        "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+        "temporal_state_contract": "post-event-hold-grid-lag-v1",
+        "terminal_closure_contract": "same-channel-or-limit-price-v1",
+        "trade_price_source": "execution-v1",
+        "version": "szse-matching-episodes-v7"
+      },
+      "schema_version": "corrected-344-worker-lineage-v1",
+      "scientific_code_sha256": "7e4956f0a62bf629a81f80dc47cec5cd96cc498f8f25ae0559c741bf586ae771",
+      "terminal_price_closed": 46,
+      "terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+      "trade_price_source": "execution-v1",
+      "worker_codes_sha256": "577c8c94503ed9e1d77a0f60956642bbcc64b521774d21e4515b753f326680d7",
+      "worker_count": 2883,
+      "worker_lineage_sha256": "aef789dc83b387d68cc3bcf2d814c40fba3eb0dbcb0820aadff6463a34b694ba"
+    },
+    "config_hash": "8a0ce58ed1899b9e0acdbbc6ceff30d424fc27aa54b9ed8d46b6f550b2b6a949",
+    "date": "2026-04-22",
+    "f40_sources_sha256": "3c9352d6c8a10926d1f728337163abc6e4105e906cb4aa7518b8485db00245e6",
+    "input_fingerprint": "7f90aebeeae54b115c0b6f149cabafd95b221ee205f345984aa9e957155bd257",
+    "input_receipt_sha256": "47241d1f638c761d1a1e69c11c9f7e8e7adc44248cd575703b0e63ecb5b224de",
+    "pack_bytes": 35905338,
+    "pack_sha256": "72ca82d117ee11584722b1248edfe98776cde906f2c0f929066a7b3b2b26c4df",
+    "schema_version": "open5m-structural-calibration-day-receipt-v3",
+    "selected_dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+    "statistics_schema_version": "open5m-structural-calibration-statistics-v2",
+    "universe_hash": "a5d59104dea6b1a72d62674bb39a6348f3d10b3ddf13f2240dd1bbf279e63960"
+  },
+  "server_revision": "0582d483220c382684a6a106b51551fe37d91713",
+  "server_branch": "main",
+  "server_status": "",
+  "linux_guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural-p75-linux-r27_20261022T151023Z_be14bab5281c4f2cbf79eb7a8347a334.json",
+  "linux_guard": {
+    "argv": [
+      "python",
+      "-c",
+      "import sys;sys.path.insert(0,\"scripts\");import pytest;raise SystemExit(pytest.main([\"因子/algobench/tests/test_event_prestate.py\",\"因子/algobench/tests/test_event_prestate_lagged_depth.py\",\"因子/algobench/tests/test_formal_open5m_observation.py\",\"因子/algobench/tests/test_structural_calibration_worker.py\",\"-q\",\"--tb=short\"]))"
+    ],
+    "business_command_timing": {
+      "active_wall_seconds": 23.205604631453753,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "python",
+        "-c",
+        "import sys;sys.path.insert(0,\"scripts\");import pytest;raise SystemExit(pytest.main([\"因子/algobench/tests/test_event_prestate.py\",\"因子/algobench/tests/test_event_prestate_lagged_depth.py\",\"因子/algobench/tests/test_formal_open5m_observation.py\",\"因子/algobench/tests/test_structural_calibration_worker.py\",\"-q\",\"--tb=short\"]))"
+      ],
+      "end_epoch": 1792681846.3222888,
+      "exit_code": 0,
+      "raw_wall_seconds": 23.20557822100818,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792681823.1167088
+    },
+    "cleanup_elapsed_seconds": 0.0,
+    "cpu_quota": "1600%",
+    "end_ts": "2026-10-22T15:10:46.781562Z",
+    "exit_code": 0,
+    "git_revision": "0582d483220c382684a6a106b51551fe37d91713",
+    "guard_error": null,
+    "hostname": "dataserver-2",
+    "killed_by_guard": false,
+    "lock_name": "heavy_task",
+    "memory_high": null,
+    "memory_max": "100G",
+    "memory_swap_max": "0",
+    "mode": "systemd",
+    "name": "structural-p75-linux-r27",
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+      "peak_bytes": 12177170432
+    },
+    "peak_source": "memory.peak",
+    "psi_memory": {
+      "end": "some avg10=0.00 avg60=0.00 avg300=0.03 total=54249669669\nfull avg10=0.00 avg60=0.00 avg300=0.03 total=53919978909",
+      "start": "some avg10=0.00 avg60=0.00 avg300=0.03 total=54249666927\nfull avg10=0.00 avg60=0.00 avg300=0.03 total=53919976185"
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "resource_usage": {
+      "average_effective_cores": 0.9843059408633706,
+      "cpu_system_seconds": 0.706018,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 23.183484,
+      "cpu_user_seconds": 22.477465,
+      "io_read_bytes": 10256384,
+      "io_read_operations": 14342,
+      "io_write_bytes": 925696,
+      "io_write_operations": 266,
+      "memory_current_end_bytes": 19263488,
+      "memory_peak_bytes": 549572608,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 23.55312818661332
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scope_cleanup_by_guard": false,
+    "scope_empty_after_cleanup": null,
+    "scope_kill_escalated": false,
+    "scope_memory_peak_bytes": 549572608,
+    "scope_unit": "guard-structural-p75-linux-r27-b28a885f.scope",
+    "sentinel_exit_code": 0,
+    "start_ts": "2026-10-22T15:10:23.039235Z",
+    "termination_reason": null,
+    "trading_window": {
+      "active_wall_seconds": 23.55312818661332,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-22T08:57:00+08:00",
+          "missing_started": "2026-10-22T08:52:00+08:00",
+          "thaw": "2026-10-22T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/tmp/wangly-structural-p75-opt-20261022-linux-r27/guard-runtime/trading-events/guard-structural-p75-linux-r27-b28a885f.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 0.000295,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    },
+    "watchdog": {
+      "check_interval_seconds": 60.0,
+      "cpu_progress": {
+        "enabled": false,
+        "last_observed_delta_usec": null,
+        "marks": 0,
+        "min_delta_usec": null,
+        "usage_baseline_usec": null
+      },
+      "enabled": true,
+      "idle_seconds": 0.9886395502835512,
+      "last_progress_source": "guard_log",
+      "last_progress_ts": "2026-10-22T15:10:45.772410Z",
+      "paths": [],
+      "termination_reason": null,
+      "timeout_seconds": 600.0,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  },
+  "linux_log_tail": "41 passed, 1 warning in 22.09s; existing Python 3.14 multi-threaded fork DeprecationWarning retained",
+  "windows_topn": {
+    "receipt": {
+      "started_at": "2026-10-22T15:08:23.114692+00:00",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "因子/algobench/tests/test_event_prestate.py",
+        "因子/algobench/tests/test_formal_open5m_observation.py",
+        "--basetemp=D:/.pt/structural-p75-r56",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 180.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 9232,
+      "exit_code": 0,
+      "wall_seconds": 5.8439999999973224
+    },
+    "result_log": "{\"console_isolated\": true, \"console_pids\": [9232], \"pid\": 9232, \"console_signal_audit\": true}\nssss........s..............                                              [100%]\n22 passed, 5 skipped in 3.35s\n"
+  }
+}
