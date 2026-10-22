@@ -9,19 +9,19 @@ from sse_certification_r3_forensics import auction_price_volume
 from snapshot.sse_orderbook import SSEOrderBook
 
 
-def snapshot(price, second):
+def snapshot(price, second, *, second_price=0):
     def queue(values):
         return '|'.join(str(v) for v in values)
     return dict(mdtime=93000000+second*1000, numtrades=0, totalvolumetrade=0,
-        lastpx=0, external_last_price=True, buypricequeue=queue([price]+[0]*9),
-        buyorderqtyqueue=queue([100]+[0]*9), sellpricequeue=queue([0]*10), sellorderqtyqueue=queue([0]*10))
+        lastpx=0, external_last_price=True, buypricequeue=queue([price,second_price]+[0]*8),
+        buyorderqtyqueue=queue([100,100 if second_price else 0]+[0]*8), sellpricequeue=queue([0]*10), sellorderqtyqueue=queue([0]*10))
 
 
 def test_existence_does_not_imply_a_monotone_snapshot_path():
     events = pd.DataFrame([dict(etype='order', seq=i+1, ts=pd.Timestamp('2026-06-01 09:30:00')+pd.Timedelta(milliseconds=i),
         price_tick=p, qty=100, order_id=i+1, side='B', ord_type='L', bid_id=0, ask_id=0)
         for i, p in enumerate((100000, 100100))])
-    audit = OrderedExternalAudit(events, [snapshot(100100, 1), snapshot(100000, 2)], pd.DataFrame(), '2026-06-01')
+    audit = OrderedExternalAudit(events, [snapshot(100100, 1,second_price=100000), snapshot(100000, 2)], pd.DataFrame(), '2026-06-01')
     book = SSEOrderBook()
     audit.bind_book(book)
     audit.consume(-1, (tuple([0]*10),)*4)
