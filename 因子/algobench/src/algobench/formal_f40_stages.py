@@ -12,11 +12,11 @@ import os
 from pathlib import Path
 from typing import Mapping
 import tarfile
-from concurrent.futures import Future
+from concurrent.futures import Future, ThreadPoolExecutor
 import tempfile
 import shutil
 import threading
-from collections import OrderedDict
+from collections import OrderedDict, deque
 
 import numpy as np
 import pandas as pd
@@ -342,9 +342,15 @@ def _validate_f40_table(table, expected):
         raise ValueError("F40 compact source row count mismatch")
 
 
-def validate_f40_sources(manifest_path, *, read_only=False):
+def _validate_f40_source_bytes(data, expected):
+    _validate_f40_table(pq.ParquetFile(pa.BufferReader(data)).read(use_threads=False), expected)
+
+
+def validate_f40_sources(manifest_path, *, read_only=False, validation_workers=1):
     """Decode once at publication; later checks bind the verified file bytes."""
     from .ml.artifacts import atomic_write_json
+    if type(validation_workers) is not int or not 1 <= validation_workers <= 16:
+        raise ValueError('F40 validation workers must be within the sixteen-core budget')
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     identity = {"schema_version": SOURCE_SCHEMA, "manifest_sha256": file_sha256(manifest_path)}
     archive = manifest.get("archive")
@@ -365,7 +371,8 @@ def validate_f40_sources(manifest_path, *, read_only=False):
     if archive:
         expected = {row["file"]: row for row in manifest["sources"]}
         found = set()
-        with _archive_reader(path) as handle, _archive_payload(handle, archive) as contents, tarfile.open(fileobj=contents, mode="r|") as bundle:
+        with ThreadPoolExecutor(max_workers=validation_workers) as validators, _archive_reader(path) as handle, _archive_payload(handle, archive) as contents, tarfile.open(fileobj=contents, mode="r|") as bundle:
+            pending = deque()
             for entry in bundle:
                 if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
                     raise ValueError("unexpected F40 archive entry")
@@ -375,7 +382,14 @@ def validate_f40_sources(manifest_path, *, read_only=False):
                     data = source.read()
                 if len(data) != row["bytes"] or hashlib.sha256(data).hexdigest() != row["sha256"]:
                     raise ValueError("F40 compact source hash mismatch")
-                _validate_f40_table(pq.ParquetFile(pa.BufferReader(data)).read(), row)
+                if validation_workers == 1:
+                    _validate_f40_table(pq.ParquetFile(pa.BufferReader(data)).read(), row)
+                else:
+                    pending.append(validators.submit(_validate_f40_source_bytes, data, row))
+                    if len(pending) >= validation_workers:
+                        pending.popleft().result()
+            for future in pending:
+                future.result()
         if found != set(expected):
             raise ValueError("F40 source archive is incomplete")
     else:

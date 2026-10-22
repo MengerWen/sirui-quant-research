@@ -129,6 +129,35 @@ def test_anchor_pass_has_no_search_cap_dependency(tmp_path):
     assert telemetry["candidates"] == 0
 
 
+@pytest.mark.parametrize('corrupt', [False, True])
+def test_archive_validation_decodes_bounded_parallel_members_before_receipt(tmp_path, monkeypatch, corrupt):
+    import threading
+    import algobench.formal_f40_stages as module
+    source_root = tmp_path/'local'
+    _, first = write_source(source_root)
+    replay = SimpleNamespace(lifecycle=lifecycle_case(), canonical_events=None,
+        quote_tick_metadata=SimpleNamespace(raw_units_per_tick=1.))
+    second = write_f40_source(source_root/'000002.parquet', replay, date='2026-04-22', code='000002')
+    archive = archive_f40_sources(source_root, tmp_path/'facts.tar', [first, second], compression='zstd')
+    if corrupt:
+        second['orders'] += 1
+    manifest = tmp_path/'f40_sources.json'
+    manifest.write_text(json.dumps(dict(sources=[first, second], archive=archive)))
+    entered = threading.Barrier(2)
+    validate = module._validate_f40_table
+    def check(table, expected):
+        entered.wait(timeout=3)
+        validate(table, expected)
+    monkeypatch.setattr(module, '_validate_f40_table', check)
+    if corrupt:
+        with pytest.raises(ValueError, match='row count'):
+            module.validate_f40_sources(manifest, validation_workers=2)
+        assert not manifest.with_name('f40_source_validation.json').exists()
+    else:
+        module.validate_f40_sources(manifest, validation_workers=2)
+        assert json.loads(manifest.with_name('f40_source_validation.json').read_text())['content_validated'] is True
+
+
 def test_matching_tie_uses_time_before_numeric_order_id():
     start = pd.Timestamp("2026-04-22 09:30")
     episodes = pd.DataFrame({"episode_id": [1, 2], "order_id": [10, 11], "end_ts": [start, start], "end_seq": [2, 3]})
