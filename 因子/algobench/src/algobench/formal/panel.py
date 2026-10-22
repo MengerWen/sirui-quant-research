@@ -1522,7 +1522,7 @@ class FormalPanelConsumer:
             item, window_spec=self.window_spec,
             profiles=self.sse_clock_profiles_by_date.get(item.date, {}))
         from snapshot.order_semantics import is_adapted_frame
-        adapted = is_adapted_frame(item.order)
+        adapted = is_adapted_frame(item.order) or adapter_diagnostics is not None
         assert_formal_codes((item.code,), label="formal scheduler task", allow_sse=adapted)
         for table, frame in (
             ("order", item.order),
@@ -1648,6 +1648,14 @@ class FormalPanelConsumer:
             else None
         )
         try:
+            public_kwargs = {}
+            if str(item.code).startswith('6') and not events.empty:
+                from ..sse_public_adapter import build_public_input
+                index = self.sse_clock_profiles_by_date[item.date][int(events.channel_no.iloc[0])]
+                public, public_diagnostics = build_public_input(events, window_spec=self.window_spec,
+                    channel_index=index, variant='px')
+                public_kwargs['factor_input'] = public
+                adapter_diagnostics = {**(adapter_diagnostics or {}), **public_diagnostics}
             result = engine.run_stock_day(
                 events,
                 code=item.code,
@@ -1659,6 +1667,7 @@ class FormalPanelConsumer:
                     for sink in (calibration_sink, gate_calibration_sink)
                     if sink is not None
                 ),
+                **public_kwargs,
             )
         except BaseException:
             traceback.print_exc()
@@ -2042,13 +2051,11 @@ def assert_formal_codes(codes: Sequence[object], *, label: str, allow_sse: bool 
 
 
 def prepare_formal_input(item, *, window_spec, profiles):
-    """Adapt native SSE once; leave SZSE stock-day tables byte-for-byte intact."""
-    from dataclasses import replace
+    """核对原生沪市 v5 入口及通道身份；深市原表直接返回。"""
     from ..paths import ensure_reuse_paths
     ensure_reuse_paths()
     from snapshot.order_semantics import table_semantics
-    from ..sse_order_flow import sse_to_szse_tables
-    from ..sse_channel_sequence import ChannelSequenceIndex, EQUITY_CLOCK, validate_equity_table_identity
+    from ..sse_channel_sequence import ChannelSequenceIndex, EQUITY_CLOCK
     marked = table_semantics(item.order, item.trade, item.cancel)
     if not str(item.code).startswith("6"):
         if marked is not None:
@@ -2058,39 +2065,22 @@ def prepare_formal_input(item, *, window_spec, profiles):
         assert_szse_extracted_frame(getattr(item, name), expected_code=item.code, table=name,
                                     allow_sse=bool(profiles) or marked is not None)
     if marked is not None:
-        validate_equity_table_identity(
-            [getattr(item, name) for name in ('order', 'trade', 'cancel')],
-            day=item.date, cutoff=str(pd.Timestamp(f"{item.date} {window_spec.evidence_end_exclusive}")))
-        return item, dict(convention=marked)
+        raise ValueError('legacy SSE adapter tables cannot enter the native public v5 formal path')
     nonempty = [frame for frame in (item.order, item.trade, item.cancel) if not frame.empty]
     if not nonempty:
-        from snapshot.order_semantics import SEMANTICS_KEY, SSE_ADAPTED
-        frames = [getattr(item, name).reindex(columns=FORMAL_L2_COLUMNS_BY_TABLE[name]).copy()
-                  for name in ("order", "trade", "cancel")]
-        for frame in frames:
-            for name in ("seq", "channel_no", "qty", "order_id", "bid_id", "ask_id"):
-                if name in frame:
-                    frame[name] = frame[name].astype("int64")
-            for name in ("code", "side", "ord_type"):
-                if name in frame:
-                    frame[name] = frame[name].astype("string")
-            if "price" in frame:
-                frame["price"] = frame["price"].astype("float64")
-            frame["data_time"] = pd.to_datetime(frame["data_time"])
-            frame.attrs[SEMANTICS_KEY] = SSE_ADAPTED
-            frame.attrs['sse_clock_identity'] = dict(
-                clock=EQUITY_CLOCK, day=item.date, empty_source=True,
-                cutoff_exclusive=str(pd.Timestamp(f"{item.date} {window_spec.evidence_end_exclusive}")))
-        return replace(item, order=frames[0], trade=frames[1], cancel=frames[2]), dict(convention=SSE_ADAPTED, source_rows=0)
+        return item, dict(contract='sse-native-v2-public-v5', source_rows=0)
     channels = pd.concat([f.channel_no for f in nonempty]).unique()
     if len(channels) != 1 or int(channels[0]) not in profiles:
         raise ValueError(f"missing stock-day SSE Q_equity channel index: {item.date}/{item.code}/{channels}")
     index=profiles[int(channels[0])]
     if not isinstance(index,ChannelSequenceIndex) or index.clock!=EQUITY_CLOCK:
         raise ValueError('formal SSE input requires Q_equity channel index')
-    out = sse_to_szse_tables(item.order, item.trade, item.cancel, window_spec=window_spec,
-                             clock=EQUITY_CLOCK,channel_index=index)
-    return replace(item, order=out.order, trade=out.trade, cancel=out.cancel), out.diagnostics
+    if index.day != item.date or index.channel_no != int(channels[0]):
+        raise ValueError('formal SSE channel identity differs from stock-day')
+    cutoff = str(pd.Timestamp(f'{item.date} {window_spec.evidence_end_exclusive}'))
+    if index.completeness.get('cutoff_exclusive') != cutoff:
+        raise ValueError('formal SSE channel cutoff differs from factor window')
+    return item, dict(contract='sse-native-v2-public-v5', clock=index.identity)
 
 
 def assert_szse_extracted_frame(

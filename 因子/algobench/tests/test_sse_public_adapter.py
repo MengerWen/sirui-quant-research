@@ -6,7 +6,7 @@ import pytest
 
 from algobench.cancel_phase_panel import WINDOW
 from algobench.sse_reconstruction import reconstruct_sse_orders
-from algobench.sse_public_adapter import FACT_COLUMNS, public_order_facts
+from algobench.sse_public_adapter import FACT_COLUMNS, public_order_facts, build_public_input
 from test_sse_reconstruction import residual, partial_level, event
 
 
@@ -56,3 +56,50 @@ def test_public_facts_require_v2():
         replay_options=ReplayOptions(NATIVE_SSE_REPLAY, True))
     with pytest.raises(ValueError, match='requires'):
         public_order_facts(replay)
+
+
+def adapt_tables(raw, **kwargs):
+    from snapshot.events import build_event_stream
+    from algobench.sse_channel_sequence import build_channel_index, EQUITY_CLOCK
+    index = build_channel_index(raw[1], raw[0], raw[2], day='2026-06-30', channel_no=5, clock=EQUITY_CLOCK)
+    return build_public_input(build_event_stream(*raw), window_spec=WINDOW, channel_index=index, **kwargs)
+
+
+@pytest.mark.parametrize('kind', ['pure', 'residual', 'resting'])
+def test_public_factor_input_has_v5_entry_and_native_prestate(kind, monkeypatch):
+    from test_sse_order_flow import tables, book
+    from algobench.szse_replay import SZSEReplayBook
+    def forbidden(*args, **kwargs):
+        raise AssertionError('沪市公开适配器不能进行深市盘口回放')
+    monkeypatch.setattr(SZSEReplayBook, '__init__', forbidden)
+    orders = book() + ([(6, '09:30:00', 10, 'B', 400 if kind == 'residual' else 1000, 10. if kind == 'residual' else 9.98)]
+                       if kind != 'pure' else [])
+    trades = [(5, '09:30:00', 10, 2, 'B', 600, 10.)] if kind != 'resting' else []
+    value, diagnostics = adapt_tables(tables(orders, trades))
+    entry = value.events.loc[value.events.etype.eq('order') & value.events.order_id.eq(10)].iloc[0]
+    life = value.lifecycle.set_index('order_id').loc[10]
+    state = value.event_prestate.loc[value.event_prestate.event_leg.eq('order')
+        & value.event_prestate.action_order_id.eq(10)].iloc[0]
+    assert entry.ord_type == life.ord_type == 'L'
+    assert entry.qty == life.submit_qty == (600 if kind == 'pure' else 1000)
+    assert entry.price_tick == life.submit_price_tick == (99800. if kind == 'resting' else 100000.)
+    assert (state.best_bid_tick_pre, state.best_ask_tick_pre) == (99900, 100000)
+    assert life.conservation_ok and life.ref_complete
+    assert life.live_qty == (0 if kind == 'pure' else 400 if kind == 'residual' else 1000)
+    assert value.options.public_definition == 'v5'
+    assert diagnostics['synthetic_births'] == int(kind != 'resting')
+    post = value.event_prestate.attrs['szse_post_state_frame'].frame
+    if kind != 'resting':
+        assert entry.seq == value.events.loc[value.events.etype.eq('trade'), 'seq'].iloc[0]-1
+        birth_post = post.loc[post.event_leg.eq('order') & post.action_order_id.eq(10)].iloc[0]
+        assert birth_post.best_bid_tick_pre == 99900
+    if kind == 'residual':
+        last = post.loc[post.event_leg.eq('trade_bid')].iloc[-1]
+        assert last.best_bid_tick_pre == 100000 and last.best_bid_qty_pre == 400
+
+
+def test_public_factor_input_keeps_preopen_orders_in_context():
+    from test_sse_order_flow import tables, book
+    value, _ = adapt_tables(tables(book()+[(4, '09:30:00', 10, 'B', 100, 9.98)]))
+    assert value.events.loc[value.events.order_id.eq(1), 'ts'].iloc[0] < pd.Timestamp('2026-06-30 09:30:00')
+    assert set(value.lifecycle.order_id) == {10}

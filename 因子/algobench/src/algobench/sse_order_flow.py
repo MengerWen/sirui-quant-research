@@ -1,4 +1,6 @@
-"""Present SSE source events as SZSE-format order, trade and cancel tables.
+"""旧 sse-visible-v2 入口；正式 v5 路径使用 sse_public_adapter。
+
+Present SSE source events as SZSE-format order, trade and cancel tables.
 
 The old raw-bank reads SZSE company tables, where every order publishes an
 entry message before its executions. SSE publishes executions first and only

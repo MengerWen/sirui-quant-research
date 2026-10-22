@@ -98,12 +98,10 @@ def test_native_sse_keeps_resting_semantics_and_adapter_requires_complete_marker
         build_event_stream(out.order, trade, out.cancel)
 
 
-def test_formal_boundary_adapts_once_and_preserves_szse_tables_exactly():
+def test_formal_boundary_preserves_native_sse_and_szse_tables_exactly():
     item = CodeDayInput(DAY, '600000', *source())
     adapted, diagnostic = prepare_formal_input(item, window_spec=WINDOW, profiles={5:equity_index()})
-    assert diagnostic['convention'] == CONVENTION and adapted.code == '600000'
-    again, _ = prepare_formal_input(adapted, window_spec=WINDOW, profiles={})
-    assert again is adapted
+    assert diagnostic['contract'] == 'sse-native-v2-public-v5' and adapted is item
     with pytest.raises(ValueError, match='SZSE'):
         prepare_formal_input(item, window_spec=WINDOW, profiles={})
     with pytest.raises(ValueError, match='Q_equity'):
@@ -120,7 +118,9 @@ def test_formal_boundary_adapts_once_and_preserves_szse_tables_exactly():
 def test_formal_adapted_input_requires_one_bound_channel_identity(mutation):
     from copy import deepcopy
     item = CodeDayInput(DAY, '600000', *source())
-    adapted, _ = prepare_formal_input(item, window_spec=WINDOW, profiles={5: equity_index()})
+    out = sse_to_szse_tables(*source(), window_spec=WINDOW,
+        clock='sse-reconstructed-seq-equity-v1', channel_index=equity_index())
+    adapted = replace(item, order=out.order, trade=out.trade, cancel=out.cancel)
     frames = [getattr(adapted, name).copy() for name in ('order', 'trade', 'cancel')]
     for frame in frames:
         frame.attrs = deepcopy(frame.attrs)
@@ -133,7 +133,7 @@ def test_formal_adapted_input_requires_one_bound_channel_identity(mutation):
             frame.attrs['sse_clock_identity'] = {'clock': 'sse-reconstructed-seq-equity-v1'}
     else:
         frames[1].loc[:, 'data_time'] = pd.Timestamp(DAY + ' 09:35:00')
-    with pytest.raises(ValueError, match='identity|date|cutoff'):
+    with pytest.raises(ValueError, match='legacy|identity|date|cutoff'):
         prepare_formal_input(replace(adapted, order=frames[0], trade=frames[1], cancel=frames[2]),
                              window_spec=WINDOW, profiles={})
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import time
 
 from .sse_reconstruction import SSEReconstruction
 
@@ -33,3 +34,134 @@ def public_order_facts(replay: SSEReconstruction) -> pd.DataFrame:
             last_initial_time=pd.Timestamp(fills[-1][1]) if fills else first,
             removed_cancel_seq=None, complete=order.episode_closed_seq is not None))
     return pd.DataFrame(rows, columns=FACT_COLUMNS).set_index('order_id', drop=False)
+
+
+def build_public_input(events, *, window_spec, channel_index, variant='px', top_n=5,
+                       reconstruction=None):
+    """原生盘口只回放一次；逻辑入场仅供公共整数账本和因子层消费。"""
+    from types import SimpleNamespace
+    from .event_windows import canonicalize_event_block, split_event_windows
+    from .event_prestate import build_event_prestate, _PostStateFrame
+    from .formal_lifecycle import FormalLifecycleReplay, _LIFECYCLE_PRESTATE_COLUMNS
+    from .formal_lifecycle_accel import clean_lifecycle
+    from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
+    from .sse_reconstruction import reconstruct_sse_orders
+    from .sse_visible_input import substitute_public_input
+    from .sse_channel_sequence import EQUITY_CLOCK
+
+    phases = {}
+    def begin():
+        return time.perf_counter(), time.process_time()
+    def finish(name, start):
+        phases[name] = dict(wall_seconds=time.perf_counter()-start[0], cpu_seconds=time.process_time()-start[1])
+    start = begin()
+    replay = reconstruction or reconstruct_sse_orders(events, window_spec=window_spec)
+    finish('reconstruction', start)
+    if channel_index.clock != EQUITY_CLOCK:
+        raise ValueError('SSE public input requires Q_equity')
+    if (channel_index.day != str(replay.day.date()) or channel_index.channel_no != replay.channel_no
+            or channel_index.completeness['cutoff_exclusive'] != str(replay.cutoff)):
+        raise ValueError('SSE public clock date/channel/cutoff differs')
+    start = begin()
+    facts = public_order_facts(replay)
+    finish('facts', start)
+    start = begin()
+    block = canonicalize_event_block(replay.events, window_spec=window_spec)
+    windows = split_event_windows(block)
+    pre = build_event_prestate(windows, top_n=top_n,
+        replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True), capture_post=True)
+    holder = pre.attrs.get('szse_post_state_frame')
+    native_post = holder.frame if holder is not None else pre.copy()
+    finish('prestate', start)
+    start = begin()
+    native = block.frame
+    sequence = dict(zip(native.seq.to_numpy(np.int64), channel_index.map_sequence(native.seq.to_numpy(np.int64))))
+    mapped = native.copy()
+    mapped['seq'] = mapped.seq.map(sequence).astype('int64')
+    births, birth_pre, birth_post = [], [], []
+    residual_ids = set()
+    # 后态容器只替换公共盘口列，与 build_event_prestate 自身的后态持有一致。
+    book_columns = ('best_bid_tick_pre', 'best_ask_tick_pre', 'best_bid_qty_pre', 'best_ask_qty_pre',
+        'bid_prices_topn_pre', 'bid_qty_topn_pre', 'ask_prices_topn_pre', 'ask_qty_topn_pre',
+        'bid_depth_topn_pre', 'ask_depth_topn_pre', 'bid_depth_total_pre', 'ask_depth_total_pre',
+        'spread_ticks_pre', 'book_imbalance_pre', 'microprice_tick_pre', 'pre_state_complete_pre')
+    projected_post = native_post.copy()
+    pre_lookup = pre.loc[pre.event_leg.isin(('trade_bid', 'trade_ask'))].set_index(['seq', 'action_order_id'])
+    source_lookup = native.set_index('seq', drop=False)
+    for oid, order in replay.orders.items():
+        if not order.initial_trades:
+            continue
+        first_seq = order.initial_trades[0][0]
+        row = source_lookup.loc[first_seq].to_dict()
+        row.update(seq=int(sequence[first_seq])-1, etype='order', order_id=oid, bid_id=0, ask_id=0,
+            side=order.side, ord_type='L', qty=int(facts.loc[oid, 'quantity']),
+            price_tick=int(facts.loc[oid, 'display_price'] if facts.loc[oid, 'has_add'] else facts.loc[oid, 'execution_price']),
+            ts=facts.loc[oid, 'first_time'])
+        births.append(row)
+        if (first_seq, oid) in pre_lookup.index:
+            state = pre_lookup.loc[(first_seq, oid)].to_dict()
+            state.update(seq=row['seq'], etype='order', event_leg='order', action_order_id=oid,
+                action_side=order.side, ord_type='L', price_tick=row['price_tick'], qty=row['qty'], ts=row['ts'],
+                trade_price_tick=0, trade_direction=0, ref_complete_pre=True,
+                qty_ahead_pre=0, amount_reference_price_tick_pre=row['price_tick'],
+                amount_reference_reason_pre='submit_price', count_eligible_pre=True,
+                qty_eligible_pre=True, amount_eligible_pre=True)
+            birth_pre.append(state)
+            birth_post.append(state.copy())
+        if order.native_add_seq is not None:
+            residual_ids.add(oid)
+            residual_post = native_post.loc[native_post.seq.eq(order.native_add_seq) & native_post.event_leg.eq('order')]
+            if len(residual_post):
+                targets = projected_post.seq.eq(order.initial_trades[-1][0])
+                for name in book_columns:
+                    for pos in np.flatnonzero(targets):
+                        projected_post.iat[pos, projected_post.columns.get_loc(name)] = residual_post.iloc[0][name]
+    remove = mapped.etype.eq('order') & mapped.order_id.isin(residual_ids)
+    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)
+    public_events = public_events.sort_values('seq', kind='stable').reset_index(drop=True)
+    if public_events.seq.duplicated().any():
+        raise ValueError('public logical birth conflicts with channel clock')
+    public_events['event_pos'] = np.arange(len(public_events), dtype=np.int64)
+    public_events.loc[public_events.etype.eq('trade'), 'side'] = ''
+    positions = public_events.set_index('seq').event_pos
+
+    def project_states(frame, added):
+        attrs = dict(frame.attrs)
+        result = frame.loc[~(frame.event_leg.eq('order') & frame.action_order_id.isin(residual_ids))].copy()
+        result['seq'] = result.seq.map(sequence).astype('int64')
+        result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
+        result = result.sort_values('seq', kind='stable').reset_index(drop=True)
+        result['event_pos'] = result.seq.map(positions).astype('int64')
+        result['ord_type'] = 'L'
+        trade = result.event_leg.astype(str).str.startswith('trade')
+        result.loc[trade, 'ref_complete_pre'] = True
+        for name in ('best_bid_tick_pre', 'best_ask_tick_pre', 'spread_ticks_pre', 'qty_ahead_pre', 'amount_reference_price_tick_pre'):
+            result[name] = pd.array(result[name], dtype='Int64')
+        for name in ('pre_state_complete_pre', 'ref_complete_pre', 'count_eligible_pre', 'qty_eligible_pre', 'amount_eligible_pre'):
+            result[name] = pd.array(result[name], dtype='boolean')
+        result.attrs = attrs
+        return result
+
+    public_pre = project_states(pre, birth_pre)
+    public_post = project_states(projected_post, birth_post)
+    public_post.attrs = {}
+    public_pre.attrs['szse_post_state_frame'] = _PostStateFrame(public_post)
+    mapped_facts = facts.copy()
+    # 公开匹配末端是最后一笔执行；原生 episode_closed_seq 是后继闭合凭证。
+    mapped_facts['initial_end_seq'] = [int(sequence[o.initial_trades[-1][0] if o.initial_trades else o.native_add_seq])
+        for o in replay.orders.values() if o.observed_qty > 0]
+    lifecycle = clean_lifecycle(public_events, public_pre, window_spec)
+    if lifecycle is None:
+        ledger = FormalLifecycleReplay(day=replay.day, code=replay.code, channel_no=replay.channel_no, window_spec=window_spec)
+        ledger._measure_individual_events = False
+        order_pre = {int(r.seq): r._asdict() for r in public_pre.loc[public_pre.event_leg.eq('order'),
+            list(_LIFECYCLE_PRESTATE_COLUMNS)].itertuples(index=False)}
+        for row in public_events.itertuples(index=False):
+            ledger.consume(row, submit_pre=order_pre.get(int(row.seq), {}))
+        lifecycle = ledger.finish()
+    result = substitute_public_input(public_events,
+        SimpleNamespace(lifecycle=lifecycle, event_prestate=public_pre), mapped_facts, variant=variant)
+    finish('input_construction', start)
+    return result, dict(contract='sse-native-v2-public-v5', replay=replay.diagnostics(),
+        clock=channel_index.identity, phases=phases, synthetic_births=len(births),
+        merged_residuals=len(residual_ids))
