@@ -213,7 +213,11 @@ def szse_raw(code):
 
 def publication(code):
     raw = szse_raw(code)
-    masked = szse_to_sse_publication(*raw)
+    from algobench.szse_replay import ReplayPlan
+    plan = ReplayPlan.from_tables(*raw, day=DAY,
+        cancel_classification=source.REPLAY.cancel_classification,
+        terminal_closure=source.REPLAY.terminal_closure).with_channel_closures(common.CLOSURES)
+    masked = szse_to_sse_publication(*raw, replay_plan=plan)
     frames = [f.assign(code=FAKE[code]) for f in masked[:3]]
     return dict(code=code, status='completed', frames=frames, statistics=masked[3])
 

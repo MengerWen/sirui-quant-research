@@ -3,6 +3,21 @@ from algobench.sse_truth_mask import ORDER_COLUMNS,TRADE_COLUMNS,CANCEL_COLUMNS,
 from algobench.sse_order_research import project_stock_day,decode_types
 
 
+def test_same_timestamp_nonadjacent_investor_cancel_preserves_public_residual():
+    from test_sse_order_flow import tables
+    raw = tables([(1,'09:29:58',1,'S',100,10.),
+                  (2,'09:30:00',2,'B',200,0.),
+                  (4,'09:30:00',4,'B',100,9.9)],
+                 [(3,'09:30:00',2,1,'B',100,10.)],
+                 [(5,'09:30:00',2,'B',100)], code='000001')
+    raw[0].loc[raw[0].order_id.eq(2),'ord_type'] = 'M'
+    order, _, cancel, stats = szse_to_sse_publication(*raw)
+    residual = order.loc[order.order_id.eq(2)].iloc[0]
+    assert (residual.seq, residual.qty, residual.price) == (7,100,10.)
+    assert cancel.seq.tolist() == [10]
+    assert stats['hidden_remainders'] == 0
+
+
 def test_stock_transform_preserves_global_channel_slots_and_native_residual_shape():
     from test_sse_order_flow import tables
     import numpy as np

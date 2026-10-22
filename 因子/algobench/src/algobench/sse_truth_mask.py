@@ -38,7 +38,7 @@ def _resolve_own_best(frames,own_ids,proved_prices):
     cancel=cancel.loc[~cancel.order_id.isin(unrested)].copy()
     return [order,trade,cancel],len(unrested)
 
-def szse_to_sse_publication(order, trade, cancel):
+def szse_to_sse_publication(order, trade, cancel, *, replay_plan=None):
     from algobench.paths import ensure_reuse_paths
 
     ensure_reuse_paths()
@@ -46,6 +46,14 @@ def szse_to_sse_publication(order, trade, cancel):
     order = order.sort_values("seq").reset_index(drop=True)
     trade = trade.sort_values("seq").reset_index(drop=True)
     cancel = cancel.sort_values("seq").reset_index(drop=True)
+    if replay_plan is None and len(order):
+        from .szse_replay import ReplayPlan
+        from .replay_options import ReplayOptions, OBSERVABLE_REPLAY
+        options = ReplayOptions(OBSERVABLE_REPLAY, True)
+        replay_plan = ReplayPlan.from_tables(order, trade, cancel,
+            day=str(pd.Timestamp(order.data_time.iloc[0]).date()),
+            cancel_classification=options.cancel_classification,
+            terminal_closure=options.terminal_closure)
     kinds = _text(order.ord_type).str[:1]
     o_seq = pd.Series(order.seq.to_numpy(np.int64), index=order.order_id.to_numpy(np.int64))
     t_ts = pd.to_datetime(trade.data_time)
@@ -80,6 +88,7 @@ def szse_to_sse_publication(order, trade, cancel):
     new_price = order.price.to_numpy(float).copy()
     for i, row in enumerate(order.itertuples(index=False)):
         oid, kind, qty = int(row.order_id), kinds[i], int(row.qty)
+        classification = replay_plan.classifications[oid]
         cancel_hit = first_cancel.loc[oid] if oid in first_cancel.index else None
         if oid in runs.index:
             run = runs.loc[oid]
@@ -88,30 +97,36 @@ def szse_to_sse_publication(order, trade, cancel):
             remainder = qty - int(run.executed)
             if remainder <= 0:
                 continue
-            hidden = (kind == "M" and cancel_hit is not None and cancel_hit._ts == run.last_ts
-                      and int(cancel_hit.qty) == remainder)
+            # 自动撤余量由已认证的 v6 可观测分类决定；同毫秒不等于自动撤单。
+            hidden = not bool(classification.has_visible_add)
             if hidden:
                 stats["hidden_remainders"] += 1
-                drop_cancels.append(int(cancel_hit._row))
+                if pd.notna(classification.removed_cancel_seq):
+                    drop_cancels.extend(cancel.index[cancel.seq.eq(classification.removed_cancel_seq)])
                 continue
-            price = float(run.last_price) if kind == "M" else float(row.price)
+            price = float(classification.resting_price_tick)/10000
             ts = run.first_ts if run.first_ts == run.last_ts else run.last_ts
             residuals.append(dict(after=int(run.last_seq), channel_no=row.channel_no, code=row.code, qty=remainder,
                                   price=price, data_time=ts, received_time=run.last_received, side=row.side,
                                   order_id=oid, ord_type="L"))
             stats["residuals"] += 1
         elif kind == "M":
-            if cancel_hit is not None and cancel_hit._ts == pd.Timestamp(row.data_time) and int(cancel_hit.qty) == qty:
+            if not classification.has_visible_add:
                 stats["zero_fill_market"] += 1
                 drop_orders.append(i)
-                drop_cancels.append(int(cancel_hit._row))
+                if pd.notna(classification.removed_cancel_seq):
+                    drop_cancels.extend(cancel.index[cancel.seq.eq(classification.removed_cancel_seq)])
             else:
-                raise ValueError(f"unexecuted SZSE market order without immediate cancel: {oid}")
+                new_price[i] = float(classification.resting_price_tick)/10000
         elif kind == "U":
             stats["own_best"] += 1
-            own_ids.add(oid)
-            # The placeholder is replaced before the row enters the book.
-            new_price[i] = u_prices.get(oid,100) / 10000
+            if classification.has_visible_add:
+                new_price[i] = float(classification.resting_price_tick)/10000
+            else:
+                drop_orders.append(i)
+                stats['own_best_unrested'] += 1
+                if pd.notna(classification.removed_cancel_seq):
+                    drop_cancels.extend(cancel.index[cancel.seq.eq(classification.removed_cancel_seq)])
     pub_order = order.assign(price=new_price, ord_type="L").drop(index=drop_orders)
     pub_cancel = cancel.drop(index=drop_cancels)
     # SZSE vendor directions of the rows that survive, in sequence order.
