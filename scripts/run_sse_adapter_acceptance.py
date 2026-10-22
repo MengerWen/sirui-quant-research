@@ -111,7 +111,7 @@ def pool_run(function, tasks, *, budget, consume=None):
                 cursor += 1
             if not futures:
                 raise MemoryError('scope exceeds admission after reclaim')
-            done, _ = wait(futures, timeout=10, return_when=FIRST_COMPLETED)
+            done, _ = wait(futures, timeout=min(10,max(.001,budget-(active_monotonic()-start))), return_when=FIRST_COMPLETED)
             for future in done:
                 reserved -= futures.pop(future)
                 future_tasks.pop(future)

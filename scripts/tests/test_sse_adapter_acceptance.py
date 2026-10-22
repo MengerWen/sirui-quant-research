@@ -76,3 +76,25 @@ def test_phase_wall_union_counts_parallel_intervals_once():
     assert result['reconstruction']['wall_union_seconds'] == 5.
     assert result['reconstruction']['summed_worker_wall_seconds'] == 7.
     assert result['engine']['wall_union_seconds'] == 2.
+
+
+def budget_task(code):
+    import time
+    if code == 'slow':
+        time.sleep(5.)
+    return dict(code=code,status='completed')
+
+
+def test_budget_keeps_completed_result_and_terminates_only_its_worker_pool():
+    import os
+    import pytest
+    import time
+    from concurrent.futures import ProcessPoolExecutor
+    from run_sse_adapter_acceptance import pool_run
+    if os.name!='posix' or not hasattr(ProcessPoolExecutor,'terminate_workers'):
+        pytest.skip('requires wenjie Python 3.14 guarded cgroup')
+    start = time.monotonic()
+    rows,timing = pool_run(budget_task,['fast','slow'],budget=.4)
+    assert {r['code']:r['status'] for r in rows} == {'fast':'completed','slow':'error'}
+    assert timing['completed_tasks'] == timing['budget_incomplete'] == 1
+    assert time.monotonic()-start < 3.
