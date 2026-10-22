@@ -248,6 +248,29 @@ def test_one_daily_load_feeds_multiple_consumers_and_queries_each_table_once(mon
     assert len(second.calls) == 4
 
 
+def test_streaming_dispatches_buffered_work_while_the_input_iterator_waits():
+    second_completed = threading.Event()
+    closed = threading.Event()
+    def loader(plan, **kwargs):
+        try:
+            for code, rows in [('000001',3),('000002',2),('000003',1)]:
+                yield RawCodeFrames(date=plan.date, code=code,
+                    order=pd.DataFrame({'seq':range(rows)}), trade=pd.DataFrame(), cancel=pd.DataFrame())
+            assert second_completed.wait(2), 'ready work must continue while input waits'
+        finally:
+            closed.set()
+    def consumer(item):
+        if item.code == '000002':second_completed.set()
+        return ConsumerOutput()
+    scheduler = DailyScheduler(SchedulerSettings(quota=ResourceQuota(cpu_cores=4,memory_gib=64),
+        compute_workers=1,compute_queue_depth=1,parser_threads_per_stream=1,streaming_priority_lookahead=3),
+        streaming_loader=loader,compute_executor_factory=ThreadPoolExecutor)
+    scheduler.register('test',consumer)
+    result=scheduler.run([QueryPlan.create('2024-01-02',['000001','000002','000003'],table_parallelism=3)])
+    assert closed.is_set() and second_completed.is_set()
+    assert len(result.tasks)==3 and all(task.status=='done' for task in result.tasks)
+
+
 def test_single_day_stream_overlaps_query_drain_and_compute() -> None:
     first_compute_started = threading.Event()
     overlap_observed = threading.Event()

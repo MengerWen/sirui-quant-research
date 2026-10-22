@@ -8,8 +8,9 @@ from concurrent.futures import (
     ProcessPoolExecutor,
     ThreadPoolExecutor,
     as_completed,
+    wait,
 )
-from contextvars import ContextVar
+from contextvars import ContextVar, copy_context
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 import heapq
@@ -60,6 +61,33 @@ WORKER_PROGRESS_HEARTBEAT_SECONDS = 40.0
 _ACTIVE_WORKER_PROGRESS: ContextVar["_WorkerProgressReporter | None"] = (
     ContextVar("_ACTIVE_WORKER_PROGRESS", default=None)
 )
+
+
+def _stream_with_idle_dispatch(stream, on_idle):
+    """Advance one input at a time while ready compute work keeps its slots."""
+    iterator = iter(stream)
+    end = object()
+    context = copy_context()
+    executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='stream-input')
+    pending = executor.submit(context.run, next, iterator, end)
+    try:
+        while True:
+            if not pending.done():
+                wait((pending,), timeout=.01)
+                if not pending.done():
+                    on_idle()
+                    continue
+            item = pending.result()
+            if item is end:
+                break
+            pending = executor.submit(context.run, next, iterator, end)
+            yield item
+    finally:
+        pending.cancel()
+        executor.shutdown(wait=True, cancel_futures=True)
+        close = getattr(iterator, 'close', None)
+        if close is not None:
+            close()
 
 
 def _compute_worker_ready() -> int:
@@ -1645,6 +1673,7 @@ class DailyScheduler:
                     initial_fill_seconds = queue_ramp_seconds
             queue_fill_seconds += time.perf_counter() - fill_started
 
+        stream = None
         try:
             stream_query_count = sum(
                 plan.stream_query_shards_by_table.get(table, 1)
@@ -1661,6 +1690,14 @@ class DailyScheduler:
                 arrow_threads=parser_threads,
                 telemetry_sink=self.telemetry_sink,
             )
+            if not self.settings.streaming_dispatch_after_extraction:
+                def dispatch_while_input_waits():
+                    harvest_ready()
+                    if ordinal >= self.settings.streaming_priority_lookahead:
+                        fill_pending()
+                    if progress_persistence is not None:
+                        progress_persistence.publish_checkpoint()
+                stream = _stream_with_idle_dispatch(stream, dispatch_while_input_waits)
             for raw in stream:
                 measure_started = time.perf_counter()
                 retained = sum(
@@ -1704,6 +1741,11 @@ class DailyScheduler:
             for future in pending:
                 future.cancel()
             raise
+        finally:
+            if stream is not None:
+                close = getattr(stream, 'close', None)
+                if close is not None:
+                    close()
 
         if submitted != completed:
             raise RuntimeError("streamed compute ownership was not fully released")
