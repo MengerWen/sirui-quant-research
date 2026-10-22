@@ -55,6 +55,7 @@ def package():
         'queue-semantics.json','known-phases.json','known-phase-flags.jsonl.gz','hot-deletion-plan.json','hot-deletion.json',
         'opening-rule-audit.json','auction-rule-source.json']
     selected=[ROOT/p for p in fixed if (ROOT/p).exists()]
+    selected.extend(ROOT/name for name in ('evidence-tests.txt','post-tests.txt','post-final-tests.txt') if (ROOT/name).exists())
     for name in ('closure','days','receipts','v1','power','speed','opening-zero','queue-semantics','q1','q2'):
         directory=ROOT/name
         if directory.exists():
