@@ -280,6 +280,8 @@ def summarize(root, output):
         cpu_seconds=usage['cpu_usage_seconds'], active_wall_seconds=trading['active_wall_seconds'],
         frozen_seconds=trading['frozen_seconds'],
         average_active_cores=usage['cpu_usage_seconds']/trading['active_wall_seconds'],
+        stocks_per_active_second=len(records)/trading['active_wall_seconds'],
+        public_engine_runs_per_active_second=receipt['engine_runs']['public']/trading['active_wall_seconds'],
         last_5m_cores=scope_tail_cores,last_5m_utilization_fraction=scope_tail_cores/16.,
         last_5m_observed_seconds=scope_tail[-1]['epoch']-scope_tail[0]['epoch'],
         last_sample_before_business_exit_seconds=business_end-scope_tail[-1]['epoch'],
@@ -396,6 +398,15 @@ def summarize(root, output):
     group_summary = dict(classic_absolute_error_reduction=improvement(classic_members),
                          inclusion_absolute_error_reduction=improvement(inclusion_members))
     write(output/'group-summary.json',group_summary)
+    member_summary=[]
+    for (member,version),group in new_rows.assign(member=new_rows.column.str.split('__').str[0]).groupby(['member','version']):
+        if member not in classic_members|inclusion_members:
+            continue
+        before,after=group.absolute_error_sum_old.sum(),group.absolute_error_sum_new.sum()
+        member_summary.append(dict(member=member,version=version,
+            absolute_error_before=float(before),absolute_error_after=float(after),
+            reduction=1.-after/before if before else None))
+    pd.DataFrame(member_summary).to_csv(output/'member-before-after.csv',index=False)
     union_brief = '; '.join(f'{v} 30股相关{union[v]["r2_same_sample30"]["order_correlation"]:.6f}→'
         f'{union[v]["new_sample30"]["order_correlation"]:.6f}，族赢家变化'
         f'{union[v]["r2_same_sample30"]["winning_family_changed_share"]:.4%}→'
@@ -424,17 +435,19 @@ def summarize(root, output):
         f'固定2026-06-30、szse-matching-episodes-v6、认证60分片与冻结R19。参考头SHA-256为 `{run.REFERENCE_SHA}`；分片由read_acceptance_receipt逐一校验。排除302132，Doris查询0。{current_tests}项单元与回归测试通过；测试guard及日志另存。公开默认v4，`substitute_public_input(..., public_definition="v3")` 或 `FactorInputOptions(public_definition="v3", public_order_behavior=True, ...)` 显式复现历史，注册使用 `registration_rows(..., public_definition="v3")`。未改真实委托类型门、匹配图、回放或event_prestate。',
         f'未受C1–C3影响的 {summary["unaffected_columns"]} 列在全部两版{len(records)}股逐位相同；其中原27股回归覆盖{summary["sample27"]["stocks"]}股。第1、2类86列共{summary["class12_values"]:,}项与深市逐位相同。有限值比uint64位模式，双方NaN等价。',
         '## 根分量改前与改后',
+        '下表将每个分量买卖两列、全部股票日的绝对差相加，逐项对照改前和改后；不同分量不共享量纲权重。详细的旧/新相对差、中位数、P99、最大值、影响占比与秩相关均在source-comparisons.csv，当前定义的根列指标列于随后表格。',
+        table(member_summary,['member','version','absolute_error_before','absolute_error_after','reduction']),
         '相对差沿r2：|公开−深市|/max(|深市|,s)，s取深市有限绝对值中位数，零时取正绝对值中位数，全零取1。影响占比按逐位不同统计；秩相关为股票日截面Spearman。完整旧值/新值、方向和两版均保留，不省略恶化列。',
         table(roots[['column','version','median','p99','maximum','bitwise_changed_share','rank_correlation','absolute_error_reduction']].to_dict('records'),
             ['column','version','median','p99','maximum','bitwise_changed_share','rank_correlation','absolute_error_reduction']),
         '## 纯成交计入',
-        'pure-contributions.csv给出新定义评分器输出中的正分纯成交订单数与分数，位于各列观察期与归约之前。f36为完整分量，不能把主动性分支也算成新增价格分支。r2原生存储的五分量纯成交分数独立列出；订单数跨分量或版本不可相加。原价格/数量核及匹配公式保持。',
+        'pure-contributions.csv给出正式聚合入口的有效源得分：已执行生命周期与观察期处理，尚未按方向和订单分母归约。正分纯成交订单数与分数分别登记。f36为完整分量，不能把主动性分支也算成新增价格分支。r2原生存储的五分量纯成交分数独立列出；订单数跨分量或版本不可相加。原价格/数量核及匹配公式保持。',
         '## 第3类逐列归因与残差',
         f'共有{len(thresholds)}个列×版本触发“秩相关<0.99或相对差中位数>0.1”。class3-attribution-required.csv逐列登记，column-attribution.csv逐行对应。在000001、300577、300750上额外运行native/px/act共9遍，分别与已保存的正式向量核对9×352＝3,168项逐位相同；观察钩子不改变返回对象或评分。它们是必要的三股归因诊断，不计作市场两遍或新的深市全市场。',
         'directional-order-decomposition.csv.gz按具体列和方向给订单数、带符号与绝对贡献差。上层按(新U−旧U)×旧X＋新U×(新X−旧X)拆分；union进一步分成六成员排除和保留成员得分传播。另列经济订单/目的活动分母、族排序、零活动边界及浮点闭合余量。乘子仅在非零源得分上可恢复时，零边界保留为联合项，不分摊成单一原因。基础成员按真实类型、pX/原价、Qv、首消息、挂出价及未解释源订单分差分组。算术分解精确闭合，但观察到的字段差别不冒称唯一根因。30股有效源订单分数补充在order-score-differences.csv.gz，r2完整市场f16候选级归因另存。',
         '没有非零诊断样本覆盖的触发列、以及无法继续解释的订单残差，独立标为unattributed，不并入其他原因。因此未解释残差仍未完成唯一归因验收。本轮没有新增真实缓存隐藏字段扰动，也没有重跑深市全市场。',
         '## union A',
-        '下表30股新旧结果使用相同股票集合；全市场旧值另列。L/P/C/R族内成员赢家变化、分母和排除六成员后的变化在union.json逐族保存，所有族全零为无证据。',
+        '下表30股新旧结果使用相同股票集合；全市场旧值另列。L/P/C/R族内成员赢家相对深市的变化、分母和排除六成员后的变化在union.json逐族保存，所有族全零为无证据。r2未保存逐族成员赢家充分统计，因此逐族表报告新定义对深市的差别，不能当作逐族改前/改后比较。',
         table([dict(version=v,scope=s,orders=union[v][s]['orders'],correlation=union[v][s]['order_correlation'],
             family_changed_share=union[v][s]['winning_family_changed_share'])
             for v in ('px','act') for s in ('r2_full_market','r2_same_sample30','new_sample30')],
@@ -446,6 +459,7 @@ def summarize(root, output):
         '## 耗时、核数与存储',
         f'guard实际墙钟{resources["actual_wall_seconds"]:.3f}秒，冻结{resources["frozen_seconds"]:.3f}秒，有效墙钟{resources["active_wall_seconds"]:.3f}秒；总CPU{resources["cpu_seconds"]:.3f}秒，平均有效核数{resources["average_active_cores"]:.4f}。业务退出前约5分钟（实测{resources["last_5m_observed_seconds"]:.3f}秒）平均{resources["last_5m_cores"]:.4f}核，即16核额度的{resources["last_5m_utilization_fraction"]:.2%}；最后一条采样距业务退出{resources["last_sample_before_business_exit_seconds"]:.3f}秒。该范围包含最终分片保存，计算池尾段另列。峰值{resources["memory_peak_bytes"]:,}字节；100GiB硬上限。',
         table(resources['stock_000725'],['code','version','wall_seconds','cpu_seconds']),
+        f'含输入、30股原生复核、公开计算和持久化的市场批次吞吐为{resources["stocks_per_active_second"]:.4f}股/有效秒，公开引擎次数为{resources["public_engine_runs_per_active_second"]:.4f}遍/有效秒；该分母不是纯公开评分耗时。',
         f'另列三股订单归因：guard墙钟{ancillary_guard["resource_usage"]["wall_seconds"]:.3f}秒、CPU{ancillary_guard["resource_usage"]["cpu_usage_seconds"]:.3f}秒、峰值{ancillary_guard["scope_memory_peak_bytes"]:,}字节；3个股级进程，合计9遍，不混入市场5776遍。',
         '一股一任务，r2耗时降序，000725最先；每进程原生线程1，16个worker，公共16GiB＋每worker4GiB的保守准入预算80GiB。早盘冻结经helper确认，09:35解冻后继续；本轮没有速度门。原始缓存与r2向量留在wenjie，产物仅压缩向量、摘要及有界证据；不创建worktree或新的逐笔缓存。最终占用和发布回执另记，不将逻辑文件字节称为S3物理容量。',
         '所有可控主会话模型配置及实际turn_context为gpt-6.1-sol/xhigh；无子代理或业务模型调用。应用内部不可逐调用覆盖的辅助调用不在此证明范围。wangly未连接、同步或运行。',
