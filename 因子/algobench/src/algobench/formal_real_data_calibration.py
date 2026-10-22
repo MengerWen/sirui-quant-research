@@ -871,12 +871,14 @@ class StructuralCalibrationConsumer:
         canonical = attach_numeric_events(canonicalize_event_block(events, window_spec=self.window_spec))
         canonical_seconds = time.perf_counter() - canonical_started
         replay_plan_started = time.perf_counter()
-        input_plan = replay_plan_for_input(canonical, item, replay_options=replay_options) if self.active_groups is not None else None
+        input_plan = replay_plan_for_input(canonical, item, replay_options=replay_options,
+            project_source_tables=True) if self.active_groups is not None else None
         if input_plan is None:
             from .szse_replay import ReplayPlan
             input_plan = ReplayPlan.from_events(canonical.frame,
                 cancel_classification=replay_options.cancel_classification,
-                terminal_closure=replay_options.terminal_closure)
+                terminal_closure=replay_options.terminal_closure,
+                project_source_tables=self.active_groups is not None)
         replay_plan_seconds = time.perf_counter() - replay_plan_started
         from .formal_parallel_structural_pairs import structural_pair_workers
         pair_workers = structural_pair_workers(sum(len(frame) for frame in (item.order, item.trade, item.cancel)),

@@ -25,6 +25,31 @@ def source_items():
         (('000001', source), ('000002', witness))]
 
 
+@pytest.mark.parametrize('project', [False, True])
+def test_projected_native_plan_preserves_order_records_classification_and_source_identity(monkeypatch, project):
+    import snapshot.query_plan as gateway
+    from algobench.replay_options import CUTOFF_REPLAY
+    monkeypatch.setattr(gateway, 'iter_raw_day_by_code', lambda *args, **kwargs:iter(source_items()))
+    query = QueryPlan.for_research('2026-06-30', ['000001', '000002'],
+        tables=('order', 'trade', 'cancel'), data_time_upper_bound='2026-06-30 09:35:00')
+    raw = list(iter_channel_closed_inputs(query))[0]
+    item = CodeDayInput(raw.date, raw.code, raw.order, raw.trade, raw.cancel,
+        channel_closure_evidence=raw.channel_closure_evidence)
+    block = build_calibration_event_block(item.order, item.trade, item.cancel,
+        date=item.date, code=item.code, include_preopen_context=True)
+    options = ReplayOptions(CUTOFF_REPLAY, True)
+    reference = replay_plan_for_input(block, item, replay_options=options)
+    actual = replay_plan_for_input(block, item, replay_options=options, project_source_tables=project)
+    assert set(actual.orders) == set(reference.orders)
+    for name in ('classifications', 'orders'):
+        observed = pd.DataFrame([row._asdict() for row in getattr(actual, name).values()])
+        expected = pd.DataFrame([row._asdict() for row in getattr(reference, name).values()])
+        pd.testing.assert_frame_equal(observed, expected.loc[:,observed.columns], check_exact=True)
+    for name in ('diagnostics', 'market_prices', 'closure_proofs', 'closure_diagnostics',
+            'source_identity', 'source_day', 'cutoff_exclusive', 'terminal_price_proofs'):
+        assert getattr(actual, name) == getattr(reference, name)
+
+
 def test_complete_day_loader_delivers_bounded_proof_to_real_calibration_plan(monkeypatch):
     import snapshot.query_plan as gateway
     monkeypatch.setattr(gateway, 'iter_raw_day_by_code', lambda *a, **kw: iter(source_items()))

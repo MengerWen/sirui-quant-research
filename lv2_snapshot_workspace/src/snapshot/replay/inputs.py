@@ -233,7 +233,7 @@ def iter_channel_closed_inputs(plan, *, overlap_preparation=False, early_row_lim
         yield replace(item, channel_closure_evidence=_stock_evidence(item, evidence))
 
 
-def replay_plan_for_input(events, item, *, replay_options=None):
+def replay_plan_for_input(events, item, *, replay_options=None, project_source_tables=False):
     evidence = getattr(item, 'channel_closure_evidence', None)
     if evidence is None:
         return None
@@ -242,7 +242,7 @@ def replay_plan_for_input(events, item, *, replay_options=None):
     options = replay_options or DEFAULT_REPLAY_OPTIONS
     plan = ReplayPlan.from_events(frame,
         cancel_classification=options.cancel_classification,
-        terminal_closure=options.terminal_closure
+        terminal_closure=options.terminal_closure, project_source_tables=project_source_tables
     ).with_channel_closures(evidence)
     lower = evidence.source_diagnostics.get('evidence_start_inclusive')
     if lower is None or pd.Timestamp(lower) < pd.Timestamp(item.date+' 09:30:00'):

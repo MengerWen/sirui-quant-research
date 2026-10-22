@@ -59,11 +59,17 @@ class ReplayPlan:
 
     @classmethod
     def from_events(cls, events, *, cutoff=None, cancel_classification=None,
-                    terminal_closure=None):
+                    terminal_closure=None, project_source_tables=False):
         """复用规范事件中的三表字段，不增加取数或持久缓存。"""
         source = events.rename(columns={"ts": "data_time"}).copy(deep=False)
         source = source.assign(price=source.price_tick.to_numpy(np.float64) / 10000.)
-        frames = [source.loc[source.etype.eq(kind)].copy() for kind in ("order", "trade", "cancel")]
+        if project_source_tables:
+            from ..io import TABLE_COLUMNS
+            frames = [source.loc[source.etype.eq(kind),
+                [column for column in TABLE_COLUMNS[kind] if column in source]].copy()
+                for kind in ("order", "trade", "cancel")]
+        else:
+            frames = [source.loc[source.etype.eq(kind)].copy() for kind in ("order", "trade", "cancel")]
         day = pd.Timestamp(source.data_time.iloc[0]).date().isoformat()
         return cls.from_tables(*frames, day=day, cutoff=cutoff,
             cancel_classification=cancel_classification, terminal_closure=terminal_closure,
