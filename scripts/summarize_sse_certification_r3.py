@@ -113,6 +113,7 @@ def power():
 def main():
     if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('receipt reduction requires wenjie')
     new=[];old=[];days=[];old_days=[];summaries=[];stable_differences=[];failures=[];opening=Counter();after=Counter();zero=Counter()
+    opening_legacy=Counter();opening_examples=defaultdict(list)
     stable=('source_rows','canonical_events','independent_events','repeated_source_messages','source_channels','source_trade_count',
         'canonical_field_differences','w1_compared','w2','w3_compared','w3_differences','w5_compared','failures','production_replayed_events',
         'independent_orders','independent_negative_remaining','independent_quantity_conservation_failures','independent_totals',
@@ -124,9 +125,22 @@ def main():
         summary=json.loads((ROOT/'days'/f'{day}.json').read_text());summaries.append(summary)
         opening.update(summary['opening']);after.update(summary['opening_after_cumulative'])
         overlay=ROOT/'opening-zero'/f'{day}.jsonl.gz'
-        for r in load(overlay) if overlay.exists() else []:zero.update(r['counts'])
+        zero_rows=load(overlay) if overlay.exists() else []
+        zero_lookup={r['code']:r for r in zero_rows}
+        for r in zero_rows:zero.update(r['counts'])
         for r in rows:
             before=lookup[r['code']]
+            mismatch=before['w4']['counts'].get('auction_book_compared',0)-before['w4']['counts'].get('auction_book_equal',0)
+            if mismatch:
+                category=r['w4']['forensic']['opening']['legacy_comparison']
+                if before['w4']['counts'].get('auction_first_after_0925_ambiguous_stock_days',0):category='first_timestamp_multiple_variants'
+                elif category=='first_frame_no_cumulative_interval_match' and zero_lookup.get(r['code'],{}).get('matched_mdtimes'):
+                    category='zero_cumulative_frame_has_matching_state'
+                opening_legacy[category]+=mismatch
+                if len(opening_examples[category])<10:
+                    opening_examples[category].append(dict(date=day,code=r['code'],mismatches=mismatch,
+                        actual=r['w4']['forensic']['opening']['actual'],calculated=r['w4']['forensic']['opening']['calculated'],
+                        category=category))
             differing=[k for k in stable if r.get(k)!=before.get(k)]
             for k,allowed in (('w1_differences',{'initial_episode_end_seq'}),('w5_differences',{'initial_end_seq','complete'})):
                 if {a:b for a,b in r[k].items() if a not in allowed}!={a:b for a,b in before[k].items() if a not in allowed}:differing.append(k)
@@ -140,7 +154,8 @@ def main():
             closure_difference_fields=['initial_episode_end_seq','initial_end_seq','complete'],
             source_receipts=[dict(date=d,r2_sha256=sha(R2/'receipts'/f'{d}.jsonl.gz'),r3_sha256=sha(ROOT/'receipts'/f'{d}.jsonl.gz')) for d in DATES]),
         failed_stock_days=failures,opening=dict(opening),opening_positive_counts=dict(after),opening_zero_additional_counts=dict(zero),
-        opening_all_counts=dict(after+zero),cancellation=cancellation(summaries),power=power()))
+        opening_all_counts=dict(after+zero),r2_opening_mismatch_classification=dict(opening_legacy),
+        r2_opening_mismatch_examples=dict(opening_examples),cancellation=cancellation(summaries),power=power()))
     print(json.dumps(dict(event='layered_reduction_complete',native_stock_days=layers(new,r3=True)['native_stock_days'],stable_differences=stable_differences[:10])),flush=True)
 
 if __name__=='__main__':main()
