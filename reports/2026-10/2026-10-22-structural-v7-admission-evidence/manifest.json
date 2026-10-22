@@ -42,6 +42,16 @@
       "sha256": "278163facf066df59bb31e7691ce9ca5aff0c1c39242f4125408f6e7b63fa96f"
     },
     {
+      "path": "formal-throughput-r01/export-manifest.json",
+      "bytes": 475,
+      "sha256": "e7435e932c22245f6133f3534a8171c4df02974de11afd77b8c633d1bd497554"
+    },
+    {
+      "path": "formal-throughput-r01/initial-throughput.json",
+      "bytes": 2370,
+      "sha256": "192e894481b4f0979cc5f7e6bb9f71f51a557300f8e57a338ead8506ce6b6515"
+    },
+    {
       "path": "ordinary-date-proof.json",
       "bytes": 9243,
       "sha256": "fd74c8b5e1851bce496acb2fa73aeae8b8659ca4c5159149a6c1b2e2134399b3"

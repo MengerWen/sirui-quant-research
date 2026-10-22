@@ -1,0 +1,78 @@
+{
+  "schema_version": "structural-v7-initial-throughput-v1",
+  "observed_at": "2026-10-22T10:24:10.677224+00:00",
+  "fresh_dates": [
+    {
+      "date": "2024-01-02",
+      "wall_seconds": 118.11371994391084,
+      "business_seconds": 107.08106089197099,
+      "events": 13669452
+    },
+    {
+      "date": "2024-01-03",
+      "wall_seconds": 110.55419241450727,
+      "business_seconds": 99.56029302254319,
+      "events": 13029862
+    },
+    {
+      "date": "2024-01-04",
+      "wall_seconds": 132.13173634931445,
+      "business_seconds": 122.41834897734225,
+      "events": 11907350
+    },
+    {
+      "date": "2024-01-05",
+      "wall_seconds": 146.02906871959567,
+      "business_seconds": 127.06913387030363,
+      "events": 12111136
+    },
+    {
+      "date": "2024-01-08",
+      "wall_seconds": 146.43152448162436,
+      "business_seconds": 133.6366340368986,
+      "events": 13048872
+    },
+    {
+      "date": "2024-01-09",
+      "wall_seconds": 134.73625005222857,
+      "business_seconds": 117.55177182145417,
+      "events": 11975626
+    },
+    {
+      "date": "2024-01-10",
+      "wall_seconds": 143.6000009663403,
+      "business_seconds": 129.91487197205424,
+      "events": 12571931
+    },
+    {
+      "date": "2024-01-11",
+      "wall_seconds": 115.06166322343051,
+      "business_seconds": 104.57771395891905,
+      "events": 12400090
+    },
+    {
+      "date": "2024-01-12",
+      "wall_seconds": 114.21392375230789,
+      "business_seconds": 102.42269349843264,
+      "events": 13245334
+    },
+    {
+      "date": "2024-01-15",
+      "wall_seconds": 107.24977929890156,
+      "business_seconds": 101.38916218280792,
+      "events": 13019484
+    }
+  ],
+  "mean_wall_seconds": 126.81218592021614,
+  "min_wall_seconds": 107.24977929890156,
+  "max_wall_seconds": 146.43152448162436,
+  "event_count": 126979137,
+  "linear_599_fresh_hours": 21.100138712835964,
+  "event_normalized_planning_hours": 38.51475124889116,
+  "planning_events": 13883564441,
+  "scope_cpu_seconds": 9777.814358,
+  "scope_elapsed_seconds": 1604.2283246293664,
+  "scope_average_effective_cores": 6.095026629241833,
+  "scope_16_core_utilization_fraction": 0.38093916432761454,
+  "limitations": "First ten early-2024 dates only; planning event total includes P95 proxy for242 dates; neither projection bounds single-stock pair-response tails; F40 and future freeze waits excluded"
+}

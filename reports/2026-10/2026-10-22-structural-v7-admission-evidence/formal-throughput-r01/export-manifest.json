@@ -1,0 +1,12 @@
+{
+  "transport": "conditional native GET; stable HEAD; exact bytes; SHA-256; JSON verified",
+  "files": [
+    {
+      "name": "initial-throughput.json",
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-control-r01/initial-throughput.json",
+      "bytes": 2370,
+      "sha256": "192e894481b4f0979cc5f7e6bb9f71f51a557300f8e57a338ead8506ce6b6515",
+      "etag": "\"0a8f8063b94feb9ad9831f07101b6a86\""
+    }
+  ]
+}
