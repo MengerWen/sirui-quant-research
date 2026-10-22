@@ -114,7 +114,7 @@ def _read_one(
             process.stdin.close()
             submitted_at = time.perf_counter()
             if page_parser == "buffered" and backend == "pyarrow":
-                data = io.BufferedReader(raw, buffer_size=1 << 20).read()
+                data = io.BufferedReader(raw, buffer_size=1 << 20).read(max_bytes + 1)
             else:
                 frames = (
                     gateway._iter_pyarrow_frames(raw, spec.columns, arrow_threads=arrow_threads,

@@ -101,6 +101,22 @@ def test_single_stock_budget_requires_an_explicit_shorter_window():
         load_bounded_code_range(one, popen_factory=lambda *a, **k: Process(), max_bytes=10)
 
 
+def test_buffered_page_uses_bounded_large_reads_and_preserves_complete_rows():
+    requests = []
+    class ReadyPage(io.BytesIO):
+        def readinto(self, buffer):
+            requests.append(len(buffer))
+            return super().readinto(buffer)
+    owner = Process()
+    owner.stdout = ReadyPage(DATA * 2000)
+    metrics = gateway.StreamMetrics()
+    frames = load_bounded_code_range(spec(), popen_factory=lambda *a, **k:owner,
+        page_parser='buffered', metrics=metrics)
+    assert metrics.bytes_read == len(DATA) * 2000
+    assert sum(len(frame) for frame in frames.values()) == 8000
+    assert len(requests) <= 3 and max(requests) <= 1 << 20
+
+
 def test_sql_slot_serializes_query_threads():
     active = maximum = 0
 
