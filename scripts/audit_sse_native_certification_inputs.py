@@ -249,6 +249,8 @@ def hot_references(hot):
             continue
         except PermissionError:
             service = command.startswith('/usr/lib/systemd/systemd --user')
+            if command.startswith('sshd-session: wenjie@'):
+                service = (process / 'comm').read_text().strip() == 'sshd-session'
             if command.strip() == '(sd-pam)':
                 parent = next(line.split()[1] for line in (process / 'status').read_text().splitlines()
                               if line.startswith('PPid:'))
