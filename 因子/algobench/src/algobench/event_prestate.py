@@ -87,16 +87,23 @@ PAIR_CANDIDATE_PRESTATE_LEGS = ("order", "cancel")
 
 
 class _PostStateFrame:
-    def __init__(self, frame=None, *, factory=None, args=(), kwargs=None):
+    def __init__(self, frame=None, *, factory=None, args=(), kwargs=None, projection_factory=None):
         import threading
         self._frame, self._factory = frame, factory
         self._args, self._kwargs = args, kwargs or {}
+        self._projection_factory = projection_factory
         self._transforms = []
         self._lock = threading.RLock()
 
     @classmethod
-    def deferred(cls, factory, *args, **kwargs):
-        return cls(factory=factory, args=args, kwargs=kwargs)
+    def deferred(cls, factory, *args, projection_factory=None, **kwargs):
+        return cls(factory=factory, args=args, kwargs=kwargs, projection_factory=projection_factory)
+
+    def project(self, columns):
+        with self._lock:
+            if self._factory is not None and self._projection_factory is not None and not self._transforms:
+                return self._projection_factory(*self._args, columns=tuple(columns), **self._kwargs)
+            return self.frame.loc[:, list(columns)]
 
     @property
     def frame(self):
@@ -106,6 +113,7 @@ class _PostStateFrame:
                 for function, args, kwargs in self._transforms:
                     value = function(value, *args, **kwargs)
                 self._frame, self._factory = value, None
+                self._projection_factory = None
                 self._args, self._kwargs, self._transforms = (), {}, []
             return self._frame
 
@@ -124,6 +132,7 @@ class _PostStateFrame:
         import threading
         if 'frame' in state and '_factory' not in state:
             state = dict(_frame=state['frame'], _factory=None, _args=(), _kwargs={}, _transforms=[])
+        state.setdefault('_projection_factory', None)
         self.__dict__.update(state)
         self._lock = threading.RLock()
 

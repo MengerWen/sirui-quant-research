@@ -198,7 +198,7 @@ def evidence_cutoff(windows, events):
         hours=end.hour, minutes=end.minute, seconds=end.second, microseconds=end.microsecond)
 
 
-def temporal_quote_frame(frame):
+def temporal_quote_frame(frame, *, columns=None):
     """仅在显式 B 合同下读取同次回放的后态。"""
     if not frame.attrs.get("szse_post_event_hold", False):
         return None
@@ -207,7 +207,10 @@ def temporal_quote_frame(frame):
         if frame.empty:
             return frame
         raise ValueError("post-event holding requires post-event quotes")
-    return holder.frame
+    if columns is not None and hasattr(holder, 'project'):
+        return holder.project(columns)
+    value = holder.frame
+    return value if columns is None else value.loc[:, list(columns)]
 
 
 def attach_replay_metadata(frame, options, *, accelerated, plan=None):

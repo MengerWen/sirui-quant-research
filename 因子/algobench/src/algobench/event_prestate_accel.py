@@ -274,7 +274,7 @@ def build_event_prestate_accelerated(
         from .event_prestate import _PostStateFrame
         result.attrs['szse_post_state_frame'] = _PostStateFrame.deferred(
             _replay_post_state, windows, events, replay_inputs, top_n=int(top_n),
-            trade_lookback_ms=int(trade_lookback_ms))
+            trade_lookback_ms=int(trade_lookback_ms), projection_factory=_replay_post_state)
     else:
         _attach_post_state(result, windows, events, output, top_n=int(top_n),
             trade_lookback_ms=int(trade_lookback_ms), columns=event_prestate_columns)
@@ -662,24 +662,26 @@ def _attach_post_state(result, windows, events, output, *, top_n, trade_lookback
     from .event_prestate import _PostStateFrame
     result.attrs["szse_post_state_frame"] = _PostStateFrame.deferred(
         _materialize_post_state, windows, events, output, top_n=top_n,
-        trade_lookback_ms=trade_lookback_ms)
+        trade_lookback_ms=trade_lookback_ms, projection_factory=_materialize_post_state)
 
 
-def _materialize_post_state(windows, events, output, *, top_n, trade_lookback_ms):
+def _materialize_post_state(windows, events, output, *, top_n, trade_lookback_ms, columns=None):
     from .event_prestate import EVENT_PRESTATE_COLUMNS
     post = _materialize(windows, events, (*output[:6], *output[14:22], *output[-3:]),
-        top_n=top_n, trade_lookback_ms=trade_lookback_ms, columns=EVENT_PRESTATE_COLUMNS)
+        top_n=top_n, trade_lookback_ms=trade_lookback_ms,
+        columns=EVENT_PRESTATE_COLUMNS if columns is None else columns)
     for name in ("best_bid_tick_pre", "best_ask_tick_pre", "spread_ticks_pre", "pre_state_complete_pre"):
-        post[name] = list(post[name])
+        if name in post:
+            post[name] = list(post[name])
     return post
 
 
-def _replay_post_state(windows, events, replay_inputs, *, top_n, trade_lookback_ms):
+def _replay_post_state(windows, events, replay_inputs, *, top_n, trade_lookback_ms, columns=None):
     inputs = list(replay_inputs)
     inputs[15], inputs[-2], inputs[-1] = top_n, True, True
     output = _compiled_replay(*inputs)
     return _materialize_post_state(windows, events, output, top_n=top_n,
-        trade_lookback_ms=trade_lookback_ms)
+        trade_lookback_ms=trade_lookback_ms, columns=columns)
 
 
 def _prepare_inputs(
