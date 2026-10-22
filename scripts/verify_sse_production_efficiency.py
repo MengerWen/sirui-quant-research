@@ -32,6 +32,8 @@ DAYS = ('2026-06-30', '2026-05-06', '2024-10-08', '2026-06-01')
 
 def normalized(value):
     """Typed values without pickle's incidental object-sharing identities."""
+    if value is None or type(value) in (str, bytes, int, bool):
+        return value
     if value is pd.NA:
         return ('pd.NA',)
     if value is pd.NaT:
