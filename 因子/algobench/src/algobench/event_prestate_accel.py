@@ -627,8 +627,15 @@ def _prepare_episodes(events, order_ids, prices, options, plan, *, cutoff=None):
         slots = np.searchsorted(order_ids, np.asarray(identities, dtype=np.int64))
     except (TypeError, ValueError, OverflowError):
         slots = None
+    identities_match = (slots is not None and np.all(slots < len(order_ids))
+        and np.array_equal(order_ids[slots], np.asarray(identities, dtype=np.int64)))
     for ordinal, (oid, classification) in enumerate(plan.classifications.items()):
         order = plan.orders[oid]
+        cutoff_deferred = options.cutoff_truncation is not None and classification.terminal_incomplete
+        limit_deferred = order.ord_type == "L" and int(order.initial_quantity) > 0
+        market_deferred = order.ord_type == "M" and options.fix_c
+        if identities_match and not (cutoff_deferred or limit_deferred or market_deferred):
+            continue
         stamp = order.data_time
         before_open = ((stamp.hour < 9 or stamp.hour == 9 and stamp.minute < 30)
             if isinstance(stamp, pd.Timestamp) else pd.Timestamp(stamp).time() < opening_time)
@@ -637,11 +644,9 @@ def _prepare_episodes(events, order_ids, prices, options, plan, *, cutoff=None):
         slot = int(slots[ordinal] if slots is not None else np.searchsorted(order_ids, oid))
         if slot >= len(order_ids) or int(order_ids[slot]) != oid:
             raise ValueError("replay plan order identity differs from events")
-        if options.cutoff_truncation is not None and classification.terminal_incomplete:
+        if cutoff_deferred or limit_deferred:
             deferred[slot] = True
-        elif order.ord_type == "L" and int(order.initial_quantity) > 0:
-            deferred[slot] = True
-        elif order.ord_type != "M" or not options.fix_c:
+        elif not market_deferred:
             continue
         if classification.terminal_incomplete or classification.automatic:
             continue
