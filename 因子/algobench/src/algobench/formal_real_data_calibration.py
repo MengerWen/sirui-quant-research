@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 import json
 import time
@@ -752,6 +752,7 @@ class StructuralCalibrationConsumer:
     pair_cpu_slot_root: Path | None = None
     kernel_parameter_table: Mapping[str, object] | None = None
     active_groups: tuple[str, ...] | None = None
+    scope_identity_items: tuple[tuple[str, str], ...] = field(init=False, default=())
 
     def __post_init__(self):
         from .formal_calibration_scope import validated_parameter_groups
@@ -759,6 +760,8 @@ class StructuralCalibrationConsumer:
             validated_parameter_groups(self.active_groups)
             if self.skip_r19_only_supports or self.reuse_depth_supports or self.kernel_parameter_table is not None:
                 raise ValueError("active groups require current global kernels and fresh supports")
+            from .formal_runtime_corrected344 import scope_identity
+            object.__setattr__(self, "scope_identity_items", tuple(scope_identity().items()))
         if not 1 <= self.pair_cancel_workers <= 4 or self.pair_parallel_min_rows < 0:
             raise ValueError("structural pair worker budget or long-stock threshold is invalid")
 
@@ -778,7 +781,6 @@ class StructuralCalibrationConsumer:
             except ValueError as error:
                 from .formal_calibration_source_gaps import classify_source_failure
                 from .formal_calibration_lineage import scientific_code_identity
-                from .formal_runtime_corrected344 import scope_identity
                 from snapshot.scheduler import ConsumerOutput
                 _, registry = self._replay_context()
                 gap = classify_source_failure(item, error, registry)
@@ -787,7 +789,7 @@ class StructuralCalibrationConsumer:
                     f40_source=None, worker_seconds=0., normalize_replay_seconds=0., collect_seconds=0.,
                     calibration_lineage=dict(status='data_source_gap', source_gap=gap,
                         scientific_code_sha256=scientific_code_identity()['content_sha256'],
-                        feature_scope_identity=scope_identity())))
+                        feature_scope_identity=dict(self.scope_identity_items))))
 
     def _replay_context(self):
         from .formal_calibration_source_gaps import calibration_replay_context
@@ -936,11 +938,10 @@ class StructuralCalibrationConsumer:
         }
         if self.active_groups is not None:
             from .formal_calibration_lineage import observed_replay_lineage
-            from .formal_runtime_corrected344 import scope_identity
             attrs = artifacts.event_prestate.attrs
             payload["calibration_lineage"] = {
                 **observed_replay_lineage(artifacts.event_prestate, replay_options=replay_options),
-                "feature_scope_identity": scope_identity(),
+                "feature_scope_identity": dict(self.scope_identity_items),
                 "active_groups": list(self.active_groups),
                 "closure_diagnostics": dict(attrs.get("szse_closure_diagnostics", {})),
                 "evidence_window": "[09:30:00,09:35:00)",

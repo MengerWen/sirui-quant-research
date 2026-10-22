@@ -50,3 +50,18 @@ def test_each_task_transfers_compact_worker_descriptor():
     assert len(pickle.dumps(worker)) < 256
     assert len(pickle.dumps(consumer)) > 20_000
     assert isinstance(pickle.loads(pickle.dumps(worker)), StructuralCalibrationWorker)
+
+
+def test_structural_consumer_binds_validated_scope_once_for_all_stock_lineages(monkeypatch):
+    from algobench.formal_real_data_calibration import StructuralCalibrationConsumer
+    from algobench.formal_calibration_scope import CORRECTED344_GROUPS
+    import algobench.formal_runtime_corrected344 as runtime
+    calls = []
+    identity = {"content_sha256": "a" * 64, "feature_manifest_sha256": "b" * 64,
+                "dependency_inventory_sha256": "c" * 64}
+    monkeypatch.setattr(runtime, "scope_identity", lambda: calls.append(True) or dict(identity))
+    consumer = StructuralCalibrationConsumer(cfg=None, window_spec=None, metadata_by_code={},
+        active_groups=CORRECTED344_GROUPS)
+    assert dict(consumer.scope_identity_items) == identity
+    assert dict(pickle.loads(pickle.dumps(consumer)).scope_identity_items) == identity
+    assert calls == [True]
