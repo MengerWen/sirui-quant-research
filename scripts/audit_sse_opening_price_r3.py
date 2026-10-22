@@ -70,7 +70,8 @@ def main():
                         bid=sig[0][0],ask=sig[2][0],bid_volume=sig[1][0],ask_volume=sig[3][0]))
         days.append(dict(date=day,counts=dict(count),projection_errors=errors));total.update(count)
     write(ROOT/'opening-rule-audit.json',dict(contract='sse-auction-maximum-volume-minimum-unmatched-midpoint-quote-rounding-v1',
-        rule_articles=['2023/2026 3.5.2','2023/2026 3.5.4'],counts=dict(total),days=days,
+        rule_articles=['2023 3.5.2','2023 3.5.4'],
+        effective_scope='all thirteen source dates precede the 2026 edition effective date 2026-07-06',counts=dict(total),days=days,
         virtual_mismatch_samples=samples,raw_midpoint_difference_samples=price_samples,legacy_examples=examples,
         main_receipt_identity_sha256=sha(ROOT/'identity.json'),r2_catalog_sha256=sha(catalog_path),
         revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
