@@ -43,6 +43,28 @@ def public_revision_reasons(column):
     return reasons
 
 
+def public_revision_construction(column, original):
+    member = column.split('__')[0]
+    if member == 'f06_touchfleet_c':
+        return '纯成交被动性为0；有初始成交的挂出余量按入场前盘口取被动性0。其余按进场前盘口计算原f05×被动性×近触核，沿用Qv、t0和观察期。'
+    if member == 'f13_refresh_c':
+        return '旧单须有可撤显示报价，新单计入挂出与纯成交。价格分别取pA与pX；沿原配对、价格衰减核、local-best、双端归属及观察期归约。'
+    if member == 'f33_bbofollow_c':
+        return '公开配对图计入纯成交新单，挂出取pA、纯成交取pX；新旧价变减对应同侧BBO变动的残差套原核，沿原匹配、建链与归约。'
+    if member == 'f40_iceberg_c':
+        return '完整公开生命周期计入纯成交新单；挂出价取pA、纯成交价取pX。沿原L类型门、成交片段、时间/价格/数量核、精确匹配、简单路径与归属。'
+    if member.startswith('f42_') and 'targetrepair' in member:
+        return '目标价为对应BBO_after+(旧价-BBO_before)；挂出新单用pA、纯成交新单用pX。原目标距离改善核、1tick目标变化门、new ownership和匹配保持不变。'
+    if member == 'f36_escalate_c':
+        return 'P_pair价格分支计入全部有公开价格的边，挂出取pA、纯成交取pX；原非零价变符号一致性×正向价变饱和核与原主动性分支取max，再乘原链质量、长度和Qv数量守恒。'
+    if 'C1' in public_revision_reasons(column):
+        return (member+'：经典响应边的纯成交新单退价部分为0，数量缩减为sat((撤前余量−Qv)+/撤前余量;c_quantity_reduction)，两者取max。'
+                '挂出新单、追价、排队、原事件核、配对、链/匹配、ownership、观察期和归约沿用原式。')
+    if public_revision_reasons(column):
+        return '沿用该列原聚合公式、方向、分母和观察期，消费sse-public-v4的成员得分、L/P/C/R族、union A和上下文；纯成交计入、经典撤退与入场被动性按C1–C3传播。'
+    return original
+
+
 def registration_rows(columns, *, public_definition='v4'):
     """用逐列科学合同绑定身份；dm03/04不产生候选注册。"""
     rows = []
@@ -86,6 +108,7 @@ def registration_rows(columns, *, public_definition='v4'):
             if public_definition == 'v4' and reasons:
                 namespace = 'sse-public-v4'
                 payload.update(namespace=namespace, revision_reasons=reasons,
+                    construction=public_revision_construction(source['column'], source['single_value_construction']),
                     pure_retreat='max(0, sat((remaining-Qv)+/remaining; c_quantity_reduction)); classic px/act',
                     pure_inclusion='f13/f33/f40/f42 targetrepair/f36 price: public pX; original scoring kernels',
                     passivity='entry pre-BBO; initial execution implies zero passivity; pure=0',

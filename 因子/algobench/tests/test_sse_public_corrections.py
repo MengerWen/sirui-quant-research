@@ -109,6 +109,35 @@ def test_f36_pure_replacement_enters_price_branch_with_same_formula():
                                     options=options('v3'))['one'] == 0.
 
 
+@pytest.mark.parametrize('logic', ['same_level_refresh', 'bbo_following_run'])
+def test_refresh_and_bbo_follow_score_a_pure_execution_new_order(logic):
+    from test_formal_scorers import _event
+    from algobench.formal_engine import build_shared_artifacts
+    from algobench.formal_scorers import score_same_level_refresh, score_bbo_following_run
+    events = pd.DataFrame([
+        _event(1, '09:29:59.970', 'order', order_id=901, qty=1000, price_tick=100, side='B', ord_type='L'),
+        _event(2, '09:29:59.980', 'order', order_id=902, qty=100, price_tick=101, side='S', ord_type='L'),
+        _event(10, '09:30:00.000', 'order', order_id=1, qty=100, price_tick=100, side='B', ord_type='L'),
+        _event(11, '09:30:00.010', 'cancel', order_id=1, qty=100),
+        _event(12, '09:30:00.020', 'order', order_id=2, qty=100, price_tick=101, side='B', ord_type='L'),
+        _event(13, '09:30:00.021', 'trade', bid_id=2, ask_id=902, qty=100, price_tick=101),
+    ])
+    artifacts = build_shared_artifacts(events)
+    lifecycle = artifacts.lifecycle.copy()
+    lifecycle['visible_has_add'] = ~lifecycle.order_id.eq(2)
+    lifecycle['visible_initial_quantity'] = np.where(lifecycle.order_id.eq(2), 100, 0)
+    order = artifacts.order_prestate.copy()
+    order['visible_has_add'] = ~order.index.to_series().eq(2)
+    order['visible_initial_quantity'] = np.where(order.index==2, 100, 0)
+    artifacts = replace(artifacts, lifecycle=lifecycle, order_prestate=order,
+                        pair_stock_context=None, input_options=options())
+    params = parameters_for_input(ScoreParameters(theta_wall_seconds=1., theta_events=100.), logic, options())
+    scorer = score_same_level_refresh if logic=='same_level_refresh' else score_bbo_following_run
+    output = scorer(artifacts, params)
+    assert output.scores.loc[2] > 0.
+    assert not params.display_only
+
+
 def test_initial_execution_and_residual_have_zero_public_passivity():
     life = pd.DataFrame(dict(order_id=[1, 2, 3], side=['B']*3, submit_price_tick=[100.]*3,
                              visible_has_add=[True, False, True], visible_initial_quantity=[40, 100, 0]))
@@ -120,6 +149,29 @@ def test_initial_execution_and_residual_have_zero_public_passivity():
     assert current[0] == current[1] == 1.
     assert historical[0] < 1.
     assert current[2] == np.exp(-1.)
+
+
+@pytest.mark.parametrize('profile', ['target_repair_own', 'target_repair_opp'])
+def test_public_px_target_repair_scores_pure_order_with_existing_distance_kernel(profile):
+    from test_formal_response_actions import inputs, KWARGS
+    from algobench.formal_response_templates import build_response_action_table, _profile_strength
+    lifecycle, pre, edges = inputs(3)
+    lifecycle['ord_type'] = 'L'
+    lifecycle['side'] = edges['side'] = 'B'
+    lifecycle['visible_has_add'] = [True, True, False]
+    lifecycle['visible_initial_quantity'] = [0, 0, 100]
+    actions = build_response_action_table(lifecycle, pre, edges, **KWARGS, input_options=options())
+    arrays = actions.action_arrays
+    position = np.flatnonzero(arrays[6] & (arrays[1]==lifecycle.order_id.iloc[2]))[0]
+    action = SimpleNamespace(action_kind='replace', new_is_market=bool(arrays[13][position]),
+        side='B', old_effective_price=arrays[10][position], new_effective_price=arrays[11][position])
+    old, new = action.old_effective_price, action.new_effective_price
+    event = SimpleNamespace(prestate=dict(best_bid_tick_pre=old,best_ask_tick_pre=old),
+                            poststate=dict(best_bid_tick_pre=new,best_ask_tick_pre=new))
+    strength = _profile_strength(profile, None, event, action, {})
+    assert strength.observed and strength.value > 0.
+    action.new_is_market = True
+    assert not _profile_strength(profile, None, event, action, {}).observed
 
 
 def test_registration_preserves_history_and_versions_root_and_propagated_columns():
