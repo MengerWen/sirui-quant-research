@@ -41,3 +41,15 @@ def test_reconstruction_hash_includes_every_order_field_and_diagnostic():
     after = reconstruction_digest(value)
     assert before['orders'] != after['orders']
     assert before['checkpoints'] == after['checkpoints']
+
+
+def test_prestate_hash_covers_nested_post_state_attrs():
+    from algobench.event_prestate import build_event_prestate
+    from algobench.event_windows import canonicalize_event_block, split_event_windows
+    windows = split_event_windows(canonicalize_event_block(tail(),window_spec=SPEC))
+    value = build_event_prestate(windows,top_n=10,trade_lookback_ms=1000,accelerated=True)
+    before = frame_digest(value)
+    assert before == frame_digest(value.copy())
+    post = value.attrs['szse_post_state_frame'].frame
+    post.iloc[0,0] = 'different-day'
+    assert before != frame_digest(value)

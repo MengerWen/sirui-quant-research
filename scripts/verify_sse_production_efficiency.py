@@ -7,6 +7,7 @@ from dataclasses import fields, is_dataclass
 from datetime import date, datetime, time as clock_time
 import gzip
 import hashlib
+import importlib
 import json
 import marshal
 import multiprocessing
@@ -35,6 +36,10 @@ def normalized(value):
         return ('pd.NA',)
     if value is pd.NaT:
         return ('NaT',)
+    if isinstance(value, pd.DataFrame):
+        return ('dataframe', frame_digest(value))
+    if type(value).__name__ == '_PostStateFrame' and type(value).__module__ == 'algobench.event_prestate':
+        return ('post_state_frame', frame_digest(value.frame))
     if isinstance(value, pd.Timestamp):
         return ('timestamp', value.value, str(value.tz))
     if isinstance(value, (date, datetime, clock_time)):
@@ -138,10 +143,28 @@ def load_receipts(path):
 
 
 def main(args):
-    global speed
+    global speed, build_depth_checkpoints
     import measure_sse_production_r3 as speed
     if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
         raise RuntimeError('verification requires wenjie')
+    production_sources = (
+        ('snapshot.orderbook', 'lv2_snapshot_workspace/src/snapshot/orderbook.py'),
+        ('snapshot.sse_orderbook', 'lv2_snapshot_workspace/src/snapshot/sse_orderbook.py'),
+        ('algobench.sse_reconstruction', '因子/algobench/src/algobench/sse_reconstruction.py'),
+        ('algobench.event_prestate', '因子/algobench/src/algobench/event_prestate.py'))
+    if args.production_revision:
+        # Only committed main-ancestor source is loaded, without changing the checkout.
+        subprocess.run(['git','merge-base','--is-ancestor',args.production_revision,'HEAD'],check=True)
+        for module, path in production_sources:
+            target = importlib.import_module(module)
+            source = subprocess.check_output(['git','show',f'{args.production_revision}:{path}'])
+            exec(compile(source, str(speed.REPO/path), 'exec'), target.__dict__)
+        prestate = importlib.import_module('algobench.event_prestate')
+        speed.build_event_prestate = prestate.build_event_prestate
+        build_depth_checkpoints = prestate.build_depth_checkpoints
+        speed.reconstruct_sse_orders = importlib.import_module('algobench.sse_reconstruction').reconstruct_sse_orders
+    source_identity = {path:subprocess.check_output(['git','rev-parse',
+        f'{args.production_revision or "HEAD"}:{path}'],text=True).strip() for module,path in production_sources}
     if sha(speed.REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json') != '1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a':
         raise speed.CacheIntegrityError('input admission identity differs')
     audit = json.loads((speed.REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json').read_text())
@@ -216,6 +239,8 @@ def main(args):
         speed.remove_day(HOT/day, paths, args.root/args.mode)
     write(args.root/args.mode/'summary.json', dict(days=summaries,
         revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        production_revision=args.production_revision or subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        production_source_blobs=source_identity,
         workers=16, native_threads=1, interpreter=os.sys.executable))
     HOT.rmdir()
 
@@ -225,4 +250,5 @@ if __name__ == '__main__':
     parser.add_argument('--root',type=Path,default=ROOT)
     parser.add_argument('--mode',choices=('baseline','compare','speed'),required=True)
     parser.add_argument('--days',nargs='+',default=list(DAYS))
+    parser.add_argument('--production-revision',help='Load committed main-ancestor production sources for an exact baseline')
     main(parser.parse_args())
