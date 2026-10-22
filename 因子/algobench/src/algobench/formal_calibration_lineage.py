@@ -49,16 +49,24 @@ def observed_replay_lineage(frame, *, replay_options=DEFAULT_REPLAY_OPTIONS):
 
 
 def reduce_worker_replay_lineages(rows, *, feature_scope_identity, active_groups=None,
-                                 replay_options=DEFAULT_REPLAY_OPTIONS):
+                                 replay_options=DEFAULT_REPLAY_OPTIONS, source_gap_registry=None):
     ordered = sorted(rows, key=lambda row: row["code"])
     codes = [row["code"] for row in ordered]
     if len(set(codes)) != len(codes):
         raise ValueError("calibration worker lineage has duplicate codes")
     science = scientific_code_identity()["content_sha256"]
-    observed, absent = [], []
+    observed, absent, gaps = [], [], []
     for row in ordered:
         if row.get("scientific_code_sha256") != science or row.get("feature_scope_identity") != feature_scope_identity:
             raise ValueError("calibration worker scientific code or feature scope differs")
+        if row.get('status') == 'data_source_gap':
+            from .formal_calibration_source_gaps import match_source_gap, IDENTITY_FIELDS
+            gap = row.get('source_gap', {})
+            certified = match_source_gap(source_gap_registry, **{k: gap.get(k) for k in IDENTITY_FIELDS})
+            if certified != gap or gap.get('code') != row['code']:
+                raise ValueError('worker source gap is not registered')
+            gaps.append(gap)
+            continue
         if row.get("status") == "no_evidence":
             absent.append(row["code"])
             continue
@@ -77,20 +85,23 @@ def reduce_worker_replay_lineages(rows, *, feature_scope_identity, active_groups
         trade_price_source="execution-v1", evidence_window="[09:30:00,09:35:00)")
     if active_groups is not None:
         result["active_groups"] = list(active_groups)
-    classifications = [row.get('cancel_classification_diagnostics', {}) for row in ordered if row.get('status') != 'no_evidence']
+    if gaps:
+        result.update(data_source_gap_stock_days=len(gaps), data_source_gaps=gaps,
+                      source_gap_registry_sha256=source_gap_registry['sha256'])
+    evidence_rows = [row for row in ordered if row.get('status') not in ('no_evidence', 'data_source_gap')]
+    classifications = [row.get('cancel_classification_diagnostics', {}) for row in evidence_rows]
     if classifications and all(row.get('cancel_classification') == replay_options.cancel_classification for row in classifications):
         result['cancel_classification_contract'] = replay_options.cancel_classification
         for name in ('rule_supported_investor_cancels', 'immediate_residual_orders',
                      'immediate_residual_removed_quantity'):
             if all(name in row for row in classifications):
                 result[name] = sum(int(row[name]) for row in classifications)
-    closures = [row.get('terminal_closure_diagnostics', {}) for row in ordered if row.get('status') != 'no_evidence']
+    closures = [row.get('terminal_closure_diagnostics', {}) for row in evidence_rows]
     if closures and all(row.get('contract') == replay_options.terminal_closure for row in closures):
         result['terminal_price_closure_contract'] = replay_options.terminal_closure
         result['terminal_price_closed'] = sum(int(row['terminal_price_closed']) for row in closures)
     if replay_options.cutoff_truncation is not None:
-        truncations = [row.get('cutoff_truncation_diagnostics', {}) for row in ordered
-                       if row.get('status') != 'no_evidence']
+        truncations = [row.get('cutoff_truncation_diagnostics', {}) for row in evidence_rows]
         if any(row.get('contract') != replay_options.cutoff_truncation for row in truncations):
             raise ValueError('worker cutoff truncation contract differs')
         result['cutoff_truncation_contract'] = replay_options.cutoff_truncation
@@ -100,16 +111,29 @@ def reduce_worker_replay_lineages(rows, *, feature_scope_identity, active_groups
 
 
 def validate_date_replay_lineage(lineage, *, feature_scope_identity, scientific_code_sha256=None,
-                                 replay_options=DEFAULT_REPLAY_OPTIONS):
+                                 replay_options=DEFAULT_REPLAY_OPTIONS, source_gap_registry=None):
     if (lineage.get("feature_scope_identity") != feature_scope_identity
             or lineage.get("replay_options") != replay_options.metadata()
             or lineage.get("resolved_replay_options") != replay_options.resolve(is_sse=False).metadata()
             or lineage.get("trade_price_source") != "execution-v1"
             or lineage.get("evidence_window") != "[09:30:00,09:35:00)"
-            or lineage.get("worker_count") != lineage.get("observed_worker_count", 0) + len(lineage.get("no_evidence_codes", []))
+            or lineage.get("worker_count") != (lineage.get("observed_worker_count", 0)
+                + len(lineage.get("no_evidence_codes", [])) + lineage.get('data_source_gap_stock_days', 0))
             or lineage.get("observed_worker_count", 0) <= 0
             or (scientific_code_sha256 is not None and lineage.get("scientific_code_sha256") != scientific_code_sha256)):
         raise ValueError("daily current replay calibration provenance differs")
+    gaps = lineage.get('data_source_gaps', [])
+    if len(gaps) != lineage.get('data_source_gap_stock_days', 0):
+        raise ValueError('daily source gap coverage differs')
+    if gaps:
+        from .formal_calibration_source_gaps import match_source_gap, IDENTITY_FIELDS
+        if source_gap_registry is None or lineage.get('source_gap_registry_sha256') != source_gap_registry['sha256']:
+            raise ValueError('daily source gap registry differs')
+        if any(match_source_gap(source_gap_registry, **{k: row.get(k) for k in IDENTITY_FIELDS}) != row for row in gaps):
+            raise ValueError('daily source gap is not registered')
+        codes = [row['code'] for row in gaps] + list(lineage.get('no_evidence_codes', []))
+        if len(set(codes)) != len(codes):
+            raise ValueError('daily unavailable codes overlap')
     if replay_options.cutoff_truncation is not None and (
             lineage.get('cutoff_truncation_contract') != replay_options.cutoff_truncation
             or type(lineage.get('cutoff_truncated_blocks')) is not int

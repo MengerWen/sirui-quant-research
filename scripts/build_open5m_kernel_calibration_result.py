@@ -282,6 +282,9 @@ def build_calibration_result(
         manifest_path = root / 'RESEARCH_MANIFEST.json'
         manifest = json.loads(manifest_path.read_text(encoding='utf-8')) if manifest_path.is_file() else {}
         replay_options = ReplayOptions(manifest.get('replay_options', DEFAULT_REPLAY_OPTIONS.metadata())['version'], True)
+        from algobench.formal_calibration_source_gaps import load_source_gap_registry
+        gap_ref = manifest.get('source_gap_registry')
+        source_gap_registry = load_source_gap_registry(gap_ref['path'], gap_ref['sha256']) if gap_ref else None
         science = scientific_code_identity()
         replay_receipts = {}
         for day in dates:
@@ -289,7 +292,8 @@ def build_calibration_result(
             receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
             lineage = validate_date_replay_lineage(receipt.get("calibration_lineage", {}),
                 feature_scope_identity=config.provenance["feature_scope_identity"],
-                scientific_code_sha256=science["content_sha256"], replay_options=replay_options)
+                scientific_code_sha256=science["content_sha256"], replay_options=replay_options,
+                source_gap_registry=source_gap_registry)
             if lineage["worker_count"] != receipt["stock_day_count"]:
                 raise ValueError("kernel worker coverage differs from its date receipt")
             replay_receipts[day] = dict(worker_lineage_sha256=lineage["worker_lineage_sha256"],
@@ -300,6 +304,9 @@ def build_calibration_result(
             if replay_options.cutoff_truncation is not None:
                 replay_receipts[day].update(cutoff_truncated_blocks=lineage['cutoff_truncated_blocks'],
                     cutoff_unpublished_quantity=lineage['cutoff_unpublished_quantity'])
+            if lineage.get('data_source_gap_stock_days'):
+                replay_receipts[day].update(data_source_gap_stock_days=lineage['data_source_gap_stock_days'],
+                    data_source_gaps=lineage['data_source_gaps'], source_gap_registry_sha256=source_gap_registry['sha256'])
         bundle.update(replay_options=replay_options.metadata(),
                       feature_scope_identity=config.provenance["feature_scope_identity"],
                       scientific_code=science, daily_replay_receipts=replay_receipts,
@@ -308,6 +315,9 @@ def build_calibration_result(
             bundle.update(cutoff_truncation_contract=replay_options.cutoff_truncation,
                 cutoff_truncated_blocks=sum(row['cutoff_truncated_blocks'] for row in replay_receipts.values()),
                 cutoff_unpublished_quantity=sum(row['cutoff_unpublished_quantity'] for row in replay_receipts.values()))
+        if source_gap_registry is not None:
+            bundle.update(source_gap_registry_sha256=source_gap_registry['sha256'],
+                data_source_gap_stock_days=sum(row.get('data_source_gap_stock_days', 0) for row in replay_receipts.values()))
         bundle["candidate_policy"].update(quantity_gate_fraction=config.quantity_gate_fraction,
                                            ordinary_price_hard_gate=config.ordinary_price_hard_gate)
         bundle["bundle_sha256"] = bundle_content_sha256(bundle)

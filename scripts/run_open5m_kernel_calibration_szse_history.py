@@ -247,6 +247,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--revision", default=None)
     parser.add_argument("--replay-version", choices=(DEFAULT_REPLAY_OPTIONS.version, CUTOFF_REPLAY),
                         default=DEFAULT_REPLAY_OPTIONS.version)
+    parser.add_argument('--source-gap-registry', type=Path)
+    parser.add_argument('--source-gap-registry-sha256')
     parser.add_argument(
         "--extract-workers", type=int,
         default=int(os.environ.get("SIRUI_EXTRACT_WORKERS", "2")),
@@ -693,6 +695,7 @@ def load_completed_date_receipt(
     archive_required: bool = True,
     calibration_provenance: Mapping[str, object] | None = None,
     replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
+    source_gap_registry=None,
 ) -> dict[str, object] | None:
     path = _artifact_path(receipt_path)
     publication = _object_publication_for(path)
@@ -714,7 +717,8 @@ def load_completed_date_receipt(
         from algobench.formal_calibration_lineage import validate_date_replay_lineage, scientific_code_identity
         validate_date_replay_lineage(receipt.get("calibration_lineage", {}),
             feature_scope_identity=calibration_provenance["feature_scope_identity"],
-            scientific_code_sha256=scientific_code_identity()["content_sha256"], replay_options=replay_options)
+            scientific_code_sha256=scientific_code_identity()["content_sha256"], replay_options=replay_options,
+            source_gap_registry=source_gap_registry)
     if receipt.get("candidate_retention_policy") != candidate_retention_policy:
         raise ValueError("completed-date retention policy mismatch")
     if receipt.get("archive_retained") is not archive_required:
@@ -1485,6 +1489,8 @@ class CalibrationStockDayConsumer:
     large_stock_shards: int = 1
     cpu_slot_root: str | None = None
     replay_version: str = DEFAULT_REPLAY_OPTIONS.version
+    source_gap_registry_path: str | None = None
+    source_gap_registry_sha256: str | None = None
 
     def __post_init__(self):
         if self.large_stock_shards not in (1, 4, 8, 16) or (self.large_stock_shards > 1 and self.cpu_slot_root is None):
@@ -1493,7 +1499,53 @@ class CalibrationStockDayConsumer:
     def __call__(self, item: CodeDayInput) -> ConsumerOutput:
         from algobench.formal_parallel_structural_pairs import structural_cpu_slot
         with structural_cpu_slot(self.cpu_slot_root, capacity=16):
-            return self._consume(item)
+            try:
+                return self._consume(item)
+            except ValueError as exc:
+                from algobench.formal_calibration_source_gaps import registered_source_candidate
+                registry = self._source_gap_registry()
+                if not registered_source_candidate(registry, item.date, item.code):
+                    raise
+                return self._record_source_gap(item, exc, registry)
+
+    def _source_gap_registry(self):
+        if self.source_gap_registry_path is None:
+            return None
+        from algobench.formal_calibration_source_gaps import load_source_gap_registry
+        return load_source_gap_registry(self.source_gap_registry_path, self.source_gap_registry_sha256)
+
+    def _record_source_gap(self, item, error, registry):
+        from algobench.formal_calibration_source_gaps import match_source_gap
+        from algobench.formal_calibration_lineage import scientific_code_identity
+        from snapshot.replay.szse import replay_source_identity
+        config = _load_calibration_config_cached(self.config_path)
+        if config.provenance is None:
+            raise error
+        block = build_calibration_event_block(item.order, item.trade, item.cancel,
+            date=str(item.date), code=str(item.code), include_preopen_context=True)
+        source_identity = replay_source_identity(block.frame)
+        gap = match_source_gap(registry, date=item.date, code=item.code,
+            source_identity=source_identity, rejection_reason=str(error))
+        if gap is None:
+            raise error
+        summary = _empty_stock_day_summary(str(item.date), str(item.code), config)
+        fragment = (Path(self.scratch_root).resolve()/self.run_id/f'date={item.date}'
+                    /f'code={item.code}'/'open5m_kernel_calibration_candidates.parquet')
+        summary_path = Path(self.output_root).resolve()/'stock_day_medians'/f'date={item.date}'/f'{item.code}.parquet'
+        _write_empty_fragment(fragment)
+        write_stock_day_median_atomic(summary, summary_path)
+        metrics = dict(stock_day_status='data_source_gap_unavailable', candidate_edge_count=0,
+            source_gap=gap, calibration_lineage=dict(status='data_source_gap', source_gap=gap,
+                scientific_code_sha256=scientific_code_identity()['content_sha256'],
+                feature_scope_identity=config.provenance['feature_scope_identity']))
+        marker = build_completion_marker(date=item.date, code=item.code, config_hash=config.config_hash,
+            revision=self.revision, input_identity=input_frames_identity(item), fragment_path=fragment,
+            summary_path=summary_path, metrics=metrics, logical_fingerprint=hashlib.sha256(b'').hexdigest(),
+            logical_fingerprint_kind='sufficient_histograms_v1', summary_row=summary,
+            candidate_columns=OPEN5M_KERNEL_CALIBRATION_ARROW_SCHEMA.names)
+        marker_path = completion_marker_path(self.output_root, item.date, item.code)
+        atomic_write_json(marker_path, marker)
+        return ConsumerOutput(artifact_paths=(str(marker_path), str(fragment), str(summary_path)), payload=metrics)
 
     def _consume(self, item: CodeDayInput) -> ConsumerOutput:
         kernel_startup = _wait_calibration_kernels()
@@ -1806,6 +1858,10 @@ class CalibrationStockDayConsumer:
             metrics["calibration_lineage"] = {**lineage, "feature_scope_identity": config.provenance["feature_scope_identity"],
                 "closure_diagnostics": dict(observed_frame.attrs.get('szse_closure_diagnostics', {})) if observed_frame is not None else {}}
             metrics.update(context_event_count=len(events.context_positions), evidence_event_count=len(events.evidence_positions))
+            from algobench.formal_calibration_source_gaps import registered_source_candidate
+            if registered_source_candidate(self._source_gap_registry(), item.date, item.code):
+                metrics['registered_source_gap_strict_validation'] = dict(status='passed',
+                    source_identity=replay_plan.source_identity if replay_plan is not None else None)
         marker = build_completion_marker(
             date=str(item.date),
             code=str(item.code),
@@ -2200,6 +2256,7 @@ def publish_completed_date(
     retain_candidate_archive: bool = True,
     validated_markers: Sequence[Mapping[str, object]] | None = None,
     replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
+    source_gap_registry=None,
 ) -> dict[str, object]:
     """Publish one completed day using a bounded number of persistent objects."""
 
@@ -2393,7 +2450,11 @@ def publish_completed_date(
         if len(worker_lineages) != len(codes):
             raise ValueError("kernel date is missing actual worker replay lineage")
         receipt["calibration_lineage"] = reduce_worker_replay_lineages(worker_lineages,
-            feature_scope_identity=worker_lineages[0]["feature_scope_identity"], replay_options=replay_options)
+            feature_scope_identity=worker_lineages[0]["feature_scope_identity"], replay_options=replay_options,
+            source_gap_registry=source_gap_registry)
+        if receipt['calibration_lineage'].get('data_source_gap_stock_days'):
+            receipt['source_gap_registry_sha256'] = source_gap_registry['sha256']
+            receipt['data_source_gaps'] = receipt['calibration_lineage']['data_source_gaps']
     atomic_write_json(completed_date_receipt_path(persistent_output, date), receipt)
     cleanup_committed_hot_date(
         hot_output_root=hot_output,
@@ -2424,6 +2485,12 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
     run_started = time.perf_counter()
     config = load_full_period_calibration_config(args.config)
     replay_options = ReplayOptions(getattr(args, 'replay_version', DEFAULT_REPLAY_OPTIONS.version), True)
+    gap_path = getattr(args, 'source_gap_registry', None)
+    gap_sha = getattr(args, 'source_gap_registry_sha256', None)
+    if bool(gap_path) != bool(gap_sha):
+        raise ValueError('source gap registry requires its pinned SHA-256')
+    from algobench.formal_calibration_source_gaps import load_source_gap_registry
+    source_gap_registry = load_source_gap_registry(gap_path, gap_sha) if gap_path else None
     if config.provenance is not None:
         validate_corrected_calibration_resources(args)
     elif args.large_stock_shards != 1:
@@ -2568,6 +2635,8 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
     if config.provenance is not None:
         from algobench.formal_calibration_lineage import scientific_code_identity
         manifest.update(calibration_provenance=config.provenance, scientific_code=scientific_code_identity())
+        if source_gap_registry is not None:
+            manifest['source_gap_registry'] = dict(path=source_gap_registry['path'], sha256=source_gap_registry['sha256'])
         manifest["query_contract"].update(start_inclusive=None, context="same-day preopen context only",
                                           evidence_start_inclusive="09:30:00")
     atomic_write_json(output_root / "RESEARCH_MANIFEST.json", manifest)
@@ -2613,6 +2682,7 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
             archive_required=day in audit_date_set,
             calibration_provenance=config.provenance,
             replay_options=replay_options,
+            source_gap_registry=source_gap_registry,
         )
         if receipt is None:
             for reuse_root in reuse_roots:
@@ -2681,6 +2751,8 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         large_stock_shards=args.large_stock_shards,
         cpu_slot_root=(str(hot_root / 'cpu-slots') if args.large_stock_shards > 1 else None),
         replay_version=replay_options.version,
+        source_gap_registry_path=str(gap_path.resolve()) if gap_path else None,
+        source_gap_registry_sha256=gap_sha,
     )
     scheduler.register("open5m_kernel_calibration", consumer)
 
@@ -2719,6 +2791,7 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
             retain_candidate_archive=day in audit_date_set,
             validated_markers=markers,
             replay_options=replay_options,
+            source_gap_registry=source_gap_registry,
         )
         date_reduce_wall += time.perf_counter() - wall
         date_reduce_cpu += time.process_time() - cpu

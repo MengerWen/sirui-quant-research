@@ -1,0 +1,39 @@
+{
+  "entries": [
+    {
+      "code": "302132",
+      "date": "2026-06-30",
+      "evidence": [
+        {
+          "bytes_contract": "git-canonical",
+          "path": "reports/2026-10/2026-10-22-kernel-601-terminal-gap.md",
+          "sha256": "28a1b3df0389de99d2c56da6c78830e9e2779a2c68913ad079caebd1bddf7cec"
+        },
+        {
+          "bytes_contract": "git-canonical",
+          "path": "reports/2026-10/2026-10-21-sse-visible-v3-substitution-acceptance-r2.md",
+          "sha256": "eff7fba27c44d2c9a9ef8f3a47ef09ee6bb0e835c715f91f8baaf72352801c5d"
+        },
+        {
+          "bytes_contract": "server-file",
+          "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/terminal-302132-evidence-r01/source-diagnosis.json",
+          "sha256": "6642a04e51060f8a254e3480fe75acc332530ef5f51d39fcfd5e34c72f44f6fd"
+        },
+        {
+          "bytes_contract": "server-file",
+          "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/terminal-302132-evidence-r01/source-order-location.json",
+          "sha256": "c2bf9f7dbfb73c0d992af8b376934c4ed57a805b990fe2ff56a7b2a984588ed9"
+        },
+        {
+          "bytes_contract": "server-file",
+          "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/terminal-302132-evidence-r01/ingest-manifest.json",
+          "sha256": "e1f491db8dfb60c6f19d7d9f0b52100a9e665e9eeb29b15b5043a51cdb48d26c"
+        }
+      ],
+      "rejection_reason": "corrected replay has unknown order references",
+      "source_identity": "7d4716ddaf39c51ac1dde1e9632391ea70d5566db5f3e12c33516bfb8c823500",
+      "status": "待数据方修复（洪玮）"
+    }
+  ],
+  "schema_version": "open5m-calibration-source-gaps-v1"
+}
