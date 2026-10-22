@@ -31,6 +31,26 @@ def write_source(root):
     return path, receipt
 
 
+def test_stock_fact_conversion_keeps_one_worker_and_identical_parquet_bytes(tmp_path, monkeypatch):
+    import algobench.formal_f40_stages as module
+    arrow = module.pa
+    calls = []
+    def convert(frame, **kwargs):
+        calls.append(kwargs['nthreads'])
+        return arrow.Table.from_pandas(frame, **kwargs)
+    def reference(frame, **kwargs):
+        return arrow.Table.from_pandas(frame, **{**kwargs, 'nthreads':None})
+    monkeypatch.setattr(module,'pa',SimpleNamespace(Table=SimpleNamespace(from_pandas=reference),
+        concat_tables=arrow.concat_tables))
+    expected, expected_receipt = write_source(tmp_path/'reference')
+    monkeypatch.setattr(module,'pa',SimpleNamespace(Table=SimpleNamespace(from_pandas=convert),
+        concat_tables=arrow.concat_tables))
+    actual, actual_receipt = write_source(tmp_path/'single')
+    assert calls == [1,1]
+    assert actual_receipt == expected_receipt
+    assert actual.read_bytes() == expected.read_bytes()
+
+
 @pytest.mark.parametrize('fault', [None, 'manifest', 'upload'])
 def test_streaming_archive_captures_closed_sources_and_keeps_failed_evidence(tmp_path, monkeypatch, fault):
     import threading

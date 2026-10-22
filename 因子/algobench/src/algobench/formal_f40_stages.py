@@ -450,7 +450,7 @@ def write_f40_source(path: Path, replay: object, *, date: str, code: str, gap_su
     orders = orders.rename(columns=lambda name: "order_" + name)
     trades = trades.rename(columns=lambda name: "trade_" + name)
     orders["kind"], trades["kind"] = "order", "trade"
-    tables = [pa.Table.from_pandas(frame, preserve_index=False) for frame in (orders, trades)]
+    tables = [pa.Table.from_pandas(frame, preserve_index=False, nthreads=1) for frame in (orders, trades)]
     table = pa.concat_tables(tables, promote_options="default")
     identity = {"schema_version": SOURCE_SCHEMA, "date": date, "code": code,
                 "raw_units_per_tick": float(replay.quote_tick_metadata.raw_units_per_tick)}
