@@ -134,50 +134,50 @@
   {
     "path": "admission-r03/compare-2025-09-03/guard.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2025-09-03/guard.json",
-    "bytes": 0,
-    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "bytes": 9197,
+    "sha256": "69fb1015d57d96905f35ac3a925488f4a3f346619b61311cbc5ceb30dbd92679"
   },
   {
     "path": "admission-r03/compare-2025-09-03/progress.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2025-09-03/progress.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 1244,
+    "sha256": "9c0c4b24bfc09d8979232c7d53b1347a53ddab36c46e7b25e5d7eabce36753d4"
   },
   {
     "path": "admission-r03/compare-2025-09-03/exact-comparison.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2025-09-03/exact-comparison.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 2504,
+    "sha256": "eea1ecd94f81e7749b8736c4ddf4aeb6afb550f6a5e2cc13bdd932bbe18a94fa"
   },
   {
     "path": "admission-r03/compare-2026-06-29/guard.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2026-06-29/guard.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 9203,
+    "sha256": "47d251a878b75bde61ff8539e9c3e68e55865933635cd9c5ce6db19c6852b389"
   },
   {
     "path": "admission-r03/compare-2026-06-29/progress.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2026-06-29/progress.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 1230,
+    "sha256": "05408e7d069f4f20a72e72c9589c3aa900bf22789dcb01b6465cd9ea363b3bdb"
   },
   {
     "path": "admission-r03/compare-2026-06-29/exact-comparison.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/compare-2026-06-29/exact-comparison.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 2505,
+    "sha256": "e2381e1497d6ce35df406847ff45bc51f23538a02b22acc0eeeafced2bcfbf08"
   },
   {
     "path": "admission-r03/p75-cold-r01/performance-proof.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/p75-cold-r01/performance-proof.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 976,
+    "sha256": "38f783e286310b1a61edbbdf8fd49f78bc9134acc0d0b0474a41e6c473415c85"
   },
   {
     "path": "admission-r03/p75-cold-r02/performance-proof.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r03/p75-cold-r02/performance-proof.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 976,
+    "sha256": "e5d456011d90346741265aef89d5d8809bd20dbb2d7e18464500e37262fbde1e"
   },
   {
     "path": "admission-r02/p75-cold-r01/guard.json",
@@ -188,67 +188,67 @@
   {
     "path": "admission-r02/p75-cold-r01/progress.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r01/progress.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 1239,
+    "sha256": "f9c4c0b19896f66db39b456f7919eef76804820b0fcb38d7d9769b0efa204519"
   },
   {
     "path": "admission-r02/p75-cold-r01/exact-comparison.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r01/exact-comparison.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 2504,
+    "sha256": "3aaea9b532b2c8bc881d8fc52e31e8fe318ea22b9999dcd96b86752bbf716243"
   },
   {
     "path": "admission-r02/p75-cold-r02/guard.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r02/guard.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 9163,
+    "sha256": "fdb1c6eb0400ba2417dee67f4ddf81a945001b146b3d7284d02a886966bb981c"
   },
   {
     "path": "admission-r02/p75-cold-r02/progress.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r02/progress.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 1237,
+    "sha256": "32875dd1e1b88c8bcde7127114b2c43f1606b778a92720e28e1ac605da3671a7"
   },
   {
     "path": "admission-r02/p75-cold-r02/exact-comparison.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r02/exact-comparison.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 2504,
+    "sha256": "f9b51cb8399351672debb861de86d967bbdd039a8d30c77a1469fc5f0c150e7c"
   },
   {
     "path": "admission-r02/p75-cold-r03/guard.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r03/guard.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 9147,
+    "sha256": "857ba57c6416978917800e9cc0d08f1941871bf7aa6104828c73e5863ff64106"
   },
   {
     "path": "admission-r02/p75-cold-r03/progress.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r03/progress.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 1235,
+    "sha256": "3ab8113a9a8cddb93328b25a370bd8652220c3358f1069db80f46354a4fde073"
   },
   {
     "path": "admission-r02/p75-cold-r03/exact-comparison.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r03/exact-comparison.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 2504,
+    "sha256": "d0c55f7615f3f794d867cc2fb816b1925649870a419b3de5b50c99b6f87cdcc5"
   },
   {
     "path": "admission-r02/p75-cold-r04/guard.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r04/guard.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 9161,
+    "sha256": "1e99e2b089f588263712c961e1b22f8c5a236e719cc12535a7f4d1a7a54c6a36"
   },
   {
     "path": "admission-r02/p75-cold-r04/progress.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r04/progress.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 1242,
+    "sha256": "47b118f647a8fc5361aa9bb4e2a550902e406ae2c59a9135ec96720ef52408fc"
   },
   {
     "path": "admission-r02/p75-cold-r04/exact-comparison.json",
     "server_object": "sirui-wangly/wangly/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r04/exact-comparison.json",
-    "bytes": 41,
-    "sha256": "b6cbe303808f8cb9fa4fba5c252104687765b4ac9b1385212a44f08658301d22"
+    "bytes": 2504,
+    "sha256": "ff6cdc69e0bdb416e46c7d0abeabaf61bcd5ce1751defb4dadb17ee7f7dc395f"
   }
 ]

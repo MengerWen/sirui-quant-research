@@ -1,1 +1,40 @@
-match asset failed: Core API 发生错误
+{
+  "completed_date_count": 1,
+  "completed_dates": [
+    "2025-09-03"
+  ],
+  "end_to_end_wall_seconds": 52.66876655071974,
+  "exit_code": 0,
+  "finished_at": "2026-10-22T04:31:01.139241+00:00",
+  "schema_version": "open5m-kernel-calibration-progress-v1",
+  "selected_date_count": 1,
+  "stage_cpu_seconds": {
+    "candidate_build": 156.26438040500034,
+    "date_reduce": 0.3705733379999998,
+    "fragment_write": 10.099744160999892,
+    "input_identity": 6.552479955999994,
+    "kernel_startup": 1.6622013690000002,
+    "normalization": 164.27385054500013,
+    "stock_day_reduce": 6.134738849000008
+  },
+  "stage_wall_seconds": {
+    "candidate_build": 157.23816097527742,
+    "date_reduce": 2.2652096394449472,
+    "doris_read": 30.415588557720184,
+    "fragment_write": 10.172364756464958,
+    "input_identity": 6.696658361703157,
+    "kernel_startup": 13.253636894747615,
+    "normalization": 165.59016237594187,
+    "stock_day_reduce": 6.202039444819093
+  },
+  "status": "complete",
+  "terminal": true,
+  "updated_at": "2026-10-22T04:31:01.139241+00:00",
+  "workload": {
+    "candidate_edge_count": 38556224,
+    "output_bytes": 69627039,
+    "peak_rss_bytes": 3437088768,
+    "raw_event_count": 21127884,
+    "stock_day_count": 2870
+  }
+}

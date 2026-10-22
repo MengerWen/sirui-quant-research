@@ -1,1 +1,307 @@
-match asset failed: Core API 发生错误
+{
+  "argv": [
+    "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "scripts/run_open5m_kernel_calibration_szse_history.py",
+    "--config",
+    "/home/wangly/src/sirui-quant-research/因子/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml",
+    "--revision",
+    "8376655d26a215643c464a25681e9b4304a683fd",
+    "--start-date",
+    "2026-04-22",
+    "--end-date",
+    "2026-04-22",
+    "--output-root",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r02",
+    "--hot-root",
+    "/tmp/wangly-v7-admission-20261022-r02/p75-cold-r02/business",
+    "--scratch-root",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r02/candidate-scratch",
+    "--reference-root",
+    "/home/wangly/hdd-store/outputs/sirui/algobench",
+    "--extract-workers",
+    "1",
+    "--compute-workers",
+    "12",
+    "--compute-workers-after-extraction",
+    "16",
+    "--compute-queue-depth",
+    "32",
+    "--parser-threads",
+    "4",
+    "--materialized-day-limit",
+    "1",
+    "--candidate-retention",
+    "none",
+    "--large-stock-shards",
+    "16",
+    "--compute-memory-bytes-per-input-row",
+    "26000",
+    "--compute-memory-budget-gib",
+    "64",
+    "--replay-version",
+    "szse-matching-episodes-v7",
+    "--source-gap-registry",
+    "/home/wangly/src/sirui-quant-research/因子/algobench/configs/open5m_calibration_source_gaps_v1.json",
+    "--source-gap-registry-sha256",
+    "3a31a88cc7e08a9b716966e77653c4bdb8b239686aac3014b2549a7c4273bd44"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 76.69825144857168,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "scripts/run_open5m_kernel_calibration_szse_history.py",
+      "--config",
+      "/home/wangly/src/sirui-quant-research/因子/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml",
+      "--revision",
+      "8376655d26a215643c464a25681e9b4304a683fd",
+      "--start-date",
+      "2026-04-22",
+      "--end-date",
+      "2026-04-22",
+      "--output-root",
+      "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r02",
+      "--hot-root",
+      "/tmp/wangly-v7-admission-20261022-r02/p75-cold-r02/business",
+      "--scratch-root",
+      "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-v7-admission-r02/p75-cold-r02/candidate-scratch",
+      "--reference-root",
+      "/home/wangly/hdd-store/outputs/sirui/algobench",
+      "--extract-workers",
+      "1",
+      "--compute-workers",
+      "12",
+      "--compute-workers-after-extraction",
+      "16",
+      "--compute-queue-depth",
+      "32",
+      "--parser-threads",
+      "4",
+      "--materialized-day-limit",
+      "1",
+      "--candidate-retention",
+      "none",
+      "--large-stock-shards",
+      "16",
+      "--compute-memory-bytes-per-input-row",
+      "26000",
+      "--compute-memory-budget-gib",
+      "64",
+      "--replay-version",
+      "szse-matching-episodes-v7",
+      "--source-gap-registry",
+      "/home/wangly/src/sirui-quant-research/因子/algobench/configs/open5m_calibration_source_gaps_v1.json",
+      "--source-gap-registry-sha256",
+      "3a31a88cc7e08a9b716966e77653c4bdb8b239686aac3014b2549a7c4273bd44"
+    ],
+    "end_epoch": 1792642105.9483254,
+    "exit_code": 0,
+    "raw_wall_seconds": 76.6981301959604,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1792642029.2501936
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-22T04:08:28.907193Z",
+  "exit_code": 0,
+  "git_revision": "8376655d26a215643c464a25681e9b4304a683fd",
+  "guard_error": null,
+  "hostname": "dataserver-2",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "v7-p75-cold-r02",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+    "peak_bytes": 18763964416
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=1.33 avg60=7.32 avg300=2.92 total=54112594218\nfull avg10=1.33 avg60=7.30 avg300=2.91 total=53783617565",
+    "start": "some avg10=0.53 avg60=0.53 avg300=0.19 total=54104570451\nfull avg10=0.53 avg60=0.53 avg300=0.19 total=53775599091"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 9.050301574859292,
+    "cpu_system_seconds": 298.069934,
+    "cpu_throttled_seconds": 0.523483,
+    "cpu_usage_seconds": 729.949113,
+    "cpu_user_seconds": 431.879179,
+    "io_read_bytes": 1531904,
+    "io_read_operations": 1010478,
+    "io_write_bytes": 1796,
+    "io_write_operations": 2427404,
+    "memory_current_end_bytes": 23654400,
+    "memory_peak_bytes": 10428014592,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 80.65467288158834
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 10428014592,
+  "scope_unit": "guard-v7-p75-cold-r02-aa67a8db.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-22T04:07:04.966846Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 80.65467288158834,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-22T08:57:00+08:00",
+        "missing_started": "2026-10-22T08:52:00+08:00",
+        "thaw": "2026-10-22T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1007/sirui-trading-events/guard-v7-p75-cold-r02-aa67a8db.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.00032199999999999997,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 570575387,
+      "marks": 1,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 570609117
+    },
+    "enabled": true,
+    "idle_seconds": 19.41672366298735,
+    "last_progress_source": "cgroup_cpu_usage",
+    "last_progress_ts": "2026-10-22T04:08:09.446392Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

@@ -1,1 +1,59 @@
-match asset failed: Core API 发生错误
+{
+  "candidate_edge_count": 126525779,
+  "candidate_fingerprint_manifest_sha256": "b7249af60720687a6ef5a8b7ccf26fce78fb5fa1edd9ce801d724fbffa1ceea4",
+  "components": {
+    "source": {
+      "candidate_fingerprints_sha256": "85510e4fdf4c10511e0967edfbd61aaf125932b0fadd35173647c39e12bbaed2",
+      "date_median_sha256": "e80251ad3953988dd124173ad5d8df1a65d07b0eceb46c4a408acc50bca54919",
+      "raw_summary_sha256": "81a2aeee8a2c117cd305987b967d15328add3d6f8878f4924e08f878c195b726",
+      "statistics_sha256": "f9b30dad972c8ac740051ee5f1c65e9886102eabb1cee8f0ac4f165e055ac369"
+    },
+    "target": {
+      "candidate_fingerprints_sha256": "85510e4fdf4c10511e0967edfbd61aaf125932b0fadd35173647c39e12bbaed2",
+      "date_median_sha256": "e80251ad3953988dd124173ad5d8df1a65d07b0eceb46c4a408acc50bca54919",
+      "raw_summary_sha256": "1e3916faec8b065dabca4c739de638215667a5d72a08db043fc256527603677b",
+      "statistics_sha256": "f9b30dad972c8ac740051ee5f1c65e9886102eabb1cee8f0ac4f165e055ac369"
+    }
+  },
+  "date": "2026-06-29",
+  "lineage_identity_derivatives": [
+    "worker_lineage_sha256"
+  ],
+  "source_scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+  "source_universe_sha256": "4e127b35fbfb21554ed3de0b122897f50d474fa22c577ba506e8be414820c7b8",
+  "statistics_columns": [
+    "date",
+    "code",
+    "candidate_edge_count",
+    "sequence_cancel_first_count",
+    "sequence_replace_first_count",
+    "theta_wall_seconds__median",
+    "theta_wall_seconds__positive_count",
+    "theta_wall_seconds__zero_count",
+    "theta_wall_seconds__missing_count",
+    "theta_events__median",
+    "theta_events__positive_count",
+    "theta_events__zero_count",
+    "theta_events__missing_count",
+    "theta_qty__median",
+    "theta_qty__positive_count",
+    "theta_qty__zero_count",
+    "theta_qty__missing_count",
+    "theta_price_ticks__median",
+    "theta_price_ticks__positive_count",
+    "theta_price_ticks__zero_count",
+    "theta_price_ticks__missing_count",
+    "theta_bbo_ticks__median",
+    "theta_bbo_ticks__positive_count",
+    "theta_bbo_ticks__zero_count",
+    "theta_bbo_ticks__missing_count",
+    "theta_marketability_ticks__median",
+    "theta_marketability_ticks__positive_count",
+    "theta_marketability_ticks__zero_count",
+    "theta_marketability_ticks__missing_count",
+    "input_identity"
+  ],
+  "status": "exact",
+  "stock_day_count": 2894,
+  "target_scientific_code_sha256": "7299afb17d09ed00476cb17e030758a09604645d9e7f06c7c29da8ed4add9de9"
+}
