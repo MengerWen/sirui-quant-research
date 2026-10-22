@@ -54,6 +54,7 @@ input_policy:
   prior_calibration_results: validated_dependencies_only
 structural_calibration:
   replay_version: szse-matching-episodes-v7
+  bbo_whole_day_actions: true
   preserve_failed_day: true
   source_gap_registry:
     path: 因子/algobench/configs/open5m_calibration_source_gaps_v1.json
@@ -82,7 +83,7 @@ structural_calibration:
     extract_workers: 1
     compute_workers: 12
     compute_workers_after_extraction: 16
-    compute_queue_depth: 12
+    compute_queue_depth: 32
     parser_threads_per_stream: 4
     materialized_day_limit: 1
     worker_internal_threads: 1

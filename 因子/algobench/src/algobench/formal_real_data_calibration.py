@@ -827,7 +827,9 @@ class StructuralCalibrationConsumer:
         input_plan = replay_plan_for_input(events, item, replay_options=replay_options) if self.active_groups is not None else None
         if input_plan is None:
             from .szse_replay import ReplayPlan
-            input_plan = ReplayPlan.from_events(events.frame if hasattr(events, 'frame') else events)
+            input_plan = ReplayPlan.from_events(events.frame if hasattr(events, 'frame') else events,
+                cancel_classification=replay_options.cancel_classification,
+                terminal_closure=replay_options.terminal_closure)
         artifacts = build_shared_artifacts(
             events,
             replay_options=replay_options,

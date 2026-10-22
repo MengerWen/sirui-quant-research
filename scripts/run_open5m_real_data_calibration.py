@@ -564,7 +564,22 @@ def calibration_config_identity(path):
         return _sha256_file(Path(path))
     section = dict(raw['structural_calibration'])
     section.pop('source_gap_registry', None)
+    section.pop('bbo_whole_day_actions', None)
     return _sha256_json({**raw, 'structural_calibration': section})
+
+
+def collection_scheduler_settings(resources):
+    from snapshot.scheduler import SchedulerSettings
+    return SchedulerSettings.from_env(
+        extract_workers=int(resources['extract_workers']),
+        compute_workers=int(resources['compute_workers']),
+        compute_queue_depth=int(resources['compute_queue_depth']),
+        parser_threads_per_stream=int(resources['parser_threads_per_stream']),
+        materialized_day_limit=int(resources['materialized_day_limit']),
+        worker_internal_threads=int(resources['worker_internal_threads']),
+        streaming_compute_workers_after_extraction=int(resources.get('compute_workers_after_extraction', resources['compute_workers'])),
+        streaming_memory_budget_bytes=int(resources.get('streaming_memory_budget_bytes', 0)),
+        streaming_memory_bytes_per_input_row=int(resources.get('streaming_memory_bytes_per_input_row', 0)))
 
 
 def _write_progress(path: Path, **payload: object) -> None:
@@ -973,17 +988,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     from algobench.formal_calibration_source_gaps import calibration_replay_context
     replay_options, source_gap_registry = calibration_replay_context(json.dumps(raw_config, sort_keys=True))
     resources = section["resource"]
-    settings = SchedulerSettings.from_env(
-        extract_workers=int(resources["extract_workers"]),
-        compute_workers=int(resources["compute_workers"]),
-        compute_workers_after_extraction=int(resources.get('compute_workers_after_extraction', resources['compute_workers'])),
-        compute_queue_depth=int(resources["compute_queue_depth"]),
-        parser_threads_per_stream=int(resources["parser_threads_per_stream"]),
-        materialized_day_limit=int(resources["materialized_day_limit"]),
-        worker_internal_threads=int(resources["worker_internal_threads"]),
-        streaming_memory_budget_bytes=int(resources.get("streaming_memory_budget_bytes", 0)),
-        streaming_memory_bytes_per_input_row=int(resources.get("streaming_memory_bytes_per_input_row", 0)),
-    )
+    settings = collection_scheduler_settings(resources)
     kwargs: dict[str, object] = {}
     compile_started = time.perf_counter()
     if os.name == "posix":
@@ -1153,6 +1158,10 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         "data_source_gaps": pack.get('data_source_gaps', []),
         "calibration_lineage": pack.get('calibration_lineage'),
         "rows": pack["rows"],
+        "execution_settings": dict(compute_workers=settings.compute_workers,
+            streaming_compute_workers_after_extraction=settings.streaming_compute_workers_after_extraction,
+            parser_threads=settings.parser_threads_per_stream,
+            bbo_whole_day_actions=bool(section.get('bbo_whole_day_actions', False))),
         "stage_telemetry": {
             "setup_and_metadata_seconds": setup_seconds,
             "source_read_and_scheduler_seconds": scheduler_seconds,

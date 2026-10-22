@@ -198,3 +198,33 @@ def test_zero_gap_lineage_remains_independent_of_registry_bytes():
     second=dict(document=dict(entries=[]),sha256='b'*64)
     kwargs=dict(feature_scope_identity=scope_identity(),replay_options=V7)
     assert reduce_worker_replay_lineages([row],source_gap_registry=first,**kwargs)==reduce_worker_replay_lineages([row],source_gap_registry=second,**kwargs)
+
+
+def test_collection_scheduler_uses_public_post_extraction_worker_option():
+    import run_open5m_real_data_calibration as runner
+    raw=runner._load_raw_config(REPO/'因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v7.yaml')
+    settings=runner.collection_scheduler_settings(raw['structural_calibration']['resource'])
+    assert settings.compute_workers==12
+    assert settings.streaming_compute_workers_after_extraction==16
+    assert settings.parser_threads_per_stream==4
+    assert settings.worker_internal_threads==1
+
+
+def test_structural_consumer_executes_native_v7_terminal_projection(tmp_path):
+    pytest.importorskip('numba')
+    from test_szse_cutoff_truncation import terminal_source
+    from test_szse_visible_tables import DAY
+    from algobench.config import load_config
+    from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+    from algobench.formal_structural_calibration import StockMetadata
+    cfg=load_config(REPO/'因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v7.yaml')
+    window=load_formal_evaluation_specs(REPO/'因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml').factor_windows['open5m_v1']
+    frames=terminal_source('M')
+    item=CodeDayInput(date=DAY,code='000001',order=frames[0],trade=frames[1],cancel=frames[2])
+    consumer=StructuralCalibrationConsumer(cfg=cfg,window_spec=window,metadata_by_code={'000001':StockMetadata('XSHE','Main','global')},
+        active_groups=CORRECTED344_GROUPS,f40_source_root=tmp_path/'facts',bbo_whole_day_actions=True)
+    result=consumer(item).payload
+    counts=result['calibration_lineage']['cutoff_truncation_diagnostics']
+    assert counts['blocks']==1 and counts['quantity']==100
+    assert result['f40_source']['code']=='000001'
+    assert result['calibration_lineage']['replay_options']==V7.metadata()

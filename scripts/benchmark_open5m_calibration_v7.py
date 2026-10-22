@@ -67,7 +67,7 @@ def structural_admission(args):
     results = dict(status='running', revision=args.expected_revision,
         scientific_code_sha256=scientific_code_identity()['content_sha256'], dates=list(DATES),
         kernel_sha256=file_sha256(args.kernel_bundle), raw_data_persisted=False,
-        input_memory_limit_bytes=32*1024**3, profiles=[4, 8, 16], measurements={}, comparisons={})
+        input_memory_limit_bytes=32*1024**3, profiles=['4-batch', '4-whole', '8-whole', '16-whole'], measurements={}, comparisons={})
     seed_rows = {}
     for day in DATES:
         universe = load_formal_universe(cfg, (day,))
@@ -88,14 +88,16 @@ def structural_admission(args):
         results['measurements'][day] = dict(input_bytes=input_bytes, read_resources=read_usage,
             queries=queries, input_stock_count=len(retained), expected_stock_count=len(codes), profiles={})
         prior = None
-        for workers in (4, 8, 16):
+        for label, workers, whole_day in (('4-batch', 4, False), ('4-whole', 4, True), ('8-whole', 8, True), ('16-whole', 16, True)):
             root = (args.formal_seed_root / '.day_runs' / ('date='+day) if workers == 16
-                else args.output_root / f'workers-{workers}' / ('date='+day))
-            scratch = args.hot_root / f'workers-{workers}' / ('date='+day)
+                else args.output_root / label / ('date='+day))
+            scratch = args.hot_root / label / ('date='+day)
             config = deepcopy(raw)
+            config['structural_calibration']['bbo_whole_day_actions'] = whole_day
             resource = config['structural_calibration']['resource']
             resource.update(compute_workers=min(workers, 12), compute_workers_after_extraction=workers,
                 compute_queue_depth=32)
+            daily.collection_scheduler_settings(resource)
             def in_memory_loader(*unused_args, **unused_kwargs):
                 yield from retained
             namespace = argparse.Namespace(config=args.config, date=day, output_root=root,
@@ -111,18 +113,19 @@ def structural_admission(args):
                 support_pack_bytes=(pack_root/'day_pack.arrow').stat().st_size,
                 f40_fact_bytes=facts['archive']['bytes'],
                 throughput_events_per_second=summary['rows']['events']/usage['wall_seconds'])
-            results['measurements'][day]['profiles'][str(workers)] = result
+            result['execution_settings'] = summary['execution_settings']
+            results['measurements'][day]['profiles'][label] = result
             if prior is None:
                 prior = pack_root
             else:
-                results['comparisons'].setdefault(day, {})[str(workers)] = compare(prior, pack_root)
+                results['comparisons'].setdefault(day, {})[label] = compare(prior, pack_root)
             atomic_write_json(args.output_root/'result.json', results)
             if workers == 16:
                 identity, metadata = selected._expected_day_identity(cfg=cfg_context,
                     config_path=args.config, day=day, revision=args.expected_revision)
                 daily.bind_calibration_dependencies(identity, args.kernel_bundle)
                 seed_rows[day] = selected._publish_child_day(output_root=args.formal_seed_root,
-                    scratch_root=args.hot_root/'workers-16', child_root=root, scratch_day=scratch,
+                    scratch_root=args.hot_root/'16-whole', child_root=root, scratch_day=scratch,
                     day=day, expected_identity=identity, expected_metadata=metadata,
                     selected_dates_sha256=args.expected_dates_sha256, daily_output_root=root)
         retained.clear()
