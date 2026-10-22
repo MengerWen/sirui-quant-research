@@ -167,16 +167,33 @@ class ExternalAudit:
         if auction:
             expected = (len(opening), int(opening.qty.sum()), int(opening.price_tick.iloc[-1]) if len(opening) else 0)
             first = auction[0]
-            observed = (int(first['numtrades']), int(first['totalvolumetrade']), int(first['lastpx']))
-            self.counts['auction_statistics_compared'] += 1
-            for name, a, b in zip(('count', 'volume', 'last_price'), observed, expected):
-                self.counts['auction_'+name+'_mismatch'] += a != b
-            self.counts['auction_book_compared'] += self.auction_book is not None
-            self.counts['auction_book_equal'] += self.auction_book == snapshot_signature(first)
+            first_rows=[r for r in auction if int(r['mdtime'])==int(first['mdtime'])]
+            first_variants={(int(r['numtrades']),int(r['totalvolumetrade']),int(r['lastpx'])) for r in first_rows}
+            self.counts['auction_first_timestamp_ambiguous_stock_days'] += len(first_variants)>1
+            self.counts['auction_exact_0925_rows'] += sum(int(r['mdtime'])==92500000 for r in auction)
+            for observed in sorted(first_variants):
+                self.counts['auction_statistics_compared'] += 1
+                for name, a, b in zip(('count', 'volume', 'last_price'), observed, expected):
+                    self.counts['auction_'+name+'_mismatch'] += a != b
+                if observed!=expected and len(self.samples)<15:
+                    self.samples.append(dict(kind='auction_first_statistics_mismatch',mdtime=int(first['mdtime']),
+                        external_statistics=observed,raw_auction_statistics=expected))
+            after=[r for r in auction if int(r['mdtime'])>92500000]
+            if after:
+                first_after=int(after[0]['mdtime'])
+                variants={snapshot_signature(r) for r in after if int(r['mdtime'])==first_after}
+                self.counts['auction_first_after_0925_ambiguous_stock_days'] += len(variants)>1
+                for signature in variants:
+                    self.counts['auction_book_compared'] += self.auction_book is not None
+                    self.counts['auction_book_equal'] += self.auction_book == signature
+            else:
+                self.counts['auction_no_strictly_after_0925_stock_days'] += 1
             initial = (int(first['numtrades']), int(first['totalvolumetrade']), int(first['lastpx']), snapshot_signature(first))
             for row in auction[1:]:
                 now = (int(row['numtrades']), int(row['totalvolumetrade']), int(row['lastpx']), snapshot_signature(row))
                 self.counts['auction_followup_rows'] += 1
+                for name,a,b in zip(('count','volume','last_price','ten_levels'),now,initial):
+                    self.counts['auction_changed_'+name+'_rows'] += a!=b
                 if now != initial:
                     self.counts['auction_changed_rows'] += 1
                     if len(self.samples) < 15:

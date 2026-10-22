@@ -110,7 +110,8 @@ def test_production_comparison_matches_all_34_columns_and_causal_grid(monkeypatc
     monkeypatch.setattr(cert,'AUCTIONS',{})
     monkeypatch.setattr(cert,'CHANNEL_LAST',{1:12})
     result=cert.certify_stock('600000')
-    assert result['status']=='passed',result
+    assert result['internal_passed'],result
+    assert result['status']=='unverified_external'
     assert set(result['w3_compared'])==set(cert.PRE_STATE_FEATURE_COLUMNS)
     assert not any(result['w3_differences'].values())
     assert not any(result['w1_differences'].values())

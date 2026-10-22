@@ -213,11 +213,12 @@ class ReferenceBook:
             if side in self.levels and level > 0 and not (leg == 'order' and typ == 'M') and (leg == 'order' or state):
                 better = sum(q for p, q in self.levels[side].items() if p > level) if same else sum(q for p, q in self.levels[side].items() if p < level)
                 queue = self.queues.get((side, level), {})
-                front = 0
-                for candidate, qty in queue.items():
-                    if leg != 'order' and candidate == oid:
-                        break
-                    front += qty
+                front = self.levels[side].get(level,0) if leg == 'order' else 0
+                if leg != 'order':
+                    for candidate, qty in queue.items():
+                        if candidate == oid:
+                            break
+                        front += qty
                 ahead = better+front
             reference = eligible = None
             reason = 'not_applicable'
@@ -232,6 +233,9 @@ class ReferenceBook:
                 else:
                     reason = 'unsupported_ord_type'
             self.branches['action_' + leg] += 1
+            if leg == 'order':
+                self.branches['order_type_'+typ] += 1
+                self.branches['amount_reference_'+reason] += 1
             if event.kind == 'trade':
                 self.branches['sse_trade_direction_from_source'] += 1
                 self.branches['sse_leg_reference_independent'] += 1
@@ -251,13 +255,13 @@ class ReferenceBook:
                 oid=event.oid, bid=event.bid, ask=event.ask, price=event.price,
                 qty=event.qty, side=event.side, before_bbo=before))
 
-    def sample(self, category, event, before, *, oid=None, **extra):
+    def sample(self, category, event, before, *, oid=None, after=None, **extra):
         self.patterns[category] += 1
         bucket = self.samples.setdefault(category, [])
         if len(bucket) < 2:
             bucket.append(dict(label='【事实】', seq=event.seq, time_ns=event.ts,
                 order_id=event.oid if oid is None else oid, bid_id=event.bid, ask_id=event.ask,
-                price=event.price, qty=event.qty, before_bbo=before, after_bbo=self.bbo(), **extra))
+                price=event.price, qty=event.qty, before_bbo=before, after_bbo=self.bbo() if after is None else after, **extra))
 
     def reduce(self, oid, qty, event, before):
         state = self.resting.get(oid)
@@ -269,6 +273,8 @@ class ReferenceBook:
         state[2] -= qty
         self.change(side, price, -qty)
         self.queues[(side, price)][oid] -= qty
+        if state[2] == 0:
+            self.queues[(side, price)].pop(oid,None)
 
     def apply(self, event):
         before = self.bbo()
@@ -302,6 +308,8 @@ class ReferenceBook:
                     last_trade_seq=f.last_initial_seq, last_trade_bbo=f.after_last)
             if residual and (self.previous is None or self.previous.seq != f.last_initial_seq):
                 self.sample('residual_nonadjacent', event, before, last_trade_seq=f.last_initial_seq)
+            if residual and event.seq != f.last_initial_seq+1:
+                self.patterns['residual_sequence_numeric_gap'] += 1
         elif event.kind == 'trade':
             if active is not None and active in self.resting:
                 self.violation('active_already_has_add', event, before)
@@ -364,6 +372,8 @@ class ReferenceBook:
             full = state is not None and event.qty == state[2]
             self.reduce(event.oid, event.qty, event, before)
             f.cancelled += event.qty
+            if f.origin == 'cancel_only' and f.before_last is None:
+                f.before_last, f.after_last = before, self.bbo()
             if full and self.previous is not None and event.seq == self.previous.seq+1 and event.ts == self.previous.ts:
                 related = self.previous.oid == event.oid if self.previous.kind == 'order' else event.oid in (self.previous.bid, self.previous.ask) if self.previous.kind == 'trade' else False
                 if related:
@@ -378,10 +388,10 @@ class ReferenceBook:
         for f in self.facts.values():
             if f.origin == 'cancel_only' and f.add_seq is None and f.traded == 0:
                 event = Event('cancel', f.first_seq, 0, '', f.first_ts, f.cancelled, 0, f.side, f.oid, 0, 0, '')
-                self.sample('cancel_only_order', event, (None, 0, None, 0))
+                self.sample('cancel_only_order', event, f.before_last, after=f.after_last)
             if f.initial_qty and not f.complete:
                 event = Event('trade', f.last_initial_seq, 0, '', f.last_initial_ts, f.initial_qty, f.deepest, f.side, 0, f.oid if f.side == 'B' else 0, f.oid if f.side == 'S' else 0, '')
-                self.sample('unclosed_active', event, f.before_last, oid=f.oid,
+                self.sample('unclosed_active', event, f.before_last, oid=f.oid, after=f.after_last,
                     executed_quantity=f.initial_qty, cutoff_bbo=self.bbo())
                 self.patterns['unclosed_active_executed_quantity'] += f.initial_qty
 

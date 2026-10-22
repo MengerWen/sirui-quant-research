@@ -92,10 +92,16 @@ def protected_identity():
 
 def normalized(value):
     if isinstance(value, (list, tuple, np.ndarray)):
-        return tuple(normalized(v) for v in value)
-    if value is None or pd.isna(value):
+        return tuple(value)
+    if value is None or value is pd.NA:
         return None
-    return value.item() if isinstance(value, np.generic) else value
+    if isinstance(value,(int,bool,str)):
+        return value
+    if isinstance(value,(float,np.floating)):
+        return None if value!=value else float(value)
+    if isinstance(value,np.generic):
+        return value.item()
+    return None if pd.isna(value) else value
 
 
 def event_record(event):
@@ -290,7 +296,12 @@ def certify_stock(code):
         result['w5_full_comparison_unavailable_orders'] = len(reference.facts)
     result.update(w1_compared=dict(n1), w1_differences=dict(d1),w5_compared=dict(n5),w5_differences=dict(d5))
     result['samples'].update(w1=s1,w5=s5)
-    result['status'] = 'snapshot_only' if not len(events) else 'unusable' if (result['failures'] or any(reference.rules.values()) or any(d1.values()) or any(d3.values()) or any(d5.values()) or result['independent_negative_remaining'] or result['independent_quantity_conservation_failures']) else 'passed'
+    internal_bad=bool(result['failures'] or any(reference.rules.values()) or any(d1.values()) or any(d3.values()) or any(d5.values()) or result['independent_negative_remaining'] or result['independent_quantity_conservation_failures'])
+    w4=result['w4']['counts']
+    external_bad=bool(w4.get('existence_compared',0)>w4.get('existence_equal',0) and processed==len(events))
+    result['internal_passed']=bool(len(events) and not internal_bad)
+    result['main_holdout_certified']=bool(result['w4']['fixed_fit']['status']=='fitted' and w4.get('heldout_compared',0)>0 and w4.get('heldout_compared',0)==w4.get('heldout_equal',0))
+    result['status']='snapshot_only' if not len(events) else 'unusable' if internal_bad or external_bad else 'passed' if result['main_holdout_certified'] else 'unverified_external'
     result.update(wall_seconds=active_monotonic()-started,cpu_seconds=time.process_time()-cpu)
     return result
 
@@ -394,6 +405,8 @@ def save_day(path,records):
 def summarize(records):
     result=dict(stock_days=len(records),by_status=dict(Counter(r['status'] for r in records)),
         canonical_events=sum(r['canonical_events'] for r in records),
+        internal_passed_stock_days=sum(r['internal_passed'] for r in records),
+        main_holdout_certified_stock_days=sum(r['main_holdout_certified'] for r in records),
         independent_orders=sum(r['independent_orders'] for r in records),
         negative_remaining_orders=sum(r['independent_negative_remaining'] for r in records),
         quantity_conservation_failures=sum(r['independent_quantity_conservation_failures'] for r in records),
@@ -411,6 +424,8 @@ def summarize(records):
     result['unavailable_w1_orders']=sum(r.get('w1_full_comparison_unavailable_orders',0) for r in records)
     result['unavailable_w5_orders']=sum(r.get('w5_full_comparison_unavailable_orders',0) for r in records)
     result['snapshot_only_identities']=[dict(date=r['date'],code=r['code'],historical_identity=r['historical_snapshot_only_identity'],**r['snapshot_only_state']) for r in records if r['snapshot_only']]
+    known={('2024-10-08','688615'),('2026-06-01','600696'),('2026-06-01','600421'),('2026-06-01','600599')}
+    result['known_cases']=[r for r in records if (r['date'],r['code']) in known]
     for key in ('w1','w2','w3','w5'):
         result['samples'][key]=[dict(date=r['date'],code=r['code'],**s) for r in records for s in r['samples'][key]][:20]
     result['samples']['w6']={name:[dict(date=r['date'],code=r['code'],**s) for r in records for s in r['samples']['w6'].get(name,[])][:20] for name in W6_NAMES}
@@ -489,17 +504,26 @@ def run(args):
         if args.pilot:
             known=[c for c in ('688615','600696','600421','600599') if c in codes]
             codes=list(dict.fromkeys(codes[:args.pilot]+known))
+        checkpoint=args.root/'checkpoints'/f'{day}{"-pilot-"+str(args.workers) if args.pilot else ""}.jsonl.gz'
         records=[]
+        if checkpoint.exists():
+            with gzip.open(checkpoint,'rt') as stream:
+                previous=[json.loads(line) for line in stream]
+            if all(r['input_identity']==IDENTITY for r in previous):
+                records=previous
+        completed={r['code'] for r in records}
+        remaining=[c for c in codes if c not in completed]
         with ProcessPoolExecutor(max_workers=args.workers,mp_context=multiprocessing.get_context('fork')) as pool:
-            futures={pool.submit(certify_stock,c):c for c in codes}
+            futures={pool.submit(certify_stock,c):c for c in remaining}
             sampling=CpuSamples();sampling.thread.start()
             for future in as_completed(futures):
                 r=future.result()
                 r['historical_snapshot_only_identity']=(day,r['code']) in historical_missing
                 records.append(r)
-                if len(records)%100==0 or len(records)==len(codes):
+                if args.pilot or len(records)%100==0 or len(records)==len(codes):
                     print(json.dumps(dict(event='certified',date=day,stocks=len(records),total=len(codes),
                         unusable=sum(r['status']=='unusable' for r in records))),flush=True)
+                    save_day(checkpoint,records)
             final_cpu=sampling.finish()
         result=summarize(records)
         result.update(date=day,workers=args.workers,wall_seconds=active_monotonic()-day_start,
@@ -517,6 +541,11 @@ def run(args):
         workers=args.workers,protected_end=protected_identity(),isolation=isolation,
         revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
     write(args.root/(f'pilot-{args.workers}.json' if args.pilot else 'summary.json'),summary)
+    if not any(HOT.iterdir()):
+        from audit_sse_native_certification_inputs import hot_references
+        refs=hot_references(HOT)
+        HOT.rmdir()
+        write(args.root/'cleanup/hot-root.json',dict(path=str(HOT),root_absent=not HOT.exists(),references=refs))
     print(json.dumps(dict(event='certification_complete',stocks=summary['stock_days'],statuses=summary['by_status'])),flush=True)
 
 
