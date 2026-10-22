@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import argparse
+import ast
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import fields, is_dataclass
 from datetime import date, datetime, time as clock_time
 import gzip
 import hashlib
 import importlib
+import inspect
 import json
 import marshal
 import multiprocessing
@@ -230,6 +232,67 @@ def measure_attribution(day, codes, root):
     return summary
 
 
+def timed_quote_function(source, namespace):
+    """Instrument the complete local quote body while preserving its return."""
+    tree = ast.parse(source)
+    quotes = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == 'quote']
+    if len(quotes) != 1:
+        raise RuntimeError('expected exactly one local SSE quote function')
+    quote = quotes[0]
+    started = ast.parse('_quote_started = _quote_clock()').body[0]
+    finish = ast.parse('_quote_acc[0] += _quote_clock() - _quote_started\n_quote_acc[1] += 1').body
+    quote.body = [started, ast.Try(body=quote.body, handlers=[], orelse=[], finalbody=finish)]
+    ast.fix_missing_locations(tree)
+    exec(compile(tree,'<SSE complete-quote CPU instrumentation>','exec'),namespace)
+
+
+def full_quote_stock(code):
+    reconstruction = importlib.import_module('algobench.sse_reconstruction')
+    accumulator = [0,0]
+    namespace = dict(vars(reconstruction),_quote_clock=time.thread_time_ns,_quote_acc=accumulator)
+    # Calibrate the exact timer/try/finally bracket in short independent blocks.
+    timed_quote_function('def quote(side):\n    return None\n',namespace)
+    samples = []
+    for _ in range(20):
+        accumulator[:] = [0,0]
+        for _ in range(2000):
+            namespace['quote']('B')
+        samples.append(accumulator[0]/accumulator[1])
+    bias = max(samples)+50.0  # Extra 50 ns per call keeps the quote lower bound conservative.
+    accumulator[:] = [0,0]
+    timed_quote_function(inspect.getsource(reconstruction.reconstruct_sse_orders),namespace)
+    events = speed.source(code)
+    value = namespace['reconstruct_sse_orders'](events,window_spec=speed.SPEC)
+    del value
+    lower = max(0,accumulator[0]-accumulator[1]*bias)/1e9
+    return dict(code=code,quote_raw_cpu_seconds=accumulator[0]/1e9,
+        quote_calls=accumulator[1],quote_lower_cpu_seconds=lower,
+        calibrated_bracket_upper_ns=bias)
+
+
+def measure_quote_share(day,codes,root):
+    with ProcessPoolExecutor(max_workers=16,mp_context=multiprocessing.get_context('fork')) as pool:
+        rows = list(pool.map(full_quote_stock,codes,chunksize=1))
+    measured = json.loads((root/'speed'/f'{day}-summary.json').read_text())
+    original = json.loads((root/'speed'/f'{day}-reconstruction.json').read_text())
+    quote_lower = sum(row['quote_lower_cpu_seconds'] for row in rows)
+    numerator = max(0,original['production_call_cpu_seconds']-quote_lower)
+    return dict(date=day,stocks=len(rows),production_cpu_seconds=measured['production_cpu_seconds'],
+        uninstrumented_reconstruction_cpu_seconds=original['production_call_cpu_seconds'],
+        quote_raw_cpu_seconds=sum(row['quote_raw_cpu_seconds'] for row in rows),
+        quote_lower_cpu_seconds=quote_lower,nonquote_upper_cpu_seconds=numerator,
+        nonquote_upper_fraction=numerator/measured['production_cpu_seconds'],
+        quote_calls=sum(row['quote_calls'] for row in rows),
+        bracket_upper_ns_range=[min(row['calibrated_bracket_upper_ns'] for row in rows),
+                                max(row['calibrated_bracket_upper_ns'] for row in rows)],
+        definition='uninstrumented reconstruction CPU minus complete-quote CPU lower bound; includes all validation and logical materialization outside quote',
+        reconstruction_source_sha256=sha(reconstruction_path()))
+
+
+def reconstruction_path():
+    return Path(importlib.import_module('algobench.sse_reconstruction').__file__)
+
+
 def measure_speed(day, codes, root):
     pre = speed.measured_phase(day, codes, 'prestate', root)
     logical = speed.measured_phase(day, codes, 'reconstruction', root)
@@ -325,6 +388,8 @@ def main(args):
             summary = measure_micro(day, args.revisions)
         elif args.mode == 'attribution':
             summary = measure_attribution(day, codes, args.root)
+        elif args.mode == 'quote-share':
+            summary = measure_quote_share(day,codes,args.root)
         else:
             summary = measure_speed(day, codes, args.root)
         summaries.append(summary)
@@ -358,7 +423,7 @@ def main(args):
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',type=Path,default=ROOT)
-    parser.add_argument('--mode',choices=('baseline','compare','speed','micro','attribution'),required=True)
+    parser.add_argument('--mode',choices=('baseline','compare','speed','micro','attribution','quote-share'),required=True)
     parser.add_argument('--days',nargs='+',default=list(DAYS))
     parser.add_argument('--production-revision',help='Load committed main-ancestor production sources for an exact baseline')
     parser.add_argument('--bundle',action='store_true',help='Reuse admitted in-memory days for V2, V3, attribution and heavy-stock comparison')

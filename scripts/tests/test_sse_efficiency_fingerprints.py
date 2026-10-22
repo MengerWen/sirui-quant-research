@@ -53,3 +53,17 @@ def test_prestate_hash_covers_nested_post_state_attrs():
     post = value.attrs['szse_post_state_frame'].frame
     post.iloc[0,0] = 'different-day'
     assert before != frame_digest(value)
+
+
+def test_complete_quote_timer_preserves_every_reconstruction_field():
+    import inspect
+    import itertools
+    import algobench.sse_reconstruction as reconstruction
+    from verify_sse_production_efficiency import timed_quote_function
+    accumulator = [0,0]
+    namespace = dict(vars(reconstruction),_quote_clock=itertools.count().__next__,_quote_acc=accumulator)
+    timed_quote_function(inspect.getsource(reconstruction.reconstruct_sse_orders),namespace)
+    expected = reconstruct_sse_orders(tail(),window_spec=SPEC)
+    actual = namespace['reconstruct_sse_orders'](tail(),window_spec=SPEC)
+    assert reconstruction_digest(expected) == reconstruction_digest(actual)
+    assert accumulator[0] > 0 and accumulator[1] == 2*(len(actual.events)+1)
