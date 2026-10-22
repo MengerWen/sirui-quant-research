@@ -6,6 +6,7 @@ passive queue. Observed quantities and prices are never labelled submissions.
 from __future__ import annotations
 
 from collections import deque
+from bisect import bisect_left, insort
 from dataclasses import dataclass
 
 from .orderbook import OrderBook, normalize_side
@@ -62,6 +63,40 @@ class SSEOrderBook(OrderBook):
         self.queues: dict[tuple[str, int], deque[int]] = {}
         self.pending_aggressor: int | None = None
         self.legal_unrested_trade_legs = 0
+        self._active_prices: dict[str, list[int]] = {"B": [], "S": []}
+
+    def _add_level(self, side, price_i, delta):
+        normalized = normalize_side(side)
+        book = self.bid_book if normalized == "B" else self.ask_book
+        old_value = book.get(price_i, 0)
+        new_value = old_value + int(delta)
+        if new_value < 0 and self.strict:
+            raise ValueError(f"negative book level side={side} price_i={price_i} qty={new_value}")
+        prices = self._active_prices[normalized]
+        if new_value <= 0:
+            if old_value > 0:
+                prices.pop(bisect_left(prices, price_i))
+            book.pop(price_i, None)
+        else:
+            if old_value <= 0:
+                insort(prices, price_i)
+            book[price_i] = new_value
+
+    def best_price(self, side):
+        side = normalize_side(side)
+        prices = self._active_prices[side]
+        return (prices[-1] if side == "B" else prices[0]) if prices else None
+
+    def depth(self, side, top_n=None):
+        side = normalize_side(side)
+        levels = self._active_prices[side]
+        book = self.bid_book if side == "B" else self.ask_book
+        if side == "B":
+            count = len(levels) if top_n is None else slice(None, top_n).indices(len(levels))[1]
+            prices = [levels[-i-1] for i in range(count)]
+        else:
+            prices = levels[:] if top_n is None else levels[:top_n]
+        return prices, [book[p] for p in prices]
 
     def apply_order(self, order_id, side, price_i, qty, ord_type="L"):
         # SSE A prices describe the residual's actual resting level, including
