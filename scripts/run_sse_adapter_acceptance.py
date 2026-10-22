@@ -63,7 +63,9 @@ def scope_sample():
 def measure(function, *args, **kwargs):
     wall, cpu = active_monotonic(), time.process_time()
     value = function(*args, **kwargs)
-    return value, dict(wall_seconds=active_monotonic()-wall, cpu_seconds=time.process_time()-cpu)
+    end = active_monotonic()
+    return value, dict(wall_seconds=end-wall, cpu_seconds=time.process_time()-cpu,
+        started_monotonic=wall, ended_monotonic=end)
 
 
 def pool_run(function, tasks, *, budget, consume=None):
@@ -373,6 +375,7 @@ def engine_values(value, baselines, *, native_depth=None, facts=None):
         raise ValueError('registered public output columns missing: '+str(sorted(missing)))
     return np.array([values.get(c, np.nan) for c in common.COLUMNS], float), dict(
         wall_seconds=active_monotonic()-started, cpu_seconds=time.process_time()-cpu,
+        started_monotonic=started, ended_monotonic=active_monotonic(),
         phases=dict(result.phase_seconds), scorers=dict(result.scorer_phase_seconds))
 
 

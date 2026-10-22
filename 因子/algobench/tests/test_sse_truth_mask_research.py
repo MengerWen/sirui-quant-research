@@ -31,8 +31,13 @@ def test_hidden_entry_receipt_time_does_not_enter_publication_or_factor_input():
         pd.testing.assert_frame_equal(a,b,check_exact=True)
     a,_ = adapt_tables([f.assign(code='600000') for f in left[:3]])
     b,_ = adapt_tables([f.assign(code='600000') for f in right[:3]])
+    receipt_variant = [f.assign(code='600000') for f in left[:3]]
+    receipt_variant[0].loc[receipt_variant[0].order_id.eq(10),'received_time'] += pd.Timedelta(seconds=3)
+    c,_ = adapt_tables(receipt_variant)
     for name in ('events','lifecycle','event_prestate'):
         assert frame_exactness_identity(getattr(a,name)) == frame_exactness_identity(getattr(b,name))
+        assert frame_exactness_identity(getattr(a,name)) == frame_exactness_identity(getattr(c,name))
+        assert getattr(a,name).attrs == getattr(c,name).attrs
 
 
 def test_own_best_price_includes_preceding_converted_market_residual():

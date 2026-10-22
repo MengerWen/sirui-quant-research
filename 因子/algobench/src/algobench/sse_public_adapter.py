@@ -53,7 +53,9 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     def begin():
         return time.perf_counter(), time.process_time()
     def finish(name, start):
-        phases[name] = dict(wall_seconds=time.perf_counter()-start[0], cpu_seconds=time.process_time()-start[1])
+        end = time.perf_counter()
+        phases[name] = dict(wall_seconds=end-start[0], cpu_seconds=time.process_time()-start[1],
+            started_monotonic=start[0], ended_monotonic=end)
     start = begin()
     if phase is not None and phase.excluded:
         raise SSEDayExcluded('停牌（阶段码）')
