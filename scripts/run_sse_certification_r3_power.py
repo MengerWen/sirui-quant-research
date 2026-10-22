@@ -5,11 +5,13 @@ import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import hashlib
+import gzip
 import json
 import multiprocessing
 import os
 from pathlib import Path
 import runpy
+import subprocess
 import time
 
 for name in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','NUMEXPR_NUM_THREADS','ARROW_NUM_THREADS'):
@@ -134,7 +136,8 @@ def mutate(events,kind,seed):
         fields=['order_id','qty','ord_type']
         result.loc[[left,right],fields]=result.loc[[right,left],fields].to_numpy()
         detail=dict(kind=kind,source_sequences=[int(events.seq.iloc[left]),int(events.seq.iloc[right])],
-            source_order_ids=[int(events.order_id.iloc[left]),int(events.order_id.iloc[right])])
+            source_order_ids=[int(events.order_id.iloc[left]),int(events.order_id.iloc[right])],
+            source_quantities=[int(events.qty.iloc[left]),int(events.qty.iloc[right])])
     else:
         index=int(selected)
         detail=dict(kind=kind,source_seq=int(events.seq.iloc[index]),order_id=int(events.order_id.iloc[index]))
@@ -188,8 +191,26 @@ def main(args):
         from audit_sse_native_certification_inputs import CacheIntegrityError
         raise CacheIntegrityError('input admission identity differs')
     audit=json.loads(audit_path.read_text())
+    identity=dict(replay_version='sse-native-resting-v1',audit_sha256=sha(audit_path),
+        q2_catalog_sha256=sha(args.root/'q2/catalog.json'),
+        r2_supplement_catalog_sha256=sha(r3.R2/'supplement/catalog.json'),
+        source_files={name:sha(REPO/name) for name in ('scripts/run_sse_certification_r3_power.py',
+            'scripts/sse_certification_r3_external.py','lv2_snapshot_workspace/src/snapshot/sse_orderbook.py')},
+        revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
+    identity_path=args.root/'power/identity.json'
+    if identity_path.exists() and json.loads(identity_path.read_text())!=identity:
+        raise ValueError('power resume identity differs')
+    write(identity_path,identity)
     HOT.mkdir(exist_ok=True)
     for day in ('2024-01-02','2026-06-30'):
+        receipt=args.root/'power'/f'{day}.jsonl.gz'
+        if receipt.exists():
+            with gzip.open(receipt,'rt') as stream:
+                saved=[json.loads(line) for line in stream]
+            if len(saved)!=200 or any(r['date']!=day for r in saved):
+                raise ValueError('power receipt coverage differs')
+            print(json.dumps(dict(event='power_day_reused',date=day,stocks=len(saved))),flush=True)
+            continue
         paths=r2.stage_day(day,audit,HOT)
         r2.load_day(day,paths,r3.R2)
         queue,errors=r3.read_projection(args.root,'q2',day)
@@ -207,7 +228,7 @@ def main(args):
         with ProcessPoolExecutor(max_workers=16,mp_context=multiprocessing.get_context('fork')) as pool:
             for future in as_completed([pool.submit(stock,r['code']) for r in sorted(selected,key=lambda r:-r['events'])]):
                 rows.append(future.result())
-        r2.save_day(args.root/'power'/f'{day}.jsonl.gz',rows)
+        r2.save_day(receipt,rows)
         r2.remove_day(HOT/day,paths,args.root/'power')
         print(json.dumps(dict(event='power_day_complete',date=day,stocks=len(rows))),flush=True)
 
