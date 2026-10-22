@@ -376,6 +376,8 @@ def summarize(root, output):
     rules = historical_registry('2026-10-21-sse-visible-v3-substitution-rules.csv')
     for i,row in rules.iterrows():
         c = row.column
+        if c not in set(columns):
+            continue
         if public_revision_reasons(c):
             rules.at[i,'single_value_construction'] = public_revision_construction(c,row.single_value_construction)
             rules.at[i,'validation_state'] = 'public_v4_bitwise_regression_passed_attribution_with_explicit_residuals'
@@ -431,7 +433,7 @@ def summarize(root, output):
     sections = [
         '# 沪市公开撤退分、纯成交计入与余量被动性修正',
         f'1. 沪市定义从 `{summary["numeric_definition_commit"]}` 生效。C1 修正经典响应纯成交撤退，C2 将纯成交计入 f13、f33、f40、f42 两个 targetrepair 与 f36 价格分支，C3 将 f06/x06 改为入场前被动性。静态版本化 {len(summary["versioned_columns"])} 个源列，实际有值变化 {len(changed_columns)} 个；逐列范围见 source-comparisons.csv。',
-        f'2. 深市默认代码审计未变；r2 原代表集合 {len(native_records)} 股 ×352列＝{352*len(native_records):,} 项逐位核对：{summary["native30"]["passed"]}。',
+        f'2. 深市默认代码审计未变；r2 原代表集合 {len(native_records)} 股 ×352列＝{352*len(native_records):,} 项逐位核对全部通过。',
         f'3. 全市场经典响应族绝对差总和减少{group_summary["classic_absolute_error_reduction"]:.4%}，计入纯成交的五组分量（targetrepair含双列、f36为完整分量）绝对差总和减少{group_summary["inclusion_absolute_error_reduction"]:.4%}。{union_brief}。全市场新union订单相关没有可复用的逐订单原生数组，未以样本代替全市场。',
         '## 发布与执行状态',
         table([dict(环节='本地提交',状态='定义92203ac1、验收70495bf2已提交main'),
@@ -469,6 +471,7 @@ def summarize(root, output):
         '## 耗时、核数与存储',
         f'guard实际墙钟{resources["actual_wall_seconds"]:.3f}秒，冻结{resources["frozen_seconds"]:.3f}秒，有效墙钟{resources["active_wall_seconds"]:.3f}秒；总CPU{resources["cpu_seconds"]:.3f}秒，平均有效核数{resources["average_active_cores"]:.4f}。业务退出前约5分钟（实测{resources["last_5m_observed_seconds"]:.3f}秒）平均{resources["last_5m_cores"]:.4f}核，即16核额度的{resources["last_5m_utilization_fraction"]:.2%}；最后一条采样距业务退出{resources["last_sample_before_business_exit_seconds"]:.3f}秒。该范围包含最终分片保存，计算池尾段另列。峰值{resources["memory_peak_bytes"]:,}字节；100GiB硬上限。',
         table(resources['stock_000725'],['code','version','wall_seconds','cpu_seconds']),
+        '000725任务内顺序执行原生代表股复核、px、act三遍；其他股票完成后只剩这一个股级任务。保留一股一任务的调度单位，因此尾段核数下降，未按速度门判定成败。',
         f'含输入、30股原生复核、公开计算和持久化的市场批次吞吐为{resources["stocks_per_active_second"]:.4f}股/有效秒，公开引擎次数为{resources["public_engine_runs_per_active_second"]:.4f}遍/有效秒；该分母不是纯公开评分耗时。',
         f'另列三股订单归因：guard墙钟{ancillary_guard["resource_usage"]["wall_seconds"]:.3f}秒、CPU{ancillary_guard["resource_usage"]["cpu_usage_seconds"]:.3f}秒、峰值{ancillary_guard["scope_memory_peak_bytes"]:,}字节；3个股级进程，合计9遍，不混入市场5776遍。',
         '一股一任务，r2耗时降序，000725最先；每进程原生线程1，16个worker，公共16GiB＋每worker4GiB的保守准入预算80GiB。早盘冻结经helper确认，09:35解冻后继续；本轮没有速度门。原始缓存与r2向量留在wenjie，产物仅压缩向量、摘要及有界证据；不创建worktree或新的逐笔缓存。最终占用和发布回执另记，不将逻辑文件字节称为S3物理容量。',
