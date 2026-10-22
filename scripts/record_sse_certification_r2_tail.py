@@ -38,13 +38,29 @@ def run():
     if copied.exists() and sha(copied)!=sha(catalog):
         raise ValueError('resource-tail input catalog differs')
     copied.write_bytes(catalog.read_bytes())
+    reused=0
+    saved=target/'resume-receipt.json'
+    if saved.exists():
+        receipt=json.loads(saved.read_text())
+        data=Path(receipt['path']).read_bytes()
+        if hashlib.sha256(data).hexdigest()!=receipt['sha256']:
+            raise ValueError('resource resume receipt hash differs')
+        accepted=[json.loads(line) for line in gzip.decompress(data).decode().splitlines()]
+        primary={r['code']:r for r in scientific_records(ROOT/'receipts/2026-06-01.jsonl.gz')}
+        for record in accepted:
+            scientific=dict(record);scientific.pop('wall_seconds',None);scientific.pop('cpu_seconds',None)
+            if scientific!=primary[record['code']]:
+                raise ValueError('resource resume scientific fields differ')
+        checkpoint=target/'checkpoints/2026-06-01.jsonl.gz'
+        if not checkpoint.exists():checkpoint.write_bytes(data)
+        reused=len(accepted)
     control=next(line.split(':',2)[2].strip() for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0:'))
     cpu_file=Path('/sys/fs/cgroup')/control.lstrip('/')/'cpu.stat'
     samples=deque(maxlen=620)
     started=active_monotonic()
     samples.append((started,usage(cpu_file)))
     command=[sys.executable,str(Path(__file__).with_name('certify_sse_native_replay_r2.py')),
-        '--root',str(target),'--dates','2026-06-01','2026-06-30','--workers','16','--pilot','3000']
+        '--root',str(target),'--dates','2026-06-01','2026-06-30','--workers','16']
     child=subprocess.Popen(command)
     while child.poll() is None:
         samples.append((active_monotonic(),usage(cpu_file)))
@@ -63,7 +79,7 @@ def run():
     matches=[]
     for day in ('2026-06-01','2026-06-30'):
         original=scientific_records(ROOT/'receipts'/f'{day}.jsonl.gz')
-        repeated=scientific_records(target/'receipts'/f'{day}-pilot-16.jsonl.gz')
+        repeated=scientific_records(target/'receipts'/f'{day}.jsonl.gz')
         if original!=repeated:
             raise ValueError('resource-tail scientific result differs: '+day)
         matches.append(dict(date=day,stock_days=len(original),exact_equal=True,
@@ -73,7 +89,7 @@ def run():
         wall_seconds=end[0]-started,tail_window_seconds=duration,tail_cpu_seconds=end[1]-begin[1],
         tail_average_cores=(end[1]-begin[1])/duration,tail_utilization_of_16=(end[1]-begin[1])/duration/16,
         sample_interval_seconds=.5,comparisons=matches,
-        primary_scope_unchanged=True,new_doris_queries=0,
+        primary_scope_unchanged=True,new_doris_queries=0,reused_signed_stock_receipts=reused,
         hot_root_absent=not Path('/tmp/wenjie-sse-native-certification-r2-20261022').exists())
     write(ROOT/'delivery/resource-tail.json',result)
     write(target/'resource-tail.json',result)
