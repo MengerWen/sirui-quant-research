@@ -46,6 +46,7 @@ HOT = Path('/tmp/wenjie-sse-adapter-20261023')
 DAY = '2026-06-30'
 SSE_TABLES, SSE_INDICES, Q, PHASES = {}, {}, {}, {}
 CLOCK_TABLES, CLOCK_INPUT_SHA = {}, None
+SSE_BASELINE_ROOT = None
 FAKE, SAMPLE = {}, set()
 SEQ_COLUMNS = {'seq', 'submit_seq', 'event_pos', 'first_trade_seq', 'last_trade_seq',
     'first_cancel_seq', 'last_cancel_seq', 'terminal_seq'}
@@ -138,12 +139,13 @@ def read_sse_tables():
         bytes=sum(p['bytes'] for p in audit['pages']), shards=[dict(path=p['path'], sha256=p['sha256']) for p in audit['pages']])
 
 
-def cleanup_hot(paths):
+def cleanup_hot(paths, label):
     from certify_sse_native_replay_r2 import remove_day
-    remove_day(HOT/DAY, paths, ROOT)
+    receipt_root = ROOT/'cleanup-evidence'/label
+    remove_day(HOT/DAY, paths, receipt_root)
     if not any(HOT.iterdir()):
         HOT.rmdir()
-    write(ROOT/'cleanup/hot-root.json', dict(path=str(HOT), absent=not HOT.exists()))
+    write(receipt_root/'hot-root.json', dict(path=str(HOT), absent=not HOT.exists()))
 
 
 def channel_worker(channel):
@@ -199,7 +201,7 @@ def prepare():
         clock_timing=clock_timing,
         start=before, end=scope_sample())
     write(ROOT/'prepare.json', result)
-    cleanup_hot(paths)
+    cleanup_hot(paths, 'prepare')
     print(json.dumps(dict(phase_comparison=result['phase_comparison'], indices=len(result['indices']))), flush=True)
 
 
@@ -328,7 +330,7 @@ def loop_inputs(code):
     return s, h, q, events, plan, facts, baselines, reconstruction, masked['statistics'], diagnostic
 
 
-def loop_worker(code):
+def _loop_task(code):
     start, cpu = active_monotonic(), time.process_time()
     try:
         s, h, q, _, _, _, _, reconstruction, stats, diag = loop_inputs(code)
@@ -343,6 +345,11 @@ def loop_worker(code):
         require_cache_integrity(error)
         result = dict(code=code, status='error', error=str(error), traceback=traceback.format_exc())
     result.update(cpu_seconds=time.process_time()-cpu, wall_seconds=active_monotonic()-start)
+    return result
+
+
+def loop_worker(code):
+    result = _loop_task(code)
     reclaim_worker_memory()
     return result
 
@@ -361,12 +368,37 @@ def engine_values(value, baselines, *, native_depth=None, facts=None):
         values.update(part)
     if result.pair_candidates is not None:
         result.pair_candidates.close()
+    missing = set(common.COLUMNS)-set(values)
+    if missing:
+        raise ValueError('registered public output columns missing: '+str(sorted(missing)))
     return np.array([values.get(c, np.nan) for c in common.COLUMNS], float), dict(
         wall_seconds=active_monotonic()-started, cpu_seconds=time.process_time()-cpu,
         phases=dict(result.phase_seconds), scorers=dict(result.scorer_phase_seconds))
 
 
-def smoke_worker(task):
+def smoke_baselines(code):
+    """只接纳目标股票已有的沪市日级基线，不把深市池化历史改名为沪市。"""
+    try:
+        candidate = common.load_hist_baseline_bundle(SSE_BASELINE_ROOT, date=DAY, code=code,
+            window_spec=common.WINDOW, required_kinds=common.ENGINE.historical_baseline_kinds)
+    except (FileNotFoundError, ValueError) as error:
+        require_cache_integrity(error)
+        return {}, {k:str(error) for k in common.ENGINE.historical_baseline_kinds}
+    result, reasons = {}, {}
+    for kind in common.ENGINE.historical_baseline_kinds:
+        frame = candidate.get(kind)
+        if frame is None or frame.empty:
+            reasons[kind] = '缺少目标沪市股票的历史基线'
+        elif frame.attrs.get('lookup_mode') == 'calibration_frozen_lookup_v1':
+            reasons[kind] = '冻结池化基线没有本轮可验证的 XSHG 来源身份'
+        elif 'code' not in frame or not frame.code.astype(str).eq(code).all():
+            reasons[kind] = '基线目标股票身份不符'
+        else:
+            result[kind] = frame
+    return result, reasons
+
+
+def _smoke_task(task):
     from unittest.mock import patch
     from algobench import formal_structural_binding as structural
     code, variant = task
@@ -381,8 +413,7 @@ def smoke_worker(task):
             channel_index=Q[int(events.channel_no.iloc[0])], variant=variant,
             reconstruction=reconstruction, phase=PHASES[code])
         diagnostics['phases']['reconstruction'] = replay_timing
-        baseline = common.load_hist_baseline_bundle(common.ENGINE.config.output_root, date=DAY, code=code,
-            window_spec=common.WINDOW, required_kinds=common.ENGINE.historical_baseline_kinds)
+        baseline, baseline_reasons = smoke_baselines(code)
         original = structural.resolve_stock_metadata
         def frozen_szse_metadata(binding, stock, date=None):
             if str(stock).startswith('6'):
@@ -401,6 +432,7 @@ def smoke_worker(task):
             vector, timing = engine_values(value, baseline, native_depth=projection, facts=facts)
         result = dict(code=code, variant=variant, status='success', values=vector.tolist(),
             phases=diagnostics['phases'], engine=timing, missing_baselines=sorted(set(common.ENGINE.historical_baseline_kinds)-set(baseline)),
+            missing_baseline_reasons=baseline_reasons,
             source_rows=len(events), input_hashes={n:frame_digest(getattr(value, n)) for n in ('events','lifecycle','event_prestate')})
     except SSEDayExcluded as error:
         result = dict(code=code, variant=variant, status='excluded', reason=error.reason)
@@ -409,6 +441,11 @@ def smoke_worker(task):
         result = dict(code=code, variant=variant, status='error', error=str(error), traceback=traceback.format_exc(),
             reproduction=f'--mode smoke --nonproduction-szse-parameters --codes {code}')
     result.update(wall_seconds=active_monotonic()-wall, cpu_seconds=time.process_time()-cpu)
+    return result
+
+
+def smoke_worker(task):
+    result = _smoke_task(task)
     reclaim_worker_memory()
     return result
 
@@ -431,7 +468,7 @@ def distribution(rows, columns):
 
 
 def smoke(args):
-    global SSE_TABLES, SSE_INDICES, Q, PHASES
+    global SSE_TABLES, SSE_INDICES, Q, PHASES, SSE_BASELINE_ROOT
     from algobench.audits.server_inputs import cfg
     from algobench.formal_reference import load_formal_universe
     from algobench.formal_quote_tick_cache import load_cached_quote_tick_validations
@@ -439,6 +476,7 @@ def smoke(args):
     started = active_monotonic()
     identity = common.prepare(codes=['000001'])
     common.ENGINE.config = replace(common.ENGINE.config, replay_options=source.REPLAY)
+    SSE_BASELINE_ROOT = cfg().output_root
     admission = json.loads((ROOT/'prepare.json').read_text())
     checked_path(ROOT/'phases.parquet', admission['phases_sha256'])
     phases = pd.read_parquet(ROOT/'phases.parquet')
@@ -451,7 +489,8 @@ def smoke(args):
     available = sorted(c for c in set().union(*(set(d) for d in SSE_INDICES.values())) if c.startswith(('600','601','603','605','688','689')))
     inventory = dict(parameters=dict(path=str(source.common.PARAMETERS), sha256=sha(source.common.PARAMETERS),
         policy='非生产冒烟；冻结深市核参数，深市 Main/ChiNext global 分组结构回退，不修改参数束'),
-        clock=dict(status='present', indices=admission['indices']), baseline_kinds=list(common.ENGINE.historical_baseline_kinds))
+        clock=dict(status='present', indices=admission['indices']), baseline_kinds=list(common.ENGINE.historical_baseline_kinds),
+        baseline_root=str(SSE_BASELINE_ROOT), baseline_policy='仅验证目标股票日级 XSHG 基线；未经认证的冻结深市池化历史视为缺失')
     try:
         universe = load_formal_universe(cfg(), [DAY], exchanges=('XSHG',))
         codes = sorted(universe.code.astype(str).unique())
@@ -492,18 +531,24 @@ def smoke(args):
     write(ROOT/'smoke-inventory.json', inventory)
     rows, timing = pool_run(smoke_worker, tasks, budget=max(60,args.budget-(active_monotonic()-started)))
     rows.extend(excluded)
-    rows.extend(dict(code=c, variant='px', status='error', error='正式 L1 股票缺少授权缓存逐笔', reproduction='缺输入，禁止新增三表取数') for c in missing)
+    rows.extend(dict(code=c, variant=v, status='error', error='正式 L1 股票缺少授权缓存逐笔', reproduction='缺输入，禁止新增三表取数')
+        for c in missing if not PHASES[c].excluded for v in ('px','act') if v == 'px' or c in sample)
     summary = distribution(rows, common.COLUMNS)
     reference_path = Path('/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/full.json.gz')
     reference = read_acceptance_receipt(reference_path)
+    if tuple(reference['identity']['columns']) != common.COLUMNS:
+        raise ValueError('same-day SZSE reference column identity differs')
     reference_rows = []
     for row in reference['records']:
-        if row.get('variant') in ('px','act') and 'values' in row:
+        if row.get('variant') in ('px','act') and row.get('status') == 'completed' and 'values' in row:
             values = row['values']
             if isinstance(values, dict):
                 values = [values.get(c, np.nan) for c in common.COLUMNS]
             reference_rows.append(dict(variant=row['variant'], values=values))
     reference_summary = distribution(reference_rows, common.COLUMNS)
+    direct_baseline_columns = {c for item in baseline_columns.values() for c in item['columns']}
+    for row in summary:
+        row['input_status'] = '基线缺失' if row['column'] in direct_baseline_columns and row['missing_rate'] == 1. else '已计算'
     pd.DataFrame(summary).to_csv(ROOT/'smoke-column-summary.csv', index=False)
     pd.DataFrame(reference_summary).to_csv(ROOT/'szse-column-summary.csv', index=False)
     failures = [r for r in rows if r['status'] == 'error']
@@ -519,10 +564,10 @@ def smoke(args):
         source=raw_identity, inventory=inventory, columns=list(common.COLUMNS), timing=timing, records=records,
         status_counts={v:{s:sum(r.get('variant')==v and r['status']==s for r in rows) for s in ('success','excluded','error')} for v in ('px','act')},
         full_vectors_persisted=False, reference=dict(path=str(reference_path), sha256=sha(reference_path))))
-    cleanup_hot(paths)
+    cleanup_hot(paths, 'smoke-probe' if args.codes else 'smoke')
 
 
-def engine_worker(task):
+def _engine_task(task):
     code, variant = task
     start, cpu = active_monotonic(), time.process_time()
     try:
@@ -552,6 +597,11 @@ def engine_worker(task):
         require_cache_integrity(error)
         result = dict(code=code, variant=variant, status='error', error=str(error), traceback=traceback.format_exc())
     result.update(cpu_seconds=time.process_time()-cpu, wall_seconds=active_monotonic()-start)
+    return result
+
+
+def engine_worker(task):
+    result = _engine_task(task)
     reclaim_worker_memory()
     return result
 
