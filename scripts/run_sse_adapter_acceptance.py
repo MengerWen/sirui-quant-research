@@ -265,10 +265,11 @@ def public_sequence_mapping(reconstruction, truth, index):
     equity = index.map_sequence(native)
     mapping = dict(zip(original, equity))
     by_native = dict(zip(native, equity))
+    original_by_native = dict(zip(native, original))
     for order in reconstruction.orders.values():
         if order.initial_trades:
             first = order.initial_trades[0][0]
-            mapping[int(first)//2-1] = int(by_native[first])-1
+            mapping[int(original_by_native[first])-1] = int(by_native[first])-1
     return mapping
 
 
@@ -787,7 +788,7 @@ def publication_diagnose(args):
             samples.append(dict(order_id=oid, in_publication=oid in actual, in_v6=oid in expected,
                 source_order=raw[0].loc[raw[0].order_id.eq(oid)].to_dict('records'),
                 public_order=published['frames'][0].loc[published['frames'][0].order_id.eq(oid)].to_dict('records'),
-                classification=vars(plan.classifications[oid]), fact=facts.loc[oid].to_dict() if oid in facts.index else None))
+                classification=plan.classifications[oid]._asdict(), fact=facts.loc[oid].to_dict() if oid in facts.index else None))
         records.append(dict(code=code, extra_adds=len(actual-expected), missing_adds=len(expected-actual), samples=samples))
     write(ROOT/'publication-diagnose.json',dict(revision=revision(),records=records))
     print(json.dumps(records,ensure_ascii=False,default=str),flush=True)
