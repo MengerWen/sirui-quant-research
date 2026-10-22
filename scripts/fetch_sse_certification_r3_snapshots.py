@@ -50,6 +50,10 @@ def fetch(args):
         source='l2.official_snapshot_history_raw', columns=columns, physical_columns=['nescsecurityid', *columns[1:]],
         interval=[begin, '09:35:00'], raw_three_table_persisted=False,
         hot_only=args.kind == 'q2', pages=[])
+    if args.kind == 'q2':
+        for item in catalog['pages']:
+            if item['date'] not in QUEUE_DAYS and item['code_range'][0] != item['code_range'][1]:
+                item['use'] = 'diagnostic_only'
     budget = Budget(args.root / args.kind / 'query-budget')
     budget.install('sse-r3-' + args.kind)
     for day in args.dates:
@@ -61,7 +65,8 @@ def fetch(args):
                 columns_by_table={'snapshot': columns}, data_time_intervals_by_table={'snapshot': (
                     DataTimeInterval(day+' '+begin, day+' 09:35:00'),)})
             for block in plan.code_range_blocks():
-                offset, width = 0, 80
+                single_code = args.kind == 'q2' and day not in QUEUE_DAYS
+                offset, width = 0, 1 if single_code else 80
                 while offset < len(block):
                     selected = block[offset:offset+width]
                     offset += len(selected)
@@ -91,7 +96,7 @@ def fetch(args):
                         write(catalog_path, catalog)
                         print(json.dumps(dict(event='external_page', kind=args.kind, date=day,
                             code_range=spec.code_range, rows=len(frame), bytes=len(payload))), flush=True)
-                    limits = [512]
+                    limits = [1 if single_code else 512]
                     if metrics['bytes_read']:
                         limits.append(int((48 << 20) * len(selected) / metrics['bytes_read']))
                     if metrics['read_rows']:
