@@ -168,6 +168,7 @@ def test_opening_cutoffs_do_not_use_later_auction_messages(monkeypatch):
         AUCTIONS={'600000':frames}).items():monkeypatch.setattr(cert,key,value)
     result=opening.opening_stock('600000')['counts']
     assert result['source_0925_book_equal']==1
-    assert result['auction_end_to_first_after_book_equal']==0
+    assert result['source_0925_to_first_after_book_equal']==0
+    assert result['auction_result_book_equal']==1
     assert result['first_label_book_equal']==1
     assert result['source_0925_future_source_used']==result['first_label_future_source_used']==0

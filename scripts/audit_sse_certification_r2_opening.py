@@ -7,6 +7,7 @@ import json
 import multiprocessing
 import os
 from pathlib import Path
+import subprocess
 from types import SimpleNamespace
 
 import certify_sse_native_replay_r2 as core
@@ -15,6 +16,14 @@ from algobench.audits.server_inputs import write
 from sse_certification_r2_independent import canonical_raw,stamp
 from sse_certification_r2_external import snapshot_ns,snapshot_signature
 from snapshot.sse_orderbook import SSEOrderBook
+
+
+def book_signature(book):
+    result=[]
+    for side in ('B','S'):
+        prices,qty=book.depth(side,10)
+        result.extend((tuple((prices+[0]*10)[:10]),tuple((qty+[0]*10)[:10])))
+    return tuple(result)
 
 
 def opening_stock(code):
@@ -47,7 +56,8 @@ def opening_stock(code):
         return dict(date=day,code=code,counts=dict(counts),samples=samples)
     targets={stamp(day+' 09:25:00'):'source_0925'}
     if first is not None:targets.setdefault(snapshot_ns(day,first),'first_label')
-    book=SSEOrderBook();pos=0;failed=False
+    book=SSEOrderBook();pos=0;failed=False;auction_signature=None
+    last_trade_pos=max((i for i,e in enumerate(events) if e.kind=='trade'),default=-1)
     for boundary,name in sorted(targets.items()):
         if failed:
             counts[name+'_unavailable_stock_days']+=1
@@ -63,19 +73,17 @@ def opening_stock(code):
                 if len(samples)<2:samples.append(dict(label='【事实】',kind='opening_replay_failure',
                     seq=event.seq,time_ns=event.ts,error=str(error)))
                 break
+            if pos==last_trade_pos:auction_signature=book_signature(book)
             pos+=1
         if failed:
             counts[name+'_unavailable_stock_days']+=1
             continue
-        signature=[]
-        for side in ('B','S'):
-            prices,qty=book.depth(side,10)
-            signature.extend((tuple((prices+[0]*10)[:10]),tuple((qty+[0]*10)[:10])))
-        signature=tuple(signature)
+        signature=book_signature(book)
         if name=='source_0925':
+            if last_trade_pos<0:auction_signature=signature
             for expected_signature in {snapshot_signature(r) for r in first_rows}:
-                counts['auction_end_to_first_after_book_compared']+=1
-                counts['auction_end_to_first_after_book_equal']+=signature==expected_signature
+                counts['source_0925_to_first_after_book_compared']+=1
+                counts['source_0925_to_first_after_book_equal']+=signature==expected_signature
         compare=at925 if name=='source_0925' else first_rows
         for expected_signature in {snapshot_signature(r) for r in compare}:
             counts[name+'_book_compared']+=1
@@ -87,6 +95,24 @@ def opening_stock(code):
                     last_source_seq=events[pos-1].seq if pos else None,
                     source_bbo=[v[0] for v in signature],snapshot_bbo=[v[0] for v in expected_signature]))
         counts[name+'_future_source_used']+=int(pos>0 and events[pos-1].ts>boundary)
+    while not failed and auction_signature is None and pos<=last_trade_pos:
+        event=events[pos]
+        try:
+            book.apply_source_event(SimpleNamespace(etype=event.kind,seq=event.seq,
+                ts=pd.Timestamp(event.ts,unit='ns'),qty=event.qty,price_tick=event.price,
+                side=event.side,order_id=event.oid,bid_id=event.bid,ask_id=event.ask,ord_type=event.order_type))
+        except (ValueError,KeyError):
+            failed=True
+            break
+        if pos==last_trade_pos:auction_signature=book_signature(book)
+        pos+=1
+    if auction_signature is not None:
+        for expected_signature in {snapshot_signature(r) for r in first_rows}:
+            counts['auction_result_book_compared']+=1
+            counts['auction_result_book_equal']+=auction_signature==expected_signature
+        if last_trade_pos>=0 and first is not None:
+            counts['auction_result_source_after_first_label_stock_days']+=events[last_trade_pos].ts>snapshot_ns(day,first)
+    else:counts['auction_result_unavailable_stock_days']+=1
     return dict(date=day,code=code,counts=dict(counts),samples=samples)
 
 
@@ -124,8 +150,10 @@ def run():
     hot.rmdir()
     write(target/'cleanup/hot-root.json',dict(path=str(hot),root_absent=not hot.exists(),references=references))
     value=dict(counts=dict(counts),samples=samples,protected_start=protected,protected_end=core.protected_identity(),
+        revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         method='exact 09:25 source prefix and first strictly later snapshot-label source prefix; no source time later than cutoff',
         row_policy='identical snapshot variants deduplicated within each selected timestamp; absent exact 09:25 snapshot remains unavailable',
+        auction_result_policy='state immediately after the last pre-09:30 native trade; for zero-trade stocks use the 09:25 source cutoff',
         hot_root_absent=not hot.exists(),new_doris_queries=0)
     write(root/'delivery/opening-causal.json',value)
     print(json.dumps(dict(event='opening_complete',counts=dict(counts))),flush=True)
