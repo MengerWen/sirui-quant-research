@@ -202,7 +202,7 @@ def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, 
         visible_pure = ~lifecycle.visible_has_add.to_numpy(bool)[new_position]
         market |= lifecycle.visible_initial_quantity.to_numpy(np.int64)[new_position] > 0
     target_market = visible_pure if public else market
-    if public and input_options.public_definition == 'v4':
+    if public and input_options.public_definition != 'v3':
         target_market = np.zeros(len(selected), dtype=bool)
     if not public:
         directed[visible_pure] = 0.0

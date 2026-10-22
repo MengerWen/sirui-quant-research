@@ -85,10 +85,26 @@ def public_revision_construction(column, original):
     return original
 
 
-def registration_rows(columns, *, public_definition='v4'):
+def priorityworse_revision_reasons(column):
+    """priorityworse 与实际消费 P 族或 union 的静态列依赖。"""
+    member = column.split('__')[0]
+    if member == 'f16_priorityworse_c':
+        return ['priorityworse_postmatch_zero_pure_replacement']
+    if not member.startswith('f') or member.endswith('_eventmatch_c'):
+        return []
+    number = int(member[1:].split('_')[0])
+    independent = (99,100,104,105,109,112,113,118,119,120)
+    structural_zero = (number in (110,114) and '__side_sell' in column
+                       or number in (111,115) and '__side_buy' in column)
+    if number >= 54 and number not in independent and not structural_zero:
+        return ['P_family_union_context_purpose_priorityworse_propagation']
+    return []
+
+
+def registration_rows(columns, *, public_definition='v5'):
     """用逐列科学合同绑定身份；dm03/04不产生候选注册。"""
     rows = []
-    if public_definition not in ('v3', 'v4'):
+    if public_definition not in ('v3', 'v4', 'v5'):
         raise ValueError('unknown public definition')
     for source in columns.to_dict('records'):
         logical = source['logical_factor']
@@ -125,7 +141,7 @@ def registration_rows(columns, *, public_definition='v4'):
                 payload['same_price_upstream'] = 'f16_pX_equals_old_price_immediate_ahead_zero_v2'
             reasons = public_revision_reasons(source['column'])
             namespace = NAMESPACE
-            if public_definition == 'v4' and reasons:
+            if public_definition != 'v3' and reasons:
                 namespace = 'sse-public-v4'
                 payload.update(namespace=namespace, revision_reasons=reasons,
                     construction=public_revision_construction(source['column'], source['single_value_construction']),
@@ -133,6 +149,17 @@ def registration_rows(columns, *, public_definition='v4'):
                     pure_inclusion='f13/f33/f40/f42 targetrepair/f36 price: public pX; original scoring kernels',
                     passivity='entry pre-BBO; initial execution implies zero passivity; pure=0',
                     upstream_definition='sse-public-v4; same L/P/C/R union A inventory')
+            priority_reasons = priorityworse_revision_reasons(source['column'])
+            if public_definition == 'v5' and priority_reasons:
+                namespace = 'sse-public-v5'
+                construction = ("与其余f16分量共用完整候选和local-best匹配；匹配后新单为纯成交单的priorityworse乘子为0。"
+                    "挂出新单沿原退价、同价排队劣化、双端归属、观察期及side/Nv归约。"
+                    if source['column'].startswith('f16_priorityworse_c__') else
+                    payload['construction']+" priorityworse采用完整候选匹配后纯成交新单置零；本列仅沿原P族、union A及用途公式传播。")
+                payload.update(namespace=namespace,priorityworse_revision_reasons=priority_reasons,
+                    construction=construction,
+                    priorityworse='same shared f16 local-best edges; zero multiplier for pure new order after matching',
+                    upstream_priorityworse_definition='sse-public-v5; same L/P/C/R union A inventory')
             definition = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
             digest = hashlib.sha256(definition.encode()).hexdigest()
             suffix = '' if version == 'shared' else '_'+version

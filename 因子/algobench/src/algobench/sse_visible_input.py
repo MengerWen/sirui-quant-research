@@ -7,7 +7,7 @@ import pandas as pd
 from .formal_factor_input import FactorInput, FactorInputOptions
 
 
-def substitute_public_input(events, replay, facts, *, variant, public_definition='v4'):
+def substitute_public_input(events, replay, facts, *, variant, public_definition='v5'):
     options = FactorInputOptions(public_order_behavior=True, response_variant=variant,
         union_a=True, trade_price_concentration=True, public_definition=public_definition)
     ids = pd.Index(facts.index)

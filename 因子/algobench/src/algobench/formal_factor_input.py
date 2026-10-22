@@ -13,10 +13,10 @@ class FactorInputOptions:
     response_variant: str = 'native'
     union_a: bool = False
     trade_price_concentration: bool = False
-    public_definition: str = 'v4'
+    public_definition: str = 'v5'
 
     def __post_init__(self):
-        if self.public_definition not in ('v3', 'v4'):
+        if self.public_definition not in ('v3', 'v4', 'v5'):
             raise ValueError('unknown public definition')
         if self.response_variant not in ('native', 'px', 'act'):
             raise ValueError('unknown response variant')
@@ -49,6 +49,8 @@ def parameters_for_input(params, base_logic, options):
     displayed |= base_logic == 'best_quote_response' and 'targetrepair' in params.registered_logic
     if options.public_definition == 'v4':
         displayed = base_logic == 'queue_priority_component' and params.registered_logic == 'priorityworse'
+    elif options.public_definition == 'v5':
+        displayed = False
     return replace(params, display_only=displayed)
 
 
@@ -76,7 +78,7 @@ def public_response_profiles(context, signature, *, cancel_ids, cancel_sequences
     cancel_positions = context.cancel_prestate.positions(cancel_ids, cancel_sequences)
     quantity = lookup_column(context.cancel_prestate, 'qty', cancel_positions)
     remaining = np.asarray(cancel_remaining, dtype=float)
-    if context.input_options.public_definition == 'v4':
+    if context.input_options.public_definition != 'v3':
         from .formal_response_engine import response_retreat_profile_array
         new_positions = context.lifecycle.positions(replacement_ids)
         qv = lookup_column(context.lifecycle, 'submit_qty', new_positions)
@@ -110,7 +112,7 @@ def display_marketability(lifecycle, prestates, theta, tick, *, options):
     gap = np.where(buy,1.,-1.)*(opponent-lifecycle.submit_price_tick.to_numpy(float))
     result = np.where(lifecycle.visible_has_add.to_numpy(bool),
                       np.exp(-np.maximum(gap,0.)/(theta*tick)), 1.)
-    if options.public_definition == 'v4':
+    if options.public_definition != 'v3':
         result[lifecycle.visible_initial_quantity.to_numpy(np.int64) > 0] = 1.
     return result
 
@@ -126,7 +128,7 @@ def public_escalation_scores(artifact, lifecycle, marketability, params, *, opti
         if edges is not None:
             eligible = displayed.reindex(edges.cancel_order_id).to_numpy(bool)
             eligible &= displayed.reindex(edges.replacement_order_id).to_numpy(bool)
-            if options.public_definition == 'v4':
+            if options.public_definition != 'v3':
                 eligible[:] = True
             directed = pd.to_numeric(edges.directed_price_change_ticks, errors='coerce').to_numpy(float)
             selected = directed[eligible & np.isfinite(directed)]

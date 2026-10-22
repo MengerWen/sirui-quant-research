@@ -703,6 +703,12 @@ def score_queue_priority_component(
         ratio = np.zeros(len(edges), dtype=np.float64)
         ratio[queue_worse] = (new_ahead[queue_worse] - old_ahead[queue_worse]) / new_ahead[queue_worse]
         multiplier[queue_worse] = 1.0 - np.exp(-ratio[queue_worse] / params.c_queue_improvement)
+        options = getattr(artifacts, 'input_options', None)
+        if options is not None and options.public_order_behavior and options.public_definition == 'v5':
+            displayed = artifacts.lifecycle.set_index('order_id').visible_has_add.reindex(edges.replacement_order_id)
+            if displayed.isna().any():
+                raise ValueError('public priority edge references an unknown replacement order')
+            multiplier[~displayed.to_numpy(bool)] = 0.0
     scores = np.full(len(edges), np.nan, dtype=np.float64)
     scores[valid] = np.clip(base[valid] * multiplier[valid], 0.0, 1.0)
     if workspace is not None:
