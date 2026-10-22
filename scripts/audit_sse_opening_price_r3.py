@@ -46,9 +46,12 @@ def main():
             aligned,alignment=merge_projection(frame,phase.get(code,pd.DataFrame()),day)
             virtual=aligned.loc[pd.to_numeric(aligned.mdtime).eq(92500000) & aligned.tradingphasecode.astype(str).eq('1')]
             count['virtual_frames']+=len(virtual)
+            count['snapshot_only_virtual_frames' if source['snapshot_only'] else 'native_virtual_frames']+=len(virtual)
             for row in virtual.to_dict('records'):
                 if rounded is None:
-                    count['virtual_calculation_unavailable']+=1;continue
+                    count['virtual_calculation_unavailable']+=1
+                    count['snapshot_only_virtual_unavailable' if source['snapshot_only'] else 'native_virtual_unavailable']+=1
+                    continue
                 sig=snapshot_signature(row)
                 pe=sig[0][0]==sig[2][0]==rounded
                 ve=sig[1][0]==sig[3][0]==calculation['volume']
