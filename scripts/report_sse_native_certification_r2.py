@@ -2,11 +2,16 @@
 from __future__ import annotations
 import argparse
 import json
+from datetime import datetime,timezone
 from pathlib import Path
 
 
 def percent(a,b):
     return f'{100*a/b:.6f}%' if b else '无可比较分母'
+
+
+def exchange_clock(value):
+    return datetime.fromtimestamp(value/1e9,timezone.utc).strftime('%H:%M:%S.%f')[:-3]
 
 
 def table(headers,rows):
@@ -66,13 +71,17 @@ def report(evidence,output):
         '## W5 逐订单公开事实','',
         table(['公开字段','比较次数','不等次数'],[[k,v,summary['w5_differences'].get(k,0)] for k,v in summary['w5_compared'].items()]), '',
         'quantity=初始主动成交量+已发布余量，display_price 仅在有 A 时定义，execution_price 为买最高、卖最低的初始成交价。first_time 是第一条公开消息时刻；last_initial_seq 是最后初始成交，initial_end_seq 是生产账本对应的公开闭合序号，两者分别比较。complete 使用本轮规定的三种证明：未吃空最后成交档、后接同单 A、截止前同通道有后续消息；最后一种从完整缓存的全证券通道最大原生序号核实，不使用截止后消息。','',
+        '闭合不等的有界复现如下；原生事件片段和同通道后续消息在 closure-witnesses.json。标注均为【事实】，不推断未公开的委托类型。','',
+        table(['日期/证券','订单号','最后初始成交序号/时刻','该档吃空','有 A','后续同通道序号','生产闭合序号','独立/生产 complete','成交前/后买一卖一'],[
+            [r['date']+'/'+r['code'],r['order_id'],str(r['last_initial_seq'])+'/'+exchange_clock(r['last_initial_time_ns']),r['last_execution_exhausted_level'],r['has_add'],(r['same_channel_later_message'] or {}).get('seq'),r['production_episode_closed_seq'],str(r['independent_complete'])+'/'+str(r['production_complete']),str(r['before_last_trade_bbo'])+'/'+str(r['after_last_trade_bbo'])] for r in summary.get('closure_witnesses',[])]), '',
         '## W6 六类形态及样本','',
         table(['形态','次数'],[[k,summary['w6'].get(k,0)] for k in ('immediate_full_cancel','cancel_only_order','residual_without_exhaustion','unclosed_active','continuous_N_trade','residual_nonadjacent')]), '',
         f"截止未闭合主动单的已成交量合计 {summary['w6'].get('unclosed_active_executed_quantity',0):,}。每类保留最多 20 个样本；数量不足的类别列全部可得样本，零计数类别没有样本。每个样本均标记【事实】，不推断订单类型或未知撤单原因。",'',
         table(['维度','分层','同刻邻撤','仅撤单','未吃空余量','未闭合','连续 N','余量不邻接'],[[r['dimension'],r['value'],*(r['w6'].get(k,0) for k in ('immediate_full_cancel','cancel_only_order','residual_without_exhaustion','unclosed_active','continuous_N_trade','residual_nonadjacent'))] for r in summary['strata'] if r['dimension'] in ('date','board')]),'']
     for category,samples in summary['samples']['w6'].items():
-        out.extend(['### '+category,'',table(['日期/证券','订单号','原生序号','时刻 ns','价格','数量','前买一/量/卖一/量','后买一/量/卖一/量'],[
-            [s['date']+'/'+s['code'],s['order_id'],s['seq'],s['time_ns'],s['price'],s['qty'],s['before_bbo'],s['after_bbo']] for s in samples]),'', '样本标注：【事实】。',''])
+        out.extend(['### '+category,'',table(['标注','日期/证券','订单号','原生序号','时刻','价格 tick','数量','前买一/量/卖一/量','后买一/量/卖一/量'],[
+            ['【事实】',s['date']+'/'+s['code'],s['order_id'],s['seq'],exchange_clock(s['time_ns']),s.get('resting_price_tick',s['price']),s['qty'],s['before_bbo'],s['after_bbo']] for s in samples]),'',
+            '撤单价格由该订单公开 A 交叉核对；没有 A 时记为未知。仅撤单订单的数量为累计撤单量，未闭合主动单的数量为已成交量，其余为该事件数量。',''])
     out.extend(['## W7 已知案例',''])
     for day,code in (('2024-10-08','688615'),('2026-06-01','600696'),('2026-06-01','600421'),('2026-06-01','600599')):
         r=next(r for r in summary['known_cases'] if r['date']==day and r['code']==code)

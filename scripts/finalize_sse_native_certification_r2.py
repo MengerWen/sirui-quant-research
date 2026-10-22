@@ -82,10 +82,15 @@ def finish(root):
     if summary['protected_end']!=summary['identity']['protected']:
         raise ValueError('protected replay blobs changed during certification')
     checks=check_pilots(root)
+    from inspect_sse_certification_r2_samples import enrich_samples
+    summary=enrich_samples(root,summary)
     destination=root/'delivery'
     destination.mkdir(exist_ok=True)
     for name in ('summary.json','identity.json','parallel-check.json'):
         shutil.copyfile(root/name,destination/name)
+    write(destination/'summary.json',summary)
+    write(destination/'closure-witnesses.json',summary['closure_witnesses'])
+    write(destination/'sequence-gap-witnesses.json',summary['residual_sequence_gap_samples'])
     write(destination/'known-cases.json',summary['known_cases'])
     write(destination/'snapshot-only-identities.json',summary['snapshot_only_identities'])
     catalog=json.loads((root/'supplement/catalog.json').read_text())
@@ -130,6 +135,8 @@ def finish(root):
     cleanup_destination.mkdir(exist_ok=True)
     for path in (root/'cleanup').glob('*.json'):
         shutil.copyfile(path,cleanup_destination/path.name)
+    for path in (root/'sample-evidence/cleanup').glob('*.json'):
+        shutil.copyfile(path,cleanup_destination/('witness-'+path.name))
     write(destination/'days.json',days)
     timestamp=datetime.now(timezone.utc).isoformat()
     current=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
@@ -139,7 +146,7 @@ def finish(root):
     state=dict(local_commit=f"执行源码提交 {summary['revision']}；本地 main 经 GitHub 分发",
         github_push=f"现场 origin/main {remote}，已确认包含执行提交 {summary['revision']}",
         wenjie_sync=f"{timestamp}，实际 main HEAD {current}；业务执行提交 {summary['revision']}",
-        business_run=f"W1–W7 完成，执行 SHA {summary['revision']}，guard exit_code=0；schema/supplement 独立 guard 见证据")
+        business_run=f"W1–W7 完成，执行 SHA {summary['revision']}，guard exit_code=0；有界闭合证据执行 SHA {current}；schema/supplement 独立 guard 见证据")
     write(destination/'publication-state.json',state)
     write(destination/'protected-source-blobs-end.json',summary['protected_end'])
     report(destination,root/'2026-10-22-sse-native-replay-certification-r2.md')

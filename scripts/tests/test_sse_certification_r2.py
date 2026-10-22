@@ -137,3 +137,20 @@ def test_single_stock_rule_failure_does_not_rewrite_production(monkeypatch):
     assert result['failures'][0]['kind']=='production_replay_error'
     assert result['production_replayed_events']==6
     assert result['w3_compared']
+
+
+def test_closure_witness_reproduces_partial_last_trade_without_future_payload(monkeypatch):
+    import inspect_sse_certification_r2_samples as witness
+    frames=tuple(f.loc[f.seq.le(6)].copy() for f in source())
+    tables=dict(zip(('order','trade','cancel'),frames))
+    for key,value in dict(DAY=DAY,TABLES=tables,
+        INDICES={t:f.groupby('code').indices for t,f in tables.items()},CHANNEL_LAST={1:6}).items():
+        monkeypatch.setattr(cert,key,value)
+    monkeypatch.setattr(witness,'TARGETS',{'600000':[dict(category='w5',order_id=99)]})
+    monkeypatch.setattr(witness,'LAST_MESSAGES',{})
+    result=witness.inspect_stock('600000')
+    row=result['closures'][0]
+    assert row['independent_complete'] and not row['production_complete']
+    assert row['last_execution_exhausted_level'] is False
+    assert row['last_initial_seq']==6
+    assert row['after_last_trade_bbo'][3]==130
