@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import runpy
+import subprocess
 
 ROOT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023')
 
@@ -200,13 +201,61 @@ def closeout():
         absent=True, restore=plan['restore'], ability_lost=plan['ability_lost']))
 
 
+def final_state():
+    """收尾只读已签收摘要；临时输入退役后也可核对。"""
+    close = read(ROOT/'storage-closeout.json')
+    if sha(ROOT/'summary.json')!=close['summary_sha256'] or any(Path(t['path']).exists() for t in close['targets']):
+        raise ValueError('retained summary or retired input state differs')
+    hot = Path('/tmp/wenjie-sse-adapter-20261023')
+    if hot.exists():
+        raise ValueError('task hot root remains')
+    guards = []
+    for pointer in sorted([*ROOT.glob('*.pointer'),*ROOT.glob('*-guard.json')]):
+        path = Path(pointer.read_text().strip())
+        value = read(path)
+        wall = (datetime.fromisoformat(value['end_ts'])-datetime.fromisoformat(value['start_ts'])).total_seconds()
+        guards.append(dict(pointer=str(pointer),manifest=str(path),sha256=sha(path),wall_seconds=wall,
+            **{k:value.get(k) for k in ('name','git_revision','exit_code','resource_usage','scope','memory_max',
+                'memory_high','memory_swap_max','cpu_quota','termination_reason','trading_window')}))
+    a6 = {'sse-adapter-loop-probe','sse-adapter-diagnose','sse-adapter-diagnose-final','sse-adapter-engine-probe',
+        'sse-adapter-loop-full','sse-adapter-publication-check','sse-adapter-publication-check2',
+        'sse-adapter-loop-batch','sse-adapter-loop-completion'}
+    cleanup = []
+    for path in (ROOT/'cleanup/2026-06-30.json',ROOT/'cleanup-evidence/smoke-probe/2026-06-30.json',ROOT/'cleanup-evidence/smoke/2026-06-30.json'):
+        value = read(path)
+        if not value['root_absent']:
+            raise ValueError('stage hot cleanup incomplete')
+        cleanup.append(dict(path=str(path),sha256=sha(path),**value))
+    inventory = []
+    for path in sorted(ROOT.rglob('*')):
+        if not path.is_file() or path.name=='final-state.json':
+            continue
+        if path.suffix not in ('.json','.gz','.log','.pointer','.csv','.txt'):
+            raise ValueError('unexpected retained payload: '+str(path))
+        inventory.append(dict(path=str(path.relative_to(ROOT)),bytes=path.stat().st_size,sha256=sha(path)))
+    value = dict(created_utc=datetime.now(timezone.utc).isoformat(),
+        revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        branch=subprocess.check_output(['git','branch','--show-current'],text=True).strip(),
+        worktree_clean=not subprocess.check_output(['git','status','--porcelain'],text=True).strip(),
+        retained_summary_sha256=sha(ROOT/'summary.json'),retired_inputs=close,
+        hot_root_absent=True,hot_cleanup=cleanup,guards=guards,
+        guard_wall_seconds=sum(g['wall_seconds'] for g in guards),
+        a6_guard_wall_seconds=sum(g['wall_seconds'] for g in guards if g['name'] in a6),
+        retained_logical_bytes_before_this_receipt=sum(i['bytes'] for i in inventory),
+        inventory=inventory,
+        input_retirement_reader='retired-reader.log: explicit retired-input error before any cache load',
+        scope='本任务前缀的逻辑字节；非全桶可用容量；原缓存、r3 Q1、参考与其他任务未删除')
+    write(ROOT/'final-state.json',value)
+    print(json.dumps({k:value[k] for k in ('revision','guard_wall_seconds','a6_guard_wall_seconds','retained_logical_bytes_before_this_receipt')}))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode',choices=('summary','retirement-plan','retire','closeout'))
+    parser.add_argument('mode',choices=('summary','retirement-plan','retire','closeout','final-state'))
     args = parser.parse_args()
     if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
         parser.error('只能在 wenjie 执行')
-    {'summary':summary,'retirement-plan':retirement_plan,'retire':retire,'closeout':closeout}[args.mode]()
+    {'summary':summary,'retirement-plan':retirement_plan,'retire':retire,'closeout':closeout,'final-state':final_state}[args.mode]()
 
 
 if __name__ == '__main__':
