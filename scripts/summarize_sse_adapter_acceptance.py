@@ -221,7 +221,7 @@ def final_state():
         'sse-adapter-loop-full','sse-adapter-publication-check','sse-adapter-publication-check2',
         'sse-adapter-loop-batch','sse-adapter-loop-completion'}
     cleanup = []
-    for path in (ROOT/'cleanup/2026-06-30.json',ROOT/'cleanup-evidence/smoke-probe/2026-06-30.json',ROOT/'cleanup-evidence/smoke/2026-06-30.json'):
+    for path in (ROOT/'cleanup/2026-06-30.json',ROOT/'cleanup-evidence/smoke-probe/cleanup/2026-06-30.json',ROOT/'cleanup-evidence/smoke/cleanup/2026-06-30.json'):
         value = read(path)
         if not value['root_absent']:
             raise ValueError('stage hot cleanup incomplete')
