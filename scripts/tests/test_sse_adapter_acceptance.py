@@ -6,6 +6,7 @@ import pandas as pd
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from run_sse_adapter_acceptance import compare_input
+from run_sse_adapter_acceptance import public_sequence_mapping
 from algobench.event_prestate import _PostStateFrame
 
 
@@ -41,3 +42,16 @@ def test_batched_identity_reports_index_column_order_and_dtype_separately():
     assert not result['events']['index_equal'] and result['events']['changed_columns'] == []
     assert result['lifecycle']['dtype_differences'] == dict(order_id=['int64','int32'])
     assert not result['event_prestate']['column_order']
+
+
+def test_channel_coverage_is_checked_once_for_all_stock_endpoints():
+    calls = []
+    class Equity:
+        def map_sequence(self, values):
+            calls.append(values.tolist())
+            return np.array([1,3,3,4],dtype=np.int64)
+    truth = SimpleNamespace(map_sequence=lambda values:values//2)
+    replay = SimpleNamespace(events=pd.DataFrame(dict(seq=[2,6,7,8])),
+        orders={1:SimpleNamespace(initial_trades=[]), 2:SimpleNamespace(initial_trades=[(6,None,100,10)])})
+    assert public_sequence_mapping(replay,truth,Equity()) == {1:1,3:3,4:4,2:2}
+    assert calls == [[2,6,7,8]]

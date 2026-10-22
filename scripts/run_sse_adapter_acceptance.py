@@ -259,6 +259,19 @@ def remap_input(value, mapping):
     return FactorInput(*frames, value.options)
 
 
+def public_sequence_mapping(reconstruction, truth, index):
+    native = reconstruction.events.seq.to_numpy(np.int64)
+    original = truth.map_sequence(native)
+    equity = index.map_sequence(native)
+    mapping = dict(zip(original, equity))
+    by_native = dict(zip(native, equity))
+    for order in reconstruction.orders.values():
+        if order.initial_trades:
+            first = order.initial_trades[0][0]
+            mapping[int(first)//2-1] = int(by_native[first])-1
+    return mapping
+
+
 def input_frame_identity(frame, cache):
     """公共精确哈希在同一列扫描中产出整表和逐列身份，另签 attrs 与索引。"""
     from algobench.formal_exactness import frame_exactness_identities
@@ -322,13 +335,7 @@ def loop_inputs(code):
         reconstruction=reconstruction)
     h = replace_code(h, code)
     index = Q[int(native.channel_no.iloc[0])]
-    native_sequences = reconstruction.events.seq.to_numpy(np.int64)
-    mapping = dict(zip(truth.map_sequence(native_sequences), index.map_sequence(native_sequences)))
-    for order in reconstruction.orders.values():
-        if order.initial_trades:
-            seq = order.initial_trades[0][0]
-            mapping[int(truth.map_sequence([seq])[0])-1] = int(index.map_sequence(np.array([seq], np.int64))[0])-1
-    q = remap_input(h, mapping)
+    q = remap_input(h, public_sequence_mapping(reconstruction, truth, index))
     return s, h, q, events, plan, facts, baselines, reconstruction, masked['statistics'], diagnostic
 
 
