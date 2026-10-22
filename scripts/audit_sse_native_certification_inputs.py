@@ -248,12 +248,18 @@ def hot_references(hot):
         except FileNotFoundError:
             continue
         except PermissionError:
-            unreadable.append(dict(pid=int(process.name), command=command))
+            service = command.startswith('/usr/lib/systemd/systemd --user')
+            if command.strip() == '(sd-pam)':
+                parent = next(line.split()[1] for line in (process / 'status').read_text().splitlines()
+                              if line.startswith('PPid:'))
+                parent_command = (Path('/proc') / parent / 'cmdline').read_bytes().replace(b'\0', b' ').decode()
+                service = parent_command.startswith('/usr/lib/systemd/systemd --user')
+            unreadable.append(dict(pid=int(process.name), command=command, identified_system_service=service))
     if references:
         raise ValueError('hot root still has running references: ' + str(references))
     # 不可读系统服务单列；其他未知进程不能据此放行。
-    if any(not row['command'].startswith('/usr/lib/systemd/systemd --user') for row in unreadable):
-        raise ValueError('hot references unreadable for a non-system-service process')
+    if any(not row['identified_system_service'] for row in unreadable):
+        raise ValueError('hot references unreadable for a non-system-service process: ' + str(unreadable))
     return dict(references=references, unreadable_system_services=unreadable)
 
 
