@@ -45,7 +45,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     from .formal_lifecycle import FormalLifecycleReplay, _LIFECYCLE_PRESTATE_COLUMNS
     from .formal_lifecycle_accel import clean_lifecycle
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
-    from .sse_phase import reconstruct_eligible, PhaseStatus
+    from .sse_phase import reconstruct_eligible, PhaseStatus, SSEDayExcluded
     from .sse_visible_input import substitute_public_input
     from .sse_channel_sequence import EQUITY_CLOCK
 
@@ -55,6 +55,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     def finish(name, start):
         phases[name] = dict(wall_seconds=time.perf_counter()-start[0], cpu_seconds=time.process_time()-start[1])
     start = begin()
+    if phase is not None and phase.excluded:
+        raise SSEDayExcluded('停牌（阶段码）')
     replay = reconstruction or reconstruct_eligible(events, window_spec=window_spec,
         status=phase if phase is not None else PhaseStatus())
     finish('reconstruction', start)

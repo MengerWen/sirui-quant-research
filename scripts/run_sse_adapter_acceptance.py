@@ -45,6 +45,7 @@ ROOT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023')
 HOT = Path('/tmp/wenjie-sse-adapter-20261023')
 DAY = '2026-06-30'
 SSE_TABLES, SSE_INDICES, Q, PHASES = {}, {}, {}, {}
+CLOCK_TABLES, CLOCK_INPUT_SHA = {}, None
 FAKE, SAMPLE = {}, set()
 SEQ_COLUMNS = {'seq', 'submit_seq', 'event_pos', 'first_trade_seq', 'last_trade_seq',
     'first_cancel_seq', 'last_cancel_seq', 'terminal_seq'}
@@ -69,7 +70,9 @@ def pool_run(function, tasks, *, budget, consume=None):
     start, before = active_monotonic(), scope_sample()
     tasks, records, cursor, reserved = list(tasks), [], 0, 0
     reclaim_worker_memory()
-    with ProcessPoolExecutor(max_workers=16, mp_context=multiprocessing.get_context('fork')) as pool:
+    if not tasks:
+        return [], dict(wall_seconds=0., cpu_seconds=0., average_effective_cores=0., tasks=0, throughput=0.)
+    with ProcessPoolExecutor(max_workers=min(16,len(tasks)), mp_context=multiprocessing.get_context('fork')) as pool:
         futures = {}
         while futures or cursor < len(tasks):
             if active_monotonic()-start > budget:
@@ -111,6 +114,14 @@ def checked_path(path, expected):
         raise CacheIntegrityError('STOP_CACHE_SHA256: '+str(path))
 
 
+def require_cache_integrity(error):
+    message = str(error).lower()
+    if ('hash' in message or 'checksum' in message) and any(word in message for word in
+            ('historical baseline', 'source cache', 'reference shard', 'acceptance audit', 'quote source')):
+        from audit_sse_native_certification_inputs import CacheIntegrityError
+        raise CacheIntegrityError('STOP_CACHE_SHA256: '+str(error)) from error
+
+
 def read_sse_tables():
     from certify_sse_native_replay_r2 import stage_day
     audit_path = REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json'
@@ -133,6 +144,27 @@ def cleanup_hot(paths):
     if not any(HOT.iterdir()):
         HOT.rmdir()
     write(ROOT/'cleanup/hot-root.json', dict(path=str(HOT), absent=not HOT.exists()))
+
+
+def channel_worker(channel):
+    index = build_channel_index(CLOCK_TABLES['trade'], CLOCK_TABLES['order'], CLOCK_TABLES['cancel'],
+        day=DAY, channel_no=int(channel), clock=EQUITY_CLOCK, input_sha256=CLOCK_INPUT_SHA)
+    return dict(code=str(channel), status='completed', index=index)
+
+
+def channel_indices(tables, *, input_sha256=None, directory=None):
+    global CLOCK_TABLES, CLOCK_INPUT_SHA
+    CLOCK_TABLES, CLOCK_INPUT_SHA = tables, input_sha256
+    result = {}
+    channels = sorted(set().union(*(set(f.channel_no) for f in tables.values())))
+    def consume(row):
+        index = row['index']
+        result[index.channel_no] = index
+        if directory is not None:
+            index.save(directory/f'equity-{DAY}-channel-{index.channel_no}.npz')
+    _, timing = pool_run(channel_worker, channels, budget=600, consume=consume)
+    CLOCK_TABLES = {}
+    return result, timing
 
 
 def prepare():
@@ -159,17 +191,12 @@ def prepare():
     phases.to_parquet(ROOT/'phases.parquet', index=False, compression='zstd')
     indices = ROOT/'equity-indices'
     indices.mkdir(exist_ok=True)
-    clock_start = scope_sample()
-    for channel in sorted(set().union(*(set(f.channel_no) for f in tables.values()))):
-        index = build_channel_index(tables['trade'], tables['order'], tables['cancel'],
-            day=DAY, channel_no=int(channel), clock=EQUITY_CLOCK, input_sha256=digest(identity['shards']))
-        index.save(indices/f'equity-{DAY}-channel-{channel}.npz')
-    clock_end = scope_sample()
+    _, clock_timing = channel_indices(tables, input_sha256=digest(identity['shards']), directory=indices)
     result = dict(revision=revision(), source=identity, phase_query=audit, phase_timing=timing,
         phase_comparison=dict(rows_new=len(b), rows_r3=len(a), exact=same, new_hash=frame_digest(b), r3_hash=frame_digest(a)),
         phases_sha256=sha(ROOT/'phases.parquet'), index_root=str(indices),
         indices=[dict(path=str(p), sha256=sha(p)) for p in sorted(indices.glob('*.npz'))],
-        clock_timing=dict(wall_seconds=clock_end['wall']-clock_start['wall'], cpu_seconds=clock_end['cpu_seconds']-clock_start['cpu_seconds']),
+        clock_timing=clock_timing,
         start=before, end=scope_sample())
     write(ROOT/'prepare.json', result)
     cleanup_hot(paths)
@@ -301,6 +328,7 @@ def loop_worker(code):
             publication=stats, pure_birth_sequence_differences=birth_differences,
             adapter_phases=diag['phases'], orders=len(h.lifecycle), events=len(h.events))
     except Exception as error:
+        require_cache_integrity(error)
         result = dict(code=code, status='error', error=str(error), traceback=traceback.format_exc())
     result.update(cpu_seconds=time.process_time()-cpu, wall_seconds=active_monotonic()-start)
     reclaim_worker_memory()
@@ -365,6 +393,7 @@ def smoke_worker(task):
     except SSEDayExcluded as error:
         result = dict(code=code, variant=variant, status='excluded', reason=error.reason)
     except Exception as error:
+        require_cache_integrity(error)
         result = dict(code=code, variant=variant, status='error', error=str(error), traceback=traceback.format_exc(),
             reproduction=f'--mode smoke --nonproduction-szse-parameters --codes {code}')
     result.update(wall_seconds=active_monotonic()-wall, cpu_seconds=time.process_time()-cpu)
@@ -419,8 +448,10 @@ def smoke(args):
             quotes = load_cached_quote_tick_validations(universe, [DAY], root=cfg().output_root, window_token=common.WINDOW.output_token)
             inventory['quote_tick'] = dict(status='present', evidence=quotes)
         except (ValueError, FileNotFoundError) as error:
+            require_cache_integrity(error)
             inventory['quote_tick'] = dict(status='missing', reason=str(error), required_work='单日官方股票与价格元数据核验；本轮不额外取数')
     except (ValueError, FileNotFoundError) as error:
+        require_cache_integrity(error)
         codes = available
         inventory['XSHG_L1'] = dict(status='blocked', reason=str(error), fallback='仅核验已有沪市 A 股逐笔缓存可见股票日，不声称完整 L1 资格')
         inventory['quote_tick'] = dict(status='not_validated', reason='缺少正式 XSHG L1 母集')
@@ -435,6 +466,7 @@ def smoke(args):
     if args.codes:
         codes = args.codes
         sample = codes
+        missing = [c for c in codes if c not in available]
     excluded = [dict(code=c, variant=v, status='excluded', reason='停牌（阶段码）') for c in codes if PHASES[c].excluded
         for v in ('px', 'act') if v == 'px' or c in sample]
     tasks = [(c,v) for c in sorted(codes, key=lambda c:(-counts.get(c,0), c)) if c in available and not PHASES[c].excluded
@@ -505,6 +537,7 @@ def engine_worker(task):
             vectors[label], timings[label] = vector.tolist(), timing
         result = dict(code=code, variant=variant, status='completed', vectors=vectors, timings=timings)
     except Exception as error:
+        require_cache_integrity(error)
         result = dict(code=code, variant=variant, status='error', error=str(error), traceback=traceback.format_exc())
     result.update(cpu_seconds=time.process_time()-cpu, wall_seconds=active_monotonic()-start)
     reclaim_worker_memory()
@@ -536,8 +569,7 @@ def loop(args):
         statistics.append(row)
     _, publication_timing = pool_run(publication, sorted(FAKE), budget=600, consume=consume)
     frames = [pd.concat(p, ignore_index=True) for p in parts]
-    Q = {int(ch):build_channel_index(frames[1], frames[0], frames[2], day=DAY,
-        channel_no=int(ch), clock=EQUITY_CLOCK) for ch in sorted(set(frames[0].channel_no))}
+    Q, clock_timing = channel_indices(dict(zip(('order','trade','cancel'), frames)))
     del frames, parts
     ranked = source.population(set(codes)).set_index('code').N
     codes = sorted(codes, key=lambda c:(-int(ranked[c]), c))
@@ -550,6 +582,7 @@ def loop(args):
                 row.pop('traceback')
     save_receipt(ROOT/('loop-probe-inputs.json.gz' if args.codes else 'loop-inputs.json.gz'), dict(revision=revision(), identity=identity, records=rows,
         sample=sorted(SAMPLE), publication_timing=publication_timing, input_timing=timing,
+        clock_timing=clock_timing,
         publication_totals={k:sum(r['statistics'].get(k, 0) for r in statistics) for k in statistics[0]['statistics']}))
     if not args.skip_engine:
         tasks = [(c,v) for c in codes if c in SAMPLE for v in ('px','act')]
