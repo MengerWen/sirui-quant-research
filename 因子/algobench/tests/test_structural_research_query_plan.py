@@ -22,3 +22,32 @@ def test_structural_query_uses_bounded_serial_range_pages():
         query = plan.code_range_spec(table, plan.code_range_pages()[0])
         assert query.code_range == ("000001", "000080")
         assert query.data_time_upper_bound == "2026-04-22 09:35:00"
+
+
+def test_structural_collection_overlaps_queries_and_preserves_complete_channel_proof(monkeypatch):
+    from test_run_open5m_real_data_calibration import _load
+    sys.path.insert(0, str(ROOT / "scripts/tests"))
+    from test_channel_closed_calibration_inputs import source_items
+    from snapshot.query_plan import QueryPlan
+    from snapshot.replay.inputs import iter_channel_closed_inputs, closure_evidence_identity
+    import snapshot.query_plan as gateway
+    runner = _load()
+    source = source_items()[::-1]
+    trace = []
+
+    def read(*args, **kwargs):
+        for item in source:
+            trace.append(item.code)
+            yield item
+
+    monkeypatch.setattr(gateway, "iter_raw_day_by_code", read)
+    plan = QueryPlan.for_research("2026-06-30", ["000001", "000002"],
+        tables=("order", "trade", "cancel"), data_time_upper_bound="2026-06-30 09:35:00")
+    expected = {item.code: item for item in iter_channel_closed_inputs(plan)}
+    trace.clear()
+    stream = runner.structural_streaming_loader(plan, arrow_threads=4)
+    first = next(stream)
+    assert first.code == "000002" and trace == ["000002"]
+    for item in (first, *stream):
+        assert closure_evidence_identity(item.channel_closure_evidence) == closure_evidence_identity(
+            expected[item.code].channel_closure_evidence)

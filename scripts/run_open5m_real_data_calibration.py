@@ -931,6 +931,11 @@ def structural_query_plan(day, codes, columns_by_table):
     )
 
 
+def structural_streaming_loader(plan, **kwargs):
+    from snapshot.replay.inputs import iter_channel_closed_inputs
+    return iter_channel_closed_inputs(plan, overlap_preparation=True, early_row_limit=500_000, **kwargs)
+
+
 def validate_depth_reuse_source(root):
     root = Path(root).resolve()
     bundle_path = root / "calibration_bundle.json"
@@ -1080,8 +1085,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     else:
         handler = consumer
     if section.get("feature_scope_identity"):
-        from snapshot.replay.inputs import iter_channel_closed_inputs
-        kwargs["streaming_loader"] = streaming_loader or iter_channel_closed_inputs
+        kwargs["streaming_loader"] = streaming_loader or structural_streaming_loader
     scheduler = DailyScheduler(settings, telemetry_sink=lambda row: query_telemetry.append(asdict(row)), **kwargs)
     scheduler.register("open5m_structural_calibration_v2", handler)
     plan = structural_query_plan(args.date, codes, FORMAL_L2_COLUMNS_BY_TABLE)
