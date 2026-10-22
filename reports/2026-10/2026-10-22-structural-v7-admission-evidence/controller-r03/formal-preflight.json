@@ -1,0 +1,9 @@
+{
+  "formal_contract_preflight": true,
+  "config_hash": "8a0ce58ed1899b9e0acdbbc6ceff30d424fc27aa54b9ed8d46b6f550b2b6a949",
+  "shared_stream_parser_budget": false,
+  "stream_query_shards_by_table": {},
+  "query_executed": false,
+  "runtime_revision": "1ceb00e62f210e50cc2479b459ee9469311febae",
+  "configuration_sha256": "1efa0029e515e4417f0d83803ac5e27e8f1724339ff458c1f704403d6d3cbf37"
+}

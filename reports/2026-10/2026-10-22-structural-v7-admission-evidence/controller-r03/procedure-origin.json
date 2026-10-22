@@ -1,0 +1,25 @@
+{
+  "schema_version": "structural-v7-admission-controller-origin-v1",
+  "runtime_revision": "1ceb00e62f210e50cc2479b459ee9469311febae",
+  "scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653",
+  "administrative_revision": "4a5f0dac0aef5b9de2ffb999d14c250411946eaa",
+  "procedure_git_path": "scripts/benchmark_open5m_calibration_v7.py",
+  "procedure_sha256": "7999a84fbc79274fc0cd3982a0a88f1fcccde5f02b9f631a2bfe80ea9e7fe709",
+  "configuration_git_path": "因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v7.yaml",
+  "configuration_sha256": "1efa0029e515e4417f0d83803ac5e27e8f1724339ff458c1f704403d6d3cbf37",
+  "configuration_path": "/home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/structural-config-1efa0029e515e4417f0d83803ac5e27e8f1724339ff458c1f704403d6d3cbf37.yaml",
+  "reference_manifest_sha256": "5de9ff40d55f6fb2e664493c3d71ba675483ff8293d0e259f83d6dc40d3ebaa3",
+  "kernel_sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac",
+  "action_mode": "batch",
+  "reused_complete_reference_dates": [
+    "2025-04-02",
+    "2024-12-30"
+  ],
+  "new_profiles": [
+    8,
+    16
+  ],
+  "guard_scope": "guard-structural-v7-admission-r03-b1e9738f.scope",
+  "trading_window": "freeze",
+  "guard_cpu_progress": true
+}
