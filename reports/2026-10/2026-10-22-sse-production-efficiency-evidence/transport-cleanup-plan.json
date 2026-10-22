@@ -1,0 +1,47 @@
+{
+  "remote_path": "/tmp/wenjie-sse-eff-01a1642a-control.tgz",
+  "local_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\.artifacts\\sse-efficiency-control.tgz",
+  "bytes": 576119,
+  "sha256": "6858d5072ca6c89cd697039889c05c1de21c877bcb127b1e43ee34f7ab5657bb",
+  "persistent_source": "/home/wenjie/hdd-store/outputs/sirui/sse-production-efficiency-20261022",
+  "local_control_readback_verified": true,
+  "full_baseline_files_canonical_in_s3": [
+    {
+      "path": "baseline/2024-10-08.jsonl.gz",
+      "bytes": 928847,
+      "sha256": "650e98d002fbe50f03a9c54ec6067a3f4f9511ff1f5c8217af115f7927006017"
+    },
+    {
+      "path": "baseline/2026-05-06.jsonl.gz",
+      "bytes": 949750,
+      "sha256": "4a819ef111097e4b6b4c0dc9008aa44d24dd65d22eac6cd585413fa278bdda74"
+    },
+    {
+      "path": "baseline/2026-06-01.jsonl.gz",
+      "bytes": 941240,
+      "sha256": "a31684a5ba70299fa433288d9f8b13b21f1846b9a08d38a741ac6b09903a1030"
+    },
+    {
+      "path": "baseline/2026-06-30.jsonl.gz",
+      "bytes": 930868,
+      "sha256": "8b7752d95c714eaf8f5145d7e908c5597c9b1e23781ec99b5fc056c4b033bd3e"
+    }
+  ],
+  "purpose": "verified control-evidence transfer; raw source data and full scientific outputs excluded",
+  "remote_uid": 1005,
+  "remote_device": 37,
+  "remote_inode": 62914095,
+  "remote_links": 1,
+  "known_consumers_completed": [
+    "tar writer",
+    "legacy SCP downloader",
+    "local archive verification and extraction"
+  ],
+  "readable_owned_fd_references": [],
+  "protected_proc_fd_limits": [
+    "systemd --user PID 77727",
+    "sd-pam PID 77729",
+    "transient SSH session PID 2216511"
+  ],
+  "reference_check_basis": "Protected service descriptors are not readable; the archive was created by a completed SSH tar command, downloaded by completed SCP and read back locally. No service received this path as an input; all task consumers have exited. Canonical S3 files and verified local controls remain available."
+}

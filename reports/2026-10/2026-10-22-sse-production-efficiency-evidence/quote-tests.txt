@@ -1,0 +1,37 @@
+{"console_isolated": true, "console_pids": [55320], "pid": 55320, "console_signal_audit": true}
+.....F..FFF..........................                                    [100%]
+================================== FAILURES ===================================
+______ test_depth_projection_and_scores_equal_full_submission_reference _______
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_reconstruction.py:115: in test_depth_projection_and_scores_equal_full_submission_reference
+    expected = project_depth_match_events(gold(residual()))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+_ test_execution_leaving_level_depth_identifies_quantity_and_depth_scores[100000] _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_reconstruction.py:172: in test_execution_leaving_level_depth_identifies_quantity_and_depth_scores
+    expected,actual = project_depth_match_events(reference),project_depth_match_events(frame)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+_ test_execution_leaving_level_depth_identifies_quantity_and_depth_scores[100100] _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_reconstruction.py:172: in test_execution_leaving_level_depth_identifies_quantity_and_depth_scores
+    expected,actual = project_depth_match_events(reference),project_depth_match_events(frame)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+_________ test_residual_beyond_executed_levels_identifies_limit_order _________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_reconstruction.py:203: in test_residual_beyond_executed_levels_identifies_limit_order
+    expected,actual = project_depth_match_events(reference),project_depth_match_events(frame)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+=========================== short test summary info ===========================
+FAILED 因子\algobench\tests\test_sse_reconstruction.py::test_depth_projection_and_scores_equal_full_submission_reference
+FAILED 因子\algobench\tests\test_sse_reconstruction.py::test_execution_leaving_level_depth_identifies_quantity_and_depth_scores[100000]
+FAILED 因子\algobench\tests\test_sse_reconstruction.py::test_execution_leaving_level_depth_identifies_quantity_and_depth_scores[100100]
+FAILED 因子\algobench\tests\test_sse_reconstruction.py::test_residual_beyond_executed_levels_identifies_limit_order
+4 failed, 33 passed in 3.74s

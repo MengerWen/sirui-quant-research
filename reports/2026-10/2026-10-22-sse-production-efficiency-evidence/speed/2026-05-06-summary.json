@@ -1,0 +1,10 @@
+{
+  "date": "2026-05-06",
+  "production_wall_seconds": 90.56863418594003,
+  "production_cpu_seconds": 1429.2653059999993,
+  "cpu_microseconds_per_event": 70.7872435844067,
+  "heaviest_stock": {
+    "code": "600111",
+    "seconds": 10.051014913246036
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "date": "2026-06-30",
+  "variants": [
+    {
+      "revision": "d5e487a0",
+      "wall_seconds": 44.1137813013047,
+      "cpu_seconds": 44.105524086,
+      "code": "600584",
+      "events": 232604,
+      "outputs": {
+        "prestate": {
+          "hash": "b19992cdd417b6f65226998a60df9f8bf47f45c5a5c605d9b400c3bc634c7845",
+          "wall_seconds": 13.018419038504362,
+          "cpu_seconds": 13.015526051000009
+        },
+        "v1": {
+          "hash": {
+            "events": "f69fea859e713fab28a8aeb41143568d79304decc8a5b547b2cc1c7494b9d0f6",
+            "orders": "d16c5d5f544cf0472184210c59710c8d6bc7d54f2b13b0d8eb40f58ef3a6b075",
+            "checkpoints": "55603d6f9e4e036074603ea1bcd3809c53aa4bfa80220337c6caf5aa4f48dc4e",
+            "diagnostics": "9a2068230d313bc9ac51d3c083d0e26fd31756cbd2a69ec7258aeb4f568a6e48",
+            "metadata": "19204b82f3d575b6c7ade3d5060f8b9b36478eabf8fc472537c4145e6a994967"
+          },
+          "wall_seconds": 18.56384831108153,
+          "cpu_seconds": 18.559713502000008
+        }
+      }
+    },
+    {
+      "revision": "76789a65",
+      "wall_seconds": 27.044523667544127,
+      "cpu_seconds": 27.04026071300001,
+      "code": "600584",
+      "events": 232604,
+      "outputs": {
+        "prestate": {
+          "hash": "b19992cdd417b6f65226998a60df9f8bf47f45c5a5c605d9b400c3bc634c7845",
+          "wall_seconds": 12.17307399213314,
+          "cpu_seconds": 12.171244797
+        },
+        "v1": {
+          "hash": {
+            "events": "f69fea859e713fab28a8aeb41143568d79304decc8a5b547b2cc1c7494b9d0f6",
+            "orders": "d16c5d5f544cf0472184210c59710c8d6bc7d54f2b13b0d8eb40f58ef3a6b075",
+            "checkpoints": "55603d6f9e4e036074603ea1bcd3809c53aa4bfa80220337c6caf5aa4f48dc4e",
+            "diagnostics": "9a2068230d313bc9ac51d3c083d0e26fd31756cbd2a69ec7258aeb4f568a6e48",
+            "metadata": "19204b82f3d575b6c7ade3d5060f8b9b36478eabf8fc472537c4145e6a994967"
+          },
+          "wall_seconds": 2.759294608607888,
+          "cpu_seconds": 2.75911861900002
+        }
+      }
+    },
+    {
+      "revision": "1c738664",
+      "wall_seconds": 27.73282504081726,
+      "cpu_seconds": 27.728077572000018,
+      "code": "600584",
+      "events": 232604,
+      "outputs": {
+        "prestate": {
+          "hash": "b19992cdd417b6f65226998a60df9f8bf47f45c5a5c605d9b400c3bc634c7845",
+          "wall_seconds": 12.068548588082194,
+          "cpu_seconds": 12.067906090999998
+        },
+        "v1": {
+          "hash": {
+            "events": "f69fea859e713fab28a8aeb41143568d79304decc8a5b547b2cc1c7494b9d0f6",
+            "orders": "d16c5d5f544cf0472184210c59710c8d6bc7d54f2b13b0d8eb40f58ef3a6b075",
+            "checkpoints": "55603d6f9e4e036074603ea1bcd3809c53aa4bfa80220337c6caf5aa4f48dc4e",
+            "diagnostics": "9a2068230d313bc9ac51d3c083d0e26fd31756cbd2a69ec7258aeb4f568a6e48",
+            "metadata": "19204b82f3d575b6c7ade3d5060f8b9b36478eabf8fc472537c4145e6a994967"
+          },
+          "wall_seconds": 2.5502988677471876,
+          "cpu_seconds": 2.5500714210000126
+        }
+      }
+    },
+    {
+      "revision": "38391f13",
+      "wall_seconds": 27.359924353659153,
+      "cpu_seconds": 27.357532106000008,
+      "code": "600584",
+      "events": 232604,
+      "outputs": {
+        "prestate": {
+          "hash": "b19992cdd417b6f65226998a60df9f8bf47f45c5a5c605d9b400c3bc634c7845",
+          "wall_seconds": 11.97664107196033,
+          "cpu_seconds": 11.976086733000017
+        },
+        "v1": {
+          "hash": {
+            "events": "f69fea859e713fab28a8aeb41143568d79304decc8a5b547b2cc1c7494b9d0f6",
+            "orders": "d16c5d5f544cf0472184210c59710c8d6bc7d54f2b13b0d8eb40f58ef3a6b075",
+            "checkpoints": "55603d6f9e4e036074603ea1bcd3809c53aa4bfa80220337c6caf5aa4f48dc4e",
+            "diagnostics": "9a2068230d313bc9ac51d3c083d0e26fd31756cbd2a69ec7258aeb4f568a6e48",
+            "metadata": "19204b82f3d575b6c7ade3d5060f8b9b36478eabf8fc472537c4145e6a994967"
+          },
+          "wall_seconds": 2.3655352871865034,
+          "cpu_seconds": 2.365467975999991
+        }
+      }
+    }
+  ],
+  "all_equal": true
+}

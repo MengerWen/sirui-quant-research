@@ -1,0 +1,32 @@
+{
+  "days": [
+    {
+      "date": "2026-06-30",
+      "stocks": 2296,
+      "production_cpu_seconds": 1305.8217059999993,
+      "uninstrumented_reconstruction_cpu_seconds": 227.81783015999991,
+      "quote_raw_cpu_seconds": 50.604355488,
+      "quote_lower_cpu_seconds": 40.76370901872,
+      "nonquote_upper_cpu_seconds": 187.05412114127992,
+      "nonquote_upper_fraction": 0.1432462948669043,
+      "quote_calls": 37902492,
+      "bracket_upper_ns_range": [
+        212.719,
+        9109.964
+      ],
+      "definition": "uninstrumented reconstruction CPU minus complete-quote CPU lower bound; includes all validation and logical materialization outside quote",
+      "reconstruction_source_sha256": "0849568950fbf1d385aea5d2752ce246d07e1ae1f8b17409caa9bbd9a7e3a96a"
+    }
+  ],
+  "revision": "61e549f4513354306e97608481e919fe578c02d9",
+  "production_revision": "61e549f4513354306e97608481e919fe578c02d9",
+  "production_source_blobs": {
+    "lv2_snapshot_workspace/src/snapshot/orderbook.py": "a5883a3b9ac143ff3236844e3f66a4adfebe6874",
+    "lv2_snapshot_workspace/src/snapshot/sse_orderbook.py": "a71f2e1a2561fd44c2739d1a7733afe4932bbe8a",
+    "\u56e0\u5b50/algobench/src/algobench/sse_reconstruction.py": "64b6c03f28058e350713f63148cdf1f0b36f9001",
+    "\u56e0\u5b50/algobench/src/algobench/event_prestate.py": "534061cd7ce4a2ee55ee1c05f1d2261a0bfdf724"
+  },
+  "workers": 16,
+  "native_threads": 1,
+  "interpreter": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python"
+}

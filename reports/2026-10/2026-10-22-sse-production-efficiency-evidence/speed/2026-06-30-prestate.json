@@ -1,0 +1,26 @@
+{
+  "date": "2026-06-30",
+  "phase": "prestate",
+  "wall_seconds": 66.53291126899421,
+  "cpu_seconds": 1054.4181679999997,
+  "average_effective_cores": 15.848068991554584,
+  "events": 18948950,
+  "events_per_second": 284805.66442356515,
+  "cpu_microseconds_per_event": 55.64520292681123,
+  "memory_peak_bytes": 38733922304,
+  "production_call_cpu_seconds": 956.4466112250001,
+  "heaviest_stock": {
+    "code": "600584",
+    "phase": "prestate",
+    "events": 232604,
+    "output_rows": 280713,
+    "wall_seconds": 14.38825156725943,
+    "cpu_seconds": 14.370584277999999,
+    "failure": null,
+    "actual_accelerated": false
+  },
+  "failures": [],
+  "wall_boundary": "fork, descending stock dispatch, production calls, return and worker shutdown; source selection/window preparation included",
+  "timed_calls": "v1 SSE build_event_prestate accelerated=True",
+  "market": "XSHG"
+}

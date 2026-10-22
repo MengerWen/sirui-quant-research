@@ -1,0 +1,26 @@
+{
+  "date": "2026-05-06",
+  "phase": "reconstruction",
+  "wall_seconds": 19.41177261248231,
+  "cpu_seconds": 300.9866579999998,
+  "average_effective_cores": 15.505366975422792,
+  "events": 20191001,
+  "events_per_second": 1040142.0520976341,
+  "cpu_microseconds_per_event": 14.90697058555937,
+  "memory_peak_bytes": 38733922304,
+  "production_call_cpu_seconds": 270.00685132999996,
+  "heaviest_stock": {
+    "code": "600111",
+    "phase": "reconstruction",
+    "events": 129649,
+    "output_rows": 84296,
+    "wall_seconds": 2.177286822348833,
+    "cpu_seconds": 2.167564738,
+    "failure": null,
+    "actual_accelerated": null
+  },
+  "failures": [],
+  "wall_boundary": "fork, descending stock dispatch, production calls, return and worker shutdown; source selection/window preparation included",
+  "timed_calls": "v1 reconstruct_sse_orders",
+  "market": "XSHG"
+}

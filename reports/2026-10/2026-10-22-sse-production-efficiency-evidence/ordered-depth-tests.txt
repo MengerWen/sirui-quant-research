@@ -1,0 +1,60 @@
+{"console_isolated": true, "console_pids": [2660], "pid": 2660, "console_signal_audit": true}
+.........................FF......F..FFF................................. [ 91%]
+.......                                                                  [100%]
+================================== FAILURES ===================================
+__ test_original_scores_are_not_identified_by_complete_visible_sse_events[B] __
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_replay.py:196: in test_original_scores_are_not_identified_by_complete_visible_sse_events
+    projection = project_depth_match_events(source)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+__ test_original_scores_are_not_identified_by_complete_visible_sse_events[S] __
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_replay.py:196: in test_original_scores_are_not_identified_by_complete_visible_sse_events
+    projection = project_depth_match_events(source)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+______ test_depth_projection_and_scores_equal_full_submission_reference _______
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_reconstruction.py:93: in test_depth_projection_and_scores_equal_full_submission_reference
+    expected = project_depth_match_events(gold(residual()))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+_ test_execution_leaving_level_depth_identifies_quantity_and_depth_scores[100000] _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_reconstruction.py:150: in test_execution_leaving_level_depth_identifies_quantity_and_depth_scores
+    expected,actual = project_depth_match_events(reference),project_depth_match_events(frame)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+_ test_execution_leaving_level_depth_identifies_quantity_and_depth_scores[100100] _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_reconstruction.py:150: in test_execution_leaving_level_depth_identifies_quantity_and_depth_scores
+    expected,actual = project_depth_match_events(reference),project_depth_match_events(frame)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+_________ test_residual_beyond_executed_levels_identifies_limit_order _________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_reconstruction.py:181: in test_residual_beyond_executed_levels_identifies_limit_order
+    expected,actual = project_depth_match_events(reference),project_depth_match_events(frame)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+============================== warnings summary ===============================
+::test_eventwise_ref_match_uses_event_cut_signature
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED 因子\algobench\tests\test_sse_replay.py::test_original_scores_are_not_identified_by_complete_visible_sse_events[B]
+FAILED 因子\algobench\tests\test_sse_replay.py::test_original_scores_are_not_identified_by_complete_visible_sse_events[S]
+FAILED 因子\algobench\tests\test_sse_reconstruction.py::test_depth_projection_and_scores_equal_full_submission_reference
+FAILED 因子\algobench\tests\test_sse_reconstruction.py::test_execution_leaving_level_depth_identifies_quantity_and_depth_scores[100000]
+FAILED 因子\algobench\tests\test_sse_reconstruction.py::test_execution_leaving_level_depth_identifies_quantity_and_depth_scores[100100]
+FAILED 因子\algobench\tests\test_sse_reconstruction.py::test_residual_beyond_executed_levels_identifies_limit_order
+6 failed, 73 passed, 1 warning in 20.72s

@@ -1,0 +1,16 @@
+rank | function | cumulative_seconds | own_seconds | calls | source
+1 | build_event_prestate | 21.627628 | 4.265602 | 1 | /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/event_prestate.py:486
+2 | _book_prestate | 6.244375 | 3.300357 | 419254 | /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/event_prestate.py:994
+3 | reconstruct_sse_orders | 4.807235 | 1.463544 | 1 | /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_reconstruction.py:179
+4 | apply_source_event | 3.736937 | 1.082420 | 465208 | /home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/sse_orderbook.py:150
+5 | top_n | 2.209668 | 1.222585 | 838508 | /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/event_prestate.py:329
+6 | __init__ | 1.474956 | 0.000118 | 2 | /tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/frame.py:698
+7 | qty_ahead | 1.371485 | 0.242295 | 280713 | /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/event_prestate.py:385
+8 | nested_data_to_arrays | 1.341171 | 0.000024 | 1 | /tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/construction.py:506
+9 | to_arrays | 1.341106 | 0.000030 | 1 | /tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/construction.py:793
+10 | apply_order | 1.290008 | 0.338404 | 231994 | /home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/sse_orderbook.py:111
+11 | _finalize_columns_and_data | 1.156475 | 0.000078 | 1 | /tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/construction.py:928
+12 | convert_object_array | 1.156385 | 0.000093 | 1 | /tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/construction.py:1006
+13 | convert | 1.156292 | 1.070605 | 47 | /tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/construction.py:1028
+14 | add_from_book | 0.967269 | 0.255643 | 115997 | /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/event_prestate.py:403
+15 | prefix_sum | 0.880627 | 0.584962 | 740384 | /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/event_prestate.py:217

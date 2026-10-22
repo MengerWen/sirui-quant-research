@@ -1,0 +1,11 @@
+{
+  "path": "/home/wenjie/hdd-store/outputs/sirui/sse-production-efficiency-20261022/storage-probe-01a1642a.txt",
+  "bytes": 44,
+  "sha256": "750659e57b6db2c4cf069f817d2cecd079235c3557b3616bc8a6fa5fbf9d9e66",
+  "readback_equal": true,
+  "uid": 1005,
+  "inode": 2569014,
+  "device": 49,
+  "prepared_epoch": 1792686107.3498108,
+  "absent_after_delete": true
+}

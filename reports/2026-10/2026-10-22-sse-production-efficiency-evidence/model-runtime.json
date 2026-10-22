@@ -1,0 +1,16 @@
+{
+  "session_id": "01a1642a-d0eb-7b11-b2a0-0feb47ad6170",
+  "configuration_model": "gpt-6.1-sol",
+  "configuration_effort": "xhigh",
+  "observed_turn_contexts": [
+    {
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ],
+  "agents_spawned": 0,
+  "auxiliary_model_requests": 0,
+  "translation_requests": 0,
+  "app_internal_override_scope": "Not exposed by available tools; this audit is not an enforced whitelist",
+  "source_log": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\22\\rollout-2026-10-22T23-11-30-01a1642a-d0eb-7b11-b2a0-0feb47ad6170.jsonl"
+}

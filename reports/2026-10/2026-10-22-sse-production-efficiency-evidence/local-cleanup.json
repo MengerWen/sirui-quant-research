@@ -1,0 +1,10 @@
+{
+  "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\.artifacts\\sse-efficiency-ordered-book.py",
+  "bytes": 11788,
+  "sha256": "d76b07de2406fb0a7c83e60379d0fad671ad1fa534ff5c58a9c9780f40a526d6",
+  "reference_commit": "76789a65523f962646f112f7de28e448b3d543ad",
+  "purpose": "temporary source backup for baseline test isolation",
+  "runtime_references": "copy-only backup; baseline test process completed; source restored and committed",
+  "delete_authorized": true,
+  "absent": true
+}

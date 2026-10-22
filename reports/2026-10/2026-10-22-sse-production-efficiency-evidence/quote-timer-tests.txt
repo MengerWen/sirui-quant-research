@@ -1,0 +1,10 @@
+{"console_isolated": true, "console_pids": [81636], "pid": 81636, "console_signal_audit": true}
+....F                                                                    [100%]
+================================== FAILURES ===================================
+_______ test_complete_quote_timer_preserves_every_reconstruction_field ________
+scripts\tests\test_sse_efficiency_fingerprints.py:69: in test_complete_quote_timer_preserves_every_reconstruction_field
+    assert accumulator[0] > 0 and accumulator[1] == 2*(len(actual.events)+1)
+E   assert (0 > 0)
+=========================== short test summary info ===========================
+FAILED scripts/tests/test_sse_efficiency_fingerprints.py::test_complete_quote_timer_preserves_every_reconstruction_field
+1 failed, 4 passed in 2.24s

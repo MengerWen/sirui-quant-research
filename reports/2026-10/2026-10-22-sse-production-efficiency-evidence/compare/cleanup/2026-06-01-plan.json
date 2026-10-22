@@ -1,0 +1,190 @@
+{
+  "root": "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01",
+  "files": {
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/trade-0036.parquet": {
+      "bytes": 3276861,
+      "sha256": "81cfcd609acffde0fe6f5c64c3490d555bb739555ec2557caec6cdde554b1bfe",
+      "inode": 62912284
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/trade-0035.parquet": {
+      "bytes": 6979743,
+      "sha256": "a61cd3d897e9b7f65ee5c5a662fbf4646cca8941cb9b7c39947842ebf70aed5e",
+      "inode": 62912281
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/trade-0034.parquet": {
+      "bytes": 2154331,
+      "sha256": "ccbf6b694e8d8b9d9507ef14bcc55a94b0c617ad3b676d2a37a0790c39167991",
+      "inode": 62912278
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/trade-0033.parquet": {
+      "bytes": 2478678,
+      "sha256": "ee50a278c545ede46ec3def64e141f7bb2be1d4228436ee10a67113e2a31aa40",
+      "inode": 62912275
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/trade-0032.parquet": {
+      "bytes": 7329049,
+      "sha256": "b680c8ec28967d3d6d405ffb7070d97e98a9a911b483a72c6142a03b03c12352",
+      "inode": 62912272
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/trade-0031.parquet": {
+      "bytes": 4082889,
+      "sha256": "c0a7b0230a3bdb8c1125e113054a2f46f38b472c775913b6c26e9af0ff288289",
+      "inode": 62912269
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/trade-0030.parquet": {
+      "bytes": 6293240,
+      "sha256": "dadc804da64f2235270745d912144371662c3df349e5c1887b53f524fdd3710c",
+      "inode": 62912266
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/trade-0029.parquet": {
+      "bytes": 6749697,
+      "sha256": "53e3c3b31159108632436aba85e78eb42cbabce359340c370f9ae2708388d3d0",
+      "inode": 62912263
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/trade-0028.parquet": {
+      "bytes": 5100692,
+      "sha256": "79a5a94da4480ad826e61b277f545a452f1c49bca0a1cb595327c1b1fa57342a",
+      "inode": 62912260
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/trade-0027.parquet": {
+      "bytes": 6862602,
+      "sha256": "8151e08fe1c8ae25c3ddca4d80027f2a0bad71af42895d16eb13188c5f39b74e",
+      "inode": 62912257
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/trade-0026.parquet": {
+      "bytes": 5788119,
+      "sha256": "8c4a462d21e82a4a833ce356501663505522675e2eada8d7762b2a8e5045db67",
+      "inode": 62912254
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/trade-0025.parquet": {
+      "bytes": 5098011,
+      "sha256": "44d45d67eb5f7f411acc58a3fefffbb52ca953ff46bf20ffe3d1d68e00c8dd7d",
+      "inode": 62912251
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/trade-0024.parquet": {
+      "bytes": 4147477,
+      "sha256": "22ec64486603d0f82a59c21bbf30fe4a8c3f2d5067d3dac7985c4cbf71acc8aa",
+      "inode": 62912248
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0023.parquet": {
+      "bytes": 5513106,
+      "sha256": "689012d1330ab4626bc28594f340ee06c77525c9ce54ef2f2dcfa6d74008e920",
+      "inode": 62912245
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0022.parquet": {
+      "bytes": 6805410,
+      "sha256": "67cad7fede4366cc6b956b0bbd2a3af2ba59ca78cb7237437d0af8fa2b1e53b6",
+      "inode": 62912242
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0021.parquet": {
+      "bytes": 2583439,
+      "sha256": "b61c98af7e29a19334cc8abfbf2fa3bcd393892dc0e33d365080ae0f7f5b51ac",
+      "inode": 62912239
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0020.parquet": {
+      "bytes": 2299642,
+      "sha256": "f1fe43607f3326b84257ebac551a113f334f01ae69c0d9b2e70e70938bfef26f",
+      "inode": 62912236
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0019.parquet": {
+      "bytes": 6146922,
+      "sha256": "6eea0250e8072471dfee88460639cae55cfb0055bb13a1b4ba85022b8839a23e",
+      "inode": 62912233
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0018.parquet": {
+      "bytes": 8105347,
+      "sha256": "e75cad16f89b0964805c9ebf53421334726811fd4b48827c36a0e00f041ccd6a",
+      "inode": 62912230
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0017.parquet": {
+      "bytes": 2958291,
+      "sha256": "7c97fed9a38031ba1c85441f01945b8424d33f372e93a3aeed2e80fa229a3422",
+      "inode": 62912227
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0016.parquet": {
+      "bytes": 3633596,
+      "sha256": "9dea583f459ac3caba85617bdf56234c3b3297ea5bf84003646e5c766648d57f",
+      "inode": 62912224
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0015.parquet": {
+      "bytes": 9538296,
+      "sha256": "e99c3dd3209c3778045734a2abf53afa796ca89d67cc7a0dcafefe7d232b801d",
+      "inode": 62912221
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0014.parquet": {
+      "bytes": 3315123,
+      "sha256": "b35a88756f11dc982ffa2a7f85de7d179bdc37f336e5bdf8d9d43ce9e29b2bc5",
+      "inode": 62912218
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0013.parquet": {
+      "bytes": 8727112,
+      "sha256": "cbf02e9a9911f22d8875b5552cb38836bfd0b4ef3d27ded0990d960f422ad492",
+      "inode": 62912215
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0012.parquet": {
+      "bytes": 2424516,
+      "sha256": "4b3187c3ba6a6fbd140c24df65fec4a5a4aed85cb5141637032bd524101e2666",
+      "inode": 62912212
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0011.parquet": {
+      "bytes": 8502269,
+      "sha256": "7b1b3f2a384f9792896177387829e726186086872b7915ba9a74549fcc4c4268",
+      "inode": 62912209
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0010.parquet": {
+      "bytes": 5056106,
+      "sha256": "fe083d9afbb8f29a10fce7eac9e66300955aedae88d5aca1cf59bb3d73cc6b76",
+      "inode": 62912206
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0009.parquet": {
+      "bytes": 5259433,
+      "sha256": "2fd8bd16f45c0ef663814f3deac5762dc1226ce4b57e921f1f63cb9c09c0c255",
+      "inode": 62912203
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/order-0008.parquet": {
+      "bytes": 5006130,
+      "sha256": "10cff53084098cb916cabbc181ca2b134442140bccb69bcdd13dfbcbdaaf0402",
+      "inode": 62912200
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/cancel-0007.parquet": {
+      "bytes": 287508,
+      "sha256": "90eb7d7a509ab637d2939630a240fc8e485945a8de0bd72628700f6b403a8e08",
+      "inode": 62912197
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/cancel-0006.parquet": {
+      "bytes": 4555689,
+      "sha256": "ac72a275b3cd558cfe6f83238b68e6109f8c78679d1fef11eb11ee807182ec53",
+      "inode": 62912194
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/cancel-0005.parquet": {
+      "bytes": 1049775,
+      "sha256": "89cefe78f8b68ef2513d0c782dc41e61149eacd24a6489678575a43b3f54dfed",
+      "inode": 62912191
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/cancel-0004.parquet": {
+      "bytes": 3806716,
+      "sha256": "6798f34ef0fcfcd64717407392bf75b702ab3aa01bcc40cde2d972b2cdef7702",
+      "inode": 62912188
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/cancel-0003.parquet": {
+      "bytes": 5923843,
+      "sha256": "c1e851039ee627afc716c37a2152625d7f8254434a7c0bb1ff06af7acf286496",
+      "inode": 62912185
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/cancel-0002.parquet": {
+      "bytes": 5306744,
+      "sha256": "4806f1343646f2625d6ae17c3bcb866f90711499a5770b30a3b01f0638de50e3",
+      "inode": 62912182
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/cancel-0001.parquet": {
+      "bytes": 5660256,
+      "sha256": "cffe60f6fdc9057e8267082b182d79806ae2816fd22d09f262b7cb52d341334f",
+      "inode": 62912179
+    },
+    "/tmp/wenjie-sse-production-efficiency-20261022/2026-06-01/cancel-0000.parquet": {
+      "bytes": 1971686,
+      "sha256": "a4be2fd9eb0040f81ba6ae3d83a9bf18773815e0601f21ac85308ca75b2c05f0",
+      "inode": 62912176
+    }
+  }
+}

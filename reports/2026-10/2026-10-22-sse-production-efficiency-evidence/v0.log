@@ -1,0 +1,43 @@
+Running as unit: guard-sse-eff-v0-20261022-e0e18281.scope; invocation ID: f9a7ae1fd6fb4a01a9d88aab7431fed2
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/concurrent/futures/process.py", line 254, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "/home/wenjie/src/sirui-quant-research/scripts/verify_sse_production_efficiency.py", line 120, in verify_stock
+    result['outputs'][label] = dict(hash=fingerprint(value), **elapsed)
+                                         ~~~~~~~~~~~^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/verify_sse_production_efficiency.py", line 66, in frame_digest
+    h.update(marshal.dumps(normalized((list(frame.columns), [str(d) for d in frame.dtypes],
+                           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        type(frame.index).__name__, frame.index.names, frame.index.tolist(), frame.attrs)), 2))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/verify_sse_production_efficiency.py", line 54, in normalized
+    return (type(value).__name__, tuple(map(normalized, value)))
+                                  ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/verify_sse_production_efficiency.py", line 52, in normalized
+    return ('dict', tuple((normalized(k), normalized(v)) for k, v in value.items()))
+                    ^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/verify_sse_production_efficiency.py", line 52, in <genexpr>
+    return ('dict', tuple((normalized(k), normalized(v)) for k, v in value.items()))
+                                          ~~~~~~~~~~^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/verify_sse_production_efficiency.py", line 57, in normalized
+    raise TypeError(f'unsupported fingerprint value: {type(value)}')
+TypeError: unsupported fingerprint value: <class 'algobench.event_prestate._PostStateFrame'>
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/verify_sse_production_efficiency.py", line 228, in <module>
+    main(parser.parse_args())
+    ~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/verify_sse_production_efficiency.py", line 169, in main
+    rows.append(future.result())
+                ~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 443, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 395, in __get_result
+    raise self._exception
+TypeError: unsupported fingerprint value: <class 'algobench.event_prestate._PostStateFrame'>

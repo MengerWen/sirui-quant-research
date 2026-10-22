@@ -1,0 +1,15 @@
+{
+  "date": "2026-06-30",
+  "nonquote_upper_cpu_seconds": 224.71002865300002,
+  "production_cpu_seconds": 1305.8217059999993,
+  "nonquote_upper_fraction": 0.17208323894487335,
+  "quote_cpu_seconds": 30.225227505,
+  "instrumented_cpu_seconds": 254.93525615800004,
+  "definition": "all reconstruction CPU except clock-corrected depth quote calls; includes logical materialization and instrumentation overhead",
+  "stocks": 2296,
+  "quote_calls": 37902492,
+  "clock_bracket_ns_range": [
+    120,
+    220
+  ]
+}

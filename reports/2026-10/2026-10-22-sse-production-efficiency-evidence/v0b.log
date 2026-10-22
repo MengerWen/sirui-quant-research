@@ -1,0 +1,2 @@
+Running as unit: guard-sse-eff-v0b-20261022-30f3ca88.scope; invocation ID: a755828af66e49e486454b14b18f3d8b
+{"date": "2026-06-30", "stocks": 2296, "events": 18948950, "compute_wall_seconds": 310.4437778480351, "compute_cpu_seconds": 4914.724991, "preparation_wall_seconds": 72.6673222053796, "differences": [], "error_stocks": [], "receipt_sha256": "8b7752d95c714eaf8f5145d7e908c5597c9b1e23781ec99b5fc056c4b033bd3e"}

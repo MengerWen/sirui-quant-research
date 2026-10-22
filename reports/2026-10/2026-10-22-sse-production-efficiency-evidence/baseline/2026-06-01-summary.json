@@ -1,0 +1,166 @@
+{
+  "date": "2026-06-01",
+  "stocks": 2309,
+  "events": 20141762,
+  "compute_wall_seconds": 257.5756060052663,
+  "compute_cpu_seconds": 4081.7443980000007,
+  "preparation_wall_seconds": 56.20575624704361,
+  "differences": [],
+  "error_stocks": [
+    {
+      "code": "600696",
+      "events": 5205,
+      "outputs": {
+        "prestate": {
+          "error": {
+            "type": "ValueError",
+            "message": "SSE residual follows a non-exhausting execution: 690349",
+            "position": {
+              "seq": 4107265,
+              "event_pos": 4200,
+              "ts": "2026-06-01 09:31:02.530000"
+            },
+            "origin": {
+              "function": "apply_source_event",
+              "file": "sse_orderbook.py"
+            },
+            "stack": [
+              {
+                "function": "verify_stock",
+                "file": "verify_sse_production_efficiency.py",
+                "line": 122
+              },
+              {
+                "function": "<lambda>",
+                "file": "verify_sse_production_efficiency.py",
+                "line": 113
+              },
+              {
+                "function": "build_event_prestate",
+                "file": "event_prestate.py",
+                "line": 802
+              },
+              {
+                "function": "apply_source_event",
+                "file": "sse_orderbook.py",
+                "line": 133
+              }
+            ]
+          }
+        },
+        "v1": {
+          "error": {
+            "type": "ValueError",
+            "message": "SSE residual follows a non-exhausting execution: 690349",
+            "position": {
+              "seq": 4107265,
+              "event_pos": 4200,
+              "ts": "2026-06-01 09:31:02.530000"
+            },
+            "origin": {
+              "function": "apply_source_event",
+              "file": "sse_orderbook.py"
+            },
+            "stack": [
+              {
+                "function": "verify_stock",
+                "file": "verify_sse_production_efficiency.py",
+                "line": 122
+              },
+              {
+                "function": "<lambda>",
+                "file": "verify_sse_production_efficiency.py",
+                "line": 115
+              },
+              {
+                "function": "reconstruct_sse_orders",
+                "file": "sse_reconstruction.py",
+                "line": 243
+              },
+              {
+                "function": "apply_source_event",
+                "file": "sse_orderbook.py",
+                "line": 133
+              }
+            ]
+          }
+        },
+        "v2": {
+          "error": {
+            "type": "ValueError",
+            "message": "SSE residual follows a non-exhausting execution: 690349",
+            "position": {
+              "seq": 4107265,
+              "event_pos": 4200,
+              "ts": "2026-06-01 09:31:02.530000"
+            },
+            "origin": {
+              "function": "apply_source_event",
+              "file": "sse_orderbook.py"
+            },
+            "stack": [
+              {
+                "function": "verify_stock",
+                "file": "verify_sse_production_efficiency.py",
+                "line": 122
+              },
+              {
+                "function": "<lambda>",
+                "file": "verify_sse_production_efficiency.py",
+                "line": 116
+              },
+              {
+                "function": "reconstruct_sse_orders",
+                "file": "sse_reconstruction.py",
+                "line": 243
+              },
+              {
+                "function": "apply_source_event",
+                "file": "sse_orderbook.py",
+                "line": 133
+              }
+            ]
+          }
+        },
+        "depth": {
+          "error": {
+            "type": "ValueError",
+            "message": "SSE residual follows a non-exhausting execution: 690349",
+            "position": {
+              "seq": 4107265,
+              "event_pos": 4200,
+              "ts": "2026-06-01 09:31:02.530000"
+            },
+            "origin": {
+              "function": "apply_source_event",
+              "file": "sse_orderbook.py"
+            },
+            "stack": [
+              {
+                "function": "verify_stock",
+                "file": "verify_sse_production_efficiency.py",
+                "line": 122
+              },
+              {
+                "function": "<lambda>",
+                "file": "verify_sse_production_efficiency.py",
+                "line": 118
+              },
+              {
+                "function": "build_depth_checkpoints",
+                "file": "event_prestate.py",
+                "line": 1326
+              },
+              {
+                "function": "apply_source_event",
+                "file": "sse_orderbook.py",
+                "line": 133
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "receipt_sha256": "a31684a5ba70299fa433288d9f8b13b21f1846b9a08d38a741ac6b09903a1030"
+}
