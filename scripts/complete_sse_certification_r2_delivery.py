@@ -51,7 +51,7 @@ def complete(root):
     summary=json.loads((destination/'summary.json').read_text())
     resource=json.loads((destination/'resources.json').read_text())
     tail=json.loads((destination/'resource-tail.json').read_text())
-    tail_guard=guard(root,'resource-tail-final')
+    tail_guard=guard(root,'resource-tail-complete')
     if not tail['primary_scope_unchanged'] or not all(r['exact_equal'] for r in tail['comparisons']):
         raise ValueError('resource replay lacks exact scientific equivalence')
     if tail['tail_window_seconds']<299:raise ValueError('resource tail is shorter than five minutes')
@@ -94,7 +94,7 @@ def complete(root):
         ('publication-state.json',state),('resource-stage-ledger.json',ledger),
         ('auction-change-samples.json',summary['auction_change_samples']),('resource-tail-final-guard.json',tail_guard)):
         write(destination/name,value)
-    for path in (root/'resource-tail/cleanup').glob('*.json'):
+    for path in (root/'resource-tail-complete/cleanup').glob('*.json'):
         shutil.copyfile(path,destination/'cleanup'/('resource-tail-'+path.name))
     report(destination,root/'2026-10-22-sse-native-replay-certification-r2.md')
     files=[dict(path=str(p.relative_to(destination)),bytes=p.stat().st_size,sha256=sha(p)) for p in destination.rglob('*') if p.is_file() and p.name!='manifest.json']
