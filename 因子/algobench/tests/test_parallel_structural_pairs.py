@@ -44,8 +44,9 @@ def _stats(count):
     return PairCandidateBuildStats(**values)
 
 
-def test_shards_merge_event_maxima_and_exact_candidate_counts_before_weighting():
-    maxima = [np.array([[.1, .7], [.3, .1]]), np.array([[.4, .2], [.2, .8]])]
+@pytest.mark.parametrize('count', [2, 4, 8, 16])
+def test_shards_merge_event_maxima_and_exact_candidate_counts_before_weighting(count):
+    maxima = [np.array([[.1, .7], [.3, .1]]), np.array([[.4, .2], [.2, .8]])] * (count // 2)
     shards = []
     for i, best in enumerate(maxima):
         telemetry = dict(registered_logic="own", observable_transition_candidates=11,
@@ -56,12 +57,12 @@ def test_shards_merge_event_maxima_and_exact_candidate_counts_before_weighting()
         shards.append(dict(index=i, stats=_stats(1), local_best={"signature": frame},
             bbo_results={"own": BboMatchingResult(pd.DataFrame(), best[best > 0], telemetry, best)}, telemetry_counts={}))
     stats, result = merge_shards(shards[::-1])
-    assert stats.order_count == 3 and stats.valid_cancel_count == 2 and stats.accepted_pair_count == 2
-    expected = np.maximum(*maxima)
+    assert stats.order_count == 3 and stats.valid_cancel_count == 2 and stats.accepted_pair_count == count
+    expected = np.maximum.reduce(maxima)
     np.testing.assert_array_equal(result.bbo_results["own"].best_positive.view(np.uint64), expected[expected > 0].view(np.uint64))
-    assert result.bbo_results["own"].telemetry["positive_response_candidates"] == 14
+    assert result.bbo_results["own"].telemetry["positive_response_candidates"] == count * 7
     assert result.bbo_results["own"].telemetry["observable_transition_candidates"] == 11
-    assert result.local_best["signature"].cancel_order_id.tolist() == [1, 2]
+    assert result.local_best["signature"].cancel_order_id.tolist() == list(range(1, count+1))
     assert not result.bbo_results["own"].event_best.flags.writeable
     with pytest.raises(ValueError, match="inventory"):
         merge_shards(shards[:1] + shards[:1])

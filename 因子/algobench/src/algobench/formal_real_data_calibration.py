@@ -798,7 +798,7 @@ class StructuralCalibrationConsumer:
                 raise ValueError("active groups require current global kernels and fresh supports")
             from .formal_runtime_corrected344 import scope_identity
             object.__setattr__(self, "scope_identity_items", tuple(scope_identity().items()))
-        if not 1 <= self.pair_cancel_workers <= 4 or self.pair_parallel_min_rows < 0:
+        if not 1 <= self.pair_cancel_workers <= 16 or self.pair_parallel_min_rows < 0:
             raise ValueError("structural pair worker budget or long-stock threshold is invalid")
 
     def stock_day_parameters(self, date, code):

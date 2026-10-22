@@ -185,8 +185,8 @@ def produce_parallel_structural_pairs(*, lifecycle, prestate, context, plan, wor
     import multiprocessing as mp
     from concurrent.futures import ProcessPoolExecutor
     from .formal_pair_stream import PairStreamSummary, ReducedPairCandidateSource
-    if workers < 2 or workers > 4 or "fork" not in mp.get_all_start_methods():
-        raise ValueError("structural pair workers require Linux fork and a budget from two to four")
+    if workers < 2 or workers > 16 or "fork" not in mp.get_all_start_methods():
+        raise ValueError("structural pair workers require Linux fork and a budget from two to sixteen")
     if not plan.bbo_support_only or plan.transform_specs or plan.group_specs or plan.burst_specs:
         raise ValueError("parallel structural pair plan must contain only exact local best and BBO supports")
     global _FORK_INPUT

@@ -63,18 +63,23 @@ def run(args):
         "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml").factor_windows["open5m_v1"]
     prepare_structural_calibration_kernels()
     baseline = None
+    modes = [(mode, args.pair_workers) for mode in args.modes]
+    if getattr(args, 'pair_worker_counts', None):
+        modes = [('batch', 1)] + [('sharded', count) for count in args.pair_worker_counts]
     try:
-        for mode in args.modes:
-            whole = mode == "whole_day" or (mode == "sharded" and args.sharded_whole_day_actions)
+        for execution, pair_workers in modes:
+            mode = (f'sharded-{pair_workers}' if execution == 'sharded'
+                and getattr(args, 'pair_worker_counts', None) else execution)
+            whole = execution == "whole_day" or (execution == "sharded" and args.sharded_whole_day_actions)
             atomic_write_json(progress, {"phase": mode, "completed_modes": list(result["modes"])})
             consumer = StructuralCalibrationConsumer(cfg=cfg, window_spec=window, metadata_by_code=metadata,
                 parameters=parameters, kernel_parameter_table=kernel.get("parameter_table") if kernel else None,
                 active_groups=groups if scope is not None else None,
                 bbo_whole_day_actions=whole, bbo_record_action_diagnostics=args.record_action_diagnostics,
                 f40_source_root=args.hot_root / mode)
-            if mode == "sharded":
+            if execution == "sharded":
                 from dataclasses import replace
-                consumer = replace(consumer, pair_cancel_workers=args.pair_workers, pair_parallel_min_rows=0,
+                consumer = replace(consumer, pair_cancel_workers=pair_workers, pair_parallel_min_rows=0,
                     pair_cpu_slot_root=args.hot_root / "cpu_slots")
             mark = time.perf_counter()
             if getattr(args, "profile_output", None) is not None:
@@ -105,7 +110,8 @@ def run(args):
             from algobench.formal_f40_stages import archive_f40_sources
             archive_f40_sources(args.hot_root / mode, args.output_root / (mode + "-f40-facts.tar"), [facts])
         result["passed"] = True
-        result["speedup"] = result["modes"][args.modes[0]]["wall_seconds"] / result["modes"][args.modes[-1]]["wall_seconds"]
+        timings = list(result['modes'].values())
+        result["speedup"] = timings[0]["wall_seconds"] / timings[-1]["wall_seconds"]
     finally:
         atomic_write_json(args.output_root / "result.json", result)
         atomic_write_json(progress, {"phase": "complete" if result["passed"] else "failed",
@@ -122,6 +128,7 @@ def parse_args(argv=None):
         parser.add_argument("--" + name, required=True)
     parser.add_argument("--modes", nargs="+", choices=("batch", "whole_day", "sharded"), default=("batch", "whole_day"))
     parser.add_argument("--pair-workers", type=int, default=4)
+    parser.add_argument('--pair-worker-counts', nargs='+', type=int, choices=(4, 8, 16))
     parser.add_argument("--record-action-diagnostics", action="store_true")
     parser.add_argument("--sharded-whole-day-actions", action="store_true")
     parser.add_argument("--profile-output", type=Path)
