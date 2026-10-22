@@ -94,6 +94,9 @@ def power():
                 exposure=('depth' if error['top10_depth_changed'] else 'queue_only' if error['top10_queue_identity_or_order_changed'] else
                     'unexposed' if error['exposure_known'] else 'unknown')
                 exposures[day+'|'+kind][exposure]+=1
+                if kind=='M3':
+                    quantities=error.get('source_quantities',[])
+                    if len(quantities)==2:exposures[day+'|'+kind]['equal_quantities' if quantities[0]==quantities[1] else 'different_quantities']+=1
                 internal=error['internal_error'] is not None
                 exposures[day+'|'+kind]['internal_detection']+=internal and row['baseline']['internal_error'] is None
                 for check,value in error['detected'].items():
