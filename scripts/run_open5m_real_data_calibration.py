@@ -504,15 +504,18 @@ def load_reusable_day_pack(
         return None
 
 
-def _prepare_f40_day_sources(source_root: Path, manifest_path: Path, manifest: Mapping[str, object]) -> Path:
+def _prepare_f40_day_sources(source_root: Path, manifest_path: Path, manifest: Mapping[str, object], *, streaming_archive=None) -> Path:
     from algobench.formal_f40_stages import archive_f40_sources, validate_f40_sources
-    archive = archive_f40_sources(source_root, manifest_path.with_name("f40_sources.tar"), manifest["sources"], compression="zstd")
+    archive = (streaming_archive.finish(manifest['sources']) if streaming_archive is not None else
+        archive_f40_sources(source_root, manifest_path.with_name("f40_sources.tar"), manifest["sources"], compression="zstd"))
     atomic_write_json(manifest_path, {**manifest, "archive": archive})
     validate_f40_sources(manifest_path, validation_workers=8)
+    if streaming_archive is not None:
+        streaming_archive.cleanup_sources()
     return manifest_path
 
 
-def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path) -> str:
+def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path, *, prepublished_archive=False) -> str:
     from algobench.formal_f40_stages import SOURCE_SCHEMA, validate_f40_sources
     manifest = json.loads(local_manifest.read_text(encoding="utf-8"))
     validation = json.loads(local_manifest.with_name("f40_source_validation.json").read_text(encoding="utf-8"))
@@ -533,11 +536,23 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path) -> str:
                  _sha256_file(local_manifest.with_name("f40_source_validation.json"))),
             )
             with ThreadPoolExecutor(max_workers=len(components)) as uploads:
+                if prepublished_archive:
+                    def verify_archive():
+                        if publication.readback_sha256(archive) != manifest['archive']['sha256']:
+                            raise ValueError('streamed F40 archive persistent readback differs')
+                    verification = uploads.submit(verify_archive)
+                    components = components[1:]
+                else:
+                    verification = None
                 futures = [uploads.submit(publish_file, original, target, expected_sha256=digest,
                     object_publication=publication, prepare_parent=False) for original, target, digest in components]
                 for future in futures:
                     future.result()
+                if verification is not None:
+                    verification.result()
         else:
+            if prepublished_archive:
+                raise ValueError('streamed F40 publication requires an object publisher')
             shutil.copyfile(source, pending)
             if pending.stat().st_size != manifest["archive"]["bytes"] or _sha256_file(pending) != manifest["archive"]["sha256"]:
                 raise ValueError("persisted F40 archive hash mismatch")
@@ -557,7 +572,7 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path) -> str:
 
 
 def commit_day_artifacts(pack_factory, *, output_root: Path, scratch_root: Path,
-                         f40_source_root: Path | None = None, f40_manifest=None, timings=None):
+                         f40_source_root: Path | None = None, f40_manifest=None, timings=None, streaming_archive=None):
     """Prepare independent day artifacts concurrently and publish verified bytes."""
     measured = {} if timings is None else timings
     with ThreadPoolExecutor(max_workers=1) as preparation:
@@ -566,12 +581,17 @@ def commit_day_artifacts(pack_factory, *, output_root: Path, scratch_root: Path,
             manifest_path = daily_artifact_paths(output_root, str(f40_manifest["date"])).pack_path.with_name("f40_sources.json")
             manifest_path.parent.mkdir(parents=True, exist_ok=True)
             local_manifest = f40_source_root.parent / "f40_publication" / "f40_sources.json"
+            if (streaming_archive is not None and streaming_archive.publication is not None
+                    and Path(streaming_archive.target) != manifest_path.with_name('f40_sources.tar')):
+                raise ValueError('streamed F40 target differs from its owning day')
             def publish_facts():
                 mark = time.perf_counter()
-                prepared = _prepare_f40_day_sources(f40_source_root, local_manifest, f40_manifest)
+                options = dict(streaming_archive=streaming_archive) if streaming_archive is not None else {}
+                prepared = _prepare_f40_day_sources(f40_source_root, local_manifest, f40_manifest, **options)
                 measured["f40_prepare_seconds"] = time.perf_counter() - mark
                 mark = time.perf_counter()
-                source_hash = _persist_f40_day_sources(prepared, manifest_path)
+                source_hash = _persist_f40_day_sources(prepared, manifest_path,
+                    prepublished_archive=streaming_archive is not None and streaming_archive.publication is not None)
                 measured["f40_persistent_commit_seconds"] = time.perf_counter() - mark
                 return source_hash
             future = preparation.submit(publish_facts)
@@ -1141,13 +1161,28 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     scheduler_started = time.perf_counter()
     hot_root = hot_progress_root(args.output_root, args.scratch_root)
     hot_root.mkdir(parents=True, exist_ok=False)
-    run = scheduler.run(
-        [plan],
-        manifest_path=args.scratch_root / "scheduler_manifest.jsonl",
-        progress_path=args.scratch_root / "scheduler_progress.jsonl",
-        progress_hot_path=hot_root / "progress.jsonl",
-        progress_checkpoint_interval_seconds=30.0,
-    )
+    streaming_archive = None
+    if os.environ.get('SIRUI_STRUCTURAL_STREAM_F40') == '1':
+        from algobench.formal_f40_stages import StreamingF40Archive
+        target = daily_artifact_paths(daily_output_root, args.date).pack_path.with_name('f40_sources.tar')
+        publication = _object_publication_for(target)
+        if not section.get('f40_staged_calibration') or publication is None or consumer.pair_cpu_slot_root is None:
+            raise ValueError('streaming F40 requires compact facts, object publication and shared CPU slots')
+        target.parent.mkdir(parents=True, exist_ok=True)
+        streaming_archive = StreamingF40Archive(consumer.f40_source_root,
+            hot_root / 'f40_publication' / 'f40_sources.tar', publication=publication,
+            target=target, cpu_slots=consumer.pair_cpu_slot_root)
+    try:
+        run = scheduler.run(
+            [plan],
+            manifest_path=args.scratch_root / "scheduler_manifest.jsonl",
+            progress_path=args.scratch_root / "scheduler_progress.jsonl",
+            progress_hot_path=hot_root / "progress.jsonl",
+            progress_checkpoint_interval_seconds=30.0,
+        )
+    finally:
+        if streaming_archive is not None:
+            streaming_archive.stop()
     cleanup_completed_scheduler_checkpoint(args.scratch_root)
     scheduler_seconds = time.perf_counter() - scheduler_started
     available, absent = partition_tasks(run.tasks, expected_codes_by_date={args.date: codes})
@@ -1192,7 +1227,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     publication_steps = {}
     pack, paths = commit_day_artifacts(build_pack, output_root=daily_output_root, scratch_root=args.scratch_root,
         f40_source_root=(hot_root / "f40_sources") if f40_manifest is not None else None,
-        f40_manifest=f40_manifest, timings=publication_steps)
+        f40_manifest=f40_manifest, timings=publication_steps, streaming_archive=streaming_archive)
     if any(hot_root.iterdir()):
         raise RuntimeError("scheduler left hot progress files behind")
     hot_root.rmdir()
@@ -1266,6 +1301,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             pair_overlap_min_rows=consumer.pair_overlap_min_rows,
             structural_cpu_slot_capacity=int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '12')),
             range_priority_codes=list(plan.range_priority_codes),
+            streaming_f40_archive=streaming_archive is not None,
             bbo_whole_day_actions=bool(section.get('bbo_whole_day_actions', False))),
         "stage_telemetry": {
             "setup_and_metadata_seconds": setup_seconds,

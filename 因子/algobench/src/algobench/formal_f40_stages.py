@@ -16,6 +16,8 @@ from concurrent.futures import Future, ThreadPoolExecutor
 import tempfile
 import shutil
 import threading
+import subprocess
+import stat
 from collections import OrderedDict, deque
 
 import numpy as np
@@ -175,16 +177,141 @@ def _archive_payload(handle, archive):
 
 
 @contextmanager
-def _archive_bundle_writer(path, compression):
+def _archive_bundle_writer(path, compression, *, mirror=None):
     if compression is None:
         with tarfile.open(path, "w") as archive:
             yield archive
     elif compression == "zstd":
-        with pa.OSFile(str(path), "wb") as raw, pa.CompressedOutputStream(raw, "zstd") as stream:
-            with tarfile.open(fileobj=stream, mode="w|") as archive:
-                yield archive
+        class Mirror(io.RawIOBase):
+            def writable(self):
+                return True
+
+            def write(self, data):
+                written = raw.write(data)
+                if written != len(data) or mirror.write(data) != len(data):
+                    raise OSError('F40 archive stream accepted a partial write')
+                return written
+
+            def tell(self):
+                return raw.tell()
+
+            def flush(self):
+                if not raw.closed:
+                    raw.flush()
+                if not mirror.closed:
+                    mirror.flush()
+
+        with pa.OSFile(str(path), "wb") as raw:
+            sink = raw if mirror is None else pa.PythonFile(Mirror(), mode='w')
+            try:
+                with pa.CompressedOutputStream(sink, "zstd") as stream:
+                    with tarfile.open(fileobj=stream, mode="w|") as archive:
+                        yield archive
+            finally:
+                if mirror is not None:
+                    sink.close()
     else:
         raise ValueError("unsupported F40 archive compression")
+
+
+def _write_f40_archive_member(archive, path):
+    info = archive.gettarinfo(str(path), arcname=path.name)
+    info.uid = info.gid = info.mtime = 0
+    info.uname = info.gname = ''
+    class Reader:
+        def __init__(self, handle):
+            self.handle, self.digest, self.size = handle, hashlib.sha256(), 0
+
+        def read(self, size=-1):
+            data = self.handle.read(size)
+            self.digest.update(data)
+            self.size += len(data)
+            return data
+    with path.open('rb') as handle:
+        reader = Reader(handle)
+        archive.addfile(info, reader)
+    if reader.size != info.size:
+        raise ValueError('F40 archive member byte count differs')
+    return dict(file=path.name, bytes=reader.size, sha256=reader.digest.hexdigest())
+
+
+class StreamingF40Archive:
+    """逐股封口后编码同一事实格式；最终清单与持久回读决定能否签收。"""
+    def __init__(self, source_root, archive_path, *, publication=None, target=None, cpu_slots=None):
+        self.source_root, self.archive_path = Path(source_root), Path(archive_path)
+        self.publication, self.target, self.cpu_slots = publication, target, cpu_slots
+        self.source_root.mkdir(parents=True, exist_ok=True)
+        self.archive_path.parent.mkdir(parents=True, exist_ok=True)
+        if self.archive_path.exists():
+            raise FileExistsError('streaming F40 archive requires a fresh local destination')
+        self._stop = threading.Event()
+        self._executor = ThreadPoolExecutor(max_workers=1)
+        self._members = None
+        self._future = self._executor.submit(self._capture)
+
+    def stop(self):
+        self._stop.set()
+
+    def _capture(self):
+        from .formal_parallel_structural_pairs import structural_cpu_slot
+        process = None
+        if self.publication is not None:
+            attributes = f'uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG | 0o600}'
+            process = subprocess.Popen([self.publication.executable, 'pipe', '--quiet',
+                '--attr', attributes, '--part-size', '8MiB', '--concurrent', '1',
+                self.publication.target(self.target)], stdin=subprocess.PIPE,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            members = {}
+            with _archive_bundle_writer(self.archive_path, 'zstd',
+                    mirror=process.stdin if process is not None else None) as archive:
+                while True:
+                    finishing = self._stop.is_set()
+                    for path in sorted(self.source_root.glob('*.parquet')):
+                        if path.name not in members:
+                            with structural_cpu_slot(self.cpu_slots):
+                                members[path.name] = _write_f40_archive_member(archive, path)
+                    if finishing:
+                        break
+                    self._stop.wait(.05)
+            if process is not None:
+                process.stdin.close()
+                if process.wait() != 0:
+                    raise RuntimeError('streaming F40 object upload failed')
+            return members
+        except BaseException:
+            if process is not None:
+                if process.poll() is None:
+                    process.kill()
+                process.wait()
+            raise
+        finally:
+            if process is not None and not process.stdin.closed:
+                try:
+                    process.stdin.close()
+                except OSError:
+                    pass
+
+    def finish(self, sources):
+        self.stop()
+        try:
+            members = self._future.result()
+        finally:
+            self._executor.shutdown(wait=True)
+        expected = {row['file']: {name:row[name] for name in ('file', 'bytes', 'sha256')}
+            for row in sources}
+        if len(expected) != len(sources) or members != expected:
+            raise ValueError('streamed F40 members differ from complete source receipts')
+        self._members = members
+        return dict(file=self.archive_path.name, bytes=self.archive_path.stat().st_size,
+            sha256=file_sha256(self.archive_path), compression='zstd')
+
+    def cleanup_sources(self):
+        if self._members is None:
+            raise ValueError('F40 source cleanup requires complete member verification')
+        for name in self._members:
+            (self.source_root / name).unlink()
+        self.source_root.rmdir()
 
 
 def archive_f40_sources(source_root: Path, destination: Path, sources, *, compression=None) -> dict[str, object]:
@@ -196,12 +323,7 @@ def archive_f40_sources(source_root: Path, destination: Path, sources, *, compre
     temporary = source_root.parent / "f40_sources.tar"
     with _archive_bundle_writer(temporary, compression) as archive:
         for name in names:
-            path = source_root / name
-            info = archive.gettarinfo(str(path), arcname=name)
-            info.uid = info.gid = info.mtime = 0
-            info.uname = info.gname = ""
-            with path.open("rb") as handle:
-                archive.addfile(info, handle)
+            _write_f40_archive_member(archive, source_root / name)
     expected_hash = file_sha256(temporary)
     import shutil
     pending = destination.with_suffix(".pending")

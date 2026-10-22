@@ -526,3 +526,42 @@ def test_independent_control_records_publish_concurrently_and_propagate_failure(
     monkeypatch.setattr(runner, "atomic_write_json", lambda *args: (_ for _ in ()).throw(ValueError("publication failed")))
     with pytest.raises(ValueError, match="publication failed"):
         runner.publish_control_records(records)
+
+
+@pytest.mark.parametrize('corrupt', [False, True])
+def test_streamed_f40_persistence_requires_full_readback_and_uploads_only_controls(tmp_path, monkeypatch, corrupt):
+    import shutil
+    import hashlib
+    from test_formal_f40_stages import write_source
+    runner = _load()
+    source_root = tmp_path/'hot'/'sources'
+    _, source = write_source(source_root)
+    local_manifest = tmp_path/'hot'/'publication'/'f40_sources.json'
+    runner._prepare_f40_day_sources(source_root, local_manifest, dict(sources=[source]))
+    remote = tmp_path/'remote'
+    remote.mkdir()
+    shutil.copyfile(local_manifest.with_name('f40_sources.tar'), remote/'f40_sources.tar')
+    uploads, reads = [], []
+    class Publication:
+        def upload(self, local, target):
+            uploads.append(Path(target).name)
+            shutil.copyfile(local, target)
+        def readback_sha256(self, target):
+            reads.append(Path(target).name)
+            if corrupt and Path(target).name == 'f40_sources.tar':
+                return '0'*64
+            with Path(target).open('rb') as handle:
+                return hashlib.file_digest(handle,'sha256').hexdigest()
+    publication = Publication()
+    monkeypatch.setattr(runner, '_object_publication_for', lambda path:
+        publication if Path(path).parent == remote else None)
+    if corrupt:
+        with pytest.raises(ValueError, match='readback differs'):
+            runner._persist_f40_day_sources(local_manifest, remote/'f40_sources.json', prepublished_archive=True)
+        assert local_manifest.is_file() and local_manifest.with_name('f40_sources.tar').is_file()
+    else:
+        digest = runner._persist_f40_day_sources(local_manifest, remote/'f40_sources.json', prepublished_archive=True)
+        assert digest == hashlib.sha256((remote/'f40_sources.json').read_bytes()).hexdigest()
+        assert not local_manifest.exists()
+    assert sorted(uploads) == ['f40_source_validation.json','f40_sources.json']
+    assert reads.count('f40_sources.tar') == 1

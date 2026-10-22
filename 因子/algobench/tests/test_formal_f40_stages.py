@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import pytest
+import io
 
 from algobench.formal_f40_stages import write_f40_source, read_f40_source, collect_f40_stage, match_f40_candidates, score_f40_paths, archive_f40_sources, local_f40_sources
 from algobench.formal_structural_calibration import StructuralCalibrationParameters, build_f40_candidates, best_positive_per_anchor
@@ -28,6 +29,71 @@ def write_source(root):
     path = root / "000001.parquet"
     receipt = write_f40_source(path, replay, date="2026-04-22", code="000001")
     return path, receipt
+
+
+@pytest.mark.parametrize('fault', [None, 'manifest', 'upload'])
+def test_streaming_archive_captures_closed_sources_and_keeps_failed_evidence(tmp_path, monkeypatch, fault):
+    import threading
+    import algobench.formal_f40_stages as module
+    root, archive_path = tmp_path/'sources', tmp_path/'publication'/'f40_sources.tar'
+    captured = threading.Event()
+    original = module._write_f40_archive_member
+    def append(bundle, path):
+        result = original(bundle, path)
+        captured.set()
+        return result
+    monkeypatch.setattr(module, '_write_f40_archive_member', append)
+    monkeypatch.setattr(module.os, 'getuid', lambda:1007, raising=False)
+    monkeypatch.setattr(module.os, 'getgid', lambda:1007, raising=False)
+    class Input(io.BytesIO):
+        def close(self):
+            self.payload = self.getvalue()
+            super().close()
+    class Process:
+        def __init__(self):
+            self.stdin, self.exited = Input(), False
+        def wait(self):
+            self.exited = True
+            return 1 if fault == 'upload' else 0
+        def poll(self):
+            return (1 if fault == 'upload' else 0) if self.exited else None
+        def kill(self):
+            self.exited = True
+    process = Process()
+    def popen(argv, **kwargs):
+        assert argv[:3] == ['mc','pipe','--quiet']
+        assert argv[argv.index('--part-size')+1] == '8MiB'
+        assert argv[argv.index('--concurrent')+1] == '1'
+        assert argv[-1] == 'company/bucket/owned/f40_sources.tar'
+        return process
+    monkeypatch.setattr(module.subprocess, 'Popen', popen)
+    publication = SimpleNamespace(executable='mc', target=lambda path:'company/bucket/owned/f40_sources.tar')
+    capture = module.StreamingF40Archive(root, archive_path, publication=publication,
+        target=tmp_path/'remote/f40_sources.tar')
+    try:
+        first_path, first = write_source(root)
+        assert captured.wait(3), 'completed stock facts should enter the archive before the day finishes'
+        if fault == 'manifest':
+            first['sha256'] = '0'*64
+        capture.stop()
+        if fault:
+            with pytest.raises((RuntimeError, ValueError), match='upload|members'):
+                capture.finish([first])
+            assert first_path.is_file()
+            with pytest.raises(ValueError, match='verification'):
+                capture.cleanup_sources()
+        else:
+            metadata = capture.finish([first])
+            assert process.stdin.payload == archive_path.read_bytes()
+            manifest = archive_path.with_name('f40_sources.json')
+            manifest.write_text(json.dumps(dict(sources=[first], archive=metadata)))
+            module.validate_f40_sources(manifest)
+            capture.cleanup_sources()
+            assert not root.exists()
+            assert metadata['sha256'] == hashlib.sha256(archive_path.read_bytes()).hexdigest()
+    finally:
+        capture.stop()
+        capture._executor.shutdown(wait=True)
 
 
 def test_target_scorer_assigns_completed_path_time_to_all_members():
