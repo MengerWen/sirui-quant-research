@@ -241,12 +241,6 @@ def main(args):
             with ProcessPoolExecutor(max_workers=16, mp_context=multiprocessing.get_context('fork')) as pool:
                 for future in as_completed([pool.submit(verify_stock, code) for code in codes]):
                     rows.append(future.result())
-            path = args.root/args.mode/f'{day}.jsonl.gz'
-            path.parent.mkdir(parents=True, exist_ok=True)
-            payload = gzip.compress(('\n'.join(json.dumps(r, separators=(',',':')) for r in sorted(rows,key=lambda r:r['code']))+'\n').encode(),mtime=0)
-            path.write_bytes(payload)
-            if path.read_bytes() != payload:
-                raise RuntimeError('fingerprint readback differs')
             differences = []
             if args.mode == 'compare':
                 reference = {r['code']:r for r in load_receipts(args.root/'baseline'/f'{day}.jsonl.gz')}
@@ -254,6 +248,14 @@ def main(args):
                     raise RuntimeError('stock universe differs')
                 differences = [dict(code=r['code'],before=scientific(reference[r['code']]),after=scientific(r))
                     for r in rows if scientific(reference[r['code']]) != scientific(r)]
+            path = args.root/args.mode/f'{day}.jsonl.gz'
+            path.parent.mkdir(parents=True, exist_ok=True)
+            retained = rows if args.mode == 'baseline' else [dict(code=r['code'],events=r['events'],
+                scientific_sha256=digest(scientific(r)),reference_scientific_sha256=digest(scientific(reference[r['code']]))) for r in rows]
+            payload = gzip.compress(('\n'.join(json.dumps(r, separators=(',',':')) for r in sorted(retained,key=lambda r:r['code']))+'\n').encode(),mtime=0)
+            path.write_bytes(payload)
+            if path.read_bytes() != payload:
+                raise RuntimeError('fingerprint readback differs')
             last = speed.scope_sample()
             summary = dict(date=day, stocks=len(rows), events=len(speed.EVENTS),
                 compute_wall_seconds=last['wall']-ready['wall'], compute_cpu_seconds=last['cpu']-ready['cpu'],
@@ -281,13 +283,16 @@ def main(args):
                 quote_cpu_seconds=sum(r['quote_cpu_seconds'] for r in rows),
                 instrumented_cpu_seconds=sum(r['cpu_seconds'] for r in rows),
                 definition='all reconstruction CPU except clock-corrected depth quote calls; includes logical materialization and instrumentation overhead',
-                stocks=len(rows),rows=rows)
+                stocks=len(rows),quote_calls=sum(r['quote_calls'] for r in rows),
+                clock_bracket_ns_range=[min(r['clock_ns'] for r in rows),max(r['clock_ns'] for r in rows)])
         else:
             pre = speed.measured_phase(day, codes, 'prestate', args.root)
             logical = speed.measured_phase(day, codes, 'reconstruction', args.root)
             totals = {r['code']:r['wall_seconds'] for r in pre['stocks']}
             for row in logical['stocks']:
                 totals[row['code']] += row['wall_seconds']
+            for phase, value in (('prestate',pre),('reconstruction',logical)):
+                write(args.root/'speed'/f'{day}-{phase}.json',{k:v for k,v in value.items() if k!='stocks'})
             summary = dict(date=day, production_wall_seconds=pre['wall_seconds']+logical['wall_seconds'],
                 production_cpu_seconds=pre['cpu_seconds']+logical['cpu_seconds'],
                 cpu_microseconds_per_event=(pre['cpu_seconds']+logical['cpu_seconds'])*1e6/len(speed.EVENTS),
