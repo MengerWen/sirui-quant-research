@@ -3,6 +3,21 @@ from algobench.sse_truth_mask import ORDER_COLUMNS,TRADE_COLUMNS,CANCEL_COLUMNS,
 from algobench.sse_order_research import project_stock_day,decode_types
 
 
+def test_stock_transform_preserves_global_channel_slots_and_native_residual_shape():
+    from test_sse_order_flow import tables
+    import numpy as np
+    raw = tables([(1,'09:29:58',1,'S',100,10.), (10,'09:30:00',10,'B',200,10.)],
+        [(11,'09:30:00',10,1,'B',100,10.)], code='000001')
+    order, trade, cancel, _ = szse_to_sse_publication(*raw)
+    assert not order.seq.eq(20).any()
+    assert order.loc[order.order_id.eq(10),'seq'].iloc[0] == 23
+    assert trade.seq.tolist() == [22]
+    other = tables([(9,'09:30:00',90,'B',100,9.9)], code='000002')
+    second = szse_to_sse_publication(*other)
+    all_sequences = np.concatenate([f.seq.to_numpy() for f in (order,trade,cancel,*second[:3])])
+    assert len(np.unique(all_sequences)) == len(all_sequences)
+
+
 def test_own_best_price_includes_preceding_converted_market_residual():
     day='2024-10-08'
     o=pd.DataFrame([(1,1,'000020',100,16.80,day+' 09:20:00','B',1,'L'),

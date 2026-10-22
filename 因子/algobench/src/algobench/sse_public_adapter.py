@@ -87,6 +87,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         'bid_depth_topn_pre', 'ask_depth_topn_pre', 'bid_depth_total_pre', 'ask_depth_total_pre',
         'spread_ticks_pre', 'book_imbalance_pre', 'microprice_tick_pre', 'pre_state_complete_pre')
     projected_post = native_post.copy()
+    residual_post_sequences = {}
     pre_lookup = pre.loc[pre.event_leg.isin(('trade_bid', 'trade_ask'))].set_index(['seq', 'action_order_id'])
     source_lookup = native.set_index('seq', drop=False)
     for oid, order in replay.orders.items():
@@ -95,9 +96,10 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         first_seq = order.initial_trades[0][0]
         row = source_lookup.loc[first_seq].to_dict()
         row.update(seq=int(sequence[first_seq])-1, etype='order', order_id=oid, bid_id=0, ask_id=0,
-            side=order.side, ord_type='L', qty=int(facts.loc[oid, 'quantity']),
-            price_tick=int(facts.loc[oid, 'display_price'] if facts.loc[oid, 'has_add'] else facts.loc[oid, 'execution_price']),
-            ts=facts.loc[oid, 'first_time'])
+            side=order.side, ord_type='L', qty=int(order.observed_qty),
+            price_tick=int(order.resting_price if order.native_add_seq is not None else
+                (max if order.side == 'B' else min)(t[3] for t in order.initial_trades)),
+            ts=order.first_ts)
         births.append(row)
         if (first_seq, oid) in pre_lookup.index:
             state = pre_lookup.loc[(first_seq, oid)].to_dict()
@@ -111,12 +113,15 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             birth_post.append(state.copy())
         if order.native_add_seq is not None:
             residual_ids.add(oid)
-            residual_post = native_post.loc[native_post.seq.eq(order.native_add_seq) & native_post.event_leg.eq('order')]
-            if len(residual_post):
-                targets = projected_post.seq.eq(order.initial_trades[-1][0])
-                for name in book_columns:
-                    for pos in np.flatnonzero(targets):
-                        projected_post.iat[pos, projected_post.columns.get_loc(name)] = residual_post.iloc[0][name]
+            residual_post_sequences[order.initial_trades[-1][0]] = order.native_add_seq
+    if residual_post_sequences:
+        order_positions = {int(s): i for i, (s, leg) in enumerate(zip(native_post.seq, native_post.event_leg)) if leg == 'order'}
+        mapped_sources = projected_post.seq.map(residual_post_sequences)
+        targets = mapped_sources.notna() & mapped_sources.isin(order_positions)
+        sources = mapped_sources.loc[targets].map(order_positions).to_numpy(np.int64)
+        for name in book_columns:
+            projected_post.loc[targets, name] = pd.Series(native_post[name].iloc[sources].to_numpy(),
+                index=projected_post.index[targets])
     remove = mapped.etype.eq('order') & mapped.order_id.isin(residual_ids)
     public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)
     public_events = public_events.sort_values('seq', kind='stable').reset_index(drop=True)
@@ -160,7 +165,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         for row in public_events.itertuples(index=False):
             ledger.consume(row, submit_pre=order_pre.get(int(row.seq), {}))
         lifecycle = ledger.finish()
-    result = substitute_public_input(public_events,
+    result = substitute_public_input(public_events.drop(columns='formal_view', errors='ignore'),
         SimpleNamespace(lifecycle=lifecycle, event_prestate=public_pre), mapped_facts, variant=variant)
     finish('input_construction', start)
     return result, dict(contract='sse-native-v2-public-v5', replay=replay.diagnostics(),

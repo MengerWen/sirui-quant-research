@@ -118,13 +118,15 @@ def szse_to_sse_publication(order, trade, cancel):
     # SZSE vendor directions of the rows that survive, in sequence order.
     vendor = dict(trade=trade.side.to_numpy(), cancel=pub_cancel.side.to_numpy())
     pub_trade = trade.assign(side=side)
-    # Renumber without the removed own slots, doubled so each residual A can
-    # take the odd slot right after its last initial execution.
+    # 通道原序号保留公共空隙；逐股压缩会令不同股票的发布序号相撞。
+    # 双倍原序号给最后一笔执行后的余量 A 留出独立槽位。
     removed = np.sort(np.asarray(removed, dtype=np.int64))
 
     def renumber(seqs):
         seqs = np.asarray(seqs, dtype=np.int64)
-        return 2 * (seqs - np.searchsorted(removed, seqs, side="left"))
+        if np.any(seqs > np.iinfo(np.int64).max//2):
+            raise ValueError('publication sequence exceeds int64')
+        return 2 * seqs
 
     pub_order = pub_order.assign(seq=renumber(pub_order.seq))
     pub_trade = pub_trade.assign(seq=renumber(pub_trade.seq))

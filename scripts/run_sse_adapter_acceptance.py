@@ -1,0 +1,594 @@
+"""仅 wenjie 的沪市 v5 适配器回环、单日非生产冒烟与深市回归。"""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
+from dataclasses import replace
+import gzip
+import hashlib
+import json
+import multiprocessing
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import time
+import traceback
+
+for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'NUMEXPR_NUM_THREADS', 'ARROW_NUM_THREADS', 'NUMBA_NUM_THREADS'):
+    os.environ[name] = '1'
+os.environ['PYTHONDONTWRITEBYTECODE'] = '1'
+runpy.run_path(str(Path(__file__).with_name('_bootstrap.py')))
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+from algobench.audits.server_inputs import sha, write
+from algobench.audits.visible_factors import read_receipt, save_receipt
+from algobench.event_windows import canonicalize_event_block, split_event_windows
+from algobench.formal_event_replay import build_formal_event_replay
+from algobench.formal_factor_input import FactorInput
+from algobench.formal_worker_memory import reclaim_worker_memory
+from algobench.sse_channel_sequence import build_channel_index, ChannelSequenceIndex, EQUITY_CLOCK
+from algobench.sse_public_adapter import build_public_input, public_order_facts as sse_facts
+from algobench.sse_reconstruction import depth_projection
+from algobench.sse_phase import phase_status, PhaseStatus, SSEDayExcluded, reconstruct_eligible
+from algobench.sse_truth_mask import szse_to_sse_publication
+from algobench.sse_visible_input import substitute_public_input
+from snapshot.events import build_event_stream
+from sirui_trading_window import active_monotonic
+from verify_sse_production_efficiency import frame_digest, digest
+import run_sse_visible_substitution as source
+
+common = source.common
+REPO = Path(__file__).resolve().parents[1]
+ROOT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023')
+HOT = Path('/tmp/wenjie-sse-adapter-20261023')
+DAY = '2026-06-30'
+SSE_TABLES, SSE_INDICES, Q, PHASES = {}, {}, {}, {}
+FAKE, SAMPLE = {}, set()
+SEQ_COLUMNS = {'seq', 'submit_seq', 'event_pos', 'first_trade_seq', 'last_trade_seq',
+    'first_cancel_seq', 'last_cancel_seq', 'terminal_seq'}
+
+
+def scope_sample():
+    scope = next(r.split(':', 2)[2] for r in Path('/proc/self/cgroup').read_text().splitlines() if r.startswith('0:'))
+    root = Path('/sys/fs/cgroup')/scope.lstrip('/')
+    cpu = dict(line.split() for line in (root/'cpu.stat').read_text().splitlines())
+    return dict(wall=active_monotonic(), cpu_seconds=int(cpu['usage_usec'])/1e6,
+        memory_bytes=int((root/'memory.current').read_text()), memory_peak_bytes=int((root/'memory.peak').read_text()))
+
+
+def measure(function, *args, **kwargs):
+    wall, cpu = active_monotonic(), time.process_time()
+    value = function(*args, **kwargs)
+    return value, dict(wall_seconds=active_monotonic()-wall, cpu_seconds=time.process_time()-cpu)
+
+
+def pool_run(function, tasks, *, budget, consume=None):
+    """沿用 v5 验收的 16 worker、64GiB 预留和 76GiB scope 准入。"""
+    start, before = active_monotonic(), scope_sample()
+    tasks, records, cursor, reserved = list(tasks), [], 0, 0
+    reclaim_worker_memory()
+    with ProcessPoolExecutor(max_workers=16, mp_context=multiprocessing.get_context('fork')) as pool:
+        futures = {}
+        while futures or cursor < len(tasks):
+            if active_monotonic()-start > budget:
+                for future in futures:
+                    future.cancel()
+                raise TimeoutError('registered stage compute budget exceeded')
+            while cursor < len(tasks) and len(futures) < 16:
+                task = tasks[cursor]
+                code = task[0] if isinstance(task, tuple) else task
+                reservation = (8 if code == '000725' else 4)*1024**3
+                if reserved+reservation > 64*1024**3 or scope_sample()['memory_bytes'] >= 76*1024**3:
+                    break
+                futures[pool.submit(function, task)] = reservation
+                reserved += reservation
+                cursor += 1
+            if not futures:
+                raise MemoryError('scope exceeds admission after reclaim')
+            done, _ = wait(futures, timeout=10, return_when=FIRST_COMPLETED)
+            for future in done:
+                reserved -= futures.pop(future)
+                row = future.result()
+                if consume is None:
+                    records.append(row)
+                else:
+                    consume(row)
+                count = cursor-len(futures)
+                if count % 128 == 0 or row.get('status') == 'error':
+                    print(json.dumps(dict(completed=count, total=len(tasks), code=row.get('code'),
+                        status=row.get('status'), error=row.get('error')), ensure_ascii=False), flush=True)
+    after = scope_sample()
+    wall, cpu = after['wall']-before['wall'], after['cpu_seconds']-before['cpu_seconds']
+    return records, dict(wall_seconds=wall, cpu_seconds=cpu, average_effective_cores=cpu/wall,
+        memory_peak_bytes=after['memory_peak_bytes'], tasks=len(tasks), throughput=len(tasks)/wall)
+
+
+def checked_path(path, expected):
+    if not Path(path).exists() or sha(path) != expected:
+        from audit_sse_native_certification_inputs import CacheIntegrityError
+        raise CacheIntegrityError('STOP_CACHE_SHA256: '+str(path))
+
+
+def read_sse_tables():
+    from certify_sse_native_replay_r2 import stage_day
+    audit_path = REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json'
+    checked_path(audit_path, '1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a')
+    audit = json.loads(audit_path.read_text())
+    audit['pages'] = [p for p in audit['pages'] if p['date'] == DAY and p['table'] in ('order', 'trade', 'cancel')]
+    HOT.mkdir(exist_ok=True)
+    paths = stage_day(DAY, audit, HOT)
+    tables = {}
+    for name in ('order', 'trade', 'cancel'):
+        tables[name] = pd.concat([pd.read_parquet(p) for p in paths[name]], ignore_index=True)
+        tables[name]['code'] = tables[name].code.map(lambda x: (x.decode() if isinstance(x, bytes) else str(x)).split('.')[0])
+    return tables, paths, dict(audit_sha256=sha(audit_path), pages=len(audit['pages']),
+        bytes=sum(p['bytes'] for p in audit['pages']), shards=[dict(path=p['path'], sha256=p['sha256']) for p in audit['pages']])
+
+
+def cleanup_hot(paths):
+    from certify_sse_native_replay_r2 import remove_day
+    remove_day(HOT/DAY, paths, ROOT)
+    if not any(HOT.iterdir()):
+        HOT.rmdir()
+    write(ROOT/'cleanup/hot-root.json', dict(path=str(HOT), absent=not HOT.exists()))
+
+
+def prepare():
+    from snapshot.external_snapshot import load_sse_phase_codes
+    from certify_sse_native_replay_r3 import read_projection
+    from fetch_sse_certification_r3_snapshots import members
+    before = scope_sample()
+    tables, paths, identity = read_sse_tables()
+    codes = members(DAY)
+    (phases, audit), timing = measure(load_sse_phase_codes, DAY, codes)
+    old, errors = read_projection(Path('/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022'), 'q1', DAY)
+    if errors:
+        raise ValueError('r3 Q1 source identity differs: '+str(errors))
+    old = old.loc[pd.to_numeric(old.mdtime).ge(93000000) & pd.to_numeric(old.mdtime).lt(93500000), ['code', 'mdtime', 'tradingphasecode']].copy()
+    current = phases.rename(columns={'nescsecurityid': 'code'}).copy()
+    def normalized(frame):
+        frame = frame.copy()
+        frame['code'] = frame.code.astype('string').str.slice(0, 6)
+        for name in ('mdtime', 'tradingphasecode'):
+            frame[name] = pd.to_numeric(frame[name], errors='raise').astype('int64')
+        return frame.sort_values(['code', 'mdtime', 'tradingphasecode'], kind='stable').reset_index(drop=True)
+    a, b = normalized(old), normalized(current)
+    same = frame_digest(a) == frame_digest(b)
+    phases.to_parquet(ROOT/'phases.parquet', index=False, compression='zstd')
+    indices = ROOT/'equity-indices'
+    indices.mkdir(exist_ok=True)
+    clock_start = scope_sample()
+    for channel in sorted(set().union(*(set(f.channel_no) for f in tables.values()))):
+        index = build_channel_index(tables['trade'], tables['order'], tables['cancel'],
+            day=DAY, channel_no=int(channel), clock=EQUITY_CLOCK, input_sha256=digest(identity['shards']))
+        index.save(indices/f'equity-{DAY}-channel-{channel}.npz')
+    clock_end = scope_sample()
+    result = dict(revision=revision(), source=identity, phase_query=audit, phase_timing=timing,
+        phase_comparison=dict(rows_new=len(b), rows_r3=len(a), exact=same, new_hash=frame_digest(b), r3_hash=frame_digest(a)),
+        phases_sha256=sha(ROOT/'phases.parquet'), index_root=str(indices),
+        indices=[dict(path=str(p), sha256=sha(p)) for p in sorted(indices.glob('*.npz'))],
+        clock_timing=dict(wall_seconds=clock_end['wall']-clock_start['wall'], cpu_seconds=clock_end['cpu_seconds']-clock_start['cpu_seconds']),
+        start=before, end=scope_sample())
+    write(ROOT/'prepare.json', result)
+    cleanup_hot(paths)
+    print(json.dumps(dict(phase_comparison=result['phase_comparison'], indices=len(result['indices']))), flush=True)
+
+
+def szse_raw(code):
+    return [common.TABLES[n].iloc[common.INDICES[n].get(code, [])] for n in ('order', 'trade', 'cancel')]
+
+
+def publication(code):
+    raw = szse_raw(code)
+    masked = szse_to_sse_publication(*raw)
+    frames = [f.assign(code=FAKE[code]) for f in masked[:3]]
+    return dict(code=code, status='completed', frames=frames, statistics=masked[3])
+
+
+class TruthClock:
+    clock = EQUITY_CLOCK
+    def __init__(self, raw, frames):
+        self.day, self.channel_no = DAY, int(raw[0].channel_no.iloc[0])
+        self.completeness = dict(cutoff_exclusive=DAY+' 09:35:00')
+        # 变换保留双倍原通道位置；余量 A 是最后一笔执行后的奇数槽。
+        self.identity = dict(clock='szse-original-sequence-truth-v1', day=DAY, channel_no=self.channel_no)
+    def map_sequence(self, values):
+        return np.asarray(values, np.int64)//2
+
+
+def replace_code(value, code):
+    from algobench.event_prestate import _PostStateFrame
+    frames = [f.copy() for f in (value.events, value.lifecycle, value.event_prestate)]
+    for f in frames:
+        f['code'] = code
+    post = value.event_prestate.attrs['szse_post_state_frame'].frame.copy()
+    post['code'] = code
+    frames[2].attrs['szse_post_state_frame'] = _PostStateFrame(post)
+    return FactorInput(*frames, value.options)
+
+
+def remap_input(value, mapping):
+    from algobench.event_prestate import _PostStateFrame
+    frames = [f.copy() for f in (value.events, value.lifecycle, value.event_prestate)]
+    post = value.event_prestate.attrs['szse_post_state_frame'].frame.copy()
+    for f in [*frames, post]:
+        for name in SEQ_COLUMNS-{'event_pos'}:
+            if name in f:
+                missing = f[name].isna()
+                mapped = f[name].map(mapping)
+                if (~missing & mapped.isna()).any():
+                    raise ValueError('unmapped clock endpoint '+name)
+                f[name] = pd.array(mapped, dtype='Int64') if str(f[name].dtype) == 'Int64' else mapped.astype(f[name].dtype)
+        for name in ('trade_events', 'cancel_events'):
+            if name in f:
+                f[name] = f[name].map(lambda rows: [dict(r, seq=mapping[int(r['seq'])]) for r in rows])
+    frames[2].attrs['szse_post_state_frame'] = _PostStateFrame(post)
+    return FactorInput(*frames, value.options)
+
+
+def column_hash(frame, name):
+    projected = frame[[name]].copy()
+    projected.attrs = {}
+    return frame_digest(projected)
+
+
+def compare_input(left, right):
+    result = {}
+    pairs = [(name, getattr(left, name), getattr(right, name)) for name in ('events', 'lifecycle', 'event_prestate')]
+    pairs.append(('poststate', left.event_prestate.attrs['szse_post_state_frame'].frame,
+        right.event_prestate.attrs['szse_post_state_frame'].frame))
+    for name, a, b in pairs:
+        full_a, full_b = frame_digest(a), frame_digest(b)
+        differences = []
+        if full_a != full_b:
+            differences = [c for c in a.columns if c not in b or column_hash(a, c) != column_hash(b, c)]
+        attrs_a = {k:v for k,v in a.attrs.items() if k != 'szse_post_state_frame'}
+        attrs_b = {k:v for k,v in b.attrs.items() if k != 'szse_post_state_frame'}
+        result[name] = dict(equal=full_a == full_b, hashes=[full_a, full_b], rows=[len(a), len(b)],
+            column_order=list(a.columns) == list(b.columns), extra_columns=sorted(set(b)-set(a)),
+            changed_columns=differences, dtype_differences={c:[str(a[c].dtype), str(b[c].dtype)] for c in a if c in b and a[c].dtype != b[c].dtype},
+            attrs_changed=[k for k in set(attrs_a)|set(attrs_b) if digest(attrs_a.get(k)) != digest(attrs_b.get(k))])
+    return result
+
+
+def loop_inputs(code):
+    raw, events, plan, facts, baselines = source.stock_inputs(code)
+    s = substitute_public_input(events, build_formal_event_replay(
+        split_event_windows(canonicalize_event_block(events, window_spec=common.WINDOW)), mode='fused',
+        replay_options=source.REPLAY, replay_plan=plan), facts, variant='px')
+    masked = publication(code)
+    native = build_event_stream(*masked['frames'])
+    truth = TruthClock(raw, masked['frames'])
+    reconstruction = reconstruct_eligible(native, window_spec=common.WINDOW, status=PhaseStatus(True))
+    h, diagnostic = build_public_input(native, window_spec=common.WINDOW, channel_index=truth,
+        reconstruction=reconstruction)
+    h = replace_code(h, code)
+    index = Q[int(native.channel_no.iloc[0])]
+    native_sequences = reconstruction.events.seq.to_numpy(np.int64)
+    mapping = dict(zip(truth.map_sequence(native_sequences), index.map_sequence(native_sequences)))
+    for order in reconstruction.orders.values():
+        if order.initial_trades:
+            seq = order.initial_trades[0][0]
+            mapping[int(truth.map_sequence([seq])[0])-1] = int(index.map_sequence(np.array([seq], np.int64))[0])-1
+    q = remap_input(h, mapping)
+    return s, h, q, events, plan, facts, baselines, reconstruction, masked['statistics'], diagnostic
+
+
+def loop_worker(code):
+    start, cpu = active_monotonic(), time.process_time()
+    try:
+        s, h, q, _, _, _, _, reconstruction, stats, diag = loop_inputs(code)
+        pure = h.lifecycle.loc[~h.lifecycle.visible_has_add, ['order_id', 'submit_seq']].set_index('order_id')
+        original = s.lifecycle.set_index('order_id').submit_seq.reindex(pure.index)
+        birth_differences = int((pure.submit_seq != original).sum())
+        result = dict(code=code, status='completed', truth=compare_input(s, h), equity=compare_input(s, q),
+            publication=stats, pure_birth_sequence_differences=birth_differences,
+            adapter_phases=diag['phases'], orders=len(h.lifecycle), events=len(h.events))
+    except Exception as error:
+        result = dict(code=code, status='error', error=str(error), traceback=traceback.format_exc())
+    result.update(cpu_seconds=time.process_time()-cpu, wall_seconds=active_monotonic()-start)
+    reclaim_worker_memory()
+    return result
+
+
+def engine_values(value, baselines, *, native_depth=None, facts=None):
+    started, cpu = active_monotonic(), time.process_time()
+    result = common.ENGINE.run_stock_day(value.events, date=DAY, code=str(value.events.code.iloc[0]),
+        historical_baselines=baselines, factor_input=value)
+    values = result.row.iloc[0].to_dict()
+    from algobench.cancel_phase_panel import compute_phase_from_lifecycle
+    for side in ('buy', 'sell'):
+        part, _, _ = compute_phase_from_lifecycle(value.lifecycle, value.events, direction=side)
+        values.update({k+'__side_'+side:v for k,v in part.items()})
+    if native_depth is not None:
+        part, _ = common.public_depth_projection(native_depth, value.events, facts)
+        values.update(part)
+    if result.pair_candidates is not None:
+        result.pair_candidates.close()
+    return np.array([values.get(c, np.nan) for c in common.COLUMNS], float), dict(
+        wall_seconds=active_monotonic()-started, cpu_seconds=time.process_time()-cpu,
+        phases=dict(result.phase_seconds), scorers=dict(result.scorer_phase_seconds))
+
+
+def smoke_worker(task):
+    from unittest.mock import patch
+    from algobench import formal_structural_binding as structural
+    code, variant = task
+    wall, cpu = active_monotonic(), time.process_time()
+    try:
+        raw = [SSE_TABLES[n].iloc[SSE_INDICES[n].get(code, [])] for n in ('order', 'trade', 'cancel')]
+        events = build_event_stream(*raw)
+        reconstruction, replay_timing = measure(reconstruct_eligible, events,
+            window_spec=common.WINDOW, status=PHASES[code])
+        value, diagnostics = build_public_input(events, window_spec=common.WINDOW,
+            channel_index=Q[int(events.channel_no.iloc[0])], variant=variant,
+            reconstruction=reconstruction, phase=PHASES[code])
+        diagnostics['phases']['reconstruction'] = replay_timing
+        baseline = common.load_hist_baseline_bundle(common.ENGINE.config.output_root, date=DAY, code=code,
+            window_spec=common.WINDOW, required_kinds=common.ENGINE.historical_baseline_kinds)
+        original = structural.resolve_stock_metadata
+        def frozen_szse_metadata(binding, stock, date=None):
+            if str(stock).startswith('6'):
+                return dict(exchange='XSHE', board='ChiNext' if str(stock).startswith('688') else 'Main', liquidity='global')
+            return original(binding, stock, date=date)
+        # 此入口只有 --mode smoke --nonproduction-szse-parameters 能启动。
+        # 不改冻结束、不声称 XSHG 定参，沿冻结深市板块与全市场回退值取尺度。
+        projection = depth_projection(reconstruction)
+        projection['Q_observable'] = True
+        projection['origin_observable'] = True
+        facts = sse_facts(reconstruction)
+        ends = np.array([o.initial_trades[-1][0] if o.initial_trades else o.native_add_seq
+            for o in reconstruction.orders.values() if o.observed_qty > 0], np.int64)
+        facts['initial_end_seq'] = Q[int(events.channel_no.iloc[0])].map_sequence(ends)
+        with patch.object(structural, 'resolve_stock_metadata', frozen_szse_metadata):
+            vector, timing = engine_values(value, baseline, native_depth=projection, facts=facts)
+        result = dict(code=code, variant=variant, status='success', values=vector.tolist(),
+            phases=diagnostics['phases'], engine=timing, missing_baselines=sorted(set(common.ENGINE.historical_baseline_kinds)-set(baseline)),
+            source_rows=len(events), input_hashes={n:frame_digest(getattr(value, n)) for n in ('events','lifecycle','event_prestate')})
+    except SSEDayExcluded as error:
+        result = dict(code=code, variant=variant, status='excluded', reason=error.reason)
+    except Exception as error:
+        result = dict(code=code, variant=variant, status='error', error=str(error), traceback=traceback.format_exc(),
+            reproduction=f'--mode smoke --nonproduction-szse-parameters --codes {code}')
+    result.update(wall_seconds=active_monotonic()-wall, cpu_seconds=time.process_time()-cpu)
+    reclaim_worker_memory()
+    return result
+
+
+def distribution(rows, columns):
+    result = []
+    for variant in ('px', 'act'):
+        selected = [r for r in rows if r.get('variant') == variant and 'values' in r]
+        if not selected:
+            continue
+        matrix = np.asarray([r['values'] for r in selected], float)
+        for pos, column in enumerate(columns):
+            values = matrix[:, pos]
+            finite = values[np.isfinite(values)]
+            result.append(dict(variant=variant, column=column, stocks=len(values), missing=int(np.isnan(values).sum()),
+                missing_rate=float(np.isnan(values).mean()), finite=len(finite),
+                **{name:float(np.quantile(finite, q)) if len(finite) else None for name,q in
+                    (('min',0), ('p01',.01), ('p25',.25), ('p50',.5), ('p75',.75), ('p99',.99), ('max',1))}))
+    return result
+
+
+def smoke(args):
+    global SSE_TABLES, SSE_INDICES, Q, PHASES
+    from algobench.audits.server_inputs import cfg
+    from algobench.formal_reference import load_formal_universe
+    from algobench.formal_quote_tick_cache import load_cached_quote_tick_validations
+    from run_sse_visible_substitution_acceptance import read_acceptance_receipt
+    started = active_monotonic()
+    identity = common.prepare(codes=['000001'])
+    common.ENGINE.config = replace(common.ENGINE.config, replay_options=source.REPLAY)
+    admission = json.loads((ROOT/'prepare.json').read_text())
+    checked_path(ROOT/'phases.parquet', admission['phases_sha256'])
+    phases = pd.read_parquet(ROOT/'phases.parquet')
+    for item in admission['indices']:
+        checked_path(item['path'], item['sha256'])
+        index = ChannelSequenceIndex.load(item['path'], expected_clock=EQUITY_CLOCK)
+        Q[index.channel_no] = index
+    SSE_TABLES, paths, raw_identity = read_sse_tables()
+    SSE_INDICES = {n:f.groupby('code', sort=False).indices for n,f in SSE_TABLES.items()}
+    available = sorted(c for c in set().union(*(set(d) for d in SSE_INDICES.values())) if c.startswith(('600','601','603','605','688','689')))
+    inventory = dict(parameters=dict(path=str(source.common.PARAMETERS), sha256=sha(source.common.PARAMETERS),
+        policy='非生产冒烟；冻结深市核参数，深市 Main/ChiNext global 分组结构回退，不修改参数束'),
+        clock=dict(status='present', indices=admission['indices']), baseline_kinds=list(common.ENGINE.historical_baseline_kinds))
+    try:
+        universe = load_formal_universe(cfg(), [DAY], exchanges=('XSHG',))
+        codes = sorted(universe.code.astype(str).unique())
+        inventory['XSHG_L1'] = dict(status='present', stocks=len(codes), attrs=universe.attrs)
+        try:
+            quotes = load_cached_quote_tick_validations(universe, [DAY], root=cfg().output_root, window_token=common.WINDOW.output_token)
+            inventory['quote_tick'] = dict(status='present', evidence=quotes)
+        except (ValueError, FileNotFoundError) as error:
+            inventory['quote_tick'] = dict(status='missing', reason=str(error), required_work='单日官方股票与价格元数据核验；本轮不额外取数')
+    except (ValueError, FileNotFoundError) as error:
+        codes = available
+        inventory['XSHG_L1'] = dict(status='blocked', reason=str(error), fallback='仅核验已有沪市 A 股逐笔缓存可见股票日，不声称完整 L1 资格')
+        inventory['quote_tick'] = dict(status='not_validated', reason='缺少正式 XSHG L1 母集')
+    PHASES = {c:phase_status(phases, c) for c in codes}
+    counts = {c:sum(len(SSE_INDICES[n].get(c, [])) for n in SSE_INDICES) for c in codes}
+    ranked = sorted(codes, key=lambda c:(counts[c], c))
+    # 深市代码与真实沪市代码不重合，沿 A6 活跃度分层原则映射到沪市。
+    sample = sorted(set(ranked[int(i)] for i in np.linspace(0, len(ranked)-1, min(30,len(ranked)), dtype=int)))
+    inventory['act_sample'] = dict(policy='沪市事件数排序的 30 个等距分位；与 A6 同为活跃度分层', codes=sample)
+    missing = [c for c in codes if c not in available]
+    inventory['without_l2'] = missing
+    if args.codes:
+        codes = args.codes
+        sample = codes
+    excluded = [dict(code=c, variant=v, status='excluded', reason='停牌（阶段码）') for c in codes if PHASES[c].excluded
+        for v in ('px', 'act') if v == 'px' or c in sample]
+    tasks = [(c,v) for c in sorted(codes, key=lambda c:(-counts.get(c,0), c)) if c in available and not PHASES[c].excluded
+        for v in ('px','act') if v == 'px' or c in sample]
+    baseline_columns = {}
+    for spec in common.ENGINE.specifications:
+        kinds = common.ENGINE.scorer_registry[spec.base_logic].baseline_kinds
+        if kinds:
+            baseline_columns[spec.specification_id] = dict(kinds=list(kinds), columns=list(spec.formal_columns.values()))
+    inventory['baseline_columns'] = baseline_columns
+    write(ROOT/'smoke-inventory.json', inventory)
+    rows, timing = pool_run(smoke_worker, tasks, budget=max(60,args.budget-(active_monotonic()-started)))
+    rows.extend(excluded)
+    rows.extend(dict(code=c, variant='px', status='error', error='正式 L1 股票缺少授权缓存逐笔', reproduction='缺输入，禁止新增三表取数') for c in missing)
+    summary = distribution(rows, common.COLUMNS)
+    reference_path = Path('/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/full.json.gz')
+    reference = read_acceptance_receipt(reference_path)
+    reference_rows = []
+    for row in reference['records']:
+        if row.get('variant') in ('px','act') and 'values' in row:
+            values = row['values']
+            if isinstance(values, dict):
+                values = [values.get(c, np.nan) for c in common.COLUMNS]
+            reference_rows.append(dict(variant=row['variant'], values=values))
+    reference_summary = distribution(reference_rows, common.COLUMNS)
+    pd.DataFrame(summary).to_csv(ROOT/'smoke-column-summary.csv', index=False)
+    pd.DataFrame(reference_summary).to_csv(ROOT/'szse-column-summary.csv', index=False)
+    failures = [r for r in rows if r['status'] == 'error']
+    records = []
+    for row in rows:
+        record = dict(row)
+        if 'values' in record:
+            record['values_sha256'] = digest(np.asarray(record.pop('values'), float))
+        if 'traceback' in record and len([r for r in records if 'traceback' in r]) >= 30:
+            record.pop('traceback')
+        records.append(record)
+    save_receipt(ROOT/'smoke.json.gz', dict(revision=revision(), label='非生产冒烟', identity=identity,
+        source=raw_identity, inventory=inventory, columns=list(common.COLUMNS), timing=timing, records=records,
+        status_counts={v:{s:sum(r.get('variant')==v and r['status']==s for r in rows) for s in ('success','excluded','error')} for v in ('px','act')},
+        full_vectors_persisted=False, reference=dict(path=str(reference_path), sha256=sha(reference_path))))
+    cleanup_hot(paths)
+
+
+def engine_worker(task):
+    code, variant = task
+    start, cpu = active_monotonic(), time.process_time()
+    try:
+        s, h, q, events, plan, facts, baseline, reconstruction, _, _ = loop_inputs(code)
+        from algobench.depth_match_panel import project_depth_match_events
+        deep = project_depth_match_events(events, replay_plan=plan)
+        shallow = depth_projection(reconstruction)
+        shallow['Q_observable'] = True
+        shallow['origin_observable'] = True
+        public_facts = sse_facts(reconstruction)
+        public_facts['initial_end_seq'] = [int(o.initial_trades[-1][0]//2 if o.initial_trades else o.native_add_seq//2)
+            for o in reconstruction.orders.values() if o.observed_qty > 0]
+        vectors, timings = {}, {}
+        for label, value in (('S', s), ('H_truth', h), ('H_equity', q)):
+            value = replace(value, options=replace(value.options, response_variant=variant))
+            h_facts = public_facts
+            if label == 'H_equity':
+                h_facts = public_facts.copy()
+                ends = np.array([o.initial_trades[-1][0] if o.initial_trades else o.native_add_seq
+                    for o in reconstruction.orders.values() if o.observed_qty > 0], np.int64)
+                h_facts['initial_end_seq'] = Q[reconstruction.channel_no].map_sequence(ends)
+            vector, timing = engine_values(value, baseline, native_depth=deep if label == 'S' else shallow,
+                facts=facts if label == 'S' else h_facts)
+            vectors[label], timings[label] = vector.tolist(), timing
+        result = dict(code=code, variant=variant, status='completed', vectors=vectors, timings=timings)
+    except Exception as error:
+        result = dict(code=code, variant=variant, status='error', error=str(error), traceback=traceback.format_exc())
+    result.update(cpu_seconds=time.process_time()-cpu, wall_seconds=active_monotonic()-start)
+    reclaim_worker_memory()
+    return result
+
+
+def initialize_szse():
+    global FAKE, SAMPLE
+    identity = common.prepare()
+    common.ENGINE.config = replace(common.ENGINE.config, replay_options=source.REPLAY)
+    codes = sorted(c for c in common.INDICES['order'] if c.startswith(('00', '30')) and c != '302132')
+    bases = (600000, 601000, 603000, 605000)
+    FAKE = {c:str(bases[i//1000]+i%1000) for i,c in enumerate(codes)}
+    SAMPLE = set(common.sample_codes(set(codes)))
+    return codes, identity
+
+
+def loop(args):
+    global Q
+    started = active_monotonic()
+    codes, identity = initialize_szse()
+    if args.codes:
+        codes = args.codes
+    parts = [[], [], []]
+    statistics = []
+    def consume(row):
+        for target, frame in zip(parts, row.pop('frames')):
+            target.append(frame)
+        statistics.append(row)
+    _, publication_timing = pool_run(publication, sorted(FAKE), budget=600, consume=consume)
+    frames = [pd.concat(p, ignore_index=True) for p in parts]
+    Q = {int(ch):build_channel_index(frames[1], frames[0], frames[2], day=DAY,
+        channel_no=int(ch), clock=EQUITY_CLOCK) for ch in sorted(set(frames[0].channel_no))}
+    del frames, parts
+    ranked = source.population(set(codes)).set_index('code').N
+    codes = sorted(codes, key=lambda c:(-int(ranked[c]), c))
+    rows, timing = pool_run(loop_worker, codes, budget=max(60, args.budget-(active_monotonic()-started)))
+    save_receipt(ROOT/'loop-inputs.json.gz', dict(revision=revision(), identity=identity, records=rows,
+        sample=sorted(SAMPLE), publication_timing=publication_timing, input_timing=timing,
+        publication_totals={k:sum(r['statistics'].get(k, 0) for r in statistics) for k in statistics[0]['statistics']}))
+    if not args.skip_engine:
+        tasks = [(c,v) for c in codes if c in SAMPLE for v in ('px','act')]
+        engines, engine_timing = pool_run(engine_worker, tasks, budget=max(60, args.budget-(active_monotonic()-started)))
+        summarize_engines(engines, engine_timing)
+
+
+def summarize_engines(rows, timing):
+    stats, failures, hashes = [], [], []
+    for variant in ('px', 'act'):
+        completed = [r for r in rows if r['variant'] == variant and r['status'] == 'completed']
+        for label in ('H_truth', 'H_equity'):
+            if not completed:
+                continue
+            a = np.array([r['vectors']['S'] for r in completed], float)
+            b = np.array([r['vectors'][label] for r in completed], float)
+            equal = (a.view(np.uint64) == b.view(np.uint64)) | (np.isnan(a) & np.isnan(b))
+            relative = np.abs(a-b)/np.maximum(np.abs(a), 1e-12)
+            for i,c in enumerate(common.COLUMNS):
+                valid = relative[:, i][np.isfinite(relative[:, i])]
+                stats.append(dict(variant=variant, clock=label, column=c, stocks=len(a),
+                    changed=int((~equal[:, i]).sum()), affected_fraction=float((~equal[:, i]).mean()),
+                    median_relative=float(np.median(valid)) if len(valid) else None,
+                    p99_relative=float(np.quantile(valid, .99)) if len(valid) else None))
+    for row in rows:
+        row = dict(row)
+        if 'vectors' in row:
+            row['vector_hashes'] = {k:digest(np.asarray(v, float)) for k,v in row.pop('vectors').items()}
+        if row['status'] == 'error':
+            failures.append(row)
+        hashes.append(row)
+    pd.DataFrame(stats).to_csv(ROOT/'loop-engine-columns.csv', index=False)
+    save_receipt(ROOT/'loop-engines.json.gz', dict(revision=revision(), records=hashes, failures=failures, timing=timing))
+
+
+def revision():
+    return subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--mode', choices=('prepare', 'loop', 'smoke'), required=True)
+    parser.add_argument('--codes', nargs='+')
+    parser.add_argument('--skip-engine', action='store_true')
+    parser.add_argument('--budget', type=float, default=2700)
+    parser.add_argument('--nonproduction-szse-parameters', action='store_true')
+    args = parser.parse_args()
+    if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
+        parser.error('只能在 wenjie 执行')
+    pa.set_cpu_count(1)
+    ROOT.mkdir(exist_ok=True)
+    if args.mode == 'smoke' and not args.nonproduction_szse_parameters:
+        parser.error('smoke 必须显式指定 --nonproduction-szse-parameters')
+    if args.mode == 'prepare':
+        prepare()
+    elif args.mode == 'smoke':
+        smoke(args)
+    else:
+        loop(args)
+
+
+if __name__ == '__main__':
+    main()
