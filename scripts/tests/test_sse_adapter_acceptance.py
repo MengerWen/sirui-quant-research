@@ -55,3 +55,24 @@ def test_channel_coverage_is_checked_once_for_all_stock_endpoints():
         orders={1:SimpleNamespace(initial_trades=[]), 2:SimpleNamespace(initial_trades=[(6,None,100,10)])})
     assert public_sequence_mapping(replay,truth,Equity()) == {1:1,3:3,4:4,2:2}
     assert calls == [[2,6,7,8]]
+
+
+def test_smoke_reports_retired_inputs_before_loading_any_cache(tmp_path, monkeypatch):
+    import pytest
+    import run_sse_adapter_acceptance as runner
+    monkeypatch.setattr(runner,'ROOT',tmp_path)
+    (tmp_path/'storage-closeout.json').write_text('{"state":"retired_inputs"}')
+    with pytest.raises(ValueError,match='验收输入已退役'):
+        runner.smoke(SimpleNamespace())
+
+
+def test_phase_wall_union_counts_parallel_intervals_once():
+    from summarize_sse_adapter_acceptance import phase_summary
+    rows = [dict(phases=dict(reconstruction=dict(cpu_seconds=4.,wall_seconds=4.,started_monotonic=1.,ended_monotonic=5.))),
+            dict(phases=dict(reconstruction=dict(cpu_seconds=3.,wall_seconds=3.,started_monotonic=3.,ended_monotonic=6.))),
+            dict(engine=dict(cpu_seconds=2.,wall_seconds=2.,started_monotonic=10.,ended_monotonic=12.))]
+    result = phase_summary(rows)
+    assert result['reconstruction']['cpu_seconds'] == 7.
+    assert result['reconstruction']['wall_union_seconds'] == 5.
+    assert result['reconstruction']['summed_worker_wall_seconds'] == 7.
+    assert result['engine']['wall_union_seconds'] == 2.
