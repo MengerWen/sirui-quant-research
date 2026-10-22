@@ -1,0 +1,24 @@
+Running as unit: guard-sse-priority-w1-fe41761b.scope; invocation ID: 22e1b5d3d39c441d9c3128878de1fe2d
+{"code": "003000", "status": "completed", "completed": 1, "total": 22}
+{"code": "000665", "status": "completed", "completed": 2, "total": 22}
+{"code": "001380", "status": "completed", "completed": 3, "total": 22}
+{"code": "002032", "status": "completed", "completed": 4, "total": 22}
+{"code": "000581", "status": "completed", "completed": 5, "total": 22}
+{"code": "300667", "status": "completed", "completed": 6, "total": 22}
+{"code": "002939", "status": "completed", "completed": 7, "total": 22}
+{"code": "300508", "status": "completed", "completed": 8, "total": 22}
+{"code": "301173", "status": "completed", "completed": 9, "total": 22}
+{"code": "300493", "status": "completed", "completed": 10, "total": 22}
+{"code": "002065", "status": "completed", "completed": 11, "total": 22}
+{"code": "301525", "status": "completed", "completed": 12, "total": 22}
+{"code": "300619", "status": "completed", "completed": 13, "total": 22}
+{"code": "301060", "status": "completed", "completed": 14, "total": 22}
+{"code": "301120", "status": "completed", "completed": 15, "total": 22}
+{"code": "000001", "status": "completed", "completed": 16, "total": 22}
+{"code": "300765", "status": "completed", "completed": 17, "total": 22}
+{"code": "300905", "status": "completed", "completed": 18, "total": 22}
+{"code": "000810", "status": "completed", "completed": 19, "total": 22}
+{"code": "300015", "status": "completed", "completed": 20, "total": 22}
+{"code": "300750", "status": "completed", "completed": 21, "total": 22}
+{"code": "002407", "status": "completed", "completed": 22, "total": 22}
+{"rematched_explanation_share": 0.9996898323081621, "offline_absolute_reduction": 0.9989135456595875, "implement_w2": true}
