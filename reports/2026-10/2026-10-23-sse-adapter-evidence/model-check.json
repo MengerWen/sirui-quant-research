@@ -1,0 +1,17 @@
+{
+  "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\23\\rollout-2026-10-23T00-52-11-01a16487-01d1-72e2-aa44-b917d6c6e853.jsonl",
+  "audited_contexts": [
+    {
+      "timestamp": "2026-10-22T16:52:18.311Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "timestamp": "2026-10-22T17:58:19.506Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ],
+  "subagents_used": false,
+  "translations_generated": false
+}

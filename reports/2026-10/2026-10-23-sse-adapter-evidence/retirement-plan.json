@@ -1,0 +1,56 @@
+{
+  "summary_sha256": "0237b0bb3aee8db76a02d534f26cfd5e6438879be6ca72f50e7d48cf977b6ee5",
+  "targets": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/phases.parquet",
+      "sha256": "9919d81b4855fadce933d15f4dbfc866a4fe27a6db586fbf35ac624e2459f4cc",
+      "bytes": 78325,
+      "device": 49,
+      "owner": 1005
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-1.npz",
+      "sha256": "b7ab8db8edd0f3c09e5d75e93ba10a887416b4ef3de9fe0ff3c75302662882e9",
+      "bytes": 5927228,
+      "device": 49,
+      "owner": 1005
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-2.npz",
+      "sha256": "a7736634af414fbb5de488ffc65bd69873d09b15ea66b8bc028a4df065cedac3",
+      "bytes": 6009554,
+      "device": 49,
+      "owner": 1005
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-3.npz",
+      "sha256": "d81988b77f7e9329f890d1cdc6ab3a4791cf6a4b9435a9d858f9f62ee79741c5",
+      "bytes": 6345943,
+      "device": 49,
+      "owner": 1005
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-4.npz",
+      "sha256": "33b611b4aa16110cb004aac272fc703ade5e883751207db9222c1d8c96339b55",
+      "bytes": 3336128,
+      "device": 49,
+      "owner": 1005
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-5.npz",
+      "sha256": "d3ca0936ce0248c54ff5b8404da4b92a38bfb38b03ae1a82835fb49e0d954582",
+      "bytes": 6210407,
+      "device": 49,
+      "owner": 1005
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-6.npz",
+      "sha256": "5ef6d7d1508d08625f6f90474cb9f8c8f222264a045383a51273b8b4bb56588c",
+      "bytes": 6097319,
+      "device": 49,
+      "owner": 1005
+    }
+  ],
+  "restore": "prepare.json 的逐片 SHA 来源、认证 Q1 和 build_channel_index；重新构建，不保存相同字节恢复副本",
+  "ability_lost": "不再从本任务暂存直接重跑冒烟；摘要、逐股哈希、计数、异常和资源证据仍有效"
+}

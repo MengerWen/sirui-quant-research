@@ -1,0 +1,11 @@
+Running as unit: guard-sse-adapter-retired-reader-4f63b81c.scope; invocation ID: b7bbea3a720248658113c125d0542fba
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_sse_adapter_acceptance.py", line 875, in <module>
+    main()
+    ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_sse_adapter_acceptance.py", line 863, in main
+    smoke(args)
+    ~~~~~^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_sse_adapter_acceptance.py", line 516, in smoke
+    raise ValueError('验收输入已退役；请按 prepare.json 的认证来源重新构建')
+ValueError: 验收输入已退役；请按 prepare.json 的认证来源重新构建

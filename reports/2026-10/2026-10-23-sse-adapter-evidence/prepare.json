@@ -1,0 +1,1529 @@
+{
+  "revision": "d59136e6fc8daef522c8054ed7834ffa54500a93",
+  "source": {
+    "audit_sha256": "1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a",
+    "pages": 279,
+    "bytes": 337673795,
+    "shards": [
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2026-06-30-supplemental/cancel-page-0000.parquet",
+        "sha256": "12dfa8eb03c3884c54c00220b22fbf7fb6857a9278cb237c506c796268da3985"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-page-0000.parquet",
+        "sha256": "36502abf9f1680e4bb4aa3df188e8125bde9329f61d2a74109b673bc4e54428b"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-page-0001.parquet",
+        "sha256": "726ba9e66e4172093653eb3b03cbdcef6f6020681ab97676b3f25b5dc657cd8c"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-page-0002.parquet",
+        "sha256": "50396261d6280d6dcdad0c143f4e1b56d471cfbf75ca10a79eaadb16945e9488"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-page-0003.parquet",
+        "sha256": "9d4c874b384fca7f147b86ce2ba92184afa71896a140e440674136b7a917b15e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-page-0004.parquet",
+        "sha256": "f7ef17ec0a97c178603344e508b40912a8c3563b0fa8f40104591394c2c932e5"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-page-0005.parquet",
+        "sha256": "d78a539a69e50f10ed1de138fc1504d7f6231a7b8df99b32c65452dd08e04348"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-page-0006.parquet",
+        "sha256": "5fe3df78de3225222f42e6eadb15086bf1dd18cb20f43c8c95b06c341fd055f6"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-page-0007.parquet",
+        "sha256": "06f6eea0b0919012b73a619206897bad288a20990a8317b6b0b8415f5eb1f9d7"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-page-0008.parquet",
+        "sha256": "0fc9740ae8afb60b4aa8186126b3be35c1140c5ab0e06dcd5b2df250563d0c94"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-page-0009.parquet",
+        "sha256": "36b553f9d521bf8ee365b90f56d39b5744a9e431cb39d4454ef169031ab28dce"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-page-0010.parquet",
+        "sha256": "988f502eddb1e5552fbed6ad308b8b34c6494ca7e94e1e8992dd7513b68ae486"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-000/cancel-page-0000.parquet",
+        "sha256": "42142ebc5b13cbf2855f79f043cc55492984a36d58c7f76ddcc2708924587955"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/cancel-page-0000.parquet",
+        "sha256": "399d228e68dbb8085835b5677f096689a22c4048180b9d57a9e026bcd2cb061b"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/cancel-page-0001.parquet",
+        "sha256": "a6d04437eb591eb5f56f355e1209c1864e9917887cb084559b47bddf60a499ab"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/cancel-page-0002.parquet",
+        "sha256": "46f0b203fd4919ec3ce883ed74d6362702a027722b997b4a79d4af30a8eb7fbd"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/cancel-page-0003.parquet",
+        "sha256": "31366c47de8c2499fcca631e7f77a0f37848bf0aed45d144f626065ab4bef475"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/cancel-page-0004.parquet",
+        "sha256": "79618ac99927c89ea758ef967d2c4bcb8cadc18bf55237e5b1b08387c771ec06"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/cancel-page-0005.parquet",
+        "sha256": "71a0edd758e91bcea2141a4bab81d64ebc71881d10473b111e7a5eab281c0d94"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/cancel-page-0006.parquet",
+        "sha256": "205a3cdefe47dded7670bcd37dd6d6eaf2a109362d28d0c06dc3b94a16c22062"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/cancel-page-0007.parquet",
+        "sha256": "68af35052b014f4a5a11e7d03c689bd080ab546851ec4db29ca22bdfce810d78"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-002/cancel-page-0000.parquet",
+        "sha256": "12aaa43b73030fb2fefe6002be13ff7f8994d2d004ff9099ea0cca20941b4151"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-002/cancel-page-0001.parquet",
+        "sha256": "bf599c4016a54aca5fbd4377d515b39f12d09939580c2ba0eecc749c930096e2"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-003/cancel-page-0000.parquet",
+        "sha256": "f4db480306e50b9795784820b04149090804c5bc41ae8d9438d2c60cdd03ec12"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-004/cancel-page-0000.parquet",
+        "sha256": "c37e2bab5ec53a676809e5e210b489fa48372d255daf8ba60be7a68eef7f8492"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-004/cancel-page-0001.parquet",
+        "sha256": "a0e07bd39bc871b52332aff06d481e64f75840a4f572b1aaa0ee23a7a19a31ed"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-005/cancel-page-0000.parquet",
+        "sha256": "e5f57b80ae5c416691d2d8db29856001128ffbb1dae9c7da4bd602330a83897b"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-006/cancel-page-0000.parquet",
+        "sha256": "a6eb2ca1410f849c795b56a8f2456c2ae02450e462b86150246726941338e47e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-006/cancel-page-0001.parquet",
+        "sha256": "d8fa3321868eb2d8e96ae01bd671d0d9ccea54d9a7aa37bef4fec1d08965a7a2"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-006/cancel-page-0002.parquet",
+        "sha256": "a29883bc4e2667c1b0572ecfd611a17c45fb6b426d773096f7753e3380d3e46d"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-007/cancel-page-0000.parquet",
+        "sha256": "2eb224f60cb289caa5c73cbedafa042b4a72672ff3553ad62cc5d6b864c5d31c"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-008/cancel-page-0000.parquet",
+        "sha256": "45b7207c80e9ee0157060c223cd9b533c004fff1f0848adb6cc1b02a880e664a"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/cancel-page-0000.parquet",
+        "sha256": "1642e1b5ed15213bd3fbdc4c07f11423072d69bbb3b4c0d6464d9f835a4ed08e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/cancel-page-0001.parquet",
+        "sha256": "b757c5d60162dddb8033ed240906949f4ae0895da45650a913bb9dba77c8de85"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/cancel-page-0002.parquet",
+        "sha256": "4ec782b6b8c6be01ac6eccf2155361a6ceccc40bf1d8a8cdb0bd98238f0a1666"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/cancel-page-0003.parquet",
+        "sha256": "76c668faceccd7413499ab991ff70f67639a2dcb9fa3dc9af1dfbb068c274b8d"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/cancel-page-0004.parquet",
+        "sha256": "62a061edf2509d8da6d8d7cadf5600254e19f8955d6ac76f80b7b88cb4c92661"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-010/cancel-page-0000.parquet",
+        "sha256": "51d0548505e4036c0a4b328c2f2916afcd611a5d11a8229f72ba215c44e597b4"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-011/cancel-page-0000.parquet",
+        "sha256": "f0c4f2e64959038914ac35042f581d4c29fb0d1c718e9da6e83d59d1db5bd935"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-012/cancel-page-0000.parquet",
+        "sha256": "40af6ef258ffb3de1d2c31419aa499cc3f618819f89411b011272023e2c983f1"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-013/cancel-page-0000.parquet",
+        "sha256": "2b143ce25397552ecca9ed1bd77096e822726122dcb7c89f170d8153f42cf2a6"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-013/cancel-page-0001.parquet",
+        "sha256": "0dc171d2dfb486e8581d5fa82aae2437638f3a5b5c9ccda06874a56002bb30a0"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-014/cancel-page-0000.parquet",
+        "sha256": "d6658543a56983183fabdbba2f6b580b57abf64d028d6f5917e7bf0349b649bf"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-015/cancel-page-0000.parquet",
+        "sha256": "bb458660cc3e2f60325daf1f3b648cca949dc4c05a8df2b77085e7ef3075d972"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/cancel-page-0000.parquet",
+        "sha256": "811dcd986118d42ff60d8c8018bb949e94ab6c01cf82973093bb914b238a22c9"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/cancel-page-0001.parquet",
+        "sha256": "5fc96389ae37ece11db35e5e37a1311554451174b3a45f09c6b656a24c13615b"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/cancel-page-0002.parquet",
+        "sha256": "d121537d4cde3f9e64d5caf57e66bc1c1f283b83838c093b7a04779944f72ffd"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/cancel-page-0003.parquet",
+        "sha256": "9c6154dfba5f3f6f80a1a273060e035811b6b8184bb43016dd38a576c8f89416"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/cancel-page-0004.parquet",
+        "sha256": "671e74cd7a747063fb6221a7f9433694272df275328c956bfc76b9ac0d9a7062"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/cancel-page-0005.parquet",
+        "sha256": "4f533220806be78e00c52524b27ed5ca9a3ca691bc0d143d1512997dd006bcc8"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/cancel-page-0006.parquet",
+        "sha256": "6bd282f2c97cf9d20694736b6a7f63bd01eb11f1b5a48c3f9ae7683fde49b5c8"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-017/cancel-page-0000.parquet",
+        "sha256": "b216bfe48225376b135731bdff96901b26c0dc0bcd18174eca4166ccf822bcc6"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-018/cancel-page-0000.parquet",
+        "sha256": "0e06aef4243401505ed14bc9970910ddf259e12f2fab6f571aec9e7a1521411f"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-018/cancel-page-0001.parquet",
+        "sha256": "5ef50f7dac0e54132398026dae9fd4c02ed8f71a49590965afa8e834718ea493"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-018/cancel-page-0002.parquet",
+        "sha256": "941ba9a1b229ce529484c2562f0c5c2ec1ab65b8a63ef38941ce04450b7dd0f0"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-019/cancel-page-0000.parquet",
+        "sha256": "35716c9397d8b55c19306a10a3c3011f63e4e322834b9cf3457ac3510743b5d9"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-020/cancel-page-0000.parquet",
+        "sha256": "ce845fb91deb5f0c4b35b195bff47d2f0f51cd999ff5afc371117d6fa752ec09"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-020/cancel-page-0001.parquet",
+        "sha256": "358cb9f201e6f09e1e8d455905b414d2cc3e8f7226420cb0b61bdab626583bfa"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-020/cancel-page-0002.parquet",
+        "sha256": "449a15e01acf6f2e0eae81d380db4b23a8d08d7b5a8aaa16243e96c96ee99b99"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-021/cancel-page-0000.parquet",
+        "sha256": "394042bf9510d1a786b3ff0966665888389cb96ebb5db782d4e2e4288140738d"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-021/cancel-page-0001.parquet",
+        "sha256": "c5b69550e188152ca0cd15a3c14b91960e974821681a3d93deaccc89f4e07c5a"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-022/cancel-page-0000.parquet",
+        "sha256": "44191752237a0613c86cf113084ea5e8fccdd344f70edfeb8d65d19f142326a0"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-023/cancel-page-0000.parquet",
+        "sha256": "a6470ec3b1a2332b0151b06d2759bb0343436a6e34652b2c066c49a14bbd5fd5"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-023/cancel-page-0001.parquet",
+        "sha256": "fefeb1bee192d75e5878daf48fe0dd41f6f590ac7962d42f770ea8265a398c29"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-024/cancel-page-0000.parquet",
+        "sha256": "9aed5fa0860fedc2b6bf9b30ab2b5564213786288b144fb00be94633bc4c3d5a"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-024/cancel-page-0001.parquet",
+        "sha256": "b7e19932321fe64baf86e48dd54c65536c620bb8b0e16f6a3b68c89bab499d89"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-024/cancel-page-0002.parquet",
+        "sha256": "56d3fdabbf7add7e68235c12dc726a34a6d7d894179dcebfa1a10b97dbd3c6bf"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-025/cancel-page-0000.parquet",
+        "sha256": "301745e5d3d0cd7d004ce9b63ef7c1c8070573567375e5eee6116ad510701592"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-026/cancel-page-0000.parquet",
+        "sha256": "8f07588a34545ada33c6f7eb6b8b1d8470bba007d3166506bf32a3fb70c74d04"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-027/cancel-page-0000.parquet",
+        "sha256": "faf391092efa045b79f8fb2e88d1f3025a69e0f8c7df842c75e6fae06a41306e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-028/cancel-page-0000.parquet",
+        "sha256": "5f5164b0075f2eca1be29dd5c2fdad9fac5f2dcd52ac4346402cdfc472d808f0"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-028/cancel-page-0001.parquet",
+        "sha256": "36c96bc5d12f98193d803789b12affeeb06ef0b2f9317a88957e8f5fdba53c66"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-029/cancel-page-0000.parquet",
+        "sha256": "d66239be00fdef15fbfdf5c443dac0b30a8982b21bcbf008e977273d1417218e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-030/cancel-page-0000.parquet",
+        "sha256": "da27e88344eb45093943a3648dfe5b46babeb9e529f1083a19c8ae0e5f093976"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-030/cancel-page-0001.parquet",
+        "sha256": "040901136aa277e8b6f878f55df0b1e7f07a1984dae9956a8da019ea828aa1d0"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-030/cancel-page-0002.parquet",
+        "sha256": "e71398b34dc3be76551de8c961ff231bead7158dbd9fbbd2af6ceb920a0ed055"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-030/cancel-page-0003.parquet",
+        "sha256": "a87a5d5104236e9c018901316293a242137365d55b413759e9ecaeb3333d4a0d"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-031/cancel-page-0000.parquet",
+        "sha256": "86e149c53e8cf102cfc95087b78e37f0e23e8fe5c31b59b9651a0109e546e1d8"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-032/cancel-page-0000.parquet",
+        "sha256": "b3a9c562af17505156f168696eb5f933fd99acd08752accda40a7a74e0268897"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-033/cancel-page-0000.parquet",
+        "sha256": "2888caaa3abddeb99c3e698e3e37214a0bf329440c9c68b2bc862473bda352ac"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-034/cancel-page-0000.parquet",
+        "sha256": "bc21080d037b76d1c271464b81cc5108c66d9e806c22458b9654f37c97ba4ed7"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-034/cancel-page-0001.parquet",
+        "sha256": "8807a3cb3718c92b0de3d8ab46b6cc204c87988f4686aa9c90aa000395318432"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-034/cancel-page-0002.parquet",
+        "sha256": "b780dc556bcc31075d0c85281639d04a779fb31d9f48f310194b049a0b5bd902"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-035/cancel-page-0000.parquet",
+        "sha256": "33f7f59977359be6979b90e1dd2a4e29cf54b29adb85287a51911eaa7b526808"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-035/cancel-page-0001.parquet",
+        "sha256": "0324bd27f8fb8e1692ff91b4d2009be1136d9cf0b0091bceaff2503f8467d27c"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-035/cancel-page-0002.parquet",
+        "sha256": "9718917153a3bb8806d86881321a3eba613a68eed679ca1a9b1872520a291bbc"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-036/cancel-page-0000.parquet",
+        "sha256": "5494ae5abd0cd022d7fe3b13b4a1aa0e00d87d65f40dc42edc670a8e3eb3b545"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-037/cancel-page-0000.parquet",
+        "sha256": "6503806995874c2613461c97f61bd1415b6d5ead745c14a0254e4cd2e4bf8202"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-038/cancel-page-0000.parquet",
+        "sha256": "c8169bad86a753aba932c32fe9d695fcceab36792c64cc2356c985ad6a37dc01"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-038/cancel-page-0001.parquet",
+        "sha256": "91c507b8d28b772e7694a14143418150d587783cb16b7f36e5df125bf247ae64"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-039/cancel-page-0000.parquet",
+        "sha256": "28d5bb5c83a8a54a4220bc41979f3547ac90c36987a4cdf62a8c7e19ffb3312d"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-039/cancel-page-0001.parquet",
+        "sha256": "99ef9d7598181c5c188f96c62b8e553a785e328363b8b25938d0579269e835a4"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-039/cancel-page-0002.parquet",
+        "sha256": "c3d3ec5f60af09b3ab2ca695d8c2e608194647d35fc7325faa161126e66af4b0"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2026-06-30-supplemental/order-page-0000.parquet",
+        "sha256": "9d9cbf0a3da0ba2e927e257956abfbadf7c203539667c0dee19aa477f26ccd7a"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-page-0000.parquet",
+        "sha256": "f4970dd9f038ef086ed066bdd30e0e14c8e06256846e1129f42dbcbe8d893d12"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-page-0001.parquet",
+        "sha256": "775f187a75d013695b17fe5ec2514eb6fb3ad5d52e4c4842b92fa39c4c497f8c"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-page-0002.parquet",
+        "sha256": "b5464a5686cb6f5fed6495f3f5cbc7ee18a2f06527d51db5ce483452d6cbf414"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-page-0003.parquet",
+        "sha256": "7052da59a313e08c5374effa424f81626b5ff2f30a0d4e83b9bb1db86cb33c78"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-page-0004.parquet",
+        "sha256": "8c5d7e737aa830c60f92d274c3185ffb1b5251a99a03a4bfe443cc3de31c1219"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-page-0005.parquet",
+        "sha256": "c2d479d88ce75fc108adbbce3df80f4b4209a9ef36aa8d12ade10267d0ca6b79"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-page-0006.parquet",
+        "sha256": "d562d3dbde2ff2ca6dcc3c7f46d0de0e695ac190b7ff48404f3905f8c38a189a"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-page-0007.parquet",
+        "sha256": "dcaffe71319f37fa7d09def6dcc394e7c824fac5659ca39ed1b464a4b8a11bcb"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-page-0008.parquet",
+        "sha256": "1c3e5097614c642801c60dff436650311324c0db0d58eefeebd40fcec210c940"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-page-0009.parquet",
+        "sha256": "89df283ee55d0fe252c0ecd168dd093a52f9977fd20aa7cdfb06cff1e753ec4a"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-page-0010.parquet",
+        "sha256": "3ceb84639fde99aee574ffbe966f4755933d040c92a850c6f86497e2c8f6efe5"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-000/order-page-0000.parquet",
+        "sha256": "37877d137c00091275a6f4b1c50e9e207ee041368e7adf41e800de020ccb4cd1"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/order-page-0000.parquet",
+        "sha256": "a662eb9ded2c05b5b51f707415606c5b93f2b500d7625a079923b5ca0e8ca361"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/order-page-0001.parquet",
+        "sha256": "c8bade1d100d98ffd2061ef849f13e75a6a190bf3e39aa1a9237a49fc0d5e7f5"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/order-page-0002.parquet",
+        "sha256": "ca530856cf87d64893992a27ba8c5b166c061c25cd1ba9b5b2053d82e9ab4577"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/order-page-0003.parquet",
+        "sha256": "b3baa653cbc48bcdd6760dee212f14c87423ae4f159a23ea33470103d948d35f"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/order-page-0004.parquet",
+        "sha256": "a9211538af4c866c32d32573002d310f70d80c3aab4679513413bb59c5ec4682"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/order-page-0005.parquet",
+        "sha256": "2c3ed5d8884f654d9a50fdefc7dd5a5d108e81d1a9b127138c0994ac49cce6d7"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/order-page-0006.parquet",
+        "sha256": "472cce5d8b6397c81c72fb48cfb88028839502462bd5b8959b434395b6c1e9dc"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/order-page-0007.parquet",
+        "sha256": "c8db4ec215b8601cea283dd7c862b544d8dfd9ebf27f0a4236f37775434da216"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-002/order-page-0000.parquet",
+        "sha256": "b768d2d63d9a2fcbdd1c0f77591dba5c9eacd0265a85af46c251d9605c11ac1e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-002/order-page-0001.parquet",
+        "sha256": "b170e728cf398c680df5b6aa78e4415e644885d6c9773685c26a833760e1b3b0"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-003/order-page-0000.parquet",
+        "sha256": "4b5d0657b3c66bab282e25d65f29607747ffd9c916ae19eefdb40e881d92e52d"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-004/order-page-0000.parquet",
+        "sha256": "893ad27d6b1582947b18d9ea9d6ca6aecd04f1497caabd47b5eeafc2a6778a06"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-004/order-page-0001.parquet",
+        "sha256": "c78f0499b62a277ab9f53e4dcf2357ef4afe4a7a5186945bcbc086d688087135"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-005/order-page-0000.parquet",
+        "sha256": "a96defe0dc15201350f7f5ae9a699ce17d904851518412a9b9fd9e9b9e95774f"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-006/order-page-0000.parquet",
+        "sha256": "0df710312ba238526e17af8dff0f200c2e216452a7fb2599f096d99207844d8d"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-006/order-page-0001.parquet",
+        "sha256": "309c9325831e9aae2d9e26dbfb006b9199593afc64884e47730f7cb9388589de"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-006/order-page-0002.parquet",
+        "sha256": "0bef09824175de2c6ef839498eab672bab319f772ddfa59615805cea88239ddb"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-007/order-page-0000.parquet",
+        "sha256": "42fab7a7be02a7c4241f5b05f9d7ef017b34aae2b49ebac913c45cb5c7e343ab"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-008/order-page-0000.parquet",
+        "sha256": "406bab2d100c9792ea2b718037204671938a6008b099c1eab39ebe0f9aec3394"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/order-page-0000.parquet",
+        "sha256": "f1695fe387a8fbdb5bf88da8505e8d483aa227e090d657df14fec6f1ef528198"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/order-page-0001.parquet",
+        "sha256": "ac2476d6e5cadd1d8d1460dee81a3fc96ba432e3241a41763bec8d2de6cfdd04"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/order-page-0002.parquet",
+        "sha256": "70d6c8da023d9cdbaf8c99b97a63b5b55deee7f8b2dd9a9e9e9bf7b3e4611c3f"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/order-page-0003.parquet",
+        "sha256": "6dc24fc6e02a89ce301da9f01358d565dea62b16c41a06886b34d2115a54f513"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/order-page-0004.parquet",
+        "sha256": "d61841ca7a2e73cfaa583c630d41ce805614a846fa1b80a21030f38cf8608db9"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-010/order-page-0000.parquet",
+        "sha256": "62503869fe80bd360d6d9e296ff2f7e1f038e70c73e7fd6147535bef4304ed0e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-011/order-page-0000.parquet",
+        "sha256": "f49aa559cc3490db347cec5118768ddbecfad7bd2f771cb09ee99562c5720e8e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-012/order-page-0000.parquet",
+        "sha256": "84ad10db39e4ae1adb33d0de6fde72c63ce84fdb27534f750023d090e14dc3f1"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-013/order-page-0000.parquet",
+        "sha256": "d8d95b2cf628e525d26e4f22356279364ba24ae32ded6b6d2d2c338c65349d07"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-013/order-page-0001.parquet",
+        "sha256": "74085e8e8f55b50b09090186cd38d91229d2ee23bb91f476adbeace43a508e6a"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-014/order-page-0000.parquet",
+        "sha256": "24ec0f53b14f75ff2e5ab1d4145ea2fa870c5e899915894f33ff81fc87a9f7ef"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-015/order-page-0000.parquet",
+        "sha256": "08628552db7f827bbc95bc544653185d67a17d3735866f6385d699ba76b49f00"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/order-page-0000.parquet",
+        "sha256": "15c35ba92035498f1444499a1a8aa00438a8f029abbfa36c7ee412d27a38dc7b"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/order-page-0001.parquet",
+        "sha256": "da299f5e8f5ba2f545c7fc652a1f10aadda9fe615054cc99f3f03d83fa55d908"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/order-page-0002.parquet",
+        "sha256": "af25d4603cdbee2c8200e7ab52956e32f089169c9a4c550dc5d9e652d1cb7026"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/order-page-0003.parquet",
+        "sha256": "146204f0e32252336b92f138b945551f6caea5d27c5f3dd8c98b4e7ecc6294e9"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/order-page-0004.parquet",
+        "sha256": "03adc6593bc9e70b49bf21104a5f41a3df54b6fb686edfc268597b074e8dbb5b"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/order-page-0005.parquet",
+        "sha256": "920536b22d13aed14b6837dc71ff0caafede3e63fdf5c532a6dff394a1074232"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/order-page-0006.parquet",
+        "sha256": "3ab5ab771bc69782798fff75e660c0de1b5feea15e616c5400b24a50cd498ad0"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-017/order-page-0000.parquet",
+        "sha256": "6b015bdd280ae3386de5e25b5b881e42e33c60d8c0e57b1d38c7ee55e5aedb4c"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-018/order-page-0000.parquet",
+        "sha256": "dfa13b1f1fca5c6ee5a72763599a1794ee21e43d0bab2504df177ef8ea274615"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-018/order-page-0001.parquet",
+        "sha256": "62505f0c8dbe7ca0c4aa6cdb63f7e9b45e587f17b49c1ef9050547c820af36e3"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-018/order-page-0002.parquet",
+        "sha256": "900fb4a4f735d1610c341b6125bf4e4674cc3413ff78c55fd1a3b213da0b3ea0"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-019/order-page-0000.parquet",
+        "sha256": "b55d87f883cfc9355a9b72ec400c280fbc3537180220263ba08a4abcb5abcbfd"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-020/order-page-0000.parquet",
+        "sha256": "27a44ee222caa2edc9a5810d015db60b86c3d5d1e02aa072b401c6b536825ce6"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-020/order-page-0001.parquet",
+        "sha256": "1558ec241945526e705ab32b569d355562df518a480bb013fa7023f7cf12b90e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-020/order-page-0002.parquet",
+        "sha256": "5cd969886841af1a9f6751bc5fd6ad4f847ecdeaebb6cca4028dea96eeefecdb"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-021/order-page-0000.parquet",
+        "sha256": "916a66c8aed0bf54bbc141ff455307b96c23745c89cb9a124fa15cc64a6a7122"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-021/order-page-0001.parquet",
+        "sha256": "f39e215be15cebbf40e7b5cfd64c517a5488e0e055d983c0a87b134b57095e99"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-022/order-page-0000.parquet",
+        "sha256": "06a21332cdf92680b62ec839865c853c1c77521cc7c8944f11fad0c7514f5e1e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-023/order-page-0000.parquet",
+        "sha256": "7f255f1ce897f744254af8457f3970b7fc52fdbf9bfa59f940e69db2fbebea11"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-023/order-page-0001.parquet",
+        "sha256": "75cd872b4c7c5c6a099c23643b44f4d9172877262782745c69e00d1c724bf52d"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-024/order-page-0000.parquet",
+        "sha256": "979476eec5ece1fcef73c29dbdd7d2fdd8daa636be6bc3603ae1a3a280aa6eb4"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-024/order-page-0001.parquet",
+        "sha256": "ceb82ec55338d666c2a5ce90dfc9ee8a27b5d935b451da8c7f270719ecebbc9e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-024/order-page-0002.parquet",
+        "sha256": "372dde7658de1a0b9c747955ee4a480bc6fc7b7bdfe605da01dfa037547e7862"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-025/order-page-0000.parquet",
+        "sha256": "626a19f67d978cb7429d5fade97a7f8ed277ade085e193ea5365b25db2448746"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-026/order-page-0000.parquet",
+        "sha256": "aa09c839079c2a23afe4af6a8dd0e8a9646da04641c3eb48c45332f4b3a3ae0b"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-027/order-page-0000.parquet",
+        "sha256": "3709e545538d006eee3b4a9c0197d0c0bda335e1e021cc7787c708792ea1a6fd"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-028/order-page-0000.parquet",
+        "sha256": "af6536c2f20811dfd04d8e91f2a3528bf300ad6de3d04385650382f0c6c9f2b7"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-028/order-page-0001.parquet",
+        "sha256": "8616fd6c8b27224b68f7ecc0d7db93a122796e9eb0b469125c09adc8db772653"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-029/order-page-0000.parquet",
+        "sha256": "90721ef36cf2e0cc319a85dbbb841f586bec6c3780b3ff590f7471727d320c9c"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-030/order-page-0000.parquet",
+        "sha256": "e41884d972ad8b941d4d883c8b4abefff4f499ec94e9a10e99ce074b784b3149"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-030/order-page-0001.parquet",
+        "sha256": "6ba96cba19a1468d7a2e8483284fa3736e838c6fb4760d5930d0880ea67c677a"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-030/order-page-0002.parquet",
+        "sha256": "338f91a4c1002627d310e0496836044e46bdb48146beedb4a5b29d566f255749"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-030/order-page-0003.parquet",
+        "sha256": "1ed6525362a4adbc6014c1f769e8b1e1020642f0743995bac83decfb1f8f7592"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-031/order-page-0000.parquet",
+        "sha256": "e18df356652bae18ec3d7c54ab722d09a2ccfbb5943b65e74c55632c3c5ada26"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-032/order-page-0000.parquet",
+        "sha256": "97e59d753d526e68c7a13f8b6f1be3479c6a29fd2d1c0ac586653a18a73273aa"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-033/order-page-0000.parquet",
+        "sha256": "1285ab0c81fe70e385e545cbbb344484a973b07d4cb9b661aeaad1bed8e530ea"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-034/order-page-0000.parquet",
+        "sha256": "d4b2c8ac057c9019fd3c569fab54c6b8f18ae03eb73c19e7c7dd21d3ae075548"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-034/order-page-0001.parquet",
+        "sha256": "a802842ccb19ed2dc912e7c43fc927799ec64c369ebeb3f5a398e01a9dcd0a5a"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-034/order-page-0002.parquet",
+        "sha256": "7406329899172b23b8fdc2e3a4ed8d85417a03430072bf9d0cc2804162af569f"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-035/order-page-0000.parquet",
+        "sha256": "2b94cc57c17a6216133cf47dbd50dc686c9e0519d4f9b61774b9f5f15f4a164b"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-035/order-page-0001.parquet",
+        "sha256": "5d0e684a507356bf48a339a06be995ca4b9412535fff5d7af166da48fa1e53d7"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-035/order-page-0002.parquet",
+        "sha256": "1e608efc88f10e5ee2baaadb33e56639fb15e50d1b06f06b9cf475da12a37325"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-036/order-page-0000.parquet",
+        "sha256": "2ab18d5db893ea97ea5a9e7c846565cddab888ed15c8a9c005bb55f931a1d5d4"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-037/order-page-0000.parquet",
+        "sha256": "83c63ffb1d27934b3377e46137dc34fefecd8c46f05dc75e23c0096837ad1c5a"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-038/order-page-0000.parquet",
+        "sha256": "8a5cafd33072be733da30c8a29d25141e8db25cfda45f4a57557fcbe62c7f94f"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-038/order-page-0001.parquet",
+        "sha256": "76dd1910f3bed80840b92390a98a3721681157a0e0ecee65787c15b8fde3e38e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-039/order-page-0000.parquet",
+        "sha256": "fecdb7eb440e3ecd9350851101220a4e4a6c7d3f4c6c46ba80c664a9032e0876"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-039/order-page-0001.parquet",
+        "sha256": "407f4edc4e9d93e340f586aed6f4d2579b4e11abbcd6fa5187b8a4c4c69d1ed4"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-039/order-page-0002.parquet",
+        "sha256": "5ad51fd63b7a6423e28a60d6165c8f6d12863ce67921957d4f0ba5b91f940448"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2026-06-30-supplemental/trade-page-0000.parquet",
+        "sha256": "a1e879b1635e3291539c95758c51170bd70a03acc3b43cbc6eacf83cd71012bb"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-page-0000.parquet",
+        "sha256": "4a1c30cfeefcb11794015838f841a714b1c4f2c108ffb1c02e114e19ac4d8848"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-page-0001.parquet",
+        "sha256": "ff23d0f505367391f644037571f46430d312f69d3b1508f3f38afdb213994716"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-page-0002.parquet",
+        "sha256": "a0e65cc60267fe22e4dc5ab1c6b5318693fd6558b73d93703e36a8bb095e0bd6"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-page-0003.parquet",
+        "sha256": "933e3bd3e7dae8eb4b025ccf66745985a60206cb0ffcdac994086ca2a9bf1d85"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-page-0004.parquet",
+        "sha256": "e4e0ec72dbc4378bd507080645241c0d275b8614885b981d31d4a6678dafd8ce"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-page-0005.parquet",
+        "sha256": "c774a7a1894e0255a4e3ccdf0e4312350f22649fcc4b8b35541808e6e36bdb97"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-page-0006.parquet",
+        "sha256": "c611ed9a1fc065e45c2300b0f89912a0d973ad69f214de579eceb4493515107c"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-page-0007.parquet",
+        "sha256": "1d9be382a23acd708ec7bf6cb8935174f02d924542901c3943917dafae1d2ffb"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-page-0008.parquet",
+        "sha256": "65045f821f6e81a7e4b4350d7386e5aa72eb110e98d37b88565be7c346b6714d"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-page-0009.parquet",
+        "sha256": "49c1246485ebc37aeeb99a92235c1597ebeea6e023e58391a096dd614b4b327e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-page-0010.parquet",
+        "sha256": "23b8dfb5a6b0fa2c5d8b6918e408c9a1da8f5f63f8112ef59ad48fe3273bc407"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-000/trade-page-0000.parquet",
+        "sha256": "c162c7df051b66c6c06a547b0feb2da2636f09e993eafc67cf65fc3ab9ca8d82"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/trade-page-0000.parquet",
+        "sha256": "3f6ccfd4a6ee4e181396643a1db9ecb40b75cee06b3ed7fed950f40b9a33465b"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/trade-page-0001.parquet",
+        "sha256": "ae700332eb6894522a350489f609bb3248707792dbb25aaa80af4700ca6bfa3c"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/trade-page-0002.parquet",
+        "sha256": "d4c650d62b88560e99d60e87c976036b01166446fa2a73cdd857f5a0d7bfcee5"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/trade-page-0003.parquet",
+        "sha256": "348d8508c8b57ae8ae16ee56979a33937a7a914f2c40e319e18722efaebb092c"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/trade-page-0004.parquet",
+        "sha256": "45bc1e0173c1c98592d2613e8b8d36efae0ca621b73c5c9a8b6936aa17f25448"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/trade-page-0005.parquet",
+        "sha256": "ba3938c5272b043cb64c2116168bd87450cc6ab9c6c76c98f61af96c82eb1474"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/trade-page-0006.parquet",
+        "sha256": "60d36bcbeb194d984986f593099d5eaa7ef44398f2ea96a91f6ab5c2372c835a"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-001/trade-page-0007.parquet",
+        "sha256": "3c095617cc0123253f6abc5d9424f457bda6b8ac514d15b5c2064ccfd0e7ccd2"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-002/trade-page-0000.parquet",
+        "sha256": "85031dd4535585580af00a47794b6eb0a7108f820ae34d27cf928d39ebe80a7c"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-002/trade-page-0001.parquet",
+        "sha256": "ecc8f0bb7557e4e5b4c3c23732de478445ed1e27f1c9e41c38e5e3e4ca37cdff"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-003/trade-page-0000.parquet",
+        "sha256": "d95ad1695acfb39dcdd8ecfcd972980bec0edcf9d3b4a021081f055cf4c00e45"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-004/trade-page-0000.parquet",
+        "sha256": "2bbc5eaf69b2f121d5ef1ce82fc88ff0c7daee990c1b4b2d8ddca373859f28e4"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-004/trade-page-0001.parquet",
+        "sha256": "16c0bae9452327053d3b8707bdb54486cd5023b6c8bdf2eb6afd5d9de817b836"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-005/trade-page-0000.parquet",
+        "sha256": "1c5be45afc21d8c7e44b0887445312d52cfed864ef3401773a1fc92a9f930498"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-006/trade-page-0000.parquet",
+        "sha256": "5409655c54a79487ca00ba33679adab388e91ee3247c3214b7ac96e65c9525d7"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-006/trade-page-0001.parquet",
+        "sha256": "3fd12576859437db829b74d27046c5b52643cdb95dc04e69ab299e3d433317b8"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-006/trade-page-0002.parquet",
+        "sha256": "5deadaaf4bd0e9b5fff05a376cd02959835f85c33838a4a1b5fb9eeb187a8890"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-007/trade-page-0000.parquet",
+        "sha256": "589c168331d5e2a2fd0867bd628f6a23d86be1a3efbfee392cbff7836ab8a4ed"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-008/trade-page-0000.parquet",
+        "sha256": "4387b1c42ae28385a870c72193651513665db4d226119b4e408b11a2b98daf25"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/trade-page-0000.parquet",
+        "sha256": "3c8a03f7af524a4e10a105852c8092a96ec5c0494ce97b045ca2423fa01e0061"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/trade-page-0001.parquet",
+        "sha256": "54d9c8bee62273404cfcca9d3e12e4410e2f3f6f486608ffff88ff26cd4cb1a8"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/trade-page-0002.parquet",
+        "sha256": "177624081b5550af767aefa3194e1846cb79cb4a376774d4abf05db6d04248e4"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/trade-page-0003.parquet",
+        "sha256": "ceea2c6a23969c1d49ff1ee7f9b31299bed692f7f3345d7fc65e6e7b4cb0e0ca"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-009/trade-page-0004.parquet",
+        "sha256": "26525574e8f99e576dd6aa677902105ca943f1115e80409631b41bed6c7d962f"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-010/trade-page-0000.parquet",
+        "sha256": "02e0dbf3019ca4bc3fb8b1b1b9e31daa1c07e4036945c2385043fe25691f0bbf"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-011/trade-page-0000.parquet",
+        "sha256": "6c34352f1d7349a63c9c7348c738c159a35b321845ae3e9b883a2f11334439af"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-012/trade-page-0000.parquet",
+        "sha256": "a4f72ac88cf44a08b2e26fa667b3e48231fb198e340064d009cf4f82b56f0497"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-013/trade-page-0000.parquet",
+        "sha256": "18d5fc4050e54164731226bf44dc391a5b28a5be993646fb77f1789fc93299bb"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-013/trade-page-0001.parquet",
+        "sha256": "21c13e0c1ad05283225066ccbb281fafbe8fcc14b3577f17abac7433c343fd31"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-014/trade-page-0000.parquet",
+        "sha256": "36e8d2095a12f5aae2cbe8ebfd8444667fb8a998a630b63cb747ba2a6e852240"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-015/trade-page-0000.parquet",
+        "sha256": "21b11076e7d1df8f9073cd5fda6232c1c72bdc65bdf495974019a9e9ac81f2e8"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/trade-page-0000.parquet",
+        "sha256": "396b3d14019fa7ea12c85948dc88b33a20ed29cd8fd51c12b2d5bd843f2e8623"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/trade-page-0001.parquet",
+        "sha256": "3a127ae78f9125c3743fbb6b61a262ff8a39414a99be77cf98beb19c375b1cbb"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/trade-page-0002.parquet",
+        "sha256": "03079a9493ded4477964ebfe03584e292fc2dd28565382c40c302529f995bf4e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/trade-page-0003.parquet",
+        "sha256": "8d83577fa5f8ea636f2f08720f337718c57ebb6a31dcc33d20daedd5fef51f44"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/trade-page-0004.parquet",
+        "sha256": "3ed19852a8e567e658558a075bc72ede50e43f59e9eb53d3c889b5942ba887ca"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/trade-page-0005.parquet",
+        "sha256": "c409e678dc6b399defd2cc017418ec7dcb0f75307388ee864f63dbc806cd5206"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-016/trade-page-0006.parquet",
+        "sha256": "6e466582892b0006fdf54da5c7acd97876f0db2158b5055c12504de7c86c24ba"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-017/trade-page-0000.parquet",
+        "sha256": "d3e08bc5ed544aee43f6d86f4b82a66b072d56ccb8cb482547f21e6e12e75eb2"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-018/trade-page-0000.parquet",
+        "sha256": "bb02d76231511da3facb240f274a57213a23f661cf34669b35412fe3830d27b5"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-018/trade-page-0001.parquet",
+        "sha256": "9e52d01192ccd8a307efd2791f2019a7480ce7ff2fe7e7c58c4ee85f6ef56985"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-018/trade-page-0002.parquet",
+        "sha256": "6316fcf8771fc7619be11afefae9f22bb1bcbb78e57c389f27c9f29af407c082"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-019/trade-page-0000.parquet",
+        "sha256": "4e8586690a6bdfd1766c33e8d4af1aa57960c00d87617fbbf408279240ead1fe"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-020/trade-page-0000.parquet",
+        "sha256": "f002375f67619187bb935d3bb7f58046d562fa4ad16ea87eca842d8aca1f58a7"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-020/trade-page-0001.parquet",
+        "sha256": "9848dfc81d49cbcb05901424472437392127d6f1f63e39b363c20894e8c9acfe"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-020/trade-page-0002.parquet",
+        "sha256": "847c35fc9faebb856d67f879a0e1b4a48ef5981d043cd7bdfca51174fa22f17f"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-021/trade-page-0000.parquet",
+        "sha256": "54fbd5c8e2ffc4733d58d5e917f3df8803447b0f13776cca115ebe5484cc6d9a"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-021/trade-page-0001.parquet",
+        "sha256": "1c6e0d0d4e8b0a43f76d9fc2c3c1aee39b6ff24f7afcd2fa3c2947a6b0ea9dcc"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-022/trade-page-0000.parquet",
+        "sha256": "ad2e4e6a53178131960118eedd157c7b0a90d9f4f95f4dea9d283440dea5a675"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-023/trade-page-0000.parquet",
+        "sha256": "436ec918eab28bc22c6308f297006b3d2d959f63faaee90519d923a84d00baa9"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-023/trade-page-0001.parquet",
+        "sha256": "35a4b030c9793076a1b82ae2d0875272e17bc8d473adcdf7a57b6d20d04e3d10"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-024/trade-page-0000.parquet",
+        "sha256": "1649017f8583b0066571db721aab214a438446784d378fc62a9625df1f0ae751"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-024/trade-page-0001.parquet",
+        "sha256": "cda10b1d25dce647a1d11c6eb2505e870ce786119e85e6d8b65816423bf2fb85"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-024/trade-page-0002.parquet",
+        "sha256": "5038e8e1161413c971ae40c7ca877e6f5e0f1701e0f19fc91b31247426034205"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-025/trade-page-0000.parquet",
+        "sha256": "5ab9ad47037d09fd59eb5bbfd5aedc4cded6a9e8a6f34f86f39b2505706db672"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-026/trade-page-0000.parquet",
+        "sha256": "8b91ef5e8f7253357e6261f6434aa7e8c89627cb05f96bfa6f27a15ed6caa7f0"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-027/trade-page-0000.parquet",
+        "sha256": "0a426835af11f44d7bd2a806f53c7647e8826998a169c00932824b3ad236facf"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-028/trade-page-0000.parquet",
+        "sha256": "36be675763a0d5c46eb206612982b6708ba51bf5095dde155a44e15084d3fda0"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-028/trade-page-0001.parquet",
+        "sha256": "fdea636caf1ad6975dfc5b2765a2fa040161de6ba10f99b33d4fec10250fb9fa"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-029/trade-page-0000.parquet",
+        "sha256": "c7a48ff169812a23c2703deeaafcb1ea061b131a0d993a9368a7a973be5e123a"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-030/trade-page-0000.parquet",
+        "sha256": "7c5a530eacac635461b06b9de35013b677bfb2841c365560bfb252411b179fb3"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-030/trade-page-0001.parquet",
+        "sha256": "3022a135dca5f0db01527d9f43b54cdef1f1902dc692ba538238583a596907d5"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-030/trade-page-0002.parquet",
+        "sha256": "bf0050ae57212e7e616679fc396bd90da40a3e2ba6db9c1ccbe538420c8c99f1"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-030/trade-page-0003.parquet",
+        "sha256": "54af41606aa88dec288f8e00abfe4329337a4a2b0781c8d867384664d021b5c0"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-031/trade-page-0000.parquet",
+        "sha256": "163538af599a7db4b1e256284ab83b725bb74568f519af1389d04fdcddc51d32"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-032/trade-page-0000.parquet",
+        "sha256": "0590a90acd696412c3e32d81987ef540ca1ec0acdc42d460bc6367a82a67a434"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-033/trade-page-0000.parquet",
+        "sha256": "862ff215679b4c10befbda1f6bd7ec2a65662e30348a0e5997303cf678d95ef2"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-034/trade-page-0000.parquet",
+        "sha256": "d460e2e3e752a9f23cb2d9f330e5a5b94678af3d00d153abfd3f2ac9032682a0"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-034/trade-page-0001.parquet",
+        "sha256": "2856089adf532fe9bb89d57f0668d29e8ff819edac3e33732578ad33fea0aa0e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-034/trade-page-0002.parquet",
+        "sha256": "b2ebcf18a24fe343ab25f116517a99099696580eb06d6a61a54578695ee31f5c"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-035/trade-page-0000.parquet",
+        "sha256": "9d945351d34b5993f5d12097508e689af621b0b9aa69dfdffccfce32165dfd55"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-035/trade-page-0001.parquet",
+        "sha256": "5760172eed67f6d54af50608976d2b5b76eb877677806229741dbdc8214a0db3"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-035/trade-page-0002.parquet",
+        "sha256": "bae0b89f308c559b072fd4936bf4c6dccc3a0ed508ccb5c68a767b25c8de2e92"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-036/trade-page-0000.parquet",
+        "sha256": "3dcd582aa421ef51bfa0252842411a1e2e94d15de2be2d33d28ed35413540d4e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-037/trade-page-0000.parquet",
+        "sha256": "75b724a2a093595af3d8fd2c98ef6dea3f59873b2a63a0312e5a670e6acdca09"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-038/trade-page-0000.parquet",
+        "sha256": "cac7b13f273c0684b325eb82d2e64fdfcfbb2c0a9a6ae4e73eabdfcd1c87f763"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-038/trade-page-0001.parquet",
+        "sha256": "22e9794053eec862c2e42e08e6a828d307cc95624d0f2fb1f5fbb58272f3474b"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-039/trade-page-0000.parquet",
+        "sha256": "fade4bf6ae9945cabe2f9397f3e4da5ed1a875c252cea06cdadfab8cee714853"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-039/trade-page-0001.parquet",
+        "sha256": "91d65da324b6b89494edc775088bbcb371f6dccf7e67206f6af6bdea2ed39526"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/group-039/trade-page-0002.parquet",
+        "sha256": "417579d284ff36109f61f1d9c6897b05a24647f1fe00b40958ec562a7357672b"
+      }
+    ]
+  },
+  "phase_query": {
+    "source": "l2.official_snapshot_history_raw",
+    "date": "2026-06-30",
+    "interval": [
+      "09:30:00",
+      "09:35:00"
+    ],
+    "pages": [
+      {
+        "code_range": [
+          "600000",
+          "600110"
+        ],
+        "rows": 7895,
+        "read_rows": 7895,
+        "retained_rows": 7895,
+        "discarded_rows": 0,
+        "bytes_read": 165795,
+        "first_row_seconds": 0.07649433426558971,
+        "elapsed_seconds": 0.10048717074096203,
+        "peak_rss_bytes": 2760671232,
+        "query_count": 1,
+        "drain_seconds": 0.07842939905822277,
+        "sql_lock_wait_seconds": 7.348135113716125e-05,
+        "trading_window_wait_seconds": 9.590201079845428e-05,
+        "sql_first_byte_seconds": 0.07501589879393578,
+        "transfer_after_first_byte_seconds": 0.0009580831974744797,
+        "parse_seconds": 0.01394461840391159,
+        "grouping_seconds": 0.00767098180949688,
+        "max_completed_query_rows": 7895,
+        "max_completed_query_bytes": 165795
+      },
+      {
+        "code_range": [
+          "600111",
+          "600323"
+        ],
+        "rows": 15675,
+        "read_rows": 15675,
+        "retained_rows": 15675,
+        "discarded_rows": 0,
+        "bytes_read": 329175,
+        "first_row_seconds": 0.03325763717293739,
+        "elapsed_seconds": 0.06315409578382969,
+        "peak_rss_bytes": 2760671232,
+        "query_count": 1,
+        "drain_seconds": 0.03558110259473324,
+        "sql_lock_wait_seconds": 6.888248026371002e-05,
+        "trading_window_wait_seconds": 3.0299648642539978e-05,
+        "sql_first_byte_seconds": 0.03216809220612049,
+        "transfer_after_first_byte_seconds": 0.0015147067606449127,
+        "parse_seconds": 0.01821432076394558,
+        "grouping_seconds": 0.009012682363390923,
+        "max_completed_query_rows": 15675,
+        "max_completed_query_bytes": 329175
+      },
+      {
+        "code_range": [
+          "600325",
+          "600741"
+        ],
+        "rows": 31674,
+        "read_rows": 31674,
+        "retained_rows": 31674,
+        "discarded_rows": 0,
+        "bytes_read": 665154,
+        "first_row_seconds": 0.029215382412075996,
+        "elapsed_seconds": 0.07839284837245941,
+        "peak_rss_bytes": 2760671232,
+        "query_count": 1,
+        "drain_seconds": 0.03277101553976536,
+        "sql_lock_wait_seconds": 6.510131061077118e-05,
+        "trading_window_wait_seconds": 2.7351081371307373e-05,
+        "sql_first_byte_seconds": 0.028119346126914024,
+        "transfer_after_first_byte_seconds": 0.0027540940791368484,
+        "parse_seconds": 0.008739316835999489,
+        "grouping_seconds": 0.036415623500943184,
+        "max_completed_query_rows": 31674,
+        "max_completed_query_bytes": 665154
+      },
+      {
+        "code_range": [
+          "600742",
+          "601999"
+        ],
+        "rows": 41038,
+        "read_rows": 41038,
+        "retained_rows": 41038,
+        "discarded_rows": 0,
+        "bytes_read": 861798,
+        "first_row_seconds": 0.029182903468608856,
+        "elapsed_seconds": 0.06614910811185837,
+        "peak_rss_bytes": 2760671232,
+        "query_count": 1,
+        "drain_seconds": 0.03359273634850979,
+        "sql_lock_wait_seconds": 8.06320458650589e-05,
+        "trading_window_wait_seconds": 2.849102020263672e-05,
+        "sql_first_byte_seconds": 0.028103426098823547,
+        "transfer_after_first_byte_seconds": 0.0034637004137039185,
+        "parse_seconds": 0.01046682894229889,
+        "grouping_seconds": 0.021574033424258232,
+        "max_completed_query_rows": 41038,
+        "max_completed_query_bytes": 861798
+      },
+      {
+        "code_range": [
+          "603000",
+          "603090"
+        ],
+        "rows": 7860,
+        "read_rows": 7860,
+        "retained_rows": 7860,
+        "discarded_rows": 0,
+        "bytes_read": 165060,
+        "first_row_seconds": 0.02564791776239872,
+        "elapsed_seconds": 0.04088944010436535,
+        "peak_rss_bytes": 2760671232,
+        "query_count": 1,
+        "drain_seconds": 0.027431989088654518,
+        "sql_lock_wait_seconds": 7.392093539237976e-05,
+        "trading_window_wait_seconds": 2.9340386390686035e-05,
+        "sql_first_byte_seconds": 0.024661904200911522,
+        "transfer_after_first_byte_seconds": 0.0009384620934724808,
+        "parse_seconds": 0.0058516692370176315,
+        "grouping_seconds": 0.00727534294128418,
+        "max_completed_query_rows": 7860,
+        "max_completed_query_bytes": 165060
+      },
+      {
+        "code_range": [
+          "603091",
+          "603296"
+        ],
+        "rows": 15703,
+        "read_rows": 15703,
+        "retained_rows": 15703,
+        "discarded_rows": 0,
+        "bytes_read": 329763,
+        "first_row_seconds": 0.026002155616879463,
+        "elapsed_seconds": 0.04717997834086418,
+        "peak_rss_bytes": 2760671232,
+        "query_count": 1,
+        "drain_seconds": 0.028411773964762688,
+        "sql_lock_wait_seconds": 6.835348904132843e-05,
+        "trading_window_wait_seconds": 2.7708709239959717e-05,
+        "sql_first_byte_seconds": 0.024854009971022606,
+        "transfer_after_first_byte_seconds": 0.0015406962484121323,
+        "parse_seconds": 0.0013462621718645096,
+        "grouping_seconds": 0.017066843807697296,
+        "max_completed_query_rows": 15703,
+        "max_completed_query_bytes": 329763
+      },
+      {
+        "code_range": [
+          "603297",
+          "603903"
+        ],
+        "rows": 31224,
+        "read_rows": 31224,
+        "retained_rows": 31224,
+        "discarded_rows": 0,
+        "bytes_read": 655704,
+        "first_row_seconds": 0.026753325015306473,
+        "elapsed_seconds": 0.10834602825343609,
+        "peak_rss_bytes": 2760671232,
+        "query_count": 1,
+        "drain_seconds": 0.030315488576889038,
+        "sql_lock_wait_seconds": 7.204338908195496e-05,
+        "trading_window_wait_seconds": 2.750009298324585e-05,
+        "sql_first_byte_seconds": 0.025906994938850403,
+        "transfer_after_first_byte_seconds": 0.0027331430464982986,
+        "parse_seconds": 0.011949434876441956,
+        "grouping_seconds": 0.06556496396660805,
+        "max_completed_query_rows": 31224,
+        "max_completed_query_bytes": 655704
+      },
+      {
+        "code_range": [
+          "603906",
+          "603999"
+        ],
+        "rows": 5347,
+        "read_rows": 5347,
+        "retained_rows": 5347,
+        "discarded_rows": 0,
+        "bytes_read": 112287,
+        "first_row_seconds": 0.024623142555356026,
+        "elapsed_seconds": 0.03157968819141388,
+        "peak_rss_bytes": 2760671232,
+        "query_count": 1,
+        "drain_seconds": 0.026349542662501335,
+        "sql_lock_wait_seconds": 7.379241287708282e-05,
+        "trading_window_wait_seconds": 2.7511268854141235e-05,
+        "sql_first_byte_seconds": 0.023723982274532318,
+        "transfer_after_first_byte_seconds": 0.0007815491408109665,
+        "parse_seconds": 0.0010406728833913803,
+        "grouping_seconds": 0.003923352807760239,
+        "max_completed_query_rows": 5347,
+        "max_completed_query_bytes": 112287
+      },
+      {
+        "code_range": [
+          "605001",
+          "605303"
+        ],
+        "rows": 7832,
+        "read_rows": 7832,
+        "retained_rows": 7832,
+        "discarded_rows": 0,
+        "bytes_read": 164472,
+        "first_row_seconds": 0.02190323919057846,
+        "elapsed_seconds": 0.030893392860889435,
+        "peak_rss_bytes": 2760671232,
+        "query_count": 1,
+        "drain_seconds": 0.023726731538772583,
+        "sql_lock_wait_seconds": 6.16610050201416e-05,
+        "trading_window_wait_seconds": 2.6891008019447327e-05,
+        "sql_first_byte_seconds": 0.021141881123185158,
+        "transfer_after_first_byte_seconds": 0.0009538941085338593,
+        "parse_seconds": 0.0010345950722694397,
+        "grouping_seconds": 0.0058227889239788055,
+        "max_completed_query_rows": 7832,
+        "max_completed_query_bytes": 164472
+      },
+      {
+        "code_range": [
+          "605305",
+          "605599"
+        ],
+        "rows": 3239,
+        "read_rows": 3239,
+        "retained_rows": 3239,
+        "discarded_rows": 0,
+        "bytes_read": 68019,
+        "first_row_seconds": 0.023274550214409828,
+        "elapsed_seconds": 0.0344929788261652,
+        "peak_rss_bytes": 2760671232,
+        "query_count": 1,
+        "drain_seconds": 0.024652764201164246,
+        "sql_lock_wait_seconds": 6.831251084804535e-05,
+        "trading_window_wait_seconds": 2.830103039741516e-05,
+        "sql_first_byte_seconds": 0.02220994606614113,
+        "transfer_after_first_byte_seconds": 0.0006064847111701965,
+        "parse_seconds": 0.006416382268071175,
+        "grouping_seconds": 0.0031669847667217255,
+        "max_completed_query_rows": 3239,
+        "max_completed_query_bytes": 68019
+      },
+      {
+        "code_range": [
+          "688001",
+          "688091"
+        ],
+        "rows": 7874,
+        "read_rows": 7874,
+        "retained_rows": 7874,
+        "discarded_rows": 0,
+        "bytes_read": 165354,
+        "first_row_seconds": 0.023373864591121674,
+        "elapsed_seconds": 0.03172488324344158,
+        "peak_rss_bytes": 2760671232,
+        "query_count": 1,
+        "drain_seconds": 0.025258619338274002,
+        "sql_lock_wait_seconds": 6.2551349401474e-05,
+        "trading_window_wait_seconds": 2.7220696210861206e-05,
+        "sql_first_byte_seconds": 0.022466281428933144,
+        "transfer_after_first_byte_seconds": 0.0009962338954210281,
+        "parse_seconds": 0.0010527744889259338,
+        "grouping_seconds": 0.005144340917468071,
+        "max_completed_query_rows": 7874,
+        "max_completed_query_bytes": 165354
+      },
+      {
+        "code_range": [
+          "688092",
+          "688277"
+        ],
+        "rows": 15677,
+        "read_rows": 15677,
+        "retained_rows": 15677,
+        "discarded_rows": 0,
+        "bytes_read": 329217,
+        "first_row_seconds": 0.024172483012080193,
+        "elapsed_seconds": 0.037030428647994995,
+        "peak_rss_bytes": 2760671232,
+        "query_count": 1,
+        "drain_seconds": 0.026450546458363533,
+        "sql_lock_wait_seconds": 6.227195262908936e-05,
+        "trading_window_wait_seconds": 2.7669593691825867e-05,
+        "sql_first_byte_seconds": 0.023442745208740234,
+        "transfer_after_first_byte_seconds": 0.0015068557113409042,
+        "parse_seconds": 0.0013253912329673767,
+        "grouping_seconds": 0.008918210864067078,
+        "max_completed_query_rows": 15677,
+        "max_completed_query_bytes": 329217
+      },
+      {
+        "code_range": [
+          "688278",
+          "688722"
+        ],
+        "rows": 31610,
+        "read_rows": 31610,
+        "retained_rows": 31610,
+        "discarded_rows": 0,
+        "bytes_read": 663810,
+        "first_row_seconds": 0.024191953241825104,
+        "elapsed_seconds": 0.053685203194618225,
+        "peak_rss_bytes": 2760671232,
+        "query_count": 1,
+        "drain_seconds": 0.027855489403009415,
+        "sql_lock_wait_seconds": 6.330199539661407e-05,
+        "trading_window_wait_seconds": 2.8001144528388977e-05,
+        "sql_first_byte_seconds": 0.02343047596514225,
+        "transfer_after_first_byte_seconds": 0.0027472153306007385,
+        "parse_seconds": 0.008890949189662933,
+        "grouping_seconds": 0.01649651862680912,
+        "max_completed_query_rows": 31610,
+        "max_completed_query_bytes": 663810
+      },
+      {
+        "code_range": [
+          "688726",
+          "688981"
+        ],
+        "rows": 4854,
+        "read_rows": 4854,
+        "retained_rows": 4854,
+        "discarded_rows": 0,
+        "bytes_read": 101934,
+        "first_row_seconds": 0.02292102389037609,
+        "elapsed_seconds": 0.04072123393416405,
+        "peak_rss_bytes": 2760671232,
+        "query_count": 1,
+        "drain_seconds": 0.0250104833394289,
+        "sql_lock_wait_seconds": 6.920099258422852e-05,
+        "trading_window_wait_seconds": 2.744048833847046e-05,
+        "sql_first_byte_seconds": 0.021976841613650322,
+        "transfer_after_first_byte_seconds": 0.000929592177271843,
+        "parse_seconds": 0.010920928791165352,
+        "grouping_seconds": 0.004489716142416,
+        "max_completed_query_rows": 4854,
+        "max_completed_query_bytes": 101934
+      }
+    ],
+    "rows": 227502,
+    "codes": 2310
+  },
+  "phase_timing": {
+    "wall_seconds": 0.8252477571368217,
+    "cpu_seconds": 0.44355069699999916
+  },
+  "phase_comparison": {
+    "rows_new": 227502,
+    "rows_r3": 227502,
+    "exact": true,
+    "new_hash": "8a78d2674cd90cfa2b11d117866e7d33fd45d77cc3c954891f6f407c9fec8723",
+    "r3_hash": "8a78d2674cd90cfa2b11d117866e7d33fd45d77cc3c954891f6f407c9fec8723"
+  },
+  "phases_sha256": "9919d81b4855fadce933d15f4dbfc866a4fe27a6db586fbf35ac624e2459f4cc",
+  "index_root": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices",
+  "indices": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-1.npz",
+      "sha256": "b7ab8db8edd0f3c09e5d75e93ba10a887416b4ef3de9fe0ff3c75302662882e9"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-2.npz",
+      "sha256": "a7736634af414fbb5de488ffc65bd69873d09b15ea66b8bc028a4df065cedac3"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-3.npz",
+      "sha256": "d81988b77f7e9329f890d1cdc6ab3a4791cf6a4b9435a9d858f9f62ee79741c5"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-4.npz",
+      "sha256": "33b611b4aa16110cb004aac272fc703ade5e883751207db9222c1d8c96339b55"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-5.npz",
+      "sha256": "d3ca0936ce0248c54ff5b8404da4b92a38bfb38b03ae1a82835fb49e0d954582"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-6.npz",
+      "sha256": "5ef6d7d1508d08625f6f90474cb9f8c8f222264a045383a51273b8b4bb56588c"
+    }
+  ],
+  "clock_timing": {
+    "wall_seconds": 64.85822785273194,
+    "cpu_seconds": 38.960006
+  },
+  "start": {
+    "wall": 8498058.667255383,
+    "cpu_seconds": 0.656806,
+    "memory_bytes": 158498816,
+    "memory_peak_bytes": 158498816
+  },
+  "end": {
+    "wall": 8498152.02194302,
+    "cpu_seconds": 57.240058,
+    "memory_bytes": 3836973056,
+    "memory_peak_bytes": 4312772608
+  }
+}

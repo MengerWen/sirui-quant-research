@@ -1,0 +1,41 @@
+Running as unit: guard-sse-adapter-final-check2-59d8ab54.scope; invocation ID: d9003b90ab944a9ba4bffd8cce19581a
+........................................................................ [ 52%]
+..................................................................       [100%]
+=============================== warnings summary ===============================
+::test_budget_keeps_completed_result_and_terminates_only_its_worker_pool
+::test_budget_keeps_completed_result_and_terminates_only_its_worker_pool
+  /usr/lib/python3.14/multiprocessing/popen_fork.py:70: DeprecationWarning: This process (pid=3401142) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+tests/test_sse_public_adapter.py::test_public_factor_input_has_v5_entry_and_native_prestate[resting]
+tests/test_sse_public_adapter.py::test_public_factor_input_keeps_preopen_orders_in_context
+tests/test_sse_truth_mask_research.py::test_stock_transform_preserves_global_channel_slots_and_native_residual_shape
+  /home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+tests/test_sse_public_adapter.py::test_public_factor_input_has_v5_entry_and_native_prestate[resting]
+tests/test_sse_public_adapter.py::test_public_factor_input_keeps_preopen_orders_in_context
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:130: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)
+
+tests/test_sse_public_adapter.py::test_public_factor_input_has_v5_entry_and_native_prestate[resting]
+tests/test_sse_public_adapter.py::test_public_factor_input_has_v5_entry_and_native_prestate[resting]
+tests/test_sse_public_adapter.py::test_public_factor_input_keeps_preopen_orders_in_context
+tests/test_sse_public_adapter.py::test_public_factor_input_keeps_preopen_orders_in_context
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:142: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
+
+tests/test_sse_public_adapter.py::test_public_factor_input_has_v5_entry_and_native_prestate[resting]
+tests/test_sse_public_adapter.py::test_public_factor_input_keeps_preopen_orders_in_context
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_visible_input.py:55: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']
+
+tests/test_sse_truth_mask_research.py::test_stock_transform_preserves_global_channel_slots_and_native_residual_shape
+tests/test_sse_truth_mask_research.py::test_stock_transform_preserves_global_channel_slots_and_native_residual_shape
+tests/test_sse_truth_mask_research.py::test_hidden_entry_receipt_time_does_not_enter_publication_or_factor_input
+tests/test_sse_truth_mask_research.py::test_hidden_entry_receipt_time_does_not_enter_publication_or_factor_input
+  /home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:102: FutureWarning: The behavior of array concatenation with empty entries is deprecated. In a future version, this will no longer exclude empty items when determining the result dtype. To retain the old behavior, exclude the empty entries before the concat operation.
+    seq = pd.concat([f.seq for f in tables], ignore_index=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+138 passed, 17 warnings in 4.32s

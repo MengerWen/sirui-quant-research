@@ -1,0 +1,348 @@
+{
+  "revision": "2ceb3c559df8633356a920adeb1afa63b2358e9a",
+  "records": [
+    {
+      "code": "000001",
+      "comparison": {
+        "events": {
+          "equal": false,
+          "hashes": [
+            "b925933945c120e1255abe359ca8bdb5a7c06d42d5514b0a4908c00cf011452c",
+            "9708b71f2b28929689eaeb5e95690cd82300b881b240c593c8a6458ed56aee95"
+          ],
+          "rows": [
+            16937,
+            16937
+          ],
+          "index_equal": true,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "received_ts",
+            "vendor_aggressor_side_raw"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": []
+        },
+        "lifecycle": {
+          "equal": false,
+          "hashes": [
+            "96775a88aabf50404dcb305ec29014e411e904314728c53bb7163b69183f384d",
+            "415954408ef087f72ec961183d4df0ee33d655202e831fa57911c1c6a9c328d0"
+          ],
+          "rows": [
+            5828,
+            5828
+          ],
+          "index_equal": true,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "amount_reference_reason_pre"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": []
+        },
+        "event_prestate": {
+          "equal": false,
+          "hashes": [
+            "f4445cc400c8128db169acd2b0154d743673f24bbabbda8d1d50bf3663d4cd86",
+            "6eeb1f4799b9de3cfcaace9a9819e9170c780b4bd12f44c3a2fac479d6a5a346"
+          ],
+          "rows": [
+            13049,
+            13049
+          ],
+          "index_equal": true,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "amount_reference_reason_pre"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": [
+            "legal_unrested_trade_legs",
+            "original_submissions_established",
+            "szse_replay_fix_a",
+            "szse_replay_fix_c",
+            "szse_replay_version",
+            "order_event_semantics",
+            "replay_options"
+          ]
+        },
+        "poststate": {
+          "equal": false,
+          "hashes": [
+            "ec819e5a486fbc49363f789de1dde7b7941ada7b106dda13d0d15c840d3d0563",
+            "e5252bf244bd808a6b238d546cb069a115d4cbb3f17d103f55622b8e51c0899c"
+          ],
+          "rows": [
+            13049,
+            13049
+          ],
+          "index_equal": true,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "price_tick",
+            "qty_ahead_pre",
+            "amount_reference_reason_pre"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": []
+        }
+      }
+    },
+    {
+      "code": "000333",
+      "comparison": {
+        "events": {
+          "equal": false,
+          "hashes": [
+            "14fff7791e1e69a3934a336befa2cc9082c33c0acb5f88026e35988a03ca2637",
+            "3cd0f2925bad31f3de266b4309a29090b85a60e7750c2ba98c17cc2fde8aaa0b"
+          ],
+          "rows": [
+            43656,
+            43656
+          ],
+          "index_equal": false,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "received_ts",
+            "vendor_aggressor_side_raw",
+            "event_pos"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": []
+        },
+        "lifecycle": {
+          "equal": false,
+          "hashes": [
+            "8082c971384775915c7d55c3a626d4a9b2c84d79dcbb4c2bf935fcdc52ee5c0b",
+            "2567cca3311a2a8aeba4aec70c0183a625e16fd4542c5427a37ee8a531d88872"
+          ],
+          "rows": [
+            20412,
+            20412
+          ],
+          "index_equal": true,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "amount_reference_reason_pre"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": []
+        },
+        "event_prestate": {
+          "equal": false,
+          "hashes": [
+            "d36dcc259880bb3819331c06ae9ad0ac7ef319324c45051593b1954b1a38c5af",
+            "513aaf9233d7cb61458b7bce78584412c10096ae8939905c5c2cb6efb472716d"
+          ],
+          "rows": [
+            50774,
+            50774
+          ],
+          "index_equal": false,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "event_pos",
+            "price_level_qty_pre",
+            "amount_reference_reason_pre"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": [
+            "legal_unrested_trade_legs",
+            "original_submissions_established",
+            "szse_replay_fix_a",
+            "szse_replay_fix_c",
+            "szse_replay_version",
+            "order_event_semantics",
+            "replay_options"
+          ]
+        },
+        "poststate": {
+          "equal": false,
+          "hashes": [
+            "368e6a079246f4e4b8bcce686bf6b9237d22afe530c3052a37c525619d8e35ee",
+            "50ab3cece1616c217edc39e4bb172af71bc83a83f0ea059d49e0532faa2d1165"
+          ],
+          "rows": [
+            50774,
+            50774
+          ],
+          "index_equal": false,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "event_pos",
+            "price_tick",
+            "price_level_qty_pre",
+            "qty_ahead_pre",
+            "amount_reference_reason_pre"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": []
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "code": "000001",
+      "table": "events",
+      "column": "received_ts",
+      "row": 7067,
+      "left": "2026-06-30 09:30:02.321000",
+      "right": "2026-06-30 09:30:02.322000"
+    },
+    {
+      "code": "000001",
+      "table": "events",
+      "column": "vendor_aggressor_side_raw",
+      "row": 6894,
+      "left": "<NA>",
+      "right": "S"
+    },
+    {
+      "code": "000001",
+      "table": "lifecycle",
+      "column": "amount_reference_reason_pre",
+      "row": 2494,
+      "left": "same_side_bbo",
+      "right": "submit_price"
+    },
+    {
+      "code": "000001",
+      "table": "event_prestate",
+      "column": "amount_reference_reason_pre",
+      "row": 5324,
+      "left": "same_side_bbo",
+      "right": "submit_price"
+    },
+    {
+      "code": "000001",
+      "table": "poststate",
+      "column": "price_tick",
+      "row": 3,
+      "left": "101900.0",
+      "right": "0.0"
+    },
+    {
+      "code": "000001",
+      "table": "poststate",
+      "column": "qty_ahead_pre",
+      "row": 6058,
+      "left": "<NA>",
+      "right": "0"
+    },
+    {
+      "code": "000001",
+      "table": "poststate",
+      "column": "amount_reference_reason_pre",
+      "row": 5324,
+      "left": "same_side_bbo",
+      "right": "submit_price"
+    },
+    {
+      "code": "000333",
+      "table": "events",
+      "column": "received_ts",
+      "row": 6863,
+      "left": "2026-06-30 09:30:03.391000",
+      "right": "2026-06-30 09:30:03.395000"
+    },
+    {
+      "code": "000333",
+      "table": "events",
+      "column": "vendor_aggressor_side_raw",
+      "row": 6196,
+      "left": "<NA>",
+      "right": "B"
+    },
+    {
+      "code": "000333",
+      "table": "events",
+      "column": "event_pos",
+      "row": 35705,
+      "left": "35706",
+      "right": "35705"
+    },
+    {
+      "code": "000333",
+      "table": "lifecycle",
+      "column": "amount_reference_reason_pre",
+      "row": 1402,
+      "left": "opponent_bbo",
+      "right": "submit_price"
+    },
+    {
+      "code": "000333",
+      "table": "event_prestate",
+      "column": "event_pos",
+      "row": 39939,
+      "left": "35706",
+      "right": "35705"
+    },
+    {
+      "code": "000333",
+      "table": "event_prestate",
+      "column": "price_level_qty_pre",
+      "row": 39926,
+      "left": "113500",
+      "right": "0"
+    },
+    {
+      "code": "000333",
+      "table": "event_prestate",
+      "column": "amount_reference_reason_pre",
+      "row": 2592,
+      "left": "opponent_bbo",
+      "right": "submit_price"
+    },
+    {
+      "code": "000333",
+      "table": "poststate",
+      "column": "event_pos",
+      "row": 39939,
+      "left": "35706",
+      "right": "35705"
+    },
+    {
+      "code": "000333",
+      "table": "poststate",
+      "column": "price_tick",
+      "row": 1,
+      "left": "765200.0",
+      "right": "0.0"
+    },
+    {
+      "code": "000333",
+      "table": "poststate",
+      "column": "price_level_qty_pre",
+      "row": 39926,
+      "left": "113500",
+      "right": "0"
+    },
+    {
+      "code": "000333",
+      "table": "poststate",
+      "column": "qty_ahead_pre",
+      "row": 2592,
+      "left": "<NA>",
+      "right": "0"
+    },
+    {
+      "code": "000333",
+      "table": "poststate",
+      "column": "amount_reference_reason_pre",
+      "row": 2592,
+      "left": "opponent_bbo",
+      "right": "submit_price"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "revision": "79d56ddf1d8ba8b9e1ee329623ebe5f7920871bb",
+  "records": [
+    {
+      "code": "002491",
+      "extra_adds": 0,
+      "missing_adds": 1,
+      "samples": [
+        {
+          "order_id": 836225,
+          "in_publication": false,
+          "in_v6": true,
+          "source_order": [
+            {
+              "seq": 836225,
+              "channel_no": 2015,
+              "code": "002491",
+              "qty": 7100,
+              "price": 36.52,
+              "data_time": "2026-06-30 09:30:00.810000",
+              "received_time": "2026-06-30 09:30:09.271000",
+              "side": "B",
+              "order_id": 836225,
+              "ord_type": "M"
+            }
+          ],
+          "public_order": [],
+          "classification": {
+            "order_id": 836225,
+            "label": "active_cancel",
+            "automatic": false,
+            "uncertain": false,
+            "ambiguous": false,
+            "initial_quantity": 100,
+            "original_quantity": 7100,
+            "published_remainder": 7000,
+            "visible_quantity": 7100,
+            "has_visible_add": true,
+            "resting_price_tick": 343000,
+            "terminal_incomplete": false,
+            "removed_cancel_seq": "<NA>"
+          },
+          "fact": {
+            "order_id": 836225,
+            "side": "B",
+            "quantity": 7100,
+            "has_add": true,
+            "initial_quantity": 100,
+            "display_price": 343000.0,
+            "execution_price": 343000.0,
+            "first_time": "2026-06-30 09:30:00.810000",
+            "initial_end_seq": 836226,
+            "last_initial_time": "2026-06-30 09:30:00.810000",
+            "removed_cancel_seq": null,
+            "complete": true
+          }
+        }
+      ]
+    }
+  ]
+}

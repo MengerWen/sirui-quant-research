@@ -1,0 +1,64 @@
+Running as unit: guard-sse-adapter-a0-no-numba-beaa39c6.scope; invocation ID: e36aa17702a54daf8f0f2a5175b4f424
+FFFFFFFF                                                                 [100%]
+=================================== FAILURES ===================================
+__ test_original_scores_are_not_identified_by_complete_visible_sse_events[B] ___
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_sse_replay.py:196: in test_original_scores_are_not_identified_by_complete_visible_sse_events
+    projection = project_depth_match_events(source)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+__ test_original_scores_are_not_identified_by_complete_visible_sse_events[S] ___
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_sse_replay.py:196: in test_original_scores_are_not_identified_by_complete_visible_sse_events
+    projection = project_depth_match_events(source)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+_______ test_depth_projection_and_scores_equal_full_submission_reference _______
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_sse_reconstruction.py:115: in test_depth_projection_and_scores_equal_full_submission_reference
+    expected = project_depth_match_events(gold(residual()))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+_ test_execution_leaving_level_depth_identifies_quantity_and_depth_scores[100000] _
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_sse_reconstruction.py:172: in test_execution_leaving_level_depth_identifies_quantity_and_depth_scores
+    expected,actual = project_depth_match_events(reference),project_depth_match_events(frame)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+_ test_execution_leaving_level_depth_identifies_quantity_and_depth_scores[100100] _
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_sse_reconstruction.py:172: in test_execution_leaving_level_depth_identifies_quantity_and_depth_scores
+    expected,actual = project_depth_match_events(reference),project_depth_match_events(frame)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+_________ test_residual_beyond_executed_levels_identifies_limit_order __________
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_sse_reconstruction.py:203: in test_residual_beyond_executed_levels_identifies_limit_order
+    expected,actual = project_depth_match_events(reference),project_depth_match_events(frame)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/depth_match_panel.py:248: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+_________ test_one_pass_compact_checkpoints_match_dataframe_reference __________
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_event_prestate_lagged_depth.py:141: in test_one_pass_compact_checkpoints_match_dataframe_reference
+    assert accelerated is not None
+E   assert None is not None
+______________ test_checkpoint_only_replay_matches_full_emission _______________
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_event_prestate_lagged_depth.py:198: in test_checkpoint_only_replay_matches_full_emission
+    assert compact[0].empty
+           ^^^^^^^^^^
+E   TypeError: 'NoneType' object is not subscriptable
+=========================== short test summary info ============================
+FAILED 因子/algobench/tests/test_sse_replay.py::test_original_scores_are_not_identified_by_complete_visible_sse_events[B]
+FAILED 因子/algobench/tests/test_sse_replay.py::test_original_scores_are_not_identified_by_complete_visible_sse_events[S]
+FAILED 因子/algobench/tests/test_sse_reconstruction.py::test_depth_projection_and_scores_equal_full_submission_reference
+FAILED 因子/algobench/tests/test_sse_reconstruction.py::test_execution_leaving_level_depth_identifies_quantity_and_depth_scores[100000]
+FAILED 因子/algobench/tests/test_sse_reconstruction.py::test_execution_leaving_level_depth_identifies_quantity_and_depth_scores[100100]
+FAILED 因子/algobench/tests/test_sse_reconstruction.py::test_residual_beyond_executed_levels_identifies_limit_order
+FAILED 因子/algobench/tests/test_event_prestate_lagged_depth.py::test_one_pass_compact_checkpoints_match_dataframe_reference
+FAILED 因子/algobench/tests/test_event_prestate_lagged_depth.py::test_checkpoint_only_replay_matches_full_emission
+8 failed, 55 deselected in 0.41s

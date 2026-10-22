@@ -1,0 +1,102 @@
+[
+  {
+    "file": "a0-baseline.log",
+    "source": "a0-baseline.log",
+    "sha256": "72d2d57e5afc974d4d8240a42b9a0ade5396faba09d09165313c025e6ce02a85"
+  },
+  {
+    "file": "a0-no-numba.log",
+    "source": "a0-no-numba.log",
+    "sha256": "b5154a1916984944c4ff9dbf047db86efbda147b6b37c2e507ef4c2a274ce1a4"
+  },
+  {
+    "file": "default-resolution-audit.json",
+    "source": "default-resolution-audit.json",
+    "sha256": "904ea9a4d9f6a7f5effd3761cf514fc78d509a9a0bb485107f4ad391b85db1fe"
+  },
+  {
+    "file": "diagnose-final.log",
+    "source": "diagnose-final.log",
+    "sha256": "1e7dcb3511530d18da133982a702638738236f0aa3df13a0e4fce85e5c91073d"
+  },
+  {
+    "file": "final-check2.log",
+    "source": "final-check2.log",
+    "sha256": "10480a471a9af7fa6dfe804789f5b5e688d74f76133275adf37113e62602d50b"
+  },
+  {
+    "file": "input-difference-samples.json",
+    "source": "diagnose.json",
+    "sha256": "307a2402a34ad745a456ae6f7fb3d61f2dff45d4cffe5dc14f64b203c22e6b84"
+  },
+  {
+    "file": "loop-batch-budget-snapshot.json",
+    "source": "loop-batch-budget-snapshot.json",
+    "sha256": "65e132523cabbe143435afd28eb4533c44c6fcad32474f89c19e5c8d17a5caac"
+  },
+  {
+    "file": "loop-engine-columns.csv",
+    "source": "loop-engine-columns.csv",
+    "sha256": "4a32bf6e96f69377793a157a72c49c6aaee0eabd51af3786332a4328bff6c735"
+  },
+  {
+    "file": "loop-engines.json.gz",
+    "source": "loop-engines.json.gz",
+    "sha256": "cb55625b5f5e71b814be6001cdc089bc5895611515d0dbc7a6ce266c8e762120"
+  },
+  {
+    "file": "loop-inputs.json.gz",
+    "source": "loop-inputs.json.gz",
+    "sha256": "a87707926e3e78630f99546379f2be5c58733cc9a3f638d796ce5499e4a123b4"
+  },
+  {
+    "file": "prepare.json",
+    "source": "prepare.json",
+    "sha256": "53026f3f640bc0121fe8b4dc599c87c6d6cbf8f3efa2d7f64b86330efebc4cda"
+  },
+  {
+    "file": "publication-classification-sample.json",
+    "source": "publication-diagnose.json",
+    "sha256": "7bf4941b81338f13f2990347b654b6e98705987a4982021f4891f44bb2553484"
+  },
+  {
+    "file": "regression.json.gz",
+    "source": "regression.json.gz",
+    "sha256": "41a15177b841b02aadab07ee080e6c259318c0ca853913a782deca974ce27b77"
+  },
+  {
+    "file": "retired-reader.log",
+    "source": "retired-reader.log",
+    "sha256": "d246f2be3381e1e1e4e0415d38e6551669fb74d83b5228c34fe2199a12f3591e"
+  },
+  {
+    "file": "retirement-plan.json",
+    "source": "retirement-plan.json",
+    "sha256": "95ff94e5403007ce0da55da76cbf24576728455e7c9f5fb0fd577d87f100b57b"
+  },
+  {
+    "file": "smoke-column-summary.csv",
+    "source": "smoke-column-summary.csv",
+    "sha256": "5146b11d41c74592983436d94c891d477d283dded75561f225caebdc82a74fbc"
+  },
+  {
+    "file": "storage-closeout.json",
+    "source": "storage-closeout.json",
+    "sha256": "368e2f6ba0daf1f9f210d40ed1bfcd34a284458227db84c624c847dd0a9c5a66"
+  },
+  {
+    "file": "storage-probe.json",
+    "source": "storage-probe.json",
+    "sha256": "c73f3b970f1dee536839431f5ed5b6dbe4362d58660c65e6b8923f77a97bc399"
+  },
+  {
+    "file": "summary.json",
+    "source": "summary.json",
+    "sha256": "0237b0bb3aee8db76a02d534f26cfd5e6438879be6ca72f50e7d48cf977b6ee5"
+  },
+  {
+    "file": "szse-column-summary.csv",
+    "source": "szse-column-summary.csv",
+    "sha256": "a0a881592dc5bad19aea27d14ddbfcb273503b22cc44cbf0669e7bec2f2ca9f3"
+  }
+]

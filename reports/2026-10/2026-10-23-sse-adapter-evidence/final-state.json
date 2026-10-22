@@ -1,0 +1,3561 @@
+{
+  "created_utc": "2026-10-22T19:01:38.992186+00:00",
+  "revision": "aacbb2f76faae359b38d9d6f2cecd23a68e5713e",
+  "branch": "main",
+  "worktree_clean": true,
+  "retained_summary_sha256": "0237b0bb3aee8db76a02d534f26cfd5e6438879be6ca72f50e7d48cf977b6ee5",
+  "retired_inputs": {
+    "state": "retired_inputs",
+    "targets": [
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/phases.parquet",
+        "sha256": "9919d81b4855fadce933d15f4dbfc866a4fe27a6db586fbf35ac624e2459f4cc",
+        "bytes": 78325,
+        "device": 49,
+        "owner": 1005
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-1.npz",
+        "sha256": "b7ab8db8edd0f3c09e5d75e93ba10a887416b4ef3de9fe0ff3c75302662882e9",
+        "bytes": 5927228,
+        "device": 49,
+        "owner": 1005
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-2.npz",
+        "sha256": "a7736634af414fbb5de488ffc65bd69873d09b15ea66b8bc028a4df065cedac3",
+        "bytes": 6009554,
+        "device": 49,
+        "owner": 1005
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-3.npz",
+        "sha256": "d81988b77f7e9329f890d1cdc6ab3a4791cf6a4b9435a9d858f9f62ee79741c5",
+        "bytes": 6345943,
+        "device": 49,
+        "owner": 1005
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-4.npz",
+        "sha256": "33b611b4aa16110cb004aac272fc703ade5e883751207db9222c1d8c96339b55",
+        "bytes": 3336128,
+        "device": 49,
+        "owner": 1005
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-5.npz",
+        "sha256": "d3ca0936ce0248c54ff5b8404da4b92a38bfb38b03ae1a82835fb49e0d954582",
+        "bytes": 6210407,
+        "device": 49,
+        "owner": 1005
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/equity-indices/equity-2026-06-30-channel-6.npz",
+        "sha256": "5ef6d7d1508d08625f6f90474cb9f8c8f222264a045383a51273b8b4bb56588c",
+        "bytes": 6097319,
+        "device": 49,
+        "owner": 1005
+      }
+    ],
+    "summary_sha256": "0237b0bb3aee8db76a02d534f26cfd5e6438879be6ca72f50e7d48cf977b6ee5",
+    "deleted_logical_bytes": 34004904,
+    "absent": true,
+    "restore": "prepare.json 的逐片 SHA 来源、认证 Q1 和 build_channel_index；重新构建，不保存相同字节恢复副本",
+    "ability_lost": "不再从本任务暂存直接重跑冒烟；摘要、逐股哈希、计数、异常和资源证据仍有效"
+  },
+  "hot_root_absent": true,
+  "hot_cleanup": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/cleanup/2026-06-30.json",
+      "sha256": "35669c4c33d066e3f253e26e16df872e9dac6c915bef05326b613250d96be0ce",
+      "root": "/tmp/wenjie-sse-adapter-20261023/2026-06-30",
+      "root_absent": true,
+      "removed_files": 279,
+      "logical_bytes": 337673795
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/cleanup-evidence/smoke-probe/cleanup/2026-06-30.json",
+      "sha256": "35669c4c33d066e3f253e26e16df872e9dac6c915bef05326b613250d96be0ce",
+      "root": "/tmp/wenjie-sse-adapter-20261023/2026-06-30",
+      "root_absent": true,
+      "removed_files": 279,
+      "logical_bytes": 337673795
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/cleanup-evidence/smoke/cleanup/2026-06-30.json",
+      "sha256": "35669c4c33d066e3f253e26e16df872e9dac6c915bef05326b613250d96be0ce",
+      "root": "/tmp/wenjie-sse-adapter-20261023/2026-06-30",
+      "root_absent": true,
+      "removed_files": 279,
+      "logical_bytes": 337673795
+    }
+  ],
+  "guards": [
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/a0-baseline-guard.json",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-a0_20261022T165417Z_0efc8750b7dc4e07b475cf0818d3c67b.json",
+      "sha256": "98f792b8d60f97e26d3cfbc823a0254734aacfcfd51151e869dab6756d98ca57",
+      "wall_seconds": 71.443841,
+      "name": "sse-adapter-a0",
+      "git_revision": "bf545f95e57f21c188cedc38ef0916ac4b2247b0",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.5877453452506857,
+        "cpu_system_seconds": 0.49581,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 27.335766,
+        "cpu_user_seconds": 26.839956,
+        "io_read_bytes": 9658368,
+        "io_read_operations": 6196,
+        "io_write_bytes": 7053886,
+        "io_write_operations": 156,
+        "memory_current_end_bytes": 16244736,
+        "memory_peak_bytes": 530288640,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 46.50954060442746
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 46.50954060442746,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-a0-b72c6fa4.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000253,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/a0-no-numba-guard.json",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-a0-no-numba_20261022T165608Z_57d01ba0dc694551b0dfff2de264720a.json",
+      "sha256": "26785d9add6bbd7f5e55de2efed7925f97bffb71f08eeaf64c9dbc99de861b07",
+      "wall_seconds": 24.97006,
+      "name": "sse-adapter-a0-no-numba",
+      "git_revision": "bf545f95e57f21c188cedc38ef0916ac4b2247b0",
+      "exit_code": 1,
+      "resource_usage": {
+        "average_effective_cores": 0.07924365472412932,
+        "cpu_system_seconds": 0.091086,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.946984,
+        "cpu_user_seconds": 0.855898,
+        "io_read_bytes": 6029312,
+        "io_read_operations": 5081,
+        "io_write_bytes": 443243,
+        "io_write_operations": 18,
+        "memory_current_end_bytes": 13758464,
+        "memory_peak_bytes": 137011200,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 11.950281739234924
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": "command_nonzero_exit",
+      "trading_window": {
+        "active_wall_seconds": 11.950281739234924,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-a0-no-numba-beaa39c6.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000203,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/a0-verify.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-a0-verify_20261022T165853Z_2f249dab34e642b28d3986c2c9d9c0a8.json",
+      "sha256": "297c564b4d58d94310b115c6c87bba43fd1a0c9cb7a9e5664ff2a565c9aa6658",
+      "wall_seconds": 13.010799,
+      "name": "sse-adapter-a0-verify",
+      "git_revision": "013f0387d2e53b96cb4ef8fd3e600bb0d2de5646",
+      "exit_code": 4,
+      "resource_usage": {
+        "average_effective_cores": 0.018922168961679354,
+        "cpu_system_seconds": 0.011955,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.087303,
+        "cpu_user_seconds": 0.075348,
+        "io_read_bytes": 0,
+        "io_read_operations": 506,
+        "io_write_bytes": 579,
+        "io_write_operations": 5,
+        "memory_current_end_bytes": 10407936,
+        "memory_peak_bytes": 31608832,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 4.613794548436999
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": "command_nonzero_exit",
+      "trading_window": {
+        "active_wall_seconds": 4.613794548436999,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-a0-verify-773ce125.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000275,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/a1.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-a1_20261022T165953Z_eb04dc33e97c4d009984a48c9c368683.json",
+      "sha256": "f0de7e3abeab51c0c814ef2d1ed18609f0378ebd5ce09caf0939fd7b8b71ef1d",
+      "wall_seconds": 23.019815,
+      "name": "sse-adapter-a1",
+      "git_revision": "6d0ccb66d7c69cc09896c4753dc61d7a3d2bb466",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.37416208202047563,
+        "cpu_system_seconds": 0.151976,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 3.540883,
+        "cpu_user_seconds": 3.388908,
+        "io_read_bytes": 12296192,
+        "io_read_operations": 8388,
+        "io_write_bytes": 3277520,
+        "io_write_operations": 222,
+        "memory_current_end_bytes": 18100224,
+        "memory_peak_bytes": 232259584,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 9.463500365614891
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 9.463500365614891,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-a1-2eedae41.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000181,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/a2.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-a2_20261022T170117Z_7b0e76f1f5ee4b74bc915c3313cf01d7.json",
+      "sha256": "c17ec00c1e4fef190a2b39aaef4c8044074901b5c37ee154cd83787f8974fcd1",
+      "wall_seconds": 13.748943,
+      "name": "sse-adapter-a2",
+      "git_revision": "fb7e8a894a4cc8147094bb23468ca3871a986387",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.06146884373089106,
+        "cpu_system_seconds": 0.066785,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.533767,
+        "cpu_user_seconds": 0.466982,
+        "io_read_bytes": 16384,
+        "io_read_operations": 4336,
+        "io_write_bytes": 934344,
+        "io_write_operations": 26,
+        "memory_current_end_bytes": 10526720,
+        "memory_peak_bytes": 106770432,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 8.683537343516946
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 8.683537343516946,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-a2-d005861f.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000152,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/a3-verify.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-a3-verify_20261022T170558Z_f669cff1546247be9adf6a00addc60d5.json",
+      "sha256": "c0a532be562f5194232254d0983df484eaa59d4d6fe22e1bf8e3c0e172a64f8f",
+      "wall_seconds": 13.910145,
+      "name": "sse-adapter-a3-verify",
+      "git_revision": "98b4165993ad1ffae05638d88c55c7c3984dda2d",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.4670122662189681,
+        "cpu_system_seconds": 0.147168,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 3.582663,
+        "cpu_user_seconds": 3.435495,
+        "io_read_bytes": 6348800,
+        "io_read_operations": 8310,
+        "io_write_bytes": 2220604,
+        "io_write_operations": 952,
+        "memory_current_end_bytes": 14917632,
+        "memory_peak_bytes": 233512960,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 7.67145374789834
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 7.67145374789834,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-a3-verify-be649c18.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00015099999999999998,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/a3.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-a3_20261022T170433Z_60fcb87c0638456696846e58c7483c86.json",
+      "sha256": "e7f1b807defa44c70565f372fbf967486b25f79bdee961a09507948e7547a6ec",
+      "wall_seconds": 13.554395,
+      "name": "sse-adapter-a3",
+      "git_revision": "916188ec02e48e5547de42a0e543c6e9a039ce5d",
+      "exit_code": 1,
+      "resource_usage": {
+        "average_effective_cores": 0.4225239110980695,
+        "cpu_system_seconds": 0.137912,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 2.651318,
+        "cpu_user_seconds": 2.513406,
+        "io_read_bytes": 3252224,
+        "io_read_operations": 8048,
+        "io_write_bytes": 3383871,
+        "io_write_operations": 966,
+        "memory_current_end_bytes": 13848576,
+        "memory_peak_bytes": 214786048,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 6.2749537490308285
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": "command_nonzero_exit",
+      "trading_window": {
+        "active_wall_seconds": 6.2749537490308285,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-a3-0e637a9b.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000135,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/a4.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-a4_20261022T170843Z_2753eadf1a144ede9e1ca575650de68e.json",
+      "sha256": "51ecb21e908bb5f47e1d9de752aebdbc5cf0798ee7c3f5c41e6904afc073f6f9",
+      "wall_seconds": 15.884788,
+      "name": "sse-adapter-a4",
+      "git_revision": "a79e69aba85eeb6d0b354eb34a3c6621809319a3",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.16206102556136043,
+        "cpu_system_seconds": 0.091955,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.33319,
+        "cpu_user_seconds": 1.241234,
+        "io_read_bytes": 438272,
+        "io_read_operations": 5937,
+        "io_write_bytes": 848479,
+        "io_write_operations": 97,
+        "memory_current_end_bytes": 11649024,
+        "memory_peak_bytes": 140926976,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 8.226468982174993
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 8.226468982174993,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-a4-86d707d1.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00016999999999999999,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/budget-unit.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-budget-unit_20261022T183258Z_a2a9a9dc8e6549b2b4724c3e5f684c5f.json",
+      "sha256": "d8e301c4f54099ce1e8fb4bdee8582cc86382ecd323d1b1e4eb09296cfa0dc77",
+      "wall_seconds": 13.529532,
+      "name": "sse-adapter-budget-unit",
+      "git_revision": "813f2ca6c4c44a5849ad30a970c910c0da6d0515",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.28669107377829384,
+        "cpu_system_seconds": 0.191985,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 2.366965,
+        "cpu_user_seconds": 2.17498,
+        "io_read_bytes": 6004736,
+        "io_read_operations": 8404,
+        "io_write_bytes": 2220590,
+        "io_write_operations": 961,
+        "memory_current_end_bytes": 14860288,
+        "memory_peak_bytes": 209080320,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 8.256151713430882
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 8.256151713430882,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-budget-unit-1b5cebba.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000153,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/closeout.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-closeout_20261022T184701Z_a4e167ca359e48f3886a304fcbbf9175.json",
+      "sha256": "a8de3d81e84d420c8f39b30efcc1f55b244cb91b21c89e0496a2ce418ae77d32",
+      "wall_seconds": 4.858541,
+      "name": "sse-adapter-closeout",
+      "git_revision": "2ceb3c559df8633356a920adeb1afa63b2358e9a",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.01504246258530922,
+        "cpu_system_seconds": 0.005014,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.036988,
+        "cpu_user_seconds": 0.031974,
+        "io_read_bytes": 0,
+        "io_read_operations": 206,
+        "io_write_bytes": 2830,
+        "io_write_operations": 4,
+        "memory_current_end_bytes": 10915840,
+        "memory_peak_bytes": 21430272,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.4589058998972178
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 2.4589058998972178,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-closeout-d07e9ca3.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000192,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/default-audit.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-default-audit_20261022T184347Z_2dfbad283b2e4ebd87c8423b52f93f7d.json",
+      "sha256": "9974c446186cb356917aa94178395f695f10bf654f3d157d2fbe7f9672581528",
+      "wall_seconds": 10.050477,
+      "name": "sse-adapter-default-audit",
+      "git_revision": "2ceb3c559df8633356a920adeb1afa63b2358e9a",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.6368740778247312,
+        "cpu_system_seconds": 0.24191,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 4.28426,
+        "cpu_user_seconds": 4.04235,
+        "io_read_bytes": 19955712,
+        "io_read_operations": 7994,
+        "io_write_bytes": 69708,
+        "io_write_operations": 98,
+        "memory_current_end_bytes": 45543424,
+        "memory_peak_bytes": 558600192,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 6.727012684568763
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 6.727012684568763,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-default-audit-3f37aeef.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000146,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/delivery-unit.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-delivery-unit_20261022T182228Z_14e10fecc145436e81a64ac5594ab736.json",
+      "sha256": "0a4628b5954fef7815a9246be980fb3210f622aceea562ab35f969ea0e8f511c",
+      "wall_seconds": 16.068106,
+      "name": "sse-adapter-delivery-unit",
+      "git_revision": "fbd49f7c95ac0930ae71f7f1aa6c8957cef443ba",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.4710100787746457,
+        "cpu_system_seconds": 0.161294,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 4.426347,
+        "cpu_user_seconds": 4.265053,
+        "io_read_bytes": 16293888,
+        "io_read_operations": 9796,
+        "io_write_bytes": 1164327,
+        "io_write_operations": 1135,
+        "memory_current_end_bytes": 19197952,
+        "memory_peak_bytes": 228044800,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 9.397563235834241
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 9.397563235834241,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-delivery-unit-fa6eaf43.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000357,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/diagnose-final.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-diagnose-final_20261022T185048Z_0d3fc2a4a61249e781328ac80ed417fb.json",
+      "sha256": "7af4cf0c7377772d3209108c9dab99533f712bbe592daccdeef8d8a7c75a0c11",
+      "wall_seconds": 22.316089,
+      "name": "sse-adapter-diagnose-final",
+      "git_revision": "2ceb3c559df8633356a920adeb1afa63b2358e9a",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.6784217408052808,
+        "cpu_system_seconds": 0.42499,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 11.745921,
+        "cpu_user_seconds": 11.320931,
+        "io_read_bytes": 2031616,
+        "io_read_operations": 6930,
+        "io_write_bytes": 18401,
+        "io_write_operations": 12,
+        "memory_current_end_bytes": 36593664,
+        "memory_peak_bytes": 1309016064,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 17.31359756551683
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 17.31359756551683,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-diagnose-final-51d6a89b.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000129,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/diagnose.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-diagnose_20261022T172844Z_24f21be9e55d444988012c22b83fb7b6.json",
+      "sha256": "55e806f6d153b43b2de240f72a394824123c830113465ec639ab7ef9f8b44a12",
+      "wall_seconds": 26.004159,
+      "name": "sse-adapter-diagnose",
+      "git_revision": "886674336aedb420b4ace1fddecca97becab242b",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.8737721513219973,
+        "cpu_system_seconds": 0.745084,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 18.996655,
+        "cpu_user_seconds": 18.25157,
+        "io_read_bytes": 12156928,
+        "io_read_operations": 6922,
+        "io_write_bytes": 60182,
+        "io_write_operations": 14,
+        "memory_current_end_bytes": 42057728,
+        "memory_peak_bytes": 1308057600,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 21.74097099713981
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 21.74097099713981,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-diagnose-78904398.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000243,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/engine-probe.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-engine-probe_20261022T172911Z_4c6b351572204507a2386047060f54c9.json",
+      "sha256": "4142f9586d47dde0630ce2788ecd0bd82cb0cf26b5587b1c5f50402d4a8bdc8b",
+      "wall_seconds": 174.473536,
+      "name": "sse-adapter-engine-probe",
+      "git_revision": "886674336aedb420b4ace1fddecca97becab242b",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 3.285843300448293,
+        "cpu_system_seconds": 67.106577,
+        "cpu_throttled_seconds": 0.095386,
+        "cpu_usage_seconds": 557.054188,
+        "cpu_user_seconds": 489.94761,
+        "io_read_bytes": 16908288,
+        "io_read_operations": 141660,
+        "io_write_bytes": 1029462,
+        "io_write_operations": 29201,
+        "memory_current_end_bytes": 205074432,
+        "memory_peak_bytes": 15364730880,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 169.53157441318035
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 169.53157441318035,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-engine-probe-c6d47bfd.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000118,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/final-check2.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-final-check2_20261022T184527Z_814d99983cc54f3484d3d06c18370d0e.json",
+      "sha256": "833bc9d8aac9da8a36e241093bbb6e7df5b3bb0539dd386870b91837c7f49051",
+      "wall_seconds": 10.038912,
+      "name": "sse-adapter-final-check2",
+      "git_revision": "2ceb3c559df8633356a920adeb1afa63b2358e9a",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.6684612853251599,
+        "cpu_system_seconds": 0.222075,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 4.459605,
+        "cpu_user_seconds": 4.23753,
+        "io_read_bytes": 16998400,
+        "io_read_operations": 9950,
+        "io_write_bytes": 1344549,
+        "io_write_operations": 1163,
+        "memory_current_end_bytes": 20504576,
+        "memory_peak_bytes": 228610048,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 6.67144844122231
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 6.67144844122231,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-final-check2-59d8ab54.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000153,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/final-state.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-final-state_20261022T185717Z_ce685229138f43e3a9035ab0bb4de950.json",
+      "sha256": "59fcca96bacf274cfff791cdf1a183e15d29c7909f81353e027348091331e2ba",
+      "wall_seconds": 84.312409,
+      "name": "sse-adapter-final-state",
+      "git_revision": "1d0f503dc4fa367947227a5d3e6c73c75c2c24af",
+      "exit_code": 1,
+      "resource_usage": {
+        "average_effective_cores": 0.0006091576042169493,
+        "cpu_system_seconds": 0.010985,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.048772,
+        "cpu_user_seconds": 0.037788,
+        "io_read_bytes": 0,
+        "io_read_operations": 677,
+        "io_write_bytes": 422,
+        "io_write_operations": 12,
+        "memory_current_end_bytes": 10887168,
+        "memory_peak_bytes": 22233088,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 80.06466579809785
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": "command_nonzero_exit",
+      "trading_window": {
+        "active_wall_seconds": 80.06466579809785,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-final-state-d44c40b1.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000221,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/final-unit.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-final-unit_20261022T173557Z_c580535a184b4d6587fc528bb496414c.json",
+      "sha256": "53954ae388c9d51f2743dcffce0b549b53602594a25af13194bb2a354e19fbe3",
+      "wall_seconds": 13.260469,
+      "name": "sse-adapter-final-unit",
+      "git_revision": "7a61d67cf81332c563f7ca9d4751321c09376d68",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.5142611703136577,
+        "cpu_system_seconds": 0.174469,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 3.864041,
+        "cpu_user_seconds": 3.689572,
+        "io_read_bytes": 16261120,
+        "io_read_operations": 9664,
+        "io_write_bytes": 2188269,
+        "io_write_operations": 1121,
+        "memory_current_end_bytes": 19816448,
+        "memory_peak_bytes": 228089856,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 7.513771645724773
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 7.513771645724773,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-final-unit-878f05d2.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000146,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/loop-batch.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-loop-batch_20261022T180135Z_8437cff8d33f40f1be6fef53c3305938.json",
+      "sha256": "9986e7cec482e4df98f374499fcf0b3b858cec061a1ac36c0dad8c5c12bbf580",
+      "wall_seconds": 1246.443409,
+      "name": "sse-adapter-loop-batch",
+      "git_revision": "1c31d72df29a83bca1690105065fe70d7f901734",
+      "exit_code": 143,
+      "resource_usage": {
+        "average_effective_cores": null,
+        "cpu_system_seconds": null,
+        "cpu_throttled_seconds": null,
+        "cpu_usage_seconds": null,
+        "cpu_user_seconds": null,
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": null,
+        "memory_peak_bytes": null,
+        "swap_peak_bytes": null,
+        "wall_seconds": null
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": "guard_signal",
+      "trading_window": {
+        "active_wall_seconds": 0.0,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-loop-batch-e472d31c.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000183,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/loop-completion.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-loop-completion_20261022T183313Z_564b745028e84aaba90f88331cbf7ba1.json",
+      "sha256": "29d303b027fa69db4282e6f655c7de18bde713a0791007756b1bcc69b3b8488f",
+      "wall_seconds": 121.111367,
+      "name": "sse-adapter-loop-completion",
+      "git_revision": "813f2ca6c4c44a5849ad30a970c910c0da6d0515",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 6.8123011950750385,
+        "cpu_system_seconds": 35.39334,
+        "cpu_throttled_seconds": 0.09081,
+        "cpu_usage_seconds": 796.790005,
+        "cpu_user_seconds": 761.396665,
+        "io_read_bytes": 12935168,
+        "io_read_operations": 181872,
+        "io_write_bytes": 486106,
+        "io_write_operations": 29557,
+        "memory_current_end_bytes": 587190272,
+        "memory_peak_bytes": 16163282944,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 116.96341400407255
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 116.96341400407255,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-loop-completion-5ed869e1.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00014000000000000001,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/loop-full.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-loop-full_20261022T173614Z_0abaee312e714428be4946b70e0ac59f.json",
+      "sha256": "c09e9a4827f78ab4b66b95e8c63be7c6da72b6a5120cff11a1600bda91eadca6",
+      "wall_seconds": 959.528105,
+      "name": "sse-adapter-loop-full",
+      "git_revision": "7a61d67cf81332c563f7ca9d4751321c09376d68",
+      "exit_code": 143,
+      "resource_usage": {
+        "average_effective_cores": null,
+        "cpu_system_seconds": null,
+        "cpu_throttled_seconds": null,
+        "cpu_usage_seconds": null,
+        "cpu_user_seconds": null,
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": null,
+        "memory_peak_bytes": null,
+        "swap_peak_bytes": null,
+        "wall_seconds": null
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": "guard_signal",
+      "trading_window": {
+        "active_wall_seconds": 0.0,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-loop-full-6c12090b.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000154,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/loop-probe.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-loop-probe_20261022T172051Z_d71a0753e4754cad8c133649265ae76a.json",
+      "sha256": "5aead8b7ed111d81e4709adae263003ed6cef05698a94869aec68e8fc3bbd792",
+      "wall_seconds": 225.833676,
+      "name": "sse-adapter-loop-probe",
+      "git_revision": "4cf28f8815074501f9d17133db119b64cd4089da",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 2.585746256760631,
+        "cpu_system_seconds": 63.649459,
+        "cpu_throttled_seconds": 0.03718,
+        "cpu_usage_seconds": 572.171402,
+        "cpu_user_seconds": 508.521943,
+        "io_read_bytes": 6332416,
+        "io_read_operations": 138852,
+        "io_write_bytes": 86947,
+        "io_write_operations": 29088,
+        "memory_current_end_bytes": 497364992,
+        "memory_peak_bytes": 15576580096,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 221.27902167662978
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 221.27902167662978,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-loop-probe-47652393.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000152,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/mapping-unit.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-mapping-unit_20261022T175506Z_161ce48f91a540fcbb2d5225fb79f53d.json",
+      "sha256": "4c57ffac13117f0ad76dc12e49e286468740c234e82186f727214a6e15612af8",
+      "wall_seconds": 15.083506,
+      "name": "sse-adapter-mapping-unit",
+      "git_revision": "5b00bf671456dcdd0fcca391469c673e63a76fd8",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.23779956080176748,
+        "cpu_system_seconds": 0.108154,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.905846,
+        "cpu_user_seconds": 1.797692,
+        "io_read_bytes": 13369344,
+        "io_read_operations": 7358,
+        "io_write_bytes": 1196601,
+        "io_write_operations": 51,
+        "memory_current_end_bytes": 16891904,
+        "memory_peak_bytes": 183296000,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 8.014505971223116
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 8.014505971223116,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-mapping-unit-c441eaa3.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000265,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/mask-unit.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-mask-unit_20261022T180127Z_b252036bd1cd4151b7adf0e5a6d22130.json",
+      "sha256": "d4acedcccd2af158d6e647e0ed3ec54fe49e1daa17e8e7bcf17ca9d4b16afcb9",
+      "wall_seconds": 7.357159,
+      "name": "sse-adapter-mask-unit",
+      "git_revision": "1c31d72df29a83bca1690105065fe70d7f901734",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.4771904083929248,
+        "cpu_system_seconds": 0.069111,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.219522,
+        "cpu_user_seconds": 1.150411,
+        "io_read_bytes": 1687552,
+        "io_read_operations": 5342,
+        "io_write_bytes": 999944,
+        "io_write_operations": 29,
+        "memory_current_end_bytes": 11755520,
+        "memory_peak_bytes": 137670656,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.5556297414004803
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 2.5556297414004803,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-mask-unit-094a0751.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000154,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/prepare.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-prepare_20261022T171756Z_f8a64d20ffb64740a13a4fa5e5f4e4f3.json",
+      "sha256": "160e028a993d1c788c6181ac603326092e41516013f9fd29c24d66190e4837ce",
+      "wall_seconds": 109.177712,
+      "name": "sse-adapter-prepare",
+      "git_revision": "d59136e6fc8daef522c8054ed7834ffa54500a93",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.5623960736004157,
+        "cpu_system_seconds": 15.942634,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 58.19496,
+        "cpu_user_seconds": 42.252327,
+        "io_read_bytes": 2023424,
+        "io_read_operations": 29603,
+        "io_write_bytes": 68998818,
+        "io_write_operations": 4033,
+        "memory_current_end_bytes": 393052160,
+        "memory_peak_bytes": 4312772608,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 103.4768248423934
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 103.4768248423934,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-prepare-bdeec085.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00018800000000000002,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/publication-check.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-publication-check_20261022T175525Z_af0e4d245491450fbbd907417c41227a.json",
+      "sha256": "71eacaf4e10cfe941f024d11ec901a9344d415e67fc7232e60c3fcf3bc45523c",
+      "wall_seconds": 16.303051,
+      "name": "sse-adapter-publication-check",
+      "git_revision": "5b00bf671456dcdd0fcca391469c673e63a76fd8",
+      "exit_code": 1,
+      "resource_usage": {
+        "average_effective_cores": 0.4709045896012114,
+        "cpu_system_seconds": 0.261994,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 4.478808,
+        "cpu_user_seconds": 4.216814,
+        "io_read_bytes": 10256384,
+        "io_read_operations": 6830,
+        "io_write_bytes": 456,
+        "io_write_operations": 16,
+        "memory_current_end_bytes": 37855232,
+        "memory_peak_bytes": 651239424,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 9.511073153465986
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": "command_nonzero_exit",
+      "trading_window": {
+        "active_wall_seconds": 9.511073153465986,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-publication-check-d67e0e45.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000135,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/publication-check2.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-publication-check2_20261022T175920Z_14415183a7dd465f883c9a18350fe168.json",
+      "sha256": "cbf57ffdad4e13c4e2309f1032b076038a19c50c6831c588e709ec06f97e3d29",
+      "wall_seconds": 12.522168,
+      "name": "sse-adapter-publication-check2",
+      "git_revision": "79d56ddf1d8ba8b9e1ee329623ebe5f7920871bb",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.5315568901711619,
+        "cpu_system_seconds": 0.280059,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 4.332311,
+        "cpu_user_seconds": 4.052252,
+        "io_read_bytes": 10174464,
+        "io_read_operations": 6882,
+        "io_write_bytes": 4015,
+        "io_write_operations": 11,
+        "memory_current_end_bytes": 37756928,
+        "memory_peak_bytes": 650493952,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 8.15023016370833
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 8.15023016370833,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-publication-check2-3a593d36.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000157,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/regression.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-regression_20261022T182734Z_8c0330578de84eb9a5057f84ea284013.json",
+      "sha256": "78e84bccede2ee4c957dfd2e00635cafd1efb40ef486e94607d8c5ac6f481d4b",
+      "wall_seconds": 313.764648,
+      "name": "sse-adapter-regression",
+      "git_revision": "fbd49f7c95ac0930ae71f7f1aa6c8957cef443ba",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 1.00374448415693,
+        "cpu_system_seconds": 28.900803,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 310.313222,
+        "cpu_user_seconds": 281.412419,
+        "io_read_bytes": 16625664,
+        "io_read_operations": 18801,
+        "io_write_bytes": 20519,
+        "io_write_operations": 92,
+        "memory_current_end_bytes": 325722112,
+        "memory_peak_bytes": 22379532288,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 309.1555937770754
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 309.1555937770754,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-regression-ebb2c41b.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000135,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/retire.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-retire_20261022T184632Z_ad0bcab6b5ff4bb688aeee52f26188c4.json",
+      "sha256": "04f28ca17896d35b9d586e0f3de2a7675ca3b313fb51987b2c5afd8b9fa4f7c0",
+      "wall_seconds": 7.285439,
+      "name": "sse-adapter-retire",
+      "git_revision": "2ceb3c559df8633356a920adeb1afa63b2358e9a",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.03290288812772252,
+        "cpu_system_seconds": 0.017458,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.063561,
+        "cpu_user_seconds": 0.046104,
+        "io_read_bytes": 16384,
+        "io_read_operations": 348,
+        "io_write_bytes": 418,
+        "io_write_operations": 4,
+        "memory_current_end_bytes": 10711040,
+        "memory_peak_bytes": 27394048,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1.9317757077515125
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 1.9317757077515125,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-retire-cf3cbcc5.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00018899999999999999,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/retired-reader.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-retired-reader_20261022T184714Z_a4085d1d33e5416e9f285246e094d0ef.json",
+      "sha256": "bbe561ae51946adf654e60b55970e8b89eb06c75dfe5e571684ef7d600ecd37c",
+      "wall_seconds": 7.093494,
+      "name": "sse-adapter-retired-reader",
+      "git_revision": "2ceb3c559df8633356a920adeb1afa63b2358e9a",
+      "exit_code": 1,
+      "resource_usage": {
+        "average_effective_cores": 0.25499439814190805,
+        "cpu_system_seconds": 0.074815,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.786538,
+        "cpu_user_seconds": 0.711722,
+        "io_read_bytes": 0,
+        "io_read_operations": 5603,
+        "io_write_bytes": 477,
+        "io_write_operations": 9,
+        "memory_current_end_bytes": 10723328,
+        "memory_peak_bytes": 147873792,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.084530506283045
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": "command_nonzero_exit",
+      "trading_window": {
+        "active_wall_seconds": 3.084530506283045,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-retired-reader-4f63b81c.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000152,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/retirement-plan.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-retirement-plan_20261022T184538Z_36d26b02e96e4028a36e8598f6170175.json",
+      "sha256": "36000fa4e617fd5f81924db80b191dce0b236b92cd0c349277410608c3faabad",
+      "wall_seconds": 5.63409,
+      "name": "sse-adapter-retirement-plan",
+      "git_revision": "2ceb3c559df8633356a920adeb1afa63b2358e9a",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.0279219110064266,
+        "cpu_system_seconds": 0.018814,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.062709,
+        "cpu_user_seconds": 0.043896,
+        "io_read_bytes": 0,
+        "io_read_operations": 352,
+        "io_write_bytes": 2753,
+        "io_write_operations": 4,
+        "memory_current_end_bytes": 44687360,
+        "memory_peak_bytes": 55640064,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.2458706349134445
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 2.2458706349134445,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-retirement-plan-6ccd3210.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000163,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/smoke-full.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-smoke-full_20261022T183516Z_92ea29dfd4044cbabd008c1436a7d744.json",
+      "sha256": "ea8761db9c73fa15a0a5abe9e506c211385b452297a5c5da6519694f19ab20cc",
+      "wall_seconds": 505.133394,
+      "name": "sse-adapter-smoke-full",
+      "git_revision": "813f2ca6c4c44a5849ad30a970c910c0da6d0515",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 14.62485084391445,
+        "cpu_system_seconds": 355.700063,
+        "cpu_throttled_seconds": 4.309609,
+        "cpu_usage_seconds": 7301.834936,
+        "cpu_user_seconds": 6946.134873,
+        "io_read_bytes": 17956864,
+        "io_read_operations": 213586,
+        "io_write_bytes": 2534802,
+        "io_write_operations": 17522,
+        "memory_current_end_bytes": 227209216,
+        "memory_peak_bytes": 49438146560,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 499.2758568227291
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 499.2758568227291,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-smoke-full-7908fc7f.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000161,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/smoke-probe.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-smoke-probe_20261022T182246Z_61b72152365c4f9ea23f95209b33b023.json",
+      "sha256": "b4809690665b389b49b92f37a42b94753877c5c35fa02742e1aa0a05af0d3876",
+      "wall_seconds": 283.642469,
+      "name": "sse-adapter-smoke-probe",
+      "git_revision": "fbd49f7c95ac0930ae71f7f1aa6c8957cef443ba",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 1.309460445921631,
+        "cpu_system_seconds": 8.38858,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 366.857085,
+        "cpu_user_seconds": 358.468505,
+        "io_read_bytes": 3903488,
+        "io_read_operations": 33638,
+        "io_write_bytes": 809080,
+        "io_write_operations": 1197,
+        "memory_current_end_bytes": 443322368,
+        "memory_peak_bytes": 14323761152,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 280.15896634571254
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 280.15896634571254,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-smoke-probe-14a8e15e.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000154,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/summary.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-summary_20261022T184358Z_ec83c9f4608b4bdfa1eba155b7aed940.json",
+      "sha256": "c32b7f1417cbf51e4c3ccccdf916ed0ad0cf6e5459489791c6effb006c83f388",
+      "wall_seconds": 76.954174,
+      "name": "sse-adapter-summary",
+      "git_revision": "2ceb3c559df8633356a920adeb1afa63b2358e9a",
+      "exit_code": 1,
+      "resource_usage": {
+        "average_effective_cores": 0.01378853411567567,
+        "cpu_system_seconds": 0.121821,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.985111,
+        "cpu_user_seconds": 0.863289,
+        "io_read_bytes": 40960,
+        "io_read_operations": 3660,
+        "io_write_bytes": 459690,
+        "io_write_operations": 12,
+        "memory_current_end_bytes": 48664576,
+        "memory_peak_bytes": 414588928,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 71.44421529769897
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": "command_nonzero_exit",
+      "trading_window": {
+        "active_wall_seconds": 71.44421529769897,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-summary-cd12fe7d.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000157,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "pointer": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023/tools.pointer",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-adapter-tools_20261022T171741Z_8956a8ca13e84f5395bc1ed9f0103376.json",
+      "sha256": "8ae1825fb3177a049e8b26868160e61862f2b9a6f0d4dc2c5d598034a4f68cb6",
+      "wall_seconds": 13.580576,
+      "name": "sse-adapter-tools",
+      "git_revision": "d59136e6fc8daef522c8054ed7834ffa54500a93",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.18734053242295515,
+        "cpu_system_seconds": 0.089003,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.123404,
+        "cpu_user_seconds": 1.034401,
+        "io_read_bytes": 122880,
+        "io_read_operations": 5464,
+        "io_write_bytes": 1057339,
+        "io_write_operations": 50,
+        "memory_current_end_bytes": 11083776,
+        "memory_peak_bytes": 136368128,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 5.996588060632348
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 5.996588060632348,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-23T08:57:00+08:00",
+            "missing_started": "2026-10-23T08:52:00+08:00",
+            "thaw": "2026-10-23T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-adapter-tools-11b41508.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000143,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    }
+  ],
+  "guard_wall_seconds": 4490.903453,
+  "a6_guard_wall_seconds": 2804.53556,
+  "retained_logical_bytes_before_this_receipt": 4469931,
+  "inventory": [
+    {
+      "path": "a0-baseline-guard.json",
+      "bytes": 131,
+      "sha256": "b1774674e811a23610b77b6c25257acb4f4f19cb6cd4ed4c88a3bad59f3568d5"
+    },
+    {
+      "path": "a0-baseline.log",
+      "bytes": 202,
+      "sha256": "72d2d57e5afc974d4d8240a42b9a0ade5396faba09d09165313c025e6ce02a85"
+    },
+    {
+      "path": "a0-no-numba-guard.json",
+      "bytes": 140,
+      "sha256": "7828f71f06943e51b05eff86ac47ec5871b1a2f5d16d274409a814fe75a6683c"
+    },
+    {
+      "path": "a0-no-numba.log",
+      "bytes": 5719,
+      "sha256": "b5154a1916984944c4ff9dbf047db86efbda147b6b37c2e507ef4c2a274ce1a4"
+    },
+    {
+      "path": "a0-verify.log",
+      "bytes": 301,
+      "sha256": "acefa9fd7d14d43fefd498834d8fd286d9ed375e59c0e6e94d8a45f258da2500"
+    },
+    {
+      "path": "a0-verify.pointer",
+      "bytes": 138,
+      "sha256": "4d6a0e5a8af948a760e5585370581ab5210448a9bde41499b6e4858a42df4f5f"
+    },
+    {
+      "path": "a1.log",
+      "bytes": 281,
+      "sha256": "8d08e5ca0a15039910901d770b916d0121b84d84e99e0c4b605ce90869490ee1"
+    },
+    {
+      "path": "a1.pointer",
+      "bytes": 131,
+      "sha256": "6d4b344134c2376247e731b59c537c1971a28ac42a7268d1ea8527b0f279ad07"
+    },
+    {
+      "path": "a2.log",
+      "bytes": 200,
+      "sha256": "2dd97c373c0528e8116bd8b1787381faaaee91e8034487ae6ac8353b9e0bcd42"
+    },
+    {
+      "path": "a2.pointer",
+      "bytes": 131,
+      "sha256": "05fbf18dc6db4b2956e4754e0d63140a29284333d27fdcd9c1f67804a0ba5716"
+    },
+    {
+      "path": "a3-verify.log",
+      "bytes": 3165,
+      "sha256": "4257e7ad9d37b361e9d535f0edb8855ec16d097aeb7ef4ebe099ef5dc2deeca2"
+    },
+    {
+      "path": "a3-verify.pointer",
+      "bytes": 138,
+      "sha256": "acb3b14abf03ac2f22c2d911c7687df7ab950b7935e48cdb745c105a7a024785"
+    },
+    {
+      "path": "a3.log",
+      "bytes": 6864,
+      "sha256": "a691aa10b32967b61b29ec061aca7659d4c4d9f5348386abfbb4f5b43ef269c1"
+    },
+    {
+      "path": "a3.pointer",
+      "bytes": 131,
+      "sha256": "b379de72e302c076398220390505ad760185fbd3c66c27a55cb89706fe59c5f9"
+    },
+    {
+      "path": "a4.log",
+      "bytes": 3158,
+      "sha256": "4f707ddf5cf71ad162c83d20ae8595e8865f26dcf0250a7f69dd40daa134be89"
+    },
+    {
+      "path": "a4.pointer",
+      "bytes": 131,
+      "sha256": "b7d5440d83bcf0bdf2053bfa662aa30da732bb130b49eddaaa61fff7e05acee0"
+    },
+    {
+      "path": "budget-unit.log",
+      "bytes": 719,
+      "sha256": "e198238896d5479b6b14c47339761fd7e57c03db638aebcc24e5ee3be3e1e5ba"
+    },
+    {
+      "path": "budget-unit.pointer",
+      "bytes": 140,
+      "sha256": "9b9c2bc0c88d4a9d2290780f537d7c1e1bd5d835c5ad89b5e6c86f4e5e180b16"
+    },
+    {
+      "path": "cleanup/2026-06-30-plan.json",
+      "bytes": 58858,
+      "sha256": "51af3acbd7bc75a390f9dc12e4ca74ab66a9d508e3d0c02e0da75654fd588437"
+    },
+    {
+      "path": "cleanup/2026-06-30.json",
+      "bytes": 137,
+      "sha256": "35669c4c33d066e3f253e26e16df872e9dac6c915bef05326b613250d96be0ce"
+    },
+    {
+      "path": "cleanup/hot-root.json",
+      "bytes": 67,
+      "sha256": "ee15e64b92f47db4c2ce044d44e3693df329014df87f0f8e3d23461170be182c"
+    },
+    {
+      "path": "cleanup-evidence/smoke/cleanup/2026-06-30-plan.json",
+      "bytes": 58858,
+      "sha256": "55648fff1ebdc597c0995e91f79aca9c34c3364a8a8241c8e953f9acd9330fbd"
+    },
+    {
+      "path": "cleanup-evidence/smoke/cleanup/2026-06-30.json",
+      "bytes": 137,
+      "sha256": "35669c4c33d066e3f253e26e16df872e9dac6c915bef05326b613250d96be0ce"
+    },
+    {
+      "path": "cleanup-evidence/smoke/hot-root.json",
+      "bytes": 67,
+      "sha256": "ee15e64b92f47db4c2ce044d44e3693df329014df87f0f8e3d23461170be182c"
+    },
+    {
+      "path": "cleanup-evidence/smoke-probe/cleanup/2026-06-30-plan.json",
+      "bytes": 58858,
+      "sha256": "f7600b54d9c69023825f1865063c3a6c249e954c395abb32df41d7ade003dde1"
+    },
+    {
+      "path": "cleanup-evidence/smoke-probe/cleanup/2026-06-30.json",
+      "bytes": 137,
+      "sha256": "35669c4c33d066e3f253e26e16df872e9dac6c915bef05326b613250d96be0ce"
+    },
+    {
+      "path": "cleanup-evidence/smoke-probe/hot-root.json",
+      "bytes": 67,
+      "sha256": "ee15e64b92f47db4c2ce044d44e3693df329014df87f0f8e3d23461170be182c"
+    },
+    {
+      "path": "closeout.log",
+      "bytes": 108,
+      "sha256": "a7f2ffcf2524546186515fae089e2b9d70d841ebc9ca18f6d721e5173e53a0d2"
+    },
+    {
+      "path": "closeout.pointer",
+      "bytes": 137,
+      "sha256": "8aaad3757fc0876859b9ec9af8390ffc4ca0608b021b93ea9424a6d3c2ac0535"
+    },
+    {
+      "path": "default-audit.log",
+      "bytes": 593,
+      "sha256": "cf6e4c1f36c067fe0f9b29682ffb849fb1f44b39555ceba6c07f7d4eafde7de4"
+    },
+    {
+      "path": "default-audit.pointer",
+      "bytes": 142,
+      "sha256": "3c3ab37feb9121e370f81a7810deb91405eb42558ea11fb51e5d2ddedfafc60c"
+    },
+    {
+      "path": "default-resolution-audit.json",
+      "bytes": 34648,
+      "sha256": "904ea9a4d9f6a7f5effd3761cf514fc78d509a9a0bb485107f4ad391b85db1fe"
+    },
+    {
+      "path": "delivery-unit.log",
+      "bytes": 4255,
+      "sha256": "428aa57143121aad958a03e8c980bf167b81ab55ed71fe9c2260f0efcf44d704"
+    },
+    {
+      "path": "delivery-unit.pointer",
+      "bytes": 142,
+      "sha256": "eb024560c64c9514fc67ef6f66b205e67d01006bc809e52339f8d8158b909dbb"
+    },
+    {
+      "path": "diagnose-final.log",
+      "bytes": 6126,
+      "sha256": "1e7dcb3511530d18da133982a702638738236f0aa3df13a0e4fce85e5c91073d"
+    },
+    {
+      "path": "diagnose-final.pointer",
+      "bytes": 143,
+      "sha256": "eef52bb0178288490d238f0efe38066cc24be8da5b55299459d183f3e18fa1a5"
+    },
+    {
+      "path": "diagnose.json",
+      "bytes": 8974,
+      "sha256": "307a2402a34ad745a456ae6f7fb3d61f2dff45d4cffe5dc14f64b203c22e6b84"
+    },
+    {
+      "path": "diagnose.log",
+      "bytes": 6414,
+      "sha256": "8bcd56b261144c63604c8fa31b2a1b90eedaba17e9085cc782376a34ac0e1cba"
+    },
+    {
+      "path": "diagnose.pointer",
+      "bytes": 137,
+      "sha256": "64b389829eb2959655ab3eac1e16f5f6b3371284e0cb9ab0607ea39dc3e839ad"
+    },
+    {
+      "path": "engine-probe.log",
+      "bytes": 2107,
+      "sha256": "f5deaa330aa58852530a7230d238e8f766eb053a33cf2ab982a147629888835b"
+    },
+    {
+      "path": "engine-probe.pointer",
+      "bytes": 141,
+      "sha256": "cf6f42e51c3950040cae99353efe1c81fc597b1368614618f3c2e0ff002e42c0"
+    },
+    {
+      "path": "equity-indices/equity-2026-06-30-channel-1.npz.json",
+      "bytes": 1391,
+      "sha256": "58095d8bc6d0b21910b02b8eafa4cdf412ce88cbbb03f3921652437287b9acbc"
+    },
+    {
+      "path": "equity-indices/equity-2026-06-30-channel-2.npz.json",
+      "bytes": 1391,
+      "sha256": "e82ad7ba5b58d0fd7e64bcab391b9ce724c2203b99502149a62e1994036770b9"
+    },
+    {
+      "path": "equity-indices/equity-2026-06-30-channel-3.npz.json",
+      "bytes": 1391,
+      "sha256": "22994d621f042d4fa22c98e2b7a952d6d693a6e05dd15e76aee152c01285a700"
+    },
+    {
+      "path": "equity-indices/equity-2026-06-30-channel-4.npz.json",
+      "bytes": 1389,
+      "sha256": "6183e4cf2b0f99975a31335a73cbdcdcdfec50c35822501c18851f1608791d47"
+    },
+    {
+      "path": "equity-indices/equity-2026-06-30-channel-5.npz.json",
+      "bytes": 1391,
+      "sha256": "b139fac6be534e763b9af23904b9a4916ae62733932e57370ad083286c5b2318"
+    },
+    {
+      "path": "equity-indices/equity-2026-06-30-channel-6.npz.json",
+      "bytes": 1391,
+      "sha256": "970ad91a215591fbdae4f56442c56f8fd470aba67071ef7a1723e9bd532b2f2f"
+    },
+    {
+      "path": "final-check2.log",
+      "bytes": 4598,
+      "sha256": "10480a471a9af7fa6dfe804789f5b5e688d74f76133275adf37113e62602d50b"
+    },
+    {
+      "path": "final-check2.pointer",
+      "bytes": 141,
+      "sha256": "a522fe7c535c755f974988107d282a0fb668b58efa4a25d26332e0de0432d8e1"
+    },
+    {
+      "path": "final-unit.log",
+      "bytes": 3247,
+      "sha256": "bcafe13d988409d97ddf91528ea43670864cdb2c06823bfac506b50f64512eb5"
+    },
+    {
+      "path": "final-unit.pointer",
+      "bytes": 139,
+      "sha256": "e0d605005ae98effa7a5b64cdca85060a46548b92d6104a41496910b4a9c2f6f"
+    },
+    {
+      "path": "loop-batch-budget-snapshot.json",
+      "bytes": 557,
+      "sha256": "65e132523cabbe143435afd28eb4533c44c6fcad32474f89c19e5c8d17a5caac"
+    },
+    {
+      "path": "loop-batch.log",
+      "bytes": 4100,
+      "sha256": "0aa308f7595d2b68435f42f343923e929515c51317a898b7a0b666780b0ecf17"
+    },
+    {
+      "path": "loop-batch.pointer",
+      "bytes": 139,
+      "sha256": "c3ef75bf01c2d050be9f0aea859838120a9663368eafc04cea8eb03594775be1"
+    },
+    {
+      "path": "loop-completion.log",
+      "bytes": 2110,
+      "sha256": "93f13c1747204c0db3a7b2ef382793ce4fddca3ed5f1f309929694c103c6a496"
+    },
+    {
+      "path": "loop-completion.pointer",
+      "bytes": 144,
+      "sha256": "baba346d66655ca3293f90715da47ea1791c1fb2d5f47929c732734112ea8e9c"
+    },
+    {
+      "path": "loop-engine-columns.csv",
+      "bytes": 170186,
+      "sha256": "4a32bf6e96f69377793a157a72c49c6aaee0eabd51af3786332a4328bff6c735"
+    },
+    {
+      "path": "loop-engines.json.gz",
+      "bytes": 72621,
+      "sha256": "cb55625b5f5e71b814be6001cdc089bc5895611515d0dbc7a6ce266c8e762120"
+    },
+    {
+      "path": "loop-full.log",
+      "bytes": 2246,
+      "sha256": "50b97876e53236f0e5b336dac560c6f784d155830b05a278484c3d7980fd63d6"
+    },
+    {
+      "path": "loop-full.pointer",
+      "bytes": 138,
+      "sha256": "f73f4507ad150b350f9a50d525beee45f45d9d970929e15d7cc8d82c32d2ad3e"
+    },
+    {
+      "path": "loop-inputs.json.gz",
+      "bytes": 2156672,
+      "sha256": "a87707926e3e78630f99546379f2be5c58733cc9a3f638d796ce5499e4a123b4"
+    },
+    {
+      "path": "loop-probe-inputs.json.gz",
+      "bytes": 5192,
+      "sha256": "2ad8f325df397780cb1ce90a8a9ef9e3b2722eae1221e74d05760aab6a003008"
+    },
+    {
+      "path": "loop-probe.log",
+      "bytes": 2105,
+      "sha256": "b9ab8cde99771d89a7687dff947f45f59e1b8ed439a0cffab6d6728ac0371721"
+    },
+    {
+      "path": "loop-probe.pointer",
+      "bytes": 139,
+      "sha256": "d134c1fed3873228f4ed425186c9c43bf9af743c6e313ee5a734ecfd8f9c856a"
+    },
+    {
+      "path": "mapping-unit.log",
+      "bytes": 3168,
+      "sha256": "9acf3019f0c62515902218ab3a1fce1242717895ca1ae50d03d49589dca3aa06"
+    },
+    {
+      "path": "mapping-unit.pointer",
+      "bytes": 141,
+      "sha256": "c97fd62ad475d7e0e7f1d18760dd88589c3330b0c86034e11d57eb6bb82d03a0"
+    },
+    {
+      "path": "mask-unit.log",
+      "bytes": 1811,
+      "sha256": "88ce0ea7f7474427523275a3e1587033bcda963d71b8d44feba88bcebc74c9e6"
+    },
+    {
+      "path": "mask-unit.pointer",
+      "bytes": 138,
+      "sha256": "7f709854c0b0016a8ddda8602f44b277e1253aec1baaecbb4d76389e3d528929"
+    },
+    {
+      "path": "prepare.json",
+      "bytes": 77617,
+      "sha256": "53026f3f640bc0121fe8b4dc599c87c6d6cbf8f3efa2d7f64b86330efebc4cda"
+    },
+    {
+      "path": "prepare.log",
+      "bytes": 357,
+      "sha256": "588d28199f8f10d4b95cfdee056fb15edc56ccb96bad266ed90bf996252c0d4c"
+    },
+    {
+      "path": "prepare.pointer",
+      "bytes": 136,
+      "sha256": "44a131f799decb0ee6bbd67027869b0397851fdbbed165dc38d957b76bdaad07"
+    },
+    {
+      "path": "probe-evidence/manifest.json",
+      "bytes": 600,
+      "sha256": "97f012557216a1894447f6f01ddebb83ad90cf37dfed8f4093838c4bca12eb2e"
+    },
+    {
+      "path": "probe-evidence/smoke-column-summary.csv",
+      "bytes": 167258,
+      "sha256": "a2c5530055da30d9769914f55e9127b5b92ea7214b532d0d6e77c60b5f29d43f"
+    },
+    {
+      "path": "probe-evidence/smoke-inventory.json",
+      "bytes": 3811,
+      "sha256": "df33bc966e0595dc01cf0775b0eb18dc980d2a4da1924d5f4c34e2c1a46d5e53"
+    },
+    {
+      "path": "probe-evidence/smoke.json.gz",
+      "bytes": 19920,
+      "sha256": "836268f6144c7f6300e8a4ee6df7faad8d2f23e0aabdc707ad4d85e36d896d8c"
+    },
+    {
+      "path": "publication-check.log",
+      "bytes": 791,
+      "sha256": "1251657e7a633872730c82c44e8a6953279ce8f339f94c147dc94be81960c344"
+    },
+    {
+      "path": "publication-check.pointer",
+      "bytes": 146,
+      "sha256": "486ecad84caea8f20d66d5c8fd3c01c6bcfc6b63dcde201ad4fcd126871d021f"
+    },
+    {
+      "path": "publication-check2.log",
+      "bytes": 1187,
+      "sha256": "08d0753499dff19d4d3974a278f461ae4e8d0b75317e96f53f242f1dace6e05c"
+    },
+    {
+      "path": "publication-check2.pointer",
+      "bytes": 147,
+      "sha256": "0492d1bb7715b028ea5402eb064a8eb9fa06277af20caa595abc816492083db5"
+    },
+    {
+      "path": "publication-diagnose.json",
+      "bytes": 1780,
+      "sha256": "7bf4941b81338f13f2990347b654b6e98705987a4982021f4891f44bb2553484"
+    },
+    {
+      "path": "regression.json.gz",
+      "bytes": 10038,
+      "sha256": "41a15177b841b02aadab07ee080e6c259318c0ca853913a782deca974ce27b77"
+    },
+    {
+      "path": "regression.log",
+      "bytes": 34182,
+      "sha256": "7b23afa89b2141ad5b3b1e87c239396a9b57d13b5f2a9dd7f163a7d944b49ea8"
+    },
+    {
+      "path": "regression.pointer",
+      "bytes": 139,
+      "sha256": "b04e9bab70c58a66179834014a96f2c4f2d706148de9f5201c46314ca56c1ffb"
+    },
+    {
+      "path": "retire.log",
+      "bytes": 137,
+      "sha256": "07b304354152d1faf141c76fc5129c9378c69e51044af3f824b94b0d1bef6bdf"
+    },
+    {
+      "path": "retire.pointer",
+      "bytes": 135,
+      "sha256": "5f83c4aba3f888a3c4d201dc6382f311e030a5d836f3be7302db526439efd617"
+    },
+    {
+      "path": "retired-reader.log",
+      "bytes": 700,
+      "sha256": "d246f2be3381e1e1e4e0415d38e6551669fb74d83b5228c34fe2199a12f3591e"
+    },
+    {
+      "path": "retired-reader.pointer",
+      "bytes": 143,
+      "sha256": "e2405fad7ca603e3634c09c715837b7f24b88cf932dc3a4aeea419121a291f74"
+    },
+    {
+      "path": "retirement-plan.json",
+      "bytes": 2323,
+      "sha256": "95ff94e5403007ce0da55da76cbf24576728455e7c9f5fb0fd577d87f100b57b"
+    },
+    {
+      "path": "retirement-plan.log",
+      "bytes": 115,
+      "sha256": "a58c9601a1387426168a373c2c2a93a493100f97e6f8a941ac41eb2d81411f15"
+    },
+    {
+      "path": "retirement-plan.pointer",
+      "bytes": 144,
+      "sha256": "2921a503bfa58d20d19bc0e6c1189753794aced1b06bc602eff473b9c2efd4f2"
+    },
+    {
+      "path": "smoke-column-summary.csv",
+      "bytes": 164390,
+      "sha256": "5146b11d41c74592983436d94c891d477d283dded75561f225caebdc82a74fbc"
+    },
+    {
+      "path": "smoke-full.log",
+      "bytes": 1705,
+      "sha256": "fcf86617cb5a0f3d08cf29e1e6e31b8a35129b327e83427ce5511e54a162164b"
+    },
+    {
+      "path": "smoke-full.pointer",
+      "bytes": 139,
+      "sha256": "e2eaa075bd510230a76bac6a187595fdbc278e0c3983539555949de8a28f3408"
+    },
+    {
+      "path": "smoke-inventory.json",
+      "bytes": 4738,
+      "sha256": "6409428a977c62e9046cc31697f9d30ae368da750afaa93f2b8857cf04854ca7"
+    },
+    {
+      "path": "smoke-probe.log",
+      "bytes": 111,
+      "sha256": "155201cd52dc4aa16ad3ee87990b5005fa3c94a0cb8ed1a884b750f65cf172c1"
+    },
+    {
+      "path": "smoke-probe.pointer",
+      "bytes": 140,
+      "sha256": "287d8a24e6f39a49174d2540037a74858cc314eca3077b288285b85dd03ed2a8"
+    },
+    {
+      "path": "smoke.json.gz",
+      "bytes": 884738,
+      "sha256": "caefa7fefb20cc4678779b8d15a6f37b18d14d63b8a071acb02aaf97b127ac58"
+    },
+    {
+      "path": "storage-closeout.json",
+      "bytes": 2407,
+      "sha256": "368e2f6ba0daf1f9f210d40ed1bfcd34a284458227db84c624c847dd0a9c5a66"
+    },
+    {
+      "path": "storage-probe-created.json",
+      "bytes": 124,
+      "sha256": "f93eded49bc8e2835d0458142acb53abafcc346f6d055b0d78f0d3107c66da6c"
+    },
+    {
+      "path": "storage-probe.json",
+      "bytes": 192,
+      "sha256": "c73f3b970f1dee536839431f5ed5b6dbe4362d58660c65e6b8923f77a97bc399"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 229636,
+      "sha256": "0237b0bb3aee8db76a02d534f26cfd5e6438879be6ca72f50e7d48cf977b6ee5"
+    },
+    {
+      "path": "summary.log",
+      "bytes": 989,
+      "sha256": "045e2ef7c9e4d0a97fd07b2642751b4727e42f0a88b21e85bab37d837f50abe3"
+    },
+    {
+      "path": "summary.pointer",
+      "bytes": 136,
+      "sha256": "0317780f4c1263b5db3571318164a41699c387dded9fe5a7c76aceabaa69b3e6"
+    },
+    {
+      "path": "szse-column-summary.csv",
+      "bytes": 154236,
+      "sha256": "a0a881592dc5bad19aea27d14ddbfcb273503b22cc44cbf0669e7bec2f2ca9f3"
+    },
+    {
+      "path": "tools.log",
+      "bytes": 3161,
+      "sha256": "375729dfc338c84d6b89d0d4c882bd3c3d1ca8900dcd59b0142c3130590415cb"
+    },
+    {
+      "path": "tools.pointer",
+      "bytes": 134,
+      "sha256": "05edf10c3996595d7566a4e9fd4a17a882874e5e989b21a1be51a0ac2d8b9cdd"
+    }
+  ],
+  "inventory_excludes": "final-state* 导出自身；其日志由 guard 单独签收",
+  "input_retirement_reader": "retired-reader.log: explicit retired-input error before any cache load",
+  "scope": "本任务前缀的逻辑字节；非全桶可用容量；原缓存、r3 Q1、参考与其他任务未删除"
+}
