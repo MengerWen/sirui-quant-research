@@ -115,9 +115,10 @@ def finish(root):
     shutil.copyfile(root/'supplement/catalog.json',destination/'supplement-catalog.json')
     shutil.copyfile(root/'supplement/schema.json',destination/'supplement-schema.json')
     shutil.copyfile(root/'supplement/query-budget/queries.jsonl',destination/'queries.jsonl')
-    for name in ('schema','supplement','tests-r04','pilot1-baseline','pilot4-final','pilot8-final','pilot16-r04','full'):
+    for name in ('schema','supplement','tests-r04','tests-final','pilot1-baseline','pilot4-final','pilot8-final','pilot16-r04','full'):
         write(destination/(name+'-guard.json'),guard(root,name))
     shutil.copyfile(root/'tests-r04.log',destination/'tests.txt')
+    shutil.copyfile(root/'tests-final.log',destination/'tests-final.txt')
     days=[json.loads(p.read_text()) for p in sorted((root/'days').glob('????-??-??.json'))]
     resources=dict(measured['resource_usage'])
     resources['business_active_wall_seconds']=measured['business_command_timing']['active_wall_seconds']
