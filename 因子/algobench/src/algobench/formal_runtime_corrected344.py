@@ -46,7 +46,12 @@ def validate_replay_receipts(bundle):
     if bundle.get('compatibility_declaration_sha256'):
         from .formal_calibration_lineage import REPO
         from .formal_calibration_compatibility import load_compatibility_declaration
-        declaration = load_compatibility_declaration(REPO / '因子/algobench/configs/open5m_calibration_compatibility_s1_v7_20261022.json',
+        reference = bundle.get('compatibility_declaration')
+        if reference and reference.get('sha256') != bundle['compatibility_declaration_sha256']:
+            raise ValueError('corrected 344 compatibility reference SHA-256 differs')
+        path = (reference['path'] if reference else
+            REPO / '因子/algobench/configs/open5m_calibration_compatibility_s1_v7_20261022.json')
+        declaration = load_compatibility_declaration(path,
             bundle['compatibility_declaration_sha256'])
     if (bundle.get("replay_options") != options.metadata()
             or bundle.get("feature_scope_identity") != scope_identity()
@@ -65,7 +70,21 @@ def validate_replay_receipts(bundle):
             if (len(pairs) != 1 or receipt.get('target_scientific_code_sha256') != science['content_sha256']
                     or receipt.get('compatibility_declaration_sha256') != declaration['sha256']):
                 raise ValueError(f'corrected 344 scientific identity transition is undeclared: {day}')
-            source_options = DEFAULT_REPLAY_OPTIONS
+            pair = pairs[0]
+            source_metadata = pair.get('source_replay_options', DEFAULT_REPLAY_OPTIONS.metadata())
+            source_options = ReplayOptions(source_metadata.get('version'), True)
+            if (source_options.metadata() != source_metadata
+                    or pair.get('target_replay_options', options.metadata()) != options.metadata()):
+                raise ValueError(f'corrected 344 declared replay options differ: {day}')
+            if 'source_calculation_contract_hash' in pair:
+                from .formal_calibration_compatibility import require_declared_compatibility
+                require_declared_compatibility(declaration, source_science, science['content_sha256'],
+                    config_hash=bundle.get('config_hash'), feature_scope_identity=scope_identity(),
+                    source_calculation_contract_hash=receipt.get('source_calculation_contract_hash'),
+                    target_calculation_contract_hash=bundle.get('calculation_contract_hash'))
+                if (receipt.get('config_hash') != bundle.get('config_hash')
+                        or receipt.get('target_calculation_contract_hash') != bundle.get('calculation_contract_hash')):
+                    raise ValueError(f'corrected 344 structural calculation contract differs: {day}')
         gaps = receipt.get('data_source_gaps', [])
         if (len(gaps) != receipt.get('data_source_gap_stock_days', 0)
                 or (gaps and (registry is None or receipt.get('source_gap_registry_sha256') != registry['sha256']))

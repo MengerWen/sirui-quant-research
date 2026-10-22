@@ -509,6 +509,8 @@ def build_selected_date_bundle(
     r19_runtime: Path | None = None,
     active_groups: Sequence[str] | None = None,
     structural_only: bool = False,
+    compatibility_declaration=None,
+    target_calculation_contract_hash=None,
 ) -> tuple[dict[str, object], dict[str, object]]:
     from algobench.formal_calibration_scope import validated_parameter_groups, PARAMETER_SUPPORTS, CORRECTED344_GROUPS, FULL_DATES_SHA256
     group_ids = validated_parameter_groups(active_groups)
@@ -825,8 +827,18 @@ def build_selected_date_bundle(
             replay_options = ReplayOptions(lineage.get('replay_options', {}).get('version'), True)
             from algobench.formal_calibration_source_gaps import bundle_source_registry
             registry = bundle_source_registry(lineage)
+            transition = {}
+            current_science = scientific_code_identity()['content_sha256']
+            if lineage.get('scientific_code_sha256') != current_science:
+                from algobench.formal_calibration_compatibility import structural_compatibility
+                transition = structural_compatibility(compatibility_declaration, row['receipt'],
+                    target_scientific_code_sha256=current_science,
+                    target_calculation_contract_hash=target_calculation_contract_hash,
+                    feature_scope_identity=expected_scope, target_replay_options=replay_options.metadata())
+                if row.get('scientific_compatibility') != transition:
+                    raise ValueError('daily manifest structural compatibility differs from its declaration')
             validate_date_replay_lineage(lineage, feature_scope_identity=expected_scope,
-                scientific_code_sha256=scientific_code_identity()["content_sha256"],
+                scientific_code_sha256=transition.get('source_scientific_code_sha256', current_science),
                 replay_options=replay_options, source_gap_registry=registry)
             if (lineage.get("schema_version") != "corrected-344-worker-lineage-v1"
                     or lineage.get("feature_scope_identity") != expected_scope
@@ -848,6 +860,13 @@ def build_selected_date_bundle(
                 no_evidence_codes=metadata["no_evidence_codes"], replay_options=replay_options.metadata(),
                 resolved_replay_options=lineage["resolved_replay_options"],
                 scientific_code_sha256=lineage["scientific_code_sha256"])
+            if transition:
+                replay_receipts[row['date']].update(
+                    target_scientific_code_sha256=current_science,
+                    compatibility_declaration_sha256=compatibility_declaration['sha256'],
+                    config_hash=row['receipt']['config_hash'],
+                    source_calculation_contract_hash=row['receipt']['calculation_contract_hash'],
+                    target_calculation_contract_hash=target_calculation_contract_hash)
             for name in ('cutoff_truncation_contract', 'cutoff_truncated_blocks', 'cutoff_unpublished_quantity',
                          'data_source_gap_stock_days', 'data_source_gaps', 'source_gap_registry_sha256'):
                 if name in lineage:
@@ -942,6 +961,14 @@ def build_selected_date_bundle(
                       evaluation_kind="full_period_observational",
                       group_sources={name: dict(source="corrected_replay_full_period_estimate", dates=list(expected_dates),
                                                dates_sha256=expected_dates_sha256) for name in groups})
+        if any(row.get('compatibility_declaration_sha256') for row in replay_receipts.values()):
+            from algobench.formal_calibration_compatibility import compatibility_reference
+            config_hashes = {row['receipt']['config_hash'] for row in rows}
+            if len(config_hashes) != 1:
+                raise ValueError('structural compatibility requires one frozen configuration')
+            bundle.update(compatibility_declaration=compatibility_reference(compatibility_declaration),
+                compatibility_declaration_sha256=compatibility_declaration['sha256'],
+                config_hash=config_hashes.pop(), calculation_contract_hash=target_calculation_contract_hash)
         if len({json.dumps(row['replay_options'], sort_keys=True) for row in replay_receipts.values()}) != 1:
             raise ValueError('structural dates used different replay versions')
         if replay_options.cutoff_truncation is not None:

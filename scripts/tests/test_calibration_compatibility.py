@@ -77,6 +77,47 @@ def test_statistics_digest_is_exact_for_numeric_values():
     assert canonical_statistics_sha256(changed) != canonical_statistics_sha256(frame)
 
 
+def test_structural_resume_preserves_source_receipts_and_requires_contract_proof(tmp_path, monkeypatch):
+    import run_open5m_selected_date_calibration as selected
+    import algobench.formal_calibration_lineage as lineage_module
+    path, _, pair = declaration(tmp_path)
+    document = json.loads(path.read_text())
+    options = ReplayOptions(CUTOFF_REPLAY, True).metadata()
+    document['pairs'][0].update(source_calculation_contract_hash='1'*64,
+        target_calculation_contract_hash='2'*64, source_replay_options=options)
+    path.write_text(json.dumps(document))
+    loaded = load_compatibility_declaration(path, hashlib.sha256(path.read_bytes()).hexdigest())
+    identity = dict(business_revision='e'*40, config_hash='c'*64,
+        calculation_contract_hash='2'*64, date='2026-04-22')
+    lineage = dict(scientific_code_sha256='a'*64, replay_options=options,
+        feature_scope_identity=pair['feature_scope_identity'])
+    receipt = {**identity, 'business_revision':'f'*40, 'calculation_contract_hash':'1'*64,
+        'selected_dates_sha256':'3'*64, 'input_receipt_sha256':'4'*64,
+        'pack_sha256':'5'*64, 'calibration_lineage':lineage}
+    original = deepcopy(receipt)
+    input_receipt = {name:receipt[name] for name in identity}
+    records = {'receipt.json':receipt, 'input_receipt.json':input_receipt,
+        'day_summary.json':dict(status='complete', business_revision='f'*40)}
+    monkeypatch.setattr(lineage_module, 'scientific_code_identity', lambda:dict(content_sha256='b'*64))
+    monkeypatch.setattr(selected, '_load_mapping', lambda path, label:records[path.name])
+    monkeypatch.setattr(selected, '_sha256_file', lambda path:'4'*64)
+    monkeypatch.setattr(selected, '_manifest_row', lambda *args, **kwargs:dict(date=identity['date']))
+    def load_pack(*args, expected_identity, **kwargs):
+        assert expected_identity['calculation_contract_hash'] == '1'*64
+        return dict(calibration_lineage=lineage)
+    monkeypatch.setattr(selected.day_runner, 'load_reusable_day_pack', load_pack)
+    kwargs = dict(output_root=tmp_path, day=identity['date'], expected_identity=identity,
+        selected_dates_sha256='3'*64)
+    assert selected._validate_completed_day(**kwargs) is None
+    row = selected._validate_completed_day(**kwargs, compatibility_declaration=loaded)
+    assert row['scientific_compatibility']['source_calculation_contract_hash'] == '1'*64
+    assert row['scientific_compatibility']['target_calculation_contract_hash'] == '2'*64
+    assert row['source_business_revision'] == 'f'*40
+    assert row['compatible_for_business_revision'] == 'e'*40
+    assert receipt == original
+    assert identity['calculation_contract_hash'] == '2'*64
+
+
 def test_lineage_allows_only_identity_changes_and_zero_truncation_accounting():
     old = dict(scientific_code_sha256='a'*64, worker_lineage_sha256='h'*64,
         replay_options=DEFAULT_REPLAY_OPTIONS.metadata(),

@@ -156,6 +156,32 @@ def test_f40_manifest_keeps_registered_gap_in_expected_population(tmp_path):
         _load_sources(tmp_path, [day], 'a'*40)
 
 
+def test_structural_bundle_accepts_declared_v7_source_and_rejects_contract_changes(corrected_runtime, monkeypatch):
+    import algobench.formal_calibration_compatibility as module
+    bundle = v7_bundle(corrected_runtime)
+    source, target = 'b'*64, bundle['scientific_code']['content_sha256']
+    day = bundle['dates'][0]
+    pair = dict(source_scientific_code_sha256=source, target_scientific_code_sha256=target,
+        source_calculation_contract_hash='1'*64, target_calculation_contract_hash='2'*64,
+        config_hash='3'*64, feature_scope_identity=scope_identity(),
+        source_replay_options=V7.metadata(), target_replay_options=V7.metadata())
+    declaration = dict(sha256='d'*64, document=dict(pairs=[pair]))
+    bundle.update(compatibility_declaration=dict(path='evidence/declaration.json', sha256='d'*64),
+        compatibility_declaration_sha256='d'*64, config_hash='3'*64, calculation_contract_hash='2'*64)
+    row = bundle['daily_replay_receipts'][day]
+    row.update(scientific_code_sha256=source, target_scientific_code_sha256=target,
+        compatibility_declaration_sha256='d'*64, config_hash='3'*64,
+        source_calculation_contract_hash='1'*64, target_calculation_contract_hash='2'*64)
+    def load(path, sha):
+        assert str(path) == 'evidence/declaration.json' and sha == 'd'*64
+        return declaration
+    monkeypatch.setattr(module, 'load_compatibility_declaration', load)
+    validate_replay_receipts(bundle)
+    row['source_calculation_contract_hash'] = '4'*64
+    with pytest.raises(ValueError, match='calculation contracts'):
+        validate_replay_receipts(bundle)
+
+
 def test_f40_stage_admission_failure_precedes_formal_work(tmp_path, monkeypatch):
     import calibrate_open5m_f40_stages as module
     monkeypatch.setattr(module, '_load_sources', lambda *args: {})

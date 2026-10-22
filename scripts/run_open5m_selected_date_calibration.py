@@ -251,6 +251,7 @@ def _validate_completed_day(
     selected_dates_sha256: str,
     read_only: bool = False,
     source_gap_registry=None,
+    compatibility_declaration=None,
 ) -> dict[str, object] | None:
     date_root = output_root / "daily_supports" / f"date={day}"
     pack_path = date_root / "day_pack.arrow"
@@ -262,6 +263,17 @@ def _validate_completed_day(
         receipt = _load_mapping(receipt_path, "day receipt")
         input_receipt = _load_mapping(input_receipt_path, "input receipt")
         summary = _load_mapping(day_summary_path, "day summary")
+        transition = {}
+        if receipt.get('calculation_contract_hash') != compatible_identity.get('calculation_contract_hash'):
+            from algobench.formal_calibration_compatibility import structural_compatibility
+            from algobench.formal_calibration_lineage import scientific_code_identity
+            from algobench.replay_options import ReplayOptions, CUTOFF_REPLAY
+            transition = structural_compatibility(compatibility_declaration, receipt,
+                target_scientific_code_sha256=scientific_code_identity()['content_sha256'],
+                target_calculation_contract_hash=compatible_identity['calculation_contract_hash'],
+                feature_scope_identity=receipt['calibration_lineage']['feature_scope_identity'],
+                target_replay_options=ReplayOptions(CUTOFF_REPLAY, True).metadata())
+            compatible_identity['calculation_contract_hash'] = receipt['calculation_contract_hash']
         if receipt.get("selected_dates_sha256") != selected_dates_sha256:
             return None
         if receipt.get("input_receipt_sha256") != _sha256_file(input_receipt_path):
@@ -287,14 +299,18 @@ def _validate_completed_day(
         if pack is None:
             return None
         lineage = pack.get('calibration_lineage') or {}
+        if transition and lineage != receipt.get('calibration_lineage'):
+            return None
         if lineage.get('data_source_gap_stock_days', 0):
             from algobench.formal_calibration_lineage import validate_date_replay_lineage, scientific_code_identity
             from algobench.replay_options import ReplayOptions, CUTOFF_REPLAY
             validate_date_replay_lineage(lineage, feature_scope_identity=lineage['feature_scope_identity'],
-                scientific_code_sha256=scientific_code_identity()['content_sha256'],
+                scientific_code_sha256=(transition.get('source_scientific_code_sha256')
+                    or scientific_code_identity()['content_sha256']),
                 replay_options=ReplayOptions(CUTOFF_REPLAY, True), source_gap_registry=source_gap_registry)
         return {**_manifest_row(output_root, day, validated_pack_sha256=receipt["pack_sha256"]), "source_business_revision": receipt["business_revision"],
-            "compatible_for_business_revision": expected_identity["business_revision"]}
+            "compatible_for_business_revision": expected_identity["business_revision"],
+            **({'scientific_compatibility': transition} if transition else {})}
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
         return None
 
@@ -704,6 +720,13 @@ def run(args: argparse.Namespace) -> int:
             if path.exists() and any(path.iterdir()):
                 raise ValueError("single-day collection requires fresh output and scratch")
     raw_config = day_runner._load_raw_config(config_path)
+    from algobench.formal_calibration_compatibility import load_compatibility_declaration, compatibility_reference
+    declaration_path = getattr(args, 'compatibility_declaration', None)
+    declaration_sha = getattr(args, 'expected_compatibility_sha256', None)
+    if bool(declaration_path) != bool(declaration_sha):
+        raise ValueError('structural compatibility requires a declaration and its SHA-256')
+    compatibility_declaration = (load_compatibility_declaration(declaration_path, declaration_sha)
+        if declaration_path is not None else None)
     from algobench.formal_calibration_source_gaps import calibration_replay_context
     replay_options, source_gap_registry = calibration_replay_context(json.dumps(raw_config, sort_keys=True))
     validate_collection_resources(raw_config, getattr(args, "collection_day_concurrency", 1))
@@ -764,6 +787,8 @@ def run(args: argparse.Namespace) -> int:
             "source_gap_registry": (dict(path=source_gap_registry['path'], sha256=source_gap_registry['sha256'])
                 if source_gap_registry else None),
             "collection_day_concurrency": getattr(args, "collection_day_concurrency", 1),
+            "compatibility_declaration": (compatibility_reference(compatibility_declaration)
+                if compatibility_declaration else None),
         },
     )
 
@@ -785,6 +810,7 @@ def run(args: argparse.Namespace) -> int:
             expected_identity=identity,
             selected_dates_sha256=args.expected_dates_sha256,
             source_gap_registry=source_gap_registry,
+            compatibility_declaration=compatibility_declaration,
             **({"read_only": True} if immutable_source is not None else {}),
         )
         if immutable_source is not None:
@@ -909,7 +935,8 @@ def run(args: argparse.Namespace) -> int:
     if collection_date is not None or getattr(args, 'stop_after_collection', False):
         verified = all(_validate_completed_day(output_root=output_root, day=day,
             expected_identity=expected_by_date[day][0],
-            selected_dates_sha256=args.expected_dates_sha256, source_gap_registry=source_gap_registry) is not None for day in run_dates)
+            selected_dates_sha256=args.expected_dates_sha256, source_gap_registry=source_gap_registry,
+            compatibility_declaration=compatibility_declaration) is not None for day in run_dates)
         if not verified or (collection_date is not None and reused_dates) or set(rows_by_date) != set(run_dates):
             raise RuntimeError("collection publication validation failed")
         summary = _summarize_run(output_root=output_root, scratch_root=scratch_root,
@@ -936,7 +963,9 @@ def run(args: argparse.Namespace) -> int:
             bundle, acceptance = result_builder.build_selected_date_bundle(output_root=output_root,
                 expected_dates=dates, expected_revision=args.expected_revision,
                 expected_dates_sha256=args.expected_dates_sha256,
-                active_groups=tuple(raw_config['structural_calibration']['parameter_groups']), structural_only=True)
+                active_groups=tuple(raw_config['structural_calibration']['parameter_groups']), structural_only=True,
+                compatibility_declaration=compatibility_declaration,
+                target_calculation_contract_hash=next(iter(expected_by_date.values()))[0]['calculation_contract_hash'])
             atomic_write_json(output_root / 'FROZEN_STRUCTURAL_CORE_BUNDLE.json', bundle)
             atomic_write_json(output_root / 'STRUCTURAL_COLLECTION_COMPLETE.json', dict(
                 status='complete', revision=args.expected_revision, date_count=len(dates),
@@ -987,6 +1016,8 @@ def run(args: argparse.Namespace) -> int:
         expected_dates=dates,
         expected_revision=args.expected_revision,
         expected_dates_sha256=args.expected_dates_sha256,
+        compatibility_declaration=compatibility_declaration,
+        target_calculation_contract_hash=next(iter(expected_by_date.values()))[0]['calculation_contract_hash'],
         r19_runtime=(args.r19_runtime if kernel_identity and kernel_identity.get("parameter_table") else None),
         active_groups=(tuple(raw_config["structural_calibration"]["parameter_groups"])
                        if raw_config["structural_calibration"].get("feature_scope_identity") else None),
@@ -1067,6 +1098,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--reuse-depth-root", type=Path)
     parser.add_argument("--reuse-completed-root", type=Path, help="Read complete day packs and compatible F40 stages from an immutable source")
     parser.add_argument("--reuse-f40-root", type=Path, action="append", default=[], help="Additional immutable F40 stages and episode caches, searched before the completed day source")
+    parser.add_argument('--compatibility-declaration', type=Path)
+    parser.add_argument('--expected-compatibility-sha256')
     parser.add_argument("--dates-file", type=Path, required=True)
     parser.add_argument("--expected-dates-sha256", required=True)
     parser.add_argument("--expected-date-count", type=int, required=True)
