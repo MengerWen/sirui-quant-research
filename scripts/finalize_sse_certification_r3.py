@@ -53,13 +53,13 @@ def package():
     target.mkdir(parents=True,exist_ok=True)
     fixed=['identity.json','summary.json','layered-analysis.json','time-policy.json','q1-alignment-and-phases.json',
         'queue-semantics.json','known-phases.json','known-phase-flags.jsonl.gz','hot-deletion-plan.json','hot-deletion.json',
-        'opening-rule-audit.json','auction-rule-source.json']
+        'opening-rule-audit.json','auction-rule-source.json','report-metrics.json']
     selected=[ROOT/p for p in fixed if (ROOT/p).exists()]
     selected.extend(ROOT/name for name in ('evidence-tests.txt','post-tests.txt','post-final-tests.txt') if (ROOT/name).exists())
-    for name in ('closure','days','receipts','v1','power','speed','opening-zero','queue-semantics','q1','q2'):
+    for name in ('closure','days','receipts','v1','power','speed','opening-zero','queue-semantics','q1','q2','cleanup','phases','projection-inputs','report-tables'):
         directory=ROOT/name
         if directory.exists():
-            selected.extend(p for p in directory.rglob('*') if p.is_file() and p.suffix in ('.json','.gz','.txt') and p.name!='evidence.tar.gz')
+            selected.extend(p for p in directory.rglob('*') if p.is_file() and p.suffix in ('.json','.jsonl','.gz','.txt','.csv') and p.name!='evidence.tar.gz')
     resources=[]
     for pointer in ROOT.glob('*guard.json'):
         raw=pointer.read_text().strip()
@@ -75,7 +75,7 @@ def package():
     for source in selected:
         destination=target/source.relative_to(ROOT)
         destination.parent.mkdir(parents=True,exist_ok=True)
-        shutil.copyfile(source,destination)
+        if not destination.exists() or sha(source)!=sha(destination):shutil.copyfile(source,destination)
         if sha(source)!=sha(destination):raise ValueError('delivery copy identity differs')
     members=[p for p in target.rglob('*') if p.is_file()]
     write(target/'manifest.json',dict(files=[dict(path=str(p.relative_to(target)),bytes=p.stat().st_size,sha256=sha(p)) for p in sorted(members)],
