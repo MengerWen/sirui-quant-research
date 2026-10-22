@@ -118,7 +118,7 @@ def compare_fields(expected, actual, count, differences, samples, *, context):
                 samples.append(dict(context, field=field, independent=normalized(value), production=normalized(actual[field])))
 
 
-def certify_stock(code):
+def certify_stock(code, *, replay_options=None):
     started, cpu = active_monotonic(), time.process_time()
     day = DAY
     sources = tuple(TABLES[t].iloc[INDICES[t].get(code, [])].copy() for t in ('order','trade','cancel'))
@@ -174,11 +174,16 @@ def certify_stock(code):
             nonempty_ten_level_rows=sum(any(any(part) for part in snapshot_signature(r)) for r in rows))
     external = ExternalAudit(events, rows, auction, day)
     production = SSEOrderBook()
+    if hasattr(external, 'bind_book'):
+        external.bind_book(production)
+    before_event = getattr(external, 'before_event', None)
     zero = (tuple([0]*10),)*4
     external.consume(-1, zero)
     processed = 0
     for pos, row in enumerate(events.itertuples(index=False)):
         try:
+            if before_event is not None:
+                before_event(pos, row, production)
             production.apply_source_event(row)
         except (ValueError, KeyError) as error:
             result['failures'].append(dict(kind='production_replay_error', position=pos, seq=int(row.seq),
@@ -193,6 +198,10 @@ def certify_stock(code):
                 prices, qty = production.depth(side,10)
                 depth.extend((tuple((prices+[0]*10)[:10]),tuple((qty+[0]*10)[:10])))
             external.consume(pos, tuple(depth))
+    cutoff_proofs = {}
+    if processed == len(events) and len(events) and replay_options is not None:
+        cutoff_proofs = production.finalize_source_stream(last_seq=int(events.seq.iloc[-1]),
+            contract=replay_options.sse_cutoff_closure)
     result['production_replayed_events'] = processed
     result['w4'] = external.result(processed=processed)
     prefix = events.iloc[:processed].copy()
@@ -233,6 +242,14 @@ def certify_stock(code):
             if fact.last_initial_seq is not None and CHANNEL_LAST.get(channel,0)>fact.last_initial_seq:
                 fact.successor=True
     reference.finalize()
+    if processed == len(events) and independent and replay_options is not None and replay_options.sse_cutoff_closure:
+        terminal = independent[-1].active_id
+        fact = reference.facts.get(terminal)
+        if fact is not None and fact.episode_end is None and fact.last_initial_seq == independent[-1].seq:
+            if (replay_options.sse_cutoff_closure == 'sse-cutoff-same-timestamp-matching-v1'
+                    or fact.exhausted is False):
+                fact.episode_end = fact.last_initial_seq
+                fact.successor = True
     result['w3_compared'], result['w3_differences'] = dict(n3), {f:d3[f] for f in PRE_STATE_FEATURE_COLUMNS}
     result['w3_formula_branches'] = dict(reference.branches)
     result['samples']['w3'] = s3
@@ -248,7 +265,8 @@ def certify_stock(code):
         remaining=sum(f.remaining for f in reference.facts.values()))
     n1,d1,s1,n5,d5,s5 = Counter(),Counter(),[],Counter(),Counter(),[]
     if processed == len(events) and not result['canonical_field_differences']:
-        logical = reconstruct_sse_orders(events, window_spec=SPEC) if len(events) else None
+        logical = (reconstruct_sse_orders(events, window_spec=SPEC, replay_options=replay_options)
+            if replay_options is not None else reconstruct_sse_orders(events, window_spec=SPEC)) if len(events) else None
         result['production_observed_orders'] = len(production.observed_orders)
         result['order_identity_set_differences'] = len(set(reference.facts)^set(production.observed_orders))
         for oid, fact in reference.facts.items():
@@ -296,6 +314,12 @@ def certify_stock(code):
         result['w5_full_comparison_unavailable_orders'] = len(reference.facts)
     result.update(w1_compared=dict(n1), w1_differences=dict(d1),w5_compared=dict(n5),w5_differences=dict(d5))
     result['samples'].update(w1=s1,w5=s5)
+    if replay_options is not None:
+        result['cutoff_closure'] = dict(contract=replay_options.sse_cutoff_closure,
+            closed_orders=len(cutoff_proofs), complete_changes=len(cutoff_proofs),
+            E_flag_changes=sum(bool(logical.orders[oid].initial_trades) for oid in cutoff_proofs),
+            incomplete_episodes_changes=-sum(oid in {o.order_id for o in logical.evidence_orders()} for oid in cutoff_proofs),
+            closure_sequence='last observed initial trade native sequence; no successor synthesized')
     internal_bad=bool(result['failures'] or any(reference.rules.values()) or any(d1.values()) or any(d3.values()) or any(d5.values()) or result['independent_negative_remaining'] or result['independent_quantity_conservation_failures'])
     w4=result['w4']['counts']
     external_bad=bool(w4.get('existence_compared',0)>w4.get('existence_equal',0) and processed==len(events))

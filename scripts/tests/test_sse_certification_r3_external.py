@@ -1,0 +1,66 @@
+"""Monotone-path, queue-order and source-time evidence boundaries."""
+from pathlib import Path
+import sys
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from sse_certification_r3_external import OrderedExternalAudit, queue_equal, queue_signature, decode_clock, describe_times
+from sse_certification_r3_forensics import auction_price_volume
+from snapshot.sse_orderbook import SSEOrderBook
+
+
+def snapshot(price, second):
+    def queue(values):
+        return '|'.join(str(v) for v in values)
+    return dict(mdtime=93000000+second*1000, numtrades=0, totalvolumetrade=0,
+        lastpx=0, external_last_price=True, buypricequeue=queue([price]+[0]*9),
+        buyorderqtyqueue=queue([100]+[0]*9), sellpricequeue=queue([0]*10), sellorderqtyqueue=queue([0]*10))
+
+
+def test_existence_does_not_imply_a_monotone_snapshot_path():
+    events = pd.DataFrame([dict(etype='order', seq=i+1, ts=pd.Timestamp('2026-06-01 09:30:00')+pd.Timedelta(milliseconds=i),
+        price_tick=p, qty=100, order_id=i+1, side='B', ord_type='L', bid_id=0, ask_id=0)
+        for i, p in enumerate((100000, 100100))])
+    audit = OrderedExternalAudit(events, [snapshot(100100, 1), snapshot(100000, 2)], pd.DataFrame(), '2026-06-01')
+    book = SSEOrderBook()
+    audit.bind_book(book)
+    audit.consume(-1, (tuple([0]*10),)*4)
+    for pos, row in enumerate(events.itertuples(index=False)):
+        book.apply_source_event(row)
+        signature = []
+        for side in ('B', 'S'):
+            p, q = book.depth(side, 10)
+            signature.extend((tuple((p+[0]*10)[:10]), tuple((q+[0]*10)[:10])))
+        audit.consume(pos, tuple(signature))
+    result = audit.result(processed=2)
+    assert result['counts']['existence_equal'] == 2
+    assert result['monotone']['path_exists'] is False
+    assert result['monotone']['first_breakpoint']['mdtime'] == 93002000
+
+
+def test_native_queue_order_detects_a_depth_invariant_swap():
+    first, second = SSEOrderBook(), SSEOrderBook()
+    for book, quantities in ((first, (100, 200)), (second, (200, 100))):
+        for oid, quantity in enumerate(quantities, 1):
+            book.apply_order(oid, 'B', 100000, quantity)
+    assert first.depth('B', 10) == second.depth('B', 10)
+    expected = queue_signature(first)
+    assert not queue_equal(expected, queue_signature(second))
+    assert queue_equal(((100,), (), *expected[2:]), expected)
+
+
+def test_source_subseconds_require_variation_within_one_mdtime_second():
+    rows = pd.DataFrame(dict(code=['600000']*2, mdtime=[93000000]*2,
+        exchangetime=[93000010, 93000020], receivedatetime=[20260601093000010, 20260601093000020]))
+    result = describe_times(rows, '2026-06-01')
+    assert result['fields']['exchangetime']['has_registered_subsecond_information']
+    assert result['fields']['receivedatetime']['unparsed'] == 0
+    decoded = decode_clock(rows.receivedatetime, '2026-06-01')
+    assert decoded.iloc[1] == pd.Timestamp('2026-06-01 09:30:00.020')
+
+
+def test_auction_midpoint_and_maximum_volume_use_full_pretrade_depth():
+    result = auction_price_volume({110000: 100}, {90000: 100})
+    assert result['price'] == 100000 and result['volume'] == 100
+    assert result['candidate_prices'] == 2
+    assert auction_price_volume({90000: 100}, {110000: 100})['volume'] == 0
