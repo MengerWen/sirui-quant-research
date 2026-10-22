@@ -412,16 +412,17 @@ def engine_values(value, baselines, *, native_depth=None, facts=None):
         phases=dict(result.phase_seconds), scorers=dict(result.scorer_phase_seconds))
 
 
-def smoke_baselines(code):
+def smoke_baselines(code, required_kinds=None):
     """只接纳目标股票已有的沪市日级基线，不把深市池化历史改名为沪市。"""
+    kinds = common.ENGINE.historical_baseline_kinds if required_kinds is None else tuple(required_kinds)
     try:
         candidate = common.load_hist_baseline_bundle(SSE_BASELINE_ROOT, date=DAY, code=code,
-            window_spec=common.WINDOW, required_kinds=common.ENGINE.historical_baseline_kinds)
+            window_spec=common.WINDOW, required_kinds=kinds)
     except (FileNotFoundError, ValueError) as error:
         require_cache_integrity(error)
-        return {}, {k:str(error) for k in common.ENGINE.historical_baseline_kinds}
+        return {}, {k:str(error) for k in kinds}
     result, reasons = {}, {}
-    for kind in common.ENGINE.historical_baseline_kinds:
+    for kind in kinds:
         frame = candidate.get(kind)
         if frame is None or frame.empty:
             reasons[kind] = '缺少目标沪市股票的历史基线'
@@ -531,6 +532,11 @@ def smoke(args):
         policy='非生产冒烟；冻结深市核参数，深市 Main/ChiNext global 分组结构回退，不修改参数束'),
         clock=dict(status='present', indices=admission['indices']), baseline_kinds=list(common.ENGINE.historical_baseline_kinds),
         baseline_root=str(SSE_BASELINE_ROOT), baseline_policy='仅验证目标股票日级 XSHG 基线；未经认证的冻结深市池化历史视为缺失')
+    from algobench.historical_baselines import BASELINE_KINDS
+    _, baseline_reasons = smoke_baselines('600000', BASELINE_KINDS)
+    inventory['baseline_inventory'] = {k:dict(status='missing' if k in baseline_reasons else 'present',
+        required_by_supported_engine=k in common.ENGINE.historical_baseline_kinds,
+        reason=baseline_reasons.get(k)) for k in BASELINE_KINDS}
     try:
         universe = load_formal_universe(cfg(), [DAY], exchanges=('XSHG',))
         codes = sorted(universe.code.astype(str).unique())
@@ -563,10 +569,15 @@ def smoke(args):
     tasks = [(c,v) for c in sorted(codes, key=lambda c:(-counts.get(c,0), c)) if c in available and not PHASES[c].excluded
         for v in ('px','act') if v == 'px' or c in sample]
     baseline_columns = {}
-    for spec in common.ENGINE.specifications:
+    for spec in common.ENGINE.catalog.specifications:
+        if spec.base_logic not in common.ENGINE.scorer_registry:
+            continue
         kinds = common.ENGINE.scorer_registry[spec.base_logic].baseline_kinds
         if kinds:
-            baseline_columns[spec.specification_id] = dict(kinds=list(kinds), columns=list(spec.formal_columns.values()))
+            columns = [c for c in spec.formal_columns.values() if c in common.COLUMNS]
+            if columns:
+                baseline_columns[spec.specification_id] = dict(kinds=list(kinds), columns=columns,
+                    supported=common.ENGINE.scorer_registry[spec.base_logic].supports(spec))
     inventory['baseline_columns'] = baseline_columns
     write(ROOT/'smoke-inventory.json', inventory)
     rows, timing = pool_run(smoke_worker, tasks, budget=max(60,args.budget-(active_monotonic()-started)))
