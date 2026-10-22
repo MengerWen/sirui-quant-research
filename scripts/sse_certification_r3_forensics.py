@@ -87,7 +87,8 @@ class ForensicAudit:
         self.last_preopen = int(np.searchsorted(pd.to_datetime(events.ts).to_numpy('datetime64[ns]'),
             np.datetime64(day+'T09:30:00'), side='left')-1)
         rows = [dict(r, external_last_price=True) for r in auction.to_dict('records')
-                if int(r['mdtime']) > 92500000 and int(r['mdtime']) < 93000000
+                if int(r['mdtime']) >= 92500000 and int(r['mdtime']) < 93000000
+                and str(r.get('tradingphasecode')) not in ('1','None','NULL','nan')
                 and int(r['totalvolumetrade']) >= self.actual['volume'] and int(r['numtrades']) >= self.actual['trades']
                 and int(r['totalvolumetrade']) > 0]
         self.after = ExternalAudit(events, rows, pd.DataFrame(), day)
@@ -148,9 +149,13 @@ class ForensicAudit:
         self.after.consume(pos, signature)
 
     def result(self, processed):
-        virtual = [r for r in self.auction.to_dict('records') if int(r['mdtime']) == 92500000]
+        exact = [r for r in self.auction.to_dict('records') if int(r['mdtime']) == 92500000]
+        virtual = [r for r in exact if str(r.get('tradingphasecode')) == '1']
         calculation = self.calculated
         opening = dict(calculated=calculation, actual=self.actual, virtual_frames=len(virtual),
+            exact_0925_nonvirtual_frames=len(exact)-len(virtual),
+            virtual_nonzero_statistics_frames=sum(int(r['numtrades'])!=0 or int(r['totalvolumetrade'])!=0
+                or int(r['lastpx'])!=0 for r in virtual),
             actual_comparable=calculation is not None and bool(self.actual['trades']),
             actual_price_equal=calculation is not None and self.actual['prices'] == [calculation['price']],
             actual_volume_equal=calculation is not None and self.actual['volume'] == calculation['volume'],

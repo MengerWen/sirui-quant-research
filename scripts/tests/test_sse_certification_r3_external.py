@@ -105,3 +105,28 @@ def test_fast_cancellation_keeps_continuous_clock_evidence():
         forensic.before(pos,row,book)
         book.apply_source_event(row)
     assert forensic.result(2)['cancellation_continuous_second']['same_timestamp_adjacent|1']==1
+
+
+def test_exact_0925_phase3_is_a_postauction_frame():
+    from sse_certification_r3_forensics import ForensicAudit
+    from test_sse_certification_r2 import source,DAY
+    from scan_sse_matching_timestamps_r3 import canonical_tables
+    events=canonical_tables(source(),DAY)
+    row=dict(mdtime=92500000,tradingphasecode='3',numtrades=1,totalvolumetrade=20,lastpx=100000,
+        buypricequeue='|'.join(['0']*10),buyorderqtyqueue='|'.join(['0']*10),
+        sellpricequeue='100000|'+'|'.join(['0']*9),sellorderqtyqueue='130|'+'|'.join(['0']*9))
+    audit=ForensicAudit(events,pd.DataFrame([row]),DAY)
+    book=SSEOrderBook()
+    for pos,event in enumerate(events.itertuples(index=False)):
+        audit.before(pos,event,book)
+        book.apply_source_event(event)
+        if audit.needs_signature(pos):
+            signature=[]
+            for side in ('B','S'):
+                prices,quantities=book.depth(side,10)
+                signature.extend((tuple((prices+[0]*10)[:10]),tuple((quantities+[0]*10)[:10])))
+            audit.consume(pos,tuple(signature))
+    result=audit.result(len(events))['opening']
+    assert result['virtual_frames']==0
+    assert result['exact_0925_nonvirtual_frames']==1
+    assert result['after_cumulative']['existence_equal']==1
