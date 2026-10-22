@@ -103,3 +103,19 @@ def test_public_factor_input_keeps_preopen_orders_in_context():
     value, _ = adapt_tables(tables(book()+[(4, '09:30:00', 10, 'B', 100, 9.98)]))
     assert value.events.loc[value.events.order_id.eq(1), 'ts'].iloc[0] < pd.Timestamp('2026-06-30 09:30:00')
     assert set(value.lifecycle.order_id) == {10}
+
+
+def test_response_variant_changes_only_factor_input_options():
+    from test_sse_order_flow import tables, book
+    from algobench.formal_exactness import frame_exactness_identity
+    raw = tables(book(), [(5,'09:30:00',10,2,'B',600,10.)])
+    px, _ = adapt_tables(raw, variant='px')
+    act, _ = adapt_tables(raw, variant='act')
+    assert px.options.response_variant == 'px' and act.options.response_variant == 'act'
+    for name in ('events','lifecycle','event_prestate'):
+        a,b = getattr(px,name),getattr(act,name)
+        assert frame_exactness_identity(a) == frame_exactness_identity(b)
+        assert a.attrs == b.attrs
+    a = px.event_prestate.attrs['szse_post_state_frame'].frame
+    b = act.event_prestate.attrs['szse_post_state_frame'].frame
+    assert frame_exactness_identity(a) == frame_exactness_identity(b)

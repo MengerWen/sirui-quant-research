@@ -488,6 +488,9 @@ def smoke(args):
     from algobench.formal_reference import load_formal_universe
     from algobench.formal_quote_tick_cache import load_cached_quote_tick_validations
     from run_sse_visible_substitution_acceptance import read_acceptance_receipt
+    retirement = ROOT/'storage-closeout.json'
+    if retirement.exists() and json.loads(retirement.read_text()).get('state') == 'retired_inputs':
+        raise ValueError('验收输入已退役；请按 prepare.json 的认证来源重新构建')
     started = active_monotonic()
     identity = common.prepare(codes=['000001'])
     common.ENGINE.config = replace(common.ENGINE.config, replay_options=source.REPLAY)

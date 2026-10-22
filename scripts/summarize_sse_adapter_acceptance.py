@@ -1,0 +1,179 @@
+"""汇总沪市适配器验收，只保留有界证据；精确退役本任务的临时输入。"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+
+ROOT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023')
+
+
+def read(path):
+    path = Path(path)
+    return json.loads(gzip.decompress(path.read_bytes()) if path.suffix == '.gz' else path.read_bytes())
+
+
+def sha(path):
+    return hashlib.file_digest(Path(path).open('rb'), 'sha256').hexdigest()
+
+
+def write(path, value):
+    raw = json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False).encode()
+    if len(raw) > 4*1024**2:
+        raise ValueError('summary exceeds four MiB')
+    path.write_bytes(raw)
+    if read(path) != value:
+        raise ValueError('summary readback differs')
+
+
+def phase_summary(records):
+    grouped = defaultdict(list)
+    for row in records:
+        phases = dict(row.get('phases', row.get('adapter_phases', {})))
+        if 'engine' in row:
+            phases['engine'] = row['engine']
+        for name, measurement in phases.items():
+            if isinstance(measurement, dict) and 'cpu_seconds' in measurement:
+                grouped[name].append(measurement)
+    result = {}
+    for name, rows in grouped.items():
+        intervals = sorted((r['started_monotonic'], r['ended_monotonic']) for r in rows
+            if 'started_monotonic' in r and 'ended_monotonic' in r)
+        union, end = 0., None
+        for left, right in intervals:
+            union += max(0., right-max(left, end if end is not None else left))
+            end = max(right, end if end is not None else right)
+        result[name] = dict(tasks=len(rows), cpu_seconds=sum(r['cpu_seconds'] for r in rows),
+            summed_worker_wall_seconds=sum(r['wall_seconds'] for r in rows),
+            wall_union_seconds=union if intervals else None,
+            wall_span_seconds=max(r for _,r in intervals)-min(l for l,_ in intervals) if intervals else None)
+    return result
+
+
+def summary():
+    result = dict(created_utc=datetime.now(timezone.utc).isoformat(), task_root=str(ROOT))
+    prepare = read(ROOT/'prepare.json')
+    result['prepare'] = {k:prepare[k] for k in ('revision','phase_comparison','phase_timing','clock_timing')}
+    query = prepare['phase_query']
+    result['phase_query'] = dict(source=query['source'], date=query['date'], pages=len(query['pages']),
+        rows=sum(p['rows'] for p in query['pages']), bytes=sum(p['bytes_read'] for p in query['pages']))
+    loop_path = ROOT/'loop-inputs.json.gz'
+    if loop_path.exists():
+        loop = read(loop_path)
+        rows = loop['records']
+        result['loop'] = dict(revision=loop['revision'], stocks=len(rows),
+            statuses=dict(Counter(r['status'] for r in rows)), sample=loop['sample'],
+            pure_birth_sequence_differences=sum(r.get('pure_birth_sequence_differences',0) for r in rows),
+            publication_totals=loop['publication_totals'], phases=phase_summary(rows),
+            timing={k:loop[k] for k in ('publication_timing','clock_timing','input_timing')},
+            errors=[{k:v for k,v in r.items() if k in ('code','error','traceback')} for r in rows if r['status']=='error'][:30])
+        comparisons = {}
+        for clock in ('truth','equity'):
+            tables = {}
+            for name in ('events','lifecycle','event_prestate','poststate'):
+                parts = [r[clock][name] for r in rows if clock in r]
+                tables[name] = dict(compared=len(parts), unequal=sum(not p['equal'] for p in parts),
+                    index_unequal=sum(not p['index_equal'] for p in parts),
+                    column_order_unequal=sum(not p['column_order'] for p in parts),
+                    row_count_unequal=sum(p['rows'][0]!=p['rows'][1] for p in parts),
+                    changed_columns=dict(Counter(c for p in parts for c in p['changed_columns'])),
+                    dtype_differences=dict(Counter(c for p in parts for c in p['dtype_differences'])),
+                    attrs_changed=dict(Counter(c for p in parts for c in p['attrs_changed'])))
+            comparisons[clock] = tables
+        result['loop']['comparisons'] = comparisons
+    engines_path = ROOT/'loop-engines.json.gz'
+    if engines_path.exists():
+        import csv
+        engines = read(engines_path)
+        columns = list(csv.DictReader((ROOT/'loop-engine-columns.csv').open()))
+        result['engines'] = dict(revision=engines['revision'], timing=engines['timing'],
+            statuses=dict(Counter(r['status'] for r in engines['records'])), failures=engines['failures'][:30],
+            columns={v+'/'+c:dict(compared=sum(r['variant']==v and r['clock']==c for r in columns),
+                unequal=sum(int(r['changed'])>0 for r in columns if r['variant']==v and r['clock']==c),
+                maximum_affected_fraction=max((float(r['affected_fraction']) for r in columns if r['variant']==v and r['clock']==c),default=0.))
+                for v in ('px','act') for c in ('H_truth','H_equity')})
+    smoke_path = ROOT/'smoke.json.gz'
+    if smoke_path.exists():
+        smoke = read(smoke_path)
+        result['smoke'] = dict(revision=smoke['revision'], label=smoke['label'],
+            status_counts=smoke['status_counts'], timing=smoke['timing'],
+            phases=phase_summary(smoke['records']), inventory=smoke['inventory'],
+            exclusions=[dict(code=r['code'],variant=r['variant'],reason=r['reason']) for r in smoke['records'] if r['status']=='excluded'],
+            failures=[{k:v for k,v in r.items() if k in ('code','variant','error','traceback','reproduction')} for r in smoke['records'] if r['status']=='error'][:30],
+            full_vectors_persisted=smoke['full_vectors_persisted'])
+    if (ROOT/'regression.json.gz').exists():
+        regression = read(ROOT/'regression.json.gz')
+        result['regression'] = {k:regression[k] for k in ('revision','reference','depth_reference','timing','records','default_replay')}
+    guards = []
+    for pointer in sorted(ROOT.glob('*.pointer')):
+        path = Path(pointer.read_text().strip())
+        value = read(path)
+        guards.append(dict(pointer=str(pointer), manifest=str(path), sha256=sha(path),
+            **{k:value.get(k) for k in ('name','git_revision','start_ts','end_ts','exit_code','cpu_quota','memory_max',
+                'memory_high','memory_swap_max','termination_reason','resource_usage','scope','trading_window')}))
+    result['guards'] = guards
+    write(ROOT/'summary.json', result)
+    print(json.dumps({k:result.get(k) for k in ('loop','engines')},ensure_ascii=False)[:2500])
+
+
+def retirement_plan():
+    summary_path = ROOT/'summary.json'
+    summary_value = read(summary_path)
+    if 'smoke' not in summary_value or 'regression' not in summary_value:
+        raise ValueError('smoke and regression summaries must be durable before retirement')
+    admission = read(ROOT/'prepare.json')
+    targets = [dict(path=str(ROOT/'phases.parquet'), sha256=admission['phases_sha256']), *admission['indices']]
+    for item in targets:
+        path = Path(item['path'])
+        if ROOT.resolve() not in path.resolve().parents or path.is_symlink() or path.stat().st_uid != os.getuid():
+            raise ValueError('retirement boundary/owner/link differs: '+str(path))
+        if sha(path) != item['sha256']:
+            raise ValueError('STOP_CACHE_SHA256: '+str(path))
+        item.update(bytes=path.stat().st_size, device=path.stat().st_dev, owner=path.stat().st_uid)
+    write(ROOT/'retirement-plan.json',dict(summary_sha256=sha(summary_path), targets=targets,
+        restore='prepare.json 的逐片 SHA 来源、认证 Q1 和 build_channel_index；重新构建，不保存相同字节恢复副本',
+        ability_lost='不再从本任务暂存直接重跑冒烟；摘要、逐股哈希、计数、异常和资源证据仍有效'))
+
+
+def retire():
+    plan = read(ROOT/'retirement-plan.json')
+    if sha(ROOT/'summary.json') != plan['summary_sha256']:
+        raise ValueError('retained summary changed')
+    for item in plan['targets']:
+        path = Path(item['path'])
+        if path.exists():
+            if path.is_symlink() or path.stat().st_uid != item['owner'] or path.stat().st_dev != item['device'] or sha(path) != item['sha256']:
+                raise ValueError('retirement identity differs: '+str(path))
+            path.unlink()
+        if path.exists():
+            raise ValueError('target remains: '+str(path))
+    print(json.dumps(dict(deleted=len(plan['targets']), absent=True)))
+
+
+def closeout():
+    plan = read(ROOT/'retirement-plan.json')
+    if any(Path(i['path']).exists() for i in plan['targets']):
+        raise ValueError('retired input remains')
+    if sha(ROOT/'summary.json') != plan['summary_sha256']:
+        raise ValueError('retained summary changed')
+    write(ROOT/'storage-closeout.json',dict(state='retired_inputs', targets=plan['targets'],
+        summary_sha256=sha(ROOT/'summary.json'), deleted_logical_bytes=sum(i['bytes'] for i in plan['targets']),
+        absent=True, restore=plan['restore'], ability_lost=plan['ability_lost']))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('mode',choices=('summary','retirement-plan','retire','closeout'))
+    args = parser.parse_args()
+    if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
+        parser.error('只能在 wenjie 执行')
+    {'summary':summary,'retirement-plan':retirement_plan,'retire':retire,'closeout':closeout}[args.mode]()
+
+
+if __name__ == '__main__':
+    main()
