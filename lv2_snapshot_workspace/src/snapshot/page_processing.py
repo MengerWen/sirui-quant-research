@@ -36,13 +36,14 @@ def group_code_page(
     normalized = page["code"].astype("string")
     if normalized.isna().any():
         raise doris_io.DorisQueryError("Doris returned NULL in the code column")
-    normalized = normalized.str.zfill(6)
-    keep = normalized.isin(expected)
+    positions, distinct = pd.factorize(normalized, sort=False)
+    normalized_codes = pd.Series(distinct, dtype=normalized.dtype).str.zfill(6)
+    keep = normalized_codes.isin(expected).to_numpy()[positions]
     retained = int(keep.sum())
     if not retained:
         return {}, 0
-    selected = page.loc[keep].copy()
-    selected["code"] = normalized.loc[keep]
+    selected = page.loc[keep].copy(deep=False)
+    selected["code"] = pd.Series(normalized_codes.array.take(positions[keep]), index=selected.index)
     groups = {
         str(code): frame.reset_index(drop=True)
         for code, frame in selected.groupby("code", sort=False, observed=True)

@@ -83,3 +83,22 @@ def test_large_integer_identifier_is_preserved_exactly():
     result = process_code_range_payload(data, spec(), threads=4)
     assert int(result.frames["000002"]["seq"].iloc[0]) == 9007199254740993
     assert str(result.frames["000002"]["seq"].dtype) == "int64"
+
+
+@pytest.mark.parametrize('dtype', ['object', 'string', 'string[pyarrow]'])
+@pytest.mark.parametrize('pool', [('000001', '000002'), ('000002',), ('999999',)])
+def test_code_dictionary_normalization_keeps_collisions_types_order_and_input(dtype, pool):
+    page = pd.DataFrame(dict(code=pd.Series(['2', '000001', '000002', '1', '3', '2'], dtype=dtype),
+        seq=[2**54+1, 6, 5, 4, 3, 2], side=pd.Series(['B', None, 'S', 'B', 'S', None], dtype='string')))
+    page.index = [8, 8, 3, 2, 2, 8]
+    original = page.copy(deep=True)
+    expected_page = page.copy()
+    expected_page['code'] = expected_page.code.astype('string').str.zfill(6)
+    expected_page = expected_page.loc[expected_page.code.isin(pool)]
+    expected = {str(code):frame.reset_index(drop=True)
+        for code, frame in expected_page.groupby('code', sort=False, observed=True)}
+    frames, retained = group_code_page(page, pool)
+    assert list(frames) == sorted(expected) and retained == len(expected_page)
+    for code in frames:
+        pd.testing.assert_frame_equal(frames[code], expected[code], check_exact=True)
+    pd.testing.assert_frame_equal(page, original, check_exact=True)
