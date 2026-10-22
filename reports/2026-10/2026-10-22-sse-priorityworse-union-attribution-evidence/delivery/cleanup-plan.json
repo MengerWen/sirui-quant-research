@@ -1,0 +1,1065 @@
+{
+  "canonical_header": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/full.json.gz",
+  "canonical_sha256": "310bdec02e09e6f50d874022341424f62f5d8ca1eb11ac020bf605ec0642ffa0",
+  "checks": [
+    {
+      "progress": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market/progress.json.gz",
+      "sha256": "065b95e90f163fda8e65b981157045604f1b11a57dbb6c276c6d7e2dd0743367",
+      "completed_vectors_preserved": 128,
+      "checked_items": 45056,
+      "runtime_reference_check": {
+        "method": "same_uid_lsof_exact_task_subtree",
+        "references": [],
+        "unrelated_mount_stat_warnings": [
+          "/home/liuxy/hdd-store",
+          "/home/monitor/http-share",
+          "/home/wusm/hdd-store",
+          "/home/zouzz/http-share",
+          "/home/zouzz/share-hz-store",
+          "/var/lib/docker/overlay2/d9a7a16524477ad796e0fc7f87f8df92a90e324dbd03ce85c5ba7b159d21a770/merged",
+          "/var/lib/docker/overlay2/e9ce7071702ad8826ece088eb265c7f5f48c22e4070bb5e1e2976846ef82cf37/merged",
+          "/var/lib/docker/overlay2/3a4290d81b19d73743762bc6583fe6f59ebed4ab0ef386ace849a90dc7d8e0ae/merged",
+          "/var/lib/docker/overlay2/84f8659d9b484a92bd8dd8e46fcfc29d613d30dc9f46eb465efa225730e0535a/merged",
+          "/var/lib/docker/overlay2/eea01edbcd5d0e13800419091558fb95da343d1569ea569967a69df7ce5f8716/merged",
+          "/var/lib/docker/overlay2/a7470c2111ebf2b776d9b992d13adfb282c495855266be9a704472208d9b19c4/merged",
+          "/var/lib/docker/overlay2/2c6b8106c2547fa1f54f2b4efe405bee06dc16752ca9fcc4450354282a7ee86b/merged",
+          "/var/lib/docker/overlay2/5fac7908e51b624809c711163693debad7187c2d5267e982155305ab590a5f11/merged",
+          "/run/docker/netns/46e6a6f56d3c",
+          "/run/docker/netns/1ec9274178d5",
+          "/run/docker/netns/ef02a7fd48fd",
+          "/run/docker/netns/2de129020ad7",
+          "/run/docker/netns/cb62836db884",
+          "/run/docker/netns/c497a3ce5566",
+          "/run/docker/netns/6b369c294913",
+          "/run/docker/netns/8892ced8b4de",
+          "/home/zouzz/hdd-store",
+          "/home/zouzz/share-zzylxy-store",
+          "/home/liuxy/share-zzylxy-store",
+          "/home/hongwei/hdd-store",
+          "/home/hongwei/share-hz-store",
+          "/home/zouzz/http-share"
+        ],
+        "returncode": 1
+      }
+    },
+    {
+      "progress": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress.json.gz",
+      "sha256": "8a07a72d75ab16e033f0e8a0bf624f955144b153d0c72ff6fd2e52aedbb480f5",
+      "completed_vectors_preserved": 8640,
+      "checked_items": 3041280,
+      "runtime_reference_check": {
+        "method": "same_uid_lsof_exact_task_subtree",
+        "references": [],
+        "unrelated_mount_stat_warnings": [
+          "/home/liuxy/hdd-store",
+          "/home/monitor/http-share",
+          "/home/wusm/hdd-store",
+          "/home/zouzz/http-share",
+          "/home/zouzz/share-hz-store",
+          "/var/lib/docker/overlay2/d9a7a16524477ad796e0fc7f87f8df92a90e324dbd03ce85c5ba7b159d21a770/merged",
+          "/var/lib/docker/overlay2/e9ce7071702ad8826ece088eb265c7f5f48c22e4070bb5e1e2976846ef82cf37/merged",
+          "/var/lib/docker/overlay2/3a4290d81b19d73743762bc6583fe6f59ebed4ab0ef386ace849a90dc7d8e0ae/merged",
+          "/var/lib/docker/overlay2/84f8659d9b484a92bd8dd8e46fcfc29d613d30dc9f46eb465efa225730e0535a/merged",
+          "/var/lib/docker/overlay2/eea01edbcd5d0e13800419091558fb95da343d1569ea569967a69df7ce5f8716/merged",
+          "/var/lib/docker/overlay2/a7470c2111ebf2b776d9b992d13adfb282c495855266be9a704472208d9b19c4/merged",
+          "/var/lib/docker/overlay2/2c6b8106c2547fa1f54f2b4efe405bee06dc16752ca9fcc4450354282a7ee86b/merged",
+          "/var/lib/docker/overlay2/5fac7908e51b624809c711163693debad7187c2d5267e982155305ab590a5f11/merged",
+          "/run/docker/netns/46e6a6f56d3c",
+          "/run/docker/netns/1ec9274178d5",
+          "/run/docker/netns/ef02a7fd48fd",
+          "/run/docker/netns/2de129020ad7",
+          "/run/docker/netns/cb62836db884",
+          "/run/docker/netns/c497a3ce5566",
+          "/run/docker/netns/6b369c294913",
+          "/run/docker/netns/8892ced8b4de",
+          "/home/zouzz/hdd-store",
+          "/home/zouzz/share-zzylxy-store",
+          "/home/liuxy/share-zzylxy-store",
+          "/home/hongwei/hdd-store",
+          "/home/hongwei/share-hz-store",
+          "/home/zouzz/http-share"
+        ],
+        "returncode": 1
+      }
+    }
+  ],
+  "targets": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market/progress.json.gz",
+      "bytes": 36401,
+      "sha256": "065b95e90f163fda8e65b981157045604f1b11a57dbb6c276c6d7e2dd0743367",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market/progress-parts/records-0000.json.gz",
+      "bytes": 245047,
+      "sha256": "018b83bf7e4c1f617d5c9f75778dc42685c6e320d0e7dd69e46f13345cc550b0",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market/progress-parts/records-0001.json.gz",
+      "bytes": 246322,
+      "sha256": "70d0246c6497a90a564fe06591d8db7575745866353d4820c198ac40a9f85bc6",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress.json.gz",
+      "bytes": 61970,
+      "sha256": "8a07a72d75ab16e033f0e8a0bf624f955144b153d0c72ff6fd2e52aedbb480f5",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0000.json.gz",
+      "bytes": 247485,
+      "sha256": "2acf933ca98db8a6c8870e84fa7f58b665901e352bae30d06bc9b5d6b3bb1916",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0001.json.gz",
+      "bytes": 239739,
+      "sha256": "bba041ff35dbbefe15e91c8cce6a8518666d66eb790201768e81a9a1efa8d778",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0002.json.gz",
+      "bytes": 251772,
+      "sha256": "d7c347171011ac54c02d78dea9685fe7ad7c25a1db55fdddcf2cb389f5aa4cc7",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0003.json.gz",
+      "bytes": 265088,
+      "sha256": "bc975e976c362c7f63cead6d916aaaa10eb37c6036fb83c0a3b4d0c547b37673",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0004.json.gz",
+      "bytes": 248397,
+      "sha256": "673d04da4291d721733e0d05155e8bd258472bb9d1e8e1fc7f26e350cbd6da21",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0005.json.gz",
+      "bytes": 250147,
+      "sha256": "f3e9985be193c25fb2ce9528f548f0cfbf1f8a7240c33852f5d7d2b9e15d2670",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0006.json.gz",
+      "bytes": 237064,
+      "sha256": "f251ea9c0153d8d5efdf8ba590ae72e223fdd1340dd05e06dfe0e165d699f83b",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0007.json.gz",
+      "bytes": 253214,
+      "sha256": "32b64823bf74cea6cc10815201e10f1ed17449aa0f526e843be6df876bf743ca",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0008.json.gz",
+      "bytes": 242963,
+      "sha256": "f065d6cd4a53f0605fe9169c566aa4314cb5ccdf402f1bee1fedaa91ac2fe96b",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0009.json.gz",
+      "bytes": 253249,
+      "sha256": "bf15e8a490d2a28f0723000c9085c6b27bbccd751f75a98d6e0775ece597ffad",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0010.json.gz",
+      "bytes": 253615,
+      "sha256": "ae29fa47bfef683b1a359404cf99b0368abf9d1e1916b76c2ab88a4ab9aec20a",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0011.json.gz",
+      "bytes": 251100,
+      "sha256": "1929b756cc5f5a5a5c0a590c6376140607865df4e6df6adf90a0ca0de423fa82",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0012.json.gz",
+      "bytes": 254194,
+      "sha256": "01b438045225a6c655039bb85536738f0940609464c82344701a056d732df58a",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0013.json.gz",
+      "bytes": 253253,
+      "sha256": "48d3cc46ce56f7d88bff62ecfaff731cd7c84cfff3a37186b7f62d1ed9849b27",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0014.json.gz",
+      "bytes": 258828,
+      "sha256": "9f0c4bd98ad1708e6f451e36b44eee05eba24428edb1d5e673cb1bafea9989dd",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0015.json.gz",
+      "bytes": 259059,
+      "sha256": "d7fcba8bdcf0d486bd8b77a9e0ff8a016b6770de1a01021cb388a5f386eb384e",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0016.json.gz",
+      "bytes": 252920,
+      "sha256": "be1a7c1e0e6583234772863f0ee956753c1361e23624a0c7917488b6cee7748e",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0017.json.gz",
+      "bytes": 250783,
+      "sha256": "5cea107de9eeb434d471a3c64d4bb72356c7b5be7fb44846b150589e88a2024d",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0018.json.gz",
+      "bytes": 261275,
+      "sha256": "cd329f984bb8694696636a1885aebee9a66aed1887bab9041e3528dd316118c3",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0019.json.gz",
+      "bytes": 254233,
+      "sha256": "cdd93263cb670f67ea79473c8b5647a3848473b29fc7de89806bd58aa18ced65",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0020.json.gz",
+      "bytes": 250720,
+      "sha256": "84273ed786a7b438db8b187473afbd3ab236c2555f565161f45cdf2b9e81e73a",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0021.json.gz",
+      "bytes": 254753,
+      "sha256": "239ff23b5b543fbe9cb9b6093f7f83747c50adde7f64eccdb6894e1a9a4e49d8",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0022.json.gz",
+      "bytes": 252869,
+      "sha256": "1c5568b000b397dfaf84c43db2e284b47e717e7ee95392607accec07e6a2aa05",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0023.json.gz",
+      "bytes": 259604,
+      "sha256": "0d0906da9173388a5052d8613b451d48f883f5f11d8b027e22d8a9cd850c997d",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0024.json.gz",
+      "bytes": 253784,
+      "sha256": "ecf6cf2b77ebf5cb084a1a33d7692fd42ec3c4b41a982af4f7b36b52cbcd5128",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0025.json.gz",
+      "bytes": 259434,
+      "sha256": "35e81246ed4ba3d373f4af84b57c079d1dfac8fa17835d64434a6fb296357356",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0026.json.gz",
+      "bytes": 246601,
+      "sha256": "c9ea28f654f32be028ecc4057847e83b37b7e16f2f685cbe650289ffb3c84996",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0027.json.gz",
+      "bytes": 249546,
+      "sha256": "b73cf53a5e13e44b62a9c89703200940ca87476d55d1d79f17dee9f6b45f1579",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0028.json.gz",
+      "bytes": 244625,
+      "sha256": "75a542ec79c505a9531f87f67c93a786fe77cf9067a50c255da4dd4fcf3f8eb3",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0029.json.gz",
+      "bytes": 255027,
+      "sha256": "a16b8db2e225cb3eb5dad72591526c56d49cf32e96d9533d88833f5bbc6c5b00",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0030.json.gz",
+      "bytes": 245755,
+      "sha256": "a6e9acb8b624a20b41d63dfade2ff27bf5fa78a013df1ad2e987d89cd0232aff",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0031.json.gz",
+      "bytes": 245604,
+      "sha256": "438b7a5916c6ef46d8919964e671e9931bfd315b10489efd91408e679c41da29",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0032.json.gz",
+      "bytes": 252062,
+      "sha256": "8c9db0ae3d4b1679c7fae2ffb859df8bdd4feaf825ff461572a173480bc3b65c",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0033.json.gz",
+      "bytes": 248646,
+      "sha256": "18ba0bf2c94e7022e29281efebc0ccc5e72c3b5f2d35841a4d7885ff52d47382",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0034.json.gz",
+      "bytes": 248531,
+      "sha256": "9725e9d55077e70a0fdbf62cc6837c854ec04266913598ad896abe5c20ce96ff",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0035.json.gz",
+      "bytes": 246818,
+      "sha256": "61010823104211704d6b4f089a33cec6a95d61220a3661814552ddf7b693f698",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0036.json.gz",
+      "bytes": 249020,
+      "sha256": "cb0b3e8868d3d815ab15d437e44c70c5df799e2e268d5dd3d270944718d35e0b",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0037.json.gz",
+      "bytes": 248638,
+      "sha256": "213a70cf907725dea17138d4cdf362d58daff2ef7346987626fe4e9849bd19e5",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0038.json.gz",
+      "bytes": 246918,
+      "sha256": "a51bda042a1612d317b8e9076dbf0436a8e993ca975280f0e5ef376fda634a3c",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0039.json.gz",
+      "bytes": 249100,
+      "sha256": "0d8f617962dd888ce56186c26295cbb0485260b8b40c6601dd7799f88c7418cb",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0040.json.gz",
+      "bytes": 255581,
+      "sha256": "1f4dd0a28b6a6ed97097199cbdc270ec59ca81e5b2b62b8138a0eaa5b9c8e879",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0041.json.gz",
+      "bytes": 247561,
+      "sha256": "4501a94fa03399a109de5fb80b11a0a28f78be7c9822af0180872db3492cb006",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0042.json.gz",
+      "bytes": 240310,
+      "sha256": "b0bc6f570e161f03684beb59eeee9b3c86e53db1d57b9af70ef4265a0117bc4a",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0043.json.gz",
+      "bytes": 250812,
+      "sha256": "4ff60cd47f9db8808c24a958c3720eff4b7f7854dd2177cd1a38e485f1d4527f",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0044.json.gz",
+      "bytes": 242744,
+      "sha256": "f0a1abd76720c763f3ea45455cd204c9283bf292456ee4d27c50357b3ffe3142",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0045.json.gz",
+      "bytes": 246193,
+      "sha256": "a326f04d00209c20b55ef6b6a98b28d7313ddbb3a11bd859502c3dfdbad1f2b7",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0046.json.gz",
+      "bytes": 241673,
+      "sha256": "ec9f1574220196dcb9eb412cb963e6bd0922ecfc18974cc3a546eed59f139aea",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0047.json.gz",
+      "bytes": 245088,
+      "sha256": "b6a712a0c56e6f57cf379ed9f39632c493de05ceca5ad119f6fb9d6c94622701",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0048.json.gz",
+      "bytes": 239536,
+      "sha256": "e3663eb6958b5ef0bb50ecd6028af64e5ab6e5a3c1613d37fd2d763605e70d5e",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0049.json.gz",
+      "bytes": 252620,
+      "sha256": "7d8de0ab19a01886a9e4c4d110f3d7aecf4497cc3bcfcc71c7fcb3de1f948489",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0050.json.gz",
+      "bytes": 251305,
+      "sha256": "8811255fc70ac2efd895038677018039b489ae89db35b7c5958ca7a4b784f082",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0051.json.gz",
+      "bytes": 247705,
+      "sha256": "99f2c594b5708b9ea3b68c03deb3b79f82de73f64756226b248fc32f8952ec5d",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0052.json.gz",
+      "bytes": 250324,
+      "sha256": "94191ccde6b14328d14ffbbec2597b344bcb4484481d2ad80cdbab2128c3f4ab",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0053.json.gz",
+      "bytes": 243566,
+      "sha256": "d0ccbcae59749835042e9fb16399d2f74ef5bb6e9816e7ba0b07586391b8bd0a",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0054.json.gz",
+      "bytes": 243675,
+      "sha256": "194261f41ebda30401e60f2f4714d36ea8a489b837458baeab4697500750a6b8",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0055.json.gz",
+      "bytes": 251631,
+      "sha256": "e88b5b7538c96b21255c3b774a9560b41f82f4c4adc23bae550717b1bf9065e5",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0056.json.gz",
+      "bytes": 246461,
+      "sha256": "c7ddb452b35f3da83a96579405a56f24d93feeae47fdd1aad1a621f2d1130c67",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0057.json.gz",
+      "bytes": 251700,
+      "sha256": "05d7218b93e65a1d81c7cc2a6422903f6fdb465eccd1bfe28fb5edba3dd16805",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0058.json.gz",
+      "bytes": 241608,
+      "sha256": "a39f8cbcc8c58d9c632e969db946a4f6e52b2f6a5a6a726c0aa9d6a0d7c70cda",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0059.json.gz",
+      "bytes": 243349,
+      "sha256": "060496265eb827c8a5cb37931640ed42d921b0ed5e6dc9f8a6ada7dd89475df0",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0060.json.gz",
+      "bytes": 237674,
+      "sha256": "7bfde8c60823351e473c320cd3ad0563a5886856416e1943ccf5bd69d183cbfc",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0061.json.gz",
+      "bytes": 250676,
+      "sha256": "57e148f088659970c811e166f2361623906ff85f7f474a134a6b3ebe3a290e8e",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0062.json.gz",
+      "bytes": 243155,
+      "sha256": "1d521c1bb180e0437b51d8a0c9e0c2ed5bd320e260c883a9e8c110dcba1c284c",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0063.json.gz",
+      "bytes": 238896,
+      "sha256": "845f7b8781bcfc0642f2da80c31afdf8d7cb4827c46ae9cbf61b5f43ef2c631d",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0064.json.gz",
+      "bytes": 235550,
+      "sha256": "68b9f1e9a7567965df3f7b817770200bcb6e7ccc55bf0597f89868a96648d7d9",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0065.json.gz",
+      "bytes": 232190,
+      "sha256": "3bf9b664a45aeea8bbd948213636e1e3511de935ec4c03218ec379eb93df915c",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0066.json.gz",
+      "bytes": 241878,
+      "sha256": "b8c8059a27dacb7be29da8c3eee5c1045ab3d27424a1be92a96a92ab994d6622",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0067.json.gz",
+      "bytes": 240769,
+      "sha256": "14cdc8337913eda0a54de10c767f4f85d248d4c72f95874cfeaa71ae490497ca",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0068.json.gz",
+      "bytes": 238288,
+      "sha256": "1b6a2dd3c7d7925229852d844c2f23d92b36b54b10ced49e2001ab3396806bd8",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0069.json.gz",
+      "bytes": 240823,
+      "sha256": "a9ab57d424539979e0be55010f90e85caa2e76d3f850045227721f3749ff1e13",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0070.json.gz",
+      "bytes": 237057,
+      "sha256": "1c2d4fa82716ac7bcadbdcf7e2b30b08617ecadf92394b84349ffec0be094288",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0071.json.gz",
+      "bytes": 240662,
+      "sha256": "575ea1f89a50a6cdc09192438ad716e4790041eca825047b2dd90afa32b37da2",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0072.json.gz",
+      "bytes": 234703,
+      "sha256": "b1c68ef4da2923a98bf98bda93481631da51e60bb657fcaa5e28f4a8f4b95ff7",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0073.json.gz",
+      "bytes": 235885,
+      "sha256": "fa4a936ebd2368d5243017535fff76750f9e4f4ffce0b0cd3920c89f015743e0",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0074.json.gz",
+      "bytes": 245958,
+      "sha256": "b1c5529001380b1375520407fd0834df9ba0e9d75b1e02288cea2aaeb1dc0ee6",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0075.json.gz",
+      "bytes": 239996,
+      "sha256": "fa9998c4b81b3faa375129d2a6ac4b3ab678a24273fc9ea65576ce7520b33c04",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0076.json.gz",
+      "bytes": 235640,
+      "sha256": "8d3665e2cd99fb5e7f1f291d33e23e3228cf7e2ea7d860babd7a461d15e081de",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0077.json.gz",
+      "bytes": 239894,
+      "sha256": "bc1d44a7cefe82d3bb0d4355b7e46a7aee778d83b9c80e23b2d6b1b6f02fcc3b",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0078.json.gz",
+      "bytes": 239596,
+      "sha256": "496e0684a8fbf71d133b0780e526e91657ba475934379a03d99ec9ffed851b03",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0079.json.gz",
+      "bytes": 239957,
+      "sha256": "a2e269a964b6d82b197809da9bab8bd2add90f7686ef8f03f4a6a8a0a5f2368b",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0080.json.gz",
+      "bytes": 243883,
+      "sha256": "e59c1bdceeaac471685a8ab21807b316b3dd2b51ba166a2bcb6d87cd490a8488",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0081.json.gz",
+      "bytes": 238957,
+      "sha256": "38506d3d7af57b1eea00ac4bf45109d494e1f8b0424caa687f3ba1501270d7f4",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0082.json.gz",
+      "bytes": 245305,
+      "sha256": "4d39322aa9d79bb52b80ece54fa899d7717e5915d287196b39eba57d880f2fc4",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0083.json.gz",
+      "bytes": 240736,
+      "sha256": "5f9cfe26e7cd6f6668457848cf80390b572270909d1761a162176de70678fe19",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0084.json.gz",
+      "bytes": 242587,
+      "sha256": "302b7538435c3a1ee4c1feb7de33181cac10b41955f6a9b675700f9573553131",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0085.json.gz",
+      "bytes": 242425,
+      "sha256": "b38d45eab42cf65c7294c9a1063daa5350d0609b57739816903e9c8a0b15c890",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0086.json.gz",
+      "bytes": 241872,
+      "sha256": "317c3781feb784c8fd21f9a69a4c9ce66d90be0f218b47a9ebd35d40bdd18268",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0087.json.gz",
+      "bytes": 236719,
+      "sha256": "6cf759543a3f8f3c3dc7a7a447fb500a0fae737e0ed3c78cc9dcfa9eaa981ea9",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0088.json.gz",
+      "bytes": 245799,
+      "sha256": "9e63acf7fb387d004ba7f9b210b6f1a43cca9328d71751d8ea8a576584d612b4",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0089.json.gz",
+      "bytes": 236313,
+      "sha256": "ea66ec2e9d312e88c73920026dc74e45a30b4284ccd3ad13e89a776f787501da",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0090.json.gz",
+      "bytes": 241772,
+      "sha256": "72336561ce87ae4220c6de986d09f22bed0c510a90f35c0a688cdb8a3bf30870",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0091.json.gz",
+      "bytes": 239484,
+      "sha256": "ca34db24b8a886c3e83ca3f45c90c42c1d4f03bcdb9c875619adff73dc6a5589",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0092.json.gz",
+      "bytes": 242897,
+      "sha256": "7c139ec2eb2af3cde3176c531dd9f9f5b8f1440e23dfcecf7487de5dc3ef8322",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0093.json.gz",
+      "bytes": 238650,
+      "sha256": "d65d1d14308f6b4c4ab716dbf8c8f8943c1428bb9453178dc1dad4779bcfd377",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0094.json.gz",
+      "bytes": 239749,
+      "sha256": "efe8e9947b1848c26033411be93cb3041fdf1c65b469f471d4a103e10f4bca4f",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0095.json.gz",
+      "bytes": 244736,
+      "sha256": "286daccaefa52319dd04323054dfea06ce5d215f14dd61cabca61223310ec312",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0096.json.gz",
+      "bytes": 238867,
+      "sha256": "89cb0f59192e17e2d4569b7abc7451b4b91299141ebdb6dd65bd3ce6cc6ecb6e",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0097.json.gz",
+      "bytes": 243351,
+      "sha256": "f03661894fcfc397dbcb7411f3c1ab9b855d468f4ab9de73f2fd58cb63352a6f",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0098.json.gz",
+      "bytes": 240895,
+      "sha256": "20b883beb0c0d0600c71d5ad25349390cc2f49233734b048f4d810d138c0ae4b",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0099.json.gz",
+      "bytes": 236251,
+      "sha256": "1ecba58312c111f979ac2dc68a060083647578126e177d0d50d19463eb7f888c",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0100.json.gz",
+      "bytes": 242102,
+      "sha256": "50f2e094f801608c7e6d21a826f3729f2ddceb43fc08f98967ed91d746374c19",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0101.json.gz",
+      "bytes": 241042,
+      "sha256": "cfd5124cc236f74ae8d98ea1bbe0648bdf0df83e1f37a3b3e63f66fcb117a356",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0102.json.gz",
+      "bytes": 242137,
+      "sha256": "677f649345fa77bdd8f752128891a8b138aa0d33d41aa226df3d4d5c1e397b95",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0103.json.gz",
+      "bytes": 239401,
+      "sha256": "dcd0949d17df4033d401ee1d4c5408f37629058d563519f54f82f0b0966469d3",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0104.json.gz",
+      "bytes": 236799,
+      "sha256": "5be15c3ca3165492d5cbdee97697ee1ae1d5ead2dd6fd77c39a5a8b4227fdebb",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0105.json.gz",
+      "bytes": 247761,
+      "sha256": "9a5618ed76cc047baa925be3938b13f5d48facdfcddcbe7861eee4bee376fc3a",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0106.json.gz",
+      "bytes": 239221,
+      "sha256": "6e1e4cd83d6d189a2dd341aae0b91e2e8881be24d0832b2c392fedfc9548e181",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0107.json.gz",
+      "bytes": 235604,
+      "sha256": "7241ed5e0ff9e14763ce18670ac2fda03901edf6234df6ce4ae2f2783138976f",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0108.json.gz",
+      "bytes": 233061,
+      "sha256": "d952f9eb599093a17b998dd05a1f9a74fc302713860bcb16f0bfd6f08b949f49",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0109.json.gz",
+      "bytes": 240684,
+      "sha256": "c2711621d49a62f9f4646c56192402a80258f17a29a7f91d309c63693304a188",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0110.json.gz",
+      "bytes": 243036,
+      "sha256": "e7b62bee14daf6f96568aa0eee7c742cf4269e1bf4d76c297aa18632863cde2f",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0111.json.gz",
+      "bytes": 240756,
+      "sha256": "6da46ea09bb32d9f6e608032cd7b3ec651bf0093ad057809115228e386b4407c",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0112.json.gz",
+      "bytes": 237909,
+      "sha256": "f8db1e47c38215cb07e8779ad51e5088a4806706b252bb2c6a22477b5818296a",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0113.json.gz",
+      "bytes": 238153,
+      "sha256": "bdb43faa1db3aed0da794d5582db5e9aa65632ddb2150e112ce2e5a3faf116bc",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0114.json.gz",
+      "bytes": 242695,
+      "sha256": "c4bcd56de6e874a52b8e642632be847b25a8cde67ea230b573d81825e0d6e407",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0115.json.gz",
+      "bytes": 238094,
+      "sha256": "85bced50ac6a5e5ad539cb1e53ebbb1fa3293374225db2e1773e1c57e96297c0",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0116.json.gz",
+      "bytes": 236044,
+      "sha256": "6beecc63b94e72e17999de89c77aa70fb5fb4955f1ee0b7d91a608e33a676045",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0117.json.gz",
+      "bytes": 241167,
+      "sha256": "a139f4a6758e067fa6191e2b2452a9d5eeb81e60c31ea19cf42fdc938d8d4afe",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0118.json.gz",
+      "bytes": 235766,
+      "sha256": "4ecc694880554962bd00c1263ff00d26b2d1ee0663d082a1e65f114e5b6b7634",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0119.json.gz",
+      "bytes": 238374,
+      "sha256": "f177580f90a8fbd2f8b06f8c947fdbc68168ddb51518d6d9cf4cd396ddb89a3e",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0120.json.gz",
+      "bytes": 233555,
+      "sha256": "1886f9fa9dc18c78ad2cdb179d0805c7eea9c5de3d49986d9cb41030b80177f6",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0121.json.gz",
+      "bytes": 241913,
+      "sha256": "d40f121b200051f108bce7cb8b13d94e4d5ec3b20ff9ffc0fe734a146a377a31",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0122.json.gz",
+      "bytes": 233769,
+      "sha256": "ae22a26c473464cc22d32f1e2e81d4020a2ad8dd2654549ffbc9880db5177a16",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0123.json.gz",
+      "bytes": 235627,
+      "sha256": "b56a9cf1b1856264bc68060e215ba8a3d57145dc6941e8ec771070578d81379e",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0124.json.gz",
+      "bytes": 231476,
+      "sha256": "6daae45905ee6e40982061931a0ab25a28b7663c6d7ecd0b19b489469be7fce4",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0125.json.gz",
+      "bytes": 229562,
+      "sha256": "c11f78c9740c3ea256b257d303dc0c4ed43100ee67050edf9b1135f10db1b695",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0126.json.gz",
+      "bytes": 238189,
+      "sha256": "478179523c8b86d88cd41950a7251efdaea993c0ddeec438a5647c5712604664",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0127.json.gz",
+      "bytes": 235228,
+      "sha256": "4b5297920e7db87bf457ce9ea148af45284a9102d9abf516fe8ccffc184cd401",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0128.json.gz",
+      "bytes": 233314,
+      "sha256": "3ab6e59efd0353c37958495091de6892db8149f20df069ec299af4f29db7cd54",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0129.json.gz",
+      "bytes": 229913,
+      "sha256": "c660d4c218231f1dbc10fa19a85fbc253e0b75b5e022ce786f296826411d1710",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0130.json.gz",
+      "bytes": 227087,
+      "sha256": "a010aacd49406c04855cf501723f3126e1aae7d46fc76e13851612e8b611b887",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0131.json.gz",
+      "bytes": 224827,
+      "sha256": "490a57f27a3841f32737f4633546020df8429d3e84d3bc1114f7770dbf02dd02",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0132.json.gz",
+      "bytes": 217425,
+      "sha256": "f9dd6891ef2206bd5de725d6a26880c1cd75d27edca63873a9caf7c2bee3fa2c",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0133.json.gz",
+      "bytes": 212592,
+      "sha256": "39886f48e9c3928f547a0e87ebd5e65e56205910eaf21930700323cce488cc2b",
+      "owner_uid": 1005,
+      "device": 49
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/progress-parts/records-0134.json.gz",
+      "bytes": 185089,
+      "sha256": "9ba26a3bc690844498be0711ad9efefff9f6e9c3eff43db989b8e7b2838e90bf",
+      "owner_uid": 1005,
+      "device": 49
+    }
+  ],
+  "logical_bytes": 33379482,
+  "delete_after": "full-market correctness, delivery readback, exact vector preservation and no runtime references verified",
+  "retained": "certified raw cache, R19 parameters, r2/v4 references, canonical final vectors, sufficient statistics, bounded attribution and guards",
+  "retired": "duplicate progress vectors; unpersisted order arrays were transient only"
+}

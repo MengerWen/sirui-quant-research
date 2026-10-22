@@ -1,0 +1,127 @@
+{
+  "cleanup_plan_preserved": true,
+  "all_numerical_artifacts_equal": true,
+  "files": [
+    {
+      "path": "2026-10-21-sse-visible-v3-columns.csv",
+      "equal": false,
+      "before_sha256": "a5bb0eb4a6156611cb1eb8c92e06d97a73a6514a0f1f1a1be3526c2969381bca",
+      "after_sha256": "6356a039ea68bd7aa1196e1669f5c20b3b87cb8b9b88f8a6669cade539228e7f"
+    },
+    {
+      "path": "2026-10-21-sse-visible-v3-substitution-rules.csv",
+      "equal": false,
+      "before_sha256": "35619b114337485dbeaeb87c1498e9973aff4da11457c7c2b33b6eee98618475",
+      "after_sha256": "fd3dc22cfb77ade9d0f21ea16151c8cd9baeca1c677e660c9057d171c3a468a7"
+    },
+    {
+      "path": "attribution-coverage.json",
+      "equal": true,
+      "before_sha256": "226a42aefd26cb32fdd795fe3adadade1b603647b98979391b13a14779d19523",
+      "after_sha256": "226a42aefd26cb32fdd795fe3adadade1b603647b98979391b13a14779d19523"
+    },
+    {
+      "path": "attribution-selection.csv",
+      "equal": true,
+      "before_sha256": "24eea9a5e6cf391b6b300487e927c614670a61e942d32b209bf8996a6a859603",
+      "after_sha256": "24eea9a5e6cf391b6b300487e927c614670a61e942d32b209bf8996a6a859603"
+    },
+    {
+      "path": "class3-attribution-required.csv",
+      "equal": true,
+      "before_sha256": "3cc07daadf559cf306498217f988aa321d6f92106d884d367a1d83347981c059",
+      "after_sha256": "3cc07daadf559cf306498217f988aa321d6f92106d884d367a1d83347981c059"
+    },
+    {
+      "path": "column-attribution-summary.csv",
+      "equal": true,
+      "before_sha256": "19e6052ef1e2e46fccc6cd2418628a4a594bea86db800dd1667d085746136500",
+      "after_sha256": "19e6052ef1e2e46fccc6cd2418628a4a594bea86db800dd1667d085746136500"
+    },
+    {
+      "path": "dispatch-order.json",
+      "equal": true,
+      "before_sha256": "4041854e931d409863860773e1a4223a19b3c922ba283e32ecbaf332395b20a8",
+      "after_sha256": "4041854e931d409863860773e1a4223a19b3c922ba283e32ecbaf332395b20a8"
+    },
+    {
+      "path": "engine-timings.csv",
+      "equal": true,
+      "before_sha256": "2545fe78dd52c1af48d973a8dea3da20b2dfa301f255b360cc5becba3be2fa5c",
+      "after_sha256": "2545fe78dd52c1af48d973a8dea3da20b2dfa301f255b360cc5becba3be2fa5c"
+    },
+    {
+      "path": "order-attribution.csv",
+      "equal": true,
+      "before_sha256": "7ade435e639d0022c66a6fff337d773e31a1e8d6ba2596660cc3e1613cfaaf4f",
+      "after_sha256": "7ade435e639d0022c66a6fff337d773e31a1e8d6ba2596660cc3e1613cfaaf4f"
+    },
+    {
+      "path": "order-closure.csv",
+      "equal": true,
+      "before_sha256": "09eb6fa6b3159954516dfaf9c8151371de8d8c14a5bfd9ca3ab53da63bab839e",
+      "after_sha256": "09eb6fa6b3159954516dfaf9c8151371de8d8c14a5bfd9ca3ab53da63bab839e"
+    },
+    {
+      "path": "order-examples.csv.gz",
+      "equal": true,
+      "before_sha256": "2ca65788b810106e18cf0e2246a4d3f435f80cf8a3ad6470524170e2d3a4c87b",
+      "after_sha256": "2ca65788b810106e18cf0e2246a4d3f435f80cf8a3ad6470524170e2d3a4c87b"
+    },
+    {
+      "path": "priorityworse-before-after.csv",
+      "equal": true,
+      "before_sha256": "294fbb93da8fb13c5eba296d4bff04a334ae8e0a3f78a0e829199c9aa31badf5",
+      "after_sha256": "294fbb93da8fb13c5eba296d4bff04a334ae8e0a3f78a0e829199c9aa31badf5"
+    },
+    {
+      "path": "registration-identity-check.csv",
+      "equal": true,
+      "before_sha256": "3199fa3d91537bd93c112c443a7fad8464fbf6446a4c05f2dffa5a09c440f136",
+      "after_sha256": "3199fa3d91537bd93c112c443a7fad8464fbf6446a4c05f2dffa5a09c440f136"
+    },
+    {
+      "path": "resources.json",
+      "equal": true,
+      "before_sha256": "9623110bd6f5bb584ea535e292cdedb157b8a23e8e9351ccd38e9287d74f5f19",
+      "after_sha256": "9623110bd6f5bb584ea535e292cdedb157b8a23e8e9351ccd38e9287d74f5f19"
+    },
+    {
+      "path": "source-comparisons.csv",
+      "equal": true,
+      "before_sha256": "a38a5f05f856d9062fcda647f6a28240b256a9c0281a4c51f373c0f50b0f13d8",
+      "after_sha256": "a38a5f05f856d9062fcda647f6a28240b256a9c0281a4c51f373c0f50b0f13d8"
+    },
+    {
+      "path": "summary.json",
+      "equal": false,
+      "before_sha256": "a0cdcea6e64b419983da5a3607dd2fa52b81b1174d8144baaa98f0064ddbecb3",
+      "after_sha256": "03edbde635e81e00da7a206812338a38fbebaf88d8b43ae8e034aed19d7b2e61"
+    },
+    {
+      "path": "union-comparisons.csv",
+      "equal": true,
+      "before_sha256": "cfbfc3a9aa0ef88716b580957b42609e6b06bc5a0038950ce2d78919c730ab31",
+      "after_sha256": "cfbfc3a9aa0ef88716b580957b42609e6b06bc5a0038950ce2d78919c730ab31"
+    },
+    {
+      "path": "union.json",
+      "equal": true,
+      "before_sha256": "c80ad52ee848190df8bf0ff4b74976909e726d505fa3dc13a045d10d056c08ca",
+      "after_sha256": "c80ad52ee848190df8bf0ff4b74976909e726d505fa3dc13a045d10d056c08ca"
+    },
+    {
+      "path": "w1-directional-differences.csv",
+      "equal": true,
+      "before_sha256": "111e8ed6d58d867563474fbe148db1c006e91ad6169204ac6c8ed2cf4471af57",
+      "after_sha256": "111e8ed6d58d867563474fbe148db1c006e91ad6169204ac6c8ed2cf4471af57"
+    },
+    {
+      "path": "w1-pairing-counts.csv",
+      "equal": true,
+      "before_sha256": "ceb8168c41cce80fc8299b4df85b23c2d94673cc58bd0ab1119166718191510a",
+      "after_sha256": "ceb8168c41cce80fc8299b4df85b23c2d94673cc58bd0ab1119166718191510a"
+    }
+  ],
+  "comparison": "666010f3 export versus d1d5fac0 frozen-baseline export"
+}

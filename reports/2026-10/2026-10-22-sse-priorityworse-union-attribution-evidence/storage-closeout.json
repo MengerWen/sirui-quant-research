@@ -1,0 +1,26 @@
+{
+  "checked_at": "2026-10-22T04:31:57Z",
+  "deleted_files": 139,
+  "deleted_empty_directories": 2,
+  "deleted_logical_bytes": 33379482,
+  "deleted_targets_absent": true,
+  "canonical_header": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/full.json.gz",
+  "canonical_sha256": "310bdec02e09e6f50d874022341424f62f5d8ca1eb11ac020bf605ec0642ffa0",
+  "canonical_shards_verified": 136,
+  "retained_logical_bytes_before_receipt": 33940491,
+  "retained_files_before_receipt": 188,
+  "quota_stdout": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6567032  10000000 10000000          114276       0       0        \n",
+  "quota_stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n",
+  "guard_temporary_paths": [],
+  "retained_capabilities": "full stock-day vector comparison; union moments and confusion reaggregation; bounded attribution and logs",
+  "retired_capabilities": "duplicate progress recovery; full order details require certified-input rerun",
+  "unmodified_sources": "certified raw caches, R19 parameters, r2/v4 references",
+  "review_by": "2026-11-22",
+  "s3_capacity": "realtime quota unavailable; bounded task-prefix logical inventory only",
+  "final_inventory": {
+    "checked_at": "2026-10-22T04:42:10Z",
+    "logical_bytes_excluding_this_receipt": 33960404,
+    "files_excluding_this_receipt": 191,
+    "guard_temporary_paths": []
+  }
+}

@@ -1,0 +1,396 @@
+{
+  "clock_rule": "offsets compare only within the same execution_revision",
+  "first_16_retained_by_revision": {
+    "ad623c57f3f98d2eb05a3f24de930db0f9990823": [
+      {
+        "code": "000021",
+        "variant": "native",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 97.62200644426048,
+        "task_finish": 244.95801681093872,
+        "wall_seconds": 147.33601149730384,
+        "cpu_seconds": 146.204746499,
+        "evaluation_wall_seconds": 124.38154401630163,
+        "evaluation_cpu_seconds": 123.40622804600001
+      },
+      {
+        "code": "000021",
+        "variant": "act",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 97.62226317077875,
+        "task_finish": 244.7888028230518,
+        "wall_seconds": 147.16654036194086,
+        "cpu_seconds": 146.364537154,
+        "evaluation_wall_seconds": 121.297662679106,
+        "evaluation_cpu_seconds": 120.51879287799999
+      },
+      {
+        "code": "000021",
+        "variant": "px",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 97.62246280536056,
+        "task_finish": 245.89050100371242,
+        "wall_seconds": 148.26803953945637,
+        "cpu_seconds": 147.530444645,
+        "evaluation_wall_seconds": 117.74871599674225,
+        "evaluation_cpu_seconds": 117.134572486
+      },
+      {
+        "code": "002202",
+        "variant": "px",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 97.6227905638516,
+        "task_finish": 157.50894393585622,
+        "wall_seconds": 59.88615458086133,
+        "cpu_seconds": 59.674817778000005,
+        "evaluation_wall_seconds": 40.82590448483825,
+        "evaluation_cpu_seconds": 40.635495105
+      },
+      {
+        "code": "002202",
+        "variant": "native",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 97.6229619178921,
+        "task_finish": 152.55930987372994,
+        "wall_seconds": 54.93634916469455,
+        "cpu_seconds": 54.529929658,
+        "evaluation_wall_seconds": 39.39668010175228,
+        "evaluation_cpu_seconds": 39.002197887
+      },
+      {
+        "code": "002354",
+        "variant": "px",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 105.1278415415436,
+        "task_finish": 153.71554323099554,
+        "wall_seconds": 48.58770336955786,
+        "cpu_seconds": 48.278140240999996,
+        "evaluation_wall_seconds": 29.957215378060937,
+        "evaluation_cpu_seconds": 29.796062671999998
+      },
+      {
+        "code": "002185",
+        "variant": "px",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 105.47328747622669,
+        "task_finish": 153.12916059978306,
+        "wall_seconds": 47.65587391331792,
+        "cpu_seconds": 47.402418553,
+        "evaluation_wall_seconds": 31.59651592373848,
+        "evaluation_cpu_seconds": 31.351870608000002
+      },
+      {
+        "code": "002202",
+        "variant": "act",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 105.54922012798488,
+        "task_finish": 162.79518973082304,
+        "wall_seconds": 57.24597027339041,
+        "cpu_seconds": 57.093182836,
+        "evaluation_wall_seconds": 37.762461027130485,
+        "evaluation_cpu_seconds": 37.658229183
+      },
+      {
+        "code": "002428",
+        "variant": "px",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 105.97775552421808,
+        "task_finish": 149.18659691885114,
+        "wall_seconds": 43.20884252525866,
+        "cpu_seconds": 43.021906111,
+        "evaluation_wall_seconds": 33.38029660470784,
+        "evaluation_cpu_seconds": 33.206187017999994
+      },
+      {
+        "code": "001399",
+        "variant": "px",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 106.61896856315434,
+        "task_finish": 153.03926790505648,
+        "wall_seconds": 46.42030034214258,
+        "cpu_seconds": 46.268262653,
+        "evaluation_wall_seconds": 36.49641036428511,
+        "evaluation_cpu_seconds": 36.352514761
+      },
+      {
+        "code": "001399",
+        "variant": "act",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 149.3266781475395,
+        "task_finish": 193.20393290184438,
+        "wall_seconds": 43.87725574336946,
+        "cpu_seconds": 43.766442948999995,
+        "evaluation_wall_seconds": 33.83484406583011,
+        "evaluation_cpu_seconds": 33.733311047
+      },
+      {
+        "code": "001399",
+        "variant": "native",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 152.7396120466292,
+        "task_finish": 191.41743663698435,
+        "wall_seconds": 38.67782553099096,
+        "cpu_seconds": 38.631270064,
+        "evaluation_wall_seconds": 30.002282071858644,
+        "evaluation_cpu_seconds": 29.967015439
+      },
+      {
+        "code": "000988",
+        "variant": "px",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 153.20771199278533,
+        "task_finish": 191.9041504394263,
+        "wall_seconds": 38.69643933698535,
+        "cpu_seconds": 38.620990898,
+        "evaluation_wall_seconds": 29.69674159400165,
+        "evaluation_cpu_seconds": 29.62889306400001
+      },
+      {
+        "code": "300390",
+        "variant": "px",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 153.9289495293051,
+        "task_finish": 187.93566501699388,
+        "wall_seconds": 34.00671583786607,
+        "cpu_seconds": 33.891109978,
+        "evaluation_wall_seconds": 27.576717481017113,
+        "evaluation_cpu_seconds": 27.469340178000003
+      },
+      {
+        "code": "002354",
+        "variant": "native",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 157.69495484605432,
+        "task_finish": 197.5760854948312,
+        "wall_seconds": 39.88113151863217,
+        "cpu_seconds": 39.679809866,
+        "evaluation_wall_seconds": 24.92264138907194,
+        "evaluation_cpu_seconds": 24.747962423999994
+      },
+      {
+        "code": "002428",
+        "variant": "act",
+        "execution_revision": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+        "task_start": 162.0756087936461,
+        "task_finish": 200.78856340795755,
+        "wall_seconds": 38.71295543387532,
+        "cpu_seconds": 38.53485200899999,
+        "evaluation_wall_seconds": 29.25882787257433,
+        "evaluation_cpu_seconds": 29.096206830000014
+      }
+    ],
+    "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211": [
+      {
+        "code": "000725",
+        "variant": "native",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 74.76489334180951,
+        "task_finish": 453.5258757099509,
+        "wall_seconds": 378.0421799905598,
+        "cpu_seconds": 377.984330751,
+        "evaluation_wall_seconds": 296.7628063093871,
+        "evaluation_cpu_seconds": 296.713259482
+      },
+      {
+        "code": "000725",
+        "variant": "px",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 74.76525127142668,
+        "task_finish": 459.47035342268646,
+        "wall_seconds": 384.0463814176619,
+        "cpu_seconds": 383.979087399,
+        "evaluation_wall_seconds": 298.42733911052346,
+        "evaluation_cpu_seconds": 298.38215106300004
+      },
+      {
+        "code": "000725",
+        "variant": "act",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 74.76538148336112,
+        "task_finish": 461.56024755351245,
+        "wall_seconds": 386.15551538579166,
+        "cpu_seconds": 386.10476221,
+        "evaluation_wall_seconds": 295.83687267266214,
+        "evaluation_cpu_seconds": 295.80073493000003
+      },
+      {
+        "code": "002407",
+        "variant": "px",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 74.76550410687923,
+        "task_finish": 429.9641200546175,
+        "wall_seconds": 354.98206413909793,
+        "cpu_seconds": 354.9162981310001,
+        "evaluation_wall_seconds": 102.24239477142692,
+        "evaluation_cpu_seconds": 102.228706439
+      },
+      {
+        "code": "002407",
+        "variant": "native",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 74.7655955478549,
+        "task_finish": 427.86456899158657,
+        "wall_seconds": 352.6918028444052,
+        "cpu_seconds": 352.607572086,
+        "evaluation_wall_seconds": 97.27571872994304,
+        "evaluation_cpu_seconds": 97.23146206000001
+      },
+      {
+        "code": "002407",
+        "variant": "act",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 74.7656616307795,
+        "task_finish": 431.82659780420363,
+        "wall_seconds": 356.8433539494872,
+        "cpu_seconds": 356.79486892100005,
+        "evaluation_wall_seconds": 100.82218383066356,
+        "evaluation_cpu_seconds": 100.808220982
+      },
+      {
+        "code": "002579",
+        "variant": "native",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 74.7657788619399,
+        "task_finish": 106.72207432240248,
+        "wall_seconds": 31.910166585817933,
+        "cpu_seconds": 31.882533062,
+        "evaluation_wall_seconds": 5.410750864073634,
+        "evaluation_cpu_seconds": 5.410621517999999
+      },
+      {
+        "code": "002585",
+        "variant": "native",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 74.76596087776124,
+        "task_finish": 105.50954626500607,
+        "wall_seconds": 30.704593185335398,
+        "cpu_seconds": 30.692073855000004,
+        "evaluation_wall_seconds": 5.186434276401997,
+        "evaluation_cpu_seconds": 5.176219750000001
+      },
+      {
+        "code": "000066",
+        "variant": "native",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 74.76596696861088,
+        "task_finish": 106.74019445106387,
+        "wall_seconds": 31.933562468737364,
+        "cpu_seconds": 31.918582583000003,
+        "evaluation_wall_seconds": 5.174460569396615,
+        "evaluation_cpu_seconds": 5.174408622000001
+      },
+      {
+        "code": "300316",
+        "variant": "native",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 74.76613950170577,
+        "task_finish": 106.59393086284399,
+        "wall_seconds": 31.79498445801437,
+        "cpu_seconds": 31.788699523,
+        "evaluation_wall_seconds": 5.448550688102841,
+        "evaluation_cpu_seconds": 5.448457130999998
+      },
+      {
+        "code": "000969",
+        "variant": "native",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 74.7661731429398,
+        "task_finish": 105.95039866864681,
+        "wall_seconds": 31.148702815175056,
+        "cpu_seconds": 31.133081752,
+        "evaluation_wall_seconds": 5.036084730178118,
+        "evaluation_cpu_seconds": 5.03544595
+      },
+      {
+        "code": "002837",
+        "variant": "native",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 74.76649089157581,
+        "task_finish": 107.37420582585037,
+        "wall_seconds": 32.57435431703925,
+        "cpu_seconds": 32.56191388999999,
+        "evaluation_wall_seconds": 5.500106435269117,
+        "evaluation_cpu_seconds": 5.500047141000003
+      },
+      {
+        "code": "300604",
+        "variant": "native",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 74.76680863834918,
+        "task_finish": 105.55339527502656,
+        "wall_seconds": 30.74326052889228,
+        "cpu_seconds": 30.735160063,
+        "evaluation_wall_seconds": 5.062641505151987,
+        "evaluation_cpu_seconds": 5.061696098999999
+      },
+      {
+        "code": "002594",
+        "variant": "native",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 105.5130503103137,
+        "task_finish": 113.90512837469578,
+        "wall_seconds": 8.35633683949709,
+        "cpu_seconds": 8.354042225,
+        "evaluation_wall_seconds": 5.463524280115962,
+        "evaluation_cpu_seconds": 5.462731875999999
+      },
+      {
+        "code": "300706",
+        "variant": "native",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 105.55577599257231,
+        "task_finish": 113.85458977147937,
+        "wall_seconds": 8.260984163731337,
+        "cpu_seconds": 8.260212763000002,
+        "evaluation_wall_seconds": 5.313282825052738,
+        "evaluation_cpu_seconds": 5.312994671
+      },
+      {
+        "code": "300319",
+        "variant": "native",
+        "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+        "task_start": 105.95277281664312,
+        "task_finish": 115.2929516620934,
+        "wall_seconds": 9.285346109420061,
+        "cpu_seconds": 9.283819736,
+        "evaluation_wall_seconds": 5.563962668180466,
+        "evaluation_cpu_seconds": 5.562973662
+      }
+    ]
+  },
+  "code000725": [
+    {
+      "code": "000725",
+      "variant": "act",
+      "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+      "task_start": 74.76538148336112,
+      "task_finish": 461.56024755351245,
+      "wall_seconds": 386.15551538579166,
+      "cpu_seconds": 386.10476221,
+      "evaluation_wall_seconds": 295.83687267266214,
+      "evaluation_cpu_seconds": 295.80073493000003
+    },
+    {
+      "code": "000725",
+      "variant": "native",
+      "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+      "task_start": 74.76489334180951,
+      "task_finish": 453.5258757099509,
+      "wall_seconds": 378.0421799905598,
+      "cpu_seconds": 377.984330751,
+      "evaluation_wall_seconds": 296.7628063093871,
+      "evaluation_cpu_seconds": 296.713259482
+    },
+    {
+      "code": "000725",
+      "variant": "px",
+      "execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+      "task_start": 74.76525127142668,
+      "task_finish": 459.47035342268646,
+      "wall_seconds": 384.0463814176619,
+      "cpu_seconds": 383.979087399,
+      "evaluation_wall_seconds": 298.42733911052346,
+      "evaluation_cpu_seconds": 298.38215106300004
+    }
+  ]
+}

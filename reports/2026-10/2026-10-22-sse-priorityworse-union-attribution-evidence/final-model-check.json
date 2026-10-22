@@ -1,0 +1,11 @@
+{
+  "checked_at": "2026-10-22T04:38:35.1674919Z",
+  "auxiliary_scope": "Application internal calls without per-call override are outside this attestation",
+  "business_model_calls": 0,
+  "source_log": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\22\\rollout-2026-10-22T11-07-08-01a16193-a672-7bf2-968b-5c286d0f8a90.jsonl",
+  "subagents": 0,
+  "model": "gpt-6.1-sol",
+  "collaboration_effort": "xhigh",
+  "collaboration_model": "gpt-6.1-sol",
+  "effort": "xhigh"
+}

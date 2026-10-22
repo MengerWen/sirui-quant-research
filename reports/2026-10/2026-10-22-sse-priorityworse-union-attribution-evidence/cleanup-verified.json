@@ -1,0 +1,9 @@
+{
+  "plan_sha256": "667ca23a20eade43c8911b4c52f8050ec1518533ad21d37522b5b896e5e9c0ec",
+  "targets_sha256": "0b122b73b1f3967f0aca6b0ab779d7423a8ac285a88831f938b6f0736bbb5208",
+  "targets": 139,
+  "logical_bytes": 33379482,
+  "canonical_sha256": "310bdec02e09e6f50d874022341424f62f5d8ca1eb11ac020bf605ec0642ffa0",
+  "delivery_files": 20,
+  "status": "verified_before_delete"
+}

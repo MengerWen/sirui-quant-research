@@ -1,0 +1,108 @@
+{
+  "files": [
+    {
+      "local_relative_to_delivery": "../../2026-10-21-sse-visible-v3-columns.csv",
+      "sha256": "6356a039ea68bd7aa1196e1669f5c20b3b87cb8b9b88f8a6669cade539228e7f",
+      "server_delivery_name": "2026-10-21-sse-visible-v3-columns.csv"
+    },
+    {
+      "local_relative_to_delivery": "../../2026-10-21-sse-visible-v3-substitution-rules.csv",
+      "sha256": "fd3dc22cfb77ade9d0f21ea16151c8cd9baeca1c677e660c9057d171c3a468a7",
+      "server_delivery_name": "2026-10-21-sse-visible-v3-substitution-rules.csv"
+    },
+    {
+      "local_relative_to_delivery": "attribution-coverage.json",
+      "sha256": "226a42aefd26cb32fdd795fe3adadade1b603647b98979391b13a14779d19523",
+      "server_delivery_name": "attribution-coverage.json"
+    },
+    {
+      "local_relative_to_delivery": "attribution-selection.csv",
+      "sha256": "24eea9a5e6cf391b6b300487e927c614670a61e942d32b209bf8996a6a859603",
+      "server_delivery_name": "attribution-selection.csv"
+    },
+    {
+      "local_relative_to_delivery": "class3-attribution-required.csv",
+      "sha256": "3cc07daadf559cf306498217f988aa321d6f92106d884d367a1d83347981c059",
+      "server_delivery_name": "class3-attribution-required.csv"
+    },
+    {
+      "local_relative_to_delivery": "column-attribution-summary.csv",
+      "sha256": "19e6052ef1e2e46fccc6cd2418628a4a594bea86db800dd1667d085746136500",
+      "server_delivery_name": "column-attribution-summary.csv"
+    },
+    {
+      "local_relative_to_delivery": "dispatch-order.json",
+      "sha256": "4041854e931d409863860773e1a4223a19b3c922ba283e32ecbaf332395b20a8",
+      "server_delivery_name": "dispatch-order.json"
+    },
+    {
+      "local_relative_to_delivery": "engine-timings.csv",
+      "sha256": "2545fe78dd52c1af48d973a8dea3da20b2dfa301f255b360cc5becba3be2fa5c",
+      "server_delivery_name": "engine-timings.csv"
+    },
+    {
+      "local_relative_to_delivery": "order-attribution.csv",
+      "sha256": "7ade435e639d0022c66a6fff337d773e31a1e8d6ba2596660cc3e1613cfaaf4f",
+      "server_delivery_name": "order-attribution.csv"
+    },
+    {
+      "local_relative_to_delivery": "order-closure.csv",
+      "sha256": "09eb6fa6b3159954516dfaf9c8151371de8d8c14a5bfd9ca3ab53da63bab839e",
+      "server_delivery_name": "order-closure.csv"
+    },
+    {
+      "local_relative_to_delivery": "order-examples.csv.gz",
+      "sha256": "2ca65788b810106e18cf0e2246a4d3f435f80cf8a3ad6470524170e2d3a4c87b",
+      "server_delivery_name": "order-examples.csv.gz"
+    },
+    {
+      "local_relative_to_delivery": "priorityworse-before-after.csv",
+      "sha256": "294fbb93da8fb13c5eba296d4bff04a334ae8e0a3f78a0e829199c9aa31badf5",
+      "server_delivery_name": "priorityworse-before-after.csv"
+    },
+    {
+      "local_relative_to_delivery": "registration-identity-check.csv",
+      "sha256": "3199fa3d91537bd93c112c443a7fad8464fbf6446a4c05f2dffa5a09c440f136",
+      "server_delivery_name": "registration-identity-check.csv"
+    },
+    {
+      "local_relative_to_delivery": "resources.json",
+      "sha256": "9623110bd6f5bb584ea535e292cdedb157b8a23e8e9351ccd38e9287d74f5f19",
+      "server_delivery_name": "resources.json"
+    },
+    {
+      "local_relative_to_delivery": "source-comparisons.csv",
+      "sha256": "a38a5f05f856d9062fcda647f6a28240b256a9c0281a4c51f373c0f50b0f13d8",
+      "server_delivery_name": "source-comparisons.csv"
+    },
+    {
+      "local_relative_to_delivery": "summary.json",
+      "sha256": "03edbde635e81e00da7a206812338a38fbebaf88d8b43ae8e034aed19d7b2e61",
+      "server_delivery_name": "summary.json"
+    },
+    {
+      "local_relative_to_delivery": "union-comparisons.csv",
+      "sha256": "cfbfc3a9aa0ef88716b580957b42609e6b06bc5a0038950ce2d78919c730ab31",
+      "server_delivery_name": "union-comparisons.csv"
+    },
+    {
+      "local_relative_to_delivery": "union.json",
+      "sha256": "c80ad52ee848190df8bf0ff4b74976909e726d505fa3dc13a045d10d056c08ca",
+      "server_delivery_name": "union.json"
+    },
+    {
+      "local_relative_to_delivery": "w1-directional-differences.csv",
+      "sha256": "111e8ed6d58d867563474fbe148db1c006e91ad6169204ac6c8ed2cf4471af57",
+      "server_delivery_name": "w1-directional-differences.csv"
+    },
+    {
+      "local_relative_to_delivery": "w1-pairing-counts.csv",
+      "sha256": "ceb8168c41cce80fc8299b4df85b23c2d94673cc58bd0ab1119166718191510a",
+      "server_delivery_name": "w1-pairing-counts.csv"
+    }
+  ],
+  "manifest": "delivery/manifest.json",
+  "verified_at": "2026-10-22T04:40:48.2392709Z",
+  "text_newlines": "SHA binds downloaded LF bytes; Git normalizes text line endings",
+  "canonical_result": "wenjie:/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/full.json.gz"
+}

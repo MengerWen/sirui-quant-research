@@ -1,0 +1,54 @@
+{
+  "replay": "Explicit v6 options recorded in run-identity; shared main v7-only source changes belong to other tasks",
+  "modules": [
+    {
+      "execution_blob": "f95786599b3f98baa96969dbcf18cfbf787c1ff0",
+      "equal": true,
+      "export_blob": "f95786599b3f98baa96969dbcf18cfbf787c1ff0",
+      "path": "因子/algobench/src/algobench/formal_factor_input.py"
+    },
+    {
+      "execution_blob": "379a542ec831b301453b9fce8335929e21761157",
+      "equal": true,
+      "export_blob": "379a542ec831b301453b9fce8335929e21761157",
+      "path": "因子/algobench/src/algobench/formal_scorers.py"
+    },
+    {
+      "execution_blob": "34c658a0bed5c47978895e987c012677b4f15be8",
+      "equal": true,
+      "export_blob": "34c658a0bed5c47978895e987c012677b4f15be8",
+      "path": "因子/algobench/src/algobench/formal_response_actions.py"
+    },
+    {
+      "execution_blob": "234bc90716127d64a2ed4d8de7bab07ff41a32b4",
+      "equal": true,
+      "export_blob": "234bc90716127d64a2ed4d8de7bab07ff41a32b4",
+      "path": "因子/algobench/src/algobench/sse_visible_input.py"
+    },
+    {
+      "execution_blob": "45866aa3bdfcf0dc1f3a365b5d9ab22617cfd145",
+      "equal": true,
+      "export_blob": "45866aa3bdfcf0dc1f3a365b5d9ab22617cfd145",
+      "path": "因子/algobench/src/algobench/formal_pair_reducers.py"
+    },
+    {
+      "execution_blob": "7b21bca59d99cd4ee73e5653f67bcc6f310958b7",
+      "equal": true,
+      "export_blob": "7b21bca59d99cd4ee73e5653f67bcc6f310958b7",
+      "path": "因子/algobench/src/algobench/formal_engine.py"
+    },
+    {
+      "execution_blob": "0fbc37fe634482fbc52f454cc9158118db656065",
+      "equal": true,
+      "export_blob": "0fbc37fe634482fbc52f454cc9158118db656065",
+      "path": "因子/algobench/src/algobench/formal_consensus.py"
+    },
+    {
+      "execution_blob": "f1b1cc8601ebef6739d3b677a90ddde92e16e48f",
+      "equal": true,
+      "export_blob": "f1b1cc8601ebef6739d3b677a90ddde92e16e48f",
+      "path": "因子/algobench/src/algobench/formal_worker_memory.py"
+    }
+  ],
+  "registry_prose": "sse_visible_v3 changes after numeric execution clarify v5 construction; identity/numeric fields were verified by registration export"
+}

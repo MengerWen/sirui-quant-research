@@ -1,0 +1,83 @@
+{
+  "closure_evidence": {
+    "business_input_rows_removed": 0,
+    "cutoff_exclusive": "2026-06-30T09:35:00",
+    "evidence_start_inclusive": "2026-06-30T09:30:00",
+    "identical_duplicate_rows": 0,
+    "policy": "conflicting or repeated identities cannot act as closure witnesses",
+    "source_day": "2026-06-30",
+    "witness_rows_excluded_for_duplicate_identity": 4
+  },
+  "code_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+  "frozen_definition_compatibility": {
+    "frozen_values_changed": false,
+    "historical_estimator_labels": {
+      "f85_depth_scale": "positive_median_div_ln2_group_fallback",
+      "z12_depth_scales": "positive_median_div_ln2_stock_group_fallback"
+    },
+    "purpose": "definition acceptance only; old replay calibration is not current-production admission",
+    "source_sha256": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc"
+  },
+  "memory_admission": {
+    "code000725_worker_gib": 8,
+    "dispatch_reservation_gib": 64,
+    "guard_gib": 100,
+    "planned_gib": 80,
+    "scope_admit_below_gib": 76,
+    "shared_gib": 16,
+    "worker_gib": 4
+  },
+  "packages": {
+    "llvmlite": "0.48.0",
+    "numba": "0.66.0",
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "pyarrow": "25.0.0"
+  },
+  "parameter_path": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/runtime_parameters.json",
+  "parameter_sha256": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc",
+  "public_definition": "v5",
+  "python": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+  "raw_queries": 0,
+  "reference": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/open5m-queue-f16-dm-20261021/market/full.json.gz",
+    "sha256": "620cbf9350f04c0aa59dc1f67e981ae55f18a82d8891ca72480fab458d06e05d"
+  },
+  "replay": {
+    "fix_a": true,
+    "fix_c": true,
+    "input_quality_contract": "complete-known-contiguous-v1",
+    "post_event_hold": true,
+    "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+    "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+    "temporal_state_contract": "post-event-hold-grid-lag-v1",
+    "terminal_closure_contract": "same-channel-or-limit-price-v1",
+    "trade_price_source": "execution-v1",
+    "version": "szse-matching-episodes-v6"
+  },
+  "sources": {
+    "cancel": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-complete.json",
+      "rows": 3334155,
+      "sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce"
+    },
+    "order": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+      "rows": 16380411,
+      "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1"
+    },
+    "trade": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+      "rows": 9060485,
+      "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6"
+    }
+  },
+  "v4": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public-retreat-pure-passivity-20261022/market/full.json.gz",
+    "sha256": "2389ddce2e11f680bfa55b44505e70b16dc652c5aad583cb01a4473908800817"
+  },
+  "worker_memory_reclaim": "formal_worker_memory.reclaim_worker_memory",
+  "workers": 16,
+  "verified_raw_shards_count": 60,
+  "verified_shards_manifest_sha256": "4d561ffac3478f8929a814e953eab3da09b2186f53140c96ac6c5ccc60918b2c"
+}

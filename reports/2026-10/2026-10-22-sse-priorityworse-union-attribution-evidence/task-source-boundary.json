@@ -1,0 +1,111 @@
+{
+  "market_execution_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+  "checked_at": "2026-10-22T04:38:34.0681035Z",
+  "export_revision": "d1d5fac0372fb920f7f7aff174f3a653d7b252a9",
+  "task_commits": [
+    {
+      "files": [
+        "PLAN/2026-10-22-sse-priorityworse-union-attribution.md",
+        "scripts/diagnose_sse_priorityworse.py"
+      ],
+      "commit": "ba08dd4744d77be60d7bd8b43a9735f9f6e03374",
+      "protected_paths_changed": []
+    },
+    {
+      "files": [
+        "因子/algobench/src/algobench/formal_factor_input.py",
+        "因子/algobench/src/algobench/formal_response_actions.py",
+        "因子/algobench/src/algobench/formal_scorers.py",
+        "因子/algobench/src/algobench/sse_visible_input.py",
+        "因子/algobench/src/algobench/sse_visible_v3.py",
+        "因子/algobench/tests/test_sse_priorityworse_postmatch.py"
+      ],
+      "commit": "f05a8dede784497c3b4d47e9999fef79eb783da6",
+      "protected_paths_changed": []
+    },
+    {
+      "files": [
+        "scripts/run_sse_priorityworse_acceptance.py",
+        "scripts/summarize_sse_priorityworse_acceptance.py",
+        "scripts/tests/test_sse_priorityworse_acceptance.py"
+      ],
+      "commit": "ad623c57f3f98d2eb05a3f24de930db0f9990823",
+      "protected_paths_changed": []
+    },
+    {
+      "files": [
+        "PLAN/2026-10-22-sse-priorityworse-union-attribution.md",
+        "reports/2026-10/2026-10-22-sse-priorityworse-union-attribution-evidence/README.md",
+        "reports/2026-10/2026-10-22-sse-priorityworse-union-attribution-evidence/model-check.json",
+        "reports/2026-10/2026-10-22-sse-priorityworse-union-attribution-evidence/unit-guard.json",
+        "reports/2026-10/2026-10-22-sse-priorityworse-union-attribution-evidence/unit2-guard.json",
+        "reports/2026-10/2026-10-22-sse-priorityworse-union-attribution-evidence/w1-guard.json",
+        "reports/2026-10/2026-10-22-sse-priorityworse-union-attribution-evidence/w1-selection.json",
+        "reports/2026-10/2026-10-22-sse-priorityworse-union-attribution-evidence/w1.json.gz"
+      ],
+      "commit": "87195e04ff32aea00715d39d273bda70a03c9319",
+      "protected_paths_changed": []
+    },
+    {
+      "files": [
+        "reports/2026-10/2026-10-22-sse-priorityworse-union-attribution-evidence/unit.log",
+        "reports/2026-10/2026-10-22-sse-priorityworse-union-attribution-evidence/unit2.log",
+        "reports/2026-10/2026-10-22-sse-priorityworse-union-attribution-evidence/w1.log"
+      ],
+      "commit": "fbdca57efd99a34cceac3d9999a4678c2769f5e1",
+      "protected_paths_changed": []
+    },
+    {
+      "files": [
+        "PLAN/2026-10-22-sse-priorityworse-union-attribution.md",
+        "scripts/run_sse_priorityworse_acceptance.py",
+        "scripts/summarize_sse_priorityworse_acceptance.py",
+        "scripts/tests/test_sse_priorityworse_acceptance.py"
+      ],
+      "commit": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+      "protected_paths_changed": []
+    },
+    {
+      "files": [
+        "PLAN/2026-10-22-sse-priorityworse-union-attribution.md",
+        "scripts/summarize_sse_priorityworse_acceptance.py",
+        "因子/algobench/src/algobench/sse_visible_v3.py"
+      ],
+      "commit": "0dd3cce366b59802ac752f33c72ae961e8f4f2ad",
+      "protected_paths_changed": []
+    },
+    {
+      "files": [
+        "scripts/summarize_sse_priorityworse_acceptance.py"
+      ],
+      "commit": "a29147b7b0ecb174cb53ee4954664f7a4f3920f7",
+      "protected_paths_changed": []
+    },
+    {
+      "files": [
+        "scripts/summarize_sse_priorityworse_acceptance.py"
+      ],
+      "commit": "c068aa4c6ccc92c51b6772f7f7e89f4bb6b762aa",
+      "protected_paths_changed": []
+    },
+    {
+      "files": [
+        "scripts/summarize_sse_priorityworse_acceptance.py"
+      ],
+      "commit": "666010f3bd56b197379f8434313168d196f547f9",
+      "protected_paths_changed": []
+    },
+    {
+      "files": [
+        "PLAN/2026-10-22-sse-priorityworse-union-attribution.md",
+        "scripts/summarize_sse_priorityworse_acceptance.py",
+        "scripts/summarize_sse_public_corrections.py"
+      ],
+      "commit": "d1d5fac0372fb920f7f7aff174f3a653d7b252a9",
+      "protected_paths_changed": []
+    }
+  ],
+  "shared_main_rule": "Other-task commits remain attributed to their own tasks; this audit checks only the enumerated commits",
+  "protected_path_changes_in_task": 0,
+  "numeric_definition_commit": "f05a8dede784497c3b4d47e9999fef79eb783da6"
+}
