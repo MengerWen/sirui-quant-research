@@ -7,6 +7,46 @@ import pandas as pd
 from .formal_factor_input import FactorInput, FactorInputOptions
 
 
+def public_price_level_quantities(events, facts, rows):
+    """仅用公开挂出、成交和撤单的整数增量，查询动作前的同侧价位量。"""
+    resting = facts.loc[facts.has_add].copy()
+    additions = resting[['side','display_price','initial_end_seq']].rename(
+        columns={'display_price':'price','initial_end_seq':'seq'})
+    additions['delta'] = (resting.quantity-resting.initial_quantity).to_numpy(np.int64)
+    deltas = [additions]
+    for kind, key in (('trade','bid_id'),('trade','ask_id'),('cancel','order_id')):
+        part = events.loc[events.etype.eq(kind)]
+        if part.empty:
+            continue
+        part = part.loc[part[key].isin(resting.index)]
+        # 初始主动成交时尚未挂出，挂出余量只在最后初始成交之后加入。
+        part = part.loc[part.seq.gt(part[key].map(resting.initial_end_seq))]
+        deltas.append(pd.DataFrame(dict(seq=part.seq.to_numpy(np.int64),
+            side=part[key].map(resting.side).to_numpy(),
+            price=part[key].map(resting.display_price).to_numpy(float),
+            delta=-part.qty.to_numpy(np.int64))))
+    changes = pd.concat(deltas,ignore_index=True)
+    result = np.zeros(len(rows),np.int64)
+    if changes.empty or rows.empty:
+        return result
+    changes['seq'] = changes.seq.astype(np.int64)
+    changes['price'] = changes.price.astype(float)
+    changes = changes.groupby(['side','price','seq'],as_index=False,sort=True).delta.sum()
+    changes['level_qty'] = changes.groupby(['side','price'],sort=False).delta.cumsum()
+    if (changes.level_qty < 0).any():
+        raise ValueError('public price-level quantity became negative')
+    query = pd.DataFrame(dict(seq=rows.seq.to_numpy(np.int64),
+        side=rows.action_side.to_numpy(),price=rows.price_tick.to_numpy(float),
+        position=np.arange(len(rows))))
+    query = query.loc[query.side.isin(('B','S')) & query.price.gt(0)]
+    if not query.empty:
+        selected = pd.merge_asof(query.sort_values('seq',kind='stable'),
+            changes.sort_values('seq',kind='stable'),on='seq',by=['side','price'],
+            direction='backward',allow_exact_matches=False)
+        result[selected.position.to_numpy(np.int64)] = selected.level_qty.fillna(0).to_numpy(np.int64)
+    return result
+
+
 def substitute_public_input(events, replay, facts, *, variant, public_definition='v5'):
     options = FactorInputOptions(public_order_behavior=True, response_variant=variant,
         union_a=True, trade_price_concentration=True, public_definition=public_definition)
@@ -71,6 +111,8 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
         & ~(canonical.etype.eq('cancel') & canonical.seq.isin(removed))].copy()
     prestate = prestate.loc[(~order | known)
         & ~(prestate.event_leg.eq('cancel') & prestate.seq.isin(removed))].copy()
+    if 'price_level_qty_pre' in prestate:
+        prestate['price_level_qty_pre'] = public_price_level_quantities(canonical,facts,prestate)
     for frame in (canonical, lifecycle, prestate):
         for name in tuple(frame.columns):
             if name.startswith(('original_','raw_','native_','source_ord_type','source_price')):
@@ -91,12 +133,22 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
                     selected &= ~post.event_leg.astype(str).str.startswith('trade')
                 post.loc[selected,name] = post.loc[selected,'action_order_id'].map(prices).to_numpy(float)
         order_post = post.event_leg.eq('order')
+        trade_post = post.event_leg.astype(str).str.startswith('trade')
+        trade_prices = canonical.loc[canonical.etype.eq('trade')].set_index('seq').price_tick
+        post.loc[trade_post,'price_tick'] = post.loc[trade_post,'seq'].map(trade_prices).to_numpy(float)
+        initial_post = post.action_order_id.map(facts.initial_quantity).fillna(0).gt(0)
+        post.loc[known_post & order_post & initial_post,'qty_ahead_pre'] = 0.
         if 'amount_reference_reason_pre' in post:
             post.loc[known_post & order_post, 'amount_reference_reason_pre'] = 'submit_price'
         post.loc[known_post & order_post,'qty'] = post.loc[known_post & order_post,'action_order_id'].map(facts.quantity).to_numpy()
         post.loc[known_post & order_post,'ts'] = pd.to_datetime(post.loc[known_post & order_post,'action_order_id'].map(facts.first_time)).to_numpy()
         post = post.loc[(~order_post | known_post)
             & ~(post.event_leg.eq('cancel') & post.seq.isin(removed))].copy()
+        if 'price_level_qty_pre' in post:
+            keys = ['seq','event_leg','action_order_id']
+            levels = prestate.set_index(keys).price_level_qty_pre
+            post['price_level_qty_pre'] = levels.reindex(pd.MultiIndex.from_frame(post[keys])).to_numpy(np.int64)
+        post = post.reset_index(drop=True)
         prestate.attrs['szse_post_state_frame'] = type(holder)(post)
     prestate.attrs = {k:v for k,v in prestate.attrs.items()
         if k in ('szse_post_event_hold','szse_post_state_frame','replay_options','trade_price_source',
@@ -105,7 +157,8 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
                  'factor_window_id','factor_window_spec_hash','top_n','trade_lookback_ms',
                  'fifo_queue_schema_version','order_event_semantics',
                  'original_submissions_established','legal_unrested_trade_legs')}
-    result = FactorInput(canonical, lifecycle, prestate, options)
+    result = FactorInput(canonical.reset_index(drop=True), lifecycle.reset_index(drop=True),
+        prestate.reset_index(drop=True), options)
     assert_public_input(result, facts)
     return result
 
