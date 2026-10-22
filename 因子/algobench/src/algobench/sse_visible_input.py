@@ -19,6 +19,8 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
     lifecycle['visible_has_add'] = aligned.has_add.to_numpy(bool)
     lifecycle['visible_initial_quantity'] = aligned.initial_quantity.to_numpy(np.int64)
     lifecycle['ord_type'] = 'L'
+    if 'amount_reference_reason_pre' in lifecycle:
+        lifecycle['amount_reference_reason_pre'] = 'submit_price'
     for name in ('submit_price_tick','effective_price_tick_pre','amount_reference_price_tick_pre'):
         if name in lifecycle:
             lifecycle[name] = lifecycle.order_id.map(prices).to_numpy(float)
@@ -42,6 +44,8 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
         targets = np.flatnonzero(selected)[valid]
         prestate.iloc[targets,prestate.columns.get_loc('visible_display_'+name)] = prestate[name].to_numpy()[positions[valid]]
     prestate['ord_type'] = 'L'
+    if 'amount_reference_reason_pre' in prestate:
+        prestate.loc[known & order, 'amount_reference_reason_pre'] = 'submit_price'
     for name in ('price_tick','effective_price_tick_pre','amount_reference_price_tick_pre'):
         if name in prestate:
             prestate[name] = prestate[name].astype(float)
@@ -87,6 +91,8 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
                     selected &= ~post.event_leg.astype(str).str.startswith('trade')
                 post.loc[selected,name] = post.loc[selected,'action_order_id'].map(prices).to_numpy(float)
         order_post = post.event_leg.eq('order')
+        if 'amount_reference_reason_pre' in post:
+            post.loc[known_post & order_post, 'amount_reference_reason_pre'] = 'submit_price'
         post.loc[known_post & order_post,'qty'] = post.loc[known_post & order_post,'action_order_id'].map(facts.quantity).to_numpy()
         post.loc[known_post & order_post,'ts'] = pd.to_datetime(post.loc[known_post & order_post,'action_order_id'].map(facts.first_time)).to_numpy()
         post = post.loc[(~order_post | known_post)
