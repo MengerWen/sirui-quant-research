@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import ast
 from collections import defaultdict
+from io import StringIO
 import json
 from pathlib import Path
 import re
@@ -32,6 +33,12 @@ def table(rows, columns):
 def pointer(path):
     text = path.read_text().strip()
     return json.loads(text) if text.startswith('{') else json.loads(Path(text).read_text())
+
+
+def historical_registry(name):
+    source = subprocess.check_output(['git','show',
+        'c63014b0:reports/2026-10/'+name],text=True)
+    return pd.read_csv(StringIO(source),dtype=str,keep_default_na=False)
 
 
 def pool_saved_union(records, variant):
@@ -316,7 +323,7 @@ def summarize(root, output):
         native_runs=3,public_runs=6,formal_vector_bitwise_checks=9*352,
         scope='necessary bounded attribution; market px/act runs remain exactly two per stock')
     write(output/'summary.json', summary)
-    current = pd.read_csv(ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-columns.csv',dtype=str,keep_default_na=False)
+    current = historical_registry('2026-10-21-sse-visible-v3-columns.csv')
     lookup = {r['column']:r for r in registrations}
     if set(current.column)!=set(lookup):
         raise ValueError('registered column identity axis differs')
@@ -366,7 +373,7 @@ def summarize(root, output):
         current.at[i,'new_hidden_field_validation'] = 'not_run_per_user_scope'
         current.at[i,'new_union_order_scope'] = 'sample30'
     current.to_csv(output/'2026-10-21-sse-visible-v3-columns.csv', index=False)
-    rules = pd.read_csv(ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-substitution-rules.csv',dtype=str,keep_default_na=False)
+    rules = historical_registry('2026-10-21-sse-visible-v3-substitution-rules.csv')
     for i,row in rules.iterrows():
         c = row.column
         if public_revision_reasons(c):
@@ -444,6 +451,9 @@ def summarize(root, output):
         'pure-contributions.csv给出正式聚合入口的有效源得分：已执行生命周期与观察期处理，尚未按方向和订单分母归约。正分纯成交订单数与分数分别登记。f36为完整分量，不能把主动性分支也算成新增价格分支。r2原生存储的五分量纯成交分数独立列出；订单数跨分量或版本不可相加。原价格/数量核及匹配公式保持。',
         '## 第3类逐列归因与残差',
         f'共有{len(thresholds)}个列×版本触发“秩相关<0.99或相对差中位数>0.1”。class3-attribution-required.csv逐列登记，column-attribution.csv逐行对应。在000001、300577、300750上额外运行native/px/act共9遍，分别与已保存的正式向量核对9×352＝3,168项逐位相同；观察钩子不改变返回对象或评分。它们是必要的三股归因诊断，不计作市场两遍或新的深市全市场。',
+        table([dict(member=r['column'].split('__')[0],side='buy' if '__side_buy' in r['column'] else 'sell',
+            version=r['version'],median=r['median'],rank=r['rank_correlation']) for r in thresholds.to_dict('records')],
+            ['member','side','version','median','rank']),
         'directional-order-decomposition.csv.gz按具体列和方向给订单数、带符号与绝对贡献差。上层按(新U−旧U)×旧X＋新U×(新X−旧X)拆分；union进一步分成六成员排除和保留成员得分传播。另列经济订单/目的活动分母、族排序、零活动边界及浮点闭合余量。乘子仅在非零源得分上可恢复时，零边界保留为联合项，不分摊成单一原因。基础成员按真实类型、pX/原价、Qv、首消息、挂出价及未解释源订单分差分组。算术分解精确闭合，但观察到的字段差别不冒称唯一根因。30股有效源订单分数补充在order-score-differences.csv.gz，r2完整市场f16候选级归因另存。',
         '没有非零诊断样本覆盖的触发列、以及无法继续解释的订单残差，独立标为unattributed，不并入其他原因。因此未解释残差仍未完成唯一归因验收。本轮没有新增真实缓存隐藏字段扰动，也没有重跑深市全市场。',
         '## union A',
@@ -467,7 +477,9 @@ def summarize(root, output):
     (output/'2026-10-22-sse-public-retreat-pure-passivity.md').write_text('\n\n'.join(sections)+'\n',encoding='utf-8')
     write(output/'manifest.json', dict(files=[dict(path=str(p.relative_to(output)), bytes=p.stat().st_size, sha256=sha(p))
                                            for p in sorted(output.iterdir()) if p.is_file() and p.name!='manifest.json']))
-    print(json.dumps(summary, ensure_ascii=False))
+    print(json.dumps({key:summary[key] for key in ('stocks','source_columns','native30',
+        'unaffected_columns','unaffected_passed','class12_passed',
+        'attribution_required_column_versions','attribution_residual_rows','current_tests_passed')},ensure_ascii=False))
 
 
 def main():
