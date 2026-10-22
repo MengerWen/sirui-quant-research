@@ -49,6 +49,7 @@ def szse_to_sse_publication(order, trade, cancel):
     kinds = _text(order.ord_type).str[:1]
     o_seq = pd.Series(order.seq.to_numpy(np.int64), index=order.order_id.to_numpy(np.int64))
     t_ts = pd.to_datetime(trade.data_time)
+    received = pd.to_datetime(trade.received_time if 'received_time' in trade else trade.data_time, format='mixed')
     bid_seq = o_seq.reindex(trade.bid_id.to_numpy(np.int64)).to_numpy(float)
     ask_seq = o_seq.reindex(trade.ask_id.to_numpy(np.int64)).to_numpy(float)
     directed = _continuous(t_ts) & np.isfinite(bid_seq) & np.isfinite(ask_seq)
@@ -57,9 +58,10 @@ def szse_to_sse_publication(order, trade, cancel):
     side = np.where(directed, np.where(buyer, "B", "S"), "N")
     runs = (pd.DataFrame(dict(aggressor=aggressor[directed], qty=trade.qty.to_numpy(np.int64)[directed],
                               price=trade.price.to_numpy(float)[directed], seq=trade.seq.to_numpy(np.int64)[directed],
-                              ts=t_ts.to_numpy()[directed]))
+                              ts=t_ts.to_numpy()[directed], received=received.to_numpy()[directed]))
             .groupby("aggressor").agg(executed=("qty", "sum"), last_price=("price", "last"),
-                                      last_seq=("seq", "max"), first_ts=("ts", "min"), last_ts=("ts", "max")))
+                                      last_seq=("seq", "max"), first_ts=("ts", "min"), last_ts=("ts", "max"),
+                                      last_received=("received", "last")))
     c_ts = pd.to_datetime(cancel.data_time)
     first_cancel = (cancel.assign(_ts=c_ts.to_numpy(), _row=cancel.index).drop_duplicates("order_id")
                     .set_index("order_id"))
@@ -95,7 +97,7 @@ def szse_to_sse_publication(order, trade, cancel):
             price = float(run.last_price) if kind == "M" else float(row.price)
             ts = run.first_ts if run.first_ts == run.last_ts else run.last_ts
             residuals.append(dict(after=int(run.last_seq), channel_no=row.channel_no, code=row.code, qty=remainder,
-                                  price=price, data_time=ts, received_time=getattr(row, "received_time", ts), side=row.side,
+                                  price=price, data_time=ts, received_time=run.last_received, side=row.side,
                                   order_id=oid, ord_type="L"))
             stats["residuals"] += 1
         elif kind == "M":

@@ -18,6 +18,23 @@ def test_stock_transform_preserves_global_channel_slots_and_native_residual_shap
     assert len(np.unique(all_sequences)) == len(all_sequences)
 
 
+def test_hidden_entry_receipt_time_does_not_enter_publication_or_factor_input():
+    from test_sse_order_flow import tables
+    from test_sse_public_adapter import adapt_tables
+    from algobench.formal_exactness import frame_exactness_identity
+    raw = tables([(1,'09:29:58',1,'B',100,9.9), (2,'09:29:58',2,'S',100,10.),
+                  (10,'09:30:00',10,'B',200,10.)], [(11,'09:30:00',10,2,'B',100,10.)], code='000001')
+    changed = [f.copy() for f in raw]
+    changed[0].loc[changed[0].order_id.eq(10),'received_time'] += pd.Timedelta(seconds=5)
+    left, right = szse_to_sse_publication(*raw), szse_to_sse_publication(*changed)
+    for a,b in zip(left[:3],right[:3]):
+        pd.testing.assert_frame_equal(a,b,check_exact=True)
+    a,_ = adapt_tables([f.assign(code='600000') for f in left[:3]])
+    b,_ = adapt_tables([f.assign(code='600000') for f in right[:3]])
+    for name in ('events','lifecycle','event_prestate'):
+        assert frame_exactness_identity(getattr(a,name)) == frame_exactness_identity(getattr(b,name))
+
+
 def test_own_best_price_includes_preceding_converted_market_residual():
     day='2024-10-08'
     o=pd.DataFrame([(1,1,'000020',100,16.80,day+' 09:20:00','B',1,'L'),
