@@ -42,8 +42,9 @@ def test_compiled_post_state_projection_equals_full_materialization():
     if not acceleration_available():
         pytest.skip("requires the Linux numeric replay runtime")
     from algobench.event_prestate import build_event_prestate
+    from algobench.replay_options import ReplayOptions
     from test_event_prestate import _causal_windows
-    value = build_event_prestate(_causal_windows(), capture_post=True)
+    value = build_event_prestate(_causal_windows(), capture_post=True, replay_options=ReplayOptions())
     holder = value.attrs["szse_post_state_frame"]
     columns = ("ts", "event_pos", "best_bid_tick_pre", "best_ask_tick_pre",
                "best_bid_qty_pre", "best_ask_qty_pre")
