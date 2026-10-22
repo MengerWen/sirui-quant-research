@@ -16,7 +16,7 @@ import diagnose_sse_priorityworse as diag
 import run_sse_public_corrections as run
 from algobench.audits.server_inputs import ROOT,sha,write
 from algobench.audits.visible_factors import read_receipt
-from summarize_sse_public_corrections import pointer
+from summarize_sse_public_corrections import pointer,pool_saved_union
 from summarize_sse_substitution_acceptance_r2 import exact_equal,metrics
 
 
@@ -142,12 +142,29 @@ def main():
     union_records={r['code']:r['union'] for r in rows if 'union' in r}
     if set(union_records)!=set(codes):raise AssertionError('full union coverage differs')
     unions={}
+    pilot=run.prior.read_acceptance_receipt(run.PILOT)
+    sample30=sorted(r['code'] for r in pilot['records'] if r['status']=='completed' and r['code'] in union_records)
+    if len(sample30)!=30:raise ValueError('same-cohort union comparison requires the original 30 stocks')
+    prior_union=json.loads((ROOT/'reports/2026-10/2026-10-22-sse-public-retreat-pure-passivity-evidence/delivery/union.json').read_text())
+    union_comparisons=[]
     for version in ('px','act'):
         unions[version]={}
         for board in ('all','main','chinext'):
             selected=[c for c in codes if board=='all' or c.startswith('30')==(board=='chinext')]
             unions[version][board]=pool_union([union_records[c][version] for c in selected])
+        unions[version]['sample30']=pool_union([union_records[c][version] for c in sample30])
+        if unions[version]['sample30']['orders']!=prior_union[version]['new_sample30']['orders']:
+            raise AssertionError('same-cohort union order population differs')
+        baseline=pool_saved_union([r for r in old['records'] if r['status']=='completed' and r['code'] in union_records],version)
+        for scope,definition,values in (('full_market','r2',baseline),('sample30','v4',prior_union[version]['new_sample30'])):
+            union_comparisons.append(dict(version=version,scope=scope,definition=definition,orders=values['orders'],
+                correlation=values['order_correlation'],family_changed_share=values['winning_family_changed_share']))
+        for scope,key in (('full_market','all'),('sample30','sample30')):
+            values=unions[version][key]
+            union_comparisons.append(dict(version=version,scope=scope,definition='v5',orders=values['orders'],
+                correlation=values['correlation'],family_changed_share=values['family_changed_share']))
     write(output/'union.json',unions)
+    pd.DataFrame(union_comparisons).to_csv(output/'union-comparisons.csv',index=False)
     attribution=pd.DataFrame(receipt['attribution_rows'])
     examples=[]
     for row in receipt['attribution_rows']:
@@ -155,11 +172,26 @@ def main():
     attribution.drop(columns=['examples'],errors='ignore').to_csv(output/'order-attribution.csv',index=False)
     pd.DataFrame(examples).to_csv(output/'order-examples.csv.gz',index=False,compression={'method':'gzip','mtime':0})
     pd.DataFrame(receipt['attribution_checks']).to_csv(output/'order-closure.csv',index=False)
+    totals=pd.DataFrame(receipt['attribution_checks']).groupby(['column','version']).absolute_order_difference.sum()
+    cause=attribution.groupby(['column','version','reason','causal_status'],as_index=False).agg(
+        orders=('orders','sum'),signed_contribution=('signed_contribution','sum'),
+        absolute_contribution=('absolute_contribution','sum'),stocks=('code','nunique'))
+    cause['sample_absolute_order_difference']=[totals[r.column,r.version] for r in cause.itertuples(index=False)]
+    cause['absolute_term_share_of_difference']=cause.absolute_contribution/cause.sample_absolute_order_difference
+    cause.to_csv(output/'column-attribution-summary.csv',index=False)
     pd.DataFrame(receipt['identity']['attribution_selection']).to_csv(output/'attribution-selection.csv',index=False)
     selected_columns=defaultdict(set)
     for row in receipt['identity']['attribution_selection']:
         if row['code'] in codes:selected_columns[row['column'],row['version']].add(row['code'])
     if any(len(v)<5 for v in selected_columns.values()):raise AssertionError('attribution fewer than five stocks')
+    from run_sse_priorityworse_acceptance import ROOTS
+    required=comparison_frame.loc[comparison_frame.comparison.eq('current_vs_native') &
+        comparison_frame.column.str.startswith(tuple(m+'__' for m in ROOTS)) &
+        ((comparison_frame.rank_correlation<.99)|(comparison_frame['median']>.1))]
+    required.to_csv(output/'class3-attribution-required.csv',index=False)
+    required_coverage=[dict(column=r.column,version=r.version,codes=sorted(selected_columns[r.column,r.version])) for r in required.itertuples(index=False)]
+    if any(len(r['codes'])<5 for r in required_coverage):raise AssertionError('current attribution threshold lacks five stocks')
+    write(output/'attribution-coverage.json',dict(required=required_coverage,supplemental_priorityworse_scope='v4 top-five per side retained as bounded diagnostics'))
     source_revision=receipt['identity']['code_revision']
     registration_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     definition=receipt['identity']['public_definition']
@@ -255,6 +287,7 @@ def main():
         changed_source_columns=len({r['column'].rsplit('_px',1)[0].rsplit('_act',1)[0] for r in identity_checks if r['changed']}),
         actual_changed_source_columns=sorted({r['column'] for r in comparisons if r['comparison']=='current_vs_v4' and r['bitwise_changed_stock_days']>0}),
         union=unions,attribution_columns=len(selected_columns),attribution_stocks=len({r['code'] for r in receipt['identity']['attribution_selection']}),
+        current_attribution_required=len(required),current_attribution_stocks=len({c for r in required_coverage for c in r['codes']}),sample30_codes=sample30,
         raw_queries=0,engine_runs=len(rows),guard=guard,
         initial_guard=pointer(args.root/'market-guard.json'),resume=receipt['identity'].get('resume'),
         resources=resource)
