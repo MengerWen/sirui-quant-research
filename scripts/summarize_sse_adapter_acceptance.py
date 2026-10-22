@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import runpy
 
 ROOT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-adapter-20261023')
 
@@ -64,6 +65,15 @@ def summary():
     query = prepare['phase_query']
     result['phase_query'] = dict(source=query['source'], date=query['date'], pages=len(query['pages']),
         rows=sum(p['rows'] for p in query['pages']), bytes=sum(p['bytes_read'] for p in query['pages']))
+    runpy.run_path(str(Path(__file__).with_name('_bootstrap.py')))
+    from algobench.sse_channel_sequence import ChannelSequenceIndex, EQUITY_CLOCK, descriptive_kappas
+    indices = []
+    for item in prepare['indices']:
+        if sha(item['path']) != item['sha256']:
+            raise ValueError('STOP_CACHE_SHA256: '+item['path'])
+        indices.append(ChannelSequenceIndex.load(item['path'],expected_clock=EQUITY_CLOCK))
+    result['clock'] = dict(kappa_enabled=False, descriptive_kappas=descriptive_kappas(indices),
+        channels=[dict(channel=i.channel_no, completeness=i.completeness, identity=i.identity) for i in indices])
     loop_path = ROOT/'loop-inputs.json.gz'
     if loop_path.exists():
         loop = read(loop_path)
