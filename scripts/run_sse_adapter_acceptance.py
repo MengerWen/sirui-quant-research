@@ -31,7 +31,7 @@ from algobench.formal_worker_memory import reclaim_worker_memory
 from algobench.sse_channel_sequence import build_channel_index, ChannelSequenceIndex, EQUITY_CLOCK
 from algobench.sse_public_adapter import build_public_input, public_order_facts as sse_facts
 from algobench.sse_reconstruction import depth_projection
-from algobench.sse_phase import phase_status, PhaseStatus, SSEDayExcluded, reconstruct_eligible
+from algobench.sse_phase import phase_statuses, PhaseStatus, SSEDayExcluded, reconstruct_eligible
 from algobench.sse_truth_mask import szse_to_sse_publication
 from algobench.sse_visible_input import substitute_public_input
 from snapshot.events import build_event_stream
@@ -546,7 +546,7 @@ def smoke(args):
         codes = available
         inventory['XSHG_L1'] = dict(status='blocked', reason=str(error), fallback='仅核验已有沪市 A 股逐笔缓存可见股票日，不声称完整 L1 资格')
         inventory['quote_tick'] = dict(status='not_validated', reason='缺少正式 XSHG L1 母集')
-    PHASES = {c:phase_status(phases, c) for c in codes}
+    PHASES = phase_statuses(phases, codes)
     counts = {c:sum(len(SSE_INDICES[n].get(c, [])) for n in SSE_INDICES) for c in codes}
     ranked = sorted(codes, key=lambda c:(counts[c], c))
     # 深市代码与真实沪市代码不重合，沿 A6 活跃度分层原则映射到沪市。

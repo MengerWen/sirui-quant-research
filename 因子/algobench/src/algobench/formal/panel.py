@@ -2055,12 +2055,12 @@ def assert_formal_codes(codes: Sequence[object], *, label: str, allow_sse: bool 
 def exclude_sse_suspended(universe):
     """每天取一次阶段码，调度回放前排除整股票日并保留原因。"""
     from snapshot.external_snapshot import load_sse_phase_codes
-    from ..sse_phase import phase_status
+    from ..sse_phase import phase_statuses
     statuses, audits, excluded = {}, {}, []
     keep = pd.Series(True, index=universe.index)
     for day, frame in universe.loc[universe.code.astype(str).str.startswith('6')].groupby('date', sort=False):
         phases, audit = load_sse_phase_codes(str(day), sorted(frame.code.astype(str).unique()))
-        statuses[str(day)] = {c: phase_status(phases, c) for c in frame.code.astype(str).unique()}
+        statuses[str(day)] = phase_statuses(phases, frame.code.astype(str).unique())
         for c, status in statuses[str(day)].items():
             if status.excluded:
                 keep &= ~(universe.date.eq(day) & universe.code.astype(str).eq(c))

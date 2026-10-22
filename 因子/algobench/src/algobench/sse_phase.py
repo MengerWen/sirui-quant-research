@@ -19,16 +19,21 @@ class PhaseStatus:
 
 
 def phase_status(frame, code):
+    return phase_statuses(frame, [str(code)])[str(code)]
+
+
+def phase_statuses(frame, codes):
+    """整日阶段码只解析和分组一次，返回各股票的回放准入状态。"""
+    codes = tuple(dict.fromkeys(map(str,codes)))
+    if frame.empty:
+        return {c:PhaseStatus() for c in codes}
     identity = frame['nescsecurityid'] if 'nescsecurityid' in frame else frame.get('code', pd.Series(dtype='string'))
-    selected = frame.loc[identity.astype('string').str.slice(0, 6).eq(str(code))]
-    if selected.empty:
-        return PhaseStatus()
-    clock = pd.to_numeric(selected.mdtime, errors='raise')
-    selected = selected.loc[clock.ge(93000000) & clock.lt(93500000)]
-    if selected.empty:
-        return PhaseStatus()
-    phase = pd.to_numeric(selected.tradingphasecode, errors='coerce')
-    return PhaseStatus(True, bool(phase.ne(3).any()))
+    clock = pd.to_numeric(frame.mdtime, errors='raise')
+    phase = pd.to_numeric(frame.tradingphasecode, errors='coerce')
+    selected = pd.DataFrame(dict(code=identity.astype('string').str.slice(0,6), excluded=phase.ne(3)))
+    selected = selected.loc[clock.ge(93000000) & clock.lt(93500000) & selected.code.isin(codes)]
+    flags = selected.groupby('code',sort=False).excluded.any().to_dict()
+    return {c:PhaseStatus(c in flags,bool(flags.get(c,False))) for c in codes}
 
 
 def reconstruct_eligible(events, *, window_spec, status=PhaseStatus()):

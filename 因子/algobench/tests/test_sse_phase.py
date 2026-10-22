@@ -6,6 +6,16 @@ from algobench.cancel_phase_panel import WINDOW
 from test_sse_reconstruction import residual
 
 
+def test_batch_phase_status_preserves_missing_window_and_any_frame_rule():
+    from algobench.sse_phase import phase_statuses
+    frame = pd.DataFrame(dict(code=['600000.SH','600000.SH','600001.SH','600002.SH'],
+        mdtime=[93000000,93459000,93000000,93500000], tradingphasecode=[3,8,3,8]))
+    codes = ['600000','600001','600002','600003']
+    assert phase_statuses(frame,codes) == dict(zip(codes,
+        [PhaseStatus(True,True),PhaseStatus(True,False),PhaseStatus(),PhaseStatus()]))
+    assert phase_statuses(pd.DataFrame(),codes) == {c:PhaseStatus() for c in codes}
+
+
 def test_any_noncontinuous_phase_excludes_before_replay(monkeypatch):
     frame = pd.DataFrame(dict(nescsecurityid=['600000.SH']*3,
         mdtime=[92959000, 93000000, 93459000], tradingphasecode=[8, 3, 8]))
