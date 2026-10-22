@@ -246,11 +246,26 @@ def summarize(root, output):
     end = samples[-1]['wall']
     tail = [s for s in samples if s['wall']>=end-300.]
     tail_cores = ((tail[-1]['cpu_seconds']-tail[0]['cpu_seconds'])/(tail[-1]['wall']-tail[0]['wall'])) if len(tail)>1 else None
+    scope_samples=[]
+    lines=(root/'resource-tail.txt').read_text().splitlines()
+    for i,line in enumerate(lines[:-1]):
+        if re.fullmatch(r'\d+\.\d+',line) and lines[i+1].startswith('usage_usec '):
+            scope_samples.append(dict(epoch=float(line),cpu_seconds=int(lines[i+1].split()[1])/1e6))
+    business_end=guard['business_command_timing']['end_epoch']
+    scope_samples=[r for r in scope_samples if r['epoch']<=business_end]
+    if len(scope_samples)<2:
+        raise ValueError('scope tail telemetry missing')
+    scope_tail=[r for r in scope_samples if r['epoch']>=business_end-300.]
+    scope_tail_cores=(scope_tail[-1]['cpu_seconds']-scope_tail[0]['cpu_seconds'])/(scope_tail[-1]['epoch']-scope_tail[0]['epoch'])
+    pd.DataFrame(scope_samples).to_csv(output/'scope-resource-tail.csv',index=False)
     resources = dict(guard=guard, actual_wall_seconds=usage['wall_seconds'],
         cpu_seconds=usage['cpu_usage_seconds'], active_wall_seconds=trading['active_wall_seconds'],
         frozen_seconds=trading['frozen_seconds'],
         average_active_cores=usage['cpu_usage_seconds']/trading['active_wall_seconds'],
-        last_5m_cores=tail_cores, last_5m_observed_seconds=tail[-1]['wall']-tail[0]['wall'] if tail else 0,
+        last_5m_cores=scope_tail_cores,last_5m_utilization_fraction=scope_tail_cores/16.,
+        last_5m_observed_seconds=scope_tail[-1]['epoch']-scope_tail[0]['epoch'],
+        last_sample_before_business_exit_seconds=business_end-scope_tail[-1]['epoch'],
+        compute_pool_tail_cores=tail_cores,
         memory_peak_bytes=guard['scope_memory_peak_bytes'], stock_000725=[r for r in timing_rows if r['code']=='000725'])
     write(output/'resources.json', resources)
     ancillary_guard=pointer(root/'diagnostics-guard.json')
@@ -407,7 +422,7 @@ def summarize(root, output):
             ['version','family','eligible','changed','share']),
         'r2已签收收尾记录明确删除逐订单union临时数组。本轮不重跑深市全市场，因此当前全市场订单相关与族赢家变化保留为未验证；不把30股数字标成2,888股验收。',
         '## 耗时、核数与存储',
-        f'guard实际墙钟{resources["actual_wall_seconds"]:.3f}秒，冻结{resources["frozen_seconds"]:.3f}秒，有效墙钟{resources["active_wall_seconds"]:.3f}秒；总CPU{resources["cpu_seconds"]:.3f}秒，平均有效核数{resources["average_active_cores"]:.4f}，末尾采样约5分钟平均{resources["last_5m_cores"]:.4f}核。峰值{resources["memory_peak_bytes"]:,}字节；100GiB硬上限。末尾窗口长度详见resources.json，样本覆盖不足时不补算成完整5分钟。',
+        f'guard实际墙钟{resources["actual_wall_seconds"]:.3f}秒，冻结{resources["frozen_seconds"]:.3f}秒，有效墙钟{resources["active_wall_seconds"]:.3f}秒；总CPU{resources["cpu_seconds"]:.3f}秒，平均有效核数{resources["average_active_cores"]:.4f}。业务退出前约5分钟（实测{resources["last_5m_observed_seconds"]:.3f}秒）平均{resources["last_5m_cores"]:.4f}核，即16核额度的{resources["last_5m_utilization_fraction"]:.2%}；最后一条采样距业务退出{resources["last_sample_before_business_exit_seconds"]:.3f}秒。该范围包含最终分片保存，计算池尾段另列。峰值{resources["memory_peak_bytes"]:,}字节；100GiB硬上限。',
         table(resources['stock_000725'],['code','version','wall_seconds','cpu_seconds']),
         f'另列三股订单归因：guard墙钟{ancillary_guard["resource_usage"]["wall_seconds"]:.3f}秒、CPU{ancillary_guard["resource_usage"]["cpu_usage_seconds"]:.3f}秒、峰值{ancillary_guard["scope_memory_peak_bytes"]:,}字节；3个股级进程，合计9遍，不混入市场5776遍。',
         '一股一任务，r2耗时降序，000725最先；每进程原生线程1，16个worker，公共16GiB＋每worker4GiB的保守准入预算80GiB。早盘冻结经helper确认，09:35解冻后继续；本轮没有速度门。原始缓存与r2向量留在wenjie，产物仅压缩向量、摘要及有界证据；不创建worktree或新的逐笔缓存。最终占用和发布回执另记，不将逻辑文件字节称为S3物理容量。',
