@@ -1543,6 +1543,12 @@ def _load_calibration_config_cached(path: str) -> FullPeriodCalibrationConfig:
     return load_full_period_calibration_config(path)
 
 
+@lru_cache(maxsize=8)
+def _load_source_gap_registry_cached(path, sha256):
+    from algobench.formal_calibration_source_gaps import load_source_gap_registry
+    return load_source_gap_registry(path, sha256)
+
+
 @lru_cache(maxsize=1)
 def _load_open5m_window_cached() -> object:
     return load_formal_evaluation_specs(OPEN5M_EVALUATION_CONFIG).factor_windows[
@@ -1584,8 +1590,7 @@ class CalibrationStockDayConsumer:
     def _source_gap_registry(self):
         if self.source_gap_registry_path is None:
             return None
-        from algobench.formal_calibration_source_gaps import load_source_gap_registry
-        return load_source_gap_registry(self.source_gap_registry_path, self.source_gap_registry_sha256)
+        return _load_source_gap_registry_cached(self.source_gap_registry_path, self.source_gap_registry_sha256)
 
     def _record_source_gap(self, item, error, registry):
         from algobench.formal_calibration_source_gaps import match_source_gap

@@ -220,7 +220,10 @@ def attach_replay_metadata(frame, options, *, accelerated, plan=None):
                      'immediate_residual_orders', 'immediate_residual_removed_quantity')
                     if key in plan.diagnostics}
             if options.cutoff_truncation is not None:
-                rows = [row for row in plan.classifications.values() if row.terminal_incomplete]
+                terminal_count = plan.closure_diagnostics.get('terminal_unclosed',
+                    plan.diagnostics.get('terminal_incomplete'))
+                rows = ([] if terminal_count == 0 else
+                    [row for row in plan.classifications.values() if row.terminal_incomplete])
                 frame.attrs['cutoff_truncation_diagnostics'] = dict(
                     contract=options.cutoff_truncation, blocks=len(rows),
                     quantity=sum(int(row.original_quantity)-int(row.initial_quantity) for row in rows))
@@ -228,7 +231,8 @@ def attach_replay_metadata(frame, options, *, accelerated, plan=None):
                     frame.attrs['cutoff_truncation_diagnostics']['source_identity'] = plan.source_identity
     if options.version in (OBSERVABLE_REPLAY, CUTOFF_REPLAY):
         from .visible import observable_projection, project_observable_frame, project_observable_post_frame
-        projection = observable_projection(plan, include_cutoff=options.cutoff_truncation is not None)
+        projection = observable_projection(plan,
+            include_cutoff=bool(frame.attrs.get('cutoff_truncation_diagnostics', {}).get('blocks', 0)))
         if projection:
             holder = frame.attrs.get('szse_post_state_frame')
             if holder is not None:

@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from run_open5m_kernel_campaign import validate_v7_date_exceptions
-from run_open5m_v7_admission import Admission
+from run_open5m_v7_admission import Admission, select_cold_replicates
 
 
 def cutoff():
@@ -39,3 +39,14 @@ def test_cold_admission_command_keeps_the_complete_pool_and_resources(tmp_path):
     assert '--codes' not in command and '--reuse-root' not in command
     assert command[command.index('--replay-version')+1] == 'szse-matching-episodes-v7'
     assert command[command.index('--compute-workers-after-extraction')+1] == '16'
+
+
+def test_two_distinct_cold_runs_must_both_be_strictly_below_sixty_seconds():
+    slow = dict(admitted=False, whole_command_seconds=72., guard_path='slow')
+    first = dict(admitted=True, whole_command_seconds=58., guard_path='a')
+    second = dict(admitted=True, whole_command_seconds=59., guard_path='b')
+    assert select_cold_replicates([slow, first]) is None
+    assert select_cold_replicates([first, first]) is None
+    selected = select_cold_replicates([slow, first, second])
+    assert selected['whole_command_seconds'] == 59. and len(selected['cold_replicates']) == 2
+    assert select_cold_replicates([first, {**second, 'whole_command_seconds': 60.}]) is None
