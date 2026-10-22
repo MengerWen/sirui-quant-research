@@ -20,7 +20,7 @@ from snapshot.query_plan import QueryPlan
 
 ROOT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r2-20261022')
 QUEUES = ('buypricequeue', 'buyorderqtyqueue', 'sellpricequeue', 'sellorderqtyqueue')
-PRICE_NAMES = ('lastprice', 'last_price', 'latestprice', 'latest_price', 'tradeprice', 'trade_price', 'newprice')
+PRICE_NAMES = ('lastpx', 'lastprice', 'last_price', 'latestprice', 'latest_price', 'tradeprice', 'trade_price', 'newprice')
 
 
 def describe(table, budget):
@@ -33,7 +33,11 @@ def describe(table, budget):
 def schema(root):
     target = root / 'supplement/schema.json'
     if target.exists():
-        return json.loads(target.read_text())
+        value = json.loads(target.read_text())
+        names = {row['Field'].lower(): row['Field'] for row in value['history']}
+        value['history_last_price'] = next((names[p] for p in PRICE_NAMES if p in names), None)
+        write(target, value)
+        return value
     budget = Budget(root / 'supplement/query-budget')
     history = describe('official_snapshot_history_raw', budget)
     names = {row['Field'].lower(): row['Field'] for row in history}
