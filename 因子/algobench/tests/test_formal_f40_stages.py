@@ -351,13 +351,12 @@ def test_single_matching_calibration_freezes_scale_and_reuses_verified_stages(tm
             yield pool
         active.clear()
 
-    def quantiles_after_stock_tasks_finish(runs, probabilities, **kwargs):
-        assert len(active) == 1
-        assert not active[0]._pending_work_items
+    def quantiles_after_workers_exit(runs, probabilities, **kwargs):
+        assert not active
         return quantiles(runs, probabilities, **kwargs)
 
     monkeypatch.setattr(stages_module, "ProcessPoolExecutor", stage_pool)
-    monkeypatch.setattr(stages_module, "equal_date_quantiles", quantiles_after_stock_tasks_finish)
+    monkeypatch.setattr(stages_module, "equal_date_quantiles", quantiles_after_workers_exit)
     day = "2026-04-22"
     root = tmp_path / "daily_supports" / f"date={day}"
     _, source = write_source(root / "f40_sources")
@@ -370,10 +369,10 @@ def test_single_matching_calibration_freezes_scale_and_reuses_verified_stages(tm
     assert len(result["rounds"]) == 1
     assert result["theta40_L"] == result["rounds"][0]["theta40_L_output"]
     assert [row["stage"] for row in result["stages"]] == ["episode", "anchor", "cost", "match_1"]
-    assert len(entries) == 1 and not active
+    assert len(entries) == 4
     again = calibrate_f40_stages(output_root=tmp_path, dates=[day], revision="rev", dates_sha256="dates", workers=1)
     assert again == result
-    assert len(entries) == 2 and not active
+    assert len(entries) == 8
 
 
 @pytest.mark.parametrize("compression", [None, "zstd"])

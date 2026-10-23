@@ -60,15 +60,6 @@ def _matching_pool(workers, component_workers=1):
                 os.environ["SIRUI_F40_MATCH_LOCK"] = previous
 
 
-@contextmanager
-def _stage_pool(shared, stage, workers, component_workers):
-    if shared is not None:
-        yield shared
-    else:
-        with _matching_pool(stage_workers(stage, workers), component_workers) as pool:
-            yield pool
-
-
 def _collect_f40_stage_with_resources(task):
     started = time.perf_counter()
     os.environ["SIRUI_F40_CURRENT_STOCK"] = f"{task[1]['date']}/{task[1]['code']}"
@@ -88,8 +79,6 @@ def _stage_worker_resources(result, started):
     if sys.platform == "linux":
         import resource
         peak = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) * 1024
-        from algobench.formal_worker_memory import reclaim_worker_memory
-        reclaim_worker_memory(minimum_resident_bytes=512 * 1024**2)
     telemetry = {**telemetry, "worker_pid": os.getpid(),
         "worker_process_peak_rss_bytes": peak, "worker_wall_seconds": time.perf_counter() - started}
     return day, code, supports, telemetry
@@ -146,7 +135,7 @@ def _reuse_sources(reuse_root=None, reuse_roots=()):
     return tuple(dict.fromkeys((*reuse_roots, *((reuse_root,) if reuse_root is not None else ()))))
 
 
-def _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None, defer_archive_validation=False, collect_anchor_out=None, anchor_ready=None):
+def _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None, defer_archive_validation=False, collect_anchor_out=None):
     from algobench.formal_f40_stages import prepare_f40_source, archive_f40_sources, PREPARED_SCHEMA, StreamingF40Archive
     identity = {"schema": PREPARED_SCHEMA, "facts": source["sources"], "episode_wall_seconds": parameters.f40_episode_wall_seconds,
         "episode_event_gap": parameters.f40_episode_event_gap, "universe_hash": source["universe_hash"]}
@@ -200,10 +189,6 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
             rows.sort(key=lambda row: row["code"])
             worker_seconds = time.perf_counter() - workers_started
             archive_started = time.perf_counter()
-            if capture is not None:
-                capture.stop()
-            if anchor_ready is not None:
-                anchor_ready()
             if capture is None:
                 archive = archive_f40_sources(prepared, cache / "episodes.tar", rows)
             else:
@@ -221,20 +206,14 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
         "preparation_wall_seconds": {"source_validation_and_extraction": input_seconds,
             "stock_episode_preparation": worker_seconds, "archive_publication_and_readback": archive_seconds,
             "streamed_archive": capture.telemetry if capture is not None else None}}
-    _publish_stage_record(manifest_path, manifest, prepare_parent=False)
+    _publish_stage_record(manifest_path, manifest)
     return manifest_path, manifest
 
 
-def _publish_stage_record(path, record, *, prepare_parent=True):
+def _publish_stage_record(path, record):
     publication = ObjectPublication.for_path(path)
-    if publication is None:
-        return atomic_write_json(path, record)
-    if prepare_parent:
-        path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="sirui-f40-record-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
-        encoded = Path(local) / path.name
-        atomic_write_json(encoded, record)
-        return publish_file(encoded, path, object_publication=publication, prepare_parent=False)
+        return atomic_write_json(path, record, object_publication=publication, staging_root=local)
 
 
 def _read_stage_record(path, *, optional=False):
@@ -290,14 +269,6 @@ def _collect_day_results(results, *, day, stage, total, progress_path):
     return runs, audits, counts
 
 
-def _merge_stock_supports(runs):
-    def merge(item):
-        name, values = item
-        return name, merge_equal_stock_days([values[code] for code in sorted(values)])
-    with ThreadPoolExecutor(max_workers=min(3, max(1, len(runs)))) as reducers:
-        return dict(reducers.map(merge, runs.items()))
-
-
 def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None):
     from algobench.formal_artifact_retirement import require_historical_artifact
     require_historical_artifact(Path(source_path).parent / "f40_sources.tar")
@@ -350,28 +321,16 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
                 "audit_sha256": audit_sha, "eligible": {name: run.eligible_observations for name, run in combined.items()},
                 "completed_stocks": len(source["sources"]), "counts": {}, "source_day_pack_sha256": day_receipt["pack_sha256"],
                 "wall_seconds": time.perf_counter() - started}
-            _publish_stage_record(receipt_path, receipt, prepare_parent=False)
+            _publish_stage_record(receipt_path, receipt)
             return combined, receipt
     business_stage = "match" if stage.startswith("match_") else stage
     preparation_started = time.perf_counter()
     anchors = {} if stage == 'anchor' else None
-    anchor_reduction = {}
-    def anchor_ready():
-        runs, audits, counts = _collect_day_results(anchors.values(), day=day, stage=stage,
-            total=len(anchors), progress_path=progress_path)
-        reduction_started = time.perf_counter()
-        combined = _merge_stock_supports(runs)
-        anchor_reduction.update(combined=combined, audits=audits, counts=counts,
-            reduction_seconds=time.perf_counter()-reduction_started)
-    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root, reuse_roots=reuse_roots, input_cache=input_cache, defer_archive_validation=True, collect_anchor_out=anchors, anchor_ready=anchor_ready if anchors is not None else None)
+    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root, reuse_roots=reuse_roots, input_cache=input_cache, defer_archive_validation=True, collect_anchor_out=anchors)
     preparation_seconds = time.perf_counter() - preparation_started
     input_started = time.perf_counter()
     total = len(inputs["sources"])
-    if anchor_reduction:
-        input_seconds = 0.
-        start = time.perf_counter()
-        audits, counts = anchor_reduction['audits'], anchor_reduction['counts']
-    elif anchors:
+    if anchors:
         input_seconds = 0.
         start = time.perf_counter()
         runs, audits, counts = _collect_day_results(anchors.values(), day=day, stage=stage, total=total, progress_path=progress_path)
@@ -385,8 +344,8 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
             runs, audits, counts = _collect_day_results(_bounded_map(pool, tasks, _collect_f40_stage_with_resources),
                 day=day, stage=stage, total=total, progress_path=progress_path)
     reduction_started = time.perf_counter()
-    combined = anchor_reduction['combined'] if anchor_reduction else _merge_stock_supports(runs)
-    reduction_seconds = anchor_reduction.get('reduction_seconds', time.perf_counter() - reduction_started)
+    combined = {name: merge_equal_stock_days([values[code] for code in sorted(values)]) for name, values in runs.items()}
+    reduction_seconds = time.perf_counter() - reduction_started
     publication_started = time.perf_counter()
     support_sha, audit_sha = _publish_stage_outputs(stage_root, combined, audits)
     receipt = {**identity, "identity_sha256": identity_sha, "support_sha256": support_sha,
@@ -394,7 +353,7 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
                 "counts": counts, "completed_stocks": total, "wall_seconds": time.perf_counter()-start,
                 "phase_wall_seconds": {"prepared_manifest": preparation_seconds, "input_validation_and_extraction": input_seconds,
                     "stock_support_reduction": reduction_seconds, "support_publication": time.perf_counter()-publication_started}}
-    _publish_stage_record(receipt_path, receipt, prepare_parent=False)
+    _publish_stage_record(receipt_path, receipt)
     return combined, receipt
 
 
@@ -438,10 +397,10 @@ def stage_concurrency(stage, day_concurrency, overrides=None):
 
 
 def stage_workers(stage, workers):
-    return min(workers, 15)
+    return min(workers, 15) if stage == 'anchor' else workers
 
 
-def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None, shared_pool=None):
+def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
     if component_workers < 1 or workers * component_workers > 16:
@@ -473,7 +432,8 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         stage_started = time.perf_counter()
         by_name = {}
         receipts = {}
-        with _stage_pool(shared_pool, stage, workers, component_workers) as pool:
+        # 阶段结束即关闭worker，归约前释放其堆与数值库临时内存。
+        with _matching_pool(stage_workers(stage, workers), component_workers) as pool:
             def run_day(day, inputs):
                 path, source = inputs
                 return _day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
@@ -504,15 +464,14 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         del runs, combined, by_name
         stages.append({"stage": stage, "input_parameters": asdict(parameters), "theta40_L_input": theta_length, "quantiles": quantiles, "daily_receipt_hashes": receipts})
         stage_timings[stage] = time.perf_counter() - stage_started
-        _publish_stage_record(timing_path, {"business_revision": revision, "stage_wall_seconds": stage_timings,
+        atomic_write_json(timing_path, {"business_revision": revision, "stage_wall_seconds": stage_timings,
             "workers": workers, "day_concurrency": day_concurrency, "component_workers": component_workers,
             "matching_memory_bytes": F40_GRAPH_MEMORY_BYTES,
             "candidate_memory_bytes_per_worker": F40_CANDIDATE_CACHE_BYTES,
             "stage_day_concurrency": date_resources,
             "stage_workers": {name:stage_workers(name, workers) for name in date_resources},
             "input_cache": input_cache.telemetry() if input_cache is not None else None,
-            "shared_process_pool": shared_pool is not None,
-            "boundary": "stage entry through all date tasks, cache preparation, reduction and quantiles; invocation pool lifecycle is shared"})
+            "boundary": "stage entry through all date tasks, pool shutdown, cache preparation, reduction and quantiles"})
         if stage == "episode":
             parameters = replace(parameters, f40_episode_wall_seconds=math.ceil(quantiles["episode_wall_seconds"]*1e9)/1e9, f40_episode_event_gap=math.ceil(quantiles["episode_event_gate"]))
         elif stage == "anchor":
@@ -542,19 +501,15 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         if registries or len(audit_registries) == 1:
             result['source_gap_registry_sha256'] = next(iter(registries or audit_registries))
     result["content_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()
-    _publish_stage_record(root / "f40_stages.json", result)
+    atomic_write_json(root / "f40_stages.json", result)
     return result
 
 
 def calibrate_f40_stages(*, input_cache_bytes=8*1024**3, **kwargs):
     if input_cache_bytes < 0:
         raise ValueError("F40 input cache budget must be nonnegative")
-    workers, components = kwargs.get('workers', 2), kwargs.get('component_workers', 1)
-    if workers < 1 or components < 1 or workers * components > 16:
-        raise ValueError("F40 workers times component workers must be between 1 and 16")
-    with _matching_pool(stage_workers('match_1', workers), components) as pool:
-        if not input_cache_bytes:
-            return _calibrate_f40_stages(shared_pool=pool, **kwargs)
-        with tempfile.TemporaryDirectory(prefix="sirui-f40-inputs-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as root:
-            cache = ValidatedF40SourceCache(Path(root)/"inputs", input_cache_bytes)
-            return _calibrate_f40_stages(input_cache=cache, shared_pool=pool, **kwargs)
+    if not input_cache_bytes:
+        return _calibrate_f40_stages(**kwargs)
+    with tempfile.TemporaryDirectory(prefix="sirui-f40-inputs-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as root:
+        cache = ValidatedF40SourceCache(Path(root)/"inputs", input_cache_bytes)
+        return _calibrate_f40_stages(input_cache=cache, **kwargs)
