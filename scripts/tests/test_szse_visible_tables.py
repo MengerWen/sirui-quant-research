@@ -126,3 +126,32 @@ def test_native_sequences_above_float_exactness_are_preserved():
         frame['seq'] += 2 ** 53
     out = szse_visible_tables(*source, day=DAY)
     assert out.diagnostics['counts']['R_b'] == 1 and out.cancel.empty
+
+
+def test_initial_runs_use_native_order_positions_and_sequence_last_execution():
+    from snapshot.replay.visible import szse_initial_processing
+    source = frames([(1, 31, 'B', 500, 10., 'L', '09:29:00'),
+        (2, 41, 'S', 500, 10., 'L', '09:29:00'),
+        (3, 51, 'B', 500, 10., 'L', '09:30:00')],
+        [(4, 31, 41, 11, 10., 'N', '09:30:00'),
+         (5, 51, 41, 12, 10.01, 'N', '09:30:02'),
+         (6, 51, 41, 13, 10.01, 'N', '09:30:01'),
+         (7, 51, 41, 14, float('nan'), 'N', '09:30:00'),
+         (8, 999, 41, 15, 10., 'N', '09:30:00'),
+         (9, 31, 41, 99, 10., 'N', '09:29:00')])
+    for table in source:
+        for column in ('seq', 'order_id', 'bid_id', 'ask_id'):
+            if column in table:
+                table[column] += 2**53
+    tables = tuple(table.iloc[::-1] for table in source)
+    before = tuple(table.copy(deep=True) for table in tables)
+    result = szse_initial_processing(*tables, day=DAY).set_index('order_id')
+    assert list(result.index) == [value+2**53 for value in (31, 41, 51)]
+    assert result.initial_quantity.tolist() == [0, 11, 39]
+    assert result.initial_messages.tolist() == [0, 1, 3]
+    assert result.initial_levels.tolist() == [0, 1, 1]
+    assert result.initial_end_seq.tolist() == [value+2**53 for value in (1, 4, 7)]
+    assert result.loc[51+2**53, 'initial_end_time'] == pd.Timestamp(DAY+' 09:30:00')
+    assert result.attrs['trade_messages_with_unknown_order_reference'] == 1
+    for actual, expected in zip(tables, before):
+        pd.testing.assert_frame_equal(actual, expected, check_exact=True)

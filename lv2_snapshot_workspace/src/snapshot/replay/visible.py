@@ -114,25 +114,33 @@ def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
     valid = known & continuous.to_numpy()
     positions = np.flatnonzero(valid)
     newer_bid = source_seq[bid[positions]] > source_seq[ask[positions]]
-    active = np.where(newer_bid, trade.bid_id.to_numpy()[positions], trade.ask_id.to_numpy()[positions])
-    executions = pd.DataFrame(dict(order_id=active,
-        qty=trade.qty.to_numpy(np.int64)[positions], price=trade.price.to_numpy()[positions],
-        seq=trade.seq.to_numpy(np.int64)[positions], data_time=times.to_numpy()[positions]))
-    if len(executions):
-        runs = executions.sort_values('seq', kind='stable').groupby('order_id').agg(
-            initial_quantity=('qty', 'sum'), initial_levels=('price', 'nunique'),
-            initial_messages=('seq', 'size'), initial_end_seq=('seq', 'max'),
-            initial_end_time=('data_time', 'last'))
-    else:
-        runs = pd.DataFrame(columns=['initial_quantity', 'initial_levels', 'initial_messages',
-                                     'initial_end_seq', 'initial_end_time'])
-        runs.index.name = 'order_id'
-    runs['initial_end_seq'] = pd.array(runs.initial_end_seq, dtype='Int64')
-    result = orders.merge(runs, on='order_id', how='left', validate='one_to_one')
-    for field in ('initial_quantity', 'initial_levels', 'initial_messages'):
-        result[field] = pd.array(result[field], dtype='Int64').fillna(0).astype('int64')
-    result['initial_end_seq'] = result.initial_end_seq.fillna(result.seq).astype('int64')
-    result['initial_end_time'] = datetime_series(result.initial_end_time).fillna(datetime_series(result.data_time))
+    active = np.where(newer_bid, bid[positions], ask[positions])
+    trade_sequences = trade.seq.to_numpy(np.int64)
+    permutation = np.argsort(trade_sequences[positions], kind='stable')
+    positions, active = positions[permutation], active[permutation]
+    count = len(orders)
+    quantities = np.zeros(count, dtype=np.int64)
+    np.add.at(quantities, active, trade.qty.to_numpy(np.int64)[positions])
+    messages = np.bincount(active, minlength=count).astype(np.int64, copy=False)
+    prices, unique_prices = pd.factorize(trade.price.to_numpy()[positions], sort=False)
+    priced = prices >= 0
+    width = len(unique_prices) + 1
+    levels = np.bincount(np.unique(active[priced] * width + prices[priced]) // width,
+        minlength=count).astype(np.int64, copy=False)
+    last = np.full(count, -1, dtype=np.int64)
+    np.maximum.at(last, active, np.arange(len(active), dtype=np.int64))
+    executed = last >= 0
+    end_sequences = source_seq.copy()
+    end_sequences[executed] = trade_sequences[positions[last[executed]]]
+    end_times = pd.Series(pd.NaT, index=orders.index,
+        dtype=times.dtype if len(positions) else 'datetime64[ns]')
+    end_times.loc[executed] = times.iloc[positions[last[executed]]].to_numpy()
+    result = orders.copy()
+    result['initial_quantity'] = quantities
+    result['initial_levels'] = levels
+    result['initial_messages'] = messages
+    result['initial_end_seq'] = end_sequences
+    result['initial_end_time'] = end_times.fillna(datetime_series(result.data_time))
     result['initial_block_contiguous'] = result.initial_end_seq.sub(result.seq).eq(result.initial_messages)
     labels = {value: (value.decode('ascii') if isinstance(value, bytes) else str(value)).upper()
         for value in result.ord_type.unique()}
