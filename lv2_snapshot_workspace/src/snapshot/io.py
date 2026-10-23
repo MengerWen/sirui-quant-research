@@ -520,7 +520,9 @@ class _CountingRaw(io.RawIOBase):
 
     def readinto(self, buffer: bytearray) -> int:
         if hasattr(self.raw, "readinto"):
-            count = self.raw.readinto(buffer)
+            read = (self.raw.readinto1 if not self.bytes_read and hasattr(self.raw, 'readinto1')
+                    else self.raw.readinto)
+            count = read(buffer)
         else:
             chunk = self.raw.read(len(buffer))
             count = len(chunk)

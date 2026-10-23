@@ -136,6 +136,35 @@ def test_sql_slot_serializes_query_threads():
     assert maximum == 1
 
 
+def test_pipe_page_fills_bounded_buffers_without_per_chunk_budget_callbacks(monkeypatch):
+    from snapshot import bounded_page_io as bounded
+    data = DATA * 8000
+    read_fd, write_fd = os.pipe()
+    owner = Process()
+    owner.stdout = os.fdopen(read_fd, 'rb', buffering=0)
+    calls = []
+    original = bounded._BudgetRaw.readinto
+    def counted(self, buffer):
+        calls.append(len(buffer))
+        return original(self, buffer)
+    monkeypatch.setattr(bounded._BudgetRaw, 'readinto', counted)
+    def write():
+        with os.fdopen(write_fd, 'wb', buffering=0) as stream:
+            for offset in range(0, len(data), 4096):
+                stream.write(data[offset:offset+4096])
+    writer = threading.Thread(target=write)
+    writer.start()
+    try:
+        metrics = gateway.StreamMetrics()
+        actual = load_bounded_code_range(spec(), popen_factory=lambda *a, **k: owner, metrics=metrics)
+        assert metrics.bytes_read == len(data)
+        assert sum(len(frame) for frame in actual.values()) == 32000
+        assert len(calls) <= 4
+    finally:
+        writer.join(timeout=5)
+    assert not writer.is_alive()
+
+
 def test_query_timing_separates_lock_first_chunk_transfer_and_parse(monkeypatch):
     from contextlib import contextmanager
     from snapshot import bounded_page_io as bounded

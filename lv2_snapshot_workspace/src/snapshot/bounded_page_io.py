@@ -97,7 +97,8 @@ def _read_one(
             raise gateway.DorisQueryError("mysql subprocess did not expose all required pipes")
         stderr = gateway._StderrDrain(process.stderr)
         stderr.start()
-        raw = _BudgetRaw(process.stdout, started=started, max_bytes=max_bytes, max_rows=max_rows)
+        pipe = io.BufferedReader(process.stdout, buffer_size=1 << 20)
+        raw = _BudgetRaw(pipe, started=started, max_bytes=max_bytes, max_rows=max_rows)
         expired = threading.Event()
 
         def abort():
@@ -127,7 +128,7 @@ def _read_one(
             timer.cancel()
             if not completed and gateway._process_running(process):
                 gateway._terminate_process(process)
-            process.stdout.close()
+            pipe.close()
             returncode = gateway._wait_process(process)
             stderr.join()
             metrics.query_count += 1
