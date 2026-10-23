@@ -101,15 +101,22 @@ def public_depth_projection(original, events, facts):
         visible['E'] = ((initial == visible.D1.to_numpy()) & (initial > 0)
                          & (selected.execution_price.to_numpy() == visible.p1.to_numpy())).astype(np.int8)
         excess = np.zeros(len(visible), np.int8)
-        for position, (oid, row) in enumerate(selected.iterrows()):
-            if not row.has_add or initial[position] != int(visible.D1.iloc[position]):
+        eligible = selected.has_add.to_numpy(bool) & (initial == visible.D1.to_numpy())
+        if eligible.any():
+            trades = events.loc[events.etype.eq('trade'), ['bid_id', 'ask_id', 'seq']]
+            last_trade = pd.concat([trades.groupby(side, sort=False).seq.max()
+                for side in ('bid_id', 'ask_id')]).groupby(level=0, sort=False).max().to_dict()
+            cancellation = events.loc[events.etype.eq('cancel')]
+            cancel_positions = cancellation.groupby('order_id', sort=False).indices
+        for position in np.flatnonzero(eligible):
+            oid, row = selected.index[position], selected.iloc[position]
+            if oid in last_trade and pd.notna(row.initial_end_seq) and last_trade[oid] > row.initial_end_seq:
                 continue
-            later = events.loc[events.etype.eq('trade') & (events.bid_id.eq(oid) | events.ask_id.eq(oid))
-                               & events.seq.gt(row.initial_end_seq)]
-            if len(later):
+            positions = cancel_positions.get(oid)
+            if positions is None:
                 continue
-            cancels = events.loc[events.etype.eq('cancel') & events.order_id.eq(oid)
-                                & events.seq.ne(row.removed_cancel_seq)]
+            cancels = cancellation.iloc[positions]
+            cancels = cancels.loc[cancels.seq.ne(row.removed_cancel_seq)]
             if int(cancels.qty.sum()) != int(row.quantity-row.initial_quantity) or cancels.empty:
                 continue
             delay = pd.Timestamp(cancels.ts.max())-row.last_initial_time

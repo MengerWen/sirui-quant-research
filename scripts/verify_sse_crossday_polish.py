@@ -93,6 +93,7 @@ def main():
     p.add_argument('--sample-size',type=int,default=96)
     p.add_argument('--budget',type=float,default=1500)
     p.add_argument('--resume-from',type=Path)
+    p.add_argument('--recheck',nargs='+',default=[])
     p.add_argument('--output-name')
     args=p.parse_args()
     if os.environ.get('USER')!='wenjie':p.error('wenjie only')
@@ -119,21 +120,31 @@ def main():
         if prior['date']!=args.date or prior['selection']['codes']!=selected or prior['identity']['parameter_sha256']!=identity['parameter_sha256']:
             raise ValueError('resume date, sample or parameter identity differs')
         if prior['identity']['sources']!=identity['sources']:raise ValueError('resume input source identity differs')
-        rows=[r for r in prior['records'] if r['status']=='completed']
+        recheck=set(args.recheck)
+        if recheck-set(selected):raise ValueError('recheck stock outside sample')
+        rows=[r for r in prior['records'] if r['status']=='completed' and r['code'] not in recheck]
         for row in rows:row.setdefault('execution_revision',prior['revision'])
         with np.load(args.resume_from/'vectors.npz',allow_pickle=False) as archive:
             if archive['columns'].tolist()!=list(common.COLUMNS):raise ValueError('resume columns differ')
             positions={code:i for i,code in enumerate(archive['codes'].tolist())}
-            if set(positions)!={r['code'] for r in rows}:raise ValueError('resume stock vector identity differs')
+            if set(positions)!={r['code'] for r in prior['records'] if r['status']=='completed'}:raise ValueError('resume stock vector identity differs')
             for row in rows:
                 row['vectors']={key:archive[key][positions[row['code']]] for key in archive.files if key not in ('codes','columns')}
         pending=sorted(set(selected)-{r['code'] for r in rows})
         phases,timing=a.pool_run(phase_worker,[(code,phase) for code in pending for phase in ('public','clock','native')],budget=args.budget)
-        rows.extend(merge_phases(code,phases) for code in pending)
+        for code in pending:
+            row=merge_phases(code,phases)
+            if row['status']=='completed' and code in recheck:
+                with np.load(args.resume_from/'vectors.npz',allow_pickle=False) as archive:
+                    original={key:archive[key][positions[code]] for key in row['vectors']}
+                row['recheck_bitwise_equal']=all(m.c.exact(row['vectors'][key],original[key]).all() for key in original)
+                if not row['recheck_bitwise_equal']:raise ValueError('recheck factor vector differs: '+code)
+            rows.append(row)
         resume=dict(source=str(args.resume_from),summary_sha256=a.sha(args.resume_from/'summary.json'),
             source_revision=prior['revision'],vectors_sha256=a.sha(args.resume_from/'vectors.npz'),
-            reused_stocks=len(selected)-len(pending),recomputed_stocks=pending)
+            reused_stocks=len(selected)-len(pending),recomputed_stocks=pending,rechecked_stocks=sorted(recheck))
     else:
+        if args.recheck:p.error('--recheck requires --resume-from')
         rows,timing=a.pool_run(worker,selected,budget=args.budget)
     complete=[r for r in rows if r['status']=='completed']
     name=args.output_name or 'crossday-'+args.date

@@ -18,6 +18,7 @@
 |`read_projection/read_sse_tables/channel_indices/remove_day`|阶段状态和频道索引的临时副本已按既有生命周期退役；准入核验复用认证 Q1 与逐片校验的逐笔源，在内存重建，对照保留的内容、数组、输入及代码哈希。337,673,795 字节逐笔暂存验收后由既有受控入口移除，不长期复制缓存。|
 |`szse_factor_reuse.matching_reuse`|跨日复用已有 F40 精确输入哈希缓存，64 MiB 内存上限；S/H 及 px/act 的相同匹配结果只计算一次。超预算重样本按公开 S/H、公开时钟、原生三组独立调度，复用原 `market_worker` 的评分路径。已完成股票及六组向量留在原凭证中，仅补跑未完成股票。|
 |`build_aggressive_clusters/_aggressive_cluster_output`|300187 的 f26 时钟极值使用正式聚类器与正式输出观察入口，复用 `prepare_cached_day/publication/channel_indices/loop_inputs/evaluate`；只取连接状态、原阈值和正式得分，不实现另一套聚类或改变参数。以保留的同股 S/Q 向量逐位核对，交付同时列出 p99、最大值与最低秩相关。|
+|`public_depth_projection`|重股正式评分仅约 3–6 秒，外围公开深度投影反复扫描全事件使单路径达 320–390 秒。保留唯一投影入口和原资格规则；按买卖两腿预聚合最后成交序号，撤单按 order_id 建位置索引，避免每单扫描全表。`formal_cancel_primitives` 消费生命周期且有独立语义，不适合替代这里的公开事件排除规则。验收严格后续成交、双腿、被移除撤单及 100 毫秒边界，并对两个日期各八只样本的全部六组向量与已有签收结果逐位比较。|
 
 ## 执行与验收
 
