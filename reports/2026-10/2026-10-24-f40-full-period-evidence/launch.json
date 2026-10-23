@@ -1,0 +1,34 @@
+{
+  "schema": "f40-full-period-launch-v1",
+  "verified_at_utc": "2026-10-23T18:24:04.200648+00:00",
+  "business_revision": "502cf998e1bf798e007b9e5f17ed54a2711973db",
+  "github_main_verified_revision": "502cf998e1bf798e007b9e5f17ed54a2711973db",
+  "source_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01",
+  "output_root": "/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024",
+  "hot_root": "/tmp/wangly-f40-full-period-20261024",
+  "source_scientific_code_sha256": "75cd6700734b3fbe884d67ca2b57694b4702bda694cd24a5ca7697b6654cd8b5",
+  "f40_execution_scientific_code_sha256": "9c787e3bc78535fed4cfa07e380712224af30ac2b307cf69523d93ea7a4386b5",
+  "identity_sha256": "22d7fd39c113339c8d9d4448c52257cd39f452fd8fe5de9ec6a9ce2040b703b8",
+  "guard_pid": 2242522,
+  "business_pid": 2242761,
+  "scope": "guard-f40-full-period-20261024-b36b65cf.scope",
+  "local_tests": {
+    "passed": 14
+  },
+  "linux_tests": {
+    "passed": 14
+  },
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "xhigh",
+  "model_verified_in_current_turn_context": true,
+  "monitoring": "current_chat_only_no_automation",
+  "wenjie_revision": "8891d9d611715ed2827980a12a0c6ed9fda5a8e8",
+  "wenjie_changed": false,
+  "storage": {
+    "account_scanned_bytes": 266362076765,
+    "quota_bytes": 500000000000,
+    "max_new_bytes": 150323855360,
+    "other_task_reserve_bytes": 8589934592,
+    "failure_and_staleness_reserve_bytes": 68719476736
+  }
+}
