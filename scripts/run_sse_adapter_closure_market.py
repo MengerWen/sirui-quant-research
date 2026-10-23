@@ -130,7 +130,9 @@ def input_comparison(s,h):
 def market_worker(code):
     start,cpu=a.active_monotonic(),time.process_time()
     try:
+        if code=='000725': print(json.dumps(dict(code=code,phase='input',status='started')),flush=True)
         (s,h,q,events,plan,facts,baseline,reconstruction,*_),input_timing=a.measure(a.loop_inputs,code)
+        if code=='000725': print(json.dumps(dict(code=code,phase='input',status='completed',timing=input_timing)),flush=True)
         comparison,samples=input_comparison(s,h)
         from algobench.depth_match_panel import project_depth_match_events
         deep=a.depth_projection(reconstruction)
@@ -147,8 +149,11 @@ def market_worker(code):
         for variant in ('px','act') if code in a.SAMPLE else ('px',):
             for label,value in [('S',s),('H',h)]+([('Q',q)] if variant=='px' else []):
                 value=replace(value,options=replace(value.options,response_variant=variant))
+                if code=='000725': print(json.dumps(dict(code=code,phase='engine',variant=variant,input=label,status='started')),flush=True)
                 vector,timing=a.engine_values(value,baseline,native_depth=native_depth if label=='S' else deep,
                     facts=facts if label=='S' else public if label=='H' else qfacts)
+                if code=='000725': print(json.dumps(dict(code=code,phase='engine',variant=variant,input=label,status='completed',
+                    wall_seconds=timing['wall_seconds'],cpu_seconds=timing['cpu_seconds'])),flush=True)
                 key=variant+'_'+label
                 vectors[key]=vector
                 timings[key]=timing
