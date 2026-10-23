@@ -1,0 +1,117 @@
+"""将已完成的残差、跨日及沪市准入凭证归约为可审阅的小型交付。"""
+from __future__ import annotations
+
+from collections import defaultdict
+import csv
+import hashlib
+import json
+import math
+from pathlib import Path
+import subprocess
+
+ROOT=Path('/home/wenjie/hdd-store/outputs/sirui/sse-residual-polish-20261024')
+MEMBER='f16_priorityworse_c'
+
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def clean(value):
+    if isinstance(value,float) and not math.isfinite(value):return None
+    if isinstance(value,dict):return {k:clean(v) for k,v in value.items()}
+    if isinstance(value,list):return [clean(v) for v in value]
+    return value
+
+
+def write(path,value):
+    payload=(json.dumps(clean(value),ensure_ascii=False,indent=2,allow_nan=False)+'\n').encode()
+    path.write_bytes(payload)
+    if path.read_bytes()!=payload:raise ValueError('delivery readback differs: '+str(path))
+
+
+def csv_write(path,rows):
+    with path.open('w',encoding='utf-8',newline='') as stream:
+        writer=csv.DictWriter(stream,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
+
+
+def guard(pointer):
+    path=Path(pointer.read_text().strip());value=json.loads(path.read_text())
+    if value['exit_code']!=0:raise ValueError('guard did not complete: '+str(path))
+    return dict(path=str(path),sha256=sha(path),revision=value['git_revision'],
+        business_command_timing=value['business_command_timing'],resource_usage=value['resource_usage'])
+
+
+def main():
+    output=ROOT/'delivery';output.mkdir(exist_ok=True)
+    source=ROOT/'market.json';market=json.loads(source.read_text())
+    groups=defaultdict(lambda:dict(orders=0,stocks=0,signed=0.,absolute=0.))
+    stocks=[];counter=[];examples=[];maximum=0.
+    for row in market['records']:
+        if row['status']!='completed' or not all(c['bitwise_equal'] for c in row['checks'].values()):
+            raise ValueError('residual reference check failed: '+row['code'])
+        for detail in row['details']:
+            if detail['variant']!='px':continue
+            if detail['member']==MEMBER:
+                for item in detail['groups']:
+                    total=groups[(item['side'],item['reason'])];total['stocks']+=1
+                    for key in ('orders','signed','absolute'):total[key]+=item[key]
+                for check in detail['closure']:
+                    parts=[g for g in detail['groups'] if g['side']==check['side']]
+                    grouped=sum(g['signed'] for g in parts)
+                    error=abs(check['formal_difference']-check['order_difference']);maximum=max(maximum,error)
+                    if not math.isclose(grouped,check['formal_difference'],rel_tol=5e-12,abs_tol=5e-14):
+                        raise ValueError('classified contribution does not close: '+row['code'])
+                    stocks.append(dict(code=row['code'],**check,classified_difference=grouped,
+                        changed_order_records=sum(g['orders'] for g in parts),
+                        unexplained_order_records=sum(g['orders'] for g in parts if g['reason']=='unexplained')))
+                if row['code'] in ('300466','301331'):
+                    examples.append(dict(code=row['code'],**detail))
+            else:
+                counter.extend(dict(code=row['code'],member=detail['member'],**item) for item in detail['counterfactual'])
+                examples.append(dict(code=row['code'],**detail))
+    csv_write(output/'priorityworse-stock-closure.csv',stocks)
+    group_rows=[dict(side=k[0],reason=k[1],**v) for k,v in sorted(groups.items())]
+    csv_write(output/'priorityworse-groups.csv',group_rows)
+    csv_write(output/'f76-f78-counterfactual.csv',counter)
+    write(output/'order-examples.json',examples)
+    result=dict(revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        market=dict(path=str(source),sha256=sha(source),counts=market['counts'],stocks=len(market['records']),
+            reference_bitwise_equal=True,unexplained_order_records=sum(r['unexplained_order_records'] for r in stocks),
+            maximum_order_sum_closure_error=maximum,groups=group_rows,timing=market['timing'],
+            slowest_stocks=[{k:r[k] for k in ('code','wall_seconds','cpu_seconds')} for r in
+                sorted(market['records'],key=lambda r:r['wall_seconds'],reverse=True)[:5]],
+            guard=guard(ROOT/'market-guard.json')),
+        response=dict(records=len(counter),unique_orders=len({(r['code'],r['order_id']) for r in counter}),
+            all_counterfactual_restored=all(r['restored'] for r in counter)),crossday=[])
+    for day in ('2024-07-01','2024-10-08'):
+        directory=ROOT/('crossday-'+day);path=directory/'summary.json';value=json.loads(path.read_text())
+        if not all(r['status']=='completed' for r in value['records']):raise ValueError('crossday incomplete: '+day)
+        entry={k:value[k] for k in ('date','revision','selection','publication_timing','clock_timing','timing','end_to_end_seconds')}
+        entry.update(path=str(path),sha256=sha(path),input_unequal_stocks=sum(any(not c['equal'] for c in r['comparison'].values()) for r in value['records']),
+            parameter_sha256=value['identity']['parameter_sha256'],
+            guard=guard(ROOT/('crossday-'+day+'-guard.json')),comparisons={})
+        for comparison in value['tables']:
+            source_csv=directory/(comparison+'.csv')
+            with source_csv.open() as stream:rows=list(csv.DictReader(stream))
+            finite=lambda key:[float(r[key]) for r in rows if r[key] and math.isfinite(float(r[key]))]
+            worst=max(rows,key=lambda r:float(r['scaled_p99']) if r['scaled_p99'] and math.isfinite(float(r['scaled_p99'])) else -1)
+            entry['comparisons'][comparison]=dict(changed_columns=sum(int(r['changed'])>0 for r in rows),
+                missing_changes=sum(int(r['missing_changes']) for r in rows),
+                min_spearman=min(finite('spearman')),largest_p99=worst,
+                priorityworse=[r for r in rows if r['column'].startswith(MEMBER)],
+                f76_f78=[r for r in rows if r['column'].startswith(('f76_','f78_'))])
+            target=output/(day+'-'+comparison+'.csv');target.write_bytes(source_csv.read_bytes())
+            if sha(target)!=sha(source_csv):raise ValueError('comparison readback differs')
+        result['crossday'].append(entry)
+    path=ROOT/'real-sse-admission.json';admission=json.loads(path.read_text())
+    write(output/'real-sse-admission.json',admission)
+    result['admission']=dict(path=str(path),sha256=sha(path),production_admitted=admission['production_admitted'])
+    write(output/'summary.json',result)
+    write(output/'manifest.json',dict(files=[dict(name=p.name,bytes=p.stat().st_size,sha256=sha(p))
+        for p in sorted(output.iterdir()) if p.name!='manifest.json']))
+    print(json.dumps(dict(output=str(output),bytes=sum(p.stat().st_size for p in output.iterdir()),
+        unexplained=result['market']['unexplained_order_records'],response=result['response'])))
+
+
+if __name__=='__main__':main()
