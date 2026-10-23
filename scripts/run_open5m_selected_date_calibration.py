@@ -64,7 +64,6 @@ def _sha256_file(path: Path) -> str:
 
 
 def atomic_write_json(path, payload):
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
     return day_runner.atomic_write_json(path, payload)
 
 
@@ -353,26 +352,28 @@ def _write_progress(
     phase: str,
     active_date: str | None = None,
     reused_dates: Sequence[str] = (),
+    publication_records=(),
 ) -> None:
     completed = [day for day in dates if day in rows_by_date]
-    atomic_write_json(
-        path,
-        {
-            "schema_version": PROGRESS_SCHEMA_VERSION,
-            "phase": phase,
-            "active_date": active_date,
-            "selected_date_count": len(dates),
-            "completed_date_count": len(completed),
-            "completed_dates": completed,
-            "reused_date_count": len(reused_dates),
-            "updated_at": datetime.now(timezone.utc).isoformat(),
-            "published_pack_bytes": sum(int(rows_by_date[day]["bytes"]) for day in completed),
-            "published_f40_fact_bytes": sum(int(rows_by_date[day].get('f40_archive_bytes', 0)) for day in completed),
-            "cutoff_truncated_blocks": sum(int(rows_by_date[day].get('cutoff_truncated_blocks', 0)) for day in completed),
-            "cutoff_unpublished_quantity": sum(int(rows_by_date[day].get('cutoff_unpublished_quantity', 0)) for day in completed),
-            "data_source_gap_stock_days": sum(int(rows_by_date[day].get('data_source_gap_stock_days', 0)) for day in completed),
-        },
-    )
+    payload = {
+        "schema_version": PROGRESS_SCHEMA_VERSION,
+        "phase": phase,
+        "active_date": active_date,
+        "selected_date_count": len(dates),
+        "completed_date_count": len(completed),
+        "completed_dates": completed,
+        "reused_date_count": len(reused_dates),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "published_pack_bytes": sum(int(rows_by_date[day]["bytes"]) for day in completed),
+        "published_f40_fact_bytes": sum(int(rows_by_date[day].get('f40_archive_bytes', 0)) for day in completed),
+        "cutoff_truncated_blocks": sum(int(rows_by_date[day].get('cutoff_truncated_blocks', 0)) for day in completed),
+        "cutoff_unpublished_quantity": sum(int(rows_by_date[day].get('cutoff_unpublished_quantity', 0)) for day in completed),
+        "data_source_gap_stock_days": sum(int(rows_by_date[day].get('data_source_gap_stock_days', 0)) for day in completed),
+    }
+    if publication_records:
+        day_runner.publish_control_records([*publication_records, (path, payload)])
+    else:
+        atomic_write_json(path, payload)
 
 
 def _publish_child_day(
@@ -457,7 +458,9 @@ def _publish_child_day(
         final_root.parent.mkdir(parents=True, exist_ok=True)
         os.replace(source_root, final_root)
     evidence_root = output_root / "daily_evidence" / f"date={day}"
-    evidence_root.mkdir(parents=True, exist_ok=False)
+    from algobench.artifact_io import ObjectPublication
+    if ObjectPublication.for_path(evidence_root) is None:
+        evidence_root.mkdir(parents=True, exist_ok=False)
     evidence_sources = [source for source in sorted(scratch_day.glob('scheduler*')) if source.is_file()]
     if evidence_sources:
         with ThreadPoolExecutor(max_workers=min(4, len(evidence_sources))) as evidence_uploads:
@@ -877,7 +880,7 @@ def run(args: argparse.Namespace) -> int:
             rows_by_date[day] = row
             reused_dates.append(day)
             if len(reused_dates) % 16 == 0:
-                _write_progress(path=args.progress_path.resolve(), dates=dates,
+                _write_progress(path=args.progress_path.absolute(), dates=dates,
                     rows_by_date=rows_by_date, phase="validating_completed_dates",
                     active_date=day, reused_dates=reused_dates)
         else:
@@ -892,19 +895,11 @@ def run(args: argparse.Namespace) -> int:
                     reason="published day failed receipt, identity, content-hash, or completeness validation",
                 )
                 _safe_remove_tree(date_root, allowed_root=output_root)
-    _write_manifest(
-        output_root=output_root,
-        dates=dates,
-        selected_dates_sha256=args.expected_dates_sha256,
-        rows_by_date=rows_by_date,
-    )
-    _write_progress(
-        path=args.progress_path.resolve(),
-        dates=dates,
-        rows_by_date=rows_by_date,
-        phase="resume_validation_complete",
-        reused_dates=reused_dates,
-    )
+    if rows_by_date:
+        _write_manifest(output_root=output_root, dates=dates,
+            selected_dates_sha256=args.expected_dates_sha256, rows_by_date=rows_by_date)
+        _write_progress(path=args.progress_path.absolute(), dates=dates,
+            rows_by_date=rows_by_date, phase="resume_validation_complete", reused_dates=reused_dates)
 
     concurrency = getattr(args, "collection_day_concurrency", 1)
     child_owner = scratch_root if day_runner.child_runs_in_scratch(raw_config) else output_root
@@ -978,7 +973,7 @@ def run(args: argparse.Namespace) -> int:
         return row, scratch_bytes, collection_started, child_command_seconds
     scratch_peak = 0
     pending_dates = [day for day in run_dates if day not in rows_by_date]
-    _write_progress(path=args.progress_path.resolve(), dates=dates,
+    _write_progress(path=args.progress_path.absolute(), dates=dates,
         rows_by_date=rows_by_date, phase="computing_dates", reused_dates=reused_dates)
     for day, (row, scratch_bytes, collection_started, child_command_seconds) in _bounded_collection(pending_dates, collect_day, concurrency):
         rows_by_date[day] = row
@@ -991,7 +986,7 @@ def run(args: argparse.Namespace) -> int:
             "boundary": "before child launch through child exit, daily publication validation and manifest write",
             "collection_day_concurrency": concurrency,
         })
-        _write_progress(path=args.progress_path.resolve(), dates=dates,
+        _write_progress(path=args.progress_path.absolute(), dates=dates,
             rows_by_date=rows_by_date, phase="date_published", active_date=day, reused_dates=reused_dates)
         print(json.dumps({"date": day, "completed": len(rows_by_date), "selected": len(dates),
                           "pack_bytes": row["bytes"]}, ensure_ascii=False, sort_keys=True), flush=True)
@@ -1012,17 +1007,18 @@ def run(args: argparse.Namespace) -> int:
             excluded_stages=["f40_cross_date_episode_gates", "f40_search_gates",
                 "f40_cost_scale", "f40_exact_matching", "f40_chain_length_scale",
                 "structural_parameter_merge", "runtime_parameter_publication"])
-        atomic_write_json(output_root / "run_summary.json", summary)
-        atomic_write_json(output_root / "business_correctness.json", {
+        correctness = {
             "schema_version": "open5m-selected-collection-correctness-v1",
             "passed": not summary["scratch_orphan_files"],
             "date": collection_date if isinstance(collection_date, str) else None,
             "dates": list(run_dates), "published_day_verified": True,
-            "authorized_date_count": len(dates), "completed_date_count": len(run_dates)})
+            "authorized_date_count": len(dates), "completed_date_count": len(run_dates)}
         if summary["scratch_orphan_files"]:
             raise RuntimeError("single-day collection scratch contains orphan files")
-        _write_progress(path=args.progress_path.resolve(), dates=dates,
-            rows_by_date=rows_by_date, phase="collection_complete")
+        _write_progress(path=args.progress_path.absolute(), dates=dates,
+            rows_by_date=rows_by_date, phase="collection_complete", publication_records=[
+                (output_root / "run_summary.json", summary),
+                (output_root / "business_correctness.json", correctness)])
         if collection_date is None:
             bundle, acceptance = result_builder.build_selected_date_bundle(output_root=output_root,
                 expected_dates=dates, expected_revision=args.expected_revision,
@@ -1047,7 +1043,7 @@ def run(args: argparse.Namespace) -> int:
     if int(manifest["completed_date_count"]) != len(dates):
         raise RuntimeError("selected-date cumulative manifest is incomplete")
     _write_progress(
-        path=args.progress_path.resolve(),
+        path=args.progress_path.absolute(),
         dates=dates,
         rows_by_date=rows_by_date,
         phase="merging",
@@ -1064,11 +1060,11 @@ def run(args: argparse.Namespace) -> int:
                 sources = {day: manifests[day] for day in DATES}
                 root = admission_root / stage
                 admit_f40_stage(output_root=root, sources=sources, stage=stage,
-                    parameters=parameters, theta_length=theta_length, progress_path=args.progress_path.resolve())
+                    parameters=parameters, theta_length=theta_length, progress_path=args.progress_path.absolute())
                 return root / 'workers-16'
         calibrate_f40_stages(output_root=output_root, dates=dates, revision=args.expected_revision,
             dates_sha256=args.expected_dates_sha256, workers=getattr(args, "f40_workers", 2),
-            day_concurrency=getattr(args, "f40_day_concurrency", 1), progress_path=args.progress_path.resolve(),
+            day_concurrency=getattr(args, "f40_day_concurrency", 1), progress_path=args.progress_path.absolute(),
             component_workers=getattr(args, "f40_component_workers", 1),
             initial_parameters=day_runner.load_calibration_kernels(getattr(args, "kernel_bundle", None))[0],
             source_root=immutable_source, reuse_root=immutable_source, reuse_roots=f40_reuse_roots,
@@ -1116,7 +1112,7 @@ def run(args: argparse.Namespace) -> int:
     if summary["scratch_orphan_files"]:
         raise RuntimeError("selected-date scratch contains orphan files")
     _write_progress(
-        path=args.progress_path.resolve(),
+        path=args.progress_path.absolute(),
         dates=dates,
         rows_by_date=rows_by_date,
         phase="complete",
