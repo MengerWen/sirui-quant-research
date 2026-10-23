@@ -46,7 +46,7 @@ def main():
     output=ROOT/'delivery';output.mkdir(exist_ok=True)
     source=ROOT/'market.json';market=json.loads(source.read_text())
     groups=defaultdict(lambda:dict(orders=0,stocks=0,signed=0.,absolute=0.))
-    stocks=[];counter=[];examples=[];maximum=0.
+    stocks=[];counter=[];maximum=0.
     for row in market['records']:
         if row['status']!='completed' or not all(c['bitwise_equal'] for c in row['checks'].values()):
             raise ValueError('residual reference check failed: '+row['code'])
@@ -65,16 +65,12 @@ def main():
                     stocks.append(dict(code=row['code'],**check,classified_difference=grouped,
                         changed_order_records=sum(g['orders'] for g in parts),
                         unexplained_order_records=sum(g['orders'] for g in parts if g['reason']=='unexplained')))
-                if row['code'] in ('300466','301331'):
-                    examples.append(dict(code=row['code'],**detail))
             else:
                 counter.extend(dict(code=row['code'],member=detail['member'],**item) for item in detail['counterfactual'])
-                examples.append(dict(code=row['code'],**detail))
     csv_write(output/'priorityworse-stock-closure.csv',stocks)
     group_rows=[dict(side=k[0],reason=k[1],**v) for k,v in sorted(groups.items())]
     csv_write(output/'priorityworse-groups.csv',group_rows)
     csv_write(output/'f76-f78-counterfactual.csv',counter)
-    write(output/'order-examples.json',examples)
     result=dict(revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         market=dict(path=str(source),sha256=sha(source),counts=market['counts'],stocks=len(market['records']),
             reference_bitwise_equal=True,unexplained_order_records=sum(r['unexplained_order_records'] for r in stocks),
