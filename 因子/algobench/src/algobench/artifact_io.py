@@ -160,6 +160,18 @@ class ObjectPublication:
         destination.parent.mkdir(parents=True, exist_ok=True)
         digest, size = hashlib.sha256(), 0
         try:
+            if self.native_control_reads:
+                reader = self._native_reader()
+                identity = reader.objects.head(reader.key(path))
+                size = identity['bytes']
+                if not 0 <= size <= maximum_bytes:
+                    raise ValueError('object staging exceeds its component byte limit')
+                with destination.open('xb') as output:
+                    actual = (_parallel_object_sha256(reader.objects, identity, output=output)
+                        if size else reader.objects.hash(identity))
+                if actual != expected_sha256:
+                    raise ValueError('staged object differs from its accepted content hash')
+                return size
             with destination.open("xb") as output, subprocess.Popen(
                     [self.executable, "cat", self.target(path)], stdout=subprocess.PIPE,
                     stderr=subprocess.DEVNULL) as process:
@@ -267,7 +279,7 @@ class _ObjectControlReader:
         return (document, digest) if with_sha256 else document
 
 
-def _parallel_object_sha256(objects, identity, *, range_bytes=8 * 1024**2, workers=8):
+def _parallel_object_sha256(objects, identity, *, range_bytes=8 * 1024**2, workers=8, output=None):
     """有界读取全部连续字节区间，依原顺序归约同一个完整SHA-256。"""
     if range_bytes <= 0 or not 1 <= workers <= 16 or identity['bytes'] <= 0:
         raise ValueError('object range hash requires positive bounded reads and workers')
@@ -290,7 +302,10 @@ def _parallel_object_sha256(objects, identity, *, range_bytes=8 * 1024**2, worke
     with ThreadPoolExecutor(max_workers=workers) as readers:
         pending = deque(readers.submit(read, start) for _, start in zip(range(workers), positions))
         while pending:
-            digest.update(pending.popleft().result())
+            data = pending.popleft().result()
+            digest.update(data)
+            if output is not None:
+                output.write(data)
             start = next(positions, None)
             if start is not None:
                 pending.append(readers.submit(read, start))

@@ -69,6 +69,45 @@ def test_parallel_readback_hashes_every_byte_in_order_and_rejects_transport_chan
         assert sorted(requests) == [(start, min(start+317,len(data))) for start in range(0,len(data),317)]
 
 
+@pytest.mark.parametrize('fault', [None, 'hash', 'limit', 'identity'])
+def test_native_stage_reuses_complete_range_readback_and_removes_unverified_bytes(tmp_path, monkeypatch, fault):
+    from algobench.artifact_io import _ObjectControlReader
+    data = bytes(range(251)) * 73
+    identity = dict(key='owned/day_pack.arrow', bytes=len(data), etag='fixed')
+    reads = []
+    class Response(io.BytesIO):
+        def __init__(self, start, end):
+            super().__init__(data[start:end+1])
+            self.status = 206
+            self.headers = {'Content-Range': f'bytes {start}-{end}/{len(data)}'}
+    class Objects:
+        def head(self, key):
+            assert key == identity['key']
+            return {**identity, 'etag': 'changed'} if reads and fault == 'identity' else dict(identity)
+        def request(self, method, path, *, headers):
+            assert method == 'GET' and path == '/wangly/'+identity['key']
+            assert headers['If-Match'] == 'fixed'
+            start, end = map(int, headers['Range'].removeprefix('bytes=').split('-'))
+            reads.append((start, end))
+            return Response(start, end)
+    publisher = ObjectPublication(str(tmp_path), 'sirui-wangly/wangly', native_control_reads=True)
+    reader = _ObjectControlReader(publisher, Objects())
+    monkeypatch.setattr(ObjectPublication, '_native_reader', lambda self: reader)
+    monkeypatch.setattr(subprocess, 'Popen', lambda *a, **k: pytest.fail('原生回读不启动命令行客户端'))
+    destination = tmp_path/'hot/day_pack.arrow'
+    digest = '0'*64 if fault == 'hash' else hashlib.sha256(data).hexdigest()
+    limit = len(data)-1 if fault == 'limit' else len(data)
+    if fault:
+        with pytest.raises(ValueError):
+            publisher.stage_verified(tmp_path/'owned/day_pack.arrow', destination,
+                expected_sha256=digest, maximum_bytes=limit)
+        assert not destination.exists()
+    else:
+        assert publisher.stage_verified(tmp_path/'owned/day_pack.arrow', destination,
+            expected_sha256=digest, maximum_bytes=limit) == len(data)
+        assert destination.read_bytes() == data
+
+
 def test_object_json_identity_hashes_the_same_read_bytes(tmp_path, monkeypatch):
     import json
     payload = json.dumps({"generation_id": "owned", "text": "深市"}, ensure_ascii=False).encode() + b"\n"

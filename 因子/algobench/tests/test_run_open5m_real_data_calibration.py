@@ -523,6 +523,7 @@ def test_structural_priorities_reuse_complete_disjoint_range_pages(monkeypatch):
 
 
 def test_structural_loader_releases_parser_capacity_only_after_complete_source(tmp_path, monkeypatch):
+    pytest.importorskip('fcntl')
     runner = _load()
     import snapshot.replay.inputs as inputs
     from algobench.formal_parallel_structural_pairs import structural_cpu_capacity
