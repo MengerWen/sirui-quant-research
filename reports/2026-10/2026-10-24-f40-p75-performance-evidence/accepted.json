@@ -1,0 +1,404 @@
+{
+  "boundary": "complete day stage call plus persistent support/audit reread; pool lifecycle and date quantiles in stage totals",
+  "business_revision": "dee94631fa4c91a256a55b17527045e7ab74c1bc",
+  "candidate_memory_bytes_per_worker": 536870912,
+  "comparisons": {
+    "anchor": {
+      "2024-10-30": {
+        "passed": true,
+        "receipt_counts_equal": true,
+        "stock_audits_equal": true,
+        "support_arrays_bitwise_equal": true
+      }
+    },
+    "cost": {
+      "2024-10-30": {
+        "passed": true,
+        "receipt_counts_equal": true,
+        "stock_audits_equal": true,
+        "support_arrays_bitwise_equal": true
+      }
+    },
+    "episode": {
+      "2024-10-30": {
+        "passed": true,
+        "receipt_counts_equal": true,
+        "stock_audits_equal": true,
+        "support_arrays_bitwise_equal": true
+      }
+    },
+    "match_1": {
+      "2024-10-30": {
+        "passed": true,
+        "receipt_counts_equal": true,
+        "stock_audits_equal": true,
+        "support_arrays_bitwise_equal": true
+      }
+    }
+  },
+  "component_workers": 1,
+  "dates": [
+    "2024-10-30"
+  ],
+  "day_concurrency": 1,
+  "formal_parameter_publication": false,
+  "frozen_reference_parameters": true,
+  "full_601_day_calibration": false,
+  "immutable_sha256s": {
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/FROZEN_STRUCTURAL_CORE_BUNDLE.json": "86af476daffd7609c89c98b6a8285b2bf012c3bff1b041dfc98ff02867f63a19",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/PAUSED_BEFORE_F40.json": "eb39a98996ae7c77547d7f744a487850f37c897e8c3137ed9464e991aaee6f97",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/STRUCTURAL_COLLECTION_COMPLETE.json": "44e7b5389846fbcfd00e5b3f7038c02eceff1c54257346eb2d75002bfb9ee601",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-10-30/f40_sources.json": "7971a6b3f6305465f88f98faffb0178091e82eb6b020ec40aa2847d4dc3ada94",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-10-30/receipt.json": "34bbf18ac5aa24ab4bab5f4eb858df39672b5d72aebba114c9eadf4e0fd658da",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/manifest.json": "4e634642446e0c8dc4c7ac26965ee0098802e92a8faa1df84b075dfcb9f06327"
+  },
+  "initial_parameters": {
+    "f40_episode_event_gap": 2147483647,
+    "f40_episode_wall_seconds": 3.11,
+    "f40_price_upper_ticks": 2147483647,
+    "f40_search_event_gap": 2147483647,
+    "f40_search_wall_seconds": 3.11,
+    "lambda40": 0,
+    "p": 1,
+    "theta_events": 24778.287327267946,
+    "theta_price_ticks": 5.7707801635558535,
+    "theta_qty": 0.1069152039165119,
+    "theta_wall_seconds": 1.933211354791211
+  },
+  "input_cache_bytes": 8589934592,
+  "kernel_source": {
+    "path": "/home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/kernel-3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac.json",
+    "sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac"
+  },
+  "matching_memory_bytes": 51539607552,
+  "max_output_bytes": 8589934592,
+  "numpy_version": "2.4.6",
+  "parameter_scope": "selected_dates_only",
+  "passed": true,
+  "performance_acceptance_eligible": true,
+  "progress_path": "/tmp/wangly-f40-p75-20261024/optimized-r07/progress.json",
+  "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+  "reference_root": "/home/wangly/hdd-store/outputs/sirui/f40-daily-baseline-20261023-r02/benchmark",
+  "sample_parameters": {
+    "f40_episode_event_gap": 357409,
+    "f40_episode_wall_seconds": 34.97,
+    "f40_price_upper_ticks": 951,
+    "f40_search_event_gap": 270577,
+    "f40_search_wall_seconds": 19.25,
+    "lambda40": 0.03645058520306647,
+    "p": 1,
+    "theta_events": 24778.287327267946,
+    "theta_price_ticks": 5.7707801635558535,
+    "theta_qty": 0.1069152039165119,
+    "theta_wall_seconds": 1.933211354791211
+  },
+  "sample_theta40_L": 1,
+  "schema_version": "f40-daily-timing-baseline-v1",
+  "source_identities_unchanged": true,
+  "source_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01",
+  "stage_timing": {
+    "boundary": "frozen reference parameters; all date tasks and pool lifecycle; no parameter re-estimation",
+    "candidate_memory_bytes_per_worker": 536870912,
+    "input_cache": {
+      "entries": 2,
+      "hits": 1,
+      "max_bytes": 8589934592,
+      "misses": 2,
+      "retained_bytes": 512528948
+    },
+    "matching_memory_bytes": 51539607552,
+    "stage_wall_seconds": {
+      "anchor": 26.799766855314374,
+      "cost": 24.153019461780787,
+      "episode": 7.484844530001283,
+      "match_1": 40.3920863121748
+    },
+    "stage_workers": {
+      "anchor": 15,
+      "cost": 16,
+      "episode": 16,
+      "match_1": 16
+    }
+  },
+  "total_resources": {
+    "average_effective_cores": 3.2650196252948933,
+    "cpu_system_seconds": 86.834129,
+    "cpu_throttled_seconds": 0.393587,
+    "cpu_usage_seconds": 325.264401,
+    "cpu_user_seconds": 238.430273,
+    "io_read_bytes": null,
+    "io_read_operations": null,
+    "io_write_bytes": null,
+    "io_write_operations": null,
+    "memory_current_end_bytes": 723533824,
+    "memory_peak_bytes": 8389357568,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 99.62096352502704
+  },
+  "workers": 16,
+  "measurements": {
+    "anchor": {
+      "2024-10-30": {
+        "average_effective_cores": 7.631161365021738,
+        "completed_stocks": 2833,
+        "counts": {
+          "candidates": 0,
+          "episodes": 3756281,
+          "matches": 0,
+          "nonzero_orders": 0,
+          "simple_path_edges": 0
+        },
+        "cpu_system_seconds": 37.494026,
+        "cpu_throttled_seconds": 0.050538,
+        "cpu_usage_seconds": 85.273814,
+        "cpu_user_seconds": 47.779789,
+        "eligible": {
+          "price_upper_ticks": 2938812,
+          "search_event_gate": 3753234,
+          "search_wall_seconds": 3753234
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 2852683776,
+        "memory_peak_bytes": 3520081920,
+        "output_bytes_so_far": 164147835,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.03709501028060913,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 0,
+          "prepared_manifest": 9.24431841634214,
+          "stock_support_reduction": 0.5621481891721487,
+          "support_publication": 0.7457271069288254
+        },
+        "receipt_wall_seconds": 1.3218654375523329,
+        "stocks_per_second": 253.52542747890442,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 11.174421548843384,
+        "slowest_stocks": [
+          {
+            "candidates": 0,
+            "code": "000158",
+            "episodes": 52649,
+            "worker_wall_seconds": 1.8059130180627108
+          },
+          {
+            "candidates": 0,
+            "code": "002185",
+            "episodes": 39104,
+            "worker_wall_seconds": 0.9450076799839735
+          },
+          {
+            "candidates": 0,
+            "code": "000062",
+            "episodes": 27863,
+            "worker_wall_seconds": 0.9085450563579798
+          },
+          {
+            "candidates": 0,
+            "code": "002654",
+            "episodes": 29124,
+            "worker_wall_seconds": 0.7893990501761436
+          },
+          {
+            "candidates": 0,
+            "code": "002583",
+            "episodes": 24373,
+            "worker_wall_seconds": 0.719982024282217
+          }
+        ]
+      }
+    },
+    "cost": {
+      "2024-10-30": {
+        "average_effective_cores": 8.547087793157464,
+        "completed_stocks": 2833,
+        "counts": {
+          "candidates": 1968701498,
+          "episodes": 3756281,
+          "matches": 0,
+          "nonzero_orders": 0,
+          "simple_path_edges": 0
+        },
+        "cpu_system_seconds": 8.220305,
+        "cpu_throttled_seconds": 0.15464,
+        "cpu_usage_seconds": 55.80619,
+        "cpu_user_seconds": 47.585884,
+        "eligible": {
+          "lambda40": 3752977
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 4137799680,
+        "memory_peak_bytes": 4340510720,
+        "output_bytes_so_far": 215115781,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.16071718744933605,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 0.5754164643585682,
+          "prepared_manifest": 0.019152134656906128,
+          "stock_support_reduction": 0.6782966088503599,
+          "support_publication": 1.043407740071416
+        },
+        "receipt_wall_seconds": 5.151931442320347,
+        "stocks_per_second": 433.8927226176002,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 6.5292636919766665,
+        "slowest_stocks": [
+          {
+            "candidates": 212711098,
+            "code": "000158",
+            "episodes": 52649,
+            "worker_wall_seconds": 2.2161591835319996
+          },
+          {
+            "candidates": 132376467,
+            "code": "002185",
+            "episodes": 39104,
+            "worker_wall_seconds": 1.7395428903400898
+          },
+          {
+            "candidates": 128986813,
+            "code": "002583",
+            "episodes": 24373,
+            "worker_wall_seconds": 1.581934479996562
+          },
+          {
+            "candidates": 67897933,
+            "code": "002654",
+            "episodes": 29124,
+            "worker_wall_seconds": 1.2440052777528763
+          },
+          {
+            "candidates": 72682274,
+            "code": "000066",
+            "episodes": 19326,
+            "worker_wall_seconds": 1.1398498211055994
+          }
+        ]
+      }
+    },
+    "episode": {
+      "2024-10-30": {
+        "average_effective_cores": 0.16668939666543642,
+        "completed_stocks": 2833,
+        "counts": {},
+        "cpu_system_seconds": 0.055034,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 0.179377,
+        "cpu_user_seconds": 0.124344,
+        "eligible": {
+          "episode_event_gate": 2971407,
+          "episode_wall_seconds": 2173263
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 173793280,
+        "memory_peak_bytes": 197857280,
+        "output_bytes_so_far": 2107777,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.02745068445801735,
+        "phase_wall_seconds": {},
+        "receipt_wall_seconds": 0.33500418066978455,
+        "stocks_per_second": 2632.6176753607283,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1.0761152394115925,
+        "slowest_stocks": []
+      }
+    },
+    "match_1": {
+      "2024-10-30": {
+        "average_effective_cores": 12.978806854772051,
+        "completed_stocks": 2833,
+        "counts": {
+          "candidates": 1968701498,
+          "episodes": 3756281,
+          "matches": 3402968,
+          "nonzero_orders": 5356807,
+          "simple_path_edges": 3367925
+        },
+        "cpu_system_seconds": 39.02664,
+        "cpu_throttled_seconds": 0.188409,
+        "cpu_usage_seconds": 181.11069,
+        "cpu_user_seconds": 142.08405,
+        "eligible": {
+          "theta40_L": 1988882
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 7102091264,
+        "memory_peak_bytes": 8389357568,
+        "output_bytes_so_far": 243502354,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.35474052652716637,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 0.2031018603593111,
+          "prepared_manifest": 0.0213980320841074,
+          "stock_support_reduction": 0.012692270800471306,
+          "support_publication": 0.920974999666214
+        },
+        "receipt_wall_seconds": 12.555049953982234,
+        "stocks_per_second": 203.0192686007061,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 13.954340489581227,
+        "slowest_stocks": [
+          {
+            "candidates": 212711098,
+            "code": "000158",
+            "episodes": 52649,
+            "matches": 51383,
+            "matching_sha256": "32ce49b6f178d9ab737fc8bb75fec8b5cbc43546c243e635779a0765a2952c76",
+            "worker_wall_seconds": 11.610630618408322
+          },
+          {
+            "candidates": 132376467,
+            "code": "002185",
+            "episodes": 39104,
+            "matches": 39029,
+            "matching_sha256": "030fe73144829d92837adae8fdd87eb06e4ce743d779cc47f30916120e9fb54e",
+            "worker_wall_seconds": 8.25654618255794
+          },
+          {
+            "candidates": 128986813,
+            "code": "002583",
+            "episodes": 24373,
+            "matches": 23674,
+            "matching_sha256": "ff3821b04286a1a19d422cb378d24597c2622c1b9e6272bdb7e58409a0bc861b",
+            "worker_wall_seconds": 7.263419175520539
+          },
+          {
+            "candidates": 53291316,
+            "code": "300059",
+            "episodes": 25183,
+            "matches": 23989,
+            "matching_sha256": "79d3fe18ab837e9f88548f90460a76dfa556ec9945be57d4c4cafa11c308eb9a",
+            "worker_wall_seconds": 5.85001247189939
+          },
+          {
+            "candidates": 69609529,
+            "code": "001696",
+            "episodes": 33718,
+            "matches": 30271,
+            "matching_sha256": "474b91749f21d98f9abc4a939345aca8aa0a6264c209975b3d42a470de704af2",
+            "worker_wall_seconds": 5.745723191648722
+          }
+        ]
+      }
+    }
+  },
+  "accepted_day_stage_seconds": 32.73414096981287,
+  "accepted_run": "/home/wangly/hdd-store/outputs/sirui/f40-p75-20261024/optimized-r07/benchmark",
+  "raw_result_sha256": "85cfcfcc5f2244cb2195d8b428da3c2d9b4cefc5a84315391c761ab4127ab721",
+  "guard_path": "/home/wangly/hdd-store/outputs/sirui/f40-p75-20261024/optimized-r07/algobench/reports/guard/f40-p75-optimized-r07_20261023T173827Z_fcc5f9e65d20482cb7043ac62f358195.json",
+  "baseline_day_stage_seconds": 100.600971,
+  "frozen_main_revision": "c63c921eedbeebab5113dc791a49c352bec90c09",
+  "frozen_scientific_files_equal_measured_revision": true,
+  "acceptance_scope": "单次固定基线参数P75代表日；四阶段完整日调用及持久支持/科学审计回读"
+}

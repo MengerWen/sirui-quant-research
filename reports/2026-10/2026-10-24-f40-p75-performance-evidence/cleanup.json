@@ -1,0 +1,64 @@
+{
+  "deleted": [
+    {
+      "key": "outputs/sirui/f40-p75-20261024/diag-r01/benchmark/f40_episode_cache/date=2024-10-30/e7cccf4a7dc218348897917308a56e3f9a3e4fbb81b57d65ea83272bd1ce0d4b/episodes.tar",
+      "bytes": 225095680,
+      "deleted": true
+    },
+    {
+      "key": "outputs/sirui/f40-p75-20261024/diag-r06/benchmark/f40_episode_cache/date=2024-10-30/e7cccf4a7dc218348897917308a56e3f9a3e4fbb81b57d65ea83272bd1ce0d4b/episodes.tar",
+      "bytes": 159168699,
+      "deleted": true
+    },
+    {
+      "key": "outputs/sirui/f40-p75-20261024/io-r01/benchmark/f40_episode_cache/date=2024-10-30/e7cccf4a7dc218348897917308a56e3f9a3e4fbb81b57d65ea83272bd1ce0d4b/episodes.tar",
+      "bytes": 225095680,
+      "deleted": true
+    },
+    {
+      "key": "outputs/sirui/f40-p75-20261024/optimized-r01/benchmark/f40_episode_cache/date=2024-10-30/e7cccf4a7dc218348897917308a56e3f9a3e4fbb81b57d65ea83272bd1ce0d4b/episodes.tar",
+      "bytes": 225095680,
+      "deleted": true
+    },
+    {
+      "key": "outputs/sirui/f40-p75-20261024/optimized-r03/benchmark/f40_episode_cache/date=2024-10-30/e7cccf4a7dc218348897917308a56e3f9a3e4fbb81b57d65ea83272bd1ce0d4b/episodes.tar",
+      "bytes": 225095680,
+      "deleted": true
+    },
+    {
+      "key": "outputs/sirui/f40-p75-20261024/optimized-r04/benchmark/f40_episode_cache/date=2024-10-30/e7cccf4a7dc218348897917308a56e3f9a3e4fbb81b57d65ea83272bd1ce0d4b/episodes.tar",
+      "bytes": 225095680,
+      "deleted": true
+    },
+    {
+      "key": "outputs/sirui/f40-p75-20261024/optimized-r05/benchmark/f40_episode_cache/date=2024-10-30/e7cccf4a7dc218348897917308a56e3f9a3e4fbb81b57d65ea83272bd1ce0d4b/episodes.tar",
+      "bytes": 159180513,
+      "deleted": true
+    },
+    {
+      "key": "outputs/sirui/f40-p75-20261024/optimized-r08/benchmark/f40_episode_cache/date=2024-10-30/e7cccf4a7dc218348897917308a56e3f9a3e4fbb81b57d65ea83272bd1ce0d4b/episodes.tar",
+      "bytes": 159134034,
+      "deleted": true
+    }
+  ],
+  "logical_bytes": 1602961646,
+  "runtime_references": [],
+  "status": "complete",
+  "controls_archive": "/home/wangly/hdd-store/outputs/sirui/f40-p75-20261024/cleanup/controls.tar.gz",
+  "controls_sha256": "6146b1bc3e38bd2c8a3ce9d45e10b541d4846139d246fe2fc9c796330951ad10",
+  "controls_bytes": 454699,
+  "hot_root": "/tmp/wangly-f40-p75-20261024",
+  "hot_logical_bytes": 13300150,
+  "hot_allocated_bytes": 17575936,
+  "hot_links_inside_root": 163,
+  "windows_test_dirs_deleted": 17,
+  "windows_logical_bytes": 2067440,
+  "accepted_scientific_revision": "dee94631fa4c91a256a55b17527045e7ab74c1bc",
+  "frozen_main_revision": "c63c921eedbeebab5113dc791a49c352bec90c09",
+  "hot_root_deleted": true,
+  "local_control_bundle_deleted": true,
+  "accepted_archive_sha256": "5375c6115033c41f0fee81b890504a3dc76ffea5d9df137713fff95e00eb7a57",
+  "accepted_archive_full_readback_passed": true,
+  "persistent_bytes_before_receipt_refresh": 932276494,
+  "persistent_objects_before_receipt_refresh": 372
+}
