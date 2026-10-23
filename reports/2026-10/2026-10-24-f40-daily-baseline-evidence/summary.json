@@ -1,0 +1,1333 @@
+{
+  "boundary": "complete day stage call plus persistent support/audit reread; pool lifecycle and date quantiles in stage totals",
+  "business_revision": "e4fcde36551a830fa1f7ebf1765010f70a1653f1",
+  "component_workers": 1,
+  "dates": [
+    "2025-04-02",
+    "2024-10-30",
+    "2024-12-30",
+    "2026-01-13"
+  ],
+  "day_concurrency": 1,
+  "formal_parameter_publication": false,
+  "full_601_day_calibration": false,
+  "immutable_sha256s": {
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/FROZEN_STRUCTURAL_CORE_BUNDLE.json": "86af476daffd7609c89c98b6a8285b2bf012c3bff1b041dfc98ff02867f63a19",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/PAUSED_BEFORE_F40.json": "eb39a98996ae7c77547d7f744a487850f37c897e8c3137ed9464e991aaee6f97",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/STRUCTURAL_COLLECTION_COMPLETE.json": "44e7b5389846fbcfd00e5b3f7038c02eceff1c54257346eb2d75002bfb9ee601",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-10-30/f40_sources.json": "7971a6b3f6305465f88f98faffb0178091e82eb6b020ec40aa2847d4dc3ada94",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-10-30/receipt.json": "34bbf18ac5aa24ab4bab5f4eb858df39672b5d72aebba114c9eadf4e0fd658da",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-12-30/f40_sources.json": "6fd282d0c5c6b08a81184fe5f261b294552e5bf0768dfc1d0a84fe0f24564618",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-12-30/receipt.json": "ff8c4ce6f88408bc2b100bf353395157481a4d7988e97a0ec41f6de47eb8c53f",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2025-04-02/f40_sources.json": "cdafe5eafeb22da0dff3fea1f021ca150b773605c16b1c4967fe3a0d9aca9c51",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2025-04-02/receipt.json": "08c294aa50f29ca6cfc04b80d4b41f30f25546ea6fbf4486d87c6e85d894825a",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2026-01-13/f40_sources.json": "18fcb5b3cc44f08128a262eefceac1cac2cae306db19394588c03076947f6c99",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2026-01-13/receipt.json": "9515d64ea1b766bcca27af2f3a6be71ca21921277d35c9b14096a072c04fb4ec",
+    "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/manifest.json": "4e634642446e0c8dc4c7ac26965ee0098802e92a8faa1df84b075dfcb9f06327"
+  },
+  "initial_parameters": {
+    "f40_episode_event_gap": 2147483647,
+    "f40_episode_wall_seconds": 3.11,
+    "f40_price_upper_ticks": 2147483647,
+    "f40_search_event_gap": 2147483647,
+    "f40_search_wall_seconds": 3.11,
+    "lambda40": 0.0,
+    "p": 1.0,
+    "theta_events": 24778.287327267946,
+    "theta_price_ticks": 5.7707801635558535,
+    "theta_qty": 0.1069152039165119,
+    "theta_wall_seconds": 1.933211354791211
+  },
+  "input_cache_bytes": 8589934592,
+  "kernel_source": {
+    "path": "/home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/kernel-3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac.json",
+    "sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac"
+  },
+  "max_output_bytes": 8589934592,
+  "measurements": {
+    "anchor": {
+      "2024-10-30": {
+        "average_effective_cores": 1.4275142366198346,
+        "completed_stocks": 2833,
+        "counts": {
+          "candidates": 0,
+          "episodes": 3756281,
+          "matches": 0,
+          "nonzero_orders": 0,
+          "simple_path_edges": 0
+        },
+        "cpu_system_seconds": 5.016238,
+        "cpu_throttled_seconds": 0.062049,
+        "cpu_usage_seconds": 63.304833,
+        "cpu_user_seconds": 58.288596,
+        "eligible": {
+          "price_upper_ticks": 2938812,
+          "search_event_gate": 3753234,
+          "search_wall_seconds": 3753234
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 4213637120,
+        "memory_peak_bytes": 4386426880,
+        "output_bytes_so_far": 383258457,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.033855317160487175,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 1.323454087600112,
+          "prepared_manifest": 31.166160829365253,
+          "stock_support_reduction": 0.7941816411912441,
+          "support_publication": 2.549312084913254
+        },
+        "receipt_wall_seconds": 9.772267710417509,
+        "slowest_stocks": [
+          {
+            "candidates": 0,
+            "code": "002185",
+            "date": "2024-10-30",
+            "episodes": 39104,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 332148736,
+            "worker_wall_seconds": 0.1769981998950243
+          },
+          {
+            "candidates": 0,
+            "code": "000158",
+            "date": "2024-10-30",
+            "episodes": 52649,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 361799680,
+            "worker_wall_seconds": 0.14479870535433292
+          },
+          {
+            "candidates": 0,
+            "code": "002272",
+            "date": "2024-10-30",
+            "episodes": 20933,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 363192320,
+            "worker_wall_seconds": 0.13315011002123356
+          },
+          {
+            "candidates": 0,
+            "code": "002583",
+            "date": "2024-10-30",
+            "episodes": 24373,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 323317760,
+            "worker_wall_seconds": 0.11646777763962746
+          },
+          {
+            "candidates": 0,
+            "code": "002312",
+            "date": "2024-10-30",
+            "episodes": 13154,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 295800832,
+            "worker_wall_seconds": 0.09723038040101528
+          }
+        ],
+        "stocks_per_second": 63.88371378128414,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 44.346200812608004
+      },
+      "2024-12-30": {
+        "average_effective_cores": 2.0901563248466277,
+        "completed_stocks": 2837,
+        "counts": {
+          "candidates": 0,
+          "episodes": 3195977,
+          "matches": 0,
+          "nonzero_orders": 0,
+          "simple_path_edges": 0
+        },
+        "cpu_system_seconds": 16.998784,
+        "cpu_throttled_seconds": 0.326709,
+        "cpu_usage_seconds": 68.851459,
+        "cpu_user_seconds": 51.852676,
+        "eligible": {
+          "price_upper_ticks": 2447308,
+          "search_event_gate": 3192661,
+          "search_wall_seconds": 3192661
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 4563542016,
+        "memory_peak_bytes": 4982464512,
+        "output_bytes_so_far": 574444022,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.026876399293541908,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 2.4125403128564358,
+          "prepared_manifest": 21.955016292631626,
+          "stock_support_reduction": 0.711314994841814,
+          "support_publication": 1.9195437729358673
+        },
+        "receipt_wall_seconds": 7.646523855626583,
+        "slowest_stocks": [
+          {
+            "candidates": 0,
+            "code": "001391",
+            "date": "2024-12-30",
+            "episodes": 120108,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 580792320,
+            "worker_wall_seconds": 1.9423275906592607
+          },
+          {
+            "candidates": 0,
+            "code": "000977",
+            "date": "2024-12-30",
+            "episodes": 13862,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 332148736,
+            "worker_wall_seconds": 0.3624414335936308
+          },
+          {
+            "candidates": 0,
+            "code": "002045",
+            "date": "2024-12-30",
+            "episodes": 8420,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 323317760,
+            "worker_wall_seconds": 0.2887646574527025
+          },
+          {
+            "candidates": 0,
+            "code": "000829",
+            "date": "2024-12-30",
+            "episodes": 11054,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 300335104,
+            "worker_wall_seconds": 0.2855827771127224
+          },
+          {
+            "candidates": 0,
+            "code": "300153",
+            "date": "2024-12-30",
+            "episodes": 5897,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 300335104,
+            "worker_wall_seconds": 0.27529461681842804
+          }
+        ],
+        "stocks_per_second": 86.12415161151317,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 32.940817957744
+      },
+      "2025-04-02": {
+        "average_effective_cores": 1.9125839667255349,
+        "completed_stocks": 2858,
+        "counts": {
+          "candidates": 0,
+          "episodes": 2266031,
+          "matches": 0,
+          "nonzero_orders": 0,
+          "simple_path_edges": 0
+        },
+        "cpu_system_seconds": 13.855962,
+        "cpu_throttled_seconds": 0.191679,
+        "cpu_usage_seconds": 60.46052,
+        "cpu_user_seconds": 46.604558,
+        "eligible": {
+          "price_upper_ticks": 1722975,
+          "search_event_gate": 2263235,
+          "search_wall_seconds": 2263235
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 2883915776,
+        "memory_peak_bytes": 2983014400,
+        "output_bytes_so_far": 155249949,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.05124090798199177,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 1.4799867402762175,
+          "prepared_manifest": 21.907479049637914,
+          "stock_support_reduction": 0.4279406927525997,
+          "support_publication": 4.103684887290001
+        },
+        "receipt_wall_seconds": 6.647644804790616,
+        "slowest_stocks": [
+          {
+            "candidates": 0,
+            "code": "002165",
+            "date": "2025-04-02",
+            "episodes": 14323,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 247795712,
+            "worker_wall_seconds": 0.05725432001054287
+          },
+          {
+            "candidates": 0,
+            "code": "300353",
+            "date": "2025-04-02",
+            "episodes": 16101,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 259080192,
+            "worker_wall_seconds": 0.04075564071536064
+          },
+          {
+            "candidates": 0,
+            "code": "002195",
+            "date": "2025-04-02",
+            "episodes": 13155,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 252424192,
+            "worker_wall_seconds": 0.040040452033281326
+          },
+          {
+            "candidates": 0,
+            "code": "002549",
+            "date": "2025-04-02",
+            "episodes": 16783,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 276635648,
+            "worker_wall_seconds": 0.038220418617129326
+          },
+          {
+            "candidates": 0,
+            "code": "002655",
+            "date": "2025-04-02",
+            "episodes": 10969,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 248045568,
+            "worker_wall_seconds": 0.03700648620724678
+          }
+        ],
+        "stocks_per_second": 90.40883169548621,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 31.61195589415729
+      },
+      "2026-01-13": {
+        "average_effective_cores": 1.3545340774500951,
+        "completed_stocks": 2871,
+        "counts": {
+          "candidates": 0,
+          "episodes": 6563416,
+          "matches": 0,
+          "nonzero_orders": 0,
+          "simple_path_edges": 0
+        },
+        "cpu_system_seconds": 5.529106,
+        "cpu_throttled_seconds": 0.055782,
+        "cpu_usage_seconds": 79.166474,
+        "cpu_user_seconds": 73.637367,
+        "eligible": {
+          "price_upper_ticks": 5274125,
+          "search_event_gate": 6560068,
+          "search_wall_seconds": 6560068
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 6280298496,
+        "memory_peak_bytes": 6978322432,
+        "output_bytes_so_far": 940726001,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.03155120834708214,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 3.1453161500394344,
+          "prepared_manifest": 41.835052754729986,
+          "stock_support_reduction": 1.2607652507722378,
+          "support_publication": 2.66815198212862
+        },
+        "receipt_wall_seconds": 11.468677738681436,
+        "slowest_stocks": [
+          {
+            "candidates": 0,
+            "code": "002195",
+            "date": "2026-01-13",
+            "episodes": 133003,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 569499648,
+            "worker_wall_seconds": 0.4643194116652012
+          },
+          {
+            "candidates": 0,
+            "code": "002413",
+            "date": "2026-01-13",
+            "episodes": 50277,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 451809280,
+            "worker_wall_seconds": 0.3458060920238495
+          },
+          {
+            "candidates": 0,
+            "code": "300058",
+            "date": "2026-01-13",
+            "episodes": 84069,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 603033600,
+            "worker_wall_seconds": 0.31681215949356556
+          },
+          {
+            "candidates": 0,
+            "code": "000981",
+            "date": "2026-01-13",
+            "episodes": 66615,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 418549760,
+            "worker_wall_seconds": 0.25284383073449135
+          },
+          {
+            "candidates": 0,
+            "code": "002202",
+            "date": "2026-01-13",
+            "episodes": 111124,
+            "retained_candidates": 0,
+            "worker_process_peak_rss_bytes": 514555904,
+            "worker_wall_seconds": 0.24458196014165878
+          }
+        ],
+        "stocks_per_second": 49.12265432409208,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 58.44553881511092
+      }
+    },
+    "cost": {
+      "2024-10-30": {
+        "average_effective_cores": 4.379146054517724,
+        "completed_stocks": 2833,
+        "counts": {
+          "candidates": 1968701498,
+          "episodes": 3756281,
+          "matches": 0,
+          "nonzero_orders": 0,
+          "simple_path_edges": 0
+        },
+        "cpu_system_seconds": 12.803292,
+        "cpu_throttled_seconds": 0.095084,
+        "cpu_usage_seconds": 65.015368,
+        "cpu_user_seconds": 52.212075,
+        "eligible": {
+          "lambda40": 3752977
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 6331011072,
+        "memory_peak_bytes": 6978322432,
+        "output_bytes_so_far": 1023803266,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.1641657743602991,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 0.3174022026360035,
+          "prepared_manifest": 0.10021617822349072,
+          "stock_support_reduction": 0.9595466069877148,
+          "support_publication": 6.231476049870253
+        },
+        "receipt_wall_seconds": 12.250985825434327,
+        "slowest_stocks": [
+          {
+            "candidates": 212711098,
+            "code": "000158",
+            "date": "2024-10-30",
+            "episodes": 52649,
+            "retained_candidates": 52648,
+            "worker_process_peak_rss_bytes": 452915200,
+            "worker_wall_seconds": 3.200812414288521
+          },
+          {
+            "candidates": 132376467,
+            "code": "002185",
+            "date": "2024-10-30",
+            "episodes": 39104,
+            "retained_candidates": 39103,
+            "worker_process_peak_rss_bytes": 426057728,
+            "worker_wall_seconds": 2.2110350597649813
+          },
+          {
+            "candidates": 128986813,
+            "code": "002583",
+            "date": "2024-10-30",
+            "episodes": 24373,
+            "retained_candidates": 24373,
+            "worker_process_peak_rss_bytes": 406323200,
+            "worker_wall_seconds": 2.2094249594956636
+          },
+          {
+            "candidates": 67897933,
+            "code": "002654",
+            "date": "2024-10-30",
+            "episodes": 29124,
+            "retained_candidates": 29123,
+            "worker_process_peak_rss_bytes": 399659008,
+            "worker_wall_seconds": 1.5329465381801128
+          },
+          {
+            "candidates": 69609529,
+            "code": "001696",
+            "date": "2024-10-30",
+            "episodes": 33718,
+            "retained_candidates": 33714,
+            "worker_process_peak_rss_bytes": 389980160,
+            "worker_wall_seconds": 1.3713900297880173
+          }
+        ],
+        "stocks_per_second": 190.81828118620683,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 14.846585884690285
+      },
+      "2024-12-30": {
+        "average_effective_cores": 1.7826990215913505,
+        "completed_stocks": 2837,
+        "counts": {
+          "candidates": 2758028719,
+          "episodes": 3195977,
+          "matches": 0,
+          "nonzero_orders": 0,
+          "simple_path_edges": 0
+        },
+        "cpu_system_seconds": 12.923502,
+        "cpu_throttled_seconds": 0.05066,
+        "cpu_usage_seconds": 70.746958,
+        "cpu_user_seconds": 57.823457,
+        "eligible": {
+          "lambda40": 3192511
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 6658453504,
+        "memory_peak_bytes": 6978322432,
+        "output_bytes_so_far": 1067865099,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.1574294250458479,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 0.22348912805318832,
+          "prepared_manifest": 0.5164315607398748,
+          "stock_support_reduction": 1.4472260102629662,
+          "support_publication": 3.689163515344262
+        },
+        "receipt_wall_seconds": 34.06084961630404,
+        "slowest_stocks": [
+          {
+            "candidates": 1926183991,
+            "code": "001391",
+            "date": "2024-12-30",
+            "episodes": 120108,
+            "retained_candidates": 120105,
+            "worker_process_peak_rss_bytes": 704782336,
+            "worker_wall_seconds": 22.145406799390912
+          },
+          {
+            "candidates": 14869712,
+            "code": "000938",
+            "date": "2024-12-30",
+            "episodes": 14933,
+            "retained_candidates": 14932,
+            "worker_process_peak_rss_bytes": 366964736,
+            "worker_wall_seconds": 0.8033043630421162
+          },
+          {
+            "candidates": 28146100,
+            "code": "002449",
+            "date": "2024-12-30",
+            "episodes": 18133,
+            "retained_candidates": 18130,
+            "worker_process_peak_rss_bytes": 406323200,
+            "worker_wall_seconds": 0.7941107098013163
+          },
+          {
+            "candidates": 32396163,
+            "code": "000759",
+            "date": "2024-12-30",
+            "episodes": 19668,
+            "retained_candidates": 19668,
+            "worker_process_peak_rss_bytes": 392175616,
+            "worker_wall_seconds": 0.77662811614573
+          },
+          {
+            "candidates": 22369486,
+            "code": "002130",
+            "date": "2024-12-30",
+            "episodes": 17681,
+            "retained_candidates": 17679,
+            "worker_process_peak_rss_bytes": 426057728,
+            "worker_wall_seconds": 0.6463766898959875
+          }
+        ],
+        "stocks_per_second": 71.48741468509022,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 39.68530702218413
+      },
+      "2025-04-02": {
+        "average_effective_cores": 5.40949869732186,
+        "completed_stocks": 2858,
+        "counts": {
+          "candidates": 558190952,
+          "episodes": 2266031,
+          "matches": 0,
+          "nonzero_orders": 0,
+          "simple_path_edges": 0
+        },
+        "cpu_system_seconds": 3.594845,
+        "cpu_throttled_seconds": 0.079868,
+        "cpu_usage_seconds": 43.280654,
+        "cpu_user_seconds": 39.685809,
+        "eligible": {
+          "lambda40": 2262842
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 5468143616,
+        "memory_peak_bytes": 6978322432,
+        "output_bytes_so_far": 972835439,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.11550188437104225,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 0.17985673248767853,
+          "prepared_manifest": 0.21692621149122715,
+          "stock_support_reduction": 0.4033238086849451,
+          "support_publication": 1.851742448285222
+        },
+        "receipt_wall_seconds": 5.955094397068024,
+        "slowest_stocks": [
+          {
+            "candidates": 35756662,
+            "code": "002549",
+            "date": "2025-04-02",
+            "episodes": 16783,
+            "retained_candidates": 16782,
+            "worker_process_peak_rss_bytes": 322433024,
+            "worker_wall_seconds": 1.0591309275478125
+          },
+          {
+            "candidates": 17822085,
+            "code": "002195",
+            "date": "2025-04-02",
+            "episodes": 13155,
+            "retained_candidates": 13153,
+            "worker_process_peak_rss_bytes": 315838464,
+            "worker_wall_seconds": 0.9308222997933626
+          },
+          {
+            "candidates": 18992536,
+            "code": "300353",
+            "date": "2025-04-02",
+            "episodes": 16101,
+            "retained_candidates": 16101,
+            "worker_process_peak_rss_bytes": 322494464,
+            "worker_wall_seconds": 0.857550635933876
+          },
+          {
+            "candidates": 12838638,
+            "code": "002255",
+            "date": "2025-04-02",
+            "episodes": 11495,
+            "retained_candidates": 11494,
+            "worker_process_peak_rss_bytes": 314630144,
+            "worker_wall_seconds": 0.8246904127299786
+          },
+          {
+            "candidates": 17693852,
+            "code": "002165",
+            "date": "2025-04-02",
+            "episodes": 14323,
+            "retained_candidates": 14323,
+            "worker_process_peak_rss_bytes": 321503232,
+            "worker_wall_seconds": 0.8168034721165895
+          }
+        ],
+        "stocks_per_second": 357.21149862813706,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 8.000862265005708
+      },
+      "2026-01-13": {
+        "average_effective_cores": 3.851438537088679,
+        "completed_stocks": 2871,
+        "counts": {
+          "candidates": 5867830065,
+          "episodes": 6563416,
+          "matches": 0,
+          "nonzero_orders": 0,
+          "simple_path_edges": 0
+        },
+        "cpu_system_seconds": 24.636476,
+        "cpu_throttled_seconds": 0.161406,
+        "cpu_usage_seconds": 129.900666,
+        "cpu_user_seconds": 105.264191,
+        "eligible": {
+          "lambda40": 6559442
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 8103485440,
+        "memory_peak_bytes": 8466219008,
+        "output_bytes_so_far": 1143672654,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.225104458630085,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 0.442281324416399,
+          "prepared_manifest": 0.16630275920033455,
+          "stock_support_reduction": 2.0830451119691133,
+          "support_publication": 10.762601686641574
+        },
+        "receipt_wall_seconds": 30.792404979467392,
+        "slowest_stocks": [
+          {
+            "candidates": 1124560743,
+            "code": "002195",
+            "date": "2026-01-13",
+            "episodes": 133003,
+            "retained_candidates": 132995,
+            "worker_process_peak_rss_bytes": 627707904,
+            "worker_wall_seconds": 14.211290795356035
+          },
+          {
+            "candidates": 623137770,
+            "code": "002202",
+            "date": "2026-01-13",
+            "episodes": 111124,
+            "retained_candidates": 111122,
+            "worker_process_peak_rss_bytes": 593166336,
+            "worker_wall_seconds": 9.133911663666368
+          },
+          {
+            "candidates": 383779475,
+            "code": "300058",
+            "date": "2026-01-13",
+            "episodes": 84069,
+            "retained_candidates": 84066,
+            "worker_process_peak_rss_bytes": 545587200,
+            "worker_wall_seconds": 6.044701734557748
+          },
+          {
+            "candidates": 391344351,
+            "code": "000547",
+            "date": "2026-01-13",
+            "episodes": 70671,
+            "retained_candidates": 70671,
+            "worker_process_peak_rss_bytes": 553185280,
+            "worker_wall_seconds": 5.966870043426752
+          },
+          {
+            "candidates": 213048299,
+            "code": "000981",
+            "date": "2026-01-13",
+            "episodes": 66615,
+            "retained_candidates": 66614,
+            "worker_process_peak_rss_bytes": 486187008,
+            "worker_wall_seconds": 3.536681864410639
+          }
+        ],
+        "stocks_per_second": 85.12258158847004,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 33.727830458432436
+      }
+    },
+    "episode": {
+      "2024-10-30": {
+        "average_effective_cores": 0.035596643458666304,
+        "completed_stocks": 2833,
+        "counts": {},
+        "cpu_system_seconds": 0.01415,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.057327,
+        "cpu_user_seconds": 0.043177,
+        "eligible": {
+          "episode_event_gate": 2971407,
+          "episode_wall_seconds": 2173263
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 233664512,
+        "memory_peak_bytes": 260374528,
+        "output_bytes_so_far": 3513392,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.02028394304215908,
+        "phase_wall_seconds": {},
+        "receipt_wall_seconds": 0.8757959268987179,
+        "slowest_stocks": [],
+        "stocks_per_second": 1759.123814579546,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1.6104608308523893
+      },
+      "2024-12-30": {
+        "average_effective_cores": 0.03000712993260405,
+        "completed_stocks": 2837,
+        "counts": {},
+        "cpu_system_seconds": 0.011926,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.048545,
+        "cpu_user_seconds": 0.036619,
+        "eligible": {
+          "episode_event_gate": 2426282,
+          "episode_wall_seconds": 1718503
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 237670400,
+        "memory_peak_bytes": 260374528,
+        "output_bytes_so_far": 5344566,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.019688868895173073,
+        "phase_wall_seconds": {},
+        "receipt_wall_seconds": 0.9637161605060101,
+        "slowest_stocks": [],
+        "stocks_per_second": 1753.635340793031,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1.6177821774035692
+      },
+      "2025-04-02": {
+        "average_effective_cores": 0.05367493712269493,
+        "completed_stocks": 2858,
+        "counts": {},
+        "cpu_system_seconds": 0.012351,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.068487,
+        "cpu_user_seconds": 0.056137,
+        "eligible": {
+          "episode_event_gate": 1588165,
+          "episode_wall_seconds": 1154790
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 227033088,
+        "memory_peak_bytes": 231718912,
+        "output_bytes_so_far": 1407626,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.017569804564118385,
+        "phase_wall_seconds": {},
+        "receipt_wall_seconds": 0.5747826676815748,
+        "slowest_stocks": [],
+        "stocks_per_second": 2239.8845079600815,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1.2759586442261934
+      },
+      "2026-01-13": {
+        "average_effective_cores": 0.022336378247487913,
+        "completed_stocks": 2871,
+        "counts": {},
+        "cpu_system_seconds": 0.019016,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.069484,
+        "cpu_user_seconds": 0.050469,
+        "eligible": {
+          "episode_event_gate": 5314507,
+          "episode_wall_seconds": 3629928
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 242196480,
+        "memory_peak_bytes": 290168832,
+        "output_bytes_so_far": 7736077,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.021973686292767525,
+        "phase_wall_seconds": {},
+        "receipt_wall_seconds": 1.6040492989122868,
+        "slowest_stocks": [],
+        "stocks_per_second": 922.9137923628144,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.1107997559010983
+      }
+    },
+    "match_1": {
+      "2024-10-30": {
+        "average_effective_cores": 4.5524925944046615,
+        "completed_stocks": 2833,
+        "counts": {
+          "candidates": 1968701498,
+          "episodes": 3756281,
+          "matches": 3402968,
+          "nonzero_orders": 5356807,
+          "simple_path_edges": 3367925
+        },
+        "cpu_system_seconds": 14.515166,
+        "cpu_throttled_seconds": 0.376469,
+        "cpu_usage_seconds": 181.178842,
+        "cpu_user_seconds": 166.663675,
+        "eligible": {
+          "theta40_L": 1988882
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 8446910464,
+        "memory_peak_bytes": 9282363392,
+        "output_bytes_so_far": 1197764780,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.46094202622771263,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 0.3211742490530014,
+          "prepared_manifest": 0.015298277139663696,
+          "stock_support_reduction": 0.01171615719795227,
+          "support_publication": 0.6394877750426531
+        },
+        "receipt_wall_seconds": 37.2997611053288,
+        "slowest_stocks": [
+          {
+            "candidates": 67897933,
+            "code": "002654",
+            "date": "2024-10-30",
+            "episodes": 29124,
+            "matches": 28888,
+            "matching_sha256": "c31f875ba14f1f9a77b46079f14aa351c5fe9558e1674b961541623a14ac758c",
+            "nonzero_orders": 43412,
+            "retained_candidates": 11154695,
+            "simple_path_edges": 28810,
+            "worker_process_peak_rss_bytes": 681562112,
+            "worker_wall_seconds": 25.618142077699304
+          },
+          {
+            "candidates": 128986813,
+            "code": "002583",
+            "date": "2024-10-30",
+            "episodes": 24373,
+            "matches": 23674,
+            "matching_sha256": "ff3821b04286a1a19d422cb378d24597c2622c1b9e6272bdb7e58409a0bc861b",
+            "nonzero_orders": 34971,
+            "retained_candidates": 26928078,
+            "simple_path_edges": 23674,
+            "worker_process_peak_rss_bytes": 1254993920,
+            "worker_wall_seconds": 23.84264911711216
+          },
+          {
+            "candidates": 212711098,
+            "code": "000158",
+            "date": "2024-10-30",
+            "episodes": 52649,
+            "matches": 51383,
+            "matching_sha256": "32ce49b6f178d9ab737fc8bb75fec8b5cbc43546c243e635779a0765a2952c76",
+            "nonzero_orders": 79468,
+            "retained_candidates": 32861593,
+            "simple_path_edges": 51277,
+            "worker_process_peak_rss_bytes": 1208291328,
+            "worker_wall_seconds": 21.466539358720183
+          },
+          {
+            "candidates": 53291316,
+            "code": "300059",
+            "date": "2024-10-30",
+            "episodes": 25183,
+            "matches": 23989,
+            "matching_sha256": "79d3fe18ab837e9f88548f90460a76dfa556ec9945be57d4c4cafa11c308eb9a",
+            "nonzero_orders": 35402,
+            "retained_candidates": 10321384,
+            "simple_path_edges": 23921,
+            "worker_process_peak_rss_bytes": 809111552,
+            "worker_wall_seconds": 17.290777986869216
+          },
+          {
+            "candidates": 132376467,
+            "code": "002185",
+            "date": "2024-10-30",
+            "episodes": 39104,
+            "matches": 39029,
+            "matching_sha256": "030fe73144829d92837adae8fdd87eb06e4ce743d779cc47f30916120e9fb54e",
+            "nonzero_orders": 57771,
+            "retained_candidates": 27261833,
+            "simple_path_edges": 38969,
+            "worker_process_peak_rss_bytes": 1331359744,
+            "worker_wall_seconds": 13.007545286789536
+          }
+        ],
+        "stocks_per_second": 71.18497600259751,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 39.797723608091474
+      },
+      "2024-12-30": {
+        "average_effective_cores": 1.3648333968374065,
+        "completed_stocks": 2837,
+        "counts": {
+          "candidates": 2758028719,
+          "episodes": 3195977,
+          "matches": 2854396,
+          "nonzero_orders": 4508385,
+          "simple_path_edges": 2830732
+        },
+        "cpu_system_seconds": 56.234921,
+        "cpu_throttled_seconds": 0.04218,
+        "cpu_usage_seconds": 378.968242,
+        "cpu_user_seconds": 322.73332,
+        "eligible": {
+          "theta40_L": 1677653
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 8613650432,
+        "memory_peak_bytes": 24799064064,
+        "output_bytes_so_far": 1225931129,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.45570870488882065,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 0.2227967493236065,
+          "prepared_manifest": 0.012927895411849022,
+          "stock_support_reduction": 0.011122630909085274,
+          "support_publication": 1.1392078027129173
+        },
+        "receipt_wall_seconds": 275.5828676521778,
+        "slowest_stocks": [
+          {
+            "candidates": 1926183991,
+            "code": "001391",
+            "date": "2024-12-30",
+            "episodes": 120108,
+            "matches": 115999,
+            "matching_sha256": "01ee4688e1510e3bb5bc15f912fd21149c6e3ad939f3ff864843f3d46aa1cca8",
+            "nonzero_orders": 175347,
+            "retained_candidates": 564155291,
+            "simple_path_edges": 115889,
+            "worker_process_peak_rss_bytes": 16815308800,
+            "worker_wall_seconds": 268.74639044702053
+          },
+          {
+            "candidates": 32396163,
+            "code": "000759",
+            "date": "2024-12-30",
+            "episodes": 19668,
+            "matches": 19279,
+            "matching_sha256": "96dc6b83c62b9378d98b8b9d467f03fd9fd5f64ad516d5e0d752db2a09e69edb",
+            "nonzero_orders": 29312,
+            "retained_candidates": 5782579,
+            "simple_path_edges": 19239,
+            "worker_process_peak_rss_bytes": 580833280,
+            "worker_wall_seconds": 1.924559772014618
+          },
+          {
+            "candidates": 28146100,
+            "code": "002449",
+            "date": "2024-12-30",
+            "episodes": 18133,
+            "matches": 18015,
+            "matching_sha256": "34fd8c719867ce19db737c774121d1d21c94b9278889a6aa09524af1c8d7d12f",
+            "nonzero_orders": 27007,
+            "retained_candidates": 4637152,
+            "simple_path_edges": 17970,
+            "worker_process_peak_rss_bytes": 681562112,
+            "worker_wall_seconds": 1.4780486598610878
+          },
+          {
+            "candidates": 17340481,
+            "code": "002137",
+            "date": "2024-12-30",
+            "episodes": 16372,
+            "matches": 12070,
+            "matching_sha256": "a4ce00728a9b92e9b7ede0fead8cd59f2cf02382ebfebf625e78caa350d92104",
+            "nonzero_orders": 19066,
+            "retained_candidates": 3384571,
+            "simple_path_edges": 12037,
+            "worker_process_peak_rss_bytes": 1254993920,
+            "worker_wall_seconds": 1.2962154168635607
+          },
+          {
+            "candidates": 22369486,
+            "code": "002130",
+            "date": "2024-12-30",
+            "episodes": 17681,
+            "matches": 17311,
+            "matching_sha256": "81a567d6e64325f48d02f45c716d3e5a73dad740361f5c3a25b43f4448b3c1c7",
+            "nonzero_orders": 25191,
+            "retained_candidates": 4366691,
+            "simple_path_edges": 17281,
+            "worker_process_peak_rss_bytes": 1208291328,
+            "worker_wall_seconds": 1.1957406550645828
+          }
+        ],
+        "stocks_per_second": 10.217300337339935,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 277.66630189307034
+      },
+      "2025-04-02": {
+        "average_effective_cores": 6.410243753629944,
+        "completed_stocks": 2858,
+        "counts": {
+          "candidates": 558190952,
+          "episodes": 2266031,
+          "matches": 2016387,
+          "nonzero_orders": 3205437,
+          "simple_path_edges": 1997896
+        },
+        "cpu_system_seconds": 5.146378,
+        "cpu_throttled_seconds": 0.053192,
+        "cpu_usage_seconds": 125.106477,
+        "cpu_user_seconds": 119.960099,
+        "eligible": {
+          "theta40_L": 1207541
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 7307100160,
+        "memory_peak_bytes": 8466219008,
+        "output_bytes_so_far": 1169262637,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.43058108910918236,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 0.1845229808241129,
+          "prepared_manifest": 0.01545330137014389,
+          "stock_support_reduction": 0.01068384014070034,
+          "support_publication": 0.7603463139384985
+        },
+        "receipt_wall_seconds": 14.31424980983138,
+        "slowest_stocks": [
+          {
+            "candidates": 81665,
+            "code": "000001",
+            "date": "2025-04-02",
+            "episodes": 758,
+            "matches": 642,
+            "matching_sha256": "74c3b1a881a951a0684c9b116f79a7e8d76ce652c0fad53a8a387b9d9c1e8fee",
+            "nonzero_orders": 1122,
+            "retained_candidates": 15159,
+            "simple_path_edges": 640,
+            "worker_process_peak_rss_bytes": 276054016,
+            "worker_wall_seconds": 1.8585646208375692
+          },
+          {
+            "candidates": 152869,
+            "code": "000006",
+            "date": "2025-04-02",
+            "episodes": 1371,
+            "matches": 1237,
+            "matching_sha256": "e2a1afbb1d0d755e5d4251272abb74114f885a886fdb22afe429be0f70c2eda5",
+            "nonzero_orders": 1908,
+            "retained_candidates": 42385,
+            "simple_path_edges": 1225,
+            "worker_process_peak_rss_bytes": 285442048,
+            "worker_wall_seconds": 1.8538595531135798
+          },
+          {
+            "candidates": 198899,
+            "code": "000017",
+            "date": "2025-04-02",
+            "episodes": 1239,
+            "matches": 1212,
+            "matching_sha256": "519556988eb55863b5ee701ffde69edfe5f572d7d54fecf92ed005f745e16775",
+            "nonzero_orders": 1980,
+            "retained_candidates": 41836,
+            "simple_path_edges": 1204,
+            "worker_process_peak_rss_bytes": 286846976,
+            "worker_wall_seconds": 1.8223479446023703
+          },
+          {
+            "candidates": 25693,
+            "code": "000009",
+            "date": "2025-04-02",
+            "episodes": 491,
+            "matches": 441,
+            "matching_sha256": "5b8d7304d4cd20840071266f23b7491fe0f8a8de04ef975b37a4232ea988e438",
+            "nonzero_orders": 701,
+            "retained_candidates": 6677,
+            "simple_path_edges": 437,
+            "worker_process_peak_rss_bytes": 278073344,
+            "worker_wall_seconds": 1.8037826549261808
+          },
+          {
+            "candidates": 35756662,
+            "code": "002549",
+            "date": "2025-04-02",
+            "episodes": 16783,
+            "matches": 12847,
+            "matching_sha256": "c1a2339bb6c31358a2c4d0a01fdaf9311f49e21a838bfa68de94ab88bf0a9c26",
+            "nonzero_orders": 20356,
+            "retained_candidates": 4841230,
+            "simple_path_edges": 12845,
+            "worker_process_peak_rss_bytes": 486682624,
+            "worker_wall_seconds": 1.798224175348878
+          }
+        ],
+        "stocks_per_second": 146.4390740367054,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 19.51664894632995
+      },
+      "2026-01-13": {
+        "average_effective_cores": 2.261632215854298,
+        "completed_stocks": 2871,
+        "counts": {
+          "candidates": 5867830065,
+          "episodes": 6563416,
+          "matches": 6003071,
+          "nonzero_orders": 9350599,
+          "simple_path_edges": 5960544
+        },
+        "cpu_system_seconds": 25.61947,
+        "cpu_throttled_seconds": 0.041223,
+        "cpu_usage_seconds": 460.597859,
+        "cpu_user_seconds": 434.978388,
+        "eligible": {
+          "theta40_L": 3390055
+        },
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": 10038304768,
+        "memory_peak_bytes": 24799064064,
+        "output_bytes_so_far": 1261909176,
+        "persistent_reread_passed": true,
+        "persistent_reread_seconds": 0.5008242037147284,
+        "phase_wall_seconds": {
+          "input_validation_and_extraction": 1.5204219426959753,
+          "prepared_manifest": 0.05965065956115723,
+          "stock_support_reduction": 0.014766154810786247,
+          "support_publication": 1.2062929905951023
+        },
+        "receipt_wall_seconds": 199.97427596338093,
+        "slowest_stocks": [
+          {
+            "candidates": 1124560743,
+            "code": "002195",
+            "date": "2026-01-13",
+            "episodes": 133003,
+            "matches": 122997,
+            "matching_sha256": "49dee048d2bc43161c167ed817649fe47959ea2fbbfcb6adc4847a9b9a3273de",
+            "nonzero_orders": 187924,
+            "retained_candidates": 216003417,
+            "simple_path_edges": 122848,
+            "worker_process_peak_rss_bytes": 4979404800,
+            "worker_wall_seconds": 176.56756911799312
+          },
+          {
+            "candidates": 383779475,
+            "code": "300058",
+            "date": "2026-01-13",
+            "episodes": 84069,
+            "matches": 82364,
+            "matching_sha256": "9e49c9c575a9ee1c48f129a0c40dbd719f7b2d7c265e74df827a41640284b5a1",
+            "nonzero_orders": 127167,
+            "retained_candidates": 67000655,
+            "simple_path_edges": 82243,
+            "worker_process_peak_rss_bytes": 1815523328,
+            "worker_wall_seconds": 155.43360241688788
+          },
+          {
+            "candidates": 623137770,
+            "code": "002202",
+            "date": "2026-01-13",
+            "episodes": 111124,
+            "matches": 95831,
+            "matching_sha256": "e8ac527b6a4ab4eb43c50241e4904b24e96e467a59433d1c8d69988254db5095",
+            "nonzero_orders": 141480,
+            "retained_candidates": 138280660,
+            "simple_path_edges": 95739,
+            "worker_process_peak_rss_bytes": 3365433344,
+            "worker_wall_seconds": 139.60782550275326
+          },
+          {
+            "candidates": 117880391,
+            "code": "002600",
+            "date": "2026-01-13",
+            "episodes": 48368,
+            "matches": 44858,
+            "matching_sha256": "6f258cd5dfe781c41de324032b7bd707491ec9888d918c312550f76d5043df7c",
+            "nonzero_orders": 66150,
+            "retained_candidates": 25941788,
+            "simple_path_edges": 44835,
+            "worker_process_peak_rss_bytes": 1203888128,
+            "worker_wall_seconds": 136.33947195485234
+          },
+          {
+            "candidates": 61790618,
+            "code": "002639",
+            "date": "2026-01-13",
+            "episodes": 32777,
+            "matches": 31652,
+            "matching_sha256": "13feecf7499e8db7586af044a230c4faf8901d4ad8321b5ba4ae04cad35beace",
+            "nonzero_orders": 47487,
+            "retained_candidates": 13545021,
+            "simple_path_edges": 31593,
+            "worker_process_peak_rss_bytes": 809111552,
+            "worker_wall_seconds": 135.7793293837458
+          }
+        ],
+        "stocks_per_second": 14.097212926293018,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 203.65727715194225
+      }
+    }
+  },
+  "numpy_version": "2.4.6",
+  "parameter_scope": "selected_dates_only",
+  "passed": true,
+  "progress_path": "/tmp/wangly-f40-daily-baseline-20261023-r02/progress/f40.json",
+  "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+  "sample_parameters": {
+    "f40_episode_event_gap": 357409,
+    "f40_episode_wall_seconds": 34.97,
+    "f40_price_upper_ticks": 951,
+    "f40_search_event_gap": 270577,
+    "f40_search_wall_seconds": 19.25,
+    "lambda40": 0.03645058520306647,
+    "p": 1.0,
+    "theta_events": 24778.287327267946,
+    "theta_price_ticks": 5.7707801635558535,
+    "theta_qty": 0.1069152039165119,
+    "theta_wall_seconds": 1.933211354791211
+  },
+  "sample_theta40_L": 1.0,
+  "schema_version": "f40-daily-timing-baseline-v1",
+  "source_identities_unchanged": true,
+  "source_result_sha256": "58f0bd58cbb9ea5dd61891ed5cc611645a63fe6e59c0ff8528671e43e981d44c",
+  "source_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01",
+  "stage_timing": {
+    "boundary": "stage entry through all date tasks, pool shutdown, cache preparation, reduction and quantiles",
+    "business_revision": "e4fcde36551a830fa1f7ebf1765010f70a1653f1",
+    "component_workers": 1,
+    "day_concurrency": 1,
+    "input_cache": {
+      "entries": 8,
+      "hits": 8,
+      "max_bytes": 8589934592,
+      "misses": 8,
+      "retained_bytes": 2096797368
+    },
+    "stage_day_concurrency": {
+      "anchor": 1,
+      "cost": 1,
+      "episode": 1,
+      "match_1": 1
+    },
+    "stage_wall_seconds": {
+      "anchor": 208.6742780841887,
+      "cost": 174.41380135715008,
+      "episode": 55.7997964695096,
+      "match_1": 667.119463218376
+    },
+    "workers": 16
+  },
+  "summary_omissions": [
+    "per-stock candidate degree histograms and margin distributions; full source result retained on server"
+  ],
+  "total_resources": {
+    "average_effective_cores": 1.556004642470125,
+    "cpu_system_seconds": 200.4544,
+    "cpu_throttled_seconds": 1.536301,
+    "cpu_usage_seconds": 1735.661678,
+    "cpu_user_seconds": 1535.207279,
+    "io_read_bytes": null,
+    "io_read_operations": null,
+    "io_write_bytes": null,
+    "io_write_operations": null,
+    "memory_current_end_bytes": 1068666880,
+    "memory_peak_bytes": 24799064064,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 1115.4604752622545
+  },
+  "workers": 16
+}
