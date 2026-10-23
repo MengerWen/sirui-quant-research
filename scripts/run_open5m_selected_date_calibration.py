@@ -477,8 +477,33 @@ def _publish_child_day(
     return _manifest_row(output_root, day)
 
 
+def _priority_codes_from_completed(output_root, day, completed_dates):
+    costs = {}
+    for prior in sorted({value for value in completed_dates if value < day})[-3:]:
+        manifest = output_root / 'daily_evidence' / f'date={prior}' / 'scheduler_manifest.jsonl'
+        receipt = output_root / 'daily_supports' / f'date={prior}' / 'input_receipt.json'
+        if not manifest.is_file() or not receipt.is_file():
+            continue
+        data = manifest.read_bytes()
+        expected = _load_mapping(receipt, 'priority source input receipt')['scheduler_manifest_sha256']
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError(f'priority source scheduler identity differs: {prior}')
+        for line in data.splitlines():
+            row = json.loads(line)
+            if row.get('record_type') != 'task' or row.get('status') != 'done':
+                continue
+            code = str(row['code']).zfill(6)
+            seconds = float(row['worker_execution'])
+            if not math.isfinite(seconds) or seconds < 0:
+                raise ValueError('priority source has an invalid measured worker duration')
+            costs[code] = max(costs.get(code, 0.), seconds)
+    measured = sorted(costs, key=lambda code: (-costs[code], code))[:4]
+    fallback = [code for code in os.environ.get('SIRUI_STRUCTURAL_RANGE_PRIORITY_CODES', '').split(',') if code]
+    return tuple(dict.fromkeys([*measured, *fallback]))
+
+
 def _run_child(
-    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None, daily_output_root=None, cancel_event=None
+    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None, daily_output_root=None, cancel_event=None, priority_codes=None
 ) -> float:
     command = [
         sys.executable,
@@ -504,6 +529,11 @@ def _run_child(
         command.extend(["--reuse-depth-root", str(reuse_depth_root)])
     if daily_output_root is not None:
         command.extend(["--daily-output-root", str(daily_output_root)])
+    execution = {}
+    if priority_codes is not None:
+        child_env = os.environ.copy()
+        child_env['SIRUI_STRUCTURAL_RANGE_PRIORITY_CODES'] = ','.join(priority_codes)
+        execution['env'] = child_env
     log_path.parent.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
     with log_path.open("a", encoding="utf-8") as log:
@@ -511,11 +541,11 @@ def _run_child(
         log.flush()
         if cancel_event is None:
             result = subprocess.run(command, cwd=REPO_ROOT, stdout=log,
-                                    stderr=subprocess.STDOUT, check=False)
+                                    stderr=subprocess.STDOUT, check=False, **execution)
             returncode = result.returncode
         else:
             with subprocess.Popen(command, cwd=REPO_ROOT, stdout=log,
-                    stderr=subprocess.STDOUT, start_new_session=os.name == "posix") as process:
+                    stderr=subprocess.STDOUT, start_new_session=os.name == "posix", **execution) as process:
                 while process.poll() is None:
                     if cancel_event.wait(.25):
                         if os.name == "posix":
@@ -880,7 +910,12 @@ def run(args: argparse.Namespace) -> int:
 
     concurrency = getattr(args, "collection_day_concurrency", 1)
     child_owner = scratch_root if day_runner.child_runs_in_scratch(raw_config) else output_root
+    workload_dates = list(rows_by_date)
+    workload_lock = threading.Lock()
     def collect_day(day, cancel_event=None):
+        with workload_lock:
+            priority_sources = tuple(workload_dates)
+        priority_codes = _priority_codes_from_completed(output_root, day, priority_sources)
         identity, metadata = expected_by_date[day]
         child_root = child_owner / ".day_runs" / f"date={day}"
         scratch_day = scratch_root / f"date={day}"
@@ -909,6 +944,7 @@ def run(args: argparse.Namespace) -> int:
                     kernel_bundle=getattr(args, "kernel_bundle", None),
                     reuse_depth_root=getattr(args, "reuse_depth_root", None),
                     daily_output_root=output_root,
+                    priority_codes=priority_codes,
                     **({"cancel_event": cancel_event} if cancel_event is not None else {}),
                 )
                 scratch_bytes = int(_tree_inventory(scratch_day)["total_bytes"])
@@ -939,6 +975,8 @@ def run(args: argparse.Namespace) -> int:
                 _safe_remove_tree(scratch_day, allowed_root=scratch_root)
                 if attempt >= args.max_day_attempts:
                     raise
+        with workload_lock:
+            workload_dates.append(day)
         return row, scratch_bytes, collection_started, child_command_seconds
     scratch_peak = 0
     pending_dates = [day for day in run_dates if day not in rows_by_date]
