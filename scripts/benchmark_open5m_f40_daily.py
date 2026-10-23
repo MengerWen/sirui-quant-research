@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import cProfile
+from contextlib import contextmanager
 from dataclasses import asdict
 import hashlib
 import json
@@ -11,6 +12,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+from threading import Lock
 from unittest.mock import patch
 
 import numpy as np
@@ -24,6 +26,42 @@ from algobench.artifact_io import ObjectPublication
 
 
 STAGES = ("episode", "anchor", "cost", "match_1")
+
+
+@contextmanager
+def publication_budget(root, max_bytes):
+    """按完整回读后的实际对象字节记账，覆盖同名控制记录的替换。"""
+    root = root.resolve()
+    factory = ObjectPublication.for_path
+    sizes, lock = {}, Lock()
+    def total():
+        with lock:
+            return sum(sizes.values())
+    class TrackedPublication:
+        def __init__(self, backend):
+            self.backend = backend
+        def __getattr__(self, name):
+            return getattr(self.backend, name)
+        def readback_sha256(self, path):
+            path = Path(path)
+            digest = self.backend.readback_sha256(path)
+            reader = self.backend._native_reader()
+            size = reader.objects.head(reader.key(path))['bytes']
+            with lock:
+                sizes[str(path.absolute())] = size
+                if sum(sizes.values()) > max_bytes:
+                    raise ValueError('F40 bounded benchmark output budget exceeded')
+            return digest
+    def tracked(path):
+        path = Path(path)
+        backend = factory(path)
+        if backend is not None and backend.native_control_reads and root in path.absolute().parents:
+            return TrackedPublication(backend)
+        return backend
+    backend = factory(root / 'identity.json')
+    current = total if backend is not None and backend.native_control_reads else lambda: persistent_output_bytes(root)
+    with patch.object(ObjectPublication, 'for_path', side_effect=tracked):
+        yield current
 
 
 def persistent_output_bytes(root):
@@ -79,12 +117,12 @@ def frozen_reference_stages(args, root, manifests, reference):
     import tempfile
     import os
     timings = {}
-    with tempfile.TemporaryDirectory(prefix="sirui-f40-inputs-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
+    with tempfile.TemporaryDirectory(prefix="sirui-f40-inputs-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local, stages._matching_pool(stages.stage_workers('match_1', args.workers)) as pool:
         cache = ValidatedF40SourceCache(Path(local) / "inputs")
         for row in reference["stages"]:
             started = time.perf_counter()
             parameters = StructuralCalibrationParameters(**row["input_parameters"])
-            with stages._matching_pool(stages.stage_workers(row["stage"], args.workers)) as pool:
+            with stages._stage_pool(pool, row["stage"], args.workers, 1):
                 def run_day(day, inputs):
                     path, source = inputs
                     return stages._day_stage(root=root, day=day, source_path=path, source=source,
@@ -98,6 +136,7 @@ def frozen_reference_stages(args, root, manifests, reference):
                       stage_workers={stage:stages.stage_workers(stage, args.workers) for stage in STAGES},
                       matching_memory_bytes=stages.F40_GRAPH_MEMORY_BYTES,
                       candidate_memory_bytes_per_worker=stages.F40_CANDIDATE_CACHE_BYTES,
+                      shared_process_pool=True,
                       boundary="frozen reference parameters; all date tasks and pool lifecycle; no parameter re-estimation")
     stages._publish_stage_record(root / "f40_stage_timings" / "frozen.json", timing)
     result = dict(parameters=reference["parameters"], theta40_L=reference["theta40_L"],
@@ -132,6 +171,11 @@ def verify_day_output(root, stage, day, supports, receipt):
 
 
 def run(args):
+    with publication_budget(args.output_root, args.max_output_bytes) as current_bytes:
+        return _run(args, current_bytes)
+
+
+def _run(args, current_bytes):
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     if revision != args.expected_revision:
         raise ValueError("F40 benchmark checkout differs from pinned revision")
@@ -188,7 +232,7 @@ def run(args):
         reread_seconds = time.perf_counter() - read_started
         after = _read_cgroup_resource_snapshot(scope)
         usage = _resource_usage_delta(before, after)
-        total_bytes = persistent_output_bytes(root)
+        total_bytes = current_bytes()
         usage.update(receipt_wall_seconds=receipt["wall_seconds"], phase_wall_seconds=receipt.get("phase_wall_seconds", {}),
                      persistent_reread_seconds=reread_seconds, completed_stocks=receipt["completed_stocks"],
                      stocks_per_second=receipt["completed_stocks"] / usage["wall_seconds"],
