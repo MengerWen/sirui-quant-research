@@ -194,7 +194,8 @@ def _closure_channel_values(parts):
             values[offset:end, 2] = ask
         valid[offset:end] = keep
         offset = end
-    order = np.argsort(values[:, 0], kind='stable')
+    # 重复身份会交回完整表核验，数值通路不依赖相等键之间的顺序。
+    order = np.argsort(values[:, 0], kind='quicksort')
     sequence = values[order, 0]
     if np.any(sequence[1:] == sequence[:-1]):
         return None
