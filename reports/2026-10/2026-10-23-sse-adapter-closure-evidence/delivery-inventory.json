@@ -3,8 +3,8 @@
   "files": [
     {
       "path": ".gitattributes",
-      "bytes": 9,
-      "sha256": "8b9c3028d6467ff3be7c793141927841d70f47f52d0590677438f488ca154992"
+      "bytes": 72,
+      "sha256": "308a40fa1d89ae5ea4390b4c9b46a0108b09f171f07898f25d451fa0c69c4e9f"
     },
     {
       "path": "act-v5-budget.json",
@@ -403,8 +403,9 @@
     }
   ],
   "count": 80,
-  "bytes": 7459133,
+  "bytes": 7459196,
   "server_readback_verified": true,
   "report_path": "2026-10-23-sse-adapter-closure.md",
-  "report_sha256": "bfa089661a9c4735c809431173532b737e77eea88223d4472de9d9e540ee12c6"
+  "report_sha256": "a682a0dbc5241d52b3f1c7b06efb626f43c87d19b016a7bc94bb5e3f00ed4f72",
+  "report_hash_contract": "Git blob bytes; platform text newline projection may differ"
 }
