@@ -1,0 +1,1205 @@
+{
+  "receipt_sha256": "05bb9c6c10e7f460c3790f0bfb310a46e86b0f25951a10ba204e5c70fdc9628f",
+  "proofs": [
+    {
+      "code": "300029",
+      "candidate": "received_ts",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300029",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300029",
+      "candidate": "event_pos",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300029",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300029",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300029",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300029",
+      "candidate": "attrs.replay_options",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300029",
+      "candidate": "received_ts",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300029",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300029",
+      "candidate": "event_pos",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300029",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300029",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300029",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300029",
+      "candidate": "attrs.replay_options",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300029",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300029",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300029",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300029",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300029",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300029",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "001207",
+      "candidate": "received_ts",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001207",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001207",
+      "candidate": "event_pos",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001207",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001207",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001207",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001207",
+      "candidate": "attrs.replay_options",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001207",
+      "candidate": "received_ts",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001207",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001207",
+      "candidate": "event_pos",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001207",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001207",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001207",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001207",
+      "candidate": "attrs.replay_options",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001207",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "001207",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "001207",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "001207",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "001207",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "001207",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300143",
+      "candidate": "received_ts",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300143",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300143",
+      "candidate": "event_pos",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300143",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300143",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300143",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300143",
+      "candidate": "attrs.replay_options",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300143",
+      "candidate": "received_ts",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300143",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300143",
+      "candidate": "event_pos",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300143",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300143",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300143",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300143",
+      "candidate": "attrs.replay_options",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300143",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300143",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300143",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300143",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300143",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300143",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "001216",
+      "candidate": "received_ts",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001216",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001216",
+      "candidate": "event_pos",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001216",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001216",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001216",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001216",
+      "candidate": "attrs.replay_options",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001216",
+      "candidate": "received_ts",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001216",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001216",
+      "candidate": "event_pos",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001216",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001216",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001216",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001216",
+      "candidate": "attrs.replay_options",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "001216",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "001216",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "001216",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "001216",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "001216",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "001216",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "002030",
+      "candidate": "received_ts",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "002030",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "002030",
+      "candidate": "event_pos",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "002030",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "002030",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "002030",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "002030",
+      "candidate": "attrs.replay_options",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "002030",
+      "candidate": "received_ts",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "002030",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "002030",
+      "candidate": "event_pos",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "002030",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "002030",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "002030",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "002030",
+      "candidate": "attrs.replay_options",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "002030",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "002030",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "002030",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "002030",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "002030",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "002030",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "000069",
+      "candidate": "received_ts",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000069",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000069",
+      "candidate": "event_pos",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000069",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000069",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000069",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000069",
+      "candidate": "attrs.replay_options",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000069",
+      "candidate": "received_ts",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000069",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000069",
+      "candidate": "event_pos",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000069",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000069",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000069",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000069",
+      "candidate": "attrs.replay_options",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000069",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "000069",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "000069",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "000069",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "000069",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "000069",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "301630",
+      "candidate": "received_ts",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "301630",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "301630",
+      "candidate": "event_pos",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "301630",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "301630",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "301630",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "301630",
+      "candidate": "attrs.replay_options",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "301630",
+      "candidate": "received_ts",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "301630",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "301630",
+      "candidate": "event_pos",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "301630",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "301630",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "301630",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "301630",
+      "candidate": "attrs.replay_options",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "301630",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "301630",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "301630",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "301630",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "301630",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "301630",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300378",
+      "candidate": "received_ts",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300378",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300378",
+      "candidate": "event_pos",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300378",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300378",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300378",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300378",
+      "candidate": "attrs.replay_options",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300378",
+      "candidate": "received_ts",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300378",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300378",
+      "candidate": "event_pos",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300378",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300378",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300378",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300378",
+      "candidate": "attrs.replay_options",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300378",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300378",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300378",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300378",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300378",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300378",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "000001",
+      "candidate": "received_ts",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000001",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000001",
+      "candidate": "event_pos",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000001",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000001",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000001",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000001",
+      "candidate": "attrs.replay_options",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000001",
+      "candidate": "received_ts",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000001",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000001",
+      "candidate": "event_pos",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000001",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000001",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000001",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000001",
+      "candidate": "attrs.replay_options",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "000001",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "000001",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "000001",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "000001",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "000001",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "000001",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300750",
+      "candidate": "received_ts",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300750",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300750",
+      "candidate": "event_pos",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300750",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300750",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300750",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300750",
+      "candidate": "attrs.replay_options",
+      "variant": "px",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300750",
+      "candidate": "received_ts",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300750",
+      "candidate": "vendor_aggressor_side_raw",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300750",
+      "candidate": "event_pos",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300750",
+      "candidate": "attrs.szse_replay_version",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300750",
+      "candidate": "attrs.szse_replay_fix_a",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300750",
+      "candidate": "attrs.szse_replay_fix_c",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300750",
+      "candidate": "attrs.replay_options",
+      "variant": "act",
+      "execution_revision": "828c41e36a09752711f0b2720bb521a67b332a5b"
+    },
+    {
+      "code": "300750",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300750",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300750",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "px",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300750",
+      "candidate": "attrs.order_event_semantics",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300750",
+      "candidate": "attrs.original_submissions_established",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    },
+    {
+      "code": "300750",
+      "candidate": "attrs.legal_unrested_trade_legs",
+      "variant": "act",
+      "execution_revision": "70af5eb433262e8294520077519cd2256f798054"
+    }
+  ]
+}

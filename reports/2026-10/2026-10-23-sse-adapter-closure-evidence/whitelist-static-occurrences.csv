@@ -1,0 +1,369 @@
+candidate,path,line,source
+event_pos,因子/algobench/src/algobench/algorithm_purpose_factors.py,618,"required = {""event_pos"", ""ts"", ""microprice_tick_pre"", ""spread_ticks_pre""}"
+event_pos,因子/algobench/src/algobench/algorithm_purpose_factors.py,622,"columns = (""event_pos"", ""seq"", ""ts"", ""microprice_tick_pre"", ""spread_ticks_pre"","
+event_pos,因子/algobench/src/algobench/algorithm_purpose_factors.py,626,"source.loc[:, [name for name in columns if name in source]].sort_values([""event_pos"", ""seq""], kind=""mergesort"")"
+event_pos,因子/algobench/src/algobench/algorithm_purpose_factors.py,627,".drop_duplicates(""event_pos"", keep=""first"")"
+replay_options,因子/algobench/src/algobench/algorithm_purpose_factors.py,636,from .replay_options import temporal_quote_frame
+event_pos,因子/algobench/src/algobench/algorithm_purpose_factors.py,640,endpoint_rows = (_endpoint_quote_rows.drop_duplicates('event_pos').set_index('event_pos')
+event_pos,因子/algobench/src/algobench/algorithm_purpose_factors.py,641,.loc[events.event_pos])
+event_pos,因子/algobench/src/algobench/attention.py,197,"ordered = sorted(trades, key=lambda item: int(item.get(""event_pos"", 0)))"
+event_pos,因子/algobench/src/algobench/bars.py,31,"""event_pos"": int(row.event_pos),"
+event_pos,因子/algobench/src/algobench/bars.py,55,"frame = l1.sort_values(['ts','event_pos'],kind='stable').set_index('ts')"
+replay_options,因子/algobench/src/algobench/cancel_phase_panel.py,14,"from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions"
+replay_options,因子/algobench/src/algobench/cancel_phase_panel.py,78,replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS):
+replay_options,因子/algobench/src/algobench/cancel_phase_panel.py,80,"directions=(""total"",), replay_options=replay_options)[""total""]"
+replay_options,因子/algobench/src/algobench/cancel_phase_panel.py,85,replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS):
+replay_options,因子/algobench/src/algobench/cancel_phase_panel.py,87,"if not isinstance(replay_options, ReplayOptions):"
+replay_options,因子/algobench/src/algobench/cancel_phase_panel.py,88,"raise TypeError(""replay_options must be ReplayOptions"")"
+replay_options,因子/algobench/src/algobench/cancel_phase_panel.py,109,replay_options = replay_options.resolve(is_sse=is_sse_frame(canonical.frame))
+replay_options,因子/algobench/src/algobench/cancel_phase_panel.py,111,if replay_options.fix_a:
+replay_options,因子/algobench/src/algobench/cancel_phase_panel.py,114,"submissions=submission_evidence, replay_options=replay_options)"
+replay_options,因子/algobench/src/algobench/cancel_phase_panel.py,125,if replay_options.enabled:
+replay_options,因子/algobench/src/algobench/cancel_phase_panel.py,126,"diagnostics[""replay_options""] = replay_options.metadata()"
+event_pos,因子/algobench/src/algobench/cancel_phase_panel.py,153,"frame[""event_pos""] = np.arange(len(frame), dtype=np.int64)"
+event_pos,因子/algobench/src/algobench/cancel_phase_prescreen_inputs.py,51,"frame['event_pos']=np.arange(len(frame),dtype=np.int64)"
+event_pos,因子/algobench/src/algobench/cancel_phase_prescreen_inputs.py,54,"**{k:frame[k].to_numpy(np.int64,copy=False) for k in (*integers[1:],'event_pos')})"
+vendor_aggressor_side_raw,因子/algobench/src/algobench/data_quality.py,25,"""vendor_aggressor_side_raw"","
+vendor_aggressor_side_raw,因子/algobench/src/algobench/data_quality.py,478,"if ""vendor_aggressor_side_raw"" in frame.columns:"
+vendor_aggressor_side_raw,因子/algobench/src/algobench/data_quality.py,479,"vendor_trade = trades[""vendor_aggressor_side_raw""].map(_normalise_side_value)"
+event_pos,因子/algobench/src/algobench/depth_match_panel.py,17,"PRE_COLUMNS = ('seq', 'ts', 'event_pos', 'action_order_id', 'action_side', 'ord_type',"
+event_pos,因子/algobench/src/algobench/depth_match_panel.py,159,"frame['event_pos'] = np.arange(len(frame), dtype=np.int64)"
+event_pos,因子/algobench/src/algobench/depth_match_panel.py,169,"frame.event_pos.to_numpy(np.int64), ts, frame.qty.to_numpy(np.int64), frame.price_tick.to_numpy(np.int64),"
+replay_options,因子/algobench/src/algobench/depth_match_panel.py,176,"submission_evidence=None, replay_options=None, replay_plan=None,"
+replay_options,因子/algobench/src/algobench/depth_match_panel.py,181,"from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions"
+replay_options,因子/algobench/src/algobench/depth_match_panel.py,182,replay_options = DEFAULT_REPLAY_OPTIONS if replay_options is None else replay_options
+replay_options,因子/algobench/src/algobench/depth_match_panel.py,183,"if not isinstance(replay_options, ReplayOptions):"
+replay_options,因子/algobench/src/algobench/depth_match_panel.py,184,"raise TypeError(""replay_options must be ReplayOptions"")"
+replay_options,因子/algobench/src/algobench/depth_match_panel.py,199,replay_options = replay_options.resolve(is_sse=is_sse_frame(events))
+replay_options,因子/algobench/src/algobench/depth_match_panel.py,201,if replay_options.fix_a or replay_plan is not None:
+replay_options,因子/algobench/src/algobench/depth_match_panel.py,204,replay_options=replay_options)
+replay_options,因子/algobench/src/algobench/depth_match_panel.py,247,"replay_options=replay_options, replay_plan=replay_plan)"
+event_pos,因子/algobench/src/algobench/depth_match_panel.py,258,pos = pre.event_pos if compact else pre.event_pos.to_numpy(np.int64)
+replay_options,因子/algobench/src/algobench/depth_match_panel.py,323,if replay_options.enabled:
+replay_options,因子/algobench/src/algobench/depth_match_panel.py,324,"result.attrs[""replay_options""] = replay_options.metadata()"
+event_pos,因子/algobench/src/algobench/evalx/physics.py,34,"ev = events.sort_values(""event_pos"").copy()"
+replay_options,因子/algobench/src/algobench/event_prestate.py,16,"from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions, attach_replay_metadata"
+event_pos,因子/algobench/src/algobench/event_prestate.py,25,"""event_pos"","
+event_pos,因子/algobench/src/algobench/event_prestate.py,175,event_pos: int
+replay_options,因子/algobench/src/algobench/event_prestate.py,498,"replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,"
+replay_options,因子/algobench/src/algobench/event_prestate.py,511,"if not isinstance(replay_options, ReplayOptions):"
+replay_options,因子/algobench/src/algobench/event_prestate.py,512,"raise TypeError(""replay_options must be ReplayOptions"")"
+replay_options,因子/algobench/src/algobench/event_prestate.py,514,_capture_post = bool(explicit_post_capture or replay_options.post_event_hold)
+replay_options,因子/algobench/src/algobench/event_prestate.py,523,"allowed_columns = EVENT_PRESTATE_COLUMNS + ((""trade_price_tick"", ""trade_direction"") if replay_options.execution_prices else ())"
+replay_options,因子/algobench/src/algobench/event_prestate.py,529,if replay_options.execution_prices:
+replay_options,因子/algobench/src/algobench/event_prestate.py,555,if replay_options.execution_prices:
+replay_options,因子/algobench/src/algobench/event_prestate.py,563,"return attach_replay_metadata(result, replay_options, accelerated=False, plan=replay_plan)"
+replay_options,因子/algobench/src/algobench/event_prestate.py,584,replay_options = replay_options.resolve(is_sse=is_sse)
+replay_options,因子/algobench/src/algobench/event_prestate.py,585,if is_sse and (replay_options.fix_a or replay_plan is not None):
+replay_options,因子/algobench/src/algobench/event_prestate.py,587,from .replay_options import validate_replay_events
+replay_options,因子/algobench/src/algobench/event_prestate.py,588,"validate_replay_events(replay_options, events)"
+replay_options,因子/algobench/src/algobench/event_prestate.py,589,if not is_sse and replay_plan is None and (replay_options.enabled or capture_post):
+replay_options,因子/algobench/src/algobench/event_prestate.py,591,from .replay_options import evidence_cutoff
+replay_options,因子/algobench/src/algobench/event_prestate.py,593,"cancel_classification=replay_options.cancel_classification,"
+replay_options,因子/algobench/src/algobench/event_prestate.py,594,terminal_closure=replay_options.terminal_closure)
+replay_options,因子/algobench/src/algobench/event_prestate.py,595,from .replay_options import validate_replay_plan
+replay_options,因子/algobench/src/algobench/event_prestate.py,596,"validate_replay_plan(replay_options, replay_plan, events=events)"
+replay_options,因子/algobench/src/algobench/event_prestate.py,616,"replay_options=replay_options, replay_plan=replay_plan, capture_post=_capture_post,"
+replay_options,因子/algobench/src/algobench/event_prestate.py,625,if not is_sse and _replay_book is None and (replay_options.enabled or replay_plan is not None):
+replay_options,因子/algobench/src/algobench/event_prestate.py,627,"_replay_book = SZSEReplayBook(replay_plan, fix_a=replay_options.fix_a,"
+replay_options,因子/algobench/src/algobench/event_prestate.py,628,"fix_c=replay_options.fix_c, validate=False,"
+replay_options,因子/algobench/src/algobench/event_prestate.py,629,cutoff_truncation=replay_options.cutoff_truncation is not None)
+event_pos,因子/algobench/src/algobench/event_prestate.py,674,event_pos = int(event.event_pos)
+event_pos,因子/algobench/src/algobench/event_prestate.py,716,"event_pos,"
+event_pos,因子/algobench/src/algobench/event_prestate.py,798,"event_pos=event_pos,"
+event_pos,因子/algobench/src/algobench/event_prestate.py,799,"last_related_event_pos=event_pos,"
+event_pos,因子/algobench/src/algobench/event_prestate.py,828,"trade_event_pos=event_pos,"
+event_pos,因子/algobench/src/algobench/event_prestate.py,860,meta.last_related_event_pos = event_pos
+event_pos,因子/algobench/src/algobench/event_prestate.py,876,meta.last_related_event_pos = event_pos
+event_pos,因子/algobench/src/algobench/event_prestate.py,886,"post_books.append((event_pos, _book_prestate(book, top_n=int(top_n),"
+replay_options,因子/algobench/src/algobench/event_prestate.py,898,if replay_options.execution_prices:
+replay_options,因子/algobench/src/algobench/event_prestate.py,902,"replay_options, accelerated=False, plan=replay_plan)"
+szse_replay_version,因子/algobench/src/algobench/event_prestate.py,931,result.attrs['szse_replay_version'] = REPLAY_VERSION
+szse_replay_fix_a,因子/algobench/src/algobench/event_prestate.py,932,result.attrs['szse_replay_fix_a'] = bool(_replay_book.fix_a)
+szse_replay_fix_c,因子/algobench/src/algobench/event_prestate.py,933,result.attrs['szse_replay_fix_c'] = bool(_replay_book.fix_c)
+event_pos,因子/algobench/src/algobench/event_prestate.py,939,post[name] = [states[int(pos)][name] for pos in post.event_pos]
+replay_options,因子/algobench/src/algobench/event_prestate.py,942,if replay_options.enabled or replay_plan is not None or capture_post:
+replay_options,因子/algobench/src/algobench/event_prestate.py,943,"result = attach_replay_metadata(result, replay_options, accelerated=False, plan=replay_plan)"
+replay_options,因子/algobench/src/algobench/event_prestate.py,944,if replay_options.execution_prices:
+replay_options,因子/algobench/src/algobench/event_prestate.py,945,from .replay_options import execution_event_fields
+event_pos,因子/algobench/src/algobench/event_prestate.py,946,"result['trade_price_tick'], result['trade_direction'] = execution_event_fields(events, result.event_pos)"
+order_event_semantics,因子/algobench/src/algobench/event_prestate.py,948,"result.attrs[""order_event_semantics""] = ""native_resting_add"""
+original_submissions_established,因子/algobench/src/algobench/event_prestate.py,949,"result.attrs[""original_submissions_established""] = False"
+legal_unrested_trade_legs,因子/algobench/src/algobench/event_prestate.py,950,"result.attrs[""legal_unrested_trade_legs""] = book.legal_unrested_trade_legs"
+event_pos,因子/algobench/src/algobench/event_prestate.py,1261,"""event_pos"","
+event_pos,因子/algobench/src/algobench/event_prestate.py,1384,"int(event.event_pos),"
+event_pos,因子/algobench/src/algobench/event_prestate.py,1432,"[""seq"", ""event_pos""], kind=""mergesort"""
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,17,"from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions, attach_replay_metadata"
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,152,event_pos: np.ndarray
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,181,"replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,"
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,188,if replay_options.execution_prices:
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,195,replay_options = replay_options.resolve(is_sse=False)
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,203,"event_pos,"
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,215,from .replay_options import evidence_cutoff
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,217,"events, order_ids, prices, replay_options, replay_plan, cutoff=evidence_cutoff(windows, events))"
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,218,capture_post = bool(capture_post or replay_options.post_event_hold)
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,251,"event_pos,"
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,290,"return attach_replay_metadata(result, replay_options, accelerated=True, plan=replay_plan)"
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,305,"replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,"
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,313,if replay_options.execution_prices and event_prestate_columns:
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,331,replay_options = replay_options.resolve(is_sse=False)
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,339,"event_pos,"
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,351,if replay_plan is None and replay_options.fix_a:
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,353,from .replay_options import evidence_cutoff
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,355,"cancel_classification=replay_options.cancel_classification,"
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,356,terminal_closure=replay_options.terminal_closure)
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,357,from .replay_options import evidence_cutoff
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,359,"events, order_ids, prices, replay_options, replay_plan, cutoff=evidence_cutoff(windows, events))"
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,377,"event_pos,"
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,393,"deferred, release_slot, release_price, True, bool(capture_post or replay_options.post_event_hold),"
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,402,"event_pos=selected.event_pos.to_numpy(np.int64),"
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,419,"prestate = attach_replay_metadata(prestate, replay_options, accelerated=True, plan=replay_plan)"
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,614,"raise TypeError(""replay_options must be ReplayOptions"")"
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,615,from .replay_options import validate_replay_events
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,626,from .replay_options import validate_replay_plan
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,738,"""event_pos"","
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,796,"numeric[""event_pos""],"
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,845,"""event_pos"": select(arrays.event_pos),"
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,911,"event_pos,"
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,1272,and event_pos[index] == submit_last_pos[geometry_candidate] + 1
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,1322,submit_last_pos[slot] = event_pos[index]
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,1400,and event_pos[index] == submit_last_pos[candidate] + 1
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,1455,submit_last_pos[slot] = event_pos[index]
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,1477,submit_last_pos[slot] = event_pos[index]
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,1739,"""event_pos"": lambda: selected[""event_pos""].to_numpy("
+replay_options,因子/algobench/src/algobench/event_prestate_accel.py,1819,from .replay_options import execution_event_fields
+event_pos,因子/algobench/src/algobench/event_prestate_accel.py,1820,"execution_price, execution_direction = execution_event_fields(events, selected.event_pos)"
+event_pos,因子/algobench/src/algobench/event_windows.py,34,event_pos: np.ndarray
+event_pos,因子/algobench/src/algobench/event_windows.py,53,"""event_pos"": np.dtype(""int64""),"
+event_pos,因子/algobench/src/algobench/event_windows.py,138,"**{k:f[k].to_numpy(np.int64,copy=False) for k in ('seq','event_pos','qty','price_tick','order_id','bid_id','ask_id')})"
+event_pos,因子/algobench/src/algobench/execution_geometry_accel.py,148,"event_pos,"
+event_pos,因子/algobench/src/algobench/execution_geometry_accel.py,179,"event_pos,"
+event_pos,因子/algobench/src/algobench/execution_geometry_accel.py,278,"""event_pos"","
+event_pos,因子/algobench/src/algobench/execution_geometry_accel.py,326,"""event_pos"","
+event_pos,因子/algobench/src/algobench/execution_geometry_accel.py,413,"numeric[""event_pos""],"
+event_pos,因子/algobench/src/algobench/execution_geometry_accel.py,438,"event_pos: np.ndarray,"
+event_pos,因子/algobench/src/algobench/execution_geometry_accel.py,475,last_pos[slot] = event_pos[position]
+event_pos,因子/algobench/src/algobench/execution_geometry_accel.py,491,and event_pos[position] == last_pos[candidate] + 1
+event_pos,因子/algobench/src/algobench/execution_geometry_accel.py,535,last_pos[slot] = event_pos[position]
+event_pos,因子/algobench/src/algobench/execution_geometry_accel.py,546,last_pos[slot] = event_pos[position]
+replay_options,因子/algobench/src/algobench/formal/panel.py,44,"from ..replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions"
+replay_options,因子/algobench/src/algobench/formal/panel.py,1410,replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS
+replay_options,因子/algobench/src/algobench/formal/panel.py,1413,"if not isinstance(self.replay_options, ReplayOptions):"
+replay_options,因子/algobench/src/algobench/formal/panel.py,1414,raise TypeError('replay_options must be ReplayOptions')
+replay_options,因子/algobench/src/algobench/formal/panel.py,1603,"replay_options=self.replay_options,"
+replay_options,因子/algobench/src/algobench/formal/panel.py,1979,"replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,"
+replay_options,因子/algobench/src/algobench/formal/panel.py,2000,"replay_options=replay_options,"
+replay_options,因子/algobench/src/algobench/formal/panel.py,4744,"replay_options=getattr(self.current_engine.config, 'replay_options', DEFAULT_REPLAY_OPTIONS),"
+replay_options,因子/algobench/src/algobench/formal/panel.py,6320,"replay_options=getattr(self.active_engines[self.window.window_id].config, 'replay_options', DEFAULT_REPLAY_OPTIONS),"
+event_pos,因子/algobench/src/algobench/formal_bbo_matching.py,800,"event_columns = (""event_pos"", ""seq"", ""channel_no"", ""ts"", ""best_bid_tick_pre"", ""best_ask_tick_pre"")"
+event_pos,因子/algobench/src/algobench/formal_bbo_matching.py,801,"rows = artifacts.event_prestate.loc[:, event_columns].sort_values([""event_pos"", ""seq""], kind=""stable"").drop_duplicates([""channel_no"", ""seq""])"
+replay_options,因子/algobench/src/algobench/formal_calibration_compatibility.py,79,if (pair.get('source_replay_options') != lineage.get('replay_options')
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,7,from .replay_options import DEFAULT_REPLAY_OPTIONS
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,28,"def observed_replay_lineage(frame, *, replay_options=DEFAULT_REPLAY_OPTIONS):"
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,30,expected = replay_options.resolve(is_sse=False)
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,31,"if (attrs.get(""replay_options"") != expected.metadata()"
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,34,"result = dict(replay_options=replay_options.metadata(), resolved_replay_options=dict(attrs[""replay_options""]),"
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,52,"replay_options=DEFAULT_REPLAY_OPTIONS, source_gap_registry=None):"
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,73,"if (row.get(""replay_options"") != replay_options.metadata()"
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,74,"or row.get(""resolved_replay_options"") != replay_options.resolve(is_sse=False).metadata()"
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,83,"feature_scope_identity=feature_scope_identity, replay_options=replay_options.metadata(),"
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,84,"resolved_replay_options=replay_options.resolve(is_sse=False).metadata(),"
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,93,if classifications and all(row.get('cancel_classification') == replay_options.cancel_classification for row in classifications):
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,94,result['cancel_classification_contract'] = replay_options.cancel_classification
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,100,if closures and all(row.get('contract') == replay_options.terminal_closure for row in closures):
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,101,result['terminal_price_closure_contract'] = replay_options.terminal_closure
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,103,if replay_options.cutoff_truncation is not None:
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,105,if any(row.get('contract') != replay_options.cutoff_truncation for row in truncations):
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,107,result['cutoff_truncation_contract'] = replay_options.cutoff_truncation
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,117,"replay_options=DEFAULT_REPLAY_OPTIONS, source_gap_registry=None):"
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,119,"or lineage.get(""replay_options"") != replay_options.metadata()"
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,120,"or lineage.get(""resolved_replay_options"") != replay_options.resolve(is_sse=False).metadata()"
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,140,if replay_options.cutoff_truncation is not None and (
+replay_options,因子/algobench/src/algobench/formal_calibration_lineage.py,141,lineage.get('cutoff_truncation_contract') != replay_options.cutoff_truncation
+replay_options,因子/algobench/src/algobench/formal_calibration_source_gaps.py,15,"from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions"
+event_pos,因子/algobench/src/algobench/formal_contexts.py,733,"""event_pos"","
+event_pos,因子/algobench/src/algobench/formal_contexts.py,744,"columns = (""event_pos"", ""seq"", ""ts"", ""event_leg"", ""action_side"", ""price_tick"","
+event_pos,因子/algobench/src/algobench/formal_contexts.py,749,"[""event_pos"", ""seq""], kind=""mergesort"")"
+event_pos,因子/algobench/src/algobench/formal_contexts.py,750,"frame = ordered.drop_duplicates(""event_pos"", keep=""first"").reset_index(drop=True)"
+event_pos,因子/algobench/src/algobench/formal_contexts.py,751,"positions = pd.to_numeric(frame[""event_pos""], errors=""raise"").to_numpy("
+event_pos,因子/algobench/src/algobench/formal_contexts.py,755,"raise ValueError(""event_prestate event_pos must be strictly ordered"")"
+event_pos,因子/algobench/src/algobench/formal_contexts.py,900,"if ""event_pos"" in prestates:"
+event_pos,因子/algobench/src/algobench/formal_contexts.py,901,"event_positions = _numeric(prestates[""event_pos""])"
+replay_options,因子/algobench/src/algobench/formal_engine.py,34,"from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions"
+replay_options,因子/algobench/src/algobench/formal_engine.py,992,replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS
+replay_options,因子/algobench/src/algobench/formal_engine.py,1011,"if not isinstance(self.replay_options, ReplayOptions):"
+replay_options,因子/algobench/src/algobench/formal_engine.py,1012,"raise TypeError(""replay_options must be ReplayOptions"")"
+replay_options,因子/algobench/src/algobench/formal_engine.py,1182,if self.replay_options.enabled:
+replay_options,因子/algobench/src/algobench/formal_engine.py,1183,"payload[""replay_options""] = self.replay_options.metadata()"
+replay_options,因子/algobench/src/algobench/formal_engine.py,1781,"replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,"
+replay_options,因子/algobench/src/algobench/formal_engine.py,1826,"replay_options=replay_options,"
+replay_options,因子/algobench/src/algobench/formal_engine.py,2150,"replay_metadata=MappingProxyType(self.config.replay_options.metadata()),"
+replay_options,因子/algobench/src/algobench/formal_engine.py,2235,"replay_metadata=MappingProxyType(self.config.replay_options.metadata()),"
+replay_options,因子/algobench/src/algobench/formal_engine.py,3109,replay_options: ReplayOptions
+replay_options,因子/algobench/src/algobench/formal_engine.py,3211,"self.replay_kwargs = dict(replay_options=self.replay_options, replay_plan=self.replay_plan,"
+replay_options,因子/algobench/src/algobench/formal_engine.py,3856,"replay_options=self.engine.config.replay_options, replay_plan=self.replay_plan, factor_input=self.factor_input,"
+replay_options,因子/algobench/src/algobench/formal_engine.py,4663,if self.engine.config.replay_options.enabled:
+replay_options,因子/algobench/src/algobench/formal_engine.py,4664,"self.output.attrs[""replay_options""] = self.engine.config.replay_options.metadata()"
+replay_options,因子/algobench/src/algobench/formal_engine.py,4665,"self.proxy_bank_telemetry[""replay_options""] = self.engine.config.replay_options.metadata()"
+replay_options,因子/algobench/src/algobench/formal_engine.py,4669,"replay_metadata=MappingProxyType(self.engine.config.replay_options.metadata()),"
+replay_options,因子/algobench/src/algobench/formal_event_replay.py,14,"from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions"
+replay_options,因子/algobench/src/algobench/formal_event_replay.py,44,"replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,"
+replay_options,因子/algobench/src/algobench/formal_event_replay.py,50,"replay_kwargs = dict(replay_options=replay_options, replay_plan=replay_plan, capture_post=capture_post)"
+replay_options,因子/algobench/src/algobench/formal_event_replay.py,212,"if replay_kwargs.get('replay_options', DEFAULT_REPLAY_OPTIONS).cancel_classification == 'szse-observable-immediate-residual-v1':"
+event_pos,因子/algobench/src/algobench/formal_impacts.py,80,"""event_pos"","
+event_pos,因子/algobench/src/algobench/formal_impacts.py,157,"[""event_pos"", ""seq"", ""event_leg"", ""action_order_id""],"
+event_pos,因子/algobench/src/algobench/formal_impacts.py,265,"""shock_event_pos"": np.repeat(pd.to_numeric(before[""event_pos""], errors=""raise"").to_numpy(dtype=np.int64), 2),"
+event_pos,因子/algobench/src/algobench/formal_impacts.py,302,"pd.to_numeric(before[""event_pos""], errors=""raise"").to_numpy(dtype=""int64"")"
+event_pos,因子/algobench/src/algobench/formal_impacts.py,385,"""event_pos"","
+event_pos,因子/algobench/src/algobench/formal_impacts.py,404,"[""event_pos"", ""seq"", ""event_leg"", ""action_order_id""],"
+replay_options,因子/algobench/src/algobench/formal_impacts.py,586,"elif frame.attrs.get('replay_options', {}).get('version', '').endswith('v6'):"
+event_pos,因子/algobench/src/algobench/formal_lifecycle.py,228,event_pos = int(row.event_pos)
+event_pos,因子/algobench/src/algobench/formal_lifecycle.py,255,"submit_event_pos=event_pos,"
+vendor_aggressor_side_raw,因子/algobench/src/algobench/formal_lifecycle.py,301,"getattr(row, ""vendor_aggressor_side_raw"", None)"
+vendor_aggressor_side_raw,因子/algobench/src/algobench/formal_lifecycle.py,339,"""vendor_aggressor_side_raw"": vendor_aggressor_side,"
+event_pos,因子/algobench/src/algobench/formal_lifecycle.py,343,ledger.last_related_event_pos = event_pos
+event_pos,因子/algobench/src/algobench/formal_lifecycle.py,394,ledger.last_related_event_pos = event_pos
+event_pos,因子/algobench/src/algobench/formal_lifecycle.py,966,"trade_pos = int(getattr(row, ""event_pos""))"
+event_pos,因子/algobench/src/algobench/formal_lifecycle_accel.py,20,"def _replay(kind, seq, event_pos, quantity, owner, bid, ask, order_pos, side, ord_type, price, pre_bid, pre_ask):"
+event_pos,因子/algobench/src/algobench/formal_lifecycle_accel.py,28,related = event_pos[order_pos].copy()
+event_pos,因子/algobench/src/algobench/formal_lifecycle_accel.py,45,elif event_pos[pos] != related[candidate] + 1:
+event_pos,因子/algobench/src/algobench/formal_lifecycle_accel.py,68,related[index] = event_pos[pos]
+event_pos,因子/algobench/src/algobench/formal_lifecycle_accel.py,78,related[index] = event_pos[pos]
+event_pos,因子/algobench/src/algobench/formal_lifecycle_accel.py,172,"output = _replay(kind, seq, events.event_pos.to_numpy(dtype=np.int64, copy=False), quantities,"
+vendor_aggressor_side_raw,因子/algobench/src/algobench/formal_lifecycle_accel.py,183,vendor_trade = ([reference._optional_vendor_side(value) for value in events.vendor_aggressor_side_raw.iloc[trade_pos]]
+vendor_aggressor_side_raw,因子/algobench/src/algobench/formal_lifecycle_accel.py,184,"if ""vendor_aggressor_side_raw"" in events else [None] * len(trade_pos))"
+vendor_aggressor_side_raw,因子/algobench/src/algobench/formal_lifecycle_accel.py,201,"remaining_after=int(after[pos, role]), **formal, vendor_aggressor_side_raw=vendor,"
+vendor_aggressor_side_raw,因子/algobench/src/algobench/formal_lifecycle_identity.py,16,"""vendor_aggressor_side_raw"", ""vendor_agrees_formal"","
+event_pos,因子/algobench/src/algobench/formal_open5m_observation.py,36,"sort = [name for name in (""ts"", ""event_pos"", ""seq"") if name in frame]"
+event_pos,因子/algobench/src/algobench/formal_open5m_observation.py,38,"if ""event_pos"" in rows:"
+event_pos,因子/algobench/src/algobench/formal_open5m_observation.py,39,"rows = rows.drop_duplicates(""event_pos"", keep=""first"")"
+replay_options,因子/algobench/src/algobench/formal_open5m_observation.py,68,from .replay_options import temporal_quote_frame
+event_pos,因子/algobench/src/algobench/formal_open5m_observation.py,69,"post = temporal_quote_frame(rows, columns=(""ts"", ""event_pos"", ""best_bid_tick_pre"","
+event_pos,因子/algobench/src/algobench/formal_open5m_observation.py,72,"rows = post.drop_duplicates(""event_pos"").set_index(""event_pos"").loc[rows.event_pos].reset_index()"
+event_pos,因子/algobench/src/algobench/formal_real_data_calibration.py,29,"""event_pos"","
+event_pos,因子/algobench/src/algobench/formal_real_data_calibration.py,576,"event_rows = event_prestate.sort_values(""event_pos"", kind=""mergesort"")"
+replay_options,因子/algobench/src/algobench/formal_real_data_calibration.py,847,"replay_options, source_gap_registry = self._replay_context()"
+replay_options,因子/algobench/src/algobench/formal_real_data_calibration.py,874,"input_plan = replay_plan_for_input(canonical, item, replay_options=replay_options,"
+replay_options,因子/algobench/src/algobench/formal_real_data_calibration.py,879,"cancel_classification=replay_options.cancel_classification,"
+replay_options,因子/algobench/src/algobench/formal_real_data_calibration.py,880,"terminal_closure=replay_options.terminal_closure,"
+replay_options,因子/algobench/src/algobench/formal_real_data_calibration.py,889,"replay_options=replay_options,"
+replay_options,因子/algobench/src/algobench/formal_real_data_calibration.py,993,"**observed_replay_lineage(artifacts.event_prestate, replay_options=replay_options),"
+event_pos,因子/algobench/src/algobench/formal_recovery.py,182,"event_ids = pd.to_numeric(events.event_pos, errors=""raise"").to_numpy(dtype=np.int64)"
+event_pos,因子/algobench/src/algobench/formal_response_templates.py,501,"""seq"", ""ts"", ""event_pos"", ""etype"", ""event_leg"", ""action_order_id"","
+event_pos,因子/algobench/src/algobench/formal_response_templates.py,518,"[""event_pos"", ""seq"", ""event_leg"", ""action_order_id""], kind=""mergesort"""
+replay_options,因子/algobench/src/algobench/formal_runtime_corrected344.py,14,"from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions, CUTOFF_REPLAY"
+replay_options,因子/algobench/src/algobench/formal_runtime_corrected344.py,40,"options = ReplayOptions(bundle.get('replay_options', {}).get('version', DEFAULT_REPLAY_OPTIONS.version), True)"
+replay_options,因子/algobench/src/algobench/formal_runtime_corrected344.py,56,"if (bundle.get(""replay_options"") != options.metadata()"
+replay_options,因子/algobench/src/algobench/formal_runtime_corrected344.py,94,"if (receipt.get(""replay_options"") != source_options.metadata()"
+replay_options,因子/algobench/src/algobench/formal_runtime_corrected344.py,175,if binding['bundle']['replay_options'] != kernel['replay_options']:
+replay_options,因子/algobench/src/algobench/formal_runtime_v2.py,35,from .replay_options import DEFAULT_REPLAY_OPTIONS
+replay_options,因子/algobench/src/algobench/formal_runtime_v2.py,41,"replay_options=deepcopy(document['structural_calibration']['replay_options']),"
+replay_options,因子/algobench/src/algobench/formal_runtime_v2.py,49,"if document.get(component, {}).get(""replay_options"") != expected:"
+replay_options,因子/algobench/src/algobench/formal_runtime_v2.py,61,"if reused.get(""structural_calibration"", {}).get(""replay_options"") != expected:"
+replay_options,因子/algobench/src/algobench/formal_runtime_v2.py,65,"if table.manifest.get(""replay_options"") != expected:"
+replay_options,因子/algobench/src/algobench/formal_runtime_v2.py,67,"return {""schema_version"": ""frozen-replay-parameter-binding-v1"", ""replay_options"": expected,"
+replay_options,因子/algobench/src/algobench/formal_runtime_v2.py,75,from .replay_options import DEFAULT_REPLAY_OPTIONS
+replay_options,因子/algobench/src/algobench/formal_runtime_v2.py,78,"or binding.get(""replay_options"") != DEFAULT_REPLAY_OPTIONS.metadata()"
+event_pos,因子/algobench/src/algobench/formal_structural_calibration.py,424,"""event_pos"","
+event_pos,因子/algobench/src/algobench/formal_structural_calibration.py,467,"events[""event_pos""], errors=""raise"""
+event_pos,因子/algobench/src/algobench/formal_structural_calibration.py,1307,"sort_columns: tuple[str, ...] = (""event_pos"",),"
+event_pos,因子/algobench/src/algobench/formal_structural_calibration.py,1310,"event_prestate[""event_pos""].is_unique"
+event_pos,因子/algobench/src/algobench/formal_structural_calibration.py,1315,".drop_duplicates(""event_pos"", keep=""first"")"
+replay_options,因子/algobench/src/algobench/formal_window_states_v2.py,30,from .replay_options import temporal_quote_frame
+event_pos,因子/algobench/src/algobench/formal_window_states_v2.py,67,temporal = grid_rows.set_index('event_pos').loc[rows.event_pos].reset_index()
+event_pos,因子/algobench/src/algobench/methods/m3_ccp.py,182,"l1 = l1.sort_values(""event_pos"").reset_index(drop=True)"
+event_pos,因子/algobench/src/algobench/methods/m3_ccp.py,195,"events = ev.sort_values([""ts"", ""event_pos""]).reset_index(drop=True).copy()"
+event_pos,因子/algobench/src/algobench/methods/m3_ccp.py,208,"window = window[window[""event_pos""].astype(int).gt(int(imp.event_pos))]"
+event_pos,因子/algobench/src/algobench/methods/m3_ccp.py,275,pos = int(imp.event_pos)
+event_pos,因子/algobench/src/algobench/methods/m3_ccp.py,283,"hit = min(hits, key=lambda item: (item[""ts""], item[""event_pos""]))"
+event_pos,因子/algobench/src/algobench/methods/m3_ccp.py,293,"tmp = part.sort_values([""ts"", ""event_pos""]).copy()"
+event_pos,因子/algobench/src/algobench/methods/m3_ccp.py,296,"""pos"": tmp[""event_pos""].astype(int).to_numpy(),"
+event_pos,因子/algobench/src/algobench/methods/m3_ccp.py,301,"def _first_window_hit(candidates: dict[str, object] | None, start: pd.Timestamp, end: pd.Timestamp, event_pos: int, kind: str) -> dict[str, object] | None:"
+event_pos,因子/algobench/src/algobench/methods/m3_ccp.py,310,mask = pos > event_pos
+event_pos,因子/algobench/src/algobench/methods/m3_ccp.py,317,"""event_pos"": int(candidates[""pos""][idx]),"
+vendor_aggressor_side_raw,因子/algobench/src/algobench/prescreen_inputs.py,105,"frame[""vendor_aggressor_side_raw""] = pd.Series("
+event_pos,因子/algobench/src/algobench/prescreen_inputs.py,134,"frame[""event_pos""] = np.arange(len(frame), dtype=np.int64)"
+event_pos,因子/algobench/src/algobench/prescreen_inputs.py,168,"event_pos=frame[""event_pos""].to_numpy(dtype=np.int64, copy=False),"
+received_ts,因子/algobench/src/algobench/sse_order_research.py,84,source=[c for c in frame if c!='received_ts']
+received_ts,因子/algobench/src/algobench/sse_order_research.py,85,"frame=frame.sort_values('received_ts',kind='stable').drop_duplicates(source).sort_values('seq',kind='stable').reset_index(drop=True)"
+replay_options,因子/algobench/src/algobench/sse_public_adapter.py,47,"from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY"
+replay_options,因子/algobench/src/algobench/sse_public_adapter.py,77,"replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True), capture_post=True)"
+event_pos,因子/algobench/src/algobench/sse_public_adapter.py,134,"public_events['event_pos'] = np.arange(len(public_events), dtype=np.int64)"
+event_pos,因子/algobench/src/algobench/sse_public_adapter.py,136,positions = public_events.set_index('seq').event_pos
+event_pos,因子/algobench/src/algobench/sse_public_adapter.py,144,result['event_pos'] = result.seq.map(positions).astype('int64')
+received_ts,因子/algobench/src/algobench/sse_reconstruction.py,173,"source_received_time_present=""received_ts"" in self.events,"
+replay_options,因子/algobench/src/algobench/sse_reconstruction.py,186,replay_options=None) -> SSEReconstruction:
+replay_options,因子/algobench/src/algobench/sse_reconstruction.py,191,replay_options = DEFAULT_REPLAY_OPTIONS if replay_options is None else replay_options
+replay_options,因子/algobench/src/algobench/sse_reconstruction.py,192,"if not isinstance(replay_options, ReplayOptions):"
+replay_options,因子/algobench/src/algobench/sse_reconstruction.py,193,raise TypeError('replay_options must be ReplayOptions')
+replay_options,因子/algobench/src/algobench/sse_reconstruction.py,194,replay_options = replay_options.resolve(is_sse=True)
+received_ts,因子/algobench/src/algobench/sse_reconstruction.py,219,"if ""received_ts"" in frame:"
+received_ts,因子/algobench/src/algobench/sse_reconstruction.py,220,"frame[""received_ts""] = pd.to_datetime(frame.received_ts, errors=""raise"")"
+received_ts,因子/algobench/src/algobench/sse_reconstruction.py,222,"frame = frame.sort_values(""received_ts"", kind=""stable"")"
+event_pos,因子/algobench/src/algobench/sse_reconstruction.py,223,"source_columns = [c for c in frame if c not in (""event_pos"", ""formal_view"", ""phase"", ""received_ts"")]"
+received_ts,因子/algobench/src/algobench/sse_reconstruction.py,223,"source_columns = [c for c in frame if c not in (""event_pos"", ""formal_view"", ""phase"", ""received_ts"")]"
+replay_options,因子/algobench/src/algobench/sse_reconstruction.py,274,contract=replay_options.sse_cutoff_closure)
+replay_options,因子/algobench/src/algobench/sse_reconstruction.py,328,"replay_options.version,"
+replay_options,因子/algobench/src/algobench/sse_reconstruction.py,329,"dict(contract=replay_options.sse_cutoff_closure, blocks=len(cutoff_proofs),"
+replay_options,因子/algobench/src/algobench/sse_truth_mask.py,26,"from .replay_options import ReplayOptions, OBSERVABLE_REPLAY"
+replay_options,因子/algobench/src/algobench/sse_visible_input.py,154,"if k in ('szse_post_event_hold','szse_post_state_frame','replay_options','trade_price_source',"
+szse_replay_fix_a,因子/algobench/src/algobench/sse_visible_input.py,155,"'szse_replay_version','szse_replay_fix_a','szse_replay_fix_c',"
+szse_replay_fix_c,因子/algobench/src/algobench/sse_visible_input.py,155,"'szse_replay_version','szse_replay_fix_a','szse_replay_fix_c',"
+szse_replay_version,因子/algobench/src/algobench/sse_visible_input.py,155,"'szse_replay_version','szse_replay_fix_a','szse_replay_fix_c',"
+order_event_semantics,因子/algobench/src/algobench/sse_visible_input.py,158,"'fifo_queue_schema_version','order_event_semantics',"
+legal_unrested_trade_legs,因子/algobench/src/algobench/sse_visible_input.py,159,"'original_submissions_established','legal_unrested_trade_legs')}"
+original_submissions_established,因子/algobench/src/algobench/sse_visible_input.py,159,"'original_submissions_established','legal_unrested_trade_legs')}"
+replay_options,因子/algobench/src/algobench/szse_replay.py,37,from .replay_options import ReplayOptions
+replay_options,因子/algobench/src/algobench/szse_replay.py,42,"emitted_event_legs=tuple(emitted_event_legs), replay_options=ReplayOptions())"
+replay_options,因子/algobench/src/algobench/szse_replay.py,60,"from .replay_options import ReplayOptions, MATCHING_EPISODES_REPLAY, LIMIT_EPISODES_REPLAY, ORIGINAL_REPLAY"
+replay_options,因子/algobench/src/algobench/szse_replay.py,67,"kwargs.update(accelerated=False, _replay_book=book, _capture_post=post_state, replay_options=options)"
+event_pos,因子/algobench/src/algobench/szse_replay.py,87,post = holder.frame.drop_duplicates('event_pos').set_index('event_pos')
+event_pos,因子/algobench/src/algobench/szse_replay.py,88,rows = post.loc[rows.event_pos].reset_index()
+replay_options,因子/algobench/src/algobench/szse_replay.py,100,"emitted_event_legs=emitted_event_legs, accelerated=False, _replay_book=book, replay_options=options)"
+received_ts,lv2_snapshot_workspace/src/snapshot/events.py,23,"SOURCE_TIME_COLUMNS = (""received_ts"",)"
+received_ts,lv2_snapshot_workspace/src/snapshot/events.py,91,values['received_ts'] = _to_exchange_local_naive(df['received_time'])
+event_pos,lv2_snapshot_workspace/src/snapshot/native_replay.py,28,"native['event_pos'] = np.arange(len(native),dtype=np.int64)"
+replay_options,lv2_snapshot_workspace/src/snapshot/replay/inputs.py,236,"def replay_plan_for_input(events, item, *, replay_options=None, project_source_tables=False):"
+replay_options,lv2_snapshot_workspace/src/snapshot/replay/inputs.py,242,options = replay_options or DEFAULT_REPLAY_OPTIONS
+event_pos,lv2_snapshot_workspace/src/snapshot/replay/options.py,171,source = events.set_index('event_pos').loc[event_positions]
+replay_options,lv2_snapshot_workspace/src/snapshot/replay/options.py,218,"raise TypeError(""replay_options must be ReplayOptions"")"
+szse_replay_fix_a,lv2_snapshot_workspace/src/snapshot/replay/options.py,220,"frame.attrs.update(szse_replay_version=options.version, szse_replay_fix_a=options.fix_a,"
+szse_replay_version,lv2_snapshot_workspace/src/snapshot/replay/options.py,220,"frame.attrs.update(szse_replay_version=options.version, szse_replay_fix_a=options.fix_a,"
+szse_replay_fix_c,lv2_snapshot_workspace/src/snapshot/replay/options.py,221,"szse_replay_fix_c=options.fix_c, szse_post_event_hold=options.post_event_hold,"
+replay_options,lv2_snapshot_workspace/src/snapshot/replay/options.py,222,"replay_options=options.metadata(), szse_replay_accelerated=bool(accelerated))"
+event_pos,lv2_snapshot_workspace/src/snapshot/replay/visible.py,32,"""""""保持原生序号及 event_pos，仅投影申报量和即时撤余事件。"""""""
+event_pos,lv2_snapshot_workspace/src/snapshot/snapshot.py,184,"native['event_pos'] = np.arange(len(native), dtype=np.int64)"
+legal_unrested_trade_legs,lv2_snapshot_workspace/src/snapshot/sse_orderbook.py,75,self.legal_unrested_trade_legs = 0
+legal_unrested_trade_legs,lv2_snapshot_workspace/src/snapshot/sse_orderbook.py,201,self.legal_unrested_trade_legs += 1
+event_pos,因子/lowlat/src/lowlat/book_replay.py,28,"""event_pos"": int(row.event_pos),"
+event_pos,因子/lowlat/src/lowlat/cases.py,32,"cols = [""event_pos"", ""channel_no"", ""ts"", ""etype"", ""seq"", ""order_id"", ""bid_id"", ""ask_id"", ""side"", ""qty"", ""price_tick"", ""ord_type""]"
+event_pos,因子/lowlat/src/lowlat/cases.py,45,"quote_cols = [""event_pos"", ""best_bid_after"", ""best_ask_after""]"
+event_pos,因子/lowlat/src/lowlat/cases.py,68,"out = out.merge(q, on=""event_pos"", how=""left"")"
+event_pos,因子/lowlat/src/lowlat/cli.py,242,"events[""event_pos""] = range(len(events))"
+vendor_aggressor_side_raw,因子/lowlat/src/lowlat/events.py,13,"VENDOR_AGGRESSOR_SIDE_COLUMN = ""vendor_aggressor_side_raw"""
+vendor_aggressor_side_raw,因子/lowlat/src/lowlat/events.py,13,"VENDOR_AGGRESSOR_SIDE_COLUMN = ""vendor_aggressor_side_raw"""
+vendor_aggressor_side_raw,因子/lowlat/src/lowlat/events.py,16,"VENDOR_AGGRESSOR_SIDE_COLUMN,"
+event_pos,因子/lowlat/src/lowlat/events.py,89,"out[""event_pos""] = range(len(out))"
+vendor_aggressor_side_raw,因子/lowlat/src/lowlat/events.py,185,events[VENDOR_AGGRESSOR_SIDE_COLUMN] = _vendor_side_for_events(
+event_pos,因子/lowlat/src/lowlat/events.py,201,"events[""event_pos""] = range(len(events))"
+vendor_aggressor_side_raw,因子/lowlat/src/lowlat/events.py,215,"VENDOR_AGGRESSOR_SIDE_COLUMN: ""trade"","
+event_pos,因子/lowlat/src/lowlat/hazard.py,26,"""event_pos"","
+event_pos,因子/lowlat/src/lowlat/hazard.py,32,"merged = ev.merge(quotes[quote_cols], on=""event_pos"", how=""left"")"
+event_pos,因子/lowlat/src/lowlat/hazard.py,33,"merged = merged.sort_values(""event_pos"").reset_index(drop=True)"
+event_pos,因子/lowlat/src/lowlat/hazard.py,47,"start_pos=int(imp.event_pos),"
+event_pos,因子/lowlat/src/lowlat/hazard.py,58,"""improvement_pos"": int(imp.event_pos),"
+event_pos,因子/lowlat/src/lowlat/hazard.py,132,"""response_pos"": int(row.event_pos),"
+event_pos,因子/lowlat/src/lowlat/lifecycle.py,26,"""event_pos"": int(getattr(row, ""event_pos"")),"
+event_pos,因子/lowlat/src/lowlat/lifecycle.py,37,"cancel_first_pos = {int(k): int(v) for k, v in cancel_first[""event_pos""].items()}"
+event_pos,因子/lowlat/src/lowlat/lifecycle.py,45,order_pos = int(order.event_pos)
+event_pos,因子/lowlat/src/lowlat/lifecycle.py,48,"first_trade = min(trades, key=lambda t: int(t[""event_pos""])) if trades else None"
+event_pos,因子/lowlat/src/lowlat/lifecycle.py,49,"is_taker = bool(first_trade and int(first_trade[""event_pos""]) - order_pos <= immediate_window_events)"
+event_pos,因子/lowlat/src/lowlat/runs.py,83,"scan_start_pos=int(cancel.event_pos) + 1 if offset_ms == 0 else bisect_left(record_ts_ns_list, start_ns),"
+event_pos,因子/lowlat/src/lowlat/runs.py,115,"""from_cancel_pos"": int(cancel.event_pos),"
+event_pos,因子/lowlat/src/lowlat/runs.py,196,"""target_pos"": int(row.event_pos),"
+event_pos,因子/lowlat/src/lowlat/runs.py,222,"""target_pos"": int(row.event_pos),"
+event_pos,因子/lowlat/src/lowlat/runs.py,237,if int(cancel.event_pos) in spec.index:
+event_pos,因子/lowlat/src/lowlat/runs.py,238,return int(spec.loc[int(cancel.event_pos)])
+event_pos,因子/lowlat/src/lowlat/runs.py,243,"keys = (int(cancel.event_pos), int(cancel.seq), int(cancel.order_id))"
+event_pos,因子/lowlat/src/lowlat/validate.py,58,"if ""event_pos"" in ev.columns:"
+event_pos,因子/lowlat/src/lowlat/validate.py,59,"ev = ev.drop(columns=[""event_pos""])"

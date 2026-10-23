@@ -1,0 +1,314 @@
+{
+  "argv": [
+    "python",
+    "scripts/run_sse_adapter_closure_market.py",
+    "--mode",
+    "market",
+    "--budget",
+    "5400.0"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 3339.31445960328,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "python",
+      "scripts/run_sse_adapter_closure_market.py",
+      "--mode",
+      "market",
+      "--budget",
+      "5400.0"
+    ],
+    "end_epoch": 1792720994.2300804,
+    "exit_code": 0,
+    "raw_wall_seconds": 6039.298048041761,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1792714954.9320307
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-23T02:03:16.212056Z",
+  "exit_code": 0,
+  "git_revision": "f6592c062e05860419db3964c4aeb361fbeb7317",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "sse-closure-market",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 23010648,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 23010648,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 110461304832
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.18 avg60=0.15 avg300=0.24 total=19935483492\nfull avg10=0.18 avg60=0.15 avg300=0.24 total=19752731839",
+    "start": "some avg10=0.00 avg60=0.01 avg300=0.50 total=19899367785\nfull avg10=0.00 avg60=0.01 avg300=0.49 total=19716627478"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 3.8247290979952613,
+    "cpu_system_seconds": 1356.485823,
+    "cpu_throttled_seconds": 4.209754,
+    "cpu_usage_seconds": 23104.946381,
+    "cpu_user_seconds": 21748.460558,
+    "io_read_bytes": 19001344,
+    "io_read_operations": 793474,
+    "io_write_bytes": 9226490,
+    "io_write_operations": 49424,
+    "memory_current_end_bytes": 43438080,
+    "memory_peak_bytes": 82292170752,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 6040.936701402068
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 82292170752,
+  "scope_unit": "guard-sse-closure-market-62dc7b42.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-23T00:22:33.233809Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 3340.9532354921103,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-23T08:57:00+08:00",
+        "missing_started": "2026-10-23T08:52:00+08:00",
+        "thaw": "2026-10-23T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [
+      {
+        "end_epoch": 1792719300.384567,
+        "seconds": 2699.983465909958,
+        "start_epoch": 1792716600.401101
+      }
+    ],
+    "frozen_seconds": 2699.983465909958,
+    "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-closure-market-62dc7b42.scope.jsonl",
+    "helper_events": [
+      {
+        "action": "freeze",
+        "actual_at": "2026-10-23T08:50:00.395796+08:00",
+        "drain": {
+          "killed": [],
+          "seen": [],
+          "terminated": []
+        },
+        "elapsed_seconds": 1.6e-05,
+        "epoch": 1792716600.395796,
+        "event": "freeze_started",
+        "freeze_seconds": null,
+        "pause_grace_seconds": 900,
+        "planned_at": "2026-10-23T08:50:00+08:00",
+        "planned_thaw_at": "2026-10-23T09:35:00+08:00",
+        "source": "helper",
+        "test_override": false,
+        "unit": "guard-sse-closure-market-62dc7b42.scope"
+      },
+      {
+        "action": "freeze",
+        "actual_at": "2026-10-23T08:50:00.400940+08:00",
+        "drain": {
+          "killed": [],
+          "seen": [],
+          "terminated": []
+        },
+        "elapsed_seconds": 0.00516,
+        "epoch": 1792716600.40094,
+        "event": "freeze_requested",
+        "freeze_seconds": 4.3e-05,
+        "pause_grace_seconds": 900,
+        "planned_at": "2026-10-23T08:50:00+08:00",
+        "planned_thaw_at": "2026-10-23T09:35:00+08:00",
+        "source": "helper",
+        "test_override": false,
+        "unit": "guard-sse-closure-market-62dc7b42.scope"
+      },
+      {
+        "action": "freeze",
+        "actual_at": "2026-10-23T08:50:00.401101+08:00",
+        "drain": {
+          "killed": [],
+          "seen": [],
+          "terminated": []
+        },
+        "elapsed_seconds": 0.005321,
+        "epoch": 1792716600.401101,
+        "event": "frozen",
+        "freeze_seconds": 0.000204,
+        "pause_grace_seconds": 900,
+        "planned_at": "2026-10-23T08:50:00+08:00",
+        "planned_thaw_at": "2026-10-23T09:35:00+08:00",
+        "source": "helper",
+        "test_override": false,
+        "unit": "guard-sse-closure-market-62dc7b42.scope"
+      },
+      {
+        "action": "thaw",
+        "actual_at": "2026-10-23T09:35:00.384567+08:00",
+        "drain": {
+          "killed": [],
+          "seen": [],
+          "terminated": []
+        },
+        "elapsed_seconds": 0.004362,
+        "epoch": 1792719300.384567,
+        "event": "thaw",
+        "freeze_seconds": null,
+        "pause_grace_seconds": 900,
+        "planned_at": "2026-10-23T09:35:00+08:00",
+        "planned_thaw_at": "2026-10-23T09:35:00+08:00",
+        "source": "helper",
+        "test_override": false,
+        "unit": "guard-sse-closure-market-62dc7b42.scope"
+      }
+    ],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000136,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 2.537000883370638,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-23T02:03:13.130559Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 7200.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

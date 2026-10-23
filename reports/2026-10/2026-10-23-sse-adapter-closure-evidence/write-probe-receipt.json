@@ -1,0 +1,11 @@
+{
+  "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-closure-20261023/write-probe.bin",
+  "bytes": 38,
+  "sha256": "c115ff653629992da5297fd512beed28032bdcc965fc7c92796cd587781e4469",
+  "uid": 1005,
+  "symlink": false,
+  "readback_equal": true,
+  "utc": "2026-10-23T00:21:04.230294+00:00",
+  "absent": true,
+  "verified_utc": "2026-10-23T02:13:08.787807+00:00"
+}

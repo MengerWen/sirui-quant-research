@@ -1,0 +1,23 @@
+{
+  "prepared": true,
+  "files": [
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/scripts/__pycache__/run_sse_adapter_closure_market.cpython-314.pyc",
+      "bytes": 34790,
+      "sha256": "1e6d0ebab6ce00633e6973ded4950a8527597f11adf9287c4cb5d5ad93b0b1a5",
+      "uid": 1005
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/scripts/__pycache__/run_sse_adapter_closure.cpython-314.pyc",
+      "bytes": 18866,
+      "sha256": "74ae571b9c2f0c7cc9248623dc7e3b57852650e5be5c827c41a98268db0a3846",
+      "uid": 1005
+    }
+  ],
+  "runtime_references": [],
+  "cache_recent_files": 0,
+  "cache_recent_bytes": 0,
+  "largest_cache_recent": [],
+  "quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7325572  10000000 10000000          121552       0       0        \n",
+  "utc": "2026-10-23T02:18:48.012349+00:00"
+}

@@ -1,0 +1,392 @@
+{
+  "code": "000725",
+  "status": "completed",
+  "comparison": {
+    "events": {
+      "equal": true,
+      "hashes": [
+        "9ee72dd9c7db15ac2d3c6bf934946dd23dd436ac5cfc5fc3e9e9b8d087e2cd9a",
+        "9ee72dd9c7db15ac2d3c6bf934946dd23dd436ac5cfc5fc3e9e9b8d087e2cd9a"
+      ],
+      "rows": [
+        733336,
+        733336
+      ],
+      "changed_columns": [],
+      "index_equal": true,
+      "attrs_changed": []
+    },
+    "lifecycle": {
+      "equal": true,
+      "hashes": [
+        "8d4d63d1f904bb3d87419f86df1c9fbd64c987dc99b6cfac71ab8a85a82e81d8",
+        "8d4d63d1f904bb3d87419f86df1c9fbd64c987dc99b6cfac71ab8a85a82e81d8"
+      ],
+      "rows": [
+        353576,
+        353576
+      ],
+      "changed_columns": [],
+      "index_equal": true,
+      "attrs_changed": []
+    },
+    "event_prestate": {
+      "equal": true,
+      "hashes": [
+        "5ca12ebb6d5e3279167ff5c9a08f980b081f2d218304e3425b4a131bc82cef03",
+        "5ca12ebb6d5e3279167ff5c9a08f980b081f2d218304e3425b4a131bc82cef03"
+      ],
+      "rows": [
+        912578,
+        912578
+      ],
+      "changed_columns": [],
+      "index_equal": true,
+      "attrs_changed": []
+    },
+    "poststate": {
+      "equal": true,
+      "hashes": [
+        "b2f6d62a65db6773e94d144b0c1a5325f367eeb25c79c66b2730b5f8bf56bb84",
+        "b2f6d62a65db6773e94d144b0c1a5325f367eeb25c79c66b2730b5f8bf56bb84"
+      ],
+      "rows": [
+        912578,
+        912578
+      ],
+      "changed_columns": [],
+      "index_equal": true,
+      "attrs_changed": []
+    }
+  },
+  "timings": {
+    "px_S": {
+      "wall_seconds": 374.3318660389632,
+      "cpu_seconds": 374.173570713,
+      "started_monotonic": 8523805.730703615,
+      "ended_monotonic": 8524180.062739868,
+      "phases": {
+        "event_window_prepare": 0.6245168503373861,
+        "event_prestate_build": 0.0,
+        "lifecycle_build": 0.0,
+        "event_replay_total": 0.0,
+        "event_replay_shadow_legacy": 0.0,
+        "event_replay_shadow_fused": 0.0,
+        "pair_prepare": 1.3483529780060053,
+        "pair_parquet_write": 0.0,
+        "pair_stream_prepare": 1.3483529780060053,
+        "pair_window_enumeration": 2.173927964642644,
+        "pair_overlap_lookup": 0.4648195318877697,
+        "pair_arrow_encode": 0.3992655612528324,
+        "pair_dispatch_total": 135.46790442429483,
+        "pair_dispatch_remainder": 0.031054215505719185,
+        "pair_parquet_consume": 0.0,
+        "pair_summary_consume": 1.0309328697621822,
+        "pair_calibration_derive": 0.0,
+        "pair_calibration_hash": 0.0,
+        "pair_calibration_reduce": 0.0,
+        "pair_score_derive": 131.97961834818125,
+        "pair_score_reduce": 2.4262989908456802,
+        "pair_sink_finish": 75.53763819672167,
+        "pair_fingerprint": 0.0,
+        "market_impacts_build": 1.407586645334959,
+        "shared_exactness_identity": 0.0,
+        "shared_artifact_unattributed": 6.3525240160524845,
+        "shared_artifact_build_total": 223.77653616853058,
+        "baseline_validation": 6.279163062572479e-05,
+        "scorer_total": 92.04293281771243,
+        "aggregation_total": 8.865535257384181
+      },
+      "scorers": {
+        "pair_batch_read": 0.0,
+        "pair_column_derive": 0.0,
+        "pair_score": 0.0,
+        "local_best": 0.0,
+        "chain": 2.0943578481674194,
+        "cluster": 2.433307820931077,
+        "response": 1.8375119548290968,
+        "response_query": 1.0060564186424017,
+        "response_template_event_table": 1.2262721620500088,
+        "response_template_action_table": 0.2936478331685066,
+        "response_template_bank": 5.080251419916749,
+        "other_scorer": 78.07152736000717,
+        "aggregation": 0.2388629298657179,
+        "proxy_context": 4.8016079515218735,
+        "proxy_purpose": 1.807898012921214,
+        "proxy_reduction": 0.6630980875343084
+      }
+    },
+    "px_H": {
+      "wall_seconds": 319.44910312257707,
+      "cpu_seconds": 319.36537507900005,
+      "started_monotonic": 8524180.084508438,
+      "ended_monotonic": 8524499.533801045,
+      "phases": {
+        "event_window_prepare": 0.7493928745388985,
+        "event_prestate_build": 0.0,
+        "lifecycle_build": 0.0,
+        "event_replay_total": 0.0,
+        "event_replay_shadow_legacy": 0.0,
+        "event_replay_shadow_fused": 0.0,
+        "pair_prepare": 1.5890106447041035,
+        "pair_parquet_write": 0.0,
+        "pair_stream_prepare": 1.5890106447041035,
+        "pair_window_enumeration": 2.160791678354144,
+        "pair_overlap_lookup": 0.4595658350735903,
+        "pair_arrow_encode": 0.3903491869568825,
+        "pair_dispatch_total": 124.2342987190932,
+        "pair_dispatch_remainder": 0.007258465513586998,
+        "pair_parquet_consume": 0.0,
+        "pair_summary_consume": 1.0822486393153667,
+        "pair_calibration_derive": 0.0,
+        "pair_calibration_hash": 0.0,
+        "pair_calibration_reduce": 0.0,
+        "pair_score_derive": 120.71123986877501,
+        "pair_score_reduce": 2.4335517454892397,
+        "pair_sink_finish": 25.78863580711186,
+        "pair_fingerprint": 0.0,
+        "market_impacts_build": 2.2366371899843216,
+        "shared_exactness_identity": 0.0,
+        "shared_artifact_unattributed": 6.0414196122437716,
+        "shared_artifact_build_total": 163.65010154806077,
+        "baseline_validation": 8.04215669631958e-05,
+        "scorer_total": 96.44397132284939,
+        "aggregation_total": 10.29357323795557
+      },
+      "scorers": {
+        "pair_batch_read": 0.0,
+        "pair_column_derive": 0.0,
+        "pair_score": 0.0,
+        "local_best": 0.0,
+        "chain": 2.187528958544135,
+        "cluster": 2.726856030523777,
+        "response": 2.1403752993792295,
+        "response_query": 1.1039517968893051,
+        "response_template_event_table": 1.3766392953693867,
+        "response_template_action_table": 0.3551164250820875,
+        "response_template_bank": 5.164248200133443,
+        "other_scorer": 81.38925531692803,
+        "aggregation": 0.2463462371379137,
+        "proxy_context": 6.169640796259046,
+        "proxy_purpose": 1.8550730925053358,
+        "proxy_reduction": 0.6326705608516932
+      }
+    },
+    "px_Q": {
+      "wall_seconds": 341.608801856637,
+      "cpu_seconds": 341.53404587599994,
+      "started_monotonic": 8524499.568941884,
+      "ended_monotonic": 8524841.177935034,
+      "phases": {
+        "event_window_prepare": 0.7129775062203407,
+        "event_prestate_build": 0.0,
+        "lifecycle_build": 0.0,
+        "event_replay_total": 0.0,
+        "event_replay_shadow_legacy": 0.0,
+        "event_replay_shadow_fused": 0.0,
+        "pair_prepare": 1.4630999583750963,
+        "pair_parquet_write": 0.0,
+        "pair_stream_prepare": 1.4630999583750963,
+        "pair_window_enumeration": 2.174909111112356,
+        "pair_overlap_lookup": 0.46515784971415997,
+        "pair_arrow_encode": 0.40363944694399834,
+        "pair_dispatch_total": 111.75250136852264,
+        "pair_dispatch_remainder": 0.007020790129899979,
+        "pair_parquet_consume": 0.0,
+        "pair_summary_consume": 1.055242020636797,
+        "pair_calibration_derive": 0.0,
+        "pair_calibration_hash": 0.0,
+        "pair_calibration_reduce": 0.0,
+        "pair_score_derive": 108.24946128576994,
+        "pair_score_reduce": 2.4407772719860077,
+        "pair_sink_finish": 63.950735334306955,
+        "pair_fingerprint": 0.0,
+        "market_impacts_build": 1.7602640893310308,
+        "shared_exactness_identity": 0.0,
+        "shared_artifact_unattributed": 6.980092320591211,
+        "shared_artifact_build_total": 189.6633769851178,
+        "baseline_validation": 6.335973739624023e-05,
+        "scorer_total": 93.14073112793267,
+        "aggregation_total": 10.010893058031797
+      },
+      "scorers": {
+        "pair_batch_read": 0.0,
+        "pair_column_derive": 0.0,
+        "pair_score": 0.0,
+        "local_best": 0.0,
+        "chain": 1.9319210574030876,
+        "cluster": 2.246683919802308,
+        "response": 2.2327149379998446,
+        "response_query": 1.0730698015540838,
+        "response_template_event_table": 1.358332546427846,
+        "response_template_action_table": 0.2937030494213104,
+        "response_template_bank": 5.292455950751901,
+        "other_scorer": 78.71184986457229,
+        "aggregation": 0.24147595278918743,
+        "proxy_context": 5.959305705502629,
+        "proxy_purpose": 1.7657950017601252,
+        "proxy_reduction": 0.6536206472665071
+      }
+    },
+    "act_S": {
+      "wall_seconds": 341.61470838822424,
+      "cpu_seconds": 341.5162222409999,
+      "started_monotonic": 8524841.20253155,
+      "ended_monotonic": 8525182.817571096,
+      "phases": {
+        "event_window_prepare": 0.6825100593268871,
+        "event_prestate_build": 0.0,
+        "lifecycle_build": 0.0,
+        "event_replay_total": 0.0,
+        "event_replay_shadow_legacy": 0.0,
+        "event_replay_shadow_fused": 0.0,
+        "pair_prepare": 1.396505819633603,
+        "pair_parquet_write": 0.0,
+        "pair_stream_prepare": 1.396505819633603,
+        "pair_window_enumeration": 2.1890668999403715,
+        "pair_overlap_lookup": 0.4662722311913967,
+        "pair_arrow_encode": 0.39852949790656567,
+        "pair_dispatch_total": 130.91440291702747,
+        "pair_dispatch_remainder": 0.007312219589948654,
+        "pair_parquet_consume": 0.0,
+        "pair_summary_consume": 1.0466881692409515,
+        "pair_calibration_derive": 0.0,
+        "pair_calibration_hash": 0.0,
+        "pair_calibration_reduce": 0.0,
+        "pair_score_derive": 127.42114010080695,
+        "pair_score_reduce": 2.4392624273896217,
+        "pair_sink_finish": 44.36823849007487,
+        "pair_fingerprint": 0.0,
+        "market_impacts_build": 1.6416334994137287,
+        "shared_exactness_identity": 0.0,
+        "shared_artifact_unattributed": 6.1579324174672365,
+        "shared_artifact_build_total": 188.21509183198214,
+        "baseline_validation": 6.370246410369873e-05,
+        "scorer_total": 95.35832449235022,
+        "aggregation_total": 8.175248995423317
+      },
+      "scorers": {
+        "pair_batch_read": 0.0,
+        "pair_column_derive": 0.0,
+        "pair_score": 0.0,
+        "local_best": 0.0,
+        "chain": 2.6697389483451843,
+        "cluster": 2.3784593548625708,
+        "response": 1.8834750838577747,
+        "response_query": 0.9361505825072527,
+        "response_template_event_table": 1.2266936656087637,
+        "response_template_action_table": 0.280361020937562,
+        "response_template_bank": 5.089871754869819,
+        "other_scorer": 80.8935740813613,
+        "aggregation": 0.2266162633895874,
+        "proxy_context": 4.452108776196837,
+        "proxy_purpose": 1.531284535303712,
+        "proxy_reduction": 0.6420270930975676
+      }
+    },
+    "act_H": {
+      "wall_seconds": 385.22818371094763,
+      "cpu_seconds": 385.12760855600004,
+      "started_monotonic": 8525182.837543104,
+      "ended_monotonic": 8525568.066042492,
+      "phases": {
+        "event_window_prepare": 0.7646189946681261,
+        "event_prestate_build": 0.0,
+        "lifecycle_build": 0.0,
+        "event_replay_total": 0.0,
+        "event_replay_shadow_legacy": 0.0,
+        "event_replay_shadow_fused": 0.0,
+        "pair_prepare": 1.659517427906394,
+        "pair_parquet_write": 0.0,
+        "pair_stream_prepare": 1.659517427906394,
+        "pair_window_enumeration": 2.1779959592968225,
+        "pair_overlap_lookup": 0.4688664563000202,
+        "pair_arrow_encode": 0.3989133406430483,
+        "pair_dispatch_total": 154.78471238538623,
+        "pair_dispatch_remainder": 0.007101472467184067,
+        "pair_parquet_consume": 0.0,
+        "pair_summary_consume": 1.0493953134864569,
+        "pair_calibration_derive": 0.0,
+        "pair_calibration_hash": 0.0,
+        "pair_calibration_reduce": 0.0,
+        "pair_score_derive": 151.26984820701182,
+        "pair_score_reduce": 2.4583673924207687,
+        "pair_sink_finish": 58.431765066459775,
+        "pair_fingerprint": 0.0,
+        "market_impacts_build": 1.934748137369752,
+        "shared_exactness_identity": 0.0,
+        "shared_artifact_unattributed": 6.67465278878808,
+        "shared_artifact_build_total": 227.29579055681825,
+        "baseline_validation": 5.8921054005622864e-05,
+        "scorer_total": 99.48317309841514,
+        "aggregation_total": 10.20417583733797
+      },
+      "scorers": {
+        "pair_batch_read": 0.0,
+        "pair_column_derive": 0.0,
+        "pair_score": 0.0,
+        "local_best": 0.0,
+        "chain": 2.048256689682603,
+        "cluster": 2.4798937402665615,
+        "response": 1.8296250998973846,
+        "response_query": 0.9253224711865187,
+        "response_template_event_table": 1.2742464747279882,
+        "response_template_action_table": 0.34346603229641914,
+        "response_template_bank": 5.06847364641726,
+        "other_scorer": 85.5138889439404,
+        "aggregation": 0.24562493339180946,
+        "proxy_context": 6.112765928730369,
+        "proxy_purpose": 1.8331800531595945,
+        "proxy_reduction": 0.6428167019039392
+      }
+    }
+  },
+  "input_timing": {
+    "wall_seconds": 111.41089291870594,
+    "cpu_seconds": 111.355097335,
+    "started_monotonic": 8523660.37866491,
+    "ended_monotonic": 8523771.78955783
+  },
+  "zero_visible_automatic_cancels": 0,
+  "automatic_cancel_rows_by_table": {
+    "events": 0,
+    "event_prestate": 0,
+    "poststate": 0
+  },
+  "automatic_cancel_rows_remaining": 0,
+  "wall_seconds": 1912.775691241026,
+  "cpu_seconds": 1912.1883057119999,
+  "hashes": {
+    "px_S": "4308c710b9ca9746ff4918ee0d684aa1f18c02146ccce40e56dda711a4bfbd73",
+    "px_H": "4308c710b9ca9746ff4918ee0d684aa1f18c02146ccce40e56dda711a4bfbd73",
+    "px_Q": "dda16b65b050269f589b7a2b100e68ed4a314000c42f0f560759e47ced0ff910",
+    "act_S": "e912403667bfa1f2a798f01c1c0fbcccab7585860cabee872b83f29e1fd5044e",
+    "act_H": "e912403667bfa1f2a798f01c1c0fbcccab7585860cabee872b83f29e1fd5044e"
+  },
+  "engine_comparison": {
+    "px": {
+      "columns": 352,
+      "changed_columns": []
+    },
+    "act": {
+      "columns": 352,
+      "changed_columns": []
+    }
+  },
+  "v5_changed_columns": {
+    "px": [],
+    "act": []
+  },
+  "scope_start": {
+    "wall": 8523660.378514936,
+    "cpu_seconds": 557.670779,
+    "memory_bytes": 7946280960,
+    "memory_peak_bytes": 15982903296
+  },
+  "scope_end": {
+    "wall": 8525576.042262778,
+    "cpu_seconds": 2472.745229,
+    "memory_bytes": 9094144000,
+    "memory_peak_bytes": 30337241088
+  }
+}

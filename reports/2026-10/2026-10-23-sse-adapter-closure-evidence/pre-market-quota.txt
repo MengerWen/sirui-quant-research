@@ -1,0 +1,5 @@
+quota: Cannot stat() mounted device tmpfs: No such file or directory
+quota: Cannot stat() mounted device tmpfs: No such file or directory
+Disk quotas for user wenjie (uid 1005): 
+     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace
+      /dev/sdi2 6668968  10000000 10000000          116988       0       0        

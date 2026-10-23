@@ -1,0 +1,11 @@
+{
+  "absent": [
+    "/home/wenjie/src/sirui-quant-research/scripts/__pycache__/run_sse_adapter_closure_market.cpython-314.pyc",
+    "/home/wenjie/src/sirui-quant-research/scripts/__pycache__/run_sse_adapter_closure.cpython-314.pyc"
+  ],
+  "deleted_bytes": 53656,
+  "own_timers": [],
+  "server_revision": "8de2ca87c93672f4f23edf70159281c08d139f92",
+  "quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7325516  10000000 10000000          121550       0       0        \n",
+  "utc": "2026-10-23T02:19:09.855050+00:00"
+}

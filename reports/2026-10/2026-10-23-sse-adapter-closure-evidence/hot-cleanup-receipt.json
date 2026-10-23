@@ -1,0 +1,10 @@
+{
+  "path": "/tmp/wenjie-sse-adapter-closure-20261023",
+  "absent": true,
+  "generated_files": 0,
+  "deleted_logical_bytes": 0,
+  "reason": "\u8ba4\u8bc1\u7f13\u5b58\u76f4\u63a5\u53ea\u8bfb\uff0c\u5411\u91cf\u4e0e\u65f6\u949f\u53ea\u9a7b\u5185\u5b58\uff0c\u6ca1\u6709\u751f\u6210\u70ed\u526f\u672c",
+  "ability_retained": "\u53ef\u7531\u8ba4\u8bc1\u6df1\u5e02\u7f13\u5b58\u3001\u51bb\u7ed3\u53c2\u6570\u548c\u6e90\u7801\u7248\u672c\u91cd\u5efa",
+  "full_factor_vectors_persisted": false,
+  "utc": "2026-10-23T02:13:13.115007+00:00"
+}

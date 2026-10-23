@@ -1,0 +1,94 @@
+{
+  "references": [
+    {
+      "label": "old",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/delivery/reference.json.gz",
+      "sha256": "a46759297f5d2bd26d5142d17807a585d822e6d9eb6166e63ad2ab2b36b53fc4",
+      "code_revision": "1bc8b4ed8a7a43a2f13530718a0738f2b36d0a51",
+      "execution_revision": null,
+      "contains_decisions": {
+        "442d1322": false,
+        "22c9078e": false,
+        "ec7d8c0c": false
+      },
+      "parameter_sha256": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc",
+      "sources": {
+        "cancel": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-complete.json",
+          "rows": 3334155,
+          "sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce"
+        },
+        "order": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+          "rows": 16380411,
+          "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1"
+        },
+        "trade": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+          "rows": 9060485,
+          "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6"
+        }
+      }
+    },
+    {
+      "label": "r2",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/open5m-queue-f16-dm-20261021/market/full.json.gz",
+      "sha256": "620cbf9350f04c0aa59dc1f67e981ae55f18a82d8891ca72480fab458d06e05d",
+      "code_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+      "execution_revision": null,
+      "contains_decisions": {
+        "442d1322": true,
+        "22c9078e": true,
+        "ec7d8c0c": false
+      },
+      "parameter_sha256": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc",
+      "sources": {
+        "cancel": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-complete.json",
+          "rows": 3334155,
+          "sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce"
+        },
+        "order": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+          "rows": 16380411,
+          "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1"
+        },
+        "trade": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+          "rows": 9060485,
+          "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6"
+        }
+      }
+    },
+    {
+      "label": "v5",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-priorityworse-union-attribution-20261022/market-final/full.json.gz",
+      "sha256": "310bdec02e09e6f50d874022341424f62f5d8ca1eb11ac020bf605ec0642ffa0",
+      "code_revision": "c505cab0e6dc1ea0e72b7c2ed51ec5d9432fc211",
+      "execution_revision": null,
+      "contains_decisions": {
+        "442d1322": true,
+        "22c9078e": true,
+        "ec7d8c0c": true
+      },
+      "parameter_sha256": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc",
+      "sources": {
+        "cancel": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-complete.json",
+          "rows": 3334155,
+          "sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce"
+        },
+        "order": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+          "rows": 16380411,
+          "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1"
+        },
+        "trade": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+          "rows": 9060485,
+          "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6"
+        }
+      }
+    }
+  ]
+}

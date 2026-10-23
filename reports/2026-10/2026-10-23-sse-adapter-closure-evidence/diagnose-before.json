@@ -1,0 +1,1186 @@
+{
+  "revision": "cd83115e1d7e46c4afc90ddedb8ee7ca4d83f036",
+  "records": [
+    {
+      "code": "000001",
+      "comparison": {
+        "events": {
+          "equal": false,
+          "hashes": [
+            "b925933945c120e1255abe359ca8bdb5a7c06d42d5514b0a4908c00cf011452c",
+            "9708b71f2b28929689eaeb5e95690cd82300b881b240c593c8a6458ed56aee95"
+          ],
+          "rows": [
+            16937,
+            16937
+          ],
+          "index_equal": true,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "received_ts",
+            "vendor_aggressor_side_raw"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": []
+        },
+        "lifecycle": {
+          "equal": false,
+          "hashes": [
+            "96775a88aabf50404dcb305ec29014e411e904314728c53bb7163b69183f384d",
+            "415954408ef087f72ec961183d4df0ee33d655202e831fa57911c1c6a9c328d0"
+          ],
+          "rows": [
+            5828,
+            5828
+          ],
+          "index_equal": true,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "amount_reference_reason_pre"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": []
+        },
+        "event_prestate": {
+          "equal": false,
+          "hashes": [
+            "f4445cc400c8128db169acd2b0154d743673f24bbabbda8d1d50bf3663d4cd86",
+            "6eeb1f4799b9de3cfcaace9a9819e9170c780b4bd12f44c3a2fac479d6a5a346"
+          ],
+          "rows": [
+            13049,
+            13049
+          ],
+          "index_equal": true,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "amount_reference_reason_pre"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": [
+            "szse_replay_fix_c",
+            "order_event_semantics",
+            "szse_replay_version",
+            "replay_options",
+            "legal_unrested_trade_legs",
+            "szse_replay_fix_a",
+            "original_submissions_established"
+          ]
+        },
+        "poststate": {
+          "equal": false,
+          "hashes": [
+            "ec819e5a486fbc49363f789de1dde7b7941ada7b106dda13d0d15c840d3d0563",
+            "e5252bf244bd808a6b238d546cb069a115d4cbb3f17d103f55622b8e51c0899c"
+          ],
+          "rows": [
+            13049,
+            13049
+          ],
+          "index_equal": true,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "price_tick",
+            "qty_ahead_pre",
+            "amount_reference_reason_pre"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": []
+        }
+      },
+      "samples": [
+        {
+          "table": "post",
+          "column": "price_tick",
+          "S": {
+            "seq": 588089,
+            "event_leg": "trade_ask",
+            "action_order_id": 588088,
+            "action_side": "S",
+            "price_tick": 101900.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 102100,
+            "best_ask_tick_pre": 102200,
+            "bid_prices_topn_pre": [
+              102100,
+              102000,
+              101900,
+              101800,
+              101700
+            ],
+            "bid_qty_topn_pre": [
+              39500,
+              358400,
+              41400,
+              31100,
+              53200
+            ],
+            "ask_prices_topn_pre": [
+              102200,
+              102300,
+              102400,
+              102500,
+              102600
+            ],
+            "ask_qty_topn_pre": [
+              7900,
+              28400,
+              135600,
+              94000,
+              13121
+            ]
+          },
+          "H": {
+            "seq": 588089,
+            "event_leg": "trade_ask",
+            "action_order_id": 588088,
+            "action_side": "S",
+            "price_tick": 0.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 102100,
+            "best_ask_tick_pre": 102200,
+            "bid_prices_topn_pre": [
+              102100,
+              102000,
+              101900,
+              101800,
+              101700
+            ],
+            "bid_qty_topn_pre": [
+              39500,
+              358400,
+              41400,
+              31100,
+              53200
+            ],
+            "ask_prices_topn_pre": [
+              102200,
+              102300,
+              102400,
+              102500,
+              102600
+            ],
+            "ask_qty_topn_pre": [
+              7900,
+              28400,
+              135600,
+              94000,
+              13121
+            ]
+          }
+        },
+        {
+          "table": "post",
+          "column": "price_tick",
+          "S": {
+            "seq": 588623,
+            "event_leg": "trade_ask",
+            "action_order_id": 588622,
+            "action_side": "S",
+            "price_tick": 101900.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 102100,
+            "best_ask_tick_pre": 102200,
+            "bid_prices_topn_pre": [
+              102100,
+              102000,
+              101900,
+              101800,
+              101700
+            ],
+            "bid_qty_topn_pre": [
+              33100,
+              358400,
+              41400,
+              31100,
+              53200
+            ],
+            "ask_prices_topn_pre": [
+              102200,
+              102300,
+              102400,
+              102500,
+              102600
+            ],
+            "ask_qty_topn_pre": [
+              7900,
+              28400,
+              135600,
+              94000,
+              13121
+            ]
+          },
+          "H": {
+            "seq": 588623,
+            "event_leg": "trade_ask",
+            "action_order_id": 588622,
+            "action_side": "S",
+            "price_tick": 0.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 102100,
+            "best_ask_tick_pre": 102200,
+            "bid_prices_topn_pre": [
+              102100,
+              102000,
+              101900,
+              101800,
+              101700
+            ],
+            "bid_qty_topn_pre": [
+              33100,
+              358400,
+              41400,
+              31100,
+              53200
+            ],
+            "ask_prices_topn_pre": [
+              102200,
+              102300,
+              102400,
+              102500,
+              102600
+            ],
+            "ask_qty_topn_pre": [
+              7900,
+              28400,
+              135600,
+              94000,
+              13121
+            ]
+          }
+        },
+        {
+          "table": "post",
+          "column": "qty_ahead_pre",
+          "S": {
+            "seq": 2106306,
+            "event_leg": "order",
+            "action_order_id": 2106306,
+            "action_side": "B",
+            "price_tick": 101900.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 101800,
+            "best_ask_tick_pre": 101900,
+            "bid_prices_topn_pre": [
+              101800,
+              101700,
+              101600,
+              101500,
+              101400
+            ],
+            "bid_qty_topn_pre": [
+              12100,
+              9200,
+              23000,
+              63900,
+              63200
+            ],
+            "ask_prices_topn_pre": [
+              101900,
+              102000,
+              102100,
+              102200,
+              102300
+            ],
+            "ask_qty_topn_pre": [
+              800,
+              52000,
+              147100,
+              57400,
+              19000
+            ]
+          },
+          "H": {
+            "seq": 2106306,
+            "event_leg": "order",
+            "action_order_id": 2106306,
+            "action_side": "B",
+            "price_tick": 101900.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": 0,
+            "best_bid_tick_pre": 101800,
+            "best_ask_tick_pre": 101900,
+            "bid_prices_topn_pre": [
+              101800,
+              101700,
+              101600,
+              101500,
+              101400
+            ],
+            "bid_qty_topn_pre": [
+              12100,
+              9200,
+              23000,
+              63900,
+              63200
+            ],
+            "ask_prices_topn_pre": [
+              101900,
+              102000,
+              102100,
+              102200,
+              102300
+            ],
+            "ask_qty_topn_pre": [
+              800,
+              52000,
+              147100,
+              57400,
+              19000
+            ]
+          }
+        },
+        {
+          "table": "post",
+          "column": "qty_ahead_pre",
+          "S": {
+            "seq": 2301432,
+            "event_leg": "order",
+            "action_order_id": 2301432,
+            "action_side": "B",
+            "price_tick": 101800.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 101600,
+            "best_ask_tick_pre": 101800,
+            "bid_prices_topn_pre": [
+              101600,
+              101500,
+              101400,
+              101300,
+              101200
+            ],
+            "bid_qty_topn_pre": [
+              29000,
+              97200,
+              100400,
+              149100,
+              156600
+            ],
+            "ask_prices_topn_pre": [
+              101800,
+              101900,
+              102000,
+              102100,
+              102200
+            ],
+            "ask_qty_topn_pre": [
+              85300,
+              44490,
+              66600,
+              151100,
+              54800
+            ]
+          },
+          "H": {
+            "seq": 2301432,
+            "event_leg": "order",
+            "action_order_id": 2301432,
+            "action_side": "B",
+            "price_tick": 101800.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": 0,
+            "best_bid_tick_pre": 101600,
+            "best_ask_tick_pre": 101800,
+            "bid_prices_topn_pre": [
+              101600,
+              101500,
+              101400,
+              101300,
+              101200
+            ],
+            "bid_qty_topn_pre": [
+              29000,
+              97200,
+              100400,
+              149100,
+              156600
+            ],
+            "ask_prices_topn_pre": [
+              101800,
+              101900,
+              102000,
+              102100,
+              102200
+            ],
+            "ask_qty_topn_pre": [
+              85300,
+              44490,
+              66600,
+              151100,
+              54800
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "code": "000333",
+      "comparison": {
+        "events": {
+          "equal": false,
+          "hashes": [
+            "14fff7791e1e69a3934a336befa2cc9082c33c0acb5f88026e35988a03ca2637",
+            "3cd0f2925bad31f3de266b4309a29090b85a60e7750c2ba98c17cc2fde8aaa0b"
+          ],
+          "rows": [
+            43656,
+            43656
+          ],
+          "index_equal": false,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "received_ts",
+            "vendor_aggressor_side_raw",
+            "event_pos"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": []
+        },
+        "lifecycle": {
+          "equal": false,
+          "hashes": [
+            "8082c971384775915c7d55c3a626d4a9b2c84d79dcbb4c2bf935fcdc52ee5c0b",
+            "2567cca3311a2a8aeba4aec70c0183a625e16fd4542c5427a37ee8a531d88872"
+          ],
+          "rows": [
+            20412,
+            20412
+          ],
+          "index_equal": true,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "amount_reference_reason_pre"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": []
+        },
+        "event_prestate": {
+          "equal": false,
+          "hashes": [
+            "d36dcc259880bb3819331c06ae9ad0ac7ef319324c45051593b1954b1a38c5af",
+            "513aaf9233d7cb61458b7bce78584412c10096ae8939905c5c2cb6efb472716d"
+          ],
+          "rows": [
+            50774,
+            50774
+          ],
+          "index_equal": false,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "event_pos",
+            "price_level_qty_pre",
+            "amount_reference_reason_pre"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": [
+            "szse_replay_fix_c",
+            "order_event_semantics",
+            "szse_replay_version",
+            "replay_options",
+            "legal_unrested_trade_legs",
+            "szse_replay_fix_a",
+            "original_submissions_established"
+          ]
+        },
+        "poststate": {
+          "equal": false,
+          "hashes": [
+            "368e6a079246f4e4b8bcce686bf6b9237d22afe530c3052a37c525619d8e35ee",
+            "50ab3cece1616c217edc39e4bb172af71bc83a83f0ea059d49e0532faa2d1165"
+          ],
+          "rows": [
+            50774,
+            50774
+          ],
+          "index_equal": false,
+          "column_order": true,
+          "extra_columns": [],
+          "changed_columns": [
+            "event_pos",
+            "price_tick",
+            "price_level_qty_pre",
+            "qty_ahead_pre",
+            "amount_reference_reason_pre"
+          ],
+          "dtype_differences": {},
+          "attrs_changed": []
+        }
+      },
+      "samples": [
+        {
+          "table": "pre",
+          "column": "price_level_qty_pre",
+          "S": {
+            "seq": 4809671,
+            "event_leg": "trade_ask",
+            "action_order_id": 4809670,
+            "action_side": "S",
+            "price_tick": 782700.0,
+            "trade_price_tick": 782700,
+            "price_level_qty_pre": 113500,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 782700,
+            "best_ask_tick_pre": 783800,
+            "bid_prices_topn_pre": [
+              782700,
+              782600,
+              782500,
+              782400,
+              782300
+            ],
+            "bid_qty_topn_pre": [
+              500,
+              1500,
+              100,
+              1300,
+              100
+            ],
+            "ask_prices_topn_pre": [
+              783800,
+              783900,
+              784000,
+              784100,
+              784200
+            ],
+            "ask_qty_topn_pre": [
+              500,
+              13100,
+              4200,
+              200,
+              200
+            ]
+          },
+          "H": {
+            "seq": 4809671,
+            "event_leg": "trade_ask",
+            "action_order_id": 4809670,
+            "action_side": "S",
+            "price_tick": 782700.0,
+            "trade_price_tick": 782700,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 782700,
+            "best_ask_tick_pre": 783800,
+            "bid_prices_topn_pre": [
+              782700,
+              782600,
+              782500,
+              782400,
+              782300
+            ],
+            "bid_qty_topn_pre": [
+              500,
+              1500,
+              100,
+              1300,
+              100
+            ],
+            "ask_prices_topn_pre": [
+              783800,
+              783900,
+              784000,
+              784100,
+              784200
+            ],
+            "ask_qty_topn_pre": [
+              500,
+              13100,
+              4200,
+              200,
+              200
+            ]
+          }
+        },
+        {
+          "table": "pre",
+          "column": "price_level_qty_pre",
+          "S": {
+            "seq": 4809672,
+            "event_leg": "trade_ask",
+            "action_order_id": 4809670,
+            "action_side": "S",
+            "price_tick": 782600.0,
+            "trade_price_tick": 782600,
+            "price_level_qty_pre": 113500,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 782600,
+            "best_ask_tick_pre": 783800,
+            "bid_prices_topn_pre": [
+              782600,
+              782500,
+              782400,
+              782300,
+              782200
+            ],
+            "bid_qty_topn_pre": [
+              1500,
+              100,
+              1300,
+              100,
+              4000
+            ],
+            "ask_prices_topn_pre": [
+              783800,
+              783900,
+              784000,
+              784100,
+              784200
+            ],
+            "ask_qty_topn_pre": [
+              500,
+              13100,
+              4200,
+              200,
+              200
+            ]
+          },
+          "H": {
+            "seq": 4809672,
+            "event_leg": "trade_ask",
+            "action_order_id": 4809670,
+            "action_side": "S",
+            "price_tick": 782600.0,
+            "trade_price_tick": 782600,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 782600,
+            "best_ask_tick_pre": 783800,
+            "bid_prices_topn_pre": [
+              782600,
+              782500,
+              782400,
+              782300,
+              782200
+            ],
+            "bid_qty_topn_pre": [
+              1500,
+              100,
+              1300,
+              100,
+              4000
+            ],
+            "ask_prices_topn_pre": [
+              783800,
+              783900,
+              784000,
+              784100,
+              784200
+            ],
+            "ask_qty_topn_pre": [
+              500,
+              13100,
+              4200,
+              200,
+              200
+            ]
+          }
+        },
+        {
+          "table": "post",
+          "column": "price_level_qty_pre",
+          "S": {
+            "seq": 4809671,
+            "event_leg": "trade_ask",
+            "action_order_id": 4809670,
+            "action_side": "S",
+            "price_tick": 850000.0,
+            "price_level_qty_pre": 113500,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 782600,
+            "best_ask_tick_pre": 783800,
+            "bid_prices_topn_pre": [
+              782600,
+              782500,
+              782400,
+              782300,
+              782200
+            ],
+            "bid_qty_topn_pre": [
+              1500,
+              100,
+              1300,
+              100,
+              4000
+            ],
+            "ask_prices_topn_pre": [
+              783800,
+              783900,
+              784000,
+              784100,
+              784200
+            ],
+            "ask_qty_topn_pre": [
+              500,
+              13100,
+              4200,
+              200,
+              200
+            ]
+          },
+          "H": {
+            "seq": 4809671,
+            "event_leg": "trade_ask",
+            "action_order_id": 4809670,
+            "action_side": "S",
+            "price_tick": 0.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 782600,
+            "best_ask_tick_pre": 783800,
+            "bid_prices_topn_pre": [
+              782600,
+              782500,
+              782400,
+              782300,
+              782200
+            ],
+            "bid_qty_topn_pre": [
+              1500,
+              100,
+              1300,
+              100,
+              4000
+            ],
+            "ask_prices_topn_pre": [
+              783800,
+              783900,
+              784000,
+              784100,
+              784200
+            ],
+            "ask_qty_topn_pre": [
+              500,
+              13100,
+              4200,
+              200,
+              200
+            ]
+          }
+        },
+        {
+          "table": "post",
+          "column": "price_level_qty_pre",
+          "S": {
+            "seq": 4809672,
+            "event_leg": "trade_ask",
+            "action_order_id": 4809670,
+            "action_side": "S",
+            "price_tick": 850000.0,
+            "price_level_qty_pre": 113500,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 782600,
+            "best_ask_tick_pre": 783800,
+            "bid_prices_topn_pre": [
+              782600,
+              782500,
+              782400,
+              782300,
+              782200
+            ],
+            "bid_qty_topn_pre": [
+              700,
+              100,
+              1300,
+              100,
+              4000
+            ],
+            "ask_prices_topn_pre": [
+              783800,
+              783900,
+              784000,
+              784100,
+              784200
+            ],
+            "ask_qty_topn_pre": [
+              500,
+              13100,
+              4200,
+              200,
+              200
+            ]
+          },
+          "H": {
+            "seq": 4809672,
+            "event_leg": "trade_ask",
+            "action_order_id": 4809670,
+            "action_side": "S",
+            "price_tick": 0.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 782600,
+            "best_ask_tick_pre": 783800,
+            "bid_prices_topn_pre": [
+              782600,
+              782500,
+              782400,
+              782300,
+              782200
+            ],
+            "bid_qty_topn_pre": [
+              700,
+              100,
+              1300,
+              100,
+              4000
+            ],
+            "ask_prices_topn_pre": [
+              783800,
+              783900,
+              784000,
+              784100,
+              784200
+            ],
+            "ask_qty_topn_pre": [
+              500,
+              13100,
+              4200,
+              200,
+              200
+            ]
+          }
+        },
+        {
+          "table": "post",
+          "column": "price_tick",
+          "S": {
+            "seq": 590368,
+            "event_leg": "trade_bid",
+            "action_order_id": 590367,
+            "action_side": "B",
+            "price_tick": 765200.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 765100,
+            "best_ask_tick_pre": 765200,
+            "bid_prices_topn_pre": [
+              765100,
+              765000,
+              764900,
+              764600,
+              764500
+            ],
+            "bid_qty_topn_pre": [
+              3800,
+              11000,
+              3400,
+              300,
+              100
+            ],
+            "ask_prices_topn_pre": [
+              765200,
+              765400,
+              765900,
+              766000,
+              766600
+            ],
+            "ask_qty_topn_pre": [
+              100300,
+              100,
+              2700,
+              81900,
+              120600
+            ]
+          },
+          "H": {
+            "seq": 590368,
+            "event_leg": "trade_bid",
+            "action_order_id": 590367,
+            "action_side": "B",
+            "price_tick": 0.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 765100,
+            "best_ask_tick_pre": 765200,
+            "bid_prices_topn_pre": [
+              765100,
+              765000,
+              764900,
+              764600,
+              764500
+            ],
+            "bid_qty_topn_pre": [
+              3800,
+              11000,
+              3400,
+              300,
+              100
+            ],
+            "ask_prices_topn_pre": [
+              765200,
+              765400,
+              765900,
+              766000,
+              766600
+            ],
+            "ask_qty_topn_pre": [
+              100300,
+              100,
+              2700,
+              81900,
+              120600
+            ]
+          }
+        },
+        {
+          "table": "post",
+          "column": "price_tick",
+          "S": {
+            "seq": 591009,
+            "event_leg": "trade_bid",
+            "action_order_id": 591008,
+            "action_side": "B",
+            "price_tick": 780200.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 765100,
+            "best_ask_tick_pre": 765200,
+            "bid_prices_topn_pre": [
+              765100,
+              765000,
+              764900,
+              764600,
+              764500
+            ],
+            "bid_qty_topn_pre": [
+              3800,
+              11000,
+              3400,
+              300,
+              100
+            ],
+            "ask_prices_topn_pre": [
+              765200,
+              765400,
+              765900,
+              766000,
+              766600
+            ],
+            "ask_qty_topn_pre": [
+              100100,
+              100,
+              2700,
+              81900,
+              120600
+            ]
+          },
+          "H": {
+            "seq": 591009,
+            "event_leg": "trade_bid",
+            "action_order_id": 591008,
+            "action_side": "B",
+            "price_tick": 0.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 765100,
+            "best_ask_tick_pre": 765200,
+            "bid_prices_topn_pre": [
+              765100,
+              765000,
+              764900,
+              764600,
+              764500
+            ],
+            "bid_qty_topn_pre": [
+              3800,
+              11000,
+              3400,
+              300,
+              100
+            ],
+            "ask_prices_topn_pre": [
+              765200,
+              765400,
+              765900,
+              766000,
+              766600
+            ],
+            "ask_qty_topn_pre": [
+              100100,
+              100,
+              2700,
+              81900,
+              120600
+            ]
+          }
+        },
+        {
+          "table": "post",
+          "column": "qty_ahead_pre",
+          "S": {
+            "seq": 855808,
+            "event_leg": "order",
+            "action_order_id": 855808,
+            "action_side": "S",
+            "price_tick": 766600.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 766600,
+            "best_ask_tick_pre": 767000,
+            "bid_prices_topn_pre": [
+              766600,
+              766500,
+              766100,
+              766000,
+              765900
+            ],
+            "bid_qty_topn_pre": [
+              16400,
+              4200,
+              1200,
+              58900,
+              200
+            ],
+            "ask_prices_topn_pre": [
+              767000,
+              768400,
+              769500,
+              769600,
+              769800
+            ],
+            "ask_qty_topn_pre": [
+              100,
+              500,
+              200,
+              100,
+              200
+            ]
+          },
+          "H": {
+            "seq": 855808,
+            "event_leg": "order",
+            "action_order_id": 855808,
+            "action_side": "S",
+            "price_tick": 766600.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": 0,
+            "best_bid_tick_pre": 766600,
+            "best_ask_tick_pre": 767000,
+            "bid_prices_topn_pre": [
+              766600,
+              766500,
+              766100,
+              766000,
+              765900
+            ],
+            "bid_qty_topn_pre": [
+              16400,
+              4200,
+              1200,
+              58900,
+              200
+            ],
+            "ask_prices_topn_pre": [
+              767000,
+              768400,
+              769500,
+              769600,
+              769800
+            ],
+            "ask_qty_topn_pre": [
+              100,
+              500,
+              200,
+              100,
+              200
+            ]
+          }
+        },
+        {
+          "table": "post",
+          "column": "qty_ahead_pre",
+          "S": {
+            "seq": 892977,
+            "event_leg": "order",
+            "action_order_id": 892977,
+            "action_side": "S",
+            "price_tick": 766600.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": null,
+            "best_bid_tick_pre": 766600,
+            "best_ask_tick_pre": 768400,
+            "bid_prices_topn_pre": [
+              766600,
+              766000,
+              765900,
+              765600,
+              765500
+            ],
+            "bid_qty_topn_pre": [
+              1400,
+              60400,
+              200,
+              500,
+              5200
+            ],
+            "ask_prices_topn_pre": [
+              768400,
+              769500,
+              769600,
+              769800,
+              769900
+            ],
+            "ask_qty_topn_pre": [
+              500,
+              200,
+              100,
+              200,
+              200
+            ]
+          },
+          "H": {
+            "seq": 892977,
+            "event_leg": "order",
+            "action_order_id": 892977,
+            "action_side": "S",
+            "price_tick": 766600.0,
+            "price_level_qty_pre": 0,
+            "qty_ahead_pre": 0,
+            "best_bid_tick_pre": 766600,
+            "best_ask_tick_pre": 768400,
+            "bid_prices_topn_pre": [
+              766600,
+              766000,
+              765900,
+              765600,
+              765500
+            ],
+            "bid_qty_topn_pre": [
+              1400,
+              60400,
+              200,
+              500,
+              5200
+            ],
+            "ask_prices_topn_pre": [
+              768400,
+              769500,
+              769600,
+              769800,
+              769900
+            ],
+            "ask_qty_topn_pre": [
+              500,
+              200,
+              100,
+              200,
+              200
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,285 @@
+{
+  "revision": "70af5eb433262e8294520077519cd2256f798054",
+  "rows": [
+    {
+      "code": "000001",
+      "seq": 588089,
+      "order_id": 588088,
+      "event_leg": "trade_ask",
+      "table": "poststate",
+      "column": "price_tick",
+      "S_before": 101900.0,
+      "H_before": 0.0,
+      "independent_expected": 102100.0,
+      "basis": {
+        "public_trade_seq": 588089,
+        "public_execution_price": 102100.0
+      },
+      "S_after": 102100.0,
+      "H_after": 102100.0,
+      "both_match": true
+    },
+    {
+      "code": "000001",
+      "seq": 588623,
+      "order_id": 588622,
+      "event_leg": "trade_ask",
+      "table": "poststate",
+      "column": "price_tick",
+      "S_before": 101900.0,
+      "H_before": 0.0,
+      "independent_expected": 102100.0,
+      "basis": {
+        "public_trade_seq": 588623,
+        "public_execution_price": 102100.0
+      },
+      "S_after": 102100.0,
+      "H_after": 102100.0,
+      "both_match": true
+    },
+    {
+      "code": "000001",
+      "seq": 2106306,
+      "order_id": 2106306,
+      "event_leg": "order",
+      "table": "poststate",
+      "column": "qty_ahead_pre",
+      "S_before": null,
+      "H_before": 0,
+      "independent_expected": 0,
+      "basis": {
+        "initial_quantity": 300,
+        "quantity": 300,
+        "has_add": false
+      },
+      "S_after": 0,
+      "H_after": 0,
+      "both_match": true
+    },
+    {
+      "code": "000001",
+      "seq": 2301432,
+      "order_id": 2301432,
+      "event_leg": "order",
+      "table": "poststate",
+      "column": "qty_ahead_pre",
+      "S_before": null,
+      "H_before": 0,
+      "independent_expected": 0,
+      "basis": {
+        "initial_quantity": 2800,
+        "quantity": 2800,
+        "has_add": false
+      },
+      "S_after": 0,
+      "H_after": 0,
+      "both_match": true
+    },
+    {
+      "code": "000333",
+      "seq": 4809671,
+      "order_id": 4809670,
+      "event_leg": "trade_ask",
+      "table": "event_prestate",
+      "column": "price_level_qty_pre",
+      "S_before": 113500,
+      "H_before": 0,
+      "independent_expected": 0,
+      "basis": {
+        "public_price": 782700.0,
+        "side": "S",
+        "best": 783800,
+        "top_prices": [
+          783800,
+          783900,
+          784000,
+          784100,
+          784200
+        ],
+        "top_quantities": [
+          500,
+          13100,
+          4200,
+          200,
+          200
+        ]
+      },
+      "S_after": 0,
+      "H_after": 0,
+      "both_match": true
+    },
+    {
+      "code": "000333",
+      "seq": 4809672,
+      "order_id": 4809670,
+      "event_leg": "trade_ask",
+      "table": "event_prestate",
+      "column": "price_level_qty_pre",
+      "S_before": 113500,
+      "H_before": 0,
+      "independent_expected": 0,
+      "basis": {
+        "public_price": 782600.0,
+        "side": "S",
+        "best": 783800,
+        "top_prices": [
+          783800,
+          783900,
+          784000,
+          784100,
+          784200
+        ],
+        "top_quantities": [
+          500,
+          13100,
+          4200,
+          200,
+          200
+        ]
+      },
+      "S_after": 0,
+      "H_after": 0,
+      "both_match": true
+    },
+    {
+      "code": "000333",
+      "seq": 4809671,
+      "order_id": 4809670,
+      "event_leg": "trade_ask",
+      "table": "poststate",
+      "column": "price_level_qty_pre",
+      "S_before": 113500,
+      "H_before": 0,
+      "independent_expected": 0,
+      "basis": {
+        "public_price": 782700.0,
+        "side": "S",
+        "best": 783800,
+        "top_prices": [
+          783800,
+          783900,
+          784000,
+          784100,
+          784200
+        ],
+        "top_quantities": [
+          500,
+          13100,
+          4200,
+          200,
+          200
+        ]
+      },
+      "S_after": 0,
+      "H_after": 0,
+      "both_match": true
+    },
+    {
+      "code": "000333",
+      "seq": 4809672,
+      "order_id": 4809670,
+      "event_leg": "trade_ask",
+      "table": "poststate",
+      "column": "price_level_qty_pre",
+      "S_before": 113500,
+      "H_before": 0,
+      "independent_expected": 0,
+      "basis": {
+        "public_price": 782600.0,
+        "side": "S",
+        "best": 783800,
+        "top_prices": [
+          783800,
+          783900,
+          784000,
+          784100,
+          784200
+        ],
+        "top_quantities": [
+          500,
+          13100,
+          4200,
+          200,
+          200
+        ]
+      },
+      "S_after": 0,
+      "H_after": 0,
+      "both_match": true
+    },
+    {
+      "code": "000333",
+      "seq": 590368,
+      "order_id": 590367,
+      "event_leg": "trade_bid",
+      "table": "poststate",
+      "column": "price_tick",
+      "S_before": 765200.0,
+      "H_before": 0.0,
+      "independent_expected": 765200.0,
+      "basis": {
+        "public_trade_seq": 590368,
+        "public_execution_price": 765200.0
+      },
+      "S_after": 765200.0,
+      "H_after": 765200.0,
+      "both_match": true
+    },
+    {
+      "code": "000333",
+      "seq": 591009,
+      "order_id": 591008,
+      "event_leg": "trade_bid",
+      "table": "poststate",
+      "column": "price_tick",
+      "S_before": 780200.0,
+      "H_before": 0.0,
+      "independent_expected": 765200.0,
+      "basis": {
+        "public_trade_seq": 591009,
+        "public_execution_price": 765200.0
+      },
+      "S_after": 765200.0,
+      "H_after": 765200.0,
+      "both_match": true
+    },
+    {
+      "code": "000333",
+      "seq": 855808,
+      "order_id": 855808,
+      "event_leg": "order",
+      "table": "poststate",
+      "column": "qty_ahead_pre",
+      "S_before": null,
+      "H_before": 0,
+      "independent_expected": 0,
+      "basis": {
+        "initial_quantity": 1000,
+        "quantity": 1000,
+        "has_add": false
+      },
+      "S_after": 0,
+      "H_after": 0,
+      "both_match": true
+    },
+    {
+      "code": "000333",
+      "seq": 892977,
+      "order_id": 892977,
+      "event_leg": "order",
+      "table": "poststate",
+      "column": "qty_ahead_pre",
+      "S_before": null,
+      "H_before": 0,
+      "independent_expected": 0,
+      "basis": {
+        "initial_quantity": 100,
+        "quantity": 100,
+        "has_add": false
+      },
+      "S_after": 0,
+      "H_after": 0,
+      "both_match": true
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "revision": "f6592c062e05860419db3964c4aeb361fbeb7317",
+  "scientific_sources": {
+    "formal_engine": "1923b8a980d9e0d3e581dbc8ae21c88105b8f6bd63e2186c675e0fed5d1079e7",
+    "formal_scorers": "a3f2e80140e36b1d0b0f547ef360da85669d64c6962fee5ac2a6404de5ce0905",
+    "event_prestate": "848b51f12a835cd3c0dd02bc2b1caff08f0247644e93533694178a7baa72839e",
+    "event_prestate_accel": "4e73bfd7a50f94a120896303b201335a15bc104ff9d9998b3db3a48b87469412",
+    "szse_replay": "cc5b825b96c007b522a07bc051bbe8b8f7512d2e9a0e6ed94e19ed43cb6627db",
+    "formal_event_replay": "da47b395d0b070f0f0a7963821a1cbc349f46f6b6819b2f6721ae6c8c88cb823",
+    "sse_visible_input": "d15fdcef69ddee5dc81cd42032c1ad27d400af97057b1cf7d11dbd701c268499",
+    "sse_public_adapter": "1891b08c195ab8fd64e7609ee0b93ba9d71b598877578ddbd18d6d121e90d8fc"
+  },
+  "write_probe_absent": true
+}

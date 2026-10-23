@@ -1,0 +1,31 @@
+{
+  "utc": "2026-10-23T02:22:19.590637+00:00",
+  "config_path": "C:\\Users\\19927\\.codex\\config.toml",
+  "config_sha256": "97aee1fcce8eb829ff6d833c1fd26002c1da962830331360672f408420dcc199",
+  "config": {
+    "model": "gpt-6.1-sol",
+    "model_reasoning_effort": "xhigh",
+    "review_model": "gpt-6.1-sol",
+    "plan_mode_reasoning_effort": "xhigh"
+  },
+  "session_log_path": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\23\\rollout-2026-10-23T07-44-19-01a16600-5254-7950-b64f-49f575dad60e.jsonl",
+  "audited_log_bytes": 8137379,
+  "log_prefix_sha256": "ebee8985b2afd5498d3513c8a2913b6d6d226d8d7d00cc226117abbc077774c6",
+  "turn_contexts": [
+    {
+      "turn_id": "01a16600-6a17-7411-a25e-3cf1017932cc",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "turn_id": "01a16600-6a17-7411-a25e-3cf1017932cc",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ],
+  "passed": true,
+  "subagents_started": 0,
+  "auxiliary_model_requests": 0,
+  "translation_requests": 0,
+  "scope": "当前可见、可控制的调用；不将应用内部不可见辅助调用称为强制白名单"
+}

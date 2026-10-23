@@ -1,0 +1,24 @@
+{
+  "utc": "2026-10-23T02:22:19.590637+00:00",
+  "local_code_sha": "21520d85e72185de5e059f889231e02c457808b7",
+  "github_code_sha": "21520d85e72185de5e059f889231e02c457808b7",
+  "github_verified": true,
+  "wenjie_run_sync_sha": "8de2ca87c93672f4f23edf70159281c08d139f92",
+  "main_business_sha": "f6592c062e05860419db3964c4aeb361fbeb7317",
+  "supplemental_and_reduction_sha": "8de2ca87c93672f4f23edf70159281c08d139f92",
+  "guards": 15,
+  "all_exit_zero": true,
+  "active_seconds": 5493.825021175668,
+  "cpu_seconds": 31283.457021000002,
+  "no_doris": true,
+  "no_wangly": true,
+  "no_real_sse_input": true,
+  "full_factor_vectors_persisted": false,
+  "unresolved_system_disk_margin": {
+    "used_KiB": 7325516,
+    "limit_KiB": 10000000,
+    "remaining_GiB": 2.550586700439453,
+    "required_daily_GiB": 3,
+    "attribution": "账户增量未归因；本轮近期模块缓存131545字节，.cache本日无新增，未清理共享环境或其他任务材料"
+  }
+}

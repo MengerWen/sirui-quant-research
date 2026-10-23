@@ -1,0 +1,98 @@
+{
+  "utc": "2026-10-23T02:22:19.590637+00:00",
+  "root": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "files": [
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\closure_remote.py",
+      "bytes": 409,
+      "sha256": "c2183bfc25ee461fe2814594823d8f42039978400bf3fc1ac32ee62c4bd455e0",
+      "purpose": "本轮一次性SSH控制配方"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\closure_preflight.sh",
+      "bytes": 891,
+      "sha256": "a12221560967cbdf49eccf849cbd61d3359e0d302cef5113975162dd34e7b481",
+      "purpose": "本轮一次性SSH控制配方"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\closure_c1.sh",
+      "bytes": 1050,
+      "sha256": "db6605a2e8d3388a39d383c67993f55b5ea9371c23392885eb26c228436f0e95",
+      "purpose": "本轮一次性SSH控制配方"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\closure_checks.sh",
+      "bytes": 1149,
+      "sha256": "7471b792298576c10fc9c4c42e88063ec01c9dc60e763f09695776e170e28ccf",
+      "purpose": "本轮一次性SSH控制配方"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\closure_whitelist.sh",
+      "bytes": 798,
+      "sha256": "fd034b9a450190e6ae9d91aff4bbb89d84145e4cc29446108d7689f880448a92",
+      "purpose": "本轮一次性SSH控制配方"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\closure_status.sh",
+      "bytes": 929,
+      "sha256": "8d245557767882befcf100cf4f3a58b31fc275b0173cba697f74d08a9b03aa7a",
+      "purpose": "本轮一次性SSH控制配方"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\closure_finish_checks.sh",
+      "bytes": 1522,
+      "sha256": "c00d3553e98b69a6042e1ce8743863074c78c994cfa91e8b9c1711f23ef628a0",
+      "purpose": "本轮一次性SSH控制配方"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\closure_premarket.sh",
+      "bytes": 2623,
+      "sha256": "3cbf94d125ab3956cac602fc4ab01e9c84641820511354845714b4862b8644d7",
+      "purpose": "本轮一次性SSH控制配方"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\closure_market.sh",
+      "bytes": 1528,
+      "sha256": "8d6f1f925c59e180d457653b7c91e472a19d27a2fea29a6206caa697e86db887",
+      "purpose": "本轮一次性SSH控制配方"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\closure_monitor.sh",
+      "bytes": 419,
+      "sha256": "a21d41c3fc3b3b9c7e03525b45b916cb366f3d8214ed1f184a03031d4e416894",
+      "purpose": "本轮一次性SSH控制配方"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\closure_transfer.py",
+      "bytes": 3572,
+      "sha256": "d0c8bd89a02a39e01519872c369b38d09e15caf50ac3277c6dd5a5e5a7a8387c",
+      "purpose": "本轮一次性SSH控制配方"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\closure_closeout.sh",
+      "bytes": 3069,
+      "sha256": "40eefc83b9dd6ef24e16e0dfdf8c824186db6b7dee2ea84a5142c686950bdce4",
+      "purpose": "本轮一次性SSH控制配方"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\closure_disk_check.sh",
+      "bytes": 1631,
+      "sha256": "deaba4aad93e3b05c964f89c930ca83148e57e8b99750d2f1001296ef0b301a8",
+      "purpose": "本轮一次性SSH控制配方"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\__pycache__\\finalize_sse_adapter_closure.cpython-312.pyc",
+      "bytes": 22519,
+      "sha256": "a22f6e927bb4602b84cbaa5b7b2ca02dd2ab429886521e3dc1d6e366a8923ee2",
+      "purpose": "本轮本地语法检查字节码"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\__pycache__\\run_sse_adapter_closure_act_reference.cpython-312.pyc",
+      "bytes": 10311,
+      "sha256": "de086c0c16bac5b078206f2db728f58e5f9396c38e932b47f7d69889d516e07b",
+      "purpose": "本轮本地语法检查字节码"
+    }
+  ],
+  "runtime_process_check": "Get-CimInstance Win32_Process: closure_(remote|transfer).py 无匹配",
+  "durable_sources": "业务脚本已提交；服务器回读证据已逐文件核验；控制配方不含独有计算成果"
+}
