@@ -95,6 +95,8 @@ def frozen_reference_stages(args, root, manifests, reference):
                     pass
             timings[row["stage"]] = time.perf_counter() - started
         timing = dict(stage_wall_seconds=timings, input_cache=cache.telemetry(),
+                      matching_memory_bytes=stages.F40_GRAPH_MEMORY_BYTES,
+                      candidate_memory_bytes_per_worker=stages.F40_CANDIDATE_CACHE_BYTES,
                       boundary="frozen reference parameters; all date tasks and pool lifecycle; no parameter re-estimation")
     atomic_write_json(root / "f40_stage_timings" / "frozen.json", timing)
     result = dict(parameters=reference["parameters"], theta40_L=reference["theta40_L"],
@@ -169,6 +171,8 @@ def run(args):
                     python=sys.executable, numpy_version=np.__version__, max_output_bytes=args.max_output_bytes,
                     reference_root=str(args.reference_root) if args.reference_root else None,
                     frozen_reference_parameters=args.frozen_reference,
+                    matching_memory_bytes=stages.F40_GRAPH_MEMORY_BYTES,
+                    candidate_memory_bytes_per_worker=stages.F40_CANDIDATE_CACHE_BYTES,
                     performance_acceptance_eligible=args.profile is None)
     atomic_write_json(root / "identity.json", identity)
     original = stages._day_stage

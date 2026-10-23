@@ -25,15 +25,20 @@ from algobench.formal_calibration_quantiles import WeightedSupportRun, merge_equ
 from algobench.ml.artifacts import atomic_write_json
 from algobench.artifact_io import ObjectPublication, publish_file
 
+F40_GRAPH_MEMORY_BYTES = 48 * 1024**3
+F40_CANDIDATE_CACHE_BYTES = 512 * 1024**2
+
 
 def _canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
 
 
-def _initialize_f40_worker(matching_lock, component_workers=1):
+def _initialize_f40_worker(matching_lock, component_workers=1, matching_memory_bytes=F40_GRAPH_MEMORY_BYTES, candidate_memory_bytes=F40_CANDIDATE_CACHE_BYTES):
     # forkserver 可跨阶段存活；worker 必须使用当前阶段的锁路径。
     os.environ["SIRUI_F40_MATCH_LOCK"] = matching_lock
     os.environ["SIRUI_F40_COMPONENT_WORKERS"] = str(component_workers)
+    os.environ["SIRUI_F40_MATCH_MEMORY_BYTES"] = str(matching_memory_bytes)
+    os.environ["SIRUI_F40_CANDIDATE_MEMORY_BYTES"] = str(candidate_memory_bytes)
 
 
 @contextmanager
@@ -250,7 +255,7 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
     with local_f40_sources(input_path, inputs, cache=input_cache, verify_archive_on_hit=stage != "episode") as local_root:
         input_seconds = time.perf_counter() - input_started
         tasks = [(str(local_root / row["file"]), row, business_stage, asdict(parameters), theta_length) for row in inputs["sources"]]
-        if stage == "cost":
+        if stage in {"cost", "match_1"}:
             tasks.sort(key=lambda task: (-int(task[1].get("episodes", 0)) * int(task[1].get("orders", 0)), task[1]["code"]))
         runs = {}
         audits = {}
@@ -383,6 +388,8 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         stage_timings[stage] = time.perf_counter() - stage_started
         atomic_write_json(timing_path, {"business_revision": revision, "stage_wall_seconds": stage_timings,
             "workers": workers, "day_concurrency": day_concurrency, "component_workers": component_workers,
+            "matching_memory_bytes": F40_GRAPH_MEMORY_BYTES,
+            "candidate_memory_bytes_per_worker": F40_CANDIDATE_CACHE_BYTES,
             "stage_day_concurrency": date_resources,
             "input_cache": input_cache.telemetry() if input_cache is not None else None,
             "boundary": "stage entry through all date tasks, pool shutdown, cache preparation, reduction and quantiles"})

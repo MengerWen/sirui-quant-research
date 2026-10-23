@@ -11,7 +11,8 @@ from algobench import formal_f40_stages as stages
 from test_formal_f40_stages import lifecycle_case
 
 
-def test_cost_schedules_large_inputs_first_with_stable_exact_reduction(tmp_path, monkeypatch):
+@pytest.mark.parametrize("stage", ["cost", "match_1"])
+def test_expensive_stages_schedule_large_inputs_first_with_stable_exact_reduction(tmp_path, monkeypatch, stage):
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
     import calibrate_open5m_f40_stages as calibration
@@ -37,7 +38,7 @@ def test_cost_schedules_large_inputs_first_with_stable_exact_reduction(tmp_path,
     monkeypatch.setattr(calibration, "local_f40_sources", local)
     monkeypatch.setattr(calibration, "_bounded_map", collect)
     actual, receipt = calibration._day_stage(root=tmp_path / "result", day=source["date"],
-        source_path=tmp_path / "source.json", source=source, stage="cost",
+        source_path=tmp_path / "source.json", source=source, stage=stage,
         parameters=StructuralCalibrationParameters(), theta_length=1., pool=None,
         progress_path=tmp_path / "progress.json")
     expected = merge_equal_stock_days([by_code[code] for code in sorted(by_code)])

@@ -182,13 +182,21 @@ def _observe(phase, **details):
 
 @contextmanager
 def _memory_slot(edges):
-    from .formal_f40_execution import current_f40_execution, exclusive_file_lock
-    path = current_f40_execution().matching_lock
+    from .formal_f40_execution import current_f40_execution, exclusive_file_lock, weighted_file_slots
+    settings = current_f40_execution()
+    path = settings.matching_lock
     if not path or edges < 5_000_000:
         yield 0.
         return
     started = time.perf_counter()
-    with exclusive_file_lock(path):
+    if settings.matching_memory_bytes:
+        # CSR、目标矩阵、取负成本和临时数组统一预留；小图另留账户余量。
+        quantum = 1024**3
+        required = (edges * 64 + 256 * 1024**2 + quantum - 1) // quantum
+        admission = weighted_file_slots(path, required=required, capacity=settings.matching_memory_bytes // quantum)
+    else:
+        admission = exclusive_file_lock(path)
+    with admission:
         yield time.perf_counter() - started
 
 
