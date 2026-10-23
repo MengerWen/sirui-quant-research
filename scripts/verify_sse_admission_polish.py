@@ -15,6 +15,53 @@ a,common=c.a,c.common
 ROOT=Path('/home/wenjie/hdd-store/outputs/sirui/sse-residual-polish-20261024')
 
 
+def checked_phase_projection(frame, expected):
+    selected=frame.loc[a.pd.to_numeric(frame.mdtime).ge(93000000) &
+        a.pd.to_numeric(frame.mdtime).lt(93500000), ['code','mdtime','tradingphasecode']].copy()
+    selected['code']=selected.code.astype('string').str.slice(0,6)
+    for name in ('mdtime','tradingphasecode'):
+        selected[name]=a.pd.to_numeric(selected[name],errors='raise').astype('int64')
+    selected=selected.sort_values(['code','mdtime','tradingphasecode'],kind='stable').reset_index(drop=True)
+    if a.frame_digest(selected)!=expected:
+        raise ValueError('certified phase projection differs from accepted phase rows')
+    return selected
+
+
+def current_phase_and_clock(preparation,codes):
+    from certify_sse_native_replay_r3 import read_projection
+    from certify_sse_native_replay_r2 import remove_day
+    projection_root=Path('/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022')
+    frame,errors=read_projection(projection_root,'q1',a.DAY)
+    if errors:raise ValueError('certified Q1 source verification failed: '+str(errors))
+    phases=checked_phase_projection(frame,preparation['phase_comparison']['r3_hash'])
+    statuses=a.phase_statuses(phases,codes)
+    phase=dict(status='passed',stocks=len(statuses),present=sum(s.present for s in statuses.values()),
+        excluded=sum(s.excluded for s in statuses.values()),missing=sum(not s.present for s in statuses.values()),
+        rows=len(phases),content_sha256=a.frame_digest(phases),
+        source_catalog=str(projection_root/'q1/catalog.json'),source_catalog_sha256=sha(projection_root/'q1/catalog.json'))
+    a.HOT=Path('/tmp/wenjie-sse-admission-polish-20261024')
+    tables,paths,identity=a.read_sse_tables()
+    try:
+        if identity!=preparation['source']:raise ValueError('SSE source identity differs from accepted source')
+        indices,timing=a.channel_indices(tables,input_sha256=a.digest(identity['shards']))
+        checks=[]
+        for item in preparation['indices']:
+            manifest=Path(item['path']).with_suffix('.npz.json')
+            retained=json.loads(manifest.read_text())
+            if retained['payload_sha256']!=item['sha256']:raise ValueError('retained clock payload identity differs')
+            expected={k:v for k,v in retained.items() if k!='payload_sha256'}
+            index=indices[expected['channel_no']]
+            if index.identity!=expected:raise ValueError('rebuilt equity clock differs from accepted identity')
+            checks.append(dict(channel=index.channel_no,content_sha256=index.identity['content_sha256'],
+                retained_manifest=str(manifest),manifest_sha256=sha(manifest),identical=True))
+        clock=dict(status='passed',indices=checks,timing=timing,source=identity,
+            method='从认证逐笔源在内存重建，与保留的数组、内容、代码和输入身份逐项相等')
+    finally:
+        remove_day(a.HOT/a.DAY,paths,ROOT/'admission-input-cleanup')
+        if not any(a.HOT.iterdir()):a.HOT.rmdir()
+    return phase,clock
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--publish-verified-quote',action='store_true')
@@ -46,18 +93,7 @@ def main():
     except (FileNotFoundError,ValueError) as error:
         result['quote'].update(status='blocked',error=str(error))
     preparation=json.loads((a.ROOT/'prepare.json').read_text())
-    a.checked_path(a.ROOT/'phases.parquet',preparation['phases_sha256'])
-    phases=a.pd.read_parquet(a.ROOT/'phases.parquet')
-    statuses=a.phase_statuses(phases,sorted(universe.code.astype(str)))
-    result['phase']=dict(stocks=len(statuses),present=sum(s.present for s in statuses.values()),
-        excluded=sum(s.excluded for s in statuses.values()),missing=sum(not s.present for s in statuses.values()),
-        phase_sha256=sha(a.ROOT/'phases.parquet'))
-    indices=[]
-    for item in preparation['indices']:
-        a.checked_path(item['path'],item['sha256'])
-        index=a.ChannelSequenceIndex.load(item['path'],expected_clock=a.EQUITY_CLOCK)
-        indices.append(dict(channel=index.channel_no,path=item['path'],sha256=item['sha256']))
-    result['clock']=dict(status='passed',indices=indices)
+    result['phase'],result['clock']=current_phase_and_clock(preparation,sorted(universe.code.astype(str)))
     parameters=json.loads(Path(common.PARAMETERS).read_text())
     inventory=json.loads((a.ROOT/'smoke-inventory.json').read_text())
     a.checked_path(common.PARAMETERS,inventory['parameters']['sha256'])
