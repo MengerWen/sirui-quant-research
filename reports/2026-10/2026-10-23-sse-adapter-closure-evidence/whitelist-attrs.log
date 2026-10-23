@@ -1,0 +1,2 @@
+Running as unit: guard-sse-closure-whitelist-attrs-80f894b5.scope; invocation ID: 9ab4adc73d144fa7aafe60fdf85d5449
+{"allowed": ["received_ts", "vendor_aggressor_side_raw", "event_pos", "attrs.szse_replay_version", "attrs.szse_replay_fix_a", "attrs.szse_replay_fix_c", "attrs.replay_options", "attrs.order_event_semantics", "attrs.original_submissions_established", "attrs.legal_unrested_trade_legs"], "failed": []}

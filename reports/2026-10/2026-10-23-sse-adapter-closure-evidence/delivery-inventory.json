@@ -2,6 +2,11 @@
   "utc": "2026-10-23T02:25:07.002837+00:00",
   "files": [
     {
+      "path": ".gitattributes",
+      "bytes": 9,
+      "sha256": "8b9c3028d6467ff3be7c793141927841d70f47f52d0590677438f488ca154992"
+    },
+    {
       "path": "act-v5-budget.json",
       "bytes": 122,
       "sha256": "096b27dd00938bf2b4aee5e401c46926f2009e3ab57d48779ae716f327ad29dc"
@@ -397,8 +402,8 @@
       "sha256": "eb9d3dc2a313aa8d025804378c7fd679fa28c510dd89c765beca0285b494f5b4"
     }
   ],
-  "count": 79,
-  "bytes": 7459124,
+  "count": 80,
+  "bytes": 7459133,
   "server_readback_verified": true,
   "report_path": "2026-10-23-sse-adapter-closure.md",
   "report_sha256": "bfa089661a9c4735c809431173532b737e77eea88223d4472de9d9e540ee12c6"

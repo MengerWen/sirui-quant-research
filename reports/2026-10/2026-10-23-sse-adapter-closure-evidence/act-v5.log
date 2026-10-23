@@ -1,0 +1,24 @@
+Running as unit: guard-sse-closure-act-v5-6c56c217.scope; invocation ID: 8dd4cb171c5f4feea75cea5ad159c2c1
+{"completed": 128, "total": 2858, "code": "002821", "status": "completed", "error": null}
+{"completed": 256, "total": 2858, "code": "301171", "status": "completed", "error": null}
+{"completed": 384, "total": 2858, "code": "300488", "status": "completed", "error": null}
+{"completed": 512, "total": 2858, "code": "002975", "status": "completed", "error": null}
+{"completed": 640, "total": 2858, "code": "002229", "status": "completed", "error": null}
+{"completed": 768, "total": 2858, "code": "002368", "status": "completed", "error": null}
+{"completed": 896, "total": 2858, "code": "300317", "status": "completed", "error": null}
+{"completed": 1024, "total": 2858, "code": "000791", "status": "completed", "error": null}
+{"completed": 1152, "total": 2858, "code": "002221", "status": "completed", "error": null}
+{"completed": 1280, "total": 2858, "code": "002248", "status": "completed", "error": null}
+{"completed": 1408, "total": 2858, "code": "002066", "status": "completed", "error": null}
+{"completed": 1536, "total": 2858, "code": "001373", "status": "completed", "error": null}
+{"completed": 1664, "total": 2858, "code": "000565", "status": "completed", "error": null}
+{"completed": 1792, "total": 2858, "code": "000589", "status": "completed", "error": null}
+{"completed": 1920, "total": 2858, "code": "300651", "status": "completed", "error": null}
+{"completed": 2048, "total": 2858, "code": "003001", "status": "completed", "error": null}
+{"completed": 2176, "total": 2858, "code": "002540", "status": "completed", "error": null}
+{"completed": 2304, "total": 2858, "code": "301011", "status": "completed", "error": null}
+{"completed": 2432, "total": 2858, "code": "000548", "status": "completed", "error": null}
+{"completed": 2560, "total": 2858, "code": "000978", "status": "completed", "error": null}
+{"completed": 2688, "total": 2858, "code": "002333", "status": "completed", "error": null}
+{"completed": 2816, "total": 2858, "code": "002198", "status": "completed", "error": null}
+{"completed": 2888, "reused": 30, "affected_stocks": 0, "changed_columns": 0}

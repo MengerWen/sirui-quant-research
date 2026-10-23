@@ -1,0 +1,58 @@
+Running as unit: guard-sse-closure-market-62dc7b42.scope; invocation ID: 82c1474a52214dbabe163463f71d501f
+{"completed": 128, "total": 2888, "code": "000561", "status": "completed", "error": null}
+{"completed": 256, "total": 2888, "code": "000768", "status": "completed", "error": null}
+{"completed": 384, "total": 2888, "code": "000972", "status": "completed", "error": null}
+{"completed": 512, "total": 2888, "code": "001382", "status": "completed", "error": null}
+{"completed": 640, "total": 2888, "code": "002115", "status": "completed", "error": null}
+{"completed": 768, "total": 2888, "code": "002245", "status": "completed", "error": null}
+{"completed": 896, "total": 2888, "code": "002392", "status": "completed", "error": null}
+{"completed": 1024, "total": 2888, "code": "002540", "status": "completed", "error": null}
+{"completed": 1152, "total": 2888, "code": "002653", "status": "completed", "error": null}
+{"completed": 1280, "total": 2888, "code": "002819", "status": "completed", "error": null}
+{"completed": 1408, "total": 2888, "code": "002958", "status": "completed", "error": null}
+{"completed": 1536, "total": 2888, "code": "300041", "status": "completed", "error": null}
+{"completed": 1664, "total": 2888, "code": "300189", "status": "completed", "error": null}
+{"completed": 1792, "total": 2888, "code": "300338", "status": "completed", "error": null}
+{"completed": 1920, "total": 2888, "code": "300477", "status": "completed", "error": null}
+{"completed": 2048, "total": 2888, "code": "300609", "status": "completed", "error": null}
+{"completed": 2176, "total": 2888, "code": "300739", "status": "completed", "error": null}
+{"completed": 2304, "total": 2888, "code": "300871", "status": "completed", "error": null}
+{"completed": 2432, "total": 2888, "code": "301002", "status": "completed", "error": null}
+{"completed": 2560, "total": 2888, "code": "301159", "status": "completed", "error": null}
+{"completed": 2688, "total": 2888, "code": "301302", "status": "completed", "error": null}
+{"completed": 2816, "total": 2888, "code": "301548", "status": "completed", "error": null}
+{"code": "000725", "phase": "input", "status": "started"}
+{"code": "000725", "phase": "input", "status": "completed", "timing": {"wall_seconds": 111.41089291870594, "cpu_seconds": 111.355097335, "started_monotonic": 8523660.37866491, "ended_monotonic": 8523771.78955783}}
+{"code": "000725", "phase": "engine", "variant": "px", "input": "S", "status": "started"}
+{"code": "000725", "phase": "engine", "variant": "px", "input": "S", "status": "completed", "wall_seconds": 374.3318660389632, "cpu_seconds": 374.173570713}
+{"code": "000725", "phase": "engine", "variant": "px", "input": "H", "status": "started"}
+{"code": "000725", "phase": "engine", "variant": "px", "input": "H", "status": "completed", "wall_seconds": 319.44910312257707, "cpu_seconds": 319.36537507900005}
+{"code": "000725", "phase": "engine", "variant": "px", "input": "Q", "status": "started"}
+{"code": "000725", "phase": "engine", "variant": "px", "input": "Q", "status": "completed", "wall_seconds": 341.608801856637, "cpu_seconds": 341.53404587599994}
+{"code": "000725", "phase": "engine", "variant": "act", "input": "S", "status": "started"}
+{"code": "000725", "phase": "engine", "variant": "act", "input": "S", "status": "completed", "wall_seconds": 341.61470838822424, "cpu_seconds": 341.5162222409999}
+{"code": "000725", "phase": "engine", "variant": "act", "input": "H", "status": "started"}
+{"code": "000725", "phase": "engine", "variant": "act", "input": "H", "status": "completed", "wall_seconds": 385.22818371094763, "cpu_seconds": 385.12760855600004}
+{"completed": 128, "total": 2887, "code": "002254", "status": "completed", "error": null}
+{"completed": 256, "total": 2887, "code": "301171", "status": "completed", "error": null}
+{"completed": 384, "total": 2887, "code": "000975", "status": "completed", "error": null}
+{"completed": 512, "total": 2887, "code": "300592", "status": "completed", "error": null}
+{"completed": 640, "total": 2887, "code": "300921", "status": "completed", "error": null}
+{"completed": 768, "total": 2887, "code": "002927", "status": "completed", "error": null}
+{"completed": 896, "total": 2887, "code": "300086", "status": "completed", "error": null}
+{"completed": 1024, "total": 2887, "code": "300873", "status": "completed", "error": null}
+{"completed": 1152, "total": 2887, "code": "000917", "status": "completed", "error": null}
+{"completed": 1280, "total": 2887, "code": "002583", "status": "completed", "error": null}
+{"completed": 1408, "total": 2887, "code": "002478", "status": "completed", "error": null}
+{"completed": 1536, "total": 2887, "code": "300213", "status": "completed", "error": null}
+{"completed": 1664, "total": 2887, "code": "002315", "status": "completed", "error": null}
+{"completed": 1792, "total": 2887, "code": "002875", "status": "completed", "error": null}
+{"completed": 1920, "total": 2887, "code": "301113", "status": "completed", "error": null}
+{"completed": 2048, "total": 2887, "code": "300931", "status": "completed", "error": null}
+{"completed": 2176, "total": 2887, "code": "300415", "status": "completed", "error": null}
+{"completed": 2304, "total": 2887, "code": "301339", "status": "completed", "error": null}
+{"completed": 2432, "total": 2887, "code": "300288", "status": "completed", "error": null}
+{"completed": 2560, "total": 2887, "code": "301636", "status": "completed", "error": null}
+{"completed": 2688, "total": 2887, "code": "002869", "status": "completed", "error": null}
+{"completed": 2816, "total": 2887, "code": "002116", "status": "completed", "error": null}
+{"completed": 2888, "input_unequal": 0, "engine_unequal": 0}
