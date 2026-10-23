@@ -68,3 +68,6 @@ def test_current_worker_initialization_pins_both_memory_budgets(tmp_path, monkey
     assert actual.matching_lock == path
     assert actual.matching_memory_bytes == 48 * 1024**3
     assert actual.candidate_memory_bytes == 512 * 1024**2
+    import pyarrow as pa
+    assert pa.cpu_count() == 1
+    assert pa.io_thread_count() == 1

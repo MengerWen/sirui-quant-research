@@ -39,6 +39,9 @@ def _initialize_f40_worker(matching_lock, component_workers=1, matching_memory_b
     os.environ["SIRUI_F40_COMPONENT_WORKERS"] = str(component_workers)
     os.environ["SIRUI_F40_MATCH_MEMORY_BYTES"] = str(matching_memory_bytes)
     os.environ["SIRUI_F40_CANDIDATE_MEMORY_BYTES"] = str(candidate_memory_bytes)
+    import pyarrow as pa
+    pa.set_cpu_count(1)
+    pa.set_io_thread_count(1)
 
 
 @contextmanager
@@ -145,23 +148,37 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
         if manifest.get("identity_sha256") == key and archive.is_file() and (defer_archive_validation or file_sha256(archive, release_cache=True) == manifest["archive"]["sha256"]):
             return manifest_path, manifest
     cache.mkdir(parents=True, exist_ok=True)
+    preparation_started = time.perf_counter()
     with local_f40_sources(source_path, source, cache=input_cache) as local, tempfile.TemporaryDirectory(
             prefix="sirui-f40-prepared-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as prepared_root:
+        input_seconds = time.perf_counter() - preparation_started
         prepared = Path(prepared_root)/"prepared"
         prepared.mkdir()
         tasks = [(str(local / row["file"]), row, parameters, str(prepared / row["file"])) for row in source["sources"]]
         rows = []
+        workers_started = time.perf_counter()
         for row in _bounded_map(pool, tasks, prepare_f40_source):
             rows.append(row)
             if len(rows) % 16 == 0:
                 atomic_write_json(progress_path, {"phase": "f40_prepare_episodes", "date": day, "completed_stocks": len(rows), "total_stocks": len(tasks), "updated_unix": time.time()})
         rows.sort(key=lambda row: row["code"])
+        worker_seconds = time.perf_counter() - workers_started
+        archive_started = time.perf_counter()
         archive = archive_f40_sources(prepared, cache / "episodes.tar", rows,
             object_publication=ObjectPublication.for_path(cache / "episodes.tar"))
+        archive_seconds = time.perf_counter() - archive_started
     manifest = {"identity_sha256": key, "sources": rows, "archive": archive,
-        "source_business_revision": source["business_revision"], "universe_hash": source["universe_hash"]}
-    atomic_write_json(manifest_path, manifest)
+        "source_business_revision": source["business_revision"], "universe_hash": source["universe_hash"],
+        "preparation_wall_seconds": {"source_validation_and_extraction": input_seconds,
+            "stock_episode_preparation": worker_seconds, "archive_publication_and_readback": archive_seconds}}
+    _publish_stage_record(manifest_path, manifest)
     return manifest_path, manifest
+
+
+def _publish_stage_record(path, record):
+    publication = ObjectPublication.for_path(path)
+    with tempfile.TemporaryDirectory(prefix="sirui-f40-record-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
+        return atomic_write_json(path, record, object_publication=publication, staging_root=local)
 
 
 def _publish_stage_outputs(directory, combined, audits):
@@ -235,17 +252,14 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
             if len(runs) == 1:
                 combined[name] = runs[0][2]
         if len(combined) == 2:
-            arrays = {key + suffix: getattr(run, attribute) for key, run in combined.items()
-                      for suffix, attribute in (("_values", "values"), ("_weights", "weights"))}
-            np.savez(support_path, **arrays)
-            audit_path = stage_root / "stock_audit.jsonl"
-            audit_path.write_text(json.dumps({"date": day, "source_day_pack_sha256": day_receipt["pack_sha256"],
-                "raw_gap_stock_weighting": "preserved_from_day_collection", "completed_stocks": len(source["sources"])}) + "\n")
-            receipt = {**identity, "identity_sha256": identity_sha, "support_sha256": file_sha256(support_path),
-                "audit_sha256": file_sha256(audit_path), "eligible": {name: run.eligible_observations for name, run in combined.items()},
+            daily_audit = {"date": day, "source_day_pack_sha256": day_receipt["pack_sha256"],
+                "raw_gap_stock_weighting": "preserved_from_day_collection", "completed_stocks": len(source["sources"])}
+            support_sha, audit_sha = _publish_stage_outputs(stage_root, combined, {"daily": daily_audit})
+            receipt = {**identity, "identity_sha256": identity_sha, "support_sha256": support_sha,
+                "audit_sha256": audit_sha, "eligible": {name: run.eligible_observations for name, run in combined.items()},
                 "completed_stocks": len(source["sources"]), "counts": {}, "source_day_pack_sha256": day_receipt["pack_sha256"],
                 "wall_seconds": time.perf_counter() - started}
-            atomic_write_json(receipt_path, receipt)
+            _publish_stage_record(receipt_path, receipt)
             return combined, receipt
     business_stage = "match" if stage.startswith("match_") else stage
     preparation_started = time.perf_counter()
@@ -279,7 +293,7 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
                 "counts": counts, "completed_stocks": len(tasks), "wall_seconds": time.perf_counter()-start,
                 "phase_wall_seconds": {"prepared_manifest": preparation_seconds, "input_validation_and_extraction": input_seconds,
                     "stock_support_reduction": reduction_seconds, "support_publication": time.perf_counter()-publication_started}}
-    atomic_write_json(receipt_path, receipt)
+    _publish_stage_record(receipt_path, receipt)
     return combined, receipt
 
 

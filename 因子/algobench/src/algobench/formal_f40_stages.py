@@ -749,7 +749,7 @@ def prepare_f40_source(task):
         frame = frame.rename(columns=lambda name: kind + "_" + name).copy()
         frame.attrs.clear()
         frame["kind"] = kind
-        tables.append(pa.Table.from_pandas(frame, preserve_index=False))
+        tables.append(pa.Table.from_pandas(frame, preserve_index=False, nthreads=1))
     table = pa.concat_tables(tables, promote_options="default").replace_schema_metadata({b"f40_prepared": json.dumps(identity, sort_keys=True).encode()})
     output = Path(destination)
     pq.write_table(table, output, compression="zstd")
@@ -759,7 +759,7 @@ def prepare_f40_source(task):
 def read_f40_prepared_source(path, expected, parameters):
     if path.stat().st_size != expected["bytes"] or file_sha256(path) != expected["sha256"]:
         raise ValueError("F40 prepared source hash mismatch")
-    table = pq.ParquetFile(path).read()
+    table = pq.ParquetFile(path).read(use_threads=False)
     identity = json.loads(table.schema.metadata[b"f40_prepared"])
     if any(identity.get(key) != expected[key] for key in identity):
         raise ValueError("F40 prepared source identity mismatch")

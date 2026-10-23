@@ -66,3 +66,31 @@ def test_stage_arrays_and_sorted_scientific_audit_use_complete_readback(tmp_path
             assert arrays["lambda40_weights"].tobytes() == run.weights.tobytes()
         assert [json.loads(line) for line in (tmp_path / "stock_audit.jsonl").read_text().splitlines()] == [audits[key] for key in sorted(audits)]
     assert len(publication.uploaded) == 2
+
+
+def test_single_thread_prepared_conversion_preserves_parquet_identity(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+    source, row = write_source(tmp_path / "source")
+    parameters = StructuralCalibrationParameters()
+    arrow = facts.pa
+    calls = []
+
+    def convert(frame, **kwargs):
+        calls.append(kwargs["nthreads"])
+        return arrow.Table.from_pandas(frame, **kwargs)
+
+    def reference(frame, **kwargs):
+        return arrow.Table.from_pandas(frame, **{**kwargs, "nthreads": None})
+
+    outputs = [tmp_path / name / "000001.parquet" for name in ("reference", "actual")]
+    for path in outputs:
+        path.parent.mkdir()
+    kwargs = dict(concat_tables=arrow.concat_tables, int64=arrow.int64)
+    monkeypatch.setattr(facts, "pa", SimpleNamespace(Table=SimpleNamespace(from_pandas=reference), **kwargs))
+    expected = facts.prepare_f40_source((str(source), row, parameters, str(outputs[0])))
+    monkeypatch.setattr(facts, "pa", SimpleNamespace(Table=SimpleNamespace(from_pandas=convert), **kwargs))
+    actual = facts.prepare_f40_source((str(source), row, parameters, str(outputs[1])))
+    assert calls == [1, 1]
+    assert actual == expected
+    assert outputs[0].read_bytes() == outputs[1].read_bytes()
