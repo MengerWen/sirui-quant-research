@@ -127,7 +127,7 @@ def input_comparison(s,h):
     return result,samples[:6]
 
 
-def market_worker(code):
+def market_worker(code, *, variant_labels=None):
     start,cpu=a.active_monotonic(),time.process_time()
     try:
         if code=='000725': print(json.dumps(dict(code=code,phase='input',status='started')),flush=True)
@@ -146,8 +146,12 @@ def market_worker(code):
         qfacts=public.copy()
         qfacts['initial_end_seq']=a.Q[reconstruction.channel_no].map_sequence(ends)
         vectors,timings={},{}
-        for variant in ('px','act') if code in a.SAMPLE else ('px',):
-            for label,value in [('S',s),('H',h)]+([('Q',q)] if variant=='px' else []):
+        selected=variant_labels if variant_labels is not None else {
+            variant:('S','H','Q') if variant=='px' else ('S','H')
+            for variant in (('px','act') if code in a.SAMPLE else ('px',))}
+        for variant,labels in selected.items():
+            for label in labels:
+                value={'S':s,'H':h,'Q':q}[label]
                 value=replace(value,options=replace(value.options,response_variant=variant))
                 if code=='000725': print(json.dumps(dict(code=code,phase='engine',variant=variant,input=label,status='started')),flush=True)
                 vector,timing=a.engine_values(value,baseline,native_depth=native_depth if label=='S' else deep,
