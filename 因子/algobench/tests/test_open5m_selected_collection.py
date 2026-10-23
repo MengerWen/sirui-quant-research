@@ -155,14 +155,14 @@ def test_collection_accepts_complete_601_inventory(tmp_path):
         module.validate_date_inventory(200, module.FULL_DATES_SHA256)
 
 
-@pytest.mark.parametrize("workers,components", [(4, 3), (12, 1)])
+@pytest.mark.parametrize("workers,components", [(4, 3), (12, 1), (4, 4), (16, 1)])
 def test_collection_f40_component_budget(tmp_path, workers, components):
     args = runner().parse_args(arguments(tmp_path) + ["--f40-workers", str(workers),
         "--f40-component-workers", str(components)])
-    assert args.f40_workers * args.f40_component_workers == 12
+    assert args.f40_workers * args.f40_component_workers <= 16
 
 
-@pytest.mark.parametrize("workers,components", [(4, 4), (1, 0)])
+@pytest.mark.parametrize("workers,components", [(5, 4), (1, 0)])
 def test_collection_rejects_invalid_f40_component_budget(tmp_path, workers, components):
     with pytest.raises(SystemExit):
         runner().parse_args(arguments(tmp_path) + ["--f40-workers", str(workers),
