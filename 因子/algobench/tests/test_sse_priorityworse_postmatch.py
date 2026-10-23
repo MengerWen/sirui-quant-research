@@ -11,6 +11,31 @@ from algobench.formal_pairing import reduce_local_best
 from algobench.formal_scorers import score_queue_priority_component
 
 
+def test_identical_public_fills_can_have_different_native_priorityworse_scores():
+    from algobench.formal_engine import build_shared_artifacts
+    day='2026-06-30'
+    def event(seq,time,etype,**kwargs):
+        return dict(code='000001',date=day,channel_no=2011,seq=seq,ts=pd.Timestamp(day+' '+time),
+            etype=etype,order_id=kwargs.get('order_id',0),bid_id=kwargs.get('bid_id',0),ask_id=kwargs.get('ask_id',0),
+            qty=kwargs.get('qty',100),price_tick=kwargs.get('price_tick',0),side=kwargs.get('side',''),ord_type=kwargs.get('ord_type','L'))
+    prefix=[event(1,'09:29:59.970','order',order_id=1,side='B',price_tick=99900,qty=1000),
+        event(2,'09:29:59.980','order',order_id=2,side='S',price_tick=100200,qty=1000),
+        event(3,'09:30:00.000','order',order_id=10,side='B',price_tick=100100),
+        event(4,'09:30:01.000','cancel',order_id=10,side='B'),
+        event(5,'09:30:01.010','order',order_id=30,side='S',price_tick=100000)]
+    public,scores=[],[]
+    for limit in (100000,100200):
+        events=pd.DataFrame(prefix+[event(6,'09:30:01.020','order',order_id=20,side='B',price_tick=limit),
+            event(7,'09:30:01.020','trade',bid_id=20,ask_id=30,side='B',price_tick=100000)])
+        public.append(events.loc[events.seq.ne(6)].reset_index(drop=True))
+        artifacts=build_shared_artifacts(events)
+        params=ScoreParameters(theta_wall_seconds=1.,theta_events=10.,matching='match_local_best',registered_logic='priorityworse')
+        scores.append(score_queue_priority_component(artifacts,params).scores.loc[20])
+        if artifacts.pair_candidates is not None:artifacts.pair_candidates.close()
+    pd.testing.assert_frame_equal(*public,check_exact=True)
+    assert scores[0]>0. and scores[1]==0.
+
+
 def test_public_priorityworse_preserves_the_pure_local_best_winner(monkeypatch):
     import algobench.formal_scorers as scorers
     time=pd.Timestamp('2026-06-30 09:30:00')
