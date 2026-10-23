@@ -54,7 +54,7 @@ def finalize():
         if isinstance(identity,str) and identity.endswith('@resting-residual-queue-v2'):
             return 'A_queue_residual_442d1322'
         if isinstance(identity,str) and identity.endswith('@v6-economic-order-domain-v2'):
-            return 'C_DM_domain_ec7d8c0c'
+            return 'C_DM_domain_442d1322'
         return 'outside'
     mapping['decision']=mapping.new_definition_identity.map(decision)
     mapping.to_csv(ROOT/'old-472-decisions.csv',index=False)
