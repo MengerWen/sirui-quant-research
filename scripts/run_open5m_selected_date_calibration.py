@@ -387,12 +387,12 @@ def _publish_child_day(
     expected_metadata: Mapping[str, object],
     selected_dates_sha256: str,
     daily_output_root: Path | None = None,
+    source_gap_registry=None,
 ) -> dict[str, object]:
     summary = _load_mapping(child_root / "run_summary.json", "child run summary")
     correctness = _load_mapping(child_root / "business_correctness.json", "child correctness")
     scratch = _load_mapping(child_root / "scratch_inventory.json", "child scratch inventory")
     source_root = (daily_output_root or child_root) / "daily_supports" / f"date={day}"
-    pack_path = source_root / "day_pack.arrow"
     receipt_path = source_root / "receipt.json"
     receipt = _load_mapping(receipt_path, "child day receipt")
     if summary.get("status") != "complete" or int(summary.get("business_exit_code", 1)) != 0:
@@ -401,13 +401,6 @@ def _publish_child_day(
         raise ValueError(f"child correctness or scratch audit failed: {day}")
     if any(receipt.get(key) != value for key, value in expected_identity.items()):
         raise ValueError(f"child day identity mismatch: {day}")
-    if day_runner.load_reusable_day_pack(
-        pack_path,
-        receipt_path,
-        expected_identity=expected_identity,
-        materialize=False,
-    ) is None:
-        raise ValueError(f"child day pack failed verification: {day}")
     scheduler_manifest = scratch_day / "scheduler_manifest.jsonl"
     input_receipt = {
         "schema_version": INPUT_RECEIPT_SCHEMA_VERSION,
@@ -444,13 +437,6 @@ def _publish_child_day(
             "input_receipt_sha256": input_receipt_sha256,
         }),
     ])
-    if day_runner.load_reusable_day_pack(
-        pack_path,
-        receipt_path,
-        expected_identity=expected_identity,
-        materialize=False,
-    ) is None:
-        raise ValueError(f"published child receipt failed final verification: {day}")
     final_root = output_root / "daily_supports" / f"date={day}"
     if final_root != source_root and final_root.exists():
         raise FileExistsError(f"selected day target already exists: {final_root}")
@@ -468,9 +454,14 @@ def _publish_child_day(
                 for source in evidence_sources]
             for future in futures:
                 future.result()
+    row = _validate_completed_day(output_root=output_root, day=day,
+        expected_identity=expected_identity, selected_dates_sha256=selected_dates_sha256,
+        source_gap_registry=source_gap_registry)
+    if row is None:
+        raise ValueError(f'published child day failed complete verification: {day}')
     _safe_remove_tree(child_root, allowed_root=(scratch_root if scratch_root.resolve() in child_root.resolve().parents else output_root))
     _safe_remove_tree(scratch_day, allowed_root=scratch_root)
-    return _manifest_row(output_root, day)
+    return row
 
 
 def _priority_codes_from_completed(output_root, day, completed_dates):
@@ -949,6 +940,7 @@ def run(args: argparse.Namespace) -> int:
                     expected_metadata=metadata,
                     selected_dates_sha256=args.expected_dates_sha256,
                     daily_output_root=output_root,
+                    source_gap_registry=source_gap_registry,
                 )
                 break
             except Exception as exc:
@@ -990,16 +982,13 @@ def run(args: argparse.Namespace) -> int:
                           "pack_bytes": row["bytes"]}, ensure_ascii=False, sort_keys=True), flush=True)
 
     if collection_date is not None or getattr(args, 'stop_after_collection', False):
-        verified = all(_validate_completed_day(output_root=output_root, day=day,
-            expected_identity=expected_by_date[day][0],
-            selected_dates_sha256=args.expected_dates_sha256, source_gap_registry=source_gap_registry,
-            compatibility_declaration=compatibility_declaration) is not None for day in run_dates)
-        if not verified or (collection_date is not None and reused_dates) or set(rows_by_date) != set(run_dates):
+        # 清单只接收本次完整发布验收或恢复验收返回的记录。
+        if (collection_date is not None and reused_dates) or set(rows_by_date) != set(run_dates):
             raise RuntimeError("collection publication validation failed")
         summary = _summarize_run(output_root=output_root, scratch_root=scratch_root,
             dates=run_dates, revision=args.expected_revision,
             selected_dates_sha256=args.expected_dates_sha256,
-            wall_seconds=time.perf_counter() - started, reused_dates=())
+            wall_seconds=time.perf_counter() - started, reused_dates=reused_dates)
         summary.update(calibration_scope="selected_date_collection_only",
             authorized_date_count=len(dates), scratch_peak_bytes=scratch_peak,
             excluded_stages=["f40_cross_date_episode_gates", "f40_search_gates",

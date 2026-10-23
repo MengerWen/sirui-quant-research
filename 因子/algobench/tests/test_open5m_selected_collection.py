@@ -265,7 +265,8 @@ def test_complete_process_time_gate(tmp_path, monkeypatch, wall, passed):
 
 
 @pytest.mark.parametrize("local_children", [False, True])
-def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatch, local_children):
+@pytest.mark.parametrize('corrupt', [False, True])
+def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatch, local_children, corrupt):
     module = runner()
     spec = importlib.util.spec_from_file_location("day_publish_fixture", ROOT / "因子/algobench/tests/test_open5m_selected_date_calibration.py")
     fixture = importlib.util.module_from_spec(spec)
@@ -293,9 +294,26 @@ def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatc
         assert not Path(source).is_dir(), "published package must keep its directory"
         return original_replace(source, destination)
     monkeypatch.setattr(module.os, "replace", replace_files_only)
-    actual = module._publish_child_day(output_root=output,scratch_root=scratch.parent,
+    validated = []
+    original_validation = module._validate_completed_day
+    def validate(**kwargs):
+        validated.append(kwargs['day'])
+        return original_validation(**kwargs)
+    monkeypatch.setattr(module, '_validate_completed_day', validate)
+    if corrupt:
+        with Path(row['path']).open('ab') as handle:
+            handle.write(b'corrupt')
+    kwargs = dict(output_root=output,scratch_root=scratch.parent,
         child_root=child,scratch_day=scratch,day=day,expected_identity=identity,
         expected_metadata={"stock_days":1},selected_dates_sha256="d"*64,daily_output_root=output)
+    if corrupt:
+        with pytest.raises(ValueError, match='verification'):
+            module._publish_child_day(**kwargs)
+        assert child.exists() and scratch.exists()
+        assert validated == [day]
+        return
+    actual = module._publish_child_day(**kwargs)
+    assert validated == [day]
     assert actual["sha256"] == row["sha256"]
     assert Path(actual["path"]).exists()
     assert (output / "daily_evidence" / f"date={day}" / "scheduler_manifest.jsonl").exists()
