@@ -116,7 +116,9 @@ def main():
     compact={k:tail[k] for k in ('date','code','column','revision','source_vector_path','source_vector_sha256','changed_connections')}
     compact['details']={label:{k:v for k,v in detail.items() if k not in ('edges','clusters','timing')}
         | {'clusters':len(detail['clusters']),'cluster_sizes':[c['node_count'] for c in detail['clusters']],
-           'cluster_scores':[c['score'] for c in detail['clusters']]} for label,detail in tail['details'].items()}
+           'cluster_scores':[c['score'] for c in detail['clusters']],
+           'cluster_depth':[{'first_order_id':c['first_order_id'],'first_opponent_depth':c['first_opponent_depth'],
+               'depth_consumption':c['depth_consumption']} for c in detail['clusters']]} for label,detail in tail['details'].items()}
     compact['source_sha256']=sha(path)
     write(output/'clock-tail-300187.json',compact)
     result['clock_tail']=dict(path=str(path),sha256=sha(path),guard=guard(ROOT/'clock-tail-guard.json'))

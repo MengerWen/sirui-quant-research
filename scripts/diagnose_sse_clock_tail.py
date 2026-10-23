@@ -60,9 +60,13 @@ def main():
                 nodes = artifact.nodes.loc[artifact.nodes.side.eq('S')].sort_values('aggressive_first_seq')
                 clusters = artifact.clusters.loc[artifact.clusters.side.eq('S')].copy()
                 clusters['score'] = clusters.cluster_id.map(scores)
+                first = nodes.drop_duplicates('cluster_id').set_index('cluster_id')
+                clusters['first_order_id'] = clusters.cluster_id.map(first.order_id)
+                clusters['first_opponent_depth'] = clusters.cluster_id.map(first.opponent_depth_topn_pre)
                 captured['nodes'] = nodes
                 captured['clusters'] = clusters
                 captured['positive_orders'] = int((result.scores.reindex(nodes.order_id).fillna(0) > 0).sum())
+                captured['unavailable_orders'] = int(result.scores.reindex(nodes.order_id).isna().sum())
             return result
 
         with patch.object(scorers, 'build_aggressive_clusters', build), patch.object(
