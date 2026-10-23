@@ -34,6 +34,22 @@ def finalize():
     summary=dict(revision=a.revision(),execution_revision=market['revision'])
     summary['C1']={label:{k:d[k] for k in ('revision','records','timing','old_mapping')}
         for label in ('before','after') for d in [json.loads((ROOT/f'regression-{label}.json').read_text())]}
+    mapping=pd.read_csv(ROOT/'old-472-mapping.csv',dtype={'code':str})
+    definitions_path=a.REPO/'reports/2026-10/2026-10-21-open5m-queue-f16-dm-decisions-r2-evidence/szse-definition-identities.csv'
+    definitions=pd.read_csv(definitions_path).set_index('column').new_identity
+    mapping['new_definition_identity']=mapping.column.map(definitions)
+    def decision(identity):
+        if isinstance(identity,str) and identity.endswith('@resting-residual-queue-v2'):
+            return 'A_queue_residual_442d1322'
+        if isinstance(identity,str) and identity.endswith('@v6-economic-order-domain-v2'):
+            return 'C_DM_domain_ec7d8c0c'
+        return 'outside'
+    mapping['decision']=mapping.new_definition_identity.map(decision)
+    mapping.to_csv(ROOT/'old-472-decisions.csv',index=False)
+    summary['C1_decisions']=dict(items=len(mapping),distinct_columns=mapping.column.nunique(),
+        items_by_decision=mapping.decision.value_counts().to_dict(),
+        distinct_columns_by_decision=mapping.groupby('decision').column.nunique().to_dict(),
+        B_f16_22c9078e_native_items=0,definition_source_sha256=a.sha(definitions_path))
     summary['C2']={}
     for variant in ('px','act'):
         rows=[r for r in records if variant in r.get('v5_changed_columns',{})]
