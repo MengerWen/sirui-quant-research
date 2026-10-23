@@ -20,9 +20,30 @@ from benchmark_open5m_calibration_v7 import scope_path
 from run_guarded import _read_cgroup_resource_snapshot, _resource_usage_delta
 from run_open5m_real_data_calibration import load_calibration_kernels
 from algobench.ml.artifacts import atomic_write_json
+from algobench.artifact_io import ObjectPublication
 
 
 STAGES = ("episode", "anchor", "cost", "match_1")
+
+
+def persistent_output_bytes(root):
+    publication = ObjectPublication.for_path(root / "identity.json")
+    if publication is None or not publication.native_control_reads:
+        return sum(path.stat().st_size for path in root.rglob("*") if path.is_file())
+    reader = publication._native_reader()
+    prefix = reader.key(root / "identity.json").rsplit("/", 1)[0] + "/"
+    total, token, seen = 0, None, set()
+    while True:
+        page = reader.objects.page(prefix, token=token, limit=1000)
+        if any(not row["key"].startswith(prefix) for row in page["rows"]):
+            raise ValueError("F40 output inventory escaped its owned prefix")
+        total += sum(row["bytes"] for row in page["rows"])
+        if page["complete"]:
+            return total
+        token = page["next_token"]
+        if not token or token in seen:
+            raise ValueError("F40 output inventory did not advance")
+        seen.add(token)
 
 
 def load_reference(root, dates):
@@ -162,7 +183,7 @@ def run(args):
         reread_seconds = time.perf_counter() - read_started
         after = _read_cgroup_resource_snapshot(scope)
         usage = _resource_usage_delta(before, after)
-        total_bytes = sum(path.stat().st_size for path in root.rglob("*") if path.is_file())
+        total_bytes = persistent_output_bytes(root)
         usage.update(receipt_wall_seconds=receipt["wall_seconds"], phase_wall_seconds=receipt.get("phase_wall_seconds", {}),
                      persistent_reread_seconds=reread_seconds, completed_stocks=receipt["completed_stocks"],
                      stocks_per_second=receipt["completed_stocks"] / usage["wall_seconds"],

@@ -3,7 +3,7 @@ import json
 import numpy as np
 import pytest
 
-from benchmark_open5m_f40_daily import verify_day_output, load_reference, compare_reference, STAGES
+from benchmark_open5m_f40_daily import verify_day_output, load_reference, compare_reference, persistent_output_bytes, STAGES
 from calibrate_open5m_f40_stages import file_sha256
 from algobench.formal_calibration_quantiles import WeightedSupportRun
 
@@ -60,3 +60,24 @@ def test_reference_comparison_rejects_different_support_bits(tmp_path):
     other = WeightedSupportRun(np.array([np.nextafter(.5, 1.)]), np.array([1.]), 1)
     with pytest.raises(ValueError, match="support arrays differ"):
         compare_reference(tmp_path, "cost", "2025-04-02", {"lambda40": other}, receipt, tmp_path)
+
+
+@pytest.mark.parametrize("fault", [None, "prefix", "token"])
+def test_output_budget_uses_complete_bounded_object_pages(tmp_path, monkeypatch, fault):
+    from types import SimpleNamespace
+    import benchmark_open5m_f40_daily as benchmark
+    calls = []
+    def page(prefix, token, limit):
+        calls.append(token)
+        assert limit == 1000
+        row = {"key": "other/item" if fault == "prefix" else prefix + str(token), "bytes": 11}
+        return dict(rows=[row], complete=token is not None and fault != "token", next_token="next")
+    reader = SimpleNamespace(key=lambda path: "owned/run/identity.json", objects=SimpleNamespace(page=page))
+    publication = SimpleNamespace(native_control_reads=True, _native_reader=lambda: reader)
+    monkeypatch.setattr(benchmark.ObjectPublication, "for_path", lambda path: publication)
+    if fault:
+        with pytest.raises(ValueError, match="escaped|advance"):
+            persistent_output_bytes(tmp_path)
+    else:
+        assert persistent_output_bytes(tmp_path) == 22
+        assert calls == [None, "next"]
