@@ -76,6 +76,33 @@ def test_channel_loader_requires_exclusive_cutoff_before_reading(monkeypatch):
         list(iter_channel_closed_inputs(plan))
 
 
+def test_structural_loader_delivers_certified_medium_heavy_stock_before_date_end(monkeypatch):
+    import numpy as np
+    import snapshot.query_plan as gateway
+    import run_open5m_real_data_calibration as runner
+    from dataclasses import replace
+    items = source_items()
+    orders = items[0].order.iloc[np.zeros(500_001, dtype=np.int64)].reset_index(drop=True)
+    orders['seq'] = np.arange(100, 500_101, dtype=np.int64)
+    orders['order_id'] = orders['seq']
+    heavy = replace(items[0], order=orders, trade=items[0].trade.iloc[:0], cancel=items[0].cancel.iloc[:0])
+    read = []
+    def source(*args, **kwargs):
+        for item in [heavy, items[1]]:
+            read.append(item.code)
+            yield item
+    monkeypatch.setattr(gateway, 'iter_raw_day_by_code', source)
+    monkeypatch.delenv('SIRUI_STRUCTURAL_CPU_SLOT_ROOT', raising=False)
+    plan = QueryPlan.for_research('2026-06-30', ['000001', '000002'],
+        tables=('order', 'trade', 'cancel'), data_time_upper_bound='2026-06-30 09:35:00')
+    stream = runner.structural_streaming_loader(plan)
+    first = next(stream)
+    assert first.code == heavy.code
+    assert read == [heavy.code]
+    assert first.channel_closure_evidence is not None
+    list(stream)
+
+
 @pytest.mark.parametrize('change_after_delivery', [False, True])
 def test_observed_native_witness_closes_stock_before_full_read_and_is_verified_at_end(monkeypatch, change_after_delivery):
     import snapshot.query_plan as gateway

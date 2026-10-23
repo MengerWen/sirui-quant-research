@@ -1012,7 +1012,8 @@ def structural_streaming_loader(plan, **kwargs):
     capacity = int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '12'))
     if root:
         set_structural_cpu_capacity(root, min(capacity, 16 - int(kwargs.get('arrow_threads') or 4)))
-    yield from iter_channel_closed_inputs(plan, overlap_preparation=True, early_row_limit=500_000,
+    early_limit = int(os.environ.get('SIRUI_STRUCTURAL_EARLY_ROW_LIMIT', '3000001'))
+    yield from iter_channel_closed_inputs(plan, overlap_preparation=True, early_row_limit=early_limit,
         early_witness_policy='observed', **kwargs)
     if root:
         set_structural_cpu_capacity(root, capacity)
@@ -1152,7 +1153,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         bbo_record_action_diagnostics=bool(section.get("bbo_record_action_diagnostics", False)),
         pair_cancel_workers=pair_workers,
         pair_overlap_min_rows=overlap_min_rows,
-        pair_parallel_min_rows=int(section.get("pair_parallel_min_rows", 1_000_000)),
+        pair_parallel_min_rows=int(os.environ.get('SIRUI_STRUCTURAL_PAIR_MIN_ROWS',
+            section.get("pair_parallel_min_rows", 1_000_000))),
         pair_cpu_slot_root=(Path(os.environ["SIRUI_STRUCTURAL_CPU_SLOT_ROOT"]) if os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_ROOT") else None),
         f40_source_root=(hot_progress_root(args.output_root, args.scratch_root) / "f40_sources") if section.get("f40_staged_calibration") else None,
     )
