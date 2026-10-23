@@ -120,8 +120,35 @@ def main():
            'cluster_depth':[{'first_order_id':c['first_order_id'],'first_opponent_depth':c['first_opponent_depth'],
                'depth_consumption':c['depth_consumption']} for c in detail['clusters']]} for label,detail in tail['details'].items()}
     compact['source_sha256']=sha(path)
+    import sys
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    import run_sse_visible_v3_acceptance as common
+    from algobench.formal_aggregation import HorizonSpec,factor_observability
+    window=common.load_formal_evaluation_specs(common.ROOT/'因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml').factor_windows['open5m_v1']
+    for label,detail in tail['details'].items():
+        parameters=detail['parameters']
+        horizon=HorizonSpec(logic='aggressive_burst',anchor_column='cluster_end_ts',
+            theta_wall_seconds=parameters['theta_wall_seconds'],p=parameters['p'])
+        anchors=common.pd.Series([c['cluster_end_ts'] for c in detail['clusters']])
+        observable=factor_observability(anchors,horizon,window_spec=window)
+        compact['details'][label]['right_censoring']=dict(horizon_seconds=horizon.horizon_seconds,
+            kernel_floor=horizon.kernel_floor,window_spec_hash=window.spec_hash,
+            cluster_end_times=anchors.tolist(),observable=observable.tolist(),
+            observable_orders=sum(c['node_count'] for c,ok in zip(detail['clusters'],observable) if ok))
     write(output/'clock-tail-300187.json',compact)
     result['clock_tail']=dict(path=str(path),sha256=sha(path),guard=guard(ROOT/'clock-tail-guard.json'))
+    result['depth_projection_recheck']=[]
+    for day,label in (('2024-07-01','july'),('2024-10-08','october')):
+        path=ROOT/('depth-index-'+day)/'summary.json';check=json.loads(path.read_text())
+        codes=check['resume']['rechecked_stocks'];records=[r for r in check['records'] if r['code'] in codes]
+        if len(records)!=8 or not all(r.get('recheck_bitwise_equal') for r in records):
+            raise ValueError('depth projection recheck incomplete: '+day)
+        item=dict(date=day,path=str(path),sha256=sha(path),revision=check['revision'],
+            stocks=codes,all_six_vectors_bitwise_equal=True,publication_timing=check['publication_timing'],
+            clock_timing=check['clock_timing'],timing=check['timing'],
+            guard=guard(ROOT/('depth-index-'+label+'-guard.json')),records=[{k:r[k] for k in
+                ('code','execution_revision','phase_costs','timings')} for r in records])
+        result['depth_projection_recheck'].append(item)
     path=ROOT/'real-sse-admission.json';admission=json.loads(path.read_text())
     write(output/'real-sse-admission.json',admission)
     result['admission']=dict(path=str(path),sha256=sha(path),production_admitted=admission['production_admitted'])
