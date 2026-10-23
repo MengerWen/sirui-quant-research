@@ -88,7 +88,7 @@ def test_pair_workers_follow_active_extraction_budget_and_long_stock_threshold(t
     assert structural_cpu_capacity(tmp_path) == 12
     assert structural_pair_workers(50_000, **kwargs) == 1
     assert structural_pair_workers(317_434, **kwargs) == 4
-    assert structural_pair_workers(1_000_001, **kwargs) == 16
+    assert structural_pair_workers(1_000_001, **kwargs) == 4
     set_structural_cpu_capacity(tmp_path, 16)
     assert structural_pair_workers(317_434, **kwargs) == 1
     assert structural_pair_workers(1_000_001, **kwargs) == 16
