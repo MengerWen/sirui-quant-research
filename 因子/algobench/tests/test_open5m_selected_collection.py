@@ -294,6 +294,11 @@ def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatc
         assert not Path(source).is_dir(), "published package must keep its directory"
         return original_replace(source, destination)
     monkeypatch.setattr(module.os, "replace", replace_files_only)
+    publish_controls = module.day_runner.publish_control_records
+    def publish_bound_records(records):
+        assert {path.name for path, _ in records} == {'input_receipt.json', 'receipt.json', 'day_summary.json'}
+        return publish_controls(records)
+    monkeypatch.setattr(module.day_runner, 'publish_control_records', publish_bound_records)
     validated = []
     original_validation = module._validate_completed_day
     def validate(**kwargs):

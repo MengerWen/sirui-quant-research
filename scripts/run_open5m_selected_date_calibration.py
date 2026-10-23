@@ -423,8 +423,10 @@ def _publish_child_day(
         "child_run_summary_sha256": _sha256_file(child_root / "run_summary.json"),
     }
     input_receipt_path = source_root / "input_receipt.json"
-    input_receipt_sha256 = atomic_write_json(input_receipt_path, input_receipt)
+    from algobench.ml.contracts import canonical_json_bytes
+    input_receipt_sha256 = hashlib.sha256(canonical_json_bytes(input_receipt) + b'\n').hexdigest()
     day_runner.publish_control_records([
+        (input_receipt_path, input_receipt),
         (receipt_path, {
             **receipt,
             "selected_dates_sha256": selected_dates_sha256,
