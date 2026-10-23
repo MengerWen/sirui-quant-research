@@ -22,6 +22,16 @@ RESPONSE = ('f76_algo_trend8_align_eventmatch_c', 'f78_algo_trend32_align_eventm
 REFS = {}
 
 
+def jsonable(value):
+    if isinstance(value, np.ndarray):
+        return jsonable(value.tolist())
+    if isinstance(value, dict):
+        return {k:jsonable(v) for k,v in value.items()}
+    if isinstance(value, (list,tuple)):
+        return [jsonable(v) for v in value]
+    return value
+
+
 class Observer(acceptance.AttributionObserver):
     def __init__(self):
         super().__init__()
@@ -167,7 +177,7 @@ def main():
     identity=common.prepare()
     common.ENGINE.config=replace(common.ENGINE.config,replay_options=a.source.REPLAY)
     rows,timing=a.pool_run(worker,codes,budget=args.budget)
-    a.write(ROOT/(args.label+'.json'),dict(identity=identity,selection=selection,counts=counts,records=rows,timing=timing))
+    a.write(ROOT/(args.label+'.json'),jsonable(dict(identity=identity,selection=selection,counts=counts,records=rows,timing=timing)))
     print(json.dumps(dict(counts=counts,stocks=len(codes),errors=[r for r in rows if r['status']!='completed'],timing=timing)),flush=True)
     return int(any(r['status']!='completed' for r in rows))
 

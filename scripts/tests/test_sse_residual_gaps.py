@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import json
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import diagnose_sse_residual_gaps as d
@@ -17,3 +18,9 @@ def test_residual_selection_covers_both_sides_and_keeps_missing_state_changes():
     selection,counts=d.select_residual(refs)
     assert counts==dict(buy=2,sell=1)
     assert selection=={'000001':[columns[0]],'000002':columns}
+
+
+def test_response_trigger_id_arrays_can_be_persisted(tmp_path):
+    output=tmp_path/'winner.json'
+    d.a.write(output,d.jsonable(dict(records=[dict(trigger_order_ids=np.array([101,202],np.int64))])))
+    assert json.loads(output.read_text())['records'][0]['trigger_order_ids']==[101,202]
