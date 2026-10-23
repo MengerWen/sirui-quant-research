@@ -1,0 +1,7 @@
+side,reason,orders,stocks,signed,absolute
+buy,native_price_branch_unavailable_public_display_price_available,51,17,0.0048664586288148185,0.005012712672347438
+buy,pure_replacement_score_zero,2795,737,-0.18531648303121312,0.18531648303121312
+buy,公开价格改变同价判据,11,10,-0.0006969957226793656,0.0006969957226793656
+sell,native_price_branch_unavailable_public_display_price_available,105,41,0.011994033201136057,0.011994033201136057
+sell,pure_replacement_score_zero,2469,707,-0.175766203409944,0.175766203409944
+sell,公开价格改变同价判据,8,8,-0.0006534100013164449,0.0006534100013164449

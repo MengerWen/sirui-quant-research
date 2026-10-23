@@ -1,0 +1,84 @@
+{
+  "files": [
+    {
+      "name": "2024-07-01-act_S-vs-act_H.csv",
+      "bytes": 54852,
+      "sha256": "09d46b02bba7dc7024ed4d0615788adf4505bdae1c8bb26b9cfb2218e3240529"
+    },
+    {
+      "name": "2024-07-01-native-vs-act_S.csv",
+      "bytes": 84444,
+      "sha256": "0269e05058f83ae68c7dbc82c4ef8ce4335ad76c8a7a568defbb4701e006eca7"
+    },
+    {
+      "name": "2024-07-01-native-vs-px_S.csv",
+      "bytes": 84434,
+      "sha256": "12ccd423f3e8b077accd6375404c28f092bcde892ba82cb867bc7f6c4a2fcaff"
+    },
+    {
+      "name": "2024-07-01-px_S-vs-px_H.csv",
+      "bytes": 54853,
+      "sha256": "a8c84c51dd74493ff136c7bb2b5baa682b6166dbf35ee5a52ee28b7e9e485f12"
+    },
+    {
+      "name": "2024-07-01-px_S-vs-px_Q.csv",
+      "bytes": 89427,
+      "sha256": "5559f0d4572fdc76e042995711e49b66ba61e4bce18cdd80df8e2e94be1d0b48"
+    },
+    {
+      "name": "2024-10-08-act_S-vs-act_H.csv",
+      "bytes": 54888,
+      "sha256": "74ea38e0934e12337d2f404b0348f3c319f1f6a1c8276b7f0f5b97b4a7f26274"
+    },
+    {
+      "name": "2024-10-08-native-vs-act_S.csv",
+      "bytes": 85341,
+      "sha256": "8979b7c74b21554ab671b0759fb208cbea1951661a9d94d7d70922cd6657cb42"
+    },
+    {
+      "name": "2024-10-08-native-vs-px_S.csv",
+      "bytes": 85417,
+      "sha256": "8f0ea0646e64c31a37dcb1678f8090baf78ab23578c53929ec8a5e64448dd526"
+    },
+    {
+      "name": "2024-10-08-px_S-vs-px_H.csv",
+      "bytes": 54874,
+      "sha256": "70198504262da0f26d1ce4546001a1d9dc5ad597facd7aad5177e7cf2d620f42"
+    },
+    {
+      "name": "2024-10-08-px_S-vs-px_Q.csv",
+      "bytes": 89961,
+      "sha256": "20d21c84a93349d5c043f9ad0c7c226c11fa0ed5f41a8ab0b774543ec6ddb100"
+    },
+    {
+      "name": "clock-tail-300187.json",
+      "bytes": 3533,
+      "sha256": "6b77b0e9efc9230204c6d67c6b41ba534de06b38cf61c45270f85439e1f029d3"
+    },
+    {
+      "name": "f76-f78-counterfactual.csv",
+      "bytes": 1899,
+      "sha256": "331d1641d65dbde912cf1e7c85dcf7607def9cb117e8e405a904956dc8fe9344"
+    },
+    {
+      "name": "priorityworse-groups.csv",
+      "bytes": 614,
+      "sha256": "820ccfb07057542f3241737925b8677f847824779c59241ed872bc6397dadf2c"
+    },
+    {
+      "name": "priorityworse-stock-closure.csv",
+      "bytes": 150918,
+      "sha256": "296df4f2d66f172ed99563c08ded65cb27350ad3b2a6b0d4432a704e80b4e639"
+    },
+    {
+      "name": "real-sse-admission.json",
+      "bytes": 128822,
+      "sha256": "87227fd1a05cf9ddc454482884d05cb5d10f2f1a5f4d8c3c5716135c6b13a39e"
+    },
+    {
+      "name": "summary.json",
+      "bytes": 404983,
+      "sha256": "788b0b626c9f84bb0c993ab1cfc06466c6fffd270da48bfb90791ddefda6e5d4"
+    }
+  ]
+}

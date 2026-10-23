@@ -1,0 +1,124 @@
+{
+  "date": "2024-10-08",
+  "code": "300187",
+  "column": "f26_aggburst_c__side_sell__den_all_orders__win_0930_0935",
+  "revision": "92efec0fdae9c5838703015743bf58ae906f2dea",
+  "source_vector_path": "/home/wenjie/hdd-store/outputs/sirui/sse-residual-polish-20261024/crossday-2024-10-08/vectors.npz",
+  "source_vector_sha256": "509918a3ab8cea34aeb57fa024c1cf587d6074efc3bcb43d37ce153bfd71e497",
+  "changed_connections": [
+    {
+      "S": {
+        "old_order_id": 6775611,
+        "new_order_id": 6889828,
+        "message_gap": 114216,
+        "wall_seconds": 7.63,
+        "connected": false,
+        "event_horizon": 114141.44934032977,
+        "wall_horizon": 8.969205856195877
+      },
+      "Q": {
+        "old_order_id": 6775611,
+        "new_order_id": 6889828,
+        "message_gap": 114125,
+        "wall_seconds": 7.63,
+        "connected": true,
+        "event_horizon": 114141.44934032977,
+        "wall_horizon": 8.969205856195877
+      }
+    }
+  ],
+  "details": {
+    "S": {
+      "value": 0.0015052999620064841,
+      "expected": 0.0015052999620064841,
+      "reference_bitwise_equal": true,
+      "parameters": {
+        "theta_wall_seconds": 1.9476383052001007,
+        "theta_events": 24785.500802472394,
+        "theta_qty": 0.1069152039165119,
+        "p": 1.0,
+        "c_depth_consumption": 1.0
+      },
+      "positive_orders": 548,
+      "unavailable_orders": 0,
+      "nodes": 548,
+      "clusters": 2,
+      "cluster_sizes": [
+        435,
+        113
+      ],
+      "cluster_scores": [
+        0.0067340545426772995,
+        0.003995330774012217
+      ],
+      "cluster_depth": [
+        {
+          "first_order_id": 2099981,
+          "first_opponent_depth": 493795.0,
+          "depth_consumption": 0.9956785403465543
+        },
+        {
+          "first_order_id": 6889828,
+          "first_opponent_depth": 312600.0,
+          "depth_consumption": 0.771159056589216
+        }
+      ],
+      "right_censoring": {
+        "horizon_seconds": 8.969205856195877,
+        "kernel_floor": 0.01,
+        "window_spec_hash": "189445380673aa1e47ddea70e6e79aeab43a8a31946485f853b5797c7fddd9df",
+        "cluster_end_times": [
+          "2024-10-08 09:33:31.300000",
+          "2024-10-08 09:34:57.940000"
+        ],
+        "observable": [
+          true,
+          false
+        ],
+        "observable_orders": 435
+      }
+    },
+    "Q": {
+      "value": 0.0,
+      "expected": 0.0,
+      "reference_bitwise_equal": true,
+      "parameters": {
+        "theta_wall_seconds": 1.9476383052001007,
+        "theta_events": 24785.500802472394,
+        "theta_qty": 0.1069152039165119,
+        "p": 1.0,
+        "c_depth_consumption": 1.0
+      },
+      "positive_orders": 548,
+      "unavailable_orders": 0,
+      "nodes": 548,
+      "clusters": 1,
+      "cluster_sizes": [
+        548
+      ],
+      "cluster_scores": [
+        0.005737063896781406
+      ],
+      "cluster_depth": [
+        {
+          "first_order_id": 2099981,
+          "first_opponent_depth": 493795.0,
+          "depth_consumption": 0.9983010550714049
+        }
+      ],
+      "right_censoring": {
+        "horizon_seconds": 8.969205856195877,
+        "kernel_floor": 0.01,
+        "window_spec_hash": "189445380673aa1e47ddea70e6e79aeab43a8a31946485f853b5797c7fddd9df",
+        "cluster_end_times": [
+          "2024-10-08 09:34:57.940000"
+        ],
+        "observable": [
+          false
+        ],
+        "observable_orders": 0
+      }
+    }
+  },
+  "source_sha256": "73eb19a389f3fa0747451a068e140b10fd14580305e0b650dec4842cad514d74"
+}

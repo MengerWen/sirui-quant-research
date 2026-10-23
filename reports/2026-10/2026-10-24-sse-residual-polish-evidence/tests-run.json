@@ -1,0 +1,30 @@
+{
+  "started_at": "2026-10-23T18:13:43.047687+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_sse_residual_gaps.py",
+    "scripts/tests/test_sse_crossday_polish.py",
+    "scripts/tests/test_sse_admission_polish.py",
+    "scripts/tests/test_szse_factor_reuse.py",
+    "scripts/tests/test_sse_public_depth_index.py",
+    "scripts/tests/test_sse_substitution_acceptance_diagnostics.py",
+    "因子/algobench/tests/test_sse_priorityworse_postmatch.py",
+    "因子/algobench/tests/test_sse_quote_reference.py",
+    "因子/algobench/tests/test_formal_f40_candidates.py",
+    "--basetemp",
+    "D:/MG/！Internship/26 Summer/❗思瑞投资/sirui-quant-research/.local-output/pytest-sse-polish-final",
+    "-q"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 300.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 67576,
+  "exit_code": 0,
+  "wall_seconds": 19.610000000000582
+}

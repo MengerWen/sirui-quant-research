@@ -1,0 +1,377 @@
+{
+  "targets": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-residual-polish-20261024/pilot-r2.json",
+      "reference": "/home/wenjie/hdd-store/outputs/sirui/sse-residual-polish-20261024/market.json",
+      "sha256": "fdd1a03702d9fff4533440bdac18765162e579f7fb87bfbcba38bec2cdbbdfe7",
+      "reference_sha256": "6cb2d342de5ef12910087af385643da6b4a6f41508b1a8d39a2f4a8f42d9ae0c",
+      "bytes": 1582146,
+      "uid": 1005,
+      "inode": 2569604,
+      "mtime_ns": 1792773465068770888,
+      "substitute_verified": true,
+      "removed": true
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-residual-polish-20261024/depth-index-2024-07-01/vectors.npz",
+      "reference": "/home/wenjie/hdd-store/outputs/sirui/sse-residual-polish-20261024/crossday-2024-07-01/vectors.npz",
+      "sha256": "708f6c25b87ab9240a5ef0d79a74ef386f4a066e2e0e7590fb65b6a6d3a54b51",
+      "reference_sha256": "3ac7e1d0981690a1f02d3ec9466c9e3bd1f8edbcd8893a75ab2f95fb8f7710ea",
+      "bytes": 1401073,
+      "uid": 1005,
+      "inode": 2569838,
+      "mtime_ns": 1792779462384421012,
+      "substitute_verified": true,
+      "removed": true
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-residual-polish-20261024/depth-index-2024-10-08/vectors.npz",
+      "reference": "/home/wenjie/hdd-store/outputs/sirui/sse-residual-polish-20261024/crossday-2024-10-08-phases/vectors.npz",
+      "sha256": "5dfd7644a063d401321dbdcba8b8f149bba18c5e43a589251821a674eac8f041",
+      "reference_sha256": "f098145c60dfc07e995ea2c549245fc45bd3f751f2b01de382d8f99806ed9513",
+      "bytes": 1422613,
+      "uid": 1005,
+      "inode": 2569821,
+      "mtime_ns": 1792779327779897794,
+      "substitute_verified": true,
+      "removed": true
+    }
+  ],
+  "references": {
+    "references": [],
+    "unreadable_system_services": [
+      {
+        "pid": 77727,
+        "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+        "identified_system_service": true
+      },
+      {
+        "pid": 77729,
+        "command": "(sd-pam) ",
+        "identified_system_service": true
+      },
+      {
+        "pid": 3853357,
+        "command": "sshd-session: wenjie@notty               ",
+        "identified_system_service": true
+      }
+    ]
+  },
+  "reason": "Accepted parent results cover the pilot; optimized vectors match all six retained reference arrays. Unique timings, checks and source identities remain.",
+  "status": "completed",
+  "removed_bytes": 4405832,
+  "hot_stage_absent": true,
+  "review_date": "2026-10-31",
+  "retained_files": [
+    {
+      "path": "admission-certified-guard.json",
+      "bytes": 147
+    },
+    {
+      "path": "admission-certified.log",
+      "bytes": 1167
+    },
+    {
+      "path": "admission-guard.json",
+      "bytes": 137
+    },
+    {
+      "path": "admission-input-cleanup/cleanup/2026-06-30-plan.json",
+      "bytes": 61378
+    },
+    {
+      "path": "admission-input-cleanup/cleanup/2026-06-30.json",
+      "bytes": 146
+    },
+    {
+      "path": "admission-r2-guard.json",
+      "bytes": 140
+    },
+    {
+      "path": "admission-r2.log",
+      "bytes": 900
+    },
+    {
+      "path": "clock-tail-300187.json",
+      "bytes": 398822
+    },
+    {
+      "path": "clock-tail-guard.json",
+      "bytes": 138
+    },
+    {
+      "path": "clock-tail.log",
+      "bytes": 2281
+    },
+    {
+      "path": "crossday-2024-07-01/act_S-vs-act_H.csv",
+      "bytes": 54852
+    },
+    {
+      "path": "crossday-2024-07-01/native-vs-act_S.csv",
+      "bytes": 84444
+    },
+    {
+      "path": "crossday-2024-07-01/native-vs-px_S.csv",
+      "bytes": 84434
+    },
+    {
+      "path": "crossday-2024-07-01/px_S-vs-px_H.csv",
+      "bytes": 54853
+    },
+    {
+      "path": "crossday-2024-07-01/px_S-vs-px_Q.csv",
+      "bytes": 89427
+    },
+    {
+      "path": "crossday-2024-07-01/summary.json",
+      "bytes": 1908308
+    },
+    {
+      "path": "crossday-2024-07-01/vectors.npz",
+      "bytes": 1400916
+    },
+    {
+      "path": "crossday-2024-07-01-guard.json",
+      "bytes": 145
+    },
+    {
+      "path": "crossday-2024-10-08/act_S-vs-act_H.csv",
+      "bytes": 55559
+    },
+    {
+      "path": "crossday-2024-10-08/native-vs-act_S.csv",
+      "bytes": 85732
+    },
+    {
+      "path": "crossday-2024-10-08/native-vs-px_S.csv",
+      "bytes": 85797
+    },
+    {
+      "path": "crossday-2024-10-08/px_S-vs-px_H.csv",
+      "bytes": 55566
+    },
+    {
+      "path": "crossday-2024-10-08/px_S-vs-px_Q.csv",
+      "bytes": 90389
+    },
+    {
+      "path": "crossday-2024-10-08/summary.json",
+      "bytes": 1874995
+    },
+    {
+      "path": "crossday-2024-10-08/vectors.npz",
+      "bytes": 1418920
+    },
+    {
+      "path": "crossday-2024-10-08-guard.json",
+      "bytes": 145
+    },
+    {
+      "path": "crossday-2024-10-08-phases/act_S-vs-act_H.csv",
+      "bytes": 54888
+    },
+    {
+      "path": "crossday-2024-10-08-phases/native-vs-act_S.csv",
+      "bytes": 85341
+    },
+    {
+      "path": "crossday-2024-10-08-phases/native-vs-px_S.csv",
+      "bytes": 85417
+    },
+    {
+      "path": "crossday-2024-10-08-phases/px_S-vs-px_H.csv",
+      "bytes": 54874
+    },
+    {
+      "path": "crossday-2024-10-08-phases/px_S-vs-px_Q.csv",
+      "bytes": 89961
+    },
+    {
+      "path": "crossday-2024-10-08-phases/summary.json",
+      "bytes": 1917545
+    },
+    {
+      "path": "crossday-2024-10-08-phases/vectors.npz",
+      "bytes": 1422627
+    },
+    {
+      "path": "crossday-2024-10-08-phases-guard.json",
+      "bytes": 152
+    },
+    {
+      "path": "crossday-20240701.log",
+      "bytes": 4284
+    },
+    {
+      "path": "crossday-20241008-phases.log",
+      "bytes": 3701
+    },
+    {
+      "path": "crossday-20241008.log",
+      "bytes": 4380
+    },
+    {
+      "path": "delivery/2024-07-01-act_S-vs-act_H.csv",
+      "bytes": 54852
+    },
+    {
+      "path": "delivery/2024-07-01-native-vs-act_S.csv",
+      "bytes": 84444
+    },
+    {
+      "path": "delivery/2024-07-01-native-vs-px_S.csv",
+      "bytes": 84434
+    },
+    {
+      "path": "delivery/2024-07-01-px_S-vs-px_H.csv",
+      "bytes": 54853
+    },
+    {
+      "path": "delivery/2024-07-01-px_S-vs-px_Q.csv",
+      "bytes": 89427
+    },
+    {
+      "path": "delivery/2024-10-08-act_S-vs-act_H.csv",
+      "bytes": 54888
+    },
+    {
+      "path": "delivery/2024-10-08-native-vs-act_S.csv",
+      "bytes": 85341
+    },
+    {
+      "path": "delivery/2024-10-08-native-vs-px_S.csv",
+      "bytes": 85417
+    },
+    {
+      "path": "delivery/2024-10-08-px_S-vs-px_H.csv",
+      "bytes": 54874
+    },
+    {
+      "path": "delivery/2024-10-08-px_S-vs-px_Q.csv",
+      "bytes": 89961
+    },
+    {
+      "path": "delivery/clock-tail-300187.json",
+      "bytes": 3533
+    },
+    {
+      "path": "delivery/f76-f78-counterfactual.csv",
+      "bytes": 1899
+    },
+    {
+      "path": "delivery/manifest.json",
+      "bytes": 2617
+    },
+    {
+      "path": "delivery/priorityworse-groups.csv",
+      "bytes": 614
+    },
+    {
+      "path": "delivery/priorityworse-stock-closure.csv",
+      "bytes": 150918
+    },
+    {
+      "path": "delivery/real-sse-admission.json",
+      "bytes": 128822
+    },
+    {
+      "path": "delivery/summary.json",
+      "bytes": 404983
+    },
+    {
+      "path": "delivery-guard.json",
+      "bytes": 136
+    },
+    {
+      "path": "delivery.log",
+      "bytes": 319
+    },
+    {
+      "path": "depth-index-2024-07-01/act_S-vs-act_H.csv",
+      "bytes": 54852
+    },
+    {
+      "path": "depth-index-2024-07-01/native-vs-act_S.csv",
+      "bytes": 84444
+    },
+    {
+      "path": "depth-index-2024-07-01/native-vs-px_S.csv",
+      "bytes": 84434
+    },
+    {
+      "path": "depth-index-2024-07-01/px_S-vs-px_H.csv",
+      "bytes": 54853
+    },
+    {
+      "path": "depth-index-2024-07-01/px_S-vs-px_Q.csv",
+      "bytes": 89427
+    },
+    {
+      "path": "depth-index-2024-07-01/summary.json",
+      "bytes": 1921411
+    },
+    {
+      "path": "depth-index-2024-10-08/act_S-vs-act_H.csv",
+      "bytes": 54888
+    },
+    {
+      "path": "depth-index-2024-10-08/native-vs-act_S.csv",
+      "bytes": 85341
+    },
+    {
+      "path": "depth-index-2024-10-08/native-vs-px_S.csv",
+      "bytes": 85417
+    },
+    {
+      "path": "depth-index-2024-10-08/px_S-vs-px_H.csv",
+      "bytes": 54874
+    },
+    {
+      "path": "depth-index-2024-10-08/px_S-vs-px_Q.csv",
+      "bytes": 89961
+    },
+    {
+      "path": "depth-index-2024-10-08/summary.json",
+      "bytes": 1921648
+    },
+    {
+      "path": "depth-index-july-guard.json",
+      "bytes": 137
+    },
+    {
+      "path": "depth-index-july.log",
+      "bytes": 8276
+    },
+    {
+      "path": "depth-index-october-guard.json",
+      "bytes": 140
+    },
+    {
+      "path": "depth-index-october.log",
+      "bytes": 8273
+    },
+    {
+      "path": "market-guard.json",
+      "bytes": 133
+    },
+    {
+      "path": "market.json",
+      "bytes": 20888483
+    },
+    {
+      "path": "pilot-guard.json",
+      "bytes": 135
+    },
+    {
+      "path": "pilot-r2-guard.json",
+      "bytes": 138
+    },
+    {
+      "path": "real-sse-admission.json",
+      "bytes": 129272
+    }
+  ],
+  "retained_bytes_excluding_this_receipt": 38581777,
+  "quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7342388  10000000 10000000          121972       0       0        \n"
+}
