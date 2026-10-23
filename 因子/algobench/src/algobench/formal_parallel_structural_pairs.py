@@ -47,6 +47,34 @@ def structural_pair_workers(rows, *, workers, min_rows, overlap_min_rows, cpu_sl
     return 1
 
 
+@contextmanager
+def structural_extraction_slots(root, *, capacity, parser_threads):
+    if root is None:
+        yield
+        return
+    import fcntl
+    root = Path(root).resolve()
+    if 'hdd-store' in root.parts or not 1 <= parser_threads < capacity <= 16:
+        raise ValueError('extraction requires local shared slots within the sixteen-core budget')
+    root.mkdir(parents=True, exist_ok=True)
+    with (root / 'extraction.lock').open('a+b') as extractor:
+        fcntl.flock(extractor, fcntl.LOCK_EX)
+        reserved = []
+        try:
+            set_structural_cpu_capacity(root, capacity - parser_threads)
+            for index in range(capacity - parser_threads, capacity):
+                handle = (root / f'slot-{index:02d}.lock').open('a+b')
+                reserved.append(handle)
+                fcntl.flock(handle, fcntl.LOCK_EX)
+            yield
+        finally:
+            for handle in reserved:
+                fcntl.flock(handle, fcntl.LOCK_UN)
+                handle.close()
+            set_structural_cpu_capacity(root, capacity)
+            fcntl.flock(extractor, fcntl.LOCK_UN)
+
+
 class _CpuSlot:
     def __init__(self, root, capacity):
         self.root = root

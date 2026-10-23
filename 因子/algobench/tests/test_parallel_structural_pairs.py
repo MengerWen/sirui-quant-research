@@ -1,5 +1,6 @@
 from dataclasses import fields
 import multiprocessing as mp
+import os
 
 import numpy as np
 import pandas as pd
@@ -21,6 +22,42 @@ def _single_slot_child(root, queue):
 def _active_capacity_child(root, queue):
     with structural_cpu_slot(root, capacity=16):
         queue.put('admitted')
+
+
+def _extraction_child(root, queue):
+    from algobench.formal_parallel_structural_pairs import structural_extraction_slots
+    with structural_extraction_slots(root, capacity=4, parser_threads=2):
+        queue.put(structural_cpu_capacity(root))
+
+
+@pytest.mark.skipif(os.name != 'posix', reason='Linux共享取数与计算槽')
+def test_date_extraction_reserves_parser_slots_serializes_and_restores_after_failure(tmp_path):
+    import fcntl
+    import queue as queues
+    from algobench.formal_parallel_structural_pairs import structural_extraction_slots
+    context = mp.get_context('fork')
+    queue = context.Queue()
+    child = None
+    try:
+        with pytest.raises(RuntimeError, match='source failure'):
+            with structural_extraction_slots(tmp_path, capacity=4, parser_threads=2):
+                assert structural_cpu_capacity(tmp_path) == 2
+                with (tmp_path/'slot-03.lock').open('a+b') as handle:
+                    with pytest.raises(BlockingIOError):
+                        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                child = context.Process(target=_extraction_child, args=(tmp_path, queue))
+                child.start()
+                with pytest.raises(queues.Empty):
+                    queue.get(timeout=.2)
+                raise RuntimeError('source failure')
+        assert queue.get(timeout=5) == 2
+        child.join(timeout=5)
+        assert child.exitcode == 0
+        assert structural_cpu_capacity(tmp_path) == 4
+    finally:
+        if child is not None and child.is_alive():
+            child.terminate(); child.join(timeout=5)
+        queue.close()
 
 
 @pytest.mark.skipif('fork' not in mp.get_all_start_methods(), reason='local Linux file locks and fork')

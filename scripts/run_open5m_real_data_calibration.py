@@ -685,6 +685,8 @@ def calibration_config_identity(path):
 
 def collection_scheduler_settings(resources):
     from snapshot.scheduler import SchedulerSettings
+    memory_budget = int(os.environ.get('SIRUI_STRUCTURAL_DAY_MEMORY_BUDGET_BYTES',
+        resources.get('streaming_memory_budget_bytes', 0)))
     return SchedulerSettings.from_env(
         extract_workers=int(resources['extract_workers']),
         compute_workers=int(resources['compute_workers']),
@@ -693,7 +695,7 @@ def collection_scheduler_settings(resources):
         materialized_day_limit=int(resources['materialized_day_limit']),
         worker_internal_threads=int(resources['worker_internal_threads']),
         streaming_compute_workers_after_extraction=int(resources.get('compute_workers_after_extraction', resources['compute_workers'])),
-        streaming_memory_budget_bytes=int(resources.get('streaming_memory_budget_bytes', 0)),
+        streaming_memory_budget_bytes=memory_budget,
         streaming_memory_bytes_per_input_row=int(resources.get('streaming_memory_bytes_per_input_row', 0)))
 
 
@@ -1008,15 +1010,13 @@ def structural_query_plan(day, codes, columns_by_table):
 def structural_streaming_loader(plan, **kwargs):
     from snapshot.replay.inputs import iter_channel_closed_inputs
     root = os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_ROOT')
-    from algobench.formal_parallel_structural_pairs import set_structural_cpu_capacity
+    from algobench.formal_parallel_structural_pairs import structural_extraction_slots
     capacity = int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '12'))
-    if root:
-        set_structural_cpu_capacity(root, min(capacity, 16 - int(kwargs.get('arrow_threads') or 4)))
     early_limit = int(os.environ.get('SIRUI_STRUCTURAL_EARLY_ROW_LIMIT', '3000001'))
-    yield from iter_channel_closed_inputs(plan, overlap_preparation=True, early_row_limit=early_limit,
-        early_witness_policy='observed', **kwargs)
-    if root:
-        set_structural_cpu_capacity(root, capacity)
+    with structural_extraction_slots(root, capacity=capacity,
+            parser_threads=int(kwargs.get('arrow_threads') or 4)):
+        yield from iter_channel_closed_inputs(plan, overlap_preparation=True, early_row_limit=early_limit,
+            early_witness_policy='observed', **kwargs)
 
 
 def validate_depth_reuse_source(root):

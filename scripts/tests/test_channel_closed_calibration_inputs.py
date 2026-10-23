@@ -103,6 +103,24 @@ def test_structural_loader_delivers_certified_medium_heavy_stock_before_date_end
     list(stream)
 
 
+@pytest.mark.skipif(__import__('os').name != 'posix', reason='Linux跨日期共享槽准入')
+def test_structural_two_date_pipeline_shares_extraction_and_bounds_combined_memory(monkeypatch, tmp_path):
+    import run_open5m_selected_date_calibration as selected
+    resources = dict(compute_workers=12, parser_threads_per_stream=4,
+        compute_workers_after_extraction=16, extract_workers=1, worker_internal_threads=1,
+        streaming_memory_budget_bytes=64*1024**3)
+    config = {'structural_calibration': {'feature_scope_identity': {'scope': 'test'}, 'resource': resources}}
+    monkeypatch.setenv('SIRUI_STRUCTURAL_CPU_SLOT_ROOT', str(tmp_path))
+    monkeypatch.setenv('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '16')
+    with pytest.raises(ValueError, match='shared CPU'):
+        selected.validate_collection_resources(config, 2)
+    monkeypatch.setenv('SIRUI_STRUCTURAL_DAY_MEMORY_BUDGET_BYTES', str(32*1024**3))
+    selected.validate_collection_resources(config, 2)
+    resources['compute_workers_after_extraction'] = 17
+    with pytest.raises(ValueError, match='shared CPU'):
+        selected.validate_collection_resources(config, 2)
+
+
 @pytest.mark.parametrize('change_after_delivery', [False, True])
 def test_observed_native_witness_closes_stock_before_full_read_and_is_verified_at_end(monkeypatch, change_after_delivery):
     import snapshot.query_plan as gateway
