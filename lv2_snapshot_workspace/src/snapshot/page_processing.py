@@ -7,6 +7,7 @@ import io
 import time
 from typing import Literal, Sequence
 
+import numpy as np
 import pandas as pd
 
 from . import io as doris_io
@@ -42,12 +43,15 @@ def group_code_page(
     retained = int(keep.sum())
     if not retained:
         return {}, 0
-    selected = page.loc[keep].copy(deep=False)
-    selected["code"] = pd.Series(normalized_codes.array.take(positions[keep]), index=selected.index)
-    groups = {
-        str(code): frame.reset_index(drop=True)
-        for code, frame in selected.groupby("code", sort=False, observed=True)
-    }
+    canonical_ids, canonical_codes = pd.factorize(normalized_codes, sort=False)
+    retained_positions = np.flatnonzero(keep)
+    keys = pd.Series(canonical_ids[positions[retained_positions]], copy=False)
+    groups = {}
+    for group, indices in keys.groupby(keys, sort=False).indices.items():
+        code = str(canonical_codes[group])
+        frame = page.iloc[retained_positions[indices]].reset_index(drop=True)
+        frame['code'] = pd.Series(code, index=frame.index, dtype=normalized.dtype)
+        groups[code] = frame
     return {code: groups[code] for code in sorted(groups)}, retained
 
 
