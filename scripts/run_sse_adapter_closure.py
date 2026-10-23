@@ -102,9 +102,57 @@ def diagnose(args):
     print(json.dumps(records,default=str,ensure_ascii=False),flush=True)
 
 
+def independent(args):
+    """用已留存的分歧行、公开成交及盘口逐行独立核对定义。"""
+    before=json.loads((ROOT/'diagnose-before.json').read_text())['records']
+    codes=[r['code'] for r in before]
+    common.prepare(codes=codes)
+    common.ENGINE.config=replace(common.ENGINE.config,replay_options=a.source.REPLAY)
+    a.FAKE={code:str(600000+i) for i,code in enumerate(codes)}
+    rows=[]
+    for record in before:
+        code=record['code'];raw=a.szse_raw(code)
+        a.Q[int(raw[0].channel_no.iloc[0])]=a.TruthClock(raw,a.publication(code)['frames'])
+        s,h,_,_,_,facts,*_=a.loop_inputs(code)
+        for sample in record['samples']:
+            old=sample['S'];seq=int(old['seq']);oid=int(old['action_order_id']);leg=old['event_leg']
+            pre=s.event_prestate.loc[s.event_prestate.seq.eq(seq)&s.event_prestate.event_leg.eq(leg)
+                &s.event_prestate.action_order_id.eq(oid)].iloc[0]
+            source=s.events.loc[s.events.seq.eq(seq)].iloc[0]
+            column=sample['column']
+            if column=='price_level_qty_pre':
+                price=float(source.price_tick) if leg.startswith('trade') else float(
+                    facts.loc[oid,'display_price'] if facts.loc[oid,'has_add'] else facts.loc[oid,'execution_price'])
+                prefix='bid' if pre.action_side=='B' else 'ask'
+                prices=list(pre[prefix+'_prices_topn_pre']);qty=list(pre[prefix+'_qty_topn_pre'])
+                at_level=dict(zip(prices,qty))
+                best=pre['best_'+prefix+'_tick_pre']
+                outside=price>best if prefix=='bid' else price<best
+                expected=int(at_level[price]) if price in at_level else 0 if outside else None
+                basis=dict(public_price=price,side=pre.action_side,best=best,top_prices=prices,top_quantities=qty)
+            elif column=='price_tick':
+                expected=float(source.price_tick)
+                basis=dict(public_trade_seq=seq,public_execution_price=expected)
+            else:
+                expected=0 if facts.loc[oid,'initial_quantity']>0 else None
+                basis=dict(initial_quantity=int(facts.loc[oid,'initial_quantity']),
+                    quantity=int(facts.loc[oid,'quantity']),has_add=bool(facts.loc[oid,'has_add']))
+            table='event_prestate' if sample['table']=='pre' else 'poststate'
+            current=[]
+            for value in (s,h):
+                frame=value.event_prestate if table=='event_prestate' else value.event_prestate.attrs['szse_post_state_frame'].frame
+                row=frame.loc[frame.seq.eq(seq)&frame.event_leg.eq(leg)&frame.action_order_id.eq(oid)].iloc[0]
+                current.append(row[column])
+            rows.append(dict(code=code,seq=seq,order_id=oid,event_leg=leg,table=table,column=column,
+                S_before=old[column],H_before=sample['H'][column],independent_expected=expected,basis=basis,
+                S_after=current[0],H_after=current[1],both_match=expected is not None and all(x==expected for x in current)))
+    a.write(ROOT/'independent-field-checks.json',dict(revision=a.revision(),rows=rows))
+    print(json.dumps(dict(rows=len(rows),matched=sum(r['both_match'] for r in rows))),flush=True)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--mode',choices=('regression','diagnose'),required=True)
+    p.add_argument('--mode',choices=('regression','diagnose','independent'),required=True)
     p.add_argument('--label',default='before')
     p.add_argument('--codes',nargs='+',default=['000001','000333'])
     p.add_argument('--budget',type=float,default=1100)
