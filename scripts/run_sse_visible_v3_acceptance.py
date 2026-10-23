@@ -343,6 +343,42 @@ def prepare(codes=None):
         INDICES[table] = TABLES[table].groupby('code', sort=False).indices
         sources[table] = dict(path=str(manifest), sha256=identity, rows=len(TABLES[table]))
     CLOSURES = closure_evidence([TABLES[name] for name in ('order','trade','cancel')])
+    return initialize_engine(sources)
+
+
+def prepare_cached_day(day, root):
+    """验证明确日期的既存三表，复用冻结引擎作跨日敏感性检查。"""
+    global DAY, CLOSURES
+    DAY = str(day)
+    root = Path(root)
+    import pyarrow as pa
+    pa.set_cpu_count(1)
+    import snapshot.bounded_page_io as bounded
+    def forbidden(*args, **kwargs):
+        raise RuntimeError('cached cross-day acceptance prohibits new Doris queries')
+    bounded._read_one = forbidden
+    sources = {}
+    for table in ('order','trade','cancel'):
+        manifest = root/(table+'-complete.json')
+        document = json.loads(manifest.read_text())
+        if document.get('date') != DAY or document.get('market') != 'XSHE':
+            raise ValueError('cross-day manifest date/exchange differs: '+str(manifest))
+        TABLES[table] = load_raw(root,table)
+        dates = pd.to_datetime(TABLES[table].data_time).dt.strftime('%Y-%m-%d')
+        if not dates.eq(DAY).all():
+            raise ValueError('cross-day source contains another date')
+        INDICES[table] = TABLES[table].groupby('code',sort=False).indices
+        sources[table] = dict(path=str(manifest),sha256=sha(manifest),rows=len(TABLES[table]),
+            files=[{k:item[k] for k in ('path','sha256','bytes')} for item in document['files']])
+    CLOSURES = closure_evidence([TABLES[name] for name in ('order','trade','cancel')])
+    return initialize_engine(sources)
+
+
+def initialize_engine(sources):
+    """固定注册列、R19 与正式窗口；输入来源由调用方完成验证。"""
+    global ENGINE, CONFIG, WINDOW, INVENTORY, COLUMNS
+    INVENTORY = pd.read_csv(ROOT/'reports/2026-10/2026-10-20-sse-factor-logic-tiers-v2-columns.csv')
+    COLUMNS = tuple(INVENTORY.loc[~INVENTORY.logical_factor.isin(['dm03','dm04']), 'column'])
     CONFIG = BenchConfig(raw={'runtime':{'price_scale':10000}}, path=Path(__file__),
         output_root=LEGACY/f'orig-{DAY}', lowlat_src=ROOT/'因子/lowlat/src',
         snapshot_src=ROOT/'lv2_snapshot_workspace/src', config_hash='sse-visible-v3-certified')

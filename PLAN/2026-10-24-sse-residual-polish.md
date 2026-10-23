@@ -13,6 +13,8 @@
 |`run_sse_adapter_acceptance.pool_run`|复用 16 进程、64 GiB 预留与 76 GiB scope 准入。既有沪市冒烟 456.83 秒、15.96 有效核，沿用并发，不重复进程矩阵。|
 |`run_sse_adapter_acceptance.loop_inputs/engine_values`|复用 S/H 回环和 Q_equity 单变量时钟比较；跨日仅扩展日期与输入来源，不复制回放或评分。|
 |`read_sse_tables`、`phase_statuses`、正式 universe/quote reference|复用已认证沪市输入与准入入口；当前现场逐项核对来源，缺证据不算通过。|
+|`prepare_cached_day/initialize_engine`|把既有 `prepare` 的冻结引擎配置抽出复用；新增入口只接受显式日期和 XSHE 缓存，按原 `load_raw` 完整校验分片，不新增 SQL。跨日使用 2024-07-01、2024-10-08，每日 96 个活动度分位加重股及残差股，全部公开频道消息用于时钟索引。|
+|`load_cached_quote_tick_validations`|修复同根目录同时存在沪深缓存时的选择顺序：先按请求的 XSHG 股票池选择沪市验证器。现有沪市哈希、股票池、规则和源文件验证原样复用；增加双市场并存的失败复现与回归。|
 
 ## 执行与验收
 
