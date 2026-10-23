@@ -85,6 +85,14 @@ def finalize():
         changed=set().union(*(set(r['v5_changed_columns'][variant]) for r in rows))
         summary['C2'][variant]=dict(stocks=len(rows),changed_columns=len(changed),
             affected_stocks=sum(bool(r['v5_changed_columns'][variant]) for r in rows))
+    if (ROOT/'act-v5-full.json.gz').exists():
+        act=a.read_receipt(ROOT/'act-v5-full.json.gz')
+        rows=[row for row in act['records'] if row['status']=='completed']
+        changed=set().union(*(set(row['changed_columns']) for row in rows))
+        summary['C2']['act']=dict(stocks=len(rows),changed_columns=len(changed),
+            affected_stocks=sum(bool(row['changed_columns']) for row in rows),
+            reused_market_stocks=act['reused_market_stocks'],revision=act['revision'],
+            timing=act['timing'],failures=[row for row in act['records'] if row['status']!='completed'][:30])
     summary['C2']['automatic_cancels']=dict(
         zero_visible=sum(r.get('zero_visible_automatic_cancels',0) for r in records),
         affected_stocks=sum(r.get('zero_visible_automatic_cancels',0)>0 for r in records),

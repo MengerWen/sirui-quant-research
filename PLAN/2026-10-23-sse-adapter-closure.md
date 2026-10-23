@@ -18,6 +18,7 @@
 |run_sse_adapter_acceptance.loop_inputs / publication / TruthClock / remap_input|复用认证深市转公开消息、真值及 Q_equity 端点映射；不调用 prepare/smoke，不读取退役沪市输入|
 |run_sse_adapter_acceptance.pool_run / engine_values|沿用 16 worker、原生线程 1、64GiB 预留/76GiB scope 准入、重股 8GiB；完整向量仅在内存归约，000725 先完成|
 |formal_exactness / frame_digest|复用精确身份；表行序和 dtype 均核对；白名单单独静态扫描及动态扰动，不用忽略列制造通过|
+|substitute_public_input / build_formal_event_replay / engine_values / error_table|C2 的 act 全市场对 v5 复用同一 S 构建链和误差归约。C4 的30股若已逐位等于 v5 且向量哈希相符，复用已证明的数值；其余股票仅构造 S 并运行 act，不重复 H 或 Q。代码差异路径须只含验收脚本、计划及报告；该阶段纳入服务器累计两小时预算|
 
 ## 执行与提交
 
