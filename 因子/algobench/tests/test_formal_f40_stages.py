@@ -118,6 +118,37 @@ def test_streaming_archive_captures_closed_sources_and_keeps_failed_evidence(tmp
         capture._executor.shutdown(wait=True)
 
 
+def test_streaming_archive_returns_cpu_capacity_while_waiting_for_sources(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    import threading
+    from algobench import formal_f40_stages as module, formal_parallel_structural_pairs as slots
+    active = []
+    ready = threading.Event()
+    @contextmanager
+    def lease(root):
+        active.append(True)
+        try:
+            yield
+        finally:
+            active.pop()
+    writer = module._archive_bundle_writer
+    @contextmanager
+    def opened(*args, **kwargs):
+        with writer(*args, **kwargs) as archive:
+            ready.set()
+            yield archive
+    monkeypatch.setattr(slots, 'structural_cpu_slot', lease)
+    monkeypatch.setattr(module, '_archive_bundle_writer', opened)
+    capture = module.StreamingF40Archive(tmp_path/'sources', tmp_path/'facts.tar', cpu_slots=tmp_path/'slots')
+    try:
+        assert ready.wait(3)
+        assert not active, '等待新结果时应归还计算槽'
+    finally:
+        capture.stop()
+        capture.finish([])
+    assert not active
+
+
 def test_target_scorer_assigns_completed_path_time_to_all_members():
     from algobench.formal_scorers import score_iceberg_like_replenishment, ScoreParameters
     orders = lifecycle_case()

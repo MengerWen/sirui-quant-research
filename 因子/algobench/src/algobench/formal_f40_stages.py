@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, replace
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import hashlib
 import io
 import json
@@ -281,21 +281,30 @@ class StreamingF40Archive:
         process = self._process
         try:
             members = {}
-            waiting = time.perf_counter()
-            with structural_cpu_slot(self.cpu_slots), _archive_bundle_writer(self.archive_path, 'zstd',
-                    mirror=process.stdin if process is not None else None) as archive:
-                self.telemetry['f40_stream_cpu_slot_wait_seconds'] = time.perf_counter() - waiting
-                while True:
-                    finishing = self._stop.is_set()
-                    for path in sorted(self.source_root.glob('*.parquet')):
-                        if path.name not in members:
-                            members[path.name] = _write_f40_archive_member(archive, path, validate_content=True)
-                            elapsed = time.perf_counter() - self._started
-                            self.telemetry.setdefault('f40_stream_first_member_seconds', elapsed)
-                            self.telemetry['f40_stream_last_member_seconds'] = elapsed
-                    if finishing:
-                        break
-                    self._stop.wait(.05)
+            self.telemetry['f40_stream_cpu_slot_wait_seconds'] = 0.
+            with ExitStack() as writing:
+                archive = writing.enter_context(_archive_bundle_writer(self.archive_path, 'zstd',
+                    mirror=process.stdin if process is not None else None))
+                try:
+                    while True:
+                        finishing = self._stop.is_set()
+                        for path in sorted(self.source_root.glob('*.parquet')):
+                            if path.name not in members:
+                                waiting = time.perf_counter()
+                                with structural_cpu_slot(self.cpu_slots):
+                                    self.telemetry['f40_stream_cpu_slot_wait_seconds'] += time.perf_counter() - waiting
+                                    members[path.name] = _write_f40_archive_member(archive, path, validate_content=True)
+                                elapsed = time.perf_counter() - self._started
+                                self.telemetry.setdefault('f40_stream_first_member_seconds', elapsed)
+                                self.telemetry['f40_stream_last_member_seconds'] = elapsed
+                        if finishing:
+                            break
+                        self._stop.wait(.05)
+                finally:
+                    waiting = time.perf_counter()
+                    with structural_cpu_slot(self.cpu_slots):
+                        self.telemetry['f40_stream_cpu_slot_wait_seconds'] += time.perf_counter() - waiting
+                        writing.close()
             if process is not None:
                 process.stdin.close()
                 if process.wait() != 0:
