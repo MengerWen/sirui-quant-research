@@ -6,7 +6,7 @@
 
 ## 复用与执行
 
-1. 复用 `run_open5m_selected_date_calibration.run`、`_validate_completed_day`、`_bounded_collection` 和既有日级发布入口。先完整校验原 501 日的包、支持、事实及收据，再在原正式根接续；不重写历史日收据。两个源科学身份均由显式声明绑定至目标身份，函数级依据见兼容证明及 source-reuse-inventory.json。
+1. 复用 `run_open5m_selected_date_calibration.run`、`_validate_completed_day`、`_bounded_collection` 和既有日级发布入口。用户已确认原 501 日可用，显式绑定已签收清单 SHA，复用其中的日包、支持和事实身份；仅并行读取小型日收据与输入收据，核对原 SHA、科学兼容、参数、总体及日期，不重复回读旧载荷。已通过且输入与验证器字节均未改变的六核来源验收同样复用。新日期仍完整签收，历史日收据不重写。两个源科学身份均由显式声明绑定至目标身份，函数级依据见兼容证明及 source-reuse-inventory.json。
 2. 正式配置沿用选版记录：4 解析线程、取数期 12 个计算槽、纯计算 16 槽、股内最多 16 分片、分片门槛 500,000 行、overlap 门槛 0，STREAM_F40 和 CHILD_RUNS_IN_SCRATCH 均开启。日期并发为 1；按此前三个已签收日期的实测 worker 成本更新优先股票，显式优先列表为 002361、002580。共享 SQL 锁、范围页预算、字节准入和完整回读保持。
 3. 使用 wangly 规范 main 检出和默认本地 Python。100G guard、16 核、swap 0、heavy_task 锁、CPU 进展和交易窗口冻结均启用。复用已准备的 Numba 缓存，不清理旧任务目录。新增热工作集上限 16 GiB，环境上限另计 8 GiB；系统盘新增不超过 50 MiB，并保留至少 3 GiB 余量。
 4. 全 601 日签收后生成 STRUCTURAL_COLLECTION_COMPLETE 和 FROZEN_STRUCTURAL_CORE_BUNDLE。核对覆盖、一个既定截断块及 3400 未公开量、登记缺口和来源；任何新异常按原合同停止。F40 启动前重新核算容量，按新参数做最小等价阶段准入，再继续四阶段；不把结构完成当作 F40 已完成。

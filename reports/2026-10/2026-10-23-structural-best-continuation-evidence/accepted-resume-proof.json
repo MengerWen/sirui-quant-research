@@ -1,0 +1,18 @@
+{
+  "schema_version": "accepted-structural-resume-compatibility-v1",
+  "target_scientific_code_sha256": "75cd6700734b3fbe884d67ca2b57694b4702bda694cd24a5ca7697b6654cd8b5",
+  "target_calculation_contract_hash": "80cc29c0a75204e72f02f9a0c0b7921b3d66fb530638a5c1237e13242d79e683",
+  "previous_runtime_scientific_code_sha256": "a6384b717f72a018cc305e5bb53db1b9856def22ab35f1e47172dd3776adee8e",
+  "changed_scientific_file": "scripts/run_open5m_selected_date_calibration.py",
+  "observation_and_numeric_algorithms_unchanged": true,
+  "accepted_source_count": 501,
+  "accepted_manifest_sha256": "ee7be7405ae0c51520fd346291fcbacf0cf61263046e45c09045a328fc44f59c",
+  "reference_empirical": {
+    "path": "reports/2026-10/2026-10-23-structural-best-continuation-evidence/historical-replay-proof.json",
+    "sha256": "60d42089b5b41d312938740f4aa5d903aedf936a83a9dc3be8bf40fc2368e907"
+  },
+  "tests": {
+    "local_passed": 28,
+    "scope": "accepted resume, changed proof/config/controls rejection and existing collection entry"
+  }
+}

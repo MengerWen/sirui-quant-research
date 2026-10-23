@@ -28,6 +28,50 @@ def arguments(tmp_path):
         "--collection-only-date", "2026-04-22"]
 
 
+@pytest.mark.parametrize('tamper', [None, 'config', 'controls', 'proof'])
+def test_accepted_resume_binds_controls_without_reading_payloads(tmp_path, monkeypatch, tamper):
+    import hashlib
+    from types import SimpleNamespace
+    module = runner()
+    digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+    def write(path, value):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(json.dumps(value).encode())
+        return digest(path)
+    root = tmp_path/'run'
+    day = '2024-01-02'
+    source = root/'daily_supports'/('date='+day)
+    inputs = source/'input_receipt.json'
+    input_sha = write(inputs, dict(date=day))
+    receipt = source/'receipt.json'
+    receipt_sha = write(receipt, dict(pack_sha256='a'*64, input_receipt_sha256=input_sha))
+    row = dict(date=day, sha256='a'*64, receipt_sha256=receipt_sha, input_receipt_sha256=input_sha)
+    manifest_sha = write(root/'daily_supports/manifest.json', dict(files=[row],
+        selected_dates_sha256='b'*64, completed_date_count=1))
+    config, kernel = tmp_path/'config.yaml', tmp_path/'kernel.json'
+    config.write_bytes(b'config'); kernel.write_bytes(b'kernel')
+    preflight = tmp_path/'preflight.json'
+    preflight_sha = write(preflight, dict(actual_kernel_complete_validation_passed=True, kernel_sha256=digest(kernel)))
+    proof = tmp_path/'proof.json'
+    proof_sha = write(proof, dict(schema_version='open5m-accepted-resume-v1', output_root=str(root),
+        selected_dates_sha256='b'*64, config_sha256=digest(config), kernel_sha256=digest(kernel),
+        kernel_validator_sha256=digest(ROOT/'因子/algobench/src/algobench/formal_runtime_corrected344.py'),
+        kernel_preflight_path=str(preflight), kernel_preflight_sha256=preflight_sha,
+        manifest_sha256=manifest_sha, completed_date_count=1))
+    monkeypatch.setattr(module.day_runner, '_object_publication_for', lambda path: None)
+    monkeypatch.setattr(module.day_runner, 'load_reusable_day_pack', lambda *a, **k: pytest.fail('accepted payload read'))
+    args = SimpleNamespace(accepted_resume_proof=proof, expected_accepted_resume_sha256=proof_sha,
+        config=config, kernel_bundle=kernel, expected_dates_sha256='b'*64)
+    if tamper == 'config': config.write_bytes(b'changed')
+    elif tamper == 'controls': inputs.write_bytes(b'{}')
+    elif tamper == 'proof': proof.write_bytes(b'{}')
+    if tamper:
+        with pytest.raises(ValueError): module._accepted_resume(args, [day, '2024-01-03'], root)
+    else:
+        rows = module._accepted_resume(args, [day, '2024-01-03'], root)
+        assert set(rows) == {day} and rows[day][0] == row
+
+
 def test_collection_uses_authorized_full_list(tmp_path):
     module = runner()
     args = module.parse_args(arguments(tmp_path))

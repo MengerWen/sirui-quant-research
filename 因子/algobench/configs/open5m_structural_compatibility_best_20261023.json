@@ -3,9 +3,9 @@
   "pairs": [
     {
       "source_scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653",
-      "target_scientific_code_sha256": "a6384b717f72a018cc305e5bb53db1b9856def22ab35f1e47172dd3776adee8e",
+      "target_scientific_code_sha256": "75cd6700734b3fbe884d67ca2b57694b4702bda694cd24a5ca7697b6654cd8b5",
       "source_calculation_contract_hash": "905faee361bd58f26a90bd66f26f386401413934a8bc125bf7d040a12f61d45f",
-      "target_calculation_contract_hash": "0cf1e693d36bc2365efcc4b8ae4edee06fa41654514e6221facf4b272ac8d636",
+      "target_calculation_contract_hash": "80cc29c0a75204e72f02f9a0c0b7921b3d66fb530638a5c1237e13242d79e683",
       "config_hash": "8a0ce58ed1899b9e0acdbbc6ceff30d424fc27aa54b9ed8d46b6f550b2b6a949",
       "feature_scope_identity": {
         "content_sha256": "fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18",
@@ -40,20 +40,20 @@
       },
       "proofs": {
         "logical": {
-          "path": "reports/2026-10/2026-10-23-historical-replay-provenance.md",
-          "sha256": "cc1ed34806b3e338adc498c1a415dc04e9a85282dc06be6ffc9e3b8efdb9fc3e"
+          "path": "reports/2026-10/2026-10-23-accepted-structural-resume.md",
+          "sha256": "fb268b5f04fab2fdc495a970d217ada3766c374f00b781d5a4a8038976aeed28"
         },
         "empirical": {
-          "path": "reports/2026-10/2026-10-23-structural-best-continuation-evidence/historical-replay-proof.json",
-          "sha256": "60d42089b5b41d312938740f4aa5d903aedf936a83a9dc3be8bf40fc2368e907"
+          "path": "reports/2026-10/2026-10-23-structural-best-continuation-evidence/accepted-resume-proof.json",
+          "sha256": "49092fabbfe561f120be169943c7c3f674636f97302de8e5976a68e104f5c458"
         }
       }
     },
     {
       "source_scientific_code_sha256": "978f5f3eb46e3265051d71c39de856ebe290a8fb362e6bb95e8fce496a84f58f",
-      "target_scientific_code_sha256": "a6384b717f72a018cc305e5bb53db1b9856def22ab35f1e47172dd3776adee8e",
+      "target_scientific_code_sha256": "75cd6700734b3fbe884d67ca2b57694b4702bda694cd24a5ca7697b6654cd8b5",
       "source_calculation_contract_hash": "8c5531317ab2481bad91dceb6e16aedc582dcec9b4a84f49e49783b20eaebebc",
-      "target_calculation_contract_hash": "0cf1e693d36bc2365efcc4b8ae4edee06fa41654514e6221facf4b272ac8d636",
+      "target_calculation_contract_hash": "80cc29c0a75204e72f02f9a0c0b7921b3d66fb530638a5c1237e13242d79e683",
       "config_hash": "8a0ce58ed1899b9e0acdbbc6ceff30d424fc27aa54b9ed8d46b6f550b2b6a949",
       "feature_scope_identity": {
         "content_sha256": "fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18",
@@ -88,12 +88,12 @@
       },
       "proofs": {
         "logical": {
-          "path": "reports/2026-10/2026-10-23-historical-replay-provenance.md",
-          "sha256": "cc1ed34806b3e338adc498c1a415dc04e9a85282dc06be6ffc9e3b8efdb9fc3e"
+          "path": "reports/2026-10/2026-10-23-accepted-structural-resume.md",
+          "sha256": "fb268b5f04fab2fdc495a970d217ada3766c374f00b781d5a4a8038976aeed28"
         },
         "empirical": {
-          "path": "reports/2026-10/2026-10-23-structural-best-continuation-evidence/historical-replay-proof.json",
-          "sha256": "60d42089b5b41d312938740f4aa5d903aedf936a83a9dc3be8bf40fc2368e907"
+          "path": "reports/2026-10/2026-10-23-structural-best-continuation-evidence/accepted-resume-proof.json",
+          "sha256": "49092fabbfe561f120be169943c7c3f674636f97302de8e5976a68e104f5c458"
         }
       }
     }

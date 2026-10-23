@@ -319,6 +319,86 @@ def _validate_completed_day(
         return None
 
 
+def _accepted_resume(args, dates, output_root):
+    proof_path = getattr(args, 'accepted_resume_proof', None)
+    expected_sha = getattr(args, 'expected_accepted_resume_sha256', None)
+    if proof_path is None:
+        return None
+    if _sha256_file(proof_path) != expected_sha:
+        raise ValueError('accepted resume proof SHA-256 differs')
+    proof = _load_mapping(proof_path, 'accepted resume proof')
+    if (proof.get('schema_version') != 'open5m-accepted-resume-v1'
+            or proof.get('output_root') != str(output_root)
+            or proof.get('selected_dates_sha256') != args.expected_dates_sha256
+            or proof.get('config_sha256') != _sha256_file(args.config)
+            or proof.get('kernel_sha256') != _sha256_file(args.kernel_bundle)):
+        raise ValueError('accepted resume input identity differs')
+    validator = REPO_ROOT/'因子/algobench/src/algobench/formal_runtime_corrected344.py'
+    if proof.get('kernel_validator_sha256') != _sha256_file(validator):
+        raise ValueError('accepted kernel validator differs')
+    preflight = Path(proof['kernel_preflight_path'])
+    if _sha256_file(preflight) != proof['kernel_preflight_sha256']:
+        raise ValueError('accepted kernel preflight SHA-256 differs')
+    check = _load_mapping(preflight, 'accepted kernel preflight')
+    if (check.get('actual_kernel_complete_validation_passed') is not True
+            or check.get('kernel_sha256') != proof['kernel_sha256']):
+        raise ValueError('accepted kernel preflight is incomplete')
+    manifest_path = output_root/'daily_supports/manifest.json'
+    publication = day_runner._object_publication_for(manifest_path)
+    if publication is not None:
+        manifest, digest = publication.read_json(manifest_path, with_sha256=True)
+    else:
+        manifest, digest = _load_mapping(manifest_path, 'accepted manifest'), _sha256_file(manifest_path)
+    rows = manifest['files']
+    accepted_dates = [row['date'] for row in rows]
+    if (digest != proof['manifest_sha256']
+            or manifest.get('selected_dates_sha256') != args.expected_dates_sha256
+            or len(rows) != proof['completed_date_count']
+            or manifest.get('completed_date_count') != len(rows)
+            or not rows or accepted_dates != list(dates[:len(rows)])):
+        raise ValueError('accepted manifest identity or date coverage differs')
+    def controls(row):
+        day_root = output_root/'daily_supports'/('date='+row['date'])
+        documents = []
+        for name, field in (('receipt.json', 'receipt_sha256'), ('input_receipt.json', 'input_receipt_sha256')):
+            path = day_root/name
+            reader = day_runner._object_publication_for(path)
+            if reader is not None:
+                document, digest = reader.read_json(path, with_sha256=True)
+            else:
+                document, digest = _load_mapping(path, name), _sha256_file(path)
+            if digest != row[field]:
+                raise ValueError('accepted day control SHA-256 differs: '+row['date'])
+            documents.append(document)
+        receipt, inputs = documents
+        if receipt.get('pack_sha256') != row['sha256'] or receipt.get('input_receipt_sha256') != row['input_receipt_sha256']:
+            raise ValueError('accepted day artifact binding differs: '+row['date'])
+        return row['date'], (row, receipt, inputs)
+    with ThreadPoolExecutor(max_workers=16) as readers:
+        return dict(readers.map(controls, rows))
+
+
+def _accepted_day(row, receipt, inputs, identity, compatibility_declaration):
+    from algobench.formal_calibration_compatibility import structural_compatibility
+    from algobench.formal_calibration_lineage import scientific_code_identity
+    from algobench.replay_options import ReplayOptions, CUTOFF_REPLAY
+    transition = structural_compatibility(compatibility_declaration, receipt,
+        target_scientific_code_sha256=scientific_code_identity()['content_sha256'],
+        target_calculation_contract_hash=identity['calculation_contract_hash'],
+        feature_scope_identity=receipt['calibration_lineage']['feature_scope_identity'],
+        target_replay_options=ReplayOptions(CUTOFF_REPLAY, True).metadata())
+    expected = {**identity, 'calculation_contract_hash': receipt['calculation_contract_hash']}
+    if any(inputs.get(k) != v for k, v in expected.items() if k != 'business_revision'):
+        raise ValueError('accepted day input contract differs: '+row['date'])
+    result = {**row, 'source_business_revision': receipt['business_revision'],
+        'compatible_for_business_revision': identity['business_revision']}
+    if transition:
+        result['scientific_compatibility'] = transition
+    else:
+        result.pop('scientific_compatibility', None)
+    return result
+
+
 def _write_manifest(
     *, output_root: Path, dates: Sequence[str], selected_dates_sha256: str, rows_by_date: Mapping[str, Mapping[str, object]]
 ) -> dict[str, object]:
@@ -771,6 +851,9 @@ def run(args: argparse.Namespace) -> int:
     if collection_date is not None and (immutable_source is not None or f40_reuse_roots):
         raise ValueError("collection benchmark cannot reuse completed dates")
     run_dates = collection_dates(dates, collection_date)
+    if getattr(args, 'accepted_resume_proof', None) and (collection_date is not None or immutable_source is not None):
+        raise ValueError('accepted resume requires the original full-period output root')
+    accepted_rows = _accepted_resume(args, dates, output_root)
     if collection_date is not None:
         for path in (output_root / "daily_supports", output_root / ".day_runs", scratch_root):
             if path.exists() and any(path.iterdir()):
@@ -815,7 +898,8 @@ def run(args: argparse.Namespace) -> int:
             if kernel_identity is None:
                 raise ValueError("corrected 344 requires its current frozen six kernels")
             from algobench.formal_runtime_corrected344 import validate_replay_receipts
-            validate_replay_receipts(_load_mapping(Path(args.kernel_bundle), "kernel calibration"))
+            if accepted_rows is None:
+                validate_replay_receipts(_load_mapping(Path(args.kernel_bundle), "kernel calibration"))
     cfg, calendar = _load_context(config_path, dates)
     if not set(dates).issubset(calendar):
         raise AssertionError("selected date calendar validation drifted")
@@ -861,6 +945,11 @@ def run(args: argparse.Namespace) -> int:
         )
         day_runner.bind_calibration_dependencies(identity, getattr(args, "kernel_bundle", None), getattr(args, "reuse_depth_root", None))
         expected_by_date[day] = (identity, metadata)
+        if accepted_rows is not None and day in accepted_rows:
+            row = _accepted_day(*accepted_rows[day], identity, compatibility_declaration)
+            rows_by_date[day] = row
+            reused_dates.append(day)
+            continue
         row = _validate_completed_day(
             output_root=immutable_source or output_root,
             day=day,
@@ -993,7 +1082,8 @@ def run(args: argparse.Namespace) -> int:
         verified = all(_validate_completed_day(output_root=output_root, day=day,
             expected_identity=expected_by_date[day][0],
             selected_dates_sha256=args.expected_dates_sha256, source_gap_registry=source_gap_registry,
-            compatibility_declaration=compatibility_declaration) is not None for day in run_dates)
+            compatibility_declaration=compatibility_declaration) is not None for day in run_dates
+            if accepted_rows is None or day not in accepted_rows)
         if not verified or (collection_date is not None and reused_dates) or set(rows_by_date) != set(run_dates):
             raise RuntimeError("collection publication validation failed")
         summary = _summarize_run(output_root=output_root, scratch_root=scratch_root,
@@ -1166,6 +1256,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--progress-path", type=Path, required=True)
     parser.add_argument("--max-day-attempts", type=int, default=1)
+    parser.add_argument('--accepted-resume-proof', type=Path)
+    parser.add_argument('--expected-accepted-resume-sha256')
     parser.add_argument("--collection-day-concurrency", type=int, choices=(1, 2), default=1)
     parser.add_argument("--f40-workers", type=int, default=2)
     parser.add_argument("--f40-day-concurrency", type=int, default=1)
@@ -1177,6 +1269,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     collection.add_argument('--stop-after-collection', action='store_true', help='Freeze the six core structural groups before F40 admission')
     parser.add_argument("--mode", choices=(MODE,), required=True)
     args = parser.parse_args(argv)
+    if bool(args.accepted_resume_proof) != bool(args.expected_accepted_resume_sha256):
+        parser.error('accepted resume proof and its SHA-256 are required together')
     if args.f40_workers < 1 or args.f40_day_concurrency < 1:
         parser.error("F40 workers and day concurrency must be positive")
     if args.f40_component_workers < 1 or args.f40_workers * args.f40_component_workers > 16:
