@@ -824,33 +824,32 @@ def run(args: argparse.Namespace) -> int:
         raise AssertionError("selected date calendar validation drifted")
     output_root.mkdir(parents=True, exist_ok=True)
     scratch_root.mkdir(parents=True, exist_ok=True)
-    atomic_write_json(
-        output_root / "run_identity.json",
-        {
-            "schema_version": "open5m-structural-calibration-selected-run-identity-v1",
-            "mode": MODE,
-            "business_revision": args.expected_revision,
-            "numerical_kernel_revision": args.expected_revision,
-            "config_path": str(config_path),
-            "config_sha256": _sha256_file(config_path),
-            "selected_dates_path": str(dates_path),
-            "selected_dates_sha256": args.expected_dates_sha256,
-            "selected_dates": list(dates),
-            "collection_only_date": collection_date,
-            "execution_dates": list(run_dates),
-            "immutable_source_root": str(immutable_source) if immutable_source is not None else None,
-            "immutable_f40_reuse_roots": [str(path) for path in f40_reuse_roots],
-            "formal_calendar_date_count_between_bounds": len(calendar),
-            "resources": raw_config["structural_calibration"]["resource"],
-            "replay_options": replay_options.metadata(),
-            "source_gap_registry": (dict(path=source_gap_registry['path'], sha256=source_gap_registry['sha256'])
-                if source_gap_registry else None),
-            "collection_day_concurrency": getattr(args, "collection_day_concurrency", 1),
-            "compatibility_declaration": (compatibility_reference(compatibility_declaration)
-                if compatibility_declaration else None),
-            "child_runs_in_scratch": day_runner.child_runs_in_scratch(raw_config),
-        },
-    )
+    run_identity = {
+        "schema_version": "open5m-structural-calibration-selected-run-identity-v1",
+        "mode": MODE,
+        "business_revision": args.expected_revision,
+        "numerical_kernel_revision": args.expected_revision,
+        "config_path": str(config_path),
+        "config_sha256": _sha256_file(config_path),
+        "selected_dates_path": str(dates_path),
+        "selected_dates_sha256": args.expected_dates_sha256,
+        "selected_dates": list(dates),
+        "collection_only_date": collection_date,
+        "execution_dates": list(run_dates),
+        "immutable_source_root": str(immutable_source) if immutable_source is not None else None,
+        "immutable_f40_reuse_roots": [str(path) for path in f40_reuse_roots],
+        "formal_calendar_date_count_between_bounds": len(calendar),
+        "resources": raw_config["structural_calibration"]["resource"],
+        "replay_options": replay_options.metadata(),
+        "source_gap_registry": (dict(path=source_gap_registry['path'], sha256=source_gap_registry['sha256'])
+            if source_gap_registry else None),
+        "collection_day_concurrency": getattr(args, "collection_day_concurrency", 1),
+        "compatibility_declaration": (compatibility_reference(compatibility_declaration)
+            if compatibility_declaration else None),
+        "child_runs_in_scratch": day_runner.child_runs_in_scratch(raw_config),
+    }
+    _write_progress(path=args.progress_path.absolute(), dates=dates, rows_by_date={},
+        phase="computing_dates", publication_records=[(output_root / "run_identity.json", run_identity)])
 
     rows_by_date: dict[str, Mapping[str, object]] = {}
     expected_by_date: dict[str, tuple[dict[str, object], dict[str, object]]] = {}
@@ -976,8 +975,9 @@ def run(args: argparse.Namespace) -> int:
     scratch_peak = 0
     final_collection_records = []
     pending_dates = [day for day in run_dates if day not in rows_by_date]
-    _write_progress(path=args.progress_path.absolute(), dates=dates,
-        rows_by_date=rows_by_date, phase="computing_dates", reused_dates=reused_dates)
+    if rows_by_date:
+        _write_progress(path=args.progress_path.absolute(), dates=dates,
+            rows_by_date=rows_by_date, phase="computing_dates", reused_dates=reused_dates)
     for day, (row, scratch_bytes, collection_started, child_command_seconds) in _bounded_collection(pending_dates, collect_day, concurrency):
         rows_by_date[day] = row
         scratch_peak = max(scratch_peak, scratch_bytes)
