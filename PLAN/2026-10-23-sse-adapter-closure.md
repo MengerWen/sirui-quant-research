@@ -12,6 +12,8 @@
 |run_sse_visible_substitution_acceptance.native_worker|复用五股原生引擎及 DM/撤单列；原 A8 五股 273 秒；对齐 r2、v5 参考列，修正前后各跑一次|
 |sse_visible_v3.public_order_facts|扩展零可见订单的自动撤单排除元数据；不导出隐藏类型，不改变原生深市默认|
 |sse_visible_input.substitute_public_input|修正公开标签、自动撤单和动作公开价格的派生量；当前跳过 Qv≤0、保留原标签和部分后态派生值；针对实际调用链补回归|
+|event_prestate._side_relative_prestate / _action_level_price|原函数在回放时读取当时完整盘口，但使用原动作价；替换层拿到的 top_n 不能回答任意公开价位查询。新增 public_price_level_quantities，仅以公开挂出/成交/撤单增量分组累计，保持整数数量和严格动作前查询；不改共享前态回放模块。合成价位账本测试与12条独立盘口样本验证其定义；000725 全部输入构造111.4秒是端到端实测，不作为该 helper 的单独耗时|
+|event_prestate._PostStateFrame / replay_options.temporal_quote_frame|复用后态持有和盘口列投影；后态中的动作身份及 *_pre 字段仍对应同一动作前参照；公开成交价、逻辑入场前排量和价位量在公共替换层统一|
 |sse_public_adapter.build_public_input|复用原生盘口和公共整数生命周期；仅在公开定义确实要求时修正派生字段|
 |run_sse_adapter_acceptance.loop_inputs / publication / TruthClock / remap_input|复用认证深市转公开消息、真值及 Q_equity 端点映射；不调用 prepare/smoke，不读取退役沪市输入|
 |run_sse_adapter_acceptance.pool_run / engine_values|沿用 16 worker、原生线程 1、64GiB 预留/76GiB scope 准入、重股 8GiB；完整向量仅在内存归约，000725 先完成|
