@@ -98,10 +98,10 @@ def frozen_reference_stages(args, root, manifests, reference):
                       matching_memory_bytes=stages.F40_GRAPH_MEMORY_BYTES,
                       candidate_memory_bytes_per_worker=stages.F40_CANDIDATE_CACHE_BYTES,
                       boundary="frozen reference parameters; all date tasks and pool lifecycle; no parameter re-estimation")
-    atomic_write_json(root / "f40_stage_timings" / "frozen.json", timing)
+    stages._publish_stage_record(root / "f40_stage_timings" / "frozen.json", timing)
     result = dict(parameters=reference["parameters"], theta40_L=reference["theta40_L"],
                   reference_content_sha256=reference["content_sha256"], frozen_reference_parameters=True)
-    atomic_write_json(root / "f40_stages.json", result)
+    stages._publish_stage_record(root / "f40_stages.json", result)
     return result
 
 
@@ -174,7 +174,7 @@ def run(args):
                     matching_memory_bytes=stages.F40_GRAPH_MEMORY_BYTES,
                     candidate_memory_bytes_per_worker=stages.F40_CANDIDATE_CACHE_BYTES,
                     performance_acceptance_eligible=args.profile is None)
-    atomic_write_json(root / "identity.json", identity)
+    stages._publish_stage_record(root / "identity.json", identity)
     original = stages._day_stage
     measurements, comparisons = {}, {}
 
@@ -194,7 +194,7 @@ def run(args):
                      counts=receipt["counts"], eligible=receipt["eligible"], slowest_stocks=slowest,
                      output_bytes_so_far=total_bytes, persistent_reread_passed=True)
         measurements.setdefault(stage, {})[day] = usage
-        atomic_write_json(root / "measurements.json", measurements)
+        stages._publish_stage_record(root / "measurements.json", measurements)
         print(json.dumps(dict(stage=stage, date=day, wall_seconds=usage["wall_seconds"],
                               average_effective_cores=usage["average_effective_cores"], output_bytes=total_bytes)), flush=True)
         if total_bytes > args.max_output_bytes:
@@ -213,14 +213,19 @@ def run(args):
     for path, digest in immutable_hashes.items():
         if stages.file_sha256(Path(path)) != digest:
             raise ValueError("F40 benchmark source identity changed")
-    if json.loads((root / "f40_stages.json").read_text()) != result:
+    if stages._read_stage_record(root / "f40_stages.json") != result:
         raise ValueError("F40 benchmark stage result reread differs")
     total_usage = _resource_usage_delta(before, _read_cgroup_resource_snapshot(scope))
-    timing = json.loads(next((root / "f40_stage_timings").glob("*.json")).read_text())
+    publication = ObjectPublication.for_path(root / "identity.json")
+    timing_paths = (publication.json_paths(root / "f40_stage_timings") if publication is not None
+                    else list((root / "f40_stage_timings").glob("*.json")))
+    if len(timing_paths) != 1:
+        raise ValueError("F40 benchmark requires exactly one stage timing record")
+    timing = stages._read_stage_record(timing_paths[0])
     if reference and not args.frozen_reference:
         if result["parameters"] != reference["parameters"] or result["theta40_L"] != reference["theta40_L"]:
             raise ValueError("F40 re-estimated reference parameters differ")
-    atomic_write_json(root / "result.json", dict(passed=True, **identity, measurements=measurements,
+    stages._publish_stage_record(root / "result.json", dict(passed=True, **identity, measurements=measurements,
                      comparisons=comparisons,
                      total_resources=total_usage, stage_timing=timing,
                      sample_parameters=result["parameters"], sample_theta40_L=result["theta40_L"],
