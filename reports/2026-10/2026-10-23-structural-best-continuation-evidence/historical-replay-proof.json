@@ -1,0 +1,27 @@
+{
+  "schema_version": "historical-replay-provenance-proof-v1",
+  "runtime_scientific_code_sha256": "a6384b717f72a018cc305e5bb53db1b9856def22ab35f1e47172dd3776adee8e",
+  "target_calculation_contract_hash": "0cf1e693d36bc2365efcc4b8ae4edee06fa41654514e6221facf4b272ac8d636",
+  "numerical_reference_revision": "5902a0a120c5ee12353b82163d603b0731d331b5",
+  "numerical_reference_scientific_code_sha256": "5a6fdda4707b7fd1f7e1cea7894c2074633b6c8ab503061aa8f020ab1682feb6",
+  "scientific_file_count": 339,
+  "unchanged_scientific_file_count": 338,
+  "changed_file": "因子/algobench/src/algobench/formal_runtime_corrected344.py",
+  "changed_function": "validate_replay_receipts",
+  "output_generating_code_changed": false,
+  "kernel_sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac",
+  "kernel_compatibility_sha256": "2228ae63c05d4ca0fd7cf43c8230c2cc422cecb9cdd411fa8552c3a8c9618746",
+  "kernel_and_declaration_match_recorded_bytes": true,
+  "historical_source_metadata_matches_declaration": true,
+  "reference_empirical": {
+    "path": "reports/2026-10/2026-10-23-structural-best-continuation-evidence/empirical-proof.json",
+    "sha256": "63cb71214405cf40bf2ea87cf8c7801003b9d084b8cb41730c6d2cd4602577fa"
+  },
+  "regression_cases": [
+    "declared historical native markets accepted",
+    "unknown XSHE rejected",
+    "unknown XSHG rejected",
+    "changed fix_c rejected",
+    "receipt differs from declaration rejected"
+  ]
+}

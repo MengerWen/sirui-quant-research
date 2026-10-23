@@ -3,9 +3,9 @@
   "pairs": [
     {
       "source_scientific_code_sha256": "076b4462873bfa64011036a9029c1e2d41ba469a5ae281e34874b5228d069653",
-      "target_scientific_code_sha256": "5a6fdda4707b7fd1f7e1cea7894c2074633b6c8ab503061aa8f020ab1682feb6",
+      "target_scientific_code_sha256": "a6384b717f72a018cc305e5bb53db1b9856def22ab35f1e47172dd3776adee8e",
       "source_calculation_contract_hash": "905faee361bd58f26a90bd66f26f386401413934a8bc125bf7d040a12f61d45f",
-      "target_calculation_contract_hash": "3e6fac76469cdc46bc5355a0b04e089ef19709224c378e7a86c88fd549dbabf2",
+      "target_calculation_contract_hash": "0cf1e693d36bc2365efcc4b8ae4edee06fa41654514e6221facf4b272ac8d636",
       "config_hash": "8a0ce58ed1899b9e0acdbbc6ceff30d424fc27aa54b9ed8d46b6f550b2b6a949",
       "feature_scope_identity": {
         "content_sha256": "fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18",
@@ -40,20 +40,20 @@
       },
       "proofs": {
         "logical": {
-          "path": "reports/2026-10/2026-10-23-structural-best-continuation-compatibility.md",
-          "sha256": "c80fc51619daaf633a14413f3905739b2312f6490e8d84cd09403c58fa055602"
+          "path": "reports/2026-10/2026-10-23-historical-replay-provenance.md",
+          "sha256": "cc1ed34806b3e338adc498c1a415dc04e9a85282dc06be6ffc9e3b8efdb9fc3e"
         },
         "empirical": {
-          "path": "reports/2026-10/2026-10-23-structural-best-continuation-evidence/empirical-proof.json",
-          "sha256": "63cb71214405cf40bf2ea87cf8c7801003b9d084b8cb41730c6d2cd4602577fa"
+          "path": "reports/2026-10/2026-10-23-structural-best-continuation-evidence/historical-replay-proof.json",
+          "sha256": "60d42089b5b41d312938740f4aa5d903aedf936a83a9dc3be8bf40fc2368e907"
         }
       }
     },
     {
       "source_scientific_code_sha256": "978f5f3eb46e3265051d71c39de856ebe290a8fb362e6bb95e8fce496a84f58f",
-      "target_scientific_code_sha256": "5a6fdda4707b7fd1f7e1cea7894c2074633b6c8ab503061aa8f020ab1682feb6",
+      "target_scientific_code_sha256": "a6384b717f72a018cc305e5bb53db1b9856def22ab35f1e47172dd3776adee8e",
       "source_calculation_contract_hash": "8c5531317ab2481bad91dceb6e16aedc582dcec9b4a84f49e49783b20eaebebc",
-      "target_calculation_contract_hash": "3e6fac76469cdc46bc5355a0b04e089ef19709224c378e7a86c88fd549dbabf2",
+      "target_calculation_contract_hash": "0cf1e693d36bc2365efcc4b8ae4edee06fa41654514e6221facf4b272ac8d636",
       "config_hash": "8a0ce58ed1899b9e0acdbbc6ceff30d424fc27aa54b9ed8d46b6f550b2b6a949",
       "feature_scope_identity": {
         "content_sha256": "fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18",
@@ -88,12 +88,12 @@
       },
       "proofs": {
         "logical": {
-          "path": "reports/2026-10/2026-10-23-structural-best-continuation-compatibility.md",
-          "sha256": "c80fc51619daaf633a14413f3905739b2312f6490e8d84cd09403c58fa055602"
+          "path": "reports/2026-10/2026-10-23-historical-replay-provenance.md",
+          "sha256": "cc1ed34806b3e338adc498c1a415dc04e9a85282dc06be6ffc9e3b8efdb9fc3e"
         },
         "empirical": {
-          "path": "reports/2026-10/2026-10-23-structural-best-continuation-evidence/empirical-proof.json",
-          "sha256": "63cb71214405cf40bf2ea87cf8c7801003b9d084b8cb41730c6d2cd4602577fa"
+          "path": "reports/2026-10/2026-10-23-structural-best-continuation-evidence/historical-replay-proof.json",
+          "sha256": "60d42089b5b41d312938740f4aa5d903aedf936a83a9dc3be8bf40fc2368e907"
         }
       }
     }

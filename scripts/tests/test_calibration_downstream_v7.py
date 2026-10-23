@@ -133,6 +133,39 @@ def test_full_bundle_requires_exact_identity_declaration(corrected_runtime, monk
         validate_replay_receipts(bundle)
 
 
+@pytest.mark.parametrize('change', [None, 'XSHE', 'XSHG', 'fix_c', 'receipt'])
+def test_declared_historical_native_market_metadata_is_preserved(corrected_runtime, monkeypatch, change):
+    from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+    import algobench.formal_calibration_compatibility as module
+    bundle = v7_bundle(corrected_runtime)
+    source, target = 'b'*64, bundle['scientific_code']['content_sha256']
+    metadata = deepcopy(DEFAULT_REPLAY_OPTIONS.metadata())
+    metadata['market_contracts']['XSHG'] = 'sse-native-resting-v1'
+    day = bundle['dates'][0]
+    row = bundle['daily_replay_receipts'][day]
+    row.update(scientific_code_sha256=source, target_scientific_code_sha256=target,
+        compatibility_declaration_sha256='d'*64, replay_options=deepcopy(metadata),
+        resolved_replay_options=DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False).metadata())
+    pair = dict(source_scientific_code_sha256=source, target_scientific_code_sha256=target,
+        feature_scope_identity=scope_identity(), source_replay_options=metadata,
+        target_replay_options=V7.metadata())
+    bundle['compatibility_declaration_sha256'] = 'd'*64
+    declaration = dict(sha256='d'*64, document=dict(pairs=[pair]))
+    monkeypatch.setattr(module, 'load_compatibility_declaration', lambda *args: declaration)
+    if change in ('XSHE', 'XSHG'):
+        metadata['market_contracts'][change] = 'unknown-market-version'
+    elif change == 'fix_c':
+        metadata['fix_c'] = False
+    elif change == 'receipt':
+        row['replay_options']['market_contracts']['XSHG'] = 'sse-native-resting-v2'
+    if change is None:
+        validate_replay_receipts(bundle)
+        assert row['replay_options']['market_contracts']['XSHG'] == 'sse-native-resting-v1'
+    else:
+        with pytest.raises(ValueError, match='replay'):
+            validate_replay_receipts(bundle)
+
+
 def test_f40_manifest_keeps_registered_gap_in_expected_population(tmp_path):
     from calibrate_open5m_f40_stages import _load_sources
     registry, gap = known_registry()

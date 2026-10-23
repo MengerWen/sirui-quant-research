@@ -11,7 +11,10 @@ from .formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION
 from .formal_structural_binding import (
     _validate_structural_group_values, structural_content_hash, validate_kernel_bundle,
 )
-from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions, CUTOFF_REPLAY
+from .replay_options import (
+    DEFAULT_REPLAY_OPTIONS, ReplayOptions, CUTOFF_REPLAY,
+    NATIVE_REPLAY, NATIVE_SSE_REPLAY, OBSERVABLE_REPLAY,
+)
 
 RUNTIME_SCHEMA = "formal_open5m_runtime_parameters_corrected_344_v1"
 STRUCTURAL_SCHEMA = "open5m-structural-calibration-corrected-344-bundle-v1"
@@ -62,6 +65,7 @@ def validate_replay_receipts(bundle):
     for day, receipt in receipts.items():
         source_science = receipt.get('scientific_code_sha256')
         source_options = options
+        source_metadata = source_options.metadata()
         if source_science != science['content_sha256']:
             pairs = [] if declaration is None else [row for row in declaration['document']['pairs']
                 if row['source_scientific_code_sha256'] == source_science
@@ -73,7 +77,13 @@ def validate_replay_receipts(bundle):
             pair = pairs[0]
             source_metadata = pair.get('source_replay_options', DEFAULT_REPLAY_OPTIONS.metadata())
             source_options = ReplayOptions(source_metadata.get('version'), True)
-            if (source_options.metadata() != source_metadata
+            expected_source_metadata = source_options.metadata()
+            historical_markets = dict(XSHE=OBSERVABLE_REPLAY, XSHG=NATIVE_SSE_REPLAY)
+            if (source_options.version == NATIVE_REPLAY
+                    and source_metadata.get('market_contracts') == historical_markets):
+                # 历史声明绑定当时的沪市默认值；本批来源仍按深市解析核对。
+                expected_source_metadata['market_contracts'] = historical_markets
+            if (expected_source_metadata != source_metadata
                     or pair.get('target_replay_options', options.metadata()) != options.metadata()):
                 raise ValueError(f'corrected 344 declared replay options differ: {day}')
             if 'source_calculation_contract_hash' in pair:
@@ -91,7 +101,7 @@ def validate_replay_receipts(bundle):
                 or any(row.get('date') != day or match_source_gap(registry,
                     **{key: row.get(key) for key in IDENTITY_FIELDS}) != row for row in gaps)):
             raise ValueError(f'corrected 344 source gap coverage differs: {day}')
-        if (receipt.get("replay_options") != source_options.metadata()
+        if (receipt.get("replay_options") != source_metadata
                 or receipt.get("resolved_replay_options") != source_options.resolve(is_sse=False).metadata()
                 or not re.fullmatch(r"[0-9a-f]{64}", receipt.get("worker_lineage_sha256", ""))
                 or receipt.get("evidence_stock_days", 0) <= 0
