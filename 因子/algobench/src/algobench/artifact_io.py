@@ -13,7 +13,9 @@ from time import perf_counter
 from uuid import uuid4
 from functools import lru_cache
 from concurrent.futures import ThreadPoolExecutor
-from collections import deque
+from collections import deque, OrderedDict
+from copy import deepcopy
+from threading import Lock
 
 
 def sha256(path: Path) -> str:
@@ -243,6 +245,8 @@ class _ObjectControlReader:
     """按发布器的桶映射读取，清理器的删除命名空间仍由清理器负责。"""
     def __init__(self, publication, objects):
         self.publication, self.objects = publication, objects
+        self._verified_documents = OrderedDict()
+        self._documents_lock = Lock()
 
     def key(self, path):
         return self.publication.target(path).split("/", 2)[2]
@@ -262,6 +266,8 @@ class _ObjectControlReader:
 
     def readback_sha256(self, path):
         identity = self.objects.head(self.key(path))
+        if Path(path).suffix == '.json':
+            return self._verified_document(identity, refresh=True)[1]
         if identity['bytes'] < 64 * 1024**2:
             return self.objects.hash(identity)
         return _parallel_object_sha256(self.objects, identity)
@@ -275,8 +281,30 @@ class _ObjectControlReader:
             if optional and error.status == 404:
                 return None
             raise
-        document, digest = read_document(self.objects, identity)
+        if identity['bytes'] <= 256 * 1024:
+            document, digest = self._verified_document(identity)
+            document = deepcopy(document)
+        else:
+            document, digest = read_document(self.objects, identity)
         return (document, digest) if with_sha256 else document
+
+    def _verified_document(self, identity, *, refresh=False):
+        # 仅缓存完整回读且首尾身份相等的小记录；每次复用前仍重新HEAD。
+        from cleanup_precheck_prediction_exports import read_document
+        key = tuple(sorted(identity.items()))
+        if not refresh:
+            with self._documents_lock:
+                if key in self._verified_documents:
+                    self._verified_documents.move_to_end(key)
+                    return self._verified_documents[key]
+        value = read_document(self.objects, identity)
+        if identity['bytes'] <= 256 * 1024:
+            with self._documents_lock:
+                self._verified_documents[key] = value
+                self._verified_documents.move_to_end(key)
+                while len(self._verified_documents) > 64:
+                    self._verified_documents.popitem(last=False)
+        return value
 
 
 def _parallel_object_sha256(objects, identity, *, range_bytes=8 * 1024**2, workers=8, output=None):
