@@ -18,7 +18,6 @@ from datetime import date as date_type, datetime, time as clock_time, timedelta,
 import hashlib
 import io
 import json
-import os
 import re
 import subprocess
 import sys
@@ -488,9 +487,6 @@ def _validate_client_option(name: str, value: str) -> str:
 def _mysql_command(*, login_path: str, database: str) -> list[str]:
     profile = _validate_client_option("login path", login_path)
     schema = _validate_client_option("database", database)
-    compressed = os.environ.get('SIRUI_DORIS_COMPRESS', '0')
-    if compressed not in ('0', '1'):
-        raise ValueError('SIRUI_DORIS_COMPRESS must be zero or one')
     # --raw is safe only because TABLE_COLUMNS contains numbers, timestamps,
     # six-digit codes, and enum-like side/type fields. If a free-text column is
     # ever allow-listed, remove --raw and implement MySQL escape decoding first.
@@ -503,7 +499,6 @@ def _mysql_command(*, login_path: str, database: str) -> list[str]:
         "--quick",
         "--skip-column-names",
         "--default-character-set=utf8mb4",
-        *(['--compress'] if compressed == '1' else []),
     ]
 
 
