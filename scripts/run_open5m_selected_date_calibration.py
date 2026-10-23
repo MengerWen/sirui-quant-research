@@ -264,9 +264,11 @@ def _validate_completed_day(
     day_summary_path = date_root / "day_summary.json"
     compatible_identity = {key: value for key, value in expected_identity.items() if key != "business_revision"}
     try:
-        receipt = _load_mapping(receipt_path, "day receipt")
-        input_receipt = _load_mapping(input_receipt_path, "input receipt")
-        summary = _load_mapping(day_summary_path, "day summary")
+        with ThreadPoolExecutor(max_workers=3) as reads:
+            records = [reads.submit(_load_mapping, path, label) for path, label in (
+                (receipt_path, 'day receipt'), (input_receipt_path, 'input receipt'),
+                (day_summary_path, 'day summary'))]
+            receipt, input_receipt, summary = [record.result() for record in records]
         transition = {}
         if receipt.get('calculation_contract_hash') != compatible_identity.get('calculation_contract_hash'):
             from algobench.formal_calibration_compatibility import structural_compatibility
@@ -286,20 +288,17 @@ def _validate_completed_day(
             return None
         if summary.get("status") != "complete" or summary.get("business_revision") != receipt["business_revision"]:
             return None
-        if "f40_sources_sha256" in receipt:
-            if receipt["f40_sources_sha256"] != _sha256_file(date_root / "f40_sources.json"):
-                return None
-            from algobench.formal_f40_stages import validate_f40_sources
-            if read_only:
-                validate_f40_sources(date_root / "f40_sources.json", read_only=True)
-            else:
-                validate_f40_sources(date_root / "f40_sources.json")
-        pack = day_runner.load_reusable_day_pack(
-            pack_path,
-            receipt_path,
-            expected_identity=compatible_identity,
-            materialize=False,
-        )
+        def validate_facts():
+            if "f40_sources_sha256" in receipt:
+                if receipt["f40_sources_sha256"] != _sha256_file(date_root / "f40_sources.json"):
+                    raise ValueError('F40 source manifest hash mismatch')
+                from algobench.formal_f40_stages import validate_f40_sources
+                validate_f40_sources(date_root / "f40_sources.json", **({'read_only': True} if read_only else {}))
+        with ThreadPoolExecutor(max_workers=2) as payloads:
+            facts = payloads.submit(validate_facts)
+            pack = day_runner.load_reusable_day_pack(
+                pack_path, receipt_path, expected_identity=compatible_identity, materialize=False)
+            facts.result()
         if pack is None:
             return None
         lineage = pack.get('calibration_lineage') or {}
