@@ -350,7 +350,7 @@ class StreamingF40Archive:
         self.source_root.rmdir()
 
 
-def archive_f40_sources(source_root: Path, destination: Path, sources, *, compression=None) -> dict[str, object]:
+def archive_f40_sources(source_root: Path, destination: Path, sources, *, compression=None, object_publication=None) -> dict[str, object]:
     """将一次回放的已哈希事实按日顺序打包，远程存储只接收一个文件。"""
     names = sorted(row["file"] for row in sources)
     if len(names) != len(set(names)) or any(Path(name).name != name for name in names):
@@ -361,13 +361,18 @@ def archive_f40_sources(source_root: Path, destination: Path, sources, *, compre
         for name in names:
             _write_f40_archive_member(archive, source_root / name)
     expected_hash = file_sha256(temporary)
-    import shutil
-    pending = destination.with_suffix(".pending")
-    shutil.copyfile(temporary, pending)
-    if file_sha256(pending, release_cache=True) != expected_hash:
-        raise ValueError("persisted F40 source archive hash mismatch")
-    pending.replace(destination)
-    result = {"file": destination.name, "sha256": expected_hash, "bytes": destination.stat().st_size}
+    size = temporary.stat().st_size
+    if object_publication is None:
+        pending = destination.with_suffix(".pending")
+        shutil.copyfile(temporary, pending)
+        if file_sha256(pending, release_cache=True) != expected_hash:
+            raise ValueError("persisted F40 source archive hash mismatch")
+        pending.replace(destination)
+    else:
+        from .artifact_io import publish_file
+        publish_file(temporary, destination, expected_sha256=expected_hash,
+                     object_publication=object_publication, prepare_parent=False)
+    result = {"file": destination.name, "sha256": expected_hash, "bytes": size}
     if compression is not None:
         result["compression"] = compression
     # 只移除本次清单逐项列出的临时文件；意外文件使rmdir失败并保留现场。

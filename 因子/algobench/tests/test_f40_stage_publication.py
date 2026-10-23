@@ -1,0 +1,68 @@
+import hashlib
+from pathlib import Path
+import shutil
+
+import pytest
+
+from algobench import formal_f40_stages as facts
+from test_formal_f40_stages import write_source
+
+
+class Publication:
+    def __init__(self, corrupt=False):
+        self.corrupt = corrupt
+        self.uploaded = []
+
+    def upload(self, source, target):
+        self.uploaded.append((source, target))
+        shutil.copyfile(source, target)
+
+    def readback_sha256(self, target):
+        return "0" * 64 if self.corrupt else hashlib.sha256(target.read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize("corrupt", [False, True])
+def test_archive_uses_verified_object_publication_before_releasing_sources(tmp_path, corrupt):
+    source, row = write_source(tmp_path / "local" / "facts")
+    publication = Publication(corrupt)
+    target = tmp_path / "persistent" / "episodes.tar"
+    if corrupt:
+        with pytest.raises(ValueError, match="readback mismatch"):
+            facts.archive_f40_sources(source.parent, target, [row], object_publication=publication)
+        assert source.is_file()
+        assert (source.parent.parent / "f40_sources.tar").is_file()
+    else:
+        receipt = facts.archive_f40_sources(source.parent, target, [row], object_publication=publication)
+        assert receipt["sha256"] == hashlib.sha256(target.read_bytes()).hexdigest()
+        assert receipt["bytes"] == target.stat().st_size
+        assert not source.exists()
+        with facts.local_f40_sources(target.parent / "manifest.json", {"sources": [row], "archive": receipt}) as local:
+            facts.read_f40_source(local / row["file"], row)
+    assert publication.uploaded[0][1] == target
+
+
+@pytest.mark.parametrize("corrupt", [False, True])
+def test_stage_arrays_and_sorted_scientific_audit_use_complete_readback(tmp_path, monkeypatch, corrupt):
+    import json
+    import sys
+    import numpy as np
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+    import calibrate_open5m_f40_stages as calibration
+    from algobench.formal_calibration_quantiles import WeightedSupportRun
+    publication = Publication(corrupt)
+    monkeypatch.setattr(calibration.ObjectPublication, "for_path", lambda path: publication)
+    run = WeightedSupportRun(np.array([.25, .5]), np.array([.5, .5]), 7)
+    audits = {"000002": {"code": "000002", "matching_sha256": "second"},
+              "000001": {"code": "000001", "matching_sha256": "first"}}
+    if corrupt:
+        with pytest.raises(ValueError, match="readback mismatch"):
+            calibration._publish_stage_outputs(tmp_path, {"lambda40": run}, audits)
+    else:
+        hashes = calibration._publish_stage_outputs(tmp_path, {"lambda40": run}, audits)
+        assert hashes == tuple(hashlib.sha256((tmp_path / name).read_bytes()).hexdigest()
+                               for name in ("supports.npz", "stock_audit.jsonl"))
+        with np.load(tmp_path / "supports.npz", allow_pickle=False) as arrays:
+            assert arrays["lambda40_values"].tobytes() == run.values.tobytes()
+            assert arrays["lambda40_weights"].tobytes() == run.weights.tobytes()
+        assert [json.loads(line) for line in (tmp_path / "stock_audit.jsonl").read_text().splitlines()] == [audits[key] for key in sorted(audits)]
+    assert len(publication.uploaded) == 2

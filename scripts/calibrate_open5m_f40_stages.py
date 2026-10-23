@@ -23,6 +23,7 @@ from algobench.formal_f40_stages import STAGE_SCHEMA, collect_f40_stage, file_sh
 from algobench.formal_structural_calibration import StructuralCalibrationParameters
 from algobench.formal_calibration_quantiles import WeightedSupportRun, merge_equal_stock_days, equal_date_quantiles
 from algobench.ml.artifacts import atomic_write_json
+from algobench.artifact_io import ObjectPublication, publish_file
 
 
 def _canonical(value):
@@ -150,11 +151,39 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
             if len(rows) % 16 == 0:
                 atomic_write_json(progress_path, {"phase": "f40_prepare_episodes", "date": day, "completed_stocks": len(rows), "total_stocks": len(tasks), "updated_unix": time.time()})
         rows.sort(key=lambda row: row["code"])
-        archive = archive_f40_sources(prepared, cache / "episodes.tar", rows)
+        archive = archive_f40_sources(prepared, cache / "episodes.tar", rows,
+            object_publication=ObjectPublication.for_path(cache / "episodes.tar"))
     manifest = {"identity_sha256": key, "sources": rows, "archive": archive,
         "source_business_revision": source["business_revision"], "universe_hash": source["universe_hash"]}
     atomic_write_json(manifest_path, manifest)
     return manifest_path, manifest
+
+
+def _publish_stage_outputs(directory, combined, audits):
+    """本地编码两项独立结果，完整持久回读后才返回可签收哈希。"""
+    arrays = {name + suffix: getattr(run, field) for name, run in combined.items()
+              for suffix, field in (("_values", "values"), ("_weights", "weights"))}
+    publication = ObjectPublication.for_path(directory / "supports.npz")
+    with tempfile.TemporaryDirectory(prefix="sirui-f40-publish-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
+        staging = Path(local)
+        with (staging / "supports.npz").open("wb") as handle:
+            np.savez(handle, **arrays)
+        with (staging / "stock_audit.jsonl").open("w", encoding="utf-8") as handle:
+            for code in sorted(audits):
+                handle.write(json.dumps(audits[code], sort_keys=True) + "\n")
+
+        def publish(name):
+            if publication is None:
+                pending = directory / (name + ".pending")
+                publish_file(staging / name, pending)
+                pending.replace(directory / name)
+                return file_sha256(directory / name)
+            return publish_file(staging / name, directory / name,
+                                object_publication=publication, prepare_parent=False)
+
+        with ThreadPoolExecutor(max_workers=2 if publication is not None else 1) as publishers:
+            supports_sha, audit_sha = publishers.map(publish, ("supports.npz", "stock_audit.jsonl"))
+    return supports_sha, audit_sha
 
 
 def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None):
@@ -227,32 +256,21 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
         audits = {}
         counts = {}
         start = time.perf_counter()
-        with (stage_root / "stock_audit.jsonl").open("w", encoding="utf-8") as audit:
-            for completed, (_, code, supports, telemetry) in enumerate(_bounded_map(pool, tasks, _collect_f40_stage_with_resources), start=1):
-                for name, support in supports.items():
-                    runs.setdefault(name, {})[code] = support
-                for key in ("episodes", "candidates", "matches", "simple_path_edges", "nonzero_orders"):
-                    counts[key] = counts.get(key, 0) + int(telemetry.get(key, 0))
-                audits[code] = {"date": day, "code": code, **telemetry}
-                audit.write(json.dumps(audits[code], sort_keys=True) + "\n")
-                if completed % 16 == 0:
-                    atomic_write_json(progress_path, {"phase": "f40_staged_calibration", "stage": stage, "date": day, "completed_stocks": completed, "total_stocks": len(tasks), "updated_unix": time.time()})
-    with (stage_root / "stock_audit.jsonl").open("w", encoding="utf-8") as audit:
-        for code in sorted(audits):
-            audit.write(json.dumps(audits[code], sort_keys=True) + "\n")
+        for completed, (_, code, supports, telemetry) in enumerate(_bounded_map(pool, tasks, _collect_f40_stage_with_resources), start=1):
+            for name, support in supports.items():
+                runs.setdefault(name, {})[code] = support
+            for key in ("episodes", "candidates", "matches", "simple_path_edges", "nonzero_orders"):
+                counts[key] = counts.get(key, 0) + int(telemetry.get(key, 0))
+            audits[code] = {"date": day, "code": code, **telemetry}
+            if completed % 16 == 0:
+                atomic_write_json(progress_path, {"phase": "f40_staged_calibration", "stage": stage, "date": day, "completed_stocks": completed, "total_stocks": len(tasks), "updated_unix": time.time()})
     reduction_started = time.perf_counter()
     combined = {name: merge_equal_stock_days([values[code] for code in sorted(values)]) for name, values in runs.items()}
     reduction_seconds = time.perf_counter() - reduction_started
     publication_started = time.perf_counter()
-    arrays = {}
-    for name, run in combined.items():
-        arrays[name+"_values"], arrays[name+"_weights"] = run.values, run.weights
-    temporary = support_path.with_suffix(".pending")
-    with temporary.open("wb") as handle:
-        np.savez(handle, **arrays)
-    temporary.replace(support_path)
-    receipt = {**identity, "identity_sha256": identity_sha, "support_sha256": file_sha256(support_path),
-               "audit_sha256": file_sha256(stage_root / "stock_audit.jsonl"), "eligible": {name: run.eligible_observations for name, run in combined.items()},
+    support_sha, audit_sha = _publish_stage_outputs(stage_root, combined, audits)
+    receipt = {**identity, "identity_sha256": identity_sha, "support_sha256": support_sha,
+               "audit_sha256": audit_sha, "eligible": {name: run.eligible_observations for name, run in combined.items()},
                 "counts": counts, "completed_stocks": len(tasks), "wall_seconds": time.perf_counter()-start,
                 "phase_wall_seconds": {"prepared_manifest": preparation_seconds, "input_validation_and_extraction": input_seconds,
                     "stock_support_reduction": reduction_seconds, "support_publication": time.perf_counter()-publication_started}}
