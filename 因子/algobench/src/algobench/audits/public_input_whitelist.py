@@ -33,10 +33,15 @@ def perturb(value, candidate, *, seed):
     all_frames=[*frames,post]
     if candidate.startswith('attrs.'):
         name=candidate[6:]
+        changed=False
         for frame in all_frames:
             frame.attrs=dict(frame.attrs)
             if name in frame.attrs:
                 frame.attrs[name]=_different(frame.attrs[name])
+                changed=True
+        if not changed:
+            # 来源可仅在另一条路径出现；缺键与显式取值也必须实际扰动。
+            frames[2].attrs[name]=_different(None)
     elif candidate=='event_pos':
         positions=sorted(set().union(*(set(f.event_pos) for f in all_frames if 'event_pos' in f)))
         mapping=dict(zip(positions,np.cumsum(rng.integers(2,20,size=len(positions))).astype(np.int64)))

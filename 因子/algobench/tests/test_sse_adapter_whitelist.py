@@ -29,3 +29,12 @@ def test_provenance_perturbation_preserves_numerical_tables():
     assert changed.event_prestate.equals(value.event_prestate)
     assert changed.event_prestate.attrs['replay_options']!={'version':'v6','post':True}
     assert value.event_prestate.attrs['replay_options']=={'version':'v6','post':True}
+
+
+def test_provenance_candidate_absent_from_source_is_still_perturbed():
+    events,replay,_=public_fixture()
+    replay.event_prestate.attrs['szse_post_state_frame']=_PostStateFrame(replay.event_prestate.copy())
+    value=FactorInput(events,replay.lifecycle,replay.event_prestate)
+    changed=perturb(value,'attrs.legal_unrested_trade_legs',seed=7)
+    assert 'legal_unrested_trade_legs' not in value.event_prestate.attrs
+    assert 'legal_unrested_trade_legs' in changed.event_prestate.attrs
