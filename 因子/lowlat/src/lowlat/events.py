@@ -91,11 +91,22 @@ def standardize_events(
 
 
 def _normalize_string_dictionary(series: pd.Series, normalize) -> pd.Series:
-    # Only native strings are eligible: object keys such as 1/True or distinct
-    # missing sentinels must keep their original per-value conversion rules.
-    if len(series) < 1024 or not isinstance(series.dtype, pd.StringDtype) or series.hasnans:
+    # 字典键必须全为原生字符串；1/True及不同缺失标记保留逐值转换规则。
+    if len(series) < 1024:
         return normalize(series)
-    codes, unique = pd.factorize(series, sort=False)
+    if isinstance(series.dtype, pd.StringDtype):
+        if series.hasnans:
+            return normalize(series)
+        codes, unique = pd.factorize(series, sort=False)
+    elif series.dtype == object:
+        try:
+            codes, unique = pd.factorize(series, sort=False)
+        except TypeError:
+            return normalize(series)
+        if np.any(codes < 0) or any(not isinstance(value, str) for value in unique):
+            return normalize(series)
+    else:
+        return normalize(series)
     dictionary = normalize(pd.Series(unique, name=series.name))
     return pd.Series(dictionary.array.take(codes), index=series.index, name=series.name)
 

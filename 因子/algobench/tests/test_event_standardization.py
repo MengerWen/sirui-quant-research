@@ -11,11 +11,11 @@ from lowlat.events import standardize_events
 from lowlat.events import _vendor_side_for_events
 
 
-@pytest.mark.parametrize("storage", ["python", "pyarrow"])
+@pytest.mark.parametrize("storage", ["python", "pyarrow", "object"])
 @pytest.mark.parametrize("shuffled", [False, True])
-def test_dictionary_normalization_keeps_rows_types_and_stable_ties(storage, shuffled):
+def test_dictionary_normalization_keeps_rows_types_and_stable_ties(storage, shuffled, monkeypatch):
     count = 2400
-    dtype = pd.StringDtype(storage=storage)
+    dtype = object if storage == 'object' else pd.StringDtype(storage=storage)
     frame = pd.DataFrame({
         "channel_no": np.repeat([10, 20], count // 2),
         "seq": np.tile(np.arange(count // 4).repeat(2), 2),
@@ -38,11 +38,27 @@ def test_dictionary_normalization_keeps_rows_types_and_stable_ties(storage, shuf
         for start in range(0, count, 400)], ignore_index=True)
     expected = expected.sort_values(["channel_no", "seq"], kind="stable").reset_index(drop=True)
     expected["event_pos"] = np.arange(count)
+    from lowlat import events as module
+    original = module.normalize_code
+    calls = []
+    def counted(value):
+        calls.append(value)
+        return original(value)
+    monkeypatch.setattr(module, 'normalize_code', counted)
     result = standardize_events(frame)
+    assert len(calls) == 2
     pd.testing.assert_frame_equal(result, expected, check_exact=True)
     pd.testing.assert_frame_equal(frame, source, check_exact=True)
     result.loc[0, "qty"] = 99
     assert frame["qty"].eq(1).all()
+
+
+def test_object_dictionary_preserves_mixed_keys_missing_values_and_unhashable_strings():
+    from lowlat.events import _normalize_string_dictionary, normalize_code
+    values = pd.Series([1, True, None, np.nan, pd.NA, b'b', ['s'], ' 000001.sz '] * 200, dtype=object)
+    expected = values.map(normalize_code)
+    result = _normalize_string_dictionary(values, lambda series: series.map(normalize_code))
+    pd.testing.assert_series_equal(result, expected, check_exact=True)
 
 
 def test_standardization_handles_nullable_numbers_missing_strings_and_unsorted_channels():
