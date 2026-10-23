@@ -135,3 +135,60 @@ def test_fused_anchor_reuses_prepared_frames_with_exact_support_bits(tmp_path):
         assert run.eligible_observations == expected[name].eligible_observations
         for field in ("values", "weights"):
             assert getattr(run, field).tobytes() == getattr(expected[name], field).tobytes()
+
+
+def test_independent_support_reduction_keeps_sorted_stock_order_and_bits():
+    import calibrate_open5m_f40_stages as calibration
+    from algobench.formal_calibration_quantiles import reduce_stock_day, merge_equal_stock_days
+    import numpy as np
+    rng = np.random.default_rng(20261024)
+    runs = {name: {code: reduce_stock_day(rng.integers(1, 100, 1000).astype(float))
+        for code in ('000003', '000001', '000002')} for name in ('wall', 'event', 'price')}
+    actual = calibration._merge_stock_supports(runs)
+    for name, rows in runs.items():
+        expected = merge_equal_stock_days([rows[code] for code in sorted(rows)])
+        assert actual[name].eligible_observations == expected.eligible_observations
+        for field in ('values', 'weights'):
+            assert getattr(actual[name], field).tobytes() == getattr(expected, field).tobytes()
+
+
+def test_anchor_supports_are_ready_before_archive_finalization(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from types import SimpleNamespace
+    import calibrate_open5m_f40_stages as calibration
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+    source, row = write_source(tmp_path / 'input/f40_sources')
+    manifest_path = source.parent.parent / 'sources.json'
+    manifest = dict(sources=[row], universe_hash='universe', business_revision='revision')
+    anchors, events = {}, []
+    original = facts.archive_f40_sources
+
+    class Capture:
+        def __init__(self, prepared, archive_path, **kwargs):
+            self.prepared, self.target = prepared, kwargs['target']
+            self._future = SimpleNamespace(done=lambda: False)
+            self._executor = SimpleNamespace(shutdown=lambda **kwargs: None)
+            self.telemetry = {}
+        def stop(self):
+            events.append('stop')
+        def finish(self, rows):
+            assert events[:2] == ['stop', 'reduce']
+            events.append('finalize')
+            return original(self.prepared, self.target, rows)
+        def cleanup_sources(self):
+            pass
+
+    publication = SimpleNamespace(readback_sha256=calibration.file_sha256)
+    monkeypatch.setattr(calibration.ObjectPublication, 'for_path', lambda path: publication)
+    monkeypatch.setattr(calibration, '_read_stage_record', lambda *args, **kwargs: None)
+    monkeypatch.setattr(calibration, '_publish_stage_record', lambda *args, **kwargs: events.append('manifest'))
+    monkeypatch.setattr(facts, 'StreamingF40Archive', Capture)
+    def ready():
+        assert list(anchors) == [row['code']]
+        events.append('reduce')
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        _, result = calibration._prepared_day(tmp_path / 'result', row['date'], manifest_path,
+            manifest, StructuralCalibrationParameters(), pool, tmp_path / 'progress.json',
+            collect_anchor_out=anchors, anchor_ready=ready)
+    assert events == ['stop', 'reduce', 'finalize', 'stop', 'manifest']
+    assert result['archive']['sha256']

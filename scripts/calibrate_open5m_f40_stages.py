@@ -135,7 +135,7 @@ def _reuse_sources(reuse_root=None, reuse_roots=()):
     return tuple(dict.fromkeys((*reuse_roots, *((reuse_root,) if reuse_root is not None else ()))))
 
 
-def _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None, defer_archive_validation=False, collect_anchor_out=None):
+def _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None, defer_archive_validation=False, collect_anchor_out=None, anchor_ready=None):
     from algobench.formal_f40_stages import prepare_f40_source, archive_f40_sources, PREPARED_SCHEMA, StreamingF40Archive
     identity = {"schema": PREPARED_SCHEMA, "facts": source["sources"], "episode_wall_seconds": parameters.f40_episode_wall_seconds,
         "episode_event_gap": parameters.f40_episode_event_gap, "universe_hash": source["universe_hash"]}
@@ -189,6 +189,10 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
             rows.sort(key=lambda row: row["code"])
             worker_seconds = time.perf_counter() - workers_started
             archive_started = time.perf_counter()
+            if capture is not None:
+                capture.stop()
+            if anchor_ready is not None:
+                anchor_ready()
             if capture is None:
                 archive = archive_f40_sources(prepared, cache / "episodes.tar", rows)
             else:
@@ -206,14 +210,20 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
         "preparation_wall_seconds": {"source_validation_and_extraction": input_seconds,
             "stock_episode_preparation": worker_seconds, "archive_publication_and_readback": archive_seconds,
             "streamed_archive": capture.telemetry if capture is not None else None}}
-    _publish_stage_record(manifest_path, manifest)
+    _publish_stage_record(manifest_path, manifest, prepare_parent=False)
     return manifest_path, manifest
 
 
-def _publish_stage_record(path, record):
+def _publish_stage_record(path, record, *, prepare_parent=True):
     publication = ObjectPublication.for_path(path)
+    if publication is None:
+        return atomic_write_json(path, record)
+    if prepare_parent:
+        path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="sirui-f40-record-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
-        return atomic_write_json(path, record, object_publication=publication, staging_root=local)
+        encoded = Path(local) / path.name
+        atomic_write_json(encoded, record)
+        return publish_file(encoded, path, object_publication=publication, prepare_parent=False)
 
 
 def _read_stage_record(path, *, optional=False):
@@ -269,6 +279,14 @@ def _collect_day_results(results, *, day, stage, total, progress_path):
     return runs, audits, counts
 
 
+def _merge_stock_supports(runs):
+    def merge(item):
+        name, values = item
+        return name, merge_equal_stock_days([values[code] for code in sorted(values)])
+    with ThreadPoolExecutor(max_workers=min(3, max(1, len(runs)))) as reducers:
+        return dict(reducers.map(merge, runs.items()))
+
+
 def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None):
     from algobench.formal_artifact_retirement import require_historical_artifact
     require_historical_artifact(Path(source_path).parent / "f40_sources.tar")
@@ -321,16 +339,28 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
                 "audit_sha256": audit_sha, "eligible": {name: run.eligible_observations for name, run in combined.items()},
                 "completed_stocks": len(source["sources"]), "counts": {}, "source_day_pack_sha256": day_receipt["pack_sha256"],
                 "wall_seconds": time.perf_counter() - started}
-            _publish_stage_record(receipt_path, receipt)
+            _publish_stage_record(receipt_path, receipt, prepare_parent=False)
             return combined, receipt
     business_stage = "match" if stage.startswith("match_") else stage
     preparation_started = time.perf_counter()
     anchors = {} if stage == 'anchor' else None
-    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root, reuse_roots=reuse_roots, input_cache=input_cache, defer_archive_validation=True, collect_anchor_out=anchors)
+    anchor_reduction = {}
+    def anchor_ready():
+        runs, audits, counts = _collect_day_results(anchors.values(), day=day, stage=stage,
+            total=len(anchors), progress_path=progress_path)
+        reduction_started = time.perf_counter()
+        combined = _merge_stock_supports(runs)
+        anchor_reduction.update(combined=combined, audits=audits, counts=counts,
+            reduction_seconds=time.perf_counter()-reduction_started)
+    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root, reuse_roots=reuse_roots, input_cache=input_cache, defer_archive_validation=True, collect_anchor_out=anchors, anchor_ready=anchor_ready if anchors is not None else None)
     preparation_seconds = time.perf_counter() - preparation_started
     input_started = time.perf_counter()
     total = len(inputs["sources"])
-    if anchors:
+    if anchor_reduction:
+        input_seconds = 0.
+        start = time.perf_counter()
+        audits, counts = anchor_reduction['audits'], anchor_reduction['counts']
+    elif anchors:
         input_seconds = 0.
         start = time.perf_counter()
         runs, audits, counts = _collect_day_results(anchors.values(), day=day, stage=stage, total=total, progress_path=progress_path)
@@ -344,8 +374,8 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
             runs, audits, counts = _collect_day_results(_bounded_map(pool, tasks, _collect_f40_stage_with_resources),
                 day=day, stage=stage, total=total, progress_path=progress_path)
     reduction_started = time.perf_counter()
-    combined = {name: merge_equal_stock_days([values[code] for code in sorted(values)]) for name, values in runs.items()}
-    reduction_seconds = time.perf_counter() - reduction_started
+    combined = anchor_reduction['combined'] if anchor_reduction else _merge_stock_supports(runs)
+    reduction_seconds = anchor_reduction.get('reduction_seconds', time.perf_counter() - reduction_started)
     publication_started = time.perf_counter()
     support_sha, audit_sha = _publish_stage_outputs(stage_root, combined, audits)
     receipt = {**identity, "identity_sha256": identity_sha, "support_sha256": support_sha,
@@ -353,7 +383,7 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
                 "counts": counts, "completed_stocks": total, "wall_seconds": time.perf_counter()-start,
                 "phase_wall_seconds": {"prepared_manifest": preparation_seconds, "input_validation_and_extraction": input_seconds,
                     "stock_support_reduction": reduction_seconds, "support_publication": time.perf_counter()-publication_started}}
-    _publish_stage_record(receipt_path, receipt)
+    _publish_stage_record(receipt_path, receipt, prepare_parent=False)
     return combined, receipt
 
 
