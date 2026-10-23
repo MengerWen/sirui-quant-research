@@ -133,7 +133,7 @@ def main():
         observable=factor_observability(anchors,horizon,window_spec=window)
         compact['details'][label]['right_censoring']=dict(horizon_seconds=horizon.horizon_seconds,
             kernel_floor=horizon.kernel_floor,window_spec_hash=window.spec_hash,
-            cluster_end_times=anchors.tolist(),observable=observable.tolist(),
+            cluster_end_times=anchors.tolist(),observable=[bool(v) for v in observable],
             observable_orders=sum(c['node_count'] for c,ok in zip(detail['clusters'],observable) if ok))
     write(output/'clock-tail-300187.json',compact)
     result['clock_tail']=dict(path=str(path),sha256=sha(path),guard=guard(ROOT/'clock-tail-guard.json'))
