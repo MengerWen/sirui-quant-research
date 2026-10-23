@@ -21,15 +21,14 @@ def load_cached_quote_tick_validations(universe, dates, *, root, window_token):
     """Counters retain source scope; membership and hashes certify the subset."""
     result = {}
     for day in dates:
-        szse_manifest = Path(root) / 'XSHE' / day / 'quote-reference.json'
-        if szse_manifest.is_file():
-            selected = universe.loc[universe.date.astype(str).eq(day)]
-            result[day] = _load_szse_reference_validation(szse_manifest, selected, day)
-            continue
+        selected = universe.loc[universe.date.astype(str).eq(day)]
         sse_manifest=Path(root)/'XSHG'/day/'quote-reference.json'
-        selected=universe.loc[universe.date.astype(str).eq(day)]
         if not selected.empty and 'exchange' in selected and selected.exchange.astype(str).eq('XSHG').all():
             result[day]=_load_sse_reference_validation(sse_manifest,selected,day)
+            continue
+        szse_manifest = Path(root) / 'XSHE' / day / 'quote-reference.json'
+        if szse_manifest.is_file():
+            result[day] = _load_szse_reference_validation(szse_manifest, selected, day)
             continue
         manifest = formal_panel_telemetry_path(root, day, window_token=window_token)
         if not manifest.is_file():

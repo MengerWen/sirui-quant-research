@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import cProfile
 from dataclasses import asdict
 import hashlib
 import json
@@ -19,6 +20,66 @@ from benchmark_open5m_calibration_v7 import scope_path
 from run_guarded import _read_cgroup_resource_snapshot, _resource_usage_delta
 from run_open5m_real_data_calibration import load_calibration_kernels
 from algobench.ml.artifacts import atomic_write_json
+
+
+STAGES = ("episode", "anchor", "cost", "match_1")
+
+
+def load_reference(root, dates):
+    result = json.loads((root / "f40_stages.json").read_text())
+    content = {key: value for key, value in result.items() if key != "content_sha256"}
+    if hashlib.sha256(stages._canonical(content)).hexdigest() != result["content_sha256"]:
+        raise ValueError("F40 reference stage identity differs")
+    if not set(dates).issubset(result["dates"]):
+        raise ValueError("F40 selected dates are outside the reference")
+    if [row["stage"] for row in result["stages"]] != list(STAGES):
+        raise ValueError("F40 reference dependency stages differ")
+    return result
+
+
+def compare_reference(root, stage, day, supports, receipt, reference_root):
+    from benchmark_open5m_f40_resource_pipeline import compare_stage
+    from algobench.formal_calibration_quantiles import WeightedSupportRun
+    directory = reference_root / "f40_stages" / stage / f"date={day}"
+    prior = json.loads((directory / "receipt.json").read_text())
+    for name, field in (("supports.npz", "support_sha256"), ("stock_audit.jsonl", "audit_sha256")):
+        if stages.file_sha256(directory / name) != prior[field]:
+            raise ValueError("F40 immutable reference content differs")
+    with np.load(directory / "supports.npz", allow_pickle=False) as arrays:
+        runs = {name: WeightedSupportRun(arrays[name + "_values"], arrays[name + "_weights"], eligible)
+                for name, eligible in prior["eligible"].items()}
+    return compare_stage((runs, directory / "stock_audit.jsonl", prior),
+                         (supports, root / "f40_stages" / stage / f"date={day}" / "stock_audit.jsonl", receipt))
+
+
+def frozen_reference_stages(args, root, manifests, reference):
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+    from algobench.formal_f40_stages import ValidatedF40SourceCache
+    import tempfile
+    import os
+    timings = {}
+    with tempfile.TemporaryDirectory(prefix="sirui-f40-inputs-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
+        cache = ValidatedF40SourceCache(Path(local) / "inputs")
+        for row in reference["stages"]:
+            started = time.perf_counter()
+            parameters = StructuralCalibrationParameters(**row["input_parameters"])
+            with stages._matching_pool(args.workers) as pool:
+                def run_day(day, inputs):
+                    path, source = inputs
+                    return stages._day_stage(root=root, day=day, source_path=path, source=source,
+                        stage=row["stage"], parameters=parameters, theta_length=row["theta40_L_input"],
+                        pool=pool, progress_path=args.progress_path.absolute(), input_cache=cache)
+                for _ in stages._bounded_days(manifests.items(), run_day,
+                        min(stages.stage_concurrency(row["stage"], args.day_concurrency), len(manifests))):
+                    pass
+            timings[row["stage"]] = time.perf_counter() - started
+        timing = dict(stage_wall_seconds=timings, input_cache=cache.telemetry(),
+                      boundary="frozen reference parameters; all date tasks and pool lifecycle; no parameter re-estimation")
+    atomic_write_json(root / "f40_stage_timings" / "frozen.json", timing)
+    result = dict(parameters=reference["parameters"], theta40_L=reference["theta40_L"],
+                  reference_content_sha256=reference["content_sha256"], frozen_reference_parameters=True)
+    atomic_write_json(root / "f40_stages.json", result)
+    return result
 
 
 def verify_day_output(root, stage, day, supports, receipt):
@@ -56,6 +117,11 @@ def run(args):
         raise ValueError("F40 benchmark must be outside its immutable source")
     if len(args.dates) != len(set(args.dates)):
         raise ValueError("F40 benchmark dates must be unique")
+    reference = load_reference(args.reference_root, args.dates) if args.reference_root else None
+    if args.reference_root:
+        prior_root = args.reference_root.resolve(strict=True)
+        if root == prior_root or root in prior_root.parents or prior_root in root.parents:
+            raise ValueError("F40 benchmark must be outside its immutable reference")
     completed = json.loads((source / "STRUCTURAL_COLLECTION_COMPLETE.json").read_text())
     manifest_path = source / "daily_supports" / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
@@ -75,14 +141,17 @@ def run(args):
     immutable_hashes = {str(path): stages.file_sha256(path) for path in immutable_paths}
     identity = dict(schema_version="f40-daily-timing-baseline-v1", business_revision=revision,
                     source_root=str(source), dates=args.dates, workers=args.workers, component_workers=1,
-                    day_concurrency=1, input_cache_bytes=8 * 1024**3, kernel_source=kernel,
+                    day_concurrency=args.day_concurrency, input_cache_bytes=8 * 1024**3, kernel_source=kernel,
                     initial_parameters=asdict(parameters), immutable_sha256s=immutable_hashes,
                     parameter_scope="selected_dates_only", formal_parameter_publication=False,
                     progress_path=str(args.progress_path.absolute()),
-                    python=sys.executable, numpy_version=np.__version__, max_output_bytes=args.max_output_bytes)
+                    python=sys.executable, numpy_version=np.__version__, max_output_bytes=args.max_output_bytes,
+                    reference_root=str(args.reference_root) if args.reference_root else None,
+                    frozen_reference_parameters=args.frozen_reference,
+                    performance_acceptance_eligible=args.profile is None)
     atomic_write_json(root / "identity.json", identity)
     original = stages._day_stage
-    measurements = {}
+    measurements, comparisons = {}, {}
 
     def observed(**kwargs):
         stage, day = kwargs["stage"], kwargs["day"]
@@ -105,14 +174,16 @@ def run(args):
                               average_effective_cores=usage["average_effective_cores"], output_bytes=total_bytes)), flush=True)
         if total_bytes > args.max_output_bytes:
             raise ValueError("F40 bounded benchmark output budget exceeded")
+        if args.reference_root:
+            comparisons.setdefault(stage, {})[day] = compare_reference(root, stage, day, supports, receipt, args.reference_root)
         return supports, receipt
 
     before = _read_cgroup_resource_snapshot(scope)
     with patch.object(stages, "_day_stage", observed):
-        result = stages.calibrate_f40_stages(output_root=root, source_root=source,
+        result = frozen_reference_stages(args, root, manifests, reference) if args.frozen_reference else stages.calibrate_f40_stages(output_root=root, source_root=source,
                     source_revision=revision, dates=args.dates, revision=revision,
                     dates_sha256=hashlib.sha256(stages._canonical(args.dates)).hexdigest(),
-                    workers=args.workers, day_concurrency=1, component_workers=1,
+                    workers=args.workers, day_concurrency=args.day_concurrency, component_workers=1,
                     progress_path=args.progress_path.absolute(), initial_parameters=parameters)
     for path, digest in immutable_hashes.items():
         if stages.file_sha256(Path(path)) != digest:
@@ -121,7 +192,11 @@ def run(args):
         raise ValueError("F40 benchmark stage result reread differs")
     total_usage = _resource_usage_delta(before, _read_cgroup_resource_snapshot(scope))
     timing = json.loads(next((root / "f40_stage_timings").glob("*.json")).read_text())
+    if reference and not args.frozen_reference:
+        if result["parameters"] != reference["parameters"] or result["theta40_L"] != reference["theta40_L"]:
+            raise ValueError("F40 re-estimated reference parameters differ")
     atomic_write_json(root / "result.json", dict(passed=True, **identity, measurements=measurements,
+                     comparisons=comparisons,
                      total_resources=total_usage, stage_timing=timing,
                      sample_parameters=result["parameters"], sample_theta40_L=result["theta40_L"],
                      source_identities_unchanged=True, full_601_day_calibration=False,
@@ -137,11 +212,27 @@ def main():
     parser.add_argument("--progress-path", type=Path, required=True)
     parser.add_argument("--dates", nargs="+", required=True)
     parser.add_argument("--workers", type=int, default=16)
+    parser.add_argument("--day-concurrency", type=int, default=1)
+    parser.add_argument("--reference-root", type=Path)
+    parser.add_argument("--frozen-reference", action="store_true")
+    parser.add_argument("--profile", type=Path, help="父进程诊断文件；带插桩运行不用于速度验收")
     parser.add_argument("--max-output-bytes", type=int, default=8 * 1024**3)
     args = parser.parse_args()
     if not 1 <= args.workers <= 16 or args.max_output_bytes <= 0:
         parser.error("requires 1..16 workers and a positive output budget")
-    run(args)
+    if not 1 <= args.day_concurrency <= 2 or (args.frozen_reference and not args.reference_root):
+        parser.error("requires 1..2 concurrent dates and an immutable reference for frozen parameters")
+    if args.profile is None:
+        run(args)
+    else:
+        if args.profile.exists():
+            parser.error("profile destination already exists")
+        args.profile.parent.mkdir(parents=True, exist_ok=True)
+        profiler = cProfile.Profile()
+        try:
+            profiler.runcall(run, args)
+        finally:
+            profiler.dump_stats(args.profile)
 
 
 if __name__ == "__main__":

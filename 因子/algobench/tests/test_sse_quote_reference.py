@@ -17,6 +17,24 @@ def test_xshg_metadata_has_independent_source_and_historical_coverage():
         resolve_quote_tick_metadata(date='2026-07-06',code='600000',exchange='XSHG')
 
 
+def test_xshg_quote_lookup_uses_requested_exchange_when_both_caches_exist(tmp_path,monkeypatch):
+    from algobench import formal_quote_tick_cache as cache
+    day='2026-06-30'
+    for exchange in ('XSHE','XSHG'):
+        path=tmp_path/exchange/day/'quote-reference.json'
+        path.parent.mkdir(parents=True)
+        path.write_text('{}')
+    universe=pd.DataFrame(dict(date=[day],code=['600000'],exchange=['XSHG']))
+    seen=[]
+    def load(path,selected,date):
+        seen.append(path)
+        return {'exchange':'XSHG'}
+    monkeypatch.setattr(cache,'_load_sse_reference_validation',load)
+    actual=cache.load_cached_quote_tick_validations(universe,[day],root=tmp_path,window_token='win_0930_0935')
+    assert actual[day]['exchange']=='XSHG'
+    assert seen==[tmp_path/'XSHG'/day/'quote-reference.json']
+
+
 @pytest.mark.parametrize('day,listed',[('2024-07-08','1999-11-10'),('2024-01-02','2023-12-28')])
 def test_xshg_quote_cache_binds_pool_catalog_and_raw_inputs(tmp_path,monkeypatch,day,listed):
     from algobench import sse_quote_tick

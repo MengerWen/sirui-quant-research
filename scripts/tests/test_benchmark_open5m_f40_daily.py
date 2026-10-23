@@ -3,7 +3,7 @@ import json
 import numpy as np
 import pytest
 
-from benchmark_open5m_f40_daily import verify_day_output
+from benchmark_open5m_f40_daily import verify_day_output, load_reference, compare_reference, STAGES
 from calibrate_open5m_f40_stages import file_sha256
 from algobench.formal_calibration_quantiles import WeightedSupportRun
 
@@ -34,3 +34,29 @@ def test_persistent_support_corruption_is_rejected(tmp_path):
     (directory / "supports.npz").write_bytes(b"corrupt")
     with pytest.raises(ValueError, match="hash differs"):
         verify_day_output(tmp_path, "cost", "2025-04-02", {"lambda40": support}, receipt)
+
+
+def test_reference_parameters_are_bound_to_complete_dependency_identity(tmp_path):
+    import hashlib
+    from calibrate_open5m_f40_stages import _canonical
+    record = dict(dates=["2025-04-02"], stages=[{"stage": stage} for stage in STAGES])
+    record["content_sha256"] = hashlib.sha256(_canonical(record)).hexdigest()
+    path = tmp_path / "f40_stages.json"
+    path.write_text(json.dumps(record))
+    assert load_reference(tmp_path, ["2025-04-02"]) == record
+    with pytest.raises(ValueError, match="outside the reference"):
+        load_reference(tmp_path, ["2024-10-30"])
+    record["stages"][0]["stage"] = "cost"
+    path.write_text(json.dumps(record))
+    with pytest.raises(ValueError, match="identity differs"):
+        load_reference(tmp_path, ["2025-04-02"])
+
+
+def test_reference_comparison_rejects_different_support_bits(tmp_path):
+    _, support, receipt = published_day(tmp_path)
+    receipt.update(parameters={}, facts_sha256="x", identity_sha256="y", counts={})
+    (tmp_path / "f40_stages/cost/date=2025-04-02/receipt.json").write_text(json.dumps(receipt))
+    assert compare_reference(tmp_path, "cost", "2025-04-02", {"lambda40": support}, receipt, tmp_path)["passed"]
+    other = WeightedSupportRun(np.array([np.nextafter(.5, 1.)]), np.array([1.]), 1)
+    with pytest.raises(ValueError, match="support arrays differ"):
+        compare_reference(tmp_path, "cost", "2025-04-02", {"lambda40": other}, receipt, tmp_path)
