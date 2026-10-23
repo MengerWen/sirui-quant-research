@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Measure complete F40 day tasks through the current calibration entry point."""
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+from unittest.mock import patch
+
+import numpy as np
+
+import calibrate_open5m_f40_stages as stages
+from benchmark_open5m_calibration_v7 import scope_path
+from run_guarded import _read_cgroup_resource_snapshot, _resource_usage_delta
+from run_open5m_real_data_calibration import load_calibration_kernels
+from algobench.ml.artifacts import atomic_write_json
+
+
+def verify_day_output(root, stage, day, supports, receipt):
+    directory = root / "f40_stages" / stage / f"date={day}"
+    if json.loads((directory / "receipt.json").read_text()) != receipt:
+        raise ValueError("F40 persisted receipt differs")
+    for name, field in (("supports.npz", "support_sha256"), ("stock_audit.jsonl", "audit_sha256")):
+        if stages.file_sha256(directory / name) != receipt[field]:
+            raise ValueError(f"F40 persisted {name} hash differs")
+    with np.load(directory / "supports.npz", allow_pickle=False) as arrays:
+        expected_names = {name + suffix for name in supports for suffix in ("_values", "_weights")}
+        if set(arrays.files) != expected_names:
+            raise ValueError("F40 persisted support groups differ")
+        for name, run in supports.items():
+            if run.eligible_observations != receipt["eligible"][name]:
+                raise ValueError("F40 persisted eligible count differs")
+            for suffix, attribute in (("_values", "values"), ("_weights", "weights")):
+                expected, actual = getattr(run, attribute), arrays[name + suffix]
+                if actual.dtype != expected.dtype or actual.shape != expected.shape or actual.tobytes() != expected.tobytes():
+                    raise ValueError("F40 persisted support values differ")
+    audits = [json.loads(line) for line in (directory / "stock_audit.jsonl").read_text().splitlines()]
+    stocks = [row for row in audits if "code" in row]
+    if stocks and (len(stocks) != receipt["completed_stocks"] or len({row["code"] for row in stocks}) != len(stocks)):
+        raise ValueError("F40 persisted stock coverage differs")
+    return sorted(stocks, key=lambda row: row.get("worker_wall_seconds", 0), reverse=True)[:5]
+
+
+def run(args):
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    if revision != args.expected_revision:
+        raise ValueError("F40 benchmark checkout differs from pinned revision")
+    source = args.source_root.resolve(strict=True)
+    root = args.output_root.resolve()
+    if root == source or source in root.parents or root in source.parents:
+        raise ValueError("F40 benchmark must be outside its immutable source")
+    if len(args.dates) != len(set(args.dates)):
+        raise ValueError("F40 benchmark dates must be unique")
+    completed = json.loads((source / "STRUCTURAL_COLLECTION_COMPLETE.json").read_text())
+    manifest_path = source / "daily_supports" / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    if completed["acceptance"].get("passed") is not True or stages.file_sha256(manifest_path) != completed["acceptance"]["manifest_sha256"]:
+        raise ValueError("F40 benchmark requires signed structural collection")
+    manifests = stages._load_sources(source, args.dates, revision)
+    signed_rows = {row["date"]: row for row in manifest["files"]}
+    for day, (path, _) in manifests.items():
+        if stages.file_sha256(path.parent / "receipt.json") != signed_rows[day]["receipt_sha256"]:
+            raise ValueError("F40 benchmark day is not bound to signed collection")
+    parameters, kernel = load_calibration_kernels(args.kernel_bundle)
+    scope = scope_path()
+    root.mkdir(parents=True, exist_ok=False)
+    immutable_paths = [manifest_path, source / "STRUCTURAL_COLLECTION_COMPLETE.json",
+                       source / "FROZEN_STRUCTURAL_CORE_BUNDLE.json", source / "PAUSED_BEFORE_F40.json"]
+    immutable_paths += [p for path, _ in manifests.values() for p in (path, path.parent / "receipt.json")]
+    immutable_hashes = {str(path): stages.file_sha256(path) for path in immutable_paths}
+    identity = dict(schema_version="f40-daily-timing-baseline-v1", business_revision=revision,
+                    source_root=str(source), dates=args.dates, workers=args.workers, component_workers=1,
+                    day_concurrency=1, input_cache_bytes=8 * 1024**3, kernel_source=kernel,
+                    initial_parameters=asdict(parameters), immutable_sha256s=immutable_hashes,
+                    parameter_scope="selected_dates_only", formal_parameter_publication=False,
+                    python=sys.executable, numpy_version=np.__version__, max_output_bytes=args.max_output_bytes)
+    atomic_write_json(root / "identity.json", identity)
+    original = stages._day_stage
+    measurements = {}
+
+    def observed(**kwargs):
+        stage, day = kwargs["stage"], kwargs["day"]
+        before = _read_cgroup_resource_snapshot(scope)
+        supports, receipt = original(**kwargs)
+        read_started = time.perf_counter()
+        slowest = verify_day_output(root, stage, day, supports, receipt)
+        reread_seconds = time.perf_counter() - read_started
+        after = _read_cgroup_resource_snapshot(scope)
+        usage = _resource_usage_delta(before, after)
+        total_bytes = sum(path.stat().st_size for path in root.rglob("*") if path.is_file())
+        usage.update(receipt_wall_seconds=receipt["wall_seconds"], phase_wall_seconds=receipt.get("phase_wall_seconds", {}),
+                     persistent_reread_seconds=reread_seconds, completed_stocks=receipt["completed_stocks"],
+                     stocks_per_second=receipt["completed_stocks"] / usage["wall_seconds"],
+                     counts=receipt["counts"], eligible=receipt["eligible"], slowest_stocks=slowest,
+                     output_bytes_so_far=total_bytes, persistent_reread_passed=True)
+        measurements.setdefault(stage, {})[day] = usage
+        atomic_write_json(root / "measurements.json", measurements)
+        print(json.dumps(dict(stage=stage, date=day, wall_seconds=usage["wall_seconds"],
+                              average_effective_cores=usage["average_effective_cores"], output_bytes=total_bytes)), flush=True)
+        if total_bytes > args.max_output_bytes:
+            raise ValueError("F40 bounded benchmark output budget exceeded")
+        return supports, receipt
+
+    before = _read_cgroup_resource_snapshot(scope)
+    with patch.object(stages, "_day_stage", observed):
+        result = stages.calibrate_f40_stages(output_root=root, source_root=source,
+                    source_revision=revision, dates=args.dates, revision=revision,
+                    dates_sha256=hashlib.sha256(stages._canonical(args.dates)).hexdigest(),
+                    workers=args.workers, day_concurrency=1, component_workers=1,
+                    progress_path=root / "progress.json", initial_parameters=parameters)
+    for path, digest in immutable_hashes.items():
+        if stages.file_sha256(Path(path)) != digest:
+            raise ValueError("F40 benchmark source identity changed")
+    if json.loads((root / "f40_stages.json").read_text()) != result:
+        raise ValueError("F40 benchmark stage result reread differs")
+    total_usage = _resource_usage_delta(before, _read_cgroup_resource_snapshot(scope))
+    timing = json.loads(next((root / "f40_stage_timings").glob("*.json")).read_text())
+    atomic_write_json(root / "result.json", dict(passed=True, **identity, measurements=measurements,
+                     total_resources=total_usage, stage_timing=timing,
+                     sample_parameters=result["parameters"], sample_theta40_L=result["theta40_L"],
+                     source_identities_unchanged=True, full_601_day_calibration=False,
+                     boundary="complete day stage call plus persistent support/audit reread; pool lifecycle and date quantiles in stage totals"))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-root", type=Path, required=True)
+    parser.add_argument("--kernel-bundle", type=Path, required=True)
+    parser.add_argument("--expected-revision", required=True)
+    parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--dates", nargs="+", required=True)
+    parser.add_argument("--workers", type=int, default=16)
+    parser.add_argument("--max-output-bytes", type=int, default=8 * 1024**3)
+    args = parser.parse_args()
+    if not 1 <= args.workers <= 16 or args.max_output_bytes <= 0:
+        parser.error("requires 1..16 workers and a positive output budget")
+    run(args)
+
+
+if __name__ == "__main__":
+    main()
