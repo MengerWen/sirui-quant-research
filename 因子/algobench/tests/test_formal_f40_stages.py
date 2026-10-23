@@ -231,6 +231,8 @@ def test_persistent_source_verification_reuses_content_proof_and_reads_complete_
     if fault == 'proof':proof_path.write_text('{}')
     reads, decodes = [], []
     class Publication:
+        def object_size(self, path):
+            return path.stat().st_size
         def read_json(self, path, *, optional=False, with_sha256=False):
             data=path.read_bytes();value=json.loads(data)
             return (value,hashlib.sha256(data).hexdigest()) if with_sha256 else value

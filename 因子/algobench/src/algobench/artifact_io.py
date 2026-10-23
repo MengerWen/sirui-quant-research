@@ -120,6 +120,38 @@ class ObjectPublication:
                 raise RuntimeError(f"object publication readback failed: {path}")
         return digest.hexdigest()
 
+    def object_size(self, path):
+        if self.native_control_reads:
+            reader = self._native_reader()
+            return reader.objects.head(reader.key(path))['bytes']
+        result = subprocess.run([self.executable, 'stat', '--json', self.target(path)],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        if result.returncode:
+            raise RuntimeError(f'object metadata read failed: {path}')
+        return int(json.loads(result.stdout)['size'])
+
+    def json_paths(self, directory):
+        directory = Path(directory)
+        if not self.native_control_reads:
+            return sorted(directory.glob('*.json')) if directory.is_dir() else []
+        reader = self._native_reader()
+        prefix = reader.key(directory/'__listing__').rsplit('/', 1)[0]+'/'
+        paths, token, tokens = [], None, set()
+        while True:
+            page = reader.objects.page(prefix, token=token, limit=1000)
+            for row in page['rows']:
+                if not row['key'].startswith(prefix):
+                    raise ValueError('control metadata listing escaped its directory')
+                relative = row['key'][len(prefix):]
+                if '/' not in relative and relative.endswith('.json'):
+                    paths.append(directory/relative)
+            if page['complete']:
+                return sorted(paths)
+            token = page['next_token']
+            if not token or token in tokens:
+                raise ValueError('control metadata listing did not advance')
+            tokens.add(token)
+
     def stage_verified(self, path, destination, *, expected_sha256, maximum_bytes):
         """Read a bounded immutable object once and verify its local bytes."""
         destination = Path(destination)

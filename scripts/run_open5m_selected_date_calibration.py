@@ -233,12 +233,12 @@ def _manifest_row(output_root: Path, day: str, *, validated_pack_sha256: str | N
         raise ValueError("day receipt changed after pack validation")
     return {
         "date": day,
-        "path": str(pack_path.resolve()),
-        "receipt_path": str(receipt_path.resolve()),
-        "input_receipt_path": str(input_receipt_path.resolve()),
+        "path": str(pack_path.absolute()),
+        "receipt_path": str(receipt_path.absolute()),
+        "input_receipt_path": str(input_receipt_path.absolute()),
         "sha256": validated_pack_sha256 if validated_pack_sha256 is not None else _sha256_file(pack_path),
         "bytes": receipt['pack_bytes'],
-        "f40_archive_bytes": (date_root/'f40_sources.tar').stat().st_size if (date_root/'f40_sources.tar').exists() else 0,
+        "f40_archive_bytes": day_runner.artifact_size(date_root/'f40_sources.tar') if 'f40_sources_sha256' in receipt else 0,
         "cutoff_truncated_blocks": receipt.get('calibration_lineage', {}).get('cutoff_truncated_blocks', 0),
         "cutoff_unpublished_quantity": receipt.get('calibration_lineage', {}).get('cutoff_unpublished_quantity', 0),
         "data_source_gap_stock_days": receipt.get('calibration_lineage', {}).get('data_source_gap_stock_days', 0),
@@ -429,25 +429,20 @@ def _publish_child_day(
         "child_run_summary_sha256": _sha256_file(child_root / "run_summary.json"),
     }
     input_receipt_path = source_root / "input_receipt.json"
-    atomic_write_json(input_receipt_path, input_receipt)
-    input_receipt_sha256 = _sha256_file(input_receipt_path)
-    atomic_write_json(
-        receipt_path,
-        {
+    input_receipt_sha256 = atomic_write_json(input_receipt_path, input_receipt)
+    day_runner.publish_control_records([
+        (receipt_path, {
             **receipt,
             "selected_dates_sha256": selected_dates_sha256,
             "input_receipt_sha256": input_receipt_sha256,
-        },
-    )
-    atomic_write_json(
-        source_root / "day_summary.json",
-        {
+        }),
+        (source_root / "day_summary.json", {
             **summary,
             "correctness": correctness,
             "scratch_before_cleanup": scratch,
             "input_receipt_sha256": input_receipt_sha256,
-        },
-    )
+        }),
+    ])
     if day_runner.load_reusable_day_pack(
         pack_path,
         receipt_path,
@@ -456,10 +451,10 @@ def _publish_child_day(
     ) is None:
         raise ValueError(f"published child receipt failed final verification: {day}")
     final_root = output_root / "daily_supports" / f"date={day}"
-    if final_root.exists() and final_root != source_root:
+    if final_root != source_root and final_root.exists():
         raise FileExistsError(f"selected day target already exists: {final_root}")
-    final_root.parent.mkdir(parents=True, exist_ok=True)
     if source_root != final_root:
+        final_root.parent.mkdir(parents=True, exist_ok=True)
         os.replace(source_root, final_root)
     evidence_root = output_root / "daily_evidence" / f"date={day}"
     evidence_root.mkdir(parents=True, exist_ok=False)
@@ -683,10 +678,13 @@ def _summarize_run(
         for day in dates
     ]
     daily_walls = [float(row["business_command_wall_seconds"]) for row in summaries]
+    publication = day_runner._object_publication_for(output_root/'retries'/'__listing__.json')
+    retry_paths = (publication.json_paths(output_root/'retries') if publication is not None else
+        sorted((output_root/'retries').glob('*.json')) if (output_root/'retries').is_dir() else [])
     retry_rows = [
         _load_mapping(path, "retry record")
-        for path in sorted((output_root / "retries").glob("*.json"))
-    ] if (output_root / "retries").is_dir() else []
+        for path in retry_paths
+    ]
     inventory = _tree_inventory(scratch_root)
     scratch_orphans = inventory["files"]
     summary = {
@@ -724,7 +722,7 @@ def _summarize_run(
         "peak_parent_rss_bytes": _peak_rss_bytes(),
         "peak_day_rss_bytes": max(int(row["peak_rss_bytes"]) for row in summaries),
         "published_pack_bytes": sum(
-            ((daily_source_root or output_root) / "daily_supports" / f"date={day}" / "day_pack.arrow").stat().st_size
+            day_runner.artifact_size((daily_source_root or output_root) / "daily_supports" / f"date={day}" / "day_pack.arrow")
             for day in dates
         ),
         "scratch_inventory": inventory,

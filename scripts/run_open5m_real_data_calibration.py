@@ -82,6 +82,11 @@ def read_artifact_json(path):
             else json.loads(Path(path).read_text(encoding="utf-8")))
 
 
+def artifact_size(path):
+    publication = _object_publication_for(path)
+    return publication.object_size(path) if publication is not None else Path(path).stat().st_size
+
+
 def publish_control_records(records):
     with ThreadPoolExecutor(max_workers=min(4, len(records))) as publication:
         futures = [publication.submit(atomic_write_json, path, payload) for path, payload in records]

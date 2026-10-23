@@ -9,6 +9,32 @@ import pytest
 from algobench.prescreen_runtime import ObjectPublication, publish_file
 
 
+def test_native_metadata_reads_size_and_direct_json_records_without_mount_probes(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    publisher = ObjectPublication(str(tmp_path), 'company/bucket', native_control_reads=True)
+    target = tmp_path/'owned/facts.tar'
+    requests = []
+    class Objects:
+        def head(self, key):
+            assert key == 'owned/facts.tar'
+            return {'bytes': 12345}
+        def page(self, prefix, *, token, limit):
+            requests.append((prefix, token, limit))
+            assert prefix == 'owned/retries/' and limit == 1000
+            if token is None:
+                return {'rows': [{'key': prefix+'a.json'}, {'key': prefix+'nested/b.json'}],
+                    'complete': False, 'next_token': 'next'}
+            return {'rows': [{'key': prefix+'c.json'}], 'complete': True}
+    reader = SimpleNamespace(objects=Objects(), key=lambda path: publisher.target(path).split('/', 2)[2])
+    monkeypatch.setattr(ObjectPublication, '_native_reader', lambda self: reader)
+    def reject(*args, **kwargs):
+        raise AssertionError('原生元数据不应探测挂载路径')
+    monkeypatch.setattr(Path, 'stat', reject)
+    assert publisher.object_size(target) == 12345
+    assert publisher.json_paths(tmp_path/'owned/retries') == [tmp_path/'owned/retries/a.json', tmp_path/'owned/retries/c.json']
+    assert len(requests) == 2
+
+
 @pytest.mark.parametrize('fault', [None, 'range', 'short', 'long', 'status', 'identity'])
 def test_parallel_readback_hashes_every_byte_in_order_and_rejects_transport_changes(fault):
     from algobench.artifact_io import _parallel_object_sha256

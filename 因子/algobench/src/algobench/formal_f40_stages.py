@@ -509,7 +509,7 @@ def validate_f40_sources(manifest_path, *, read_only=False, validation_workers=1
             proof = publication.read_json(manifest_path.with_name('f40_source_validation.json'), optional=True)
             if proof == dict(schema_version=SOURCE_SCHEMA, manifest_sha256=remote_hash, content_validated=True):
                 archive_path = manifest_path.parent / remote_archive['file']
-                if (archive_path.stat().st_size != remote_archive['bytes']
+                if (publication.object_size(archive_path) != remote_archive['bytes']
                         or publication.readback_sha256(archive_path) != remote_archive['sha256']):
                     raise ValueError('F40 source archive hash mismatch')
                 return
