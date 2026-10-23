@@ -1,0 +1,174 @@
+{
+  "schema": "structural-best-resume-live-evidence-v1",
+  "observed_at_utc": "2026-10-23T10:15:03.182458+00:00",
+  "runtime_revision": "982ff67a58a3a6b3de692b0e92cc1128f6168248",
+  "selected_implementation_revision": "5902a0a120c5ee12353b82163d603b0731d331b5",
+  "scientific_code_sha256": "75cd6700734b3fbe884d67ca2b57694b4702bda694cd24a5ca7697b6654cd8b5",
+  "calculation_contract_hash": "80cc29c0a75204e72f02f9a0c0b7921b3d66fb530638a5c1237e13242d79e683",
+  "guard_pid": 1142228,
+  "guard_scope": "guard-structural601-accepted-resume-r05-71efa242.scope",
+  "server": "sirui-server-wangly",
+  "server_source_branch": "main",
+  "server_source_head": "982ff67a58a3a6b3de692b0e92cc1128f6168248",
+  "source_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01",
+  "run_origin": "/home/wangly/.local/state/sirui/structural-best-continuation-20261023/run-origin-r05.json",
+  "records": {
+    "progress.json": {
+      "sha256": "2ce886760b2580c8c8119692fa09ad45e1782f42310405ec729f4eda9239142d",
+      "document": {
+        "active_date": "2026-01-28",
+        "completed_date_count": 503,
+        "cutoff_truncated_blocks": 1,
+        "cutoff_unpublished_quantity": 3400,
+        "data_source_gap_stock_days": 0,
+        "phase": "date_published",
+        "published_f40_fact_bytes": 86143765052,
+        "published_pack_bytes": 13100348958,
+        "reused_date_count": 501,
+        "schema_version": "open5m-structural-calibration-selected-progress-v1",
+        "selected_date_count": 601,
+        "updated_at": "2026-10-23T10:14:52.325842+00:00"
+      }
+    },
+    "daily_supports/manifest.json": {
+      "sha256": "61f148219328b64ee75ea45e16f970f8588597841c646c43c22ccde83f9aa5ce",
+      "document": {
+        "completed_date_count": 503,
+        "original_501_artifact_identities_unchanged": true,
+        "new_day": {
+          "bytes": 39199562,
+          "cutoff_truncated_blocks": 0,
+          "cutoff_unpublished_quantity": 0,
+          "data_source_gap_stock_days": 0,
+          "date": "2026-01-27",
+          "f40_archive_bytes": 262541600,
+          "input_receipt_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2026-01-27/input_receipt.json",
+          "input_receipt_sha256": "acb77fc9499a0df0983d8cbb721a67ecd4c1b00813a7c6cc01b0bb717c870e8f",
+          "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2026-01-27/day_pack.arrow",
+          "receipt_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2026-01-27/receipt.json",
+          "receipt_sha256": "65fc0f29f112cb2475ca996dafc4c7e1dd799650e828a4f324fe6cead94109c8",
+          "sha256": "92c50ef7c276116819ba04506f58c2f0d5291cb85ef6bb9ae2dc52665b6eef1a",
+          "universe_hash": "b76b2392b8804cb3994c1fe794f2e7aa5a6c650f8cf4ec5dc91dcc764abb631f"
+        }
+      }
+    },
+    "daily_supports/date=2026-01-27/receipt.json": {
+      "sha256": "65fc0f29f112cb2475ca996dafc4c7e1dd799650e828a4f324fe6cead94109c8",
+      "document": {
+        "business_revision": "982ff67a58a3a6b3de692b0e92cc1128f6168248",
+        "calculation_contract_hash": "80cc29c0a75204e72f02f9a0c0b7921b3d66fb530638a5c1237e13242d79e683",
+        "date": "2026-01-27",
+        "input_receipt_sha256": "acb77fc9499a0df0983d8cbb721a67ecd4c1b00813a7c6cc01b0bb717c870e8f",
+        "pack_bytes": 39199562,
+        "pack_sha256": "92c50ef7c276116819ba04506f58c2f0d5291cb85ef6bb9ae2dc52665b6eef1a",
+        "selected_dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1"
+      }
+    },
+    "daily_supports/date=2026-01-27/input_receipt.json": {
+      "sha256": "acb77fc9499a0df0983d8cbb721a67ecd4c1b00813a7c6cc01b0bb717c870e8f",
+      "document": {
+        "business_revision": "982ff67a58a3a6b3de692b0e92cc1128f6168248",
+        "calculation_contract_hash": "80cc29c0a75204e72f02f9a0c0b7921b3d66fb530638a5c1237e13242d79e683",
+        "date": "2026-01-27",
+        "evidence_stock_days": 2877,
+        "no_evidence_stock_days": 5,
+        "selected_dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+        "stock_days": 2882
+      }
+    },
+    "daily_supports/date=2026-01-27/day_summary.json": {
+      "sha256": "041df52efaeda144a1e43cb5ca3f20f1ae3726c04def8cd047779d282a3a6800",
+      "document": {
+        "business_revision": "982ff67a58a3a6b3de692b0e92cc1128f6168248",
+        "correctness": {
+          "checks": {
+            "all_required_supports_nonempty": true,
+            "all_stock_days_accounted": true,
+            "collected_support_inventory": [
+              "f16.queue_improvement_ratio",
+              "f16.price_priority_ticks",
+              "f31.bottleneck_quality",
+              "f40.episode_gap_seconds",
+              "f40.episode_gap_events",
+              "lambda42.best_R",
+              "f85.two_sided_best_depth",
+              "lambda_RV.v32",
+              "p03.depletion"
+            ],
+            "day_pack_verified": true,
+            "f40_source_capture": true,
+            "labels_or_returns_read": false,
+            "scratch_has_no_orphans": true,
+            "synthetic_data_used": false
+          },
+          "empty_fail_closed_supports": [],
+          "passed": true,
+          "schema_version": "open5m-structural-calibration-correctness-v2"
+        },
+        "data_source_gap_stock_days": 0,
+        "evidence_stock_days": 2877,
+        "no_evidence_stock_days": 5,
+        "rows": {
+          "cancel": 2860867,
+          "events": 28272253,
+          "order": 16563049,
+          "trade": 8848337
+        },
+        "scratch_before_cleanup": {
+          "file_count": 3,
+          "files": [
+            {
+              "bytes": 0,
+              "path": "scheduler_manifest.failures.jsonl"
+            },
+            {
+              "bytes": 1458840,
+              "path": "scheduler_manifest.jsonl"
+            },
+            {
+              "bytes": 27053092,
+              "path": "scheduler_progress.jsonl"
+            }
+          ],
+          "orphan_files": [],
+          "schema_version": "open5m-structural-calibration-scratch-inventory-v2",
+          "scratch_root": "/tmp/wangly-structural-best-continuation-20261023-r05/work/date=2026-01-27",
+          "total_bytes": 28511932
+        },
+        "status": "complete"
+      }
+    },
+    "daily_evidence/date=2026-01-27/collection_timing.json": {
+      "sha256": "f7ee3fba592cff669396a086671b28eebccd44b4388852e702cd219938ca5d9b",
+      "document": {
+        "boundary": "before child launch through child exit, daily publication validation and manifest write",
+        "child_command_wall_seconds": 66.50968976505101,
+        "collection_and_publication_wall_seconds": 71.44361011311412,
+        "collection_day_concurrency": 1,
+        "date": "2026-01-27"
+      }
+    }
+  },
+  "resources": {
+    "cpu.stat": "usage_usec 1634278732\nuser_usec 1584185886\nsystem_usec 50092846\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 3088\nnr_throttled 383\nthrottled_usec 1923269\nnr_bursts 0\nburst_usec 0",
+    "cpu.max": "1600000 100000",
+    "memory.max": "107374182400",
+    "memory.current": "8408047616",
+    "memory.peak": "18166697984",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+    "cgroup.events": "populated 1\nfrozen 0"
+  },
+  "active_dates": [
+    "2026-01-29"
+  ],
+  "f40_started": false,
+  "cpu_interval": {
+    "start_at_utc": "2026-10-23T10:14:01.797798+00:00",
+    "end_at_utc": "2026-10-23T10:15:03.182458+00:00",
+    "start_usage_usec": 995488961,
+    "end_usage_usec": 1634278732,
+    "elapsed_seconds": 61.385,
+    "average_cores": 10.40628445059868,
+    "scope": "collection, publication and next-day startup; account budget 16 cores"
+  }
+}
