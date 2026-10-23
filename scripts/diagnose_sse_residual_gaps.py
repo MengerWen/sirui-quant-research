@@ -33,14 +33,22 @@ def jsonable(value):
 
 
 class Observer(acceptance.AttributionObserver):
-    def __init__(self):
+    def __init__(self, native=None):
         super().__init__()
         self.response = []
+        self.response_edges = None
+        self.native = native
+        self.counterfactual = {}
 
     @contextmanager
     def activate(self):
         import algobench.formal_scorers as scorers
         original = scorers.score_response_factor_bank
+        original_actions = scorers.build_response_action_table
+
+        def actions(lifecycle, prestate, edges, **kwargs):
+            self.response_edges = edges.copy(deep=True)
+            return original_actions(lifecycle, prestate, edges, **kwargs)
 
         def bank(*args, **kwargs):
             sink = kwargs.get('evidence_sink')
@@ -52,9 +60,24 @@ class Observer(acceptance.AttributionObserver):
                 selected = table.filter(pc.is_in(table['factor_id'], value_set=a.pa.array(RESPONSE)))
                 self.response.append(selected.to_pandas())
             kwargs['evidence_sink'] = evidence
-            return original(*args, **kwargs)
+            result = original(*args, **kwargs)
+            if self.native is not None:
+                lifecycle,events,action = args
+                if not hasattr(action,'action_arrays'):
+                    raise TypeError('counterfactual requires encoded formal actions')
+                native_lifecycle = self.native['lifecycle']
+                ids = native_lifecycle.index[native_lifecycle.ord_type.astype(str).eq('M')].to_numpy(np.int64)
+                arrays = list(action.action_arrays)
+                selected = np.isin(arrays[1],ids)
+                arrays[14] = arrays[14].copy()
+                arrays[14][selected] = 0.
+                alternate,_ = original(lifecycle,events,replace(action,action_arrays=tuple(arrays)),
+                    **{k:v for k,v in kwargs.items() if k not in ('evidence_sink','evidence_as_arrow')})
+                for member in RESPONSE:
+                    self.counterfactual[member] = alternate[member].reindex(lifecycle.order_id).to_numpy(float)
+            return result
 
-        with super().activate(), patch.object(scorers, 'score_response_factor_bank', bank):
+        with super().activate(), patch.object(scorers, 'score_response_factor_bank', bank), patch.object(scorers,'build_response_action_table',actions):
             yield self
 
 
@@ -62,6 +85,8 @@ def payload(capture, observer, facts, replay):
     result = observer.compact(capture, facts, replay)
     result['response'] = pd.concat(observer.response, ignore_index=True) if observer.response else pd.DataFrame()
     result['lifecycle'] = capture['lifecycle'].set_index('order_id')
+    result['response_edges'] = observer.response_edges
+    result['counterfactual'] = observer.counterfactual
     return result
 
 
@@ -91,7 +116,10 @@ def details(code, captures):
         for member in members:
             left = native['scores'][member]
             right = pd.Series(public['scores'][member], index=public['ids']).reindex(ids,fill_value=0.).to_numpy()
-            keep = native['base'] & (np.nan_to_num(left) != np.nan_to_num(right))
+            public_base=pd.Series(public['base'],index=public['ids']).reindex(ids,fill_value=False).to_numpy(bool)
+            before=np.where(native['base'],np.nan_to_num(left)/native['denominator'],0.)
+            after=np.where(public_base,np.nan_to_num(right)/public['denominator'],0.)
+            keep = before != after
             changed = ids[keep]
             flags = acceptance.pair_difference_flags(native, public, member, ids)
             # 每个非零残差保留证据分类，未命中项必须显式进入未解释集合。
@@ -100,15 +128,29 @@ def details(code, captures):
                 reasons[(reasons=='unexplained') & flag] = name
             if member == MEMBER:
                 edges = public['edges'][member]
+                key=['cancel_order_id','replacement_order_id','cancel_seq']
+                joined=native['edges'][member].merge(edges,on=key,suffixes=('_native','_public'))
+                unknown=joined.directed_price_change_ticks_native.isna() & joined.directed_price_change_ticks_public.notna()
+                endpoints=np.concatenate([joined.loc[unknown,k].to_numpy(np.int64) for k in key[:2]])
+                reasons[np.isin(ids,endpoints) & (reasons!='配对对象不同')] = 'native_price_branch_unavailable_public_display_price_available'
                 pure = edges.replacement_order_id.isin(public['ids'][public['flags']['pure']])
                 ends = np.concatenate([edges.loc[pure,c].to_numpy(np.int64) for c in ('cancel_order_id','replacement_order_id')])
                 reasons[(reasons=='unexplained') & np.isin(ids,ends)] = 'pure_replacement_score_zero'
+            else:
+                lc=native['lifecycle'].reindex(ids)
+                market=lc.ord_type.astype(str).eq('M').to_numpy()
+                reasons[(reasons=='unexplained') & market & (left==0.) & (right>0.)] = 'native_market_type_has_no_declared_price_public_execution_price_used'
+            for name in ('public_price_differs_native','public_quantity_differs_native','public_first_time_differs_native'):
+                flag=native['flags'][name]
+                reasons[(reasons=='unexplained') & flag]=name
+            if native['denominator'] != public['denominator']:
+                reasons[(reasons=='unexplained') & keep]='aggregation_denominator_changed'
             grouped = []
             for side in ('buy','sell'):
                 for reason in sorted(set(reasons[keep])):
                     mask = keep & native[side] & (reasons==reason)
                     if mask.any():
-                        delta = (np.nan_to_num(right[mask])-np.nan_to_num(left[mask]))/native['denominator']
+                        delta = after[mask]-before[mask]
                         grouped.append(dict(side=side,reason=reason,orders=int(mask.sum()),signed=float(delta.sum()),absolute=float(np.abs(delta).sum())))
             examples = []
             for oid in changed[:30 if member in RESPONSE else 3]:
@@ -126,7 +168,22 @@ def details(code, captures):
                     cols = [c for c in ('ord_type','submit_qty','effective_price_tick_pre','submit_seq','submit_ts','visible_has_add','visible_execution_price','visible_quantity') if c in lc]
                     row['variants'][label] = dict(edges=picked.to_dict('records'),response=evidence.to_dict('records'),lifecycle=lc.reindex(sorted(related))[cols].reset_index().to_dict('records'))
                 examples.append(row)
-            records.append(dict(member=member,variant=variant,changed_orders=len(changed),groups=grouped,examples=examples))
+            counterfactual=[]
+            if member in public['counterfactual']:
+                alternate=pd.Series(public['counterfactual'][member],index=public['ids']).reindex(ids,fill_value=0.).to_numpy()
+                for i in np.flatnonzero(keep & (reasons=='native_market_type_has_no_declared_price_public_execution_price_used')):
+                    counterfactual.append(dict(order_id=int(ids[i]),native=float(left[i]),public=float(right[i]),
+                        chase_zero=float(alternate[i]),restored=bool(alternate[i]==left[i])))
+            closure_checks=[]
+            for side in ('buy','sell'):
+                column=next(col for col in common.COLUMNS if col.startswith(member+'__side_'+side+'__'))
+                expected=REFS['v5']['vectors'][(code,variant)][column]-REFS['r2']['vectors'][(code,'native')][column]
+                actual=float((after-before)[native[side]].sum())
+                if not np.isclose(actual,expected,atol=5e-14,rtol=5e-12):
+                    raise ValueError('order attribution does not reproduce formal column '+code+'/'+column)
+                closure_checks.append(dict(side=side,formal_difference=expected,order_difference=actual))
+            records.append(dict(member=member,variant=variant,changed_orders=len(changed),groups=grouped,examples=examples,
+                closure=closure_checks,counterfactual=counterfactual))
     return records
 
 
@@ -143,7 +200,7 @@ def worker(code):
         variants = ('native','px','act') if code in ('000958','002661','301063') else ('native','px')
         for variant in variants:
             public = None if variant=='native' else a.substitute_public_input(events,replay,facts,variant=variant,public_definition='v5')
-            observer = Observer()
+            observer = Observer(captures.get('native') if code in ('000958','002661','301063') and variant=='px' else None)
             with observer.activate(), patch.object(engine,'build_formal_event_replay',lambda *args,**kwargs:replay):
                 values,capture,_ = common.evaluate(events if public is None else public.events,baselines,plan if public is None else None,factor_input=public)
             vector = common.aligned_values({**values,**(native_dm if public is None else public_dm)})
