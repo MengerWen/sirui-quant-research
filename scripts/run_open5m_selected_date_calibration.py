@@ -522,41 +522,49 @@ def _run_child(
         child_env = os.environ.copy()
         child_env['SIRUI_STRUCTURAL_RANGE_PRIORITY_CODES'] = ','.join(priority_codes)
         execution['env'] = child_env
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    started = time.perf_counter()
-    with log_path.open("a", encoding="utf-8") as log:
-        log.write(f"[{datetime.now(timezone.utc).isoformat()}] start attempt\n")
-        log.flush()
-        if cancel_event is None:
-            result = subprocess.run(command, cwd=REPO_ROOT, stdout=log,
-                                    stderr=subprocess.STDOUT, check=False, **execution)
-            returncode = result.returncode
-        else:
-            with subprocess.Popen(command, cwd=REPO_ROOT, stdout=log,
-                    stderr=subprocess.STDOUT, start_new_session=os.name == "posix", **execution) as process:
-                while process.poll() is None:
-                    if cancel_event.wait(.25):
-                        if os.name == "posix":
-                            os.killpg(process.pid, signal.SIGTERM)
-                        else:
-                            import psutil
-                            for child in psutil.Process(process.pid).children(recursive=True):
-                                child.kill()
-                            process.kill()
-                        try:
-                            process.wait(timeout=10)
-                        except subprocess.TimeoutExpired:
+    publication = day_runner._object_publication_for(log_path)
+    actual_log = (scratch_day.parent / '.daily_logs' / log_path.name if publication is not None else log_path)
+    try:
+        actual_log.parent.mkdir(parents=True, exist_ok=True)
+        started = time.perf_counter()
+        with actual_log.open("a", encoding="utf-8") as log:
+            log.write(f"[{datetime.now(timezone.utc).isoformat()}] start attempt\n")
+            log.flush()
+            if cancel_event is None:
+                result = subprocess.run(command, cwd=REPO_ROOT, stdout=log,
+                                        stderr=subprocess.STDOUT, check=False, **execution)
+                returncode = result.returncode
+            else:
+                with subprocess.Popen(command, cwd=REPO_ROOT, stdout=log,
+                        stderr=subprocess.STDOUT, start_new_session=os.name == "posix", **execution) as process:
+                    while process.poll() is None:
+                        if cancel_event.wait(.25):
                             if os.name == "posix":
-                                os.killpg(process.pid, signal.SIGKILL)
+                                os.killpg(process.pid, signal.SIGTERM)
                             else:
+                                import psutil
+                                for child in psutil.Process(process.pid).children(recursive=True):
+                                    child.kill()
                                 process.kill()
-                            process.wait()
-                        raise RuntimeError(f"date collection cancelled after another date failed: {day}")
-                returncode = process.returncode
-        wall = time.perf_counter() - started
-        log.write(
-            f"[{datetime.now(timezone.utc).isoformat()}] exit={returncode} wall_seconds={wall:.9f}\n"
-        )
+                            try:
+                                process.wait(timeout=10)
+                            except subprocess.TimeoutExpired:
+                                if os.name == "posix":
+                                    os.killpg(process.pid, signal.SIGKILL)
+                                else:
+                                    process.kill()
+                                process.wait()
+                            raise RuntimeError(f"date collection cancelled after another date failed: {day}")
+                    returncode = process.returncode
+            wall = time.perf_counter() - started
+            log.write(
+                f"[{datetime.now(timezone.utc).isoformat()}] exit={returncode} wall_seconds={wall:.9f}\n"
+            )
+    finally:
+        if publication is not None and actual_log.is_file():
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            day_runner.publish_file(actual_log, log_path, object_publication=publication,
+                remove_source=True, prepare_parent=False)
     if returncode != 0:
         raise RuntimeError(f"single-day calibration exited {returncode}: {day}")
     return wall

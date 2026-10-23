@@ -18,6 +18,42 @@ def runner():
     return module
 
 
+@pytest.mark.parametrize('exit_code,upload_fails', [(0, False), (7, False), (0, True)])
+def test_child_log_closes_locally_and_survives_failed_persistent_publication(tmp_path, monkeypatch, exit_code, upload_fails):
+    import hashlib
+    import shutil
+    from subprocess import CompletedProcess
+    module = runner()
+    log_path = tmp_path/'persistent/daily_logs/date=2026-04-22-attempt=01.log'
+    scratch_day = tmp_path/'hot/date=2026-04-22'
+    local_log = scratch_day.parent/'.daily_logs'/log_path.name
+    class Publication:
+        def upload(self, source, target):
+            assert Path(source) == local_log
+            if upload_fails:
+                raise RuntimeError('publication failed')
+            shutil.copyfile(source, target)
+        def readback_sha256(self, path):
+            return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    monkeypatch.setattr(module.day_runner, '_object_publication_for', lambda path: Publication())
+    def run(command, *, stdout, **kwargs):
+        assert Path(stdout.name) == local_log
+        stdout.write('child output\n')
+        return CompletedProcess(command, exit_code)
+    monkeypatch.setattr(module.subprocess, 'run', run)
+    kwargs = dict(config_path=tmp_path/'config.yaml', day='2026-04-22', child_root=tmp_path/'child',
+        scratch_day=scratch_day, revision='a'*40, log_path=log_path)
+    if exit_code or upload_fails:
+        with pytest.raises(RuntimeError, match='publication failed' if upload_fails else 'exited 7'):
+            module._run_child(**kwargs)
+    else:
+        assert module._run_child(**kwargs) > 0
+    assert local_log.exists() == upload_fails
+    published = local_log if upload_fails else log_path
+    assert 'child output' in published.read_text()
+    assert f'exit={exit_code}' in published.read_text()
+
+
 def arguments(tmp_path):
     return ["--config", str(ROOT / "因子/algobench/configs/formal_real_data_calibration_open5m_selected_200_v3.yaml"),
         "--dates-file", str(ROOT / "因子/algobench/configs/open5m_calibration_dates_l1_regime_2024_2026q2_v1.txt"),
