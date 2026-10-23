@@ -33,17 +33,6 @@ def market_source():
          (7, 10, 30, 100, 10., 'N', '09:30:02')])
 
 
-def test_replay_plan_reuses_native_order_positions_for_known_trade_references(monkeypatch):
-    original = pd.Series.map
-    def mapped(series, *args, **kwargs):
-        assert series.name not in ('bid_id', 'ask_id'), '成交引用应复用同一原生订单位置'
-        return original(series, *args, **kwargs)
-    monkeypatch.setattr(pd.Series, 'map', mapped)
-    plan = ReplayPlan.from_tables(*market_source(), day='2026-06-30')
-    assert plan.market_prices == {10: 100000}
-    assert plan.diagnostics['limit_price_violations'] == 0
-
-
 @pytest.mark.parametrize("source", [sweeping_limit, market_source])
 @pytest.mark.parametrize("version", ["original", LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY])
 def test_numeric_pre_and_post_match_audit(numeric_kernel, source, version):

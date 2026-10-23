@@ -1,0 +1,22 @@
+{
+  "account": "wangly",
+  "quota_bytes": 500000000000,
+  "account_scanner_bytes": 264637396355,
+  "account_scanner_is_realtime": false,
+  "completed_dates": 501,
+  "remaining_dates": 100,
+  "existing_formal_pack_bytes": 13022717074,
+  "existing_formal_fact_bytes": 85622908143,
+  "max_observed_day_bytes": 439674016,
+  "remaining_structural_envelope_bytes": 52760881920,
+  "scanner_lag_reserve_bytes": 34359738368,
+  "other_task_control_bytes": 8589934592,
+  "failure_reserve_bytes": 68719476736,
+  "new_control_bytes": 268435456,
+  "conservative_peak_bytes": 429335863427,
+  "quota_margin_bytes": 70664136573,
+  "hot_budget_bytes": 17179869184,
+  "system_additional_bytes": 52428800,
+  "cleanup_credit_bytes": 0,
+  "f40_admitted": false
+}

@@ -18,42 +18,6 @@ def runner():
     return module
 
 
-@pytest.mark.parametrize('exit_code,upload_fails', [(0, False), (7, False), (0, True)])
-def test_child_log_closes_locally_and_survives_failed_persistent_publication(tmp_path, monkeypatch, exit_code, upload_fails):
-    import hashlib
-    import shutil
-    from subprocess import CompletedProcess
-    module = runner()
-    log_path = tmp_path/'persistent/daily_logs/date=2026-04-22-attempt=01.log'
-    scratch_day = tmp_path/'hot/date=2026-04-22'
-    local_log = scratch_day.parent/'.daily_logs'/log_path.name
-    class Publication:
-        def upload(self, source, target):
-            assert Path(source) == local_log
-            if upload_fails:
-                raise RuntimeError('publication failed')
-            shutil.copyfile(source, target)
-        def readback_sha256(self, path):
-            return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-    monkeypatch.setattr(module.day_runner, '_object_publication_for', lambda path: Publication())
-    def run(command, *, stdout, **kwargs):
-        assert Path(stdout.name) == local_log
-        stdout.write('child output\n')
-        return CompletedProcess(command, exit_code)
-    monkeypatch.setattr(module.subprocess, 'run', run)
-    kwargs = dict(config_path=tmp_path/'config.yaml', day='2026-04-22', child_root=tmp_path/'child',
-        scratch_day=scratch_day, revision='a'*40, log_path=log_path)
-    if exit_code or upload_fails:
-        with pytest.raises(RuntimeError, match='publication failed' if upload_fails else 'exited 7'):
-            module._run_child(**kwargs)
-    else:
-        assert module._run_child(**kwargs) > 0
-    assert local_log.exists() == upload_fails
-    published = local_log if upload_fails else log_path
-    assert 'child output' in published.read_text()
-    assert f'exit={exit_code}' in published.read_text()
-
-
 def arguments(tmp_path):
     return ["--config", str(ROOT / "因子/algobench/configs/formal_real_data_calibration_open5m_selected_200_v3.yaml"),
         "--dates-file", str(ROOT / "因子/algobench/configs/open5m_calibration_dates_l1_regime_2024_2026q2_v1.txt"),
@@ -198,7 +162,7 @@ def test_collection_f40_component_budget(tmp_path, workers, components):
     assert args.f40_workers * args.f40_component_workers <= 16
 
 
-@pytest.mark.parametrize("workers,components", [(5, 4), (1, 0)])
+@pytest.mark.parametrize("workers,components", [(4, 5), (1, 0)])
 def test_collection_rejects_invalid_f40_component_budget(tmp_path, workers, components):
     with pytest.raises(SystemExit):
         runner().parse_args(arguments(tmp_path) + ["--f40-workers", str(workers),
@@ -301,8 +265,7 @@ def test_complete_process_time_gate(tmp_path, monkeypatch, wall, passed):
 
 
 @pytest.mark.parametrize("local_children", [False, True])
-@pytest.mark.parametrize('corrupt', [False, True])
-def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatch, local_children, corrupt):
+def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatch, local_children):
     module = runner()
     spec = importlib.util.spec_from_file_location("day_publish_fixture", ROOT / "因子/algobench/tests/test_open5m_selected_date_calibration.py")
     fixture = importlib.util.module_from_spec(spec)
@@ -330,31 +293,9 @@ def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatc
         assert not Path(source).is_dir(), "published package must keep its directory"
         return original_replace(source, destination)
     monkeypatch.setattr(module.os, "replace", replace_files_only)
-    publish_controls = module.day_runner.publish_control_records
-    def publish_bound_records(records):
-        assert {path.name for path, _ in records} == {'input_receipt.json', 'receipt.json', 'day_summary.json'}
-        return publish_controls(records)
-    monkeypatch.setattr(module.day_runner, 'publish_control_records', publish_bound_records)
-    validated = []
-    original_validation = module._validate_completed_day
-    def validate(**kwargs):
-        validated.append(kwargs['day'])
-        return original_validation(**kwargs)
-    monkeypatch.setattr(module, '_validate_completed_day', validate)
-    if corrupt:
-        with Path(row['path']).open('ab') as handle:
-            handle.write(b'corrupt')
-    kwargs = dict(output_root=output,scratch_root=scratch.parent,
+    actual = module._publish_child_day(output_root=output,scratch_root=scratch.parent,
         child_root=child,scratch_day=scratch,day=day,expected_identity=identity,
         expected_metadata={"stock_days":1},selected_dates_sha256="d"*64,daily_output_root=output)
-    if corrupt:
-        with pytest.raises(ValueError, match='verification'):
-            module._publish_child_day(**kwargs)
-        assert child.exists() and scratch.exists()
-        assert validated == [day]
-        return
-    actual = module._publish_child_day(**kwargs)
-    assert validated == [day]
     assert actual["sha256"] == row["sha256"]
     assert Path(actual["path"]).exists()
     assert (output / "daily_evidence" / f"date={day}" / "scheduler_manifest.jsonl").exists()

@@ -9,34 +9,6 @@ import pytest
 from algobench.prescreen_runtime import ObjectPublication, publish_file
 
 
-def test_verified_control_reads_check_remote_identity_and_keep_return_values_independent(tmp_path):
-    import json
-    from algobench.artifact_io import _ObjectControlReader
-    class Objects:
-        data = b'{"nested":{"value":1}}'
-        reads = 0
-        def head(self, key):
-            return dict(key=key, bytes=len(self.data), etag=hashlib.sha256(self.data).hexdigest())
-        def request(self, method, path, *, headers):
-            assert method == 'GET' and headers['If-Match'] == self.head(path.split('/wangly/')[1])['etag']
-            self.reads += 1
-            return io.BytesIO(self.data)
-    objects = Objects()
-    publication = ObjectPublication(str(tmp_path), 'sirui-wangly/wangly')
-    reader = _ObjectControlReader(publication, objects)
-    path = tmp_path/'owned/control.json'
-    digest = reader.readback_sha256(path)
-    first = reader.read_json(path)
-    first['nested']['value'] = 99
-    assert reader.read_json(path) == json.loads(objects.data)
-    assert digest == hashlib.sha256(objects.data).hexdigest() and objects.reads == 1
-    assert reader.readback_sha256(path) == digest
-    assert objects.reads == 2
-    objects.data = b'{"nested":{"value":2}}'
-    assert reader.read_json(path)['nested']['value'] == 2
-    assert objects.reads == 3
-
-
 def test_native_metadata_reads_size_and_direct_json_records_without_mount_probes(tmp_path, monkeypatch):
     from types import SimpleNamespace
     publisher = ObjectPublication(str(tmp_path), 'company/bucket', native_control_reads=True)

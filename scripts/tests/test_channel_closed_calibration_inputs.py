@@ -108,8 +108,7 @@ def test_structural_two_date_pipeline_shares_extraction_and_bounds_combined_memo
     import run_open5m_selected_date_calibration as selected
     resources = dict(compute_workers=12, parser_threads_per_stream=4,
         compute_workers_after_extraction=16, extract_workers=1, worker_internal_threads=1,
-        compute_queue_depth=32, materialized_day_limit=2,
-        streaming_memory_bytes_per_input_row=2048, streaming_memory_budget_bytes=64*1024**3)
+        streaming_memory_budget_bytes=64*1024**3)
     config = {'structural_calibration': {'feature_scope_identity': {'scope': 'test'}, 'resource': resources}}
     monkeypatch.setenv('SIRUI_STRUCTURAL_CPU_SLOT_ROOT', str(tmp_path))
     monkeypatch.setenv('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '16')

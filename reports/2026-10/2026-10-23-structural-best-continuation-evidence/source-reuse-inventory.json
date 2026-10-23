@@ -1,0 +1,235 @@
+{
+  "selected_revision": "5902a0a120c5ee12353b82163d603b0731d331b5",
+  "source_revision": "d1bdda681d90320cce183587ae808af39e30b109",
+  "scientific_file_count": 339,
+  "changed_scientific_files": [
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/bounded_page_io.py",
+      "source_sha256": "231b7cf16636714a0858d6e929949157d54a25c6451564c3bc50ef84f376e6b3",
+      "target_sha256": "8e2f5e4bcbb3a8b81b8de5ee92161ae20b598c812eae10bb4c2bb5a2477b9a93",
+      "functions": [
+        "_read_one"
+      ]
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/external_snapshot.py",
+      "source_sha256": null,
+      "target_sha256": "eb00f4e5249b54705a7bb5ba9b106ed5db9056547d180843f3d98364f0b898db",
+      "functions": [
+        "clock",
+        "external_gateway",
+        "grouped",
+        "load_sse_phase_codes",
+        "sql"
+      ]
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/io.py",
+      "source_sha256": "ea41bb65136f872e3a6221ccaf45f60b674bfd8b6c2ea0eb9cb65ff32ca40ba7",
+      "target_sha256": "f8b5d01717ac37d722bf33a02cfe36a9f6b15d790f8ea1cffa28cfab45707e2f",
+      "functions": [
+        "readinto"
+      ]
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/page_processing.py",
+      "source_sha256": "35df7fc561a2d86463705e0f683d50c1412e1a8ef1f9a6e4f5901116509b68d7",
+      "target_sha256": "5add954032378c473f496a010a9f4bc097ec00fed6f90596bdb3292b0b5f8a73",
+      "functions": [
+        "group_code_page"
+      ]
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/options.py",
+      "source_sha256": "6baa2a2934aa7cc50e222d3b371c229aab987581d078834bdb1a973fb1fea69b",
+      "target_sha256": "0c9a1e8ada2a550e5baf3d3564f920d1572c0a17e7bc1e19e382f46b5632adda",
+      "functions": [
+        "metadata",
+        "resolve"
+      ]
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/visible.py",
+      "source_sha256": "58ab1545b28708d8a06c9cc1c5e012466a1d1f19d40f18eb6d20def28f7a1b3d",
+      "target_sha256": "5d7a14876320e9c58fa86ff90a9aecfcaf25796da1144f9ce9b131df140bc7b9",
+      "functions": [
+        "szse_initial_processing"
+      ]
+    },
+    {
+      "path": "scripts/run_open5m_real_data_calibration.py",
+      "source_sha256": "78cd877e556196d8a6577cc88bc383853c76fa08622a6ae6b46077a7ac0805b1",
+      "target_sha256": "2e8fa4d40362bfc3083e093c51c2c9bd61bf7420dee322db87db6dba5337141d",
+      "functions": [
+        "_run",
+        "artifact_size",
+        "collection_scheduler_settings",
+        "structural_streaming_loader"
+      ]
+    },
+    {
+      "path": "scripts/run_open5m_selected_date_calibration.py",
+      "source_sha256": "27d41781377406642c0a28703e1acfe502b039571b64d5c61f0f41e4c46e46f5",
+      "target_sha256": "cddc0235e8b738fd61f7969a89eb940c95754a754f33b3b5dc80e411594e481d",
+      "functions": [
+        "_manifest_row",
+        "_priority_codes_from_completed",
+        "_publish_child_day",
+        "_run_child",
+        "_summarize_run",
+        "_write_progress",
+        "atomic_write_json",
+        "collect_day",
+        "run",
+        "stage_admission",
+        "validate_collection_resources"
+      ]
+    },
+    {
+      "path": "因子/algobench/src/algobench/artifact_io.py",
+      "source_sha256": "2063dbf9b9e31ab9f9f08069b3c319fd6c6e0266c57bb57488dfa2108f82a355",
+      "target_sha256": "ad9cc4240d95d39f13df8cb733c11d418e675030133feba9c6fe86e8fa978bb4",
+      "functions": [
+        "_parallel_object_sha256",
+        "json_paths",
+        "object_size",
+        "stage_verified"
+      ]
+    },
+    {
+      "path": "因子/algobench/src/algobench/audits/public_input_whitelist.py",
+      "source_sha256": null,
+      "target_sha256": "57e5a3a10d967c1eee9d7084f17793fb2c9f859a665ac884ef8fe83b63f22601",
+      "functions": [
+        "_different",
+        "perturb"
+      ]
+    },
+    {
+      "path": "因子/algobench/src/algobench/cancel_phase_panel.py",
+      "source_sha256": "b06e74ba08a4a3304bb3c0b93680a553d759c58fbf6707773df9fe90914928aa",
+      "target_sha256": "6cfe9203c599b880569db26e126e71e666dce59a136d4f66fc52b953905f7c8a",
+      "functions": [
+        "compute_cancel_phase_directions_stock_day"
+      ]
+    },
+    {
+      "path": "因子/algobench/src/algobench/depth_match_panel.py",
+      "source_sha256": "719301b9398c8f1ac74486d01518a0e99a8f4cda33dd91dcbf81a3a1a0428758",
+      "target_sha256": "b187bcd66a76d7153adfd23d23d68accb950e34c8841d4afaf7196243e57316f",
+      "functions": [
+        "project_depth_match_events"
+      ]
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal/panel.py",
+      "source_sha256": "63e228d42719413125b5abb5518b780b9869b4690773f7c4c11f6c55c91e4a0a",
+      "target_sha256": "d380f23749f20df1c2cbcdc9741d68c4b83b8e086284a3164e254955d10bfc23",
+      "functions": [
+        "_consume",
+        "_day_fingerprint",
+        "_prepare_universe",
+        "_run_scheduler",
+        "exclude_sse_suspended",
+        "prepare_formal_input"
+      ]
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_f40_stages.py",
+      "source_sha256": "fc805514072e39ab669e6806b3624df2f22da841fedb13653412fb382799b054",
+      "target_sha256": "6c620dc77d787cc030a101d799f73987915dbc7669c007bb6547da0ff03a7c02",
+      "functions": [
+        "_capture",
+        "validate_f40_sources"
+      ]
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_parallel_structural_pairs.py",
+      "source_sha256": "2c273aef0436d30c0c4410db5cc153c79012ad9489155734c9276a54bfe99b9b",
+      "target_sha256": "f8343e071beeef61166d2c7eaf30f644e8d60167c078742cf2867a9de91f5f8c",
+      "functions": [
+        "structural_extraction_slots",
+        "structural_pair_workers"
+      ]
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_order_flow.py",
+      "source_sha256": "8e40709f2bca37932ce05654fe04338d54a4df53ff47aada2ac308c0a85c63ea",
+      "target_sha256": "7e1e4f4897d39bb1fb4ab3a37391efd366da36c6abec073f706383f77f9856ae",
+      "functions": []
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_order_research.py",
+      "source_sha256": "198b74e6a82b566a69a564cc7db8150961e8a6e98a6a6612253a98399b52501a",
+      "target_sha256": "b8dc1d604fe554fd491a9ee1b58b3ff55c2fcdee6cc972e3cc59cd0fe69fc74c",
+      "functions": []
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_phase.py",
+      "source_sha256": null,
+      "target_sha256": "925e34990a1bd1fe35913eb358a66bbaa170281912e235d64f6a1d31b7b0ed00",
+      "functions": [
+        "__init__",
+        "phase_status",
+        "phase_statuses",
+        "reconstruct_eligible"
+      ]
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_public_adapter.py",
+      "source_sha256": null,
+      "target_sha256": "1891b08c195ab8fd64e7609ee0b93ba9d71b598877578ddbd18d6d121e90d8fc",
+      "functions": [
+        "begin",
+        "build_public_input",
+        "finish",
+        "project_states",
+        "public_order_facts"
+      ]
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_reconstruction.py",
+      "source_sha256": "0849568950fbf1d385aea5d2752ce246d07e1ae1f8b17409caa9bbd9a7e3a96a",
+      "target_sha256": "21fd8c43890911c321f5530e098151dbb04ada05f1582c5627e1bcf7cb5c3f2b",
+      "functions": [
+        "diagnostics",
+        "reconstruct_sse_orders"
+      ]
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_truth_mask.py",
+      "source_sha256": "700549379d1f59f501cfb4ab621faaa5b7037a661f16ff5dfc3194ffca445e58",
+      "target_sha256": "1f223ad266fed569dff56ff934990a920bbc3b4d85caaf591d38b69eaf4cee08",
+      "functions": [
+        "_resolve_own_best",
+        "renumber",
+        "szse_to_sse_publication"
+      ]
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_visible_input.py",
+      "source_sha256": "db76a2582f86e4f9fa5ee4a73a6b46167df6f2138dac5af01f58deb437f514b8",
+      "target_sha256": "d15fdcef69ddee5dc81cd42032c1ad27d400af97057b1cf7d11dbd701c268499",
+      "functions": [
+        "public_price_level_quantities",
+        "substitute_public_input"
+      ]
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_visible_v3.py",
+      "source_sha256": "fe6c9632b2c53f1309e8fee365a4cd541e382c22bbaa6ee351a123aaedce932b",
+      "target_sha256": "78cb8f4653d7d6e9645760a9050c28e66ce5a658c86e6b89c707c454b5fb1982",
+      "functions": [
+        "public_order_facts"
+      ]
+    },
+    {
+      "path": "因子/lowlat/src/lowlat/events.py",
+      "source_sha256": "a690b27b731f8c34770efd7077246ceebc87f99e0b7a00105ef2b49e2067c362",
+      "target_sha256": "2e7a3211bc06768c509dc78ffd900b34328bc0a19780609013e8f0218c7aeea8",
+      "functions": [
+        "_normalize_string_dictionary"
+      ]
+    }
+  ]
+}

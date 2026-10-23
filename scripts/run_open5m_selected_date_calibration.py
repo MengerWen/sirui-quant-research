@@ -264,11 +264,9 @@ def _validate_completed_day(
     day_summary_path = date_root / "day_summary.json"
     compatible_identity = {key: value for key, value in expected_identity.items() if key != "business_revision"}
     try:
-        with ThreadPoolExecutor(max_workers=3) as reads:
-            records = [reads.submit(_load_mapping, path, label) for path, label in (
-                (receipt_path, 'day receipt'), (input_receipt_path, 'input receipt'),
-                (day_summary_path, 'day summary'))]
-            receipt, input_receipt, summary = [record.result() for record in records]
+        receipt = _load_mapping(receipt_path, "day receipt")
+        input_receipt = _load_mapping(input_receipt_path, "input receipt")
+        summary = _load_mapping(day_summary_path, "day summary")
         transition = {}
         if receipt.get('calculation_contract_hash') != compatible_identity.get('calculation_contract_hash'):
             from algobench.formal_calibration_compatibility import structural_compatibility
@@ -288,17 +286,20 @@ def _validate_completed_day(
             return None
         if summary.get("status") != "complete" or summary.get("business_revision") != receipt["business_revision"]:
             return None
-        def validate_facts():
-            if "f40_sources_sha256" in receipt:
-                if receipt["f40_sources_sha256"] != _sha256_file(date_root / "f40_sources.json"):
-                    raise ValueError('F40 source manifest hash mismatch')
-                from algobench.formal_f40_stages import validate_f40_sources
-                validate_f40_sources(date_root / "f40_sources.json", **({'read_only': True} if read_only else {}))
-        with ThreadPoolExecutor(max_workers=2) as payloads:
-            facts = payloads.submit(validate_facts)
-            pack = day_runner.load_reusable_day_pack(
-                pack_path, receipt_path, expected_identity=compatible_identity, materialize=False)
-            facts.result()
+        if "f40_sources_sha256" in receipt:
+            if receipt["f40_sources_sha256"] != _sha256_file(date_root / "f40_sources.json"):
+                return None
+            from algobench.formal_f40_stages import validate_f40_sources
+            if read_only:
+                validate_f40_sources(date_root / "f40_sources.json", read_only=True)
+            else:
+                validate_f40_sources(date_root / "f40_sources.json")
+        pack = day_runner.load_reusable_day_pack(
+            pack_path,
+            receipt_path,
+            expected_identity=compatible_identity,
+            materialize=False,
+        )
         if pack is None:
             return None
         lineage = pack.get('calibration_lineage') or {}
@@ -386,12 +387,12 @@ def _publish_child_day(
     expected_metadata: Mapping[str, object],
     selected_dates_sha256: str,
     daily_output_root: Path | None = None,
-    source_gap_registry=None,
 ) -> dict[str, object]:
     summary = _load_mapping(child_root / "run_summary.json", "child run summary")
     correctness = _load_mapping(child_root / "business_correctness.json", "child correctness")
     scratch = _load_mapping(child_root / "scratch_inventory.json", "child scratch inventory")
     source_root = (daily_output_root or child_root) / "daily_supports" / f"date={day}"
+    pack_path = source_root / "day_pack.arrow"
     receipt_path = source_root / "receipt.json"
     receipt = _load_mapping(receipt_path, "child day receipt")
     if summary.get("status") != "complete" or int(summary.get("business_exit_code", 1)) != 0:
@@ -400,6 +401,13 @@ def _publish_child_day(
         raise ValueError(f"child correctness or scratch audit failed: {day}")
     if any(receipt.get(key) != value for key, value in expected_identity.items()):
         raise ValueError(f"child day identity mismatch: {day}")
+    if day_runner.load_reusable_day_pack(
+        pack_path,
+        receipt_path,
+        expected_identity=expected_identity,
+        materialize=False,
+    ) is None:
+        raise ValueError(f"child day pack failed verification: {day}")
     scheduler_manifest = scratch_day / "scheduler_manifest.jsonl"
     input_receipt = {
         "schema_version": INPUT_RECEIPT_SCHEMA_VERSION,
@@ -422,10 +430,8 @@ def _publish_child_day(
         "child_run_summary_sha256": _sha256_file(child_root / "run_summary.json"),
     }
     input_receipt_path = source_root / "input_receipt.json"
-    from algobench.ml.contracts import canonical_json_bytes
-    input_receipt_sha256 = hashlib.sha256(canonical_json_bytes(input_receipt) + b'\n').hexdigest()
+    input_receipt_sha256 = atomic_write_json(input_receipt_path, input_receipt)
     day_runner.publish_control_records([
-        (input_receipt_path, input_receipt),
         (receipt_path, {
             **receipt,
             "selected_dates_sha256": selected_dates_sha256,
@@ -438,6 +444,13 @@ def _publish_child_day(
             "input_receipt_sha256": input_receipt_sha256,
         }),
     ])
+    if day_runner.load_reusable_day_pack(
+        pack_path,
+        receipt_path,
+        expected_identity=expected_identity,
+        materialize=False,
+    ) is None:
+        raise ValueError(f"published child receipt failed final verification: {day}")
     final_root = output_root / "daily_supports" / f"date={day}"
     if final_root != source_root and final_root.exists():
         raise FileExistsError(f"selected day target already exists: {final_root}")
@@ -455,14 +468,9 @@ def _publish_child_day(
                 for source in evidence_sources]
             for future in futures:
                 future.result()
-    row = _validate_completed_day(output_root=output_root, day=day,
-        expected_identity=expected_identity, selected_dates_sha256=selected_dates_sha256,
-        source_gap_registry=source_gap_registry)
-    if row is None:
-        raise ValueError(f'published child day failed complete verification: {day}')
     _safe_remove_tree(child_root, allowed_root=(scratch_root if scratch_root.resolve() in child_root.resolve().parents else output_root))
     _safe_remove_tree(scratch_day, allowed_root=scratch_root)
-    return row
+    return _manifest_row(output_root, day)
 
 
 def _priority_codes_from_completed(output_root, day, completed_dates):
@@ -522,49 +530,41 @@ def _run_child(
         child_env = os.environ.copy()
         child_env['SIRUI_STRUCTURAL_RANGE_PRIORITY_CODES'] = ','.join(priority_codes)
         execution['env'] = child_env
-    publication = day_runner._object_publication_for(log_path)
-    actual_log = (scratch_day.parent / '.daily_logs' / log_path.name if publication is not None else log_path)
-    try:
-        actual_log.parent.mkdir(parents=True, exist_ok=True)
-        started = time.perf_counter()
-        with actual_log.open("a", encoding="utf-8") as log:
-            log.write(f"[{datetime.now(timezone.utc).isoformat()}] start attempt\n")
-            log.flush()
-            if cancel_event is None:
-                result = subprocess.run(command, cwd=REPO_ROOT, stdout=log,
-                                        stderr=subprocess.STDOUT, check=False, **execution)
-                returncode = result.returncode
-            else:
-                with subprocess.Popen(command, cwd=REPO_ROOT, stdout=log,
-                        stderr=subprocess.STDOUT, start_new_session=os.name == "posix", **execution) as process:
-                    while process.poll() is None:
-                        if cancel_event.wait(.25):
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    started = time.perf_counter()
+    with log_path.open("a", encoding="utf-8") as log:
+        log.write(f"[{datetime.now(timezone.utc).isoformat()}] start attempt\n")
+        log.flush()
+        if cancel_event is None:
+            result = subprocess.run(command, cwd=REPO_ROOT, stdout=log,
+                                    stderr=subprocess.STDOUT, check=False, **execution)
+            returncode = result.returncode
+        else:
+            with subprocess.Popen(command, cwd=REPO_ROOT, stdout=log,
+                    stderr=subprocess.STDOUT, start_new_session=os.name == "posix", **execution) as process:
+                while process.poll() is None:
+                    if cancel_event.wait(.25):
+                        if os.name == "posix":
+                            os.killpg(process.pid, signal.SIGTERM)
+                        else:
+                            import psutil
+                            for child in psutil.Process(process.pid).children(recursive=True):
+                                child.kill()
+                            process.kill()
+                        try:
+                            process.wait(timeout=10)
+                        except subprocess.TimeoutExpired:
                             if os.name == "posix":
-                                os.killpg(process.pid, signal.SIGTERM)
+                                os.killpg(process.pid, signal.SIGKILL)
                             else:
-                                import psutil
-                                for child in psutil.Process(process.pid).children(recursive=True):
-                                    child.kill()
                                 process.kill()
-                            try:
-                                process.wait(timeout=10)
-                            except subprocess.TimeoutExpired:
-                                if os.name == "posix":
-                                    os.killpg(process.pid, signal.SIGKILL)
-                                else:
-                                    process.kill()
-                                process.wait()
-                            raise RuntimeError(f"date collection cancelled after another date failed: {day}")
-                    returncode = process.returncode
-            wall = time.perf_counter() - started
-            log.write(
-                f"[{datetime.now(timezone.utc).isoformat()}] exit={returncode} wall_seconds={wall:.9f}\n"
-            )
-    finally:
-        if publication is not None and actual_log.is_file():
-            log_path.parent.mkdir(parents=True, exist_ok=True)
-            day_runner.publish_file(actual_log, log_path, object_publication=publication,
-                remove_source=True, prepare_parent=False)
+                            process.wait()
+                        raise RuntimeError(f"date collection cancelled after another date failed: {day}")
+                returncode = process.returncode
+        wall = time.perf_counter() - started
+        log.write(
+            f"[{datetime.now(timezone.utc).isoformat()}] exit={returncode} wall_seconds={wall:.9f}\n"
+        )
     if returncode != 0:
         raise RuntimeError(f"single-day calibration exited {returncode}: {day}")
     return wall
@@ -582,10 +582,7 @@ def validate_collection_resources(config, concurrency):
     shared_slots = resources.get("shared_compute_slots")
     slot_root = os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_ROOT')
     if config['structural_calibration'].get('feature_scope_identity') and slot_root:
-        try:
-            settings = day_runner.collection_scheduler_settings(resources)
-        except ValueError:
-            raise ValueError('date pipeline exceeds its shared CPU or sixty-four-GiB input budget') from None
+        settings = day_runner.collection_scheduler_settings(resources)
         capacity = int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '12'))
         parsers = settings.parser_threads_per_stream
         memory = int(os.environ.get('SIRUI_STRUCTURAL_DAY_MEMORY_BUDGET_BYTES',
@@ -824,32 +821,33 @@ def run(args: argparse.Namespace) -> int:
         raise AssertionError("selected date calendar validation drifted")
     output_root.mkdir(parents=True, exist_ok=True)
     scratch_root.mkdir(parents=True, exist_ok=True)
-    run_identity = {
-        "schema_version": "open5m-structural-calibration-selected-run-identity-v1",
-        "mode": MODE,
-        "business_revision": args.expected_revision,
-        "numerical_kernel_revision": args.expected_revision,
-        "config_path": str(config_path),
-        "config_sha256": _sha256_file(config_path),
-        "selected_dates_path": str(dates_path),
-        "selected_dates_sha256": args.expected_dates_sha256,
-        "selected_dates": list(dates),
-        "collection_only_date": collection_date,
-        "execution_dates": list(run_dates),
-        "immutable_source_root": str(immutable_source) if immutable_source is not None else None,
-        "immutable_f40_reuse_roots": [str(path) for path in f40_reuse_roots],
-        "formal_calendar_date_count_between_bounds": len(calendar),
-        "resources": raw_config["structural_calibration"]["resource"],
-        "replay_options": replay_options.metadata(),
-        "source_gap_registry": (dict(path=source_gap_registry['path'], sha256=source_gap_registry['sha256'])
-            if source_gap_registry else None),
-        "collection_day_concurrency": getattr(args, "collection_day_concurrency", 1),
-        "compatibility_declaration": (compatibility_reference(compatibility_declaration)
-            if compatibility_declaration else None),
-        "child_runs_in_scratch": day_runner.child_runs_in_scratch(raw_config),
-    }
-    _write_progress(path=args.progress_path.absolute(), dates=dates, rows_by_date={},
-        phase="computing_dates", publication_records=[(output_root / "run_identity.json", run_identity)])
+    atomic_write_json(
+        output_root / "run_identity.json",
+        {
+            "schema_version": "open5m-structural-calibration-selected-run-identity-v1",
+            "mode": MODE,
+            "business_revision": args.expected_revision,
+            "numerical_kernel_revision": args.expected_revision,
+            "config_path": str(config_path),
+            "config_sha256": _sha256_file(config_path),
+            "selected_dates_path": str(dates_path),
+            "selected_dates_sha256": args.expected_dates_sha256,
+            "selected_dates": list(dates),
+            "collection_only_date": collection_date,
+            "execution_dates": list(run_dates),
+            "immutable_source_root": str(immutable_source) if immutable_source is not None else None,
+            "immutable_f40_reuse_roots": [str(path) for path in f40_reuse_roots],
+            "formal_calendar_date_count_between_bounds": len(calendar),
+            "resources": raw_config["structural_calibration"]["resource"],
+            "replay_options": replay_options.metadata(),
+            "source_gap_registry": (dict(path=source_gap_registry['path'], sha256=source_gap_registry['sha256'])
+                if source_gap_registry else None),
+            "collection_day_concurrency": getattr(args, "collection_day_concurrency", 1),
+            "compatibility_declaration": (compatibility_reference(compatibility_declaration)
+                if compatibility_declaration else None),
+            "child_runs_in_scratch": day_runner.child_runs_in_scratch(raw_config),
+        },
+    )
 
     rows_by_date: dict[str, Mapping[str, object]] = {}
     expected_by_date: dict[str, tuple[dict[str, object], dict[str, object]]] = {}
@@ -951,7 +949,6 @@ def run(args: argparse.Namespace) -> int:
                     expected_metadata=metadata,
                     selected_dates_sha256=args.expected_dates_sha256,
                     daily_output_root=output_root,
-                    source_gap_registry=source_gap_registry,
                 )
                 break
             except Exception as exc:
@@ -973,39 +970,36 @@ def run(args: argparse.Namespace) -> int:
             workload_dates.append(day)
         return row, scratch_bytes, collection_started, child_command_seconds
     scratch_peak = 0
-    final_collection_records = []
     pending_dates = [day for day in run_dates if day not in rows_by_date]
-    if rows_by_date:
-        _write_progress(path=args.progress_path.absolute(), dates=dates,
-            rows_by_date=rows_by_date, phase="computing_dates", reused_dates=reused_dates)
+    _write_progress(path=args.progress_path.absolute(), dates=dates,
+        rows_by_date=rows_by_date, phase="computing_dates", reused_dates=reused_dates)
     for day, (row, scratch_bytes, collection_started, child_command_seconds) in _bounded_collection(pending_dates, collect_day, concurrency):
         rows_by_date[day] = row
         scratch_peak = max(scratch_peak, scratch_bytes)
         _write_manifest(output_root=output_root, dates=dates,
             selected_dates_sha256=args.expected_dates_sha256, rows_by_date=rows_by_date)
-        timing_record = (output_root / "daily_evidence" / f"date={day}" / "collection_timing.json", {
+        atomic_write_json(output_root / "daily_evidence" / f"date={day}" / "collection_timing.json", {
             "date": day, "child_command_wall_seconds": child_command_seconds,
             "collection_and_publication_wall_seconds": time.perf_counter() - collection_started,
             "boundary": "before child launch through child exit, daily publication validation and manifest write",
             "collection_day_concurrency": concurrency,
         })
-        if len(rows_by_date) == len(run_dates):
-            final_collection_records = [timing_record]
-        else:
-            _write_progress(path=args.progress_path.absolute(), dates=dates,
-                rows_by_date=rows_by_date, phase="date_published", active_date=day,
-                reused_dates=reused_dates, publication_records=[timing_record])
+        _write_progress(path=args.progress_path.absolute(), dates=dates,
+            rows_by_date=rows_by_date, phase="date_published", active_date=day, reused_dates=reused_dates)
         print(json.dumps({"date": day, "completed": len(rows_by_date), "selected": len(dates),
                           "pack_bytes": row["bytes"]}, ensure_ascii=False, sort_keys=True), flush=True)
 
     if collection_date is not None or getattr(args, 'stop_after_collection', False):
-        # 清单只接收本次完整发布验收或恢复验收返回的记录。
-        if (collection_date is not None and reused_dates) or set(rows_by_date) != set(run_dates):
+        verified = all(_validate_completed_day(output_root=output_root, day=day,
+            expected_identity=expected_by_date[day][0],
+            selected_dates_sha256=args.expected_dates_sha256, source_gap_registry=source_gap_registry,
+            compatibility_declaration=compatibility_declaration) is not None for day in run_dates)
+        if not verified or (collection_date is not None and reused_dates) or set(rows_by_date) != set(run_dates):
             raise RuntimeError("collection publication validation failed")
         summary = _summarize_run(output_root=output_root, scratch_root=scratch_root,
             dates=run_dates, revision=args.expected_revision,
             selected_dates_sha256=args.expected_dates_sha256,
-            wall_seconds=time.perf_counter() - started, reused_dates=reused_dates)
+            wall_seconds=time.perf_counter() - started, reused_dates=())
         summary.update(calibration_scope="selected_date_collection_only",
             authorized_date_count=len(dates), scratch_peak_bytes=scratch_peak,
             excluded_stages=["f40_cross_date_episode_gates", "f40_search_gates",
@@ -1021,7 +1015,6 @@ def run(args: argparse.Namespace) -> int:
             raise RuntimeError("single-day collection scratch contains orphan files")
         _write_progress(path=args.progress_path.absolute(), dates=dates,
             rows_by_date=rows_by_date, phase="collection_complete", publication_records=[
-                *final_collection_records,
                 (output_root / "run_summary.json", summary),
                 (output_root / "business_correctness.json", correctness)])
         if collection_date is None:
@@ -1053,7 +1046,6 @@ def run(args: argparse.Namespace) -> int:
         rows_by_date=rows_by_date,
         phase="merging",
         reused_dates=reused_dates,
-        publication_records=final_collection_records,
     )
     f40_started = time.perf_counter()
     if raw_config["structural_calibration"].get("f40_staged_calibration"):

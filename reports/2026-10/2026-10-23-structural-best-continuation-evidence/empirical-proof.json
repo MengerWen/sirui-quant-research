@@ -1,0 +1,27 @@
+{
+  "schema_version": "structural-best-continuation-empirical-v1",
+  "selected_revision": "5902a0a120c5ee12353b82163d603b0731d331b5",
+  "target_scientific_code_sha256": "5a6fdda4707b7fd1f7e1cea7894c2074633b6c8ab503061aa8f020ab1682feb6",
+  "target_calculation_contract_hash": "3e6fac76469cdc46bc5355a0b04e089ef19709224c378e7a86c88fd549dbabf2",
+  "selected_result_exact": true,
+  "new_calculation_performed": false,
+  "evidence": [
+    {
+      "path": "reports/2026-10/2026-10-23-structural-best-continuation-evidence/selected-p75-exact.json",
+      "sha256": "5fe084a11d66dd2847058970c284b5981b5320d8f69508a7d879c8ca8f1a7181"
+    },
+    {
+      "path": "reports/2026-10/2026-10-23-structural-best-continuation-evidence/exact-representative-r01-2025-08-12.json",
+      "sha256": "201ef7746efaed706946f6614924d93d433e154affb62346d446d2d2d02423ad"
+    },
+    {
+      "path": "reports/2026-10/2026-10-23-structural-best-continuation-evidence/exact-representative-r01-2026-01-07.json",
+      "sha256": "7000ec30ca533ba11357ad1eadc78b6c93bfe065ef1eb3f52222ed8f3bc07f70"
+    },
+    {
+      "path": "reports/2026-10/2026-10-22-structural-f40-continuation-evidence/2026-10-22-empirical-proof.json",
+      "sha256": "2307284b2edbda0af008744c5539664242f050b98c017a00e6a5b096dc0537f5"
+    }
+  ],
+  "reuse_scope": "complete validation of every source day before continuation; original receipts retained"
+}

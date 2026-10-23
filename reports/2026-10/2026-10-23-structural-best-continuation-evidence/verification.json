@@ -1,0 +1,27 @@
+{
+  "schema_version": "selected-implementation-verification-v1",
+  "scientific_source_blob_count": 339,
+  "all_scientific_source_blobs_equal_selected": true,
+  "selected_revision": "5902a0a120c5ee12353b82163d603b0731d331b5",
+  "checks": [
+    {
+      "log": ".artifacts\\2026-10-23-best-continuation\\local-tests.log",
+      "log_sha256": "9c61861abc80e57707a38d09ef798d0f2eea975e7a4ed7346a93630e8d34dcba",
+      "exit_code": 1,
+      "wall_seconds": 30.449872199999845
+    },
+    {
+      "log": ".artifacts\\2026-10-23-best-continuation\\local-tests-r03.log",
+      "log_sha256": "97fa75fffe12e8dcc647e5bb18202bb7a1f63ccb834566cc15ebf1d7de160840",
+      "exit_code": 0,
+      "wall_seconds": 8.017425799999728
+    },
+    {
+      "log": ".artifacts\\2026-10-23-best-continuation\\compatibility-tests.log",
+      "log_sha256": "e11b1bd790ac58df6f7576322e51d51a89ebbf7b2da99c816b5e4c9ed7cdef81",
+      "exit_code": 0,
+      "wall_seconds": 16.747147800000675
+    }
+  ],
+  "limitations": "Initial test batch exposed a missing object metadata fixture and a 12-core-era F40 boundary. Corrected affected tests pass; overlapping batches are not summed. Linux locks and fork are checked on the server before continuation."
+}

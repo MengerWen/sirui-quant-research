@@ -1,0 +1,59 @@
+{
+  "name": "wangly",
+  "size": 264637396355,
+  "objects": 221054,
+  "objectHistogram": {
+    "BETWEEN_1024B_AND_1_MB": 94265,
+    "BETWEEN_1024_B_AND_64_KB": 67073,
+    "BETWEEN_10_MB_AND_64_MB": 3399,
+    "BETWEEN_128_MB_AND_512_MB": 428,
+    "BETWEEN_1_MB_AND_10_MB": 19353,
+    "BETWEEN_256_KB_AND_512_KB": 2219,
+    "BETWEEN_512_KB_AND_1_MB": 10066,
+    "BETWEEN_64_KB_AND_256_KB": 14907,
+    "BETWEEN_64_MB_AND_128_MB": 239,
+    "GREATER_THAN_512_MB": 3,
+    "LESS_THAN_1024_B": 103367
+  },
+  "objectsVersionsHistogram": {
+    "BETWEEN_1000_AND_10000": 0,
+    "BETWEEN_100_AND_1000": 0,
+    "BETWEEN_10_AND_100": 0,
+    "BETWEEN_2_AND_10": 0,
+    "GREATER_THAN_10000": 0,
+    "SINGLE_VERSION": 0,
+    "UNVERSIONED": 221054
+  },
+  "details": {
+    "versioning": false,
+    "versioningSuspended": false,
+    "locking": false,
+    "replication": false,
+    "tags": null,
+    "quota": {
+      "quota": 500000000000,
+      "size": 0,
+      "rate": 0,
+      "requests": 0,
+      "quotatype": "hard"
+    }
+  },
+  "prefixUsage": {
+    ".venvs": 5701454722,
+    ".venvs/": 0,
+    "_write_test": 0,
+    "build_snapshot_100ms.py": 16623,
+    "home": 0,
+    "home/": 0,
+    "outputs": 257911254263,
+    "outputs/": 0,
+    "read_day_parquet.py": 5896,
+    "scratch": 17784517,
+    "scratch/": 0
+  },
+  "created": "2026-07-13T10:39:32.326832512Z",
+  "access": {
+    "read": true,
+    "write": true
+  }
+}

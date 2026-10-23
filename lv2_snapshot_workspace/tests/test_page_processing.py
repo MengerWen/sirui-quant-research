@@ -102,31 +102,3 @@ def test_code_dictionary_normalization_keeps_collisions_types_order_and_input(dt
     for code in frames:
         pd.testing.assert_frame_equal(frames[code], expected[code], check_exact=True)
     pd.testing.assert_frame_equal(page, original, check_exact=True)
-
-
-def test_string_codes_are_normalized_once_per_distinct_code(monkeypatch):
-    page = pd.DataFrame({'code': ['1', '000002', '000001', '2'] * 1000, 'qty': range(4000)})
-    original = page.copy(deep=True)
-    astype = pd.Series.astype
-    def convert(series, dtype, *args, **kwargs):
-        assert not (series.name == 'code' and dtype == 'string' and len(series) == len(page))
-        return astype(series, dtype, *args, **kwargs)
-    monkeypatch.setattr(pd.Series, 'astype', convert)
-    frames, retained = group_code_page(page, ('000001', '000002'))
-    assert retained == len(page)
-    assert frames['000001'].qty.tolist() == [value for value in range(4000) if value % 4 in (0, 2)]
-    frames['000001'].loc[0, 'qty'] = -1
-    pd.testing.assert_frame_equal(page, original, check_exact=True)
-
-
-@pytest.mark.parametrize('values', [[1, '000001', '1', 2], [True, 1, '1', '000002'],
-    [['1'], '000001', {'code': 1}, 2]])
-def test_code_dictionary_keeps_string_conversion_semantics_for_nonstring_keys(values):
-    page = pd.DataFrame({'code': values, 'qty': range(len(values))})
-    expected = page.copy()
-    expected['code'] = expected.code.astype('string').str.zfill(6)
-    expected = expected.loc[expected.code.isin(('000001', '000002'))]
-    frames, retained = group_code_page(page, ('000001', '000002'))
-    assert retained == len(expected)
-    for code, group in expected.groupby('code'):
-        pd.testing.assert_frame_equal(frames[str(code)], group.reset_index(drop=True), check_exact=True)

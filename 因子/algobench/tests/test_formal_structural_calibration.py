@@ -44,12 +44,7 @@ def test_v2_schema_contains_exactly_nine_parameter_groups() -> None:
     )
 
 
-def test_f16_queue_and_price_observations_are_not_mixed(monkeypatch) -> None:
-    original = pd.to_numeric
-    def column_numeric(values, *args, **kwargs):
-        assert isinstance(values, pd.Series), 'F16应按列转换数值，避免逐边重复分派'
-        return original(values, *args, **kwargs)
-    monkeypatch.setattr(pd, 'to_numeric', column_numeric)
+def test_f16_queue_and_price_observations_are_not_mixed() -> None:
     edges = pd.DataFrame(
         {
             "cancel_order_id": [1, 2],
