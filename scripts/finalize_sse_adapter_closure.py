@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 import run_sse_adapter_closure as c
 
@@ -33,6 +34,16 @@ def finalize():
     market=a.read_receipt(ROOT/'market.json.gz')
     records=market['records']
     summary=dict(revision=a.revision(),execution_revision=market['revision'])
+    environment_receipt=Path(sys.executable).parents[2]/'COMPLETE.json'
+    if not environment_receipt.is_file(): raise ValueError('默认环境完成凭据缺失')
+    environment=json.loads(environment_receipt.read_text())
+    lock=a.REPO/'requirements/server-py314.lock'
+    if environment.get('complete') is not True or environment.get('lock_sha256')!=a.sha(lock):
+        raise ValueError('默认环境完成凭据与锁文件不符')
+    summary['environment']=dict(python=sys.executable,version=sys.version,
+        matches_market_python=sys.executable==market['identity']['python'],
+        complete_path=str(environment_receipt),complete_sha256=a.sha(environment_receipt),
+        lock_sha256=environment['lock_sha256'],packages=market['identity']['packages'])
     summary['C1']={label:{k:d[k] for k in ('revision','records','timing','old_mapping')}
         for label in ('before','after') for d in [json.loads((ROOT/f'regression-{label}.json').read_text())]}
     mapping=pd.read_csv(ROOT/'old-472-mapping.csv',dtype={'code':str})
