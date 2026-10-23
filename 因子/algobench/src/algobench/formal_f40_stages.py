@@ -215,7 +215,7 @@ def _archive_bundle_writer(path, compression, *, mirror=None):
         raise ValueError("unsupported F40 archive compression")
 
 
-def _write_f40_archive_member(archive, path, *, validate_content=False):
+def _write_f40_archive_member(archive, path, *, validate_content=False, prepared_source=False):
     info = archive.gettarinfo(str(path), arcname=path.name)
     info.uid = info.gid = info.mtime = 0
     info.uname = info.gname = ''
@@ -223,12 +223,25 @@ def _write_f40_archive_member(archive, path, *, validate_content=False):
         data = path.read_bytes()
         if len(data) != info.size:
             raise ValueError('F40 source changed before archive encoding')
-        table = pq.ParquetFile(pa.BufferReader(data)).read(use_threads=False)
-        identity = json.loads(table.schema.metadata[b'f40_source'])
-        counts = {kind:int(pc.sum(pc.cast(pc.equal(table['kind'],kind),pa.int64())).as_py() or 0)
-            for kind in ('order','trade')}
-        observed = {**identity, 'orders':counts['order'], 'passive_trades':counts['trade']}
-        _validate_f40_table(table, observed)
+        parquet = pq.ParquetFile(pa.BufferReader(data))
+        if prepared_source:
+            table = parquet.read(columns=['kind'], use_threads=False)
+            table.validate(full=True)
+            identity = json.loads(parquet.schema_arrow.metadata[b'f40_prepared'])
+            if identity.get('schema_version') != PREPARED_SCHEMA:
+                raise ValueError('F40 prepared archive schema mismatch')
+            counts = {kind:int(pc.sum(pc.cast(pc.equal(table['kind'],kind),pa.int64())).as_py() or 0)
+                for kind in ('order','episode')}
+            if sum(counts.values()) != table.num_rows:
+                raise ValueError('F40 prepared archive contains an unknown row kind')
+            observed = {**identity, 'orders':counts['order'], 'episodes':counts['episode']}
+        else:
+            table = parquet.read(use_threads=False)
+            identity = json.loads(table.schema.metadata[b'f40_source'])
+            counts = {kind:int(pc.sum(pc.cast(pc.equal(table['kind'],kind),pa.int64())).as_py() or 0)
+                for kind in ('order','trade')}
+            observed = {**identity, 'orders':counts['order'], 'passive_trades':counts['trade']}
+            _validate_f40_table(table, observed)
         archive.addfile(info, io.BytesIO(data))
         return {**observed, 'file':path.name, 'bytes':len(data), 'sha256':hashlib.sha256(data).hexdigest()}
     class Reader:
@@ -250,9 +263,10 @@ def _write_f40_archive_member(archive, path, *, validate_content=False):
 
 class StreamingF40Archive:
     """逐股封口后编码同一事实格式；最终清单与持久回读决定能否签收。"""
-    def __init__(self, source_root, archive_path, *, publication=None, target=None, cpu_slots=None):
+    def __init__(self, source_root, archive_path, *, publication=None, target=None, cpu_slots=None, prepared_sources=False):
         self.source_root, self.archive_path = Path(source_root), Path(archive_path)
         self.publication, self.target, self.cpu_slots = publication, target, cpu_slots
+        self.prepared_sources = prepared_sources
         self.source_root.mkdir(parents=True, exist_ok=True)
         self.archive_path.parent.mkdir(parents=True, exist_ok=True)
         if self.archive_path.exists():
@@ -295,7 +309,8 @@ class StreamingF40Archive:
                             with structural_cpu_slot(self.cpu_slots):
                                 self.telemetry['f40_stream_cpu_slot_wait_seconds'] += time.perf_counter() - waiting
                                 for path in ready:
-                                    members[path.name] = _write_f40_archive_member(archive, path, validate_content=True)
+                                    options = {'prepared_source': True} if self.prepared_sources else {}
+                                    members[path.name] = _write_f40_archive_member(archive, path, validate_content=True, **options)
                                     elapsed = time.perf_counter() - self._started
                                     self.telemetry.setdefault('f40_stream_first_member_seconds', elapsed)
                                     self.telemetry['f40_stream_last_member_seconds'] = elapsed
@@ -334,7 +349,7 @@ class StreamingF40Archive:
             self._executor.shutdown(wait=True)
         fields = ('file', 'bytes', 'sha256', 'schema_version', 'date', 'code',
             'raw_units_per_tick', 'orders', 'passive_trades')
-        expected = {row['file']: {name:row[name] for name in fields}
+        expected = {row['file']: dict(row) if self.prepared_sources else {name:row[name] for name in fields}
             for row in sources}
         if len(expected) != len(sources) or members != expected:
             raise ValueError('streamed F40 members differ from complete source receipts')
@@ -735,6 +750,14 @@ def _match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
 
 
 def prepare_f40_source(task):
+    return _prepare_f40_source(task)
+
+
+def prepare_f40_source_and_anchor(task):
+    return _prepare_f40_source(task, collect_anchor=True)
+
+
+def _prepare_f40_source(task, *, collect_anchor=False):
     path, source, parameters, destination = task
     orders, trades, tick = read_f40_source(Path(path), source)
     episodes, _, _ = build_f40_trade_episodes(orders, passive_trades=trades,
@@ -752,8 +775,14 @@ def prepare_f40_source(task):
         tables.append(pa.Table.from_pandas(frame, preserve_index=False, nthreads=1))
     table = pa.concat_tables(tables, promote_options="default").replace_schema_metadata({b"f40_prepared": json.dumps(identity, sort_keys=True).encode()})
     output = Path(destination)
-    pq.write_table(table, output, compression="zstd")
-    return {**identity, "file": output.name, "bytes": output.stat().st_size, "sha256": file_sha256(output), "orders": len(orders), "episodes": len(episodes)}
+    temporary = output.with_suffix('.pending')
+    pq.write_table(table, temporary, compression="zstd")
+    temporary.replace(output)
+    receipt = {**identity, "file": output.name, "bytes": output.stat().st_size, "sha256": file_sha256(output), "orders": len(orders), "episodes": len(episodes)}
+    if collect_anchor:
+        return receipt, _collect_f40_frames(receipt, 'anchor', _bind_f40_parameters(receipt, parameters),
+                                            1., orders, episodes, tick)
+    return receipt
 
 
 def read_f40_prepared_source(path, expected, parameters):
@@ -848,9 +877,7 @@ def score_f40_paths(matches: pd.DataFrame, episodes: pd.DataFrame, order_ids: np
     return scores, pd.DataFrame(evidence, columns=columns)
 
 
-def collect_f40_stage(task):
-    path, receipt, stage, parameters_dict, theta_length = task
-    parameters = StructuralCalibrationParameters(**parameters_dict)
+def _bind_f40_parameters(receipt, parameters):
     if "kernel_parameters" in receipt:
         from .formal_structural_binding import KERNEL_FIELDS, _positive
         kernels = receipt["kernel_parameters"]
@@ -860,12 +887,26 @@ def collect_f40_stage(task):
             _positive(value, name)
         names = ("theta_wall_seconds", "theta_events", "theta_qty", "theta_price_ticks")
         parameters = replace(parameters, **{name: kernels[name] for name in names})
+    return parameters
+
+
+def collect_f40_stage(task):
+    path, receipt, stage, parameters_dict, theta_length = task
+    parameters = _bind_f40_parameters(receipt, StructuralCalibrationParameters(**parameters_dict))
     if receipt.get("schema_version") == PREPARED_SCHEMA:
         orders, episodes, tick = read_f40_prepared_source(Path(path), receipt, parameters)
     else:
         orders, trades, tick = read_f40_source(Path(path), receipt)
         episodes, wall, event = build_f40_trade_episodes(orders, passive_trades=trades,
             episode_wall_seconds=parameters.f40_episode_wall_seconds, episode_event_gap=parameters.f40_episode_event_gap)
+    if stage == "episode":
+        return receipt["date"], receipt["code"], {
+            name: reduce_stock_day(values) for name, values in
+            {"episode_wall_seconds": wall, "episode_event_gate": event}.items()}, {"episodes": len(episodes)}
+    return _collect_f40_frames(receipt, stage, parameters, theta_length, orders, episodes, tick)
+
+
+def _collect_f40_frames(receipt, stage, parameters, theta_length, orders, episodes, tick):
     if stage == "match":
         matches, counts = match_f40_sources(episodes, orders, parameters, raw_units_per_tick=tick)
         paths = f40_path_components(matches, episodes)
@@ -874,9 +915,6 @@ def collect_f40_stage(task):
             "simple_path_edges": sum(len(path[0]) for path in paths),
             "nonzero_orders": sum(len(path[1]) for path in paths),
             "matching_sha256": hashlib.sha256(matches.to_json(orient="split", double_precision=15).encode()).hexdigest()}
-    elif stage == "episode":
-        raw = {"episode_wall_seconds": wall, "episode_event_gate": event}
-        telemetry = {"episodes": len(episodes)}
     else:
         effective = replace(parameters, f40_search_wall_seconds=0.) if stage == "anchor" else parameters
         candidates, anchors = build_f40_candidates(episodes, orders, effective, raw_units_per_tick=tick,

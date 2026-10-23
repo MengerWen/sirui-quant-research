@@ -94,3 +94,44 @@ def test_single_thread_prepared_conversion_preserves_parquet_identity(tmp_path, 
     assert calls == [1, 1]
     assert actual == expected
     assert outputs[0].read_bytes() == outputs[1].read_bytes()
+
+
+@pytest.mark.parametrize("tamper", [False, True])
+def test_streamed_prepared_archive_binds_complete_episode_receipts(tmp_path, tamper):
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+    source, row = write_source(tmp_path / "source")
+    directory = tmp_path / "prepared"
+    directory.mkdir()
+    parameters = StructuralCalibrationParameters()
+    capture = facts.StreamingF40Archive(directory, tmp_path / "episodes.tar", prepared_sources=True)
+    try:
+        prepared = facts.prepare_f40_source((str(source), row, parameters, str(directory / row["file"])))
+        if tamper:
+            prepared["episodes"] += 1
+            with pytest.raises(ValueError, match="members differ"):
+                capture.finish([prepared])
+        else:
+            archive = capture.finish([prepared])
+            with facts.local_f40_sources(tmp_path / "manifest.json", {"sources": [prepared], "archive": archive}) as local:
+                orders, episodes, _ = facts.read_f40_prepared_source(local / prepared["file"], prepared, parameters)
+            assert len(orders) == prepared["orders"] and len(episodes) == prepared["episodes"]
+            capture.cleanup_sources()
+    finally:
+        capture.stop()
+        capture._executor.shutdown(wait=True)
+
+
+def test_fused_anchor_reuses_prepared_frames_with_exact_support_bits(tmp_path):
+    from dataclasses import asdict, replace
+    import numpy as np
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+    source, row = write_source(tmp_path / "source")
+    parameters = replace(StructuralCalibrationParameters(), f40_episode_wall_seconds=.3)
+    output = tmp_path / "prepared.parquet"
+    prepared, (_, _, supports, telemetry) = facts.prepare_f40_source_and_anchor((str(source), row, parameters, str(output)))
+    _, _, expected, audit = facts.collect_f40_stage((str(output), prepared, "anchor", asdict(parameters), 1.))
+    assert telemetry == audit
+    for name, run in supports.items():
+        assert run.eligible_observations == expected[name].eligible_observations
+        for field in ("values", "weights"):
+            assert getattr(run, field).tobytes() == getattr(expected[name], field).tobytes()

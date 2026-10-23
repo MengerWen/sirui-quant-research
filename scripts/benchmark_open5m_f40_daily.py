@@ -84,7 +84,7 @@ def frozen_reference_stages(args, root, manifests, reference):
         for row in reference["stages"]:
             started = time.perf_counter()
             parameters = StructuralCalibrationParameters(**row["input_parameters"])
-            with stages._matching_pool(args.workers) as pool:
+            with stages._matching_pool(stages.stage_workers(row["stage"], args.workers)) as pool:
                 def run_day(day, inputs):
                     path, source = inputs
                     return stages._day_stage(root=root, day=day, source_path=path, source=source,
@@ -95,6 +95,7 @@ def frozen_reference_stages(args, root, manifests, reference):
                     pass
             timings[row["stage"]] = time.perf_counter() - started
         timing = dict(stage_wall_seconds=timings, input_cache=cache.telemetry(),
+                      stage_workers={stage:stages.stage_workers(stage, args.workers) for stage in STAGES},
                       matching_memory_bytes=stages.F40_GRAPH_MEMORY_BYTES,
                       candidate_memory_bytes_per_worker=stages.F40_CANDIDATE_CACHE_BYTES,
                       boundary="frozen reference parameters; all date tasks and pool lifecycle; no parameter re-estimation")
