@@ -288,15 +288,17 @@ class StreamingF40Archive:
                 try:
                     while True:
                         finishing = self._stop.is_set()
-                        for path in sorted(self.source_root.glob('*.parquet')):
-                            if path.name not in members:
-                                waiting = time.perf_counter()
-                                with structural_cpu_slot(self.cpu_slots):
-                                    self.telemetry['f40_stream_cpu_slot_wait_seconds'] += time.perf_counter() - waiting
+                        ready = [path for path in sorted(self.source_root.glob('*.parquet'))
+                            if path.name not in members]
+                        if ready:
+                            waiting = time.perf_counter()
+                            with structural_cpu_slot(self.cpu_slots):
+                                self.telemetry['f40_stream_cpu_slot_wait_seconds'] += time.perf_counter() - waiting
+                                for path in ready:
                                     members[path.name] = _write_f40_archive_member(archive, path, validate_content=True)
-                                elapsed = time.perf_counter() - self._started
-                                self.telemetry.setdefault('f40_stream_first_member_seconds', elapsed)
-                                self.telemetry['f40_stream_last_member_seconds'] = elapsed
+                                    elapsed = time.perf_counter() - self._started
+                                    self.telemetry.setdefault('f40_stream_first_member_seconds', elapsed)
+                                    self.telemetry['f40_stream_last_member_seconds'] = elapsed
                         if finishing:
                             break
                         self._stop.wait(.05)
