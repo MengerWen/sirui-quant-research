@@ -69,7 +69,9 @@ def test_native_controls_reject_foreign_namespace_before_client_access(tmp_path)
         ObjectPublication(str(tmp_path), "company/bucket", native_control_reads="true")
 
 
-def test_native_json_publication_preserves_bytes_and_owned_object_metadata(tmp_path, monkeypatch):
+@pytest.mark.parametrize('suffix,content_type', [('.json', 'application/json'),
+    ('.jsonl', 'application/x-ndjson'), ('.log', 'text/plain')])
+def test_native_control_publication_preserves_bytes_and_owned_object_metadata(tmp_path, monkeypatch, suffix, content_type):
     import io
     import stat
     from contextlib import contextmanager
@@ -87,16 +89,18 @@ def test_native_json_publication_preserves_bytes_and_owned_object_metadata(tmp_p
     publication = module.ObjectPublication(str(tmp_path), "sirui-wangly/wangly", native_control_reads=True)
     reader = module._ObjectControlReader(publication, Objects())
     monkeypatch.setattr(module.ObjectPublication, "_native_reader", lambda self: reader)
-    source = tmp_path / "local.json"
+    monkeypatch.setattr(module.subprocess, 'run', lambda *a, **k: pytest.fail('有界控制文件复用原生PUT'))
+    source = tmp_path / ('local'+suffix)
     source.write_bytes(b'{"value":123}\n')
-    publication.upload(source, tmp_path / "outputs/sirui/day/receipt.json")
+    target = tmp_path / ('outputs/sirui/day/receipt'+suffix)
+    publication.upload(source, target)
     method, path, kwargs = calls.pop()
-    assert (method, path, kwargs["data"]) == ("PUT", "/wangly/outputs/sirui/day/receipt.json", source.read_bytes())
-    assert kwargs["headers"] == {"Content-Type": "application/json", "x-amz-meta-uid": "123",
+    assert (method, path, kwargs["data"]) == ("PUT", '/wangly/outputs/sirui/day/receipt'+suffix, source.read_bytes())
+    assert kwargs["headers"] == {"Content-Type": content_type, "x-amz-meta-uid": "123",
         "x-amz-meta-gid": "456", "x-amz-meta-mode": str(stat.S_IFREG | 0o600)}
     source.write_bytes(b"x" * (4 * 1024**2 + 1))
     with pytest.raises(ValueError, match="four MiB"):
-        reader.upload_json(source, tmp_path / "outputs/sirui/day/receipt.json")
+        reader.upload_control_file(source, target)
     assert not calls
 
 
