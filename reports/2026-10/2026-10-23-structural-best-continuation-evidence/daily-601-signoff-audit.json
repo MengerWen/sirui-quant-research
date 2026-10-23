@@ -1,0 +1,231 @@
+{
+  "schema": "structural-601-daily-signoff-audit-v1",
+  "observed_at_utc": "2026-10-23T15:36:38.114297+00:00",
+  "runtime_revision": "982ff67a58a3a6b3de692b0e92cc1128f6168248",
+  "root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01",
+  "manifest_sha256": "4e634642446e0c8dc4c7ac26965ee0098802e92a8faa1df84b075dfcb9f06327",
+  "calendar_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+  "date_count": 601,
+  "date_bounds": [
+    "2024-01-02",
+    "2026-06-30"
+  ],
+  "source_artifact_identities_unchanged": {
+    "501": true,
+    "592": true
+  },
+  "reused_date_count_this_attempt": 592,
+  "computed_date_count_this_attempt": 9,
+  "new_days": [
+    {
+      "date": "2026-06-17",
+      "timing_sha256": "80e84732fe211fb66aeb3aaa39302904e60f2147eaac9193d040ad30effdabb9",
+      "summary_sha256": "bbf129bb8252c533f323ef94ec557c1770958da35d9f9561a59ffff70a94191f",
+      "boundary": "before child launch through child exit, daily publication validation and manifest write",
+      "child_command_wall_seconds": 68.36782985180616,
+      "collection_and_publication_wall_seconds": 72.07250626012683,
+      "collection_day_concurrency": 1,
+      "stock_days": 2893,
+      "evidence_stock_days": 2884,
+      "no_evidence_stock_days": 9,
+      "data_source_gap_stock_days": 0,
+      "rows": {
+        "cancel": 3017233,
+        "events": 27662636,
+        "order": 15982878,
+        "trade": 8662525
+      },
+      "correctness_passed": true
+    },
+    {
+      "date": "2026-06-18",
+      "timing_sha256": "91f506339a5cb557b97f82be6c135c785815184a8c023301ffc552e4df2950ab",
+      "summary_sha256": "b590f5eaee744b087c4f234136b89ed208e6fc127d602f3b8777677df3f199fd",
+      "boundary": "before child launch through child exit, daily publication validation and manifest write",
+      "child_command_wall_seconds": 78.02989872172475,
+      "collection_and_publication_wall_seconds": 90.13517074473202,
+      "collection_day_concurrency": 1,
+      "stock_days": 2893,
+      "evidence_stock_days": 2882,
+      "no_evidence_stock_days": 11,
+      "data_source_gap_stock_days": 0,
+      "rows": {
+        "cancel": 3017750,
+        "events": 28015157,
+        "order": 16020692,
+        "trade": 8976715
+      },
+      "correctness_passed": true
+    },
+    {
+      "date": "2026-06-22",
+      "timing_sha256": "d2d461e10240c38eb61a4543715edaa889f7c0a09e934434f56daa712e82e06f",
+      "summary_sha256": "6cf7917aea35a0a720478804fc8a67ed83528c64e98de16a9e486342905558a2",
+      "boundary": "before child launch through child exit, daily publication validation and manifest write",
+      "child_command_wall_seconds": 85.36078519560397,
+      "collection_and_publication_wall_seconds": 94.22195338830352,
+      "collection_day_concurrency": 1,
+      "stock_days": 2893,
+      "evidence_stock_days": 2886,
+      "no_evidence_stock_days": 7,
+      "data_source_gap_stock_days": 0,
+      "rows": {
+        "cancel": 3382206,
+        "events": 31133573,
+        "order": 17493656,
+        "trade": 10257711
+      },
+      "correctness_passed": true
+    },
+    {
+      "date": "2026-06-23",
+      "timing_sha256": "19413280102aca7819e67b68b93a7251bb3995ca6adf9950a1de5e297da1e339",
+      "summary_sha256": "b884f12b888a1c7bd4855ee02041c6d1b7c5ad513e89324ab6597eec7363cb28",
+      "boundary": "before child launch through child exit, daily publication validation and manifest write",
+      "child_command_wall_seconds": 89.44944253563881,
+      "collection_and_publication_wall_seconds": 98.2850144803524,
+      "collection_day_concurrency": 1,
+      "stock_days": 2893,
+      "evidence_stock_days": 2889,
+      "no_evidence_stock_days": 4,
+      "data_source_gap_stock_days": 0,
+      "rows": {
+        "cancel": 3690043,
+        "events": 32672612,
+        "order": 18570513,
+        "trade": 10412056
+      },
+      "correctness_passed": true
+    },
+    {
+      "date": "2026-06-24",
+      "timing_sha256": "54bee1f560c3b7c33304c3c1c12cd14614ec670985d33f7ffea4564c1e44b0c7",
+      "summary_sha256": "5e30dd3dc1321150e692795b5cb970ac1ec2943492ff4cc86da8721445e323a0",
+      "boundary": "before child launch through child exit, daily publication validation and manifest write",
+      "child_command_wall_seconds": 76.37390153855085,
+      "collection_and_publication_wall_seconds": 79.64761972799897,
+      "collection_day_concurrency": 1,
+      "stock_days": 2893,
+      "evidence_stock_days": 2888,
+      "no_evidence_stock_days": 5,
+      "data_source_gap_stock_days": 0,
+      "rows": {
+        "cancel": 3021456,
+        "events": 27384497,
+        "order": 15737907,
+        "trade": 8625134
+      },
+      "correctness_passed": true
+    },
+    {
+      "date": "2026-06-25",
+      "timing_sha256": "9917c6933628f890acee9f907db4971a21a833b76722543576e79ab5e62270f9",
+      "summary_sha256": "03dd108820e71b124f0229cf4b48ba4ab1ecac43a142b25d2438f112e165bfb1",
+      "boundary": "before child launch through child exit, daily publication validation and manifest write",
+      "child_command_wall_seconds": 91.1908267494291,
+      "collection_and_publication_wall_seconds": 93.99647795967758,
+      "collection_day_concurrency": 1,
+      "stock_days": 2893,
+      "evidence_stock_days": 2886,
+      "no_evidence_stock_days": 7,
+      "data_source_gap_stock_days": 0,
+      "rows": {
+        "cancel": 3691099,
+        "events": 32271566,
+        "order": 18248552,
+        "trade": 10331915
+      },
+      "correctness_passed": true
+    },
+    {
+      "date": "2026-06-26",
+      "timing_sha256": "7927dae8f8167955f38105fd4297490095bb130fbd0306a9ffdc7ae6f3c7f529",
+      "summary_sha256": "c13a20ec914c75cd9be9658a551e2461dd75bc0e595185f59edd48ba2ff1ba83",
+      "boundary": "before child launch through child exit, daily publication validation and manifest write",
+      "child_command_wall_seconds": 163.04434851184487,
+      "collection_and_publication_wall_seconds": 169.60306160338223,
+      "collection_day_concurrency": 1,
+      "stock_days": 2894,
+      "evidence_stock_days": 2888,
+      "no_evidence_stock_days": 6,
+      "data_source_gap_stock_days": 0,
+      "rows": {
+        "cancel": 3705327,
+        "events": 31771224,
+        "order": 17931606,
+        "trade": 10134291
+      },
+      "correctness_passed": true
+    },
+    {
+      "date": "2026-06-29",
+      "timing_sha256": "2b4167a923ebe61387ccc84b2343cf8f7141bcec28d38a6e206ae750cb5af163",
+      "summary_sha256": "8a62699d6d13df17cf9bae55d597d9339ffbac43d75d362787b7328429a98887",
+      "boundary": "before child launch through child exit, daily publication validation and manifest write",
+      "child_command_wall_seconds": 90.90225759521127,
+      "collection_and_publication_wall_seconds": 99.95366126671433,
+      "collection_day_concurrency": 1,
+      "stock_days": 2894,
+      "evidence_stock_days": 2886,
+      "no_evidence_stock_days": 8,
+      "data_source_gap_stock_days": 0,
+      "rows": {
+        "cancel": 3471134,
+        "events": 29417112,
+        "order": 16501175,
+        "trade": 9444803
+      },
+      "correctness_passed": true
+    },
+    {
+      "date": "2026-06-30",
+      "timing_sha256": "d2e2dd16d50161cbfe13afa10e15f9a381e5738ea41db55715c74c3c65b6d2c1",
+      "summary_sha256": "dfd682191fc47c5f5d00c2b63d365c294dc4078f0f5be36260bbdb0c8c6b2045",
+      "boundary": "before child launch through child exit, daily publication validation and manifest write",
+      "child_command_wall_seconds": 92.68614897690713,
+      "collection_and_publication_wall_seconds": 97.22261490486562,
+      "collection_day_concurrency": 1,
+      "stock_days": 2894,
+      "evidence_stock_days": 2888,
+      "no_evidence_stock_days": 5,
+      "data_source_gap_stock_days": 1,
+      "rows": {
+        "cancel": 3334126,
+        "events": 28771882,
+        "order": 16377405,
+        "trade": 9060351
+      },
+      "correctness_passed": true
+    }
+  ],
+  "last9_performance": {
+    "collection_and_publication_sum_seconds": 895.1380803361535,
+    "min_seconds": 72.07250626012683,
+    "median_seconds": 94.22195338830352,
+    "max_seconds": 169.60306160338223,
+    "input_events": 269100259,
+    "events_per_second_including_publication": 300624.3002185139
+  },
+  "formal_pack_bytes": 16859571898,
+  "formal_fact_bytes": 111340496454,
+  "summary_sha256": "d25849c657c51a88283d61692bd685d5468f4a32d5acb363f7abcdc54a19aa04",
+  "full_period_summary": {
+    "stock_days": 1719612,
+    "evidence_stock_days": 1714612,
+    "no_evidence_stock_days": 4999,
+    "data_source_gap_stock_days": 1,
+    "cutoff_truncated_blocks": 1,
+    "cutoff_unpublished_quantity": 3400,
+    "rows": {
+      "cancel": 1209609065,
+      "events": 12060104372,
+      "order": 7098567863,
+      "trade": 3751927444
+    },
+    "scratch_orphan_files": []
+  },
+  "summary_reuse_metadata": {
+    "reused_dates": [],
+    "authoritative_reuse_basis": "592 source manifest artifact SHA identities match; completion summary resets the reuse display"
+  }
+}
