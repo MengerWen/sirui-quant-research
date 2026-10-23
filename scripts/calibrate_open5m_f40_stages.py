@@ -133,17 +133,18 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
     key = hashlib.sha256(_canonical(identity)).hexdigest()
     cache = root / "f40_episode_cache" / f"date={day}" / key
     manifest_path = cache / "manifest.json"
-    for prior_root in _reuse_sources(reuse_root, reuse_roots) if not manifest_path.is_file() else ():
+    current_manifest = _read_stage_record(manifest_path, optional=True)
+    for prior_root in _reuse_sources(reuse_root, reuse_roots) if current_manifest is None else ():
         prior = prior_root / "f40_episode_cache" / f"date={day}" / key / "manifest.json"
-        if prior.is_file():
-            manifest = json.loads(prior.read_text())
+        manifest = _read_stage_record(prior, optional=True)
+        if manifest is not None:
             archive = prior.parent / manifest["archive"]["file"]
             if manifest.get("identity_sha256") != key or not archive.is_file() or (not defer_archive_validation and file_sha256(archive, release_cache=True) != manifest["archive"]["sha256"]):
                 raise ValueError(f"immutable F40 episode cache failed validation: {day}")
             atomic_write_json(root / "f40_reuse" / f"episodes-{day}.json", {"manifest": str(prior), "manifest_sha256": file_sha256(prior), "archive_sha256": manifest["archive"]["sha256"]})
             return prior, manifest
-    if manifest_path.is_file():
-        manifest = json.loads(manifest_path.read_text())
+    if current_manifest is not None:
+        manifest = current_manifest
         archive = cache / manifest["archive"]["file"]
         if manifest.get("identity_sha256") == key and archive.is_file() and (defer_archive_validation or file_sha256(archive, release_cache=True) == manifest["archive"]["sha256"]):
             return manifest_path, manifest
@@ -179,6 +180,18 @@ def _publish_stage_record(path, record):
     publication = ObjectPublication.for_path(path)
     with tempfile.TemporaryDirectory(prefix="sirui-f40-record-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
         return atomic_write_json(path, record, object_publication=publication, staging_root=local)
+
+
+def _read_stage_record(path, *, optional=False):
+    publication = ObjectPublication.for_path(path)
+    if publication is not None:
+        return publication.read_json(path, optional=optional)
+    try:
+        return json.loads(path.read_text())
+    except FileNotFoundError:
+        if optional:
+            return None
+        raise
 
 
 def _publish_stage_outputs(directory, combined, audits):
@@ -226,16 +239,17 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
     for prior_root in _reuse_sources(reuse_root, reuse_roots) if not receipt_path.exists() else ():
         prior = prior_root / "f40_stages" / stage / f"date={day}"
         prior_receipt, prior_support, prior_audit = prior / "receipt.json", prior / "supports.npz", prior / "stock_audit.jsonl"
-        if prior_receipt.is_file():
-            receipt = json.loads(prior_receipt.read_text())
+        receipt = _read_stage_record(prior_receipt, optional=True)
+        if receipt is not None:
             if receipt.get("identity_sha256") != identity_sha or receipt.get("support_sha256") != file_sha256(prior_support) or receipt.get("audit_sha256") != file_sha256(prior_audit):
                 raise ValueError(f"immutable F40 stage failed validation: {stage}/{day}")
             atomic_write_json(root / "f40_reuse" / f"{stage}-{day}.json", {"receipt": str(prior_receipt), "receipt_sha256": file_sha256(prior_receipt),
                 "support_sha256": receipt["support_sha256"], "audit_sha256": receipt["audit_sha256"]})
             with _archive_reader(prior_support) as handle, np.load(handle, allow_pickle=False) as arrays:
                 return {name: WeightedSupportRun(arrays[name+"_values"], arrays[name+"_weights"], receipt["eligible"][name]) for name in receipt["eligible"]}, receipt
-    if receipt_path.exists() and support_path.exists() and (stage_root / "stock_audit.jsonl").exists():
-        receipt = json.loads(receipt_path.read_text())
+    current_receipt = _read_stage_record(receipt_path, optional=True)
+    if current_receipt is not None and support_path.exists() and (stage_root / "stock_audit.jsonl").exists():
+        receipt = current_receipt
         if receipt.get("identity_sha256") == identity_sha and receipt.get("support_sha256") == file_sha256(support_path) and receipt.get("audit_sha256") == file_sha256(stage_root / "stock_audit.jsonl"):
             with _archive_reader(support_path) as handle, np.load(handle, allow_pickle=False) as arrays:
                 return {name: WeightedSupportRun(arrays[name+"_values"], arrays[name+"_weights"], receipt["eligible"][name]) for name in receipt["eligible"]}, receipt

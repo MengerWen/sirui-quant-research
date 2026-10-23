@@ -36,6 +36,29 @@ def test_persistent_support_corruption_is_rejected(tmp_path):
         verify_day_output(tmp_path, "cost", "2025-04-02", {"lambda40": support}, receipt)
 
 
+def test_native_receipt_readback_does_not_depend_on_mount_negative_cache(tmp_path, monkeypatch):
+    from pathlib import Path
+    from types import SimpleNamespace
+    import calibrate_open5m_f40_stages as calibration
+    directory, support, receipt = published_day(tmp_path)
+    original = Path.read_text
+
+    def mounted(path, *args, **kwargs):
+        if path == directory / "receipt.json":
+            raise FileNotFoundError("挂载端仍保留发布前的负缓存")
+        return original(path, *args, **kwargs)
+
+    calls = []
+    def read(path, *, optional=False):
+        calls.append((path, optional))
+        return receipt
+    monkeypatch.setattr(Path, "read_text", mounted)
+    monkeypatch.setattr(calibration.ObjectPublication, "for_path",
+                        lambda path: SimpleNamespace(read_json=read))
+    assert verify_day_output(tmp_path, "cost", "2025-04-02", {"lambda40": support}, receipt)
+    assert calls == [(directory / "receipt.json", False)]
+
+
 def test_reference_parameters_are_bound_to_complete_dependency_identity(tmp_path):
     import hashlib
     from calibrate_open5m_f40_stages import _canonical

@@ -107,7 +107,7 @@ def frozen_reference_stages(args, root, manifests, reference):
 
 def verify_day_output(root, stage, day, supports, receipt):
     directory = root / "f40_stages" / stage / f"date={day}"
-    if json.loads((directory / "receipt.json").read_text()) != receipt:
+    if stages._read_stage_record(directory / "receipt.json") != receipt:
         raise ValueError("F40 persisted receipt differs")
     for name, field in (("supports.npz", "support_sha256"), ("stock_audit.jsonl", "audit_sha256")):
         if stages.file_sha256(directory / name) != receipt[field]:
