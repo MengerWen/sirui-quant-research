@@ -34,11 +34,15 @@ def group_code_page(
         raise ValueError("page requires code")
     if page.empty:
         return {}, 0
-    normalized = page["code"].astype("string")
-    if normalized.isna().any():
+    try:
+        positions, distinct = pd.factorize(page['code'], sort=False)
+    except (TypeError, ValueError):
+        positions, distinct = None, ()
+    if positions is None or any(not isinstance(value, str) for value in distinct):
+        positions, distinct = pd.factorize(page['code'].astype('string'), sort=False)
+    if np.any(positions < 0):
         raise doris_io.DorisQueryError("Doris returned NULL in the code column")
-    positions, distinct = pd.factorize(normalized, sort=False)
-    normalized_codes = pd.Series(distinct, dtype=normalized.dtype).str.zfill(6)
+    normalized_codes = pd.Series(distinct, dtype='string').str.zfill(6)
     keep = normalized_codes.isin(expected).to_numpy()[positions]
     retained = int(keep.sum())
     if not retained:
@@ -50,7 +54,7 @@ def group_code_page(
     for group, indices in keys.groupby(keys, sort=False).indices.items():
         code = str(canonical_codes[group])
         frame = page.iloc[retained_positions[indices]].reset_index(drop=True)
-        frame['code'] = pd.Series(code, index=frame.index, dtype=normalized.dtype)
+        frame['code'] = pd.Series(code, index=frame.index, dtype=normalized_codes.dtype)
         groups[code] = frame
     return {code: groups[code] for code in sorted(groups)}, retained
 
