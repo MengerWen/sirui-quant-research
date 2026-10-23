@@ -575,7 +575,10 @@ def validate_collection_resources(config, concurrency):
     shared_slots = resources.get("shared_compute_slots")
     slot_root = os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_ROOT')
     if config['structural_calibration'].get('feature_scope_identity') and slot_root:
-        settings = day_runner.collection_scheduler_settings(resources)
+        try:
+            settings = day_runner.collection_scheduler_settings(resources)
+        except ValueError:
+            raise ValueError('date pipeline exceeds its shared CPU or sixty-four-GiB input budget') from None
         capacity = int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '12'))
         parsers = settings.parser_threads_per_stream
         memory = int(os.environ.get('SIRUI_STRUCTURAL_DAY_MEMORY_BUDGET_BYTES',
