@@ -14,6 +14,11 @@
   },
   "files": [
     {
+      "name": ".gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
       "name": "2024-07-01-act_S-vs-act_H.csv",
       "bytes": 54852,
       "sha256": "09d46b02bba7dc7024ed4d0615788adf4505bdae1c8bb26b9cfb2218e3240529"
@@ -124,7 +129,7 @@
       "sha256": "8ce6dfe96145e3f9204f0d1faba5a033834491d7ab27d406243eb324974e8b2c"
     },
     {
-      "name": "tests.log",
+      "name": "tests.txt",
       "bytes": 199,
       "sha256": "f5edf0ea6527cccddefaea6f6bad3fe43552d25154266b6bef53743650cbf2d3"
     }
