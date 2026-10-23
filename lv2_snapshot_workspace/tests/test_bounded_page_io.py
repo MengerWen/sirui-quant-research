@@ -117,6 +117,29 @@ def test_buffered_page_uses_bounded_large_reads_and_preserves_complete_rows():
     assert len(requests) <= 3 and max(requests) <= 1 << 20
 
 
+def test_compressed_transport_preserves_sql_paging_values_and_complete_byte_accounting(monkeypatch):
+    commands, queries, results = [], [], []
+    class Input(io.BytesIO):
+        def close(self):
+            if not self.closed:
+                queries.append(self.getvalue())
+            super().close()
+    def factory(command, **kwargs):
+        commands.append(command)
+        owner = Process()
+        owner.stdin = Input()
+        return owner
+    for mode in ('0', '1'):
+        monkeypatch.setenv('SIRUI_DORIS_COMPRESS', mode)
+        metrics = gateway.StreamMetrics()
+        results.append(load_bounded_code_range(spec(), popen_factory=factory, metrics=metrics))
+        assert metrics.query_count == 1 and metrics.bytes_read == len(DATA) and metrics.read_rows == 4
+    assert queries[0] == queries[1]
+    assert '--compress' not in commands[0] and '--compress' in commands[1]
+    for code in results[0]:
+        pd.testing.assert_frame_equal(results[0][code], results[1][code], check_exact=True)
+
+
 def test_sql_slot_serializes_query_threads():
     active = maximum = 0
 
