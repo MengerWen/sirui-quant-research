@@ -5,6 +5,9 @@ import pytest
 
 import run_open5m_selected_date_calibration as selected
 import run_open5m_real_data_calibration as day_runner
+from algobench.paths import ensure_reuse_paths
+
+ensure_reuse_paths()
 
 
 def publish_costs(root, day, costs):
