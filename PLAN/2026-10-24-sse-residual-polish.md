@@ -17,6 +17,7 @@
 |`load_cached_quote_tick_validations`|修复同根目录同时存在沪深缓存时的选择顺序：先按请求的 XSHG 股票池选择沪市验证器。现有沪市哈希、股票池、规则和源文件验证原样复用；增加双市场并存的失败复现与回归。|
 |`read_projection/read_sse_tables/channel_indices/remove_day`|阶段状态和频道索引的临时副本已按既有生命周期退役；准入核验复用认证 Q1 与逐片校验的逐笔源，在内存重建，对照保留的内容、数组、输入及代码哈希。337,673,795 字节逐笔暂存验收后由既有受控入口移除，不长期复制缓存。|
 |`szse_factor_reuse.matching_reuse`|跨日复用已有 F40 精确输入哈希缓存，64 MiB 内存上限；S/H 及 px/act 的相同匹配结果只计算一次。超预算重样本按公开 S/H、公开时钟、原生三组独立调度，复用原 `market_worker` 的评分路径。已完成股票及六组向量留在原凭证中，仅补跑未完成股票。|
+|`build_aggressive_clusters/_aggressive_cluster_output`|300187 的 f26 时钟极值使用正式聚类器与正式输出观察入口，复用 `prepare_cached_day/publication/channel_indices/loop_inputs/evaluate`；只取连接状态、原阈值和正式得分，不实现另一套聚类或改变参数。以保留的同股 S/Q 向量逐位核对，交付同时列出 p99、最大值与最低秩相关。|
 
 ## 执行与验收
 

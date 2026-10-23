@@ -102,14 +102,24 @@ def main():
             with source_csv.open() as stream:rows=list(csv.DictReader(stream))
             finite=lambda key:[float(r[key]) for r in rows if r[key] and math.isfinite(float(r[key]))]
             worst=max(rows,key=lambda r:float(r['scaled_p99']) if r['scaled_p99'] and math.isfinite(float(r['scaled_p99'])) else -1)
+            maximum_row=max(rows,key=lambda r:float(r['scaled_max']) if r['scaled_max'] and math.isfinite(float(r['scaled_max'])) else -1)
+            weakest_rank=min((r for r in rows if r['spearman'] and math.isfinite(float(r['spearman']))),key=lambda r:float(r['spearman']))
             entry['comparisons'][comparison]=dict(changed_columns=sum(int(r['changed'])>0 for r in rows),
                 missing_changes=sum(int(r['missing_changes']) for r in rows),
-                min_spearman=min(finite('spearman')),largest_p99=worst,
+                min_spearman=min(finite('spearman')),largest_p99=worst,largest_max=maximum_row,weakest_rank=weakest_rank,
                 priorityworse=[r for r in rows if r['column'].startswith(MEMBER)],
                 f76_f78=[r for r in rows if r['column'].startswith(('f76_','f78_'))])
             target=output/(day+'-'+comparison+'.csv');target.write_bytes(source_csv.read_bytes())
             if sha(target)!=sha(source_csv):raise ValueError('comparison readback differs')
         result['crossday'].append(entry)
+    path=ROOT/'clock-tail-300187.json';tail=json.loads(path.read_text())
+    compact={k:tail[k] for k in ('date','code','column','revision','source_vector_path','source_vector_sha256','changed_connections')}
+    compact['details']={label:{k:v for k,v in detail.items() if k not in ('edges','clusters','timing')}
+        | {'clusters':len(detail['clusters']),'cluster_sizes':[c['node_count'] for c in detail['clusters']],
+           'cluster_scores':[c['score'] for c in detail['clusters']]} for label,detail in tail['details'].items()}
+    compact['source_sha256']=sha(path)
+    write(output/'clock-tail-300187.json',compact)
+    result['clock_tail']=dict(path=str(path),sha256=sha(path),guard=guard(ROOT/'clock-tail-guard.json'))
     path=ROOT/'real-sse-admission.json';admission=json.loads(path.read_text())
     write(output/'real-sse-admission.json',admission)
     result['admission']=dict(path=str(path),sha256=sha(path),production_admitted=admission['production_admitted'])
