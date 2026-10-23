@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
 
 import run_sse_adapter_closure as c
 
@@ -50,6 +51,23 @@ def finalize():
         items_by_decision=mapping.decision.value_counts().to_dict(),
         distinct_columns_by_decision=mapping.groupby('decision').column.nunique().to_dict(),
         B_f16_22c9078e_native_items=0,definition_source_sha256=a.sha(definitions_path))
+    old=a.read_receipt(a.ROOT/'regression.json.gz')['reference']
+    lineage=[]
+    for label,path,expected in (('old',Path(old['path']),old['sha256']),
+        ('r2',c.R2,json.loads((ROOT/'regression-before.json').read_text())['references']['r2']['sha256']),
+        ('v5',c.V5,json.loads((ROOT/'regression-before.json').read_text())['references']['v5']['sha256'])):
+        a.checked_path(path,expected)
+        header=a.read_receipt(path)
+        identity=header.get('identity',{})
+        revision=identity.get('code_revision')
+        ancestry={}
+        for decision_sha in ('442d1322','22c9078e','ec7d8c0c'):
+            result=subprocess.run(['git','merge-base','--is-ancestor',decision_sha,str(revision)],capture_output=True)
+            ancestry[decision_sha]=True if result.returncode==0 else False if result.returncode==1 else None
+        lineage.append(dict(label=label,path=str(path),sha256=expected,code_revision=revision,
+            execution_revision=identity.get('execution_revision'),contains_decisions=ancestry,
+            parameter_sha256=identity.get('parameter_sha256'),sources=identity.get('sources')))
+    a.write(ROOT/'reference-generation.json',dict(references=lineage))
     summary['C2']={}
     for variant in ('px','act'):
         rows=[r for r in records if variant in r.get('v5_changed_columns',{})]
