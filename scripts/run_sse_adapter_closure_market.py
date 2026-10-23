@@ -149,8 +149,14 @@ def market_worker(code):
                 key=variant+'_'+label
                 vectors[key]=vector
                 timings[key]=timing
+        removed_zero={int(item.removed_cancel_seq) for oid,item in plan.classifications.items()
+            if oid not in facts.index and pd.notna(item.removed_cancel_seq)}
+        remaining={name:int((frame.seq.isin(removed_zero) &
+            (frame.etype.eq('cancel') if name=='events' else frame.event_leg.eq('cancel'))).sum())
+            for name,frame in tables(s) if name!='lifecycle'}
         result=dict(code=code,status='completed',comparison=comparison,samples=samples,
             vectors=vectors,timings=timings,input_timing=input_timing,
+            zero_visible_automatic_cancels=len(removed_zero),automatic_cancel_rows_by_table=remaining,
             automatic_cancel_rows_remaining=int((s.events.etype.eq('cancel') &
                 s.events.seq.isin(facts.attrs.get('removed_cancel_sequences',()))).sum()))
     except Exception as error:
@@ -214,6 +220,9 @@ def market(args):
             row['hashes']={k:a.digest(v) for k,v in vectors.items()}
             row['engine_comparison']={v:dict(columns=len(common.COLUMNS),changed_columns=[col for col,ok in
                 zip(common.COLUMNS,c.exact(vectors[v+'_S'],vectors[v+'_H'])) if not ok])
+                for v in ('px','act') if v+'_S' in vectors}
+            row['v5_changed_columns']={v:[col for col,ok in zip(common.COLUMNS,c.exact(
+                np.asarray([refs['vectors'][(row['code'],v)][col] for col in common.COLUMNS],float),vectors[v+'_S'])) if not ok]
                 for v in ('px','act') if v+'_S' in vectors}
         available=max(0,30-len(samples))
         samples.extend(dict(code=row['code'],**sample) for sample in row.pop('samples',[])[:available])
