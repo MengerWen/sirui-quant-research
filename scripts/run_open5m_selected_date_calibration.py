@@ -974,6 +974,7 @@ def run(args: argparse.Namespace) -> int:
             workload_dates.append(day)
         return row, scratch_bytes, collection_started, child_command_seconds
     scratch_peak = 0
+    final_collection_records = []
     pending_dates = [day for day in run_dates if day not in rows_by_date]
     _write_progress(path=args.progress_path.absolute(), dates=dates,
         rows_by_date=rows_by_date, phase="computing_dates", reused_dates=reused_dates)
@@ -982,14 +983,18 @@ def run(args: argparse.Namespace) -> int:
         scratch_peak = max(scratch_peak, scratch_bytes)
         _write_manifest(output_root=output_root, dates=dates,
             selected_dates_sha256=args.expected_dates_sha256, rows_by_date=rows_by_date)
-        atomic_write_json(output_root / "daily_evidence" / f"date={day}" / "collection_timing.json", {
+        timing_record = (output_root / "daily_evidence" / f"date={day}" / "collection_timing.json", {
             "date": day, "child_command_wall_seconds": child_command_seconds,
             "collection_and_publication_wall_seconds": time.perf_counter() - collection_started,
             "boundary": "before child launch through child exit, daily publication validation and manifest write",
             "collection_day_concurrency": concurrency,
         })
-        _write_progress(path=args.progress_path.absolute(), dates=dates,
-            rows_by_date=rows_by_date, phase="date_published", active_date=day, reused_dates=reused_dates)
+        if len(rows_by_date) == len(run_dates):
+            final_collection_records = [timing_record]
+        else:
+            _write_progress(path=args.progress_path.absolute(), dates=dates,
+                rows_by_date=rows_by_date, phase="date_published", active_date=day,
+                reused_dates=reused_dates, publication_records=[timing_record])
         print(json.dumps({"date": day, "completed": len(rows_by_date), "selected": len(dates),
                           "pack_bytes": row["bytes"]}, ensure_ascii=False, sort_keys=True), flush=True)
 
@@ -1016,6 +1021,7 @@ def run(args: argparse.Namespace) -> int:
             raise RuntimeError("single-day collection scratch contains orphan files")
         _write_progress(path=args.progress_path.absolute(), dates=dates,
             rows_by_date=rows_by_date, phase="collection_complete", publication_records=[
+                *final_collection_records,
                 (output_root / "run_summary.json", summary),
                 (output_root / "business_correctness.json", correctness)])
         if collection_date is None:
@@ -1047,6 +1053,7 @@ def run(args: argparse.Namespace) -> int:
         rows_by_date=rows_by_date,
         phase="merging",
         reused_dates=reused_dates,
+        publication_records=final_collection_records,
     )
     f40_started = time.perf_counter()
     if raw_config["structural_calibration"].get("f40_staged_calibration"):
