@@ -107,6 +107,33 @@ def test_linear_candidate_blocks_accept_empty_axis():
         integer, 1., params, (math.inf, math.inf, 0.), max_pairs=7)) == []
 
 
+@pytest.mark.parametrize("limit", [1, 97, 250000])
+@pytest.mark.parametrize("theta_qty", [.107, 1e-300, 1e300])
+def test_best_score_bound_preserves_exact_winners_and_complete_counts(limit, theta_qty):
+    from algobench.formal_f40_candidates import best_candidate_positions
+    rng = np.random.default_rng(20261024)
+    n, m = 13, 1100
+    starts = np.arange(n, dtype=np.int64)
+    stops = np.full(n, m, dtype=np.int64)
+    index = dict(sequence=np.arange(m, dtype=float) + n + 1,
+        price=rng.choice([99., 100., np.nextafter(100., 101.)], m),
+        quantity=rng.choice([np.nextafter(0., 1.), 1., np.nextafter(1., 2.), 2., 1e300], m),
+        order_id=np.arange(m, dtype=float), timestamp_ns=np.arange(m, dtype=np.int64) * 10**7 + 1)
+    parameters = StructuralCalibrationParameters(theta_qty=theta_qty, theta_wall_seconds=.01,
+        theta_price_ticks=.1, theta_events=100., f40_search_event_gap=1e6)
+    args = (starts, stops, index, np.zeros(n, dtype=np.int64), np.full(n, 100.),
+        np.ones(n), np.zeros(n, dtype=np.int64), 1., parameters, (math.inf, math.inf, 0.))
+    with np.errstate(all="ignore"):
+        original = list(linear_candidate_blocks(*args, max_pairs=limit))
+        bounded = list(linear_candidate_blocks(*args, max_pairs=limit, best_only=True))
+    for expected, actual in zip(original, bounded, strict=True):
+        assert expected[3] == actual[3]
+        before = best_candidate_positions(expected[0], expected[2], n)
+        after = best_candidate_positions(actual[0], actual[2], n)
+        for a, b in zip(expected[:3], actual[:3]):
+            np.testing.assert_array_equal(a[before].view(np.uint64), b[after].view(np.uint64))
+
+
 def test_candidate_projection_preserves_source_and_ignores_unrelated_metadata():
     from test_f40_streaming_matching import graph_case
     episodes, orders, params = graph_case(300)

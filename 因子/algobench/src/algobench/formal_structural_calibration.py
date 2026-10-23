@@ -692,12 +692,13 @@ _f40_eligible_pairs = (njit(cache=True, nogil=True)(_f40_eligible_pairs_impl)
 
 
 def _f40_weighted_blocks(starts, stops, index, end_sequence, episode_price, consumed,
-        end_timestamp, raw_units, parameters, envelope):
+        end_timestamp, raw_units, parameters, envelope, *, best_only=False, score_floor=-np.inf):
     if njit is not None and parameters.p == 1 and all(math.isfinite(value) and value > 0 for value in (
             parameters.theta_wall_seconds, parameters.theta_events, parameters.theta_price_ticks, parameters.theta_qty)):
         from .formal_f40_candidates import linear_candidate_blocks
         yield from linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, consumed,
-            end_timestamp, raw_units, parameters, envelope, max_pairs=_F40_CANDIDATE_PAIR_BATCH)
+            end_timestamp, raw_units, parameters, envelope, max_pairs=_F40_CANDIDATE_PAIR_BATCH,
+            best_only=best_only, score_floor=score_floor)
         return
     for ep, op in _ragged_window_pairs(starts, stops):
         keep, full_count = _f40_eligible_pairs(ep, op, index["sequence"], index["price"],
@@ -844,9 +845,11 @@ def build_f40_candidates(
             anchors["wall"][output_positions] = (order_timestamp_ns[found] - end_timestamp_ns[existing]) / 1e9
             anchors["event"][output_positions] = side_index["sequence"][found] - episode_end_seq[existing]
             anchors["price"][output_positions] = np.abs(side_index["price"][found] - episode_price[existing]) / raw_units_per_tick
+        score_floor = -weight_envelope[0] / parameters.theta_price_ticks if minimum_weight > 0 and math.isfinite(weight_envelope[0]) else -math.inf
         for episode_positions, order_positions, weight, full_count in _f40_weighted_blocks(
                 starts, stops, side_index, episode_end_seq, episode_price, consumed_qty,
-                end_timestamp_ns, raw_units_per_tick, parameters, weight_envelope):
+                end_timestamp_ns, raw_units_per_tick, parameters, weight_envelope,
+                best_only=best_only, score_floor=score_floor):
             full_candidate_count += full_count
             submit_sequence = side_index["sequence"][order_positions]
             replacement_order_id = side_index["order_id"][order_positions]
