@@ -165,6 +165,22 @@ def test_pipe_page_fills_bounded_buffers_without_per_chunk_budget_callbacks(monk
     assert not writer.is_alive()
 
 
+@pytest.mark.skipif(os.name != 'posix', reason='Linux客户端管道容量')
+def test_native_query_process_uses_bounded_pipe_and_returns_complete_page():
+    import fcntl
+    sizes = []
+    def factory(command, **kwargs):
+        process = subprocess.Popen([sys.executable, '-c',
+            'import sys; sys.stdin.buffer.read(); sys.stdout.buffer.write('+repr(DATA)+')'], **kwargs)
+        sizes.append(fcntl.fcntl(process.stdout.fileno(), fcntl.F_GETPIPE_SZ))
+        return process
+    metrics = gateway.StreamMetrics()
+    actual = load_bounded_code_range(spec(), popen_factory=factory, metrics=metrics)
+    assert sum(len(frame) for frame in actual.values()) == 4
+    assert metrics.bytes_read == len(DATA) and metrics.read_rows == 4
+    assert sizes == [1 << 20]
+
+
 def test_query_timing_separates_lock_first_chunk_transfer_and_parse(monkeypatch):
     from contextlib import contextmanager
     from snapshot import bounded_page_io as bounded

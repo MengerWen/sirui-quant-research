@@ -88,10 +88,13 @@ def _read_one(
             time.sleep(min(60.0, remaining))
         metrics.trading_window_wait_seconds += time.perf_counter()-window_started
         started = time.perf_counter()
-        process = popen_factory(
-            gateway._mysql_command(login_path=login_path, database=database),
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0,
-        )
+        command = gateway._mysql_command(login_path=login_path, database=database)
+        pipe_options = {}
+        if os.name == 'posix':
+            command = ['stdbuf', '-o1M', *command]
+            pipe_options['pipesize'] = 1 << 20
+        process = popen_factory(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, bufsize=0, **pipe_options)
         if any(pipe is None for pipe in (process.stdin, process.stdout, process.stderr)):
             gateway._terminate_process(process)
             raise gateway.DorisQueryError("mysql subprocess did not expose all required pipes")
