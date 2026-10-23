@@ -1,0 +1,34 @@
+Running as unit: guard-structural-best-replay-checks-b996711c.scope; invocation ID: b6a4d3f4c806482fbf7a8215e995ebc7
+........................................................................ [ 61%]
+.............................................                            [100%]
+=============================== warnings summary ===============================
+::test_input_evidence_cannot_extend_the_calibration_cutoff
+  /home/wangly/src/sirui-quant-research/scripts/tests/test_channel_closed_calibration_inputs.py:248: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    tables = [pd.concat([getattr(item, name) for item in items]) for name in ('order', 'trade', 'cancel')]
+
+::test_calibration_input_requires_an_explicit_closure_start
+  /home/wangly/src/sirui-quant-research/scripts/tests/test_channel_closed_calibration_inputs.py:261: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    tables = [pd.concat([getattr(item, name) for item in items]) for name in ('order','trade','cancel')]
+
+::test_scheduler_passes_channel_evidence_to_the_real_consumer
+  /home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+: 12 warnings
+  /home/wangly/src/sirui-quant-research/scripts/tests/test_channel_closed_calibration_inputs.py:333: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    tables = [pd.concat([getattr(item, name) for item in items], ignore_index=True)
+
+::test_channel_partition_preserves_native_duplicates_boundaries_and_channel_order[False]
+::test_channel_partition_preserves_native_duplicates_boundaries_and_channel_order[True]
+  /home/wangly/src/sirui-quant-research/scripts/tests/test_channel_closed_calibration_inputs.py:392: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    tables = [pd.concat([getattr(item, name) for item in items], ignore_index=True)
+
+::test_date_extraction_reserves_parser_slots_serializes_and_restores_after_failure
+::test_active_capacity_reserves_parser_slots_and_releases_them_after_extraction
+::test_waiting_parent_releases_its_slot_before_fork_and_reacquires_before_reduce
+  /usr/lib/python3.14/multiprocessing/popen_fork.py:70: DeprecationWarning: This process (pid=1058466) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+117 passed, 20 warnings in 13.27s
+GUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural-best-replay-checks_20261023T093403Z_3ca1cb68d6ea4bebb1e17abc55e492a4.json

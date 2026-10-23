@@ -1,0 +1,9 @@
+{
+  "runtime_revision": "079b1a593d11250ea36b418ead997f2fbeccbaa8",
+  "scientific_code_sha256": "a6384b717f72a018cc305e5bb53db1b9856def22ab35f1e47172dd3776adee8e",
+  "calculation_contract_hash": "0cf1e693d36bc2365efcc4b8ae4edee06fa41654514e6221facf4b272ac8d636",
+  "actual_kernel_complete_validation_passed": true,
+  "kernel_sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac",
+  "compatibility_sha256": "a0bb062f9f7d2d220eff4664d4ab037254a691069424a1d309d3b7c7f3458a50",
+  "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python"
+}

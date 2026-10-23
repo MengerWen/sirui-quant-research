@@ -1,0 +1,32 @@
+{
+  "observed_utc": "2026-10-23T09:46:47Z",
+  "guard_pid": 1061313,
+  "guard_alive": true,
+  "scope_unit": "guard-structural601-best-resume-r02-f7a44e54.scope",
+  "progress": {
+    "active_date": "2024-07-15",
+    "completed_date_count": 128,
+    "cutoff_truncated_blocks": 0,
+    "cutoff_unpublished_quantity": 0,
+    "data_source_gap_stock_days": 0,
+    "phase": "validating_completed_dates",
+    "published_f40_fact_bytes": 16077000432,
+    "published_pack_bytes": 2523336968,
+    "reused_date_count": 128,
+    "schema_version": "open5m-structural-calibration-selected-progress-v1",
+    "selected_date_count": 601,
+    "updated_at": "2026-10-23T09:46:11.503234+00:00"
+  },
+  "progress_sha256": "cbdfeaa5a85205767477d38d9ce09b3429ec7a7b172125ff62c5dec34f83e00f",
+  "original_501_source_identities_unchanged": true,
+  "formal_manifest_sha256": "ee7be7405ae0c51520fd346291fcbacf0cf61263046e45c09045a328fc44f59c",
+  "resource_limits": {
+    "cpu.max": "1600000 100000",
+    "memory.max": "107374182400",
+    "memory.swap.max": "0"
+  },
+  "memory_peak_bytes": 474783744,
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+  "f40_started": false,
+  "log_tail": "Running as unit: guard-structural601-best-resume-r02-f7a44e54.scope; invocation ID: 8b6ced8fc7b0435586a8ba2fe8a82cc2\n"
+}
