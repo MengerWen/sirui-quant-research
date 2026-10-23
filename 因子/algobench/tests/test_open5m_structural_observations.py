@@ -1,6 +1,7 @@
 from copy import deepcopy
 import importlib.util
 import json
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -44,7 +45,8 @@ def test_disabled_support_canary_checks_all_retained_arrays_counts_and_daily_boa
 
 
 @pytest.mark.parametrize("fault", [None, "missing", "conflicting", "date"])
-def test_positive_count_trace_covers_every_evidence_stock_and_rejects_conflicts(tmp_path, fault):
+@pytest.mark.parametrize('native', [False, True])
+def test_positive_count_trace_covers_every_evidence_stock_and_rejects_conflicts(tmp_path, fault, native, monkeypatch):
     module = comparator()
     root = tmp_path/"daily_supports/date=2025-04-02"
     root.mkdir(parents=True)
@@ -60,6 +62,24 @@ def test_positive_count_trace_covers_every_evidence_stock_and_rejects_conflicts(
         records.append(duplicate)
     if fault == "date": records[0]["date"] = "2024-12-30"
     trace.write_text("\n".join(json.dumps(row) for row in records)+"\n")
+    if native:
+        from algobench.artifact_io import ObjectPublication
+        raw = trace.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        class Publication:
+            def readback_sha256(self, path):
+                assert path == trace
+                return digest
+            def stage_verified(self, path, destination, *, expected_sha256, maximum_bytes):
+                assert path == trace and expected_sha256 == digest and maximum_bytes >= len(raw)
+                destination.write_bytes(raw)
+        monkeypatch.setattr(ObjectPublication, 'for_path', lambda path: Publication() if path == trace else None)
+        original = Path.open
+        def open_local(path, *args, **kwargs):
+            if path == trace:
+                raise PermissionError('挂载元数据尚未刷新')
+            return original(path, *args, **kwargs)
+        monkeypatch.setattr(Path, 'open', open_local)
     identity = {"date": "2025-04-02", "facts": [{"code": code} for code in ("000001", "000002")]}
     if fault:
         with pytest.raises(ValueError): module.lambda42_positive_counts(root, identity)

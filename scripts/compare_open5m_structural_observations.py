@@ -7,6 +7,8 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import tempfile
+from contextlib import ExitStack
 
 import pyarrow as pa
 import pyarrow.ipc as ipc
@@ -15,12 +17,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 from algobench.formal_f40_stages import validate_f40_sources
 from algobench.ml.artifacts import atomic_write_json
+from algobench.artifact_io import ObjectPublication
 
 R19_ONLY_SUPPORTS = frozenset({"z12.bid_top5_depth", "z12.ask_top5_depth", "lambda_RV.v32"})
 BBO_LOGICS = frozenset({"best_quote_response_own_bbo", "best_quote_response_opposite_bbo"})
 
 
 def digest(path):
+    publication = ObjectPublication.for_path(path)
+    if publication is not None:
+        return publication.readback_sha256(path)
     with path.open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
@@ -57,7 +63,15 @@ def observation_identity(root):
 def lambda42_positive_counts(root, identity):
     trace = root.parent.parent/"daily_evidence"/root.name/"scheduler_progress.jsonl"
     counts = {}
-    with trace.open(encoding="utf-8") as handle:
+    with ExitStack() as readers:
+        publication = ObjectPublication.for_path(trace)
+        local = trace
+        if publication is not None:
+            staging = readers.enter_context(tempfile.TemporaryDirectory(prefix='structural-trace-read-'))
+            local = Path(staging)/trace.name
+            publication.stage_verified(trace, local, expected_sha256=publication.readback_sha256(trace),
+                maximum_bytes=128*1024**2)
+        handle = readers.enter_context(local.open(encoding='utf-8'))
         for line in handle:
             row = json.loads(line)
             details = row.get("details", {})
