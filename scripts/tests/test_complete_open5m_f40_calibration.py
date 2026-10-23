@@ -1,0 +1,56 @@
+from copy import deepcopy
+import hashlib
+from pathlib import Path
+
+import pytest
+
+from complete_open5m_f40_calibration import complete_bundle, CORE_GROUPS
+from calibrate_open5m_f40_stages import _canonical
+from algobench.formal_calibration_scope import FULL_DATES_SHA256, CORRECTED344_GROUPS
+
+
+def inputs():
+    root = Path(__file__).resolve().parents[2]
+    dates = (root/'因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt').read_text().splitlines()
+    core = dict(dates=dates, schema_version='open5m-structural-calibration-corrected-344-core-bundle-v1',
+        calibration_status='complete', business_revision='source-revision',
+        parameter_groups={n: dict(values={'preserved': n}, sample_quality={'count': 601}) for n in CORE_GROUPS})
+    staged = dict(business_revision='execution-revision', dates=dates, selected_dates_sha256=FULL_DATES_SHA256,
+        parameters=dict(f40_episode_wall_seconds=0.2, f40_episode_event_gap=11,
+            f40_search_wall_seconds=1.1, f40_search_event_gap=27, f40_price_upper_ticks=4, lambda40=0.03),
+        theta40_L=2., rounds=[dict(round=1, theta40_L_output=2.)],
+        stages=[dict(stage=s, daily_receipt_hashes={d:'a'*64 for d in dates})
+            for s in ['episode','anchor','cost','match_1']])
+    staged['content_sha256'] = hashlib.sha256(_canonical(staged)).hexdigest()
+    return core, staged
+
+
+def build(core, staged):
+    return complete_bundle(core, staged, revision='execution-revision', core_path='/source/core.json',
+        core_sha256='b'*64, staged_path='/output/f40_stages.json', science={'identity': 'f40-execution'})
+
+
+def test_completed_bundle_keeps_core_values_and_source_identity():
+    core, staged = inputs()
+    original = deepcopy(core)
+    result = build(core, staged)
+    assert core == original
+    assert tuple(result['parameter_groups']) == CORRECTED344_GROUPS
+    assert all(result['parameter_groups'][n] == original['parameter_groups'][n] for n in CORE_GROUPS)
+    assert result['frozen_core_source']['business_revision'] == 'source-revision'
+    assert result['f40_execution_scientific_code'] == {'identity': 'f40-execution'}
+    assert result['parameter_groups']['lambda40']['values'] == {'lambda40': 0.03}
+
+
+@pytest.mark.parametrize('change', ['dates','stage','round','receipt','hash'])
+def test_incomplete_or_modified_stages_cannot_be_published(change):
+    core, staged = inputs()
+    if change == 'dates': staged['dates'] = staged['dates'][:-1]
+    if change == 'stage': staged['stages'].pop()
+    if change == 'round': staged['rounds'].append(dict(round=2))
+    if change == 'receipt': staged['stages'][0]['daily_receipt_hashes'].pop(core['dates'][0])
+    if change != 'hash':
+        staged['content_sha256'] = hashlib.sha256(_canonical({k:v for k,v in staged.items() if k!='content_sha256'})).hexdigest()
+    else: staged['theta40_L'] = 3.
+    with pytest.raises(ValueError):
+        build(core, staged)
