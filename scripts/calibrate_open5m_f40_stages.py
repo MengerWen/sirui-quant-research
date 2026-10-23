@@ -60,6 +60,15 @@ def _matching_pool(workers, component_workers=1):
                 os.environ["SIRUI_F40_MATCH_LOCK"] = previous
 
 
+@contextmanager
+def _stage_pool(shared, stage, workers, component_workers):
+    if shared is not None:
+        yield shared
+    else:
+        with _matching_pool(stage_workers(stage, workers), component_workers) as pool:
+            yield pool
+
+
 def _collect_f40_stage_with_resources(task):
     started = time.perf_counter()
     os.environ["SIRUI_F40_CURRENT_STOCK"] = f"{task[1]['date']}/{task[1]['code']}"
@@ -79,6 +88,8 @@ def _stage_worker_resources(result, started):
     if sys.platform == "linux":
         import resource
         peak = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) * 1024
+        from algobench.formal_worker_memory import reclaim_worker_memory
+        reclaim_worker_memory(minimum_resident_bytes=512 * 1024**2)
     telemetry = {**telemetry, "worker_pid": os.getpid(),
         "worker_process_peak_rss_bytes": peak, "worker_wall_seconds": time.perf_counter() - started}
     return day, code, supports, telemetry
@@ -427,10 +438,10 @@ def stage_concurrency(stage, day_concurrency, overrides=None):
 
 
 def stage_workers(stage, workers):
-    return min(workers, 15) if stage == 'anchor' else workers
+    return min(workers, 15)
 
 
-def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None):
+def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None, shared_pool=None):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
     if component_workers < 1 or workers * component_workers > 16:
@@ -462,8 +473,7 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         stage_started = time.perf_counter()
         by_name = {}
         receipts = {}
-        # 阶段结束即关闭worker，归约前释放其堆与数值库临时内存。
-        with _matching_pool(stage_workers(stage, workers), component_workers) as pool:
+        with _stage_pool(shared_pool, stage, workers, component_workers) as pool:
             def run_day(day, inputs):
                 path, source = inputs
                 return _day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
@@ -494,14 +504,15 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         del runs, combined, by_name
         stages.append({"stage": stage, "input_parameters": asdict(parameters), "theta40_L_input": theta_length, "quantiles": quantiles, "daily_receipt_hashes": receipts})
         stage_timings[stage] = time.perf_counter() - stage_started
-        atomic_write_json(timing_path, {"business_revision": revision, "stage_wall_seconds": stage_timings,
+        _publish_stage_record(timing_path, {"business_revision": revision, "stage_wall_seconds": stage_timings,
             "workers": workers, "day_concurrency": day_concurrency, "component_workers": component_workers,
             "matching_memory_bytes": F40_GRAPH_MEMORY_BYTES,
             "candidate_memory_bytes_per_worker": F40_CANDIDATE_CACHE_BYTES,
             "stage_day_concurrency": date_resources,
             "stage_workers": {name:stage_workers(name, workers) for name in date_resources},
             "input_cache": input_cache.telemetry() if input_cache is not None else None,
-            "boundary": "stage entry through all date tasks, pool shutdown, cache preparation, reduction and quantiles"})
+            "shared_process_pool": shared_pool is not None,
+            "boundary": "stage entry through all date tasks, cache preparation, reduction and quantiles; invocation pool lifecycle is shared"})
         if stage == "episode":
             parameters = replace(parameters, f40_episode_wall_seconds=math.ceil(quantiles["episode_wall_seconds"]*1e9)/1e9, f40_episode_event_gap=math.ceil(quantiles["episode_event_gate"]))
         elif stage == "anchor":
@@ -531,15 +542,19 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         if registries or len(audit_registries) == 1:
             result['source_gap_registry_sha256'] = next(iter(registries or audit_registries))
     result["content_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()
-    atomic_write_json(root / "f40_stages.json", result)
+    _publish_stage_record(root / "f40_stages.json", result)
     return result
 
 
 def calibrate_f40_stages(*, input_cache_bytes=8*1024**3, **kwargs):
     if input_cache_bytes < 0:
         raise ValueError("F40 input cache budget must be nonnegative")
-    if not input_cache_bytes:
-        return _calibrate_f40_stages(**kwargs)
-    with tempfile.TemporaryDirectory(prefix="sirui-f40-inputs-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as root:
-        cache = ValidatedF40SourceCache(Path(root)/"inputs", input_cache_bytes)
-        return _calibrate_f40_stages(input_cache=cache, **kwargs)
+    workers, components = kwargs.get('workers', 2), kwargs.get('component_workers', 1)
+    if workers < 1 or components < 1 or workers * components > 16:
+        raise ValueError("F40 workers times component workers must be between 1 and 16")
+    with _matching_pool(stage_workers('match_1', workers), components) as pool:
+        if not input_cache_bytes:
+            return _calibrate_f40_stages(shared_pool=pool, **kwargs)
+        with tempfile.TemporaryDirectory(prefix="sirui-f40-inputs-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as root:
+            cache = ValidatedF40SourceCache(Path(root)/"inputs", input_cache_bytes)
+            return _calibrate_f40_stages(input_cache=cache, shared_pool=pool, **kwargs)
