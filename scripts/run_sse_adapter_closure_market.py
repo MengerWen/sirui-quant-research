@@ -26,13 +26,15 @@ def tables(value):
 def static_reads():
     rows=[]
     names=[x.removeprefix('attrs.') for x in CANDIDATES]
-    pattern=re.compile(r'\b('+'|'.join(re.escape(x) for x in names)+r')\b')
-    for root in (a.REPO/'因子/algobench/src/algobench',a.REPO/'lv2_snapshot_workspace/src/snapshot'):
+    aliases={'VENDOR_AGGRESSOR_SIDE_COLUMN':'vendor_aggressor_side_raw'}
+    pattern=re.compile(r'\b('+'|'.join(re.escape(x) for x in names+list(aliases))+r')\b')
+    for root in (a.REPO/'因子/algobench/src/algobench',a.REPO/'lv2_snapshot_workspace/src/snapshot',
+                 a.REPO/'因子/lowlat/src/lowlat'):
         for path in sorted(root.rglob('*.py')):
             if '/audits/' in path.as_posix(): continue
             for n,line in enumerate(path.read_text(encoding='utf-8').splitlines(),1):
                 for name in sorted(set(pattern.findall(line))):
-                    rows.append(dict(candidate=name,path=str(path.relative_to(a.REPO)),line=n,source=line.strip()))
+                    rows.append(dict(candidate=aliases.get(name,name),path=str(path.relative_to(a.REPO)),line=n,source=line.strip()))
     pd.DataFrame(rows).to_csv(ROOT/'whitelist-static-occurrences.csv',index=False)
     return len(rows)
 
@@ -83,7 +85,8 @@ def whitelist(args):
         if set(existing)!=set(selected): raise ValueError('whitelist repair sample differs')
         for row in rows:
             if row.get('status')=='completed':
-                row['tests']=[t for t in existing[row['code']]['tests'] if t['candidate'] not in SELECTED_CANDIDATES]+row['tests']
+                row['tests']=[dict(t,execution_revision=t.get('execution_revision',prior['revision']))
+                    for t in existing[row['code']]['tests'] if t['candidate'] not in SELECTED_CANDIDATES]+row['tests']
     allowed=[name for name in CANDIDATES if len(rows)==10 and
         all(r.get('status')=='completed' and len([t for t in r['tests'] if t['candidate']==name])==2
             and all(t['passed'] for t in r['tests'] if t['candidate']==name) for r in rows)]
