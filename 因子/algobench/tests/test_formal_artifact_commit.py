@@ -113,7 +113,7 @@ def test_native_control_reader_uses_publication_mapping_for_all_bound_inputs(tmp
                 raise StorageError(404)
             if key.endswith("denied.json"):
                 raise StorageError(403)
-            return {"key": key}
+            return {"key": key, "bytes": 123, "etag": "fixed"}
         def hash(self, identity):
             return "sha:" + identity["key"]
     monkeypatch.setitem(sys.modules, "cleanup_precheck_prediction_exports", SimpleNamespace(
@@ -124,7 +124,7 @@ def test_native_control_reader_uses_publication_mapping_for_all_bound_inputs(tmp
     for relative in ("outputs/sirui/published/szse-model328-factor-bank/day/receipt.json",
                      "outputs/sirui/published/structural-calibration-grouped-v1/calibration/parameters.json"):
         path = tmp_path / relative
-        assert reader.readback_sha256(path) == "sha:" + relative
+        assert reader.readback_sha256(path) == "digest"
         assert reader.read_json(path, with_sha256=True) == ({"key": relative}, "digest")
     assert reader.read_json(tmp_path / "missing.json", optional=True) is None
     with pytest.raises(StorageError) as error:
