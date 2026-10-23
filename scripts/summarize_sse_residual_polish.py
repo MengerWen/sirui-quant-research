@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+import argparse
 import csv
 import hashlib
 import json
@@ -35,14 +36,19 @@ def csv_write(path,rows):
         writer=csv.DictWriter(stream,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
 
 
-def guard(pointer):
+def guard(pointer,*,require_success=True):
     path=Path(pointer.read_text().strip());value=json.loads(path.read_text())
-    if value['exit_code']!=0:raise ValueError('guard did not complete: '+str(path))
-    return dict(path=str(path),sha256=sha(path),revision=value['git_revision'],
+    if require_success and value['exit_code']!=0:raise ValueError('guard did not complete: '+str(path))
+    return dict(path=str(path),sha256=sha(path),revision=value['git_revision'],exit_code=value['exit_code'],
         business_command_timing=value['business_command_timing'],resource_usage=value['resource_usage'])
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--october-result',default='crossday-2024-10-08')
+    parser.add_argument('--october-guard',default='crossday-2024-10-08-guard.json')
+    args=parser.parse_args()
+    if any(Path(x).name!=x for x in (args.october_result,args.october_guard)):raise ValueError('result name outside task root')
     output=ROOT/'delivery';output.mkdir(exist_ok=True)
     source=ROOT/'market.json';market=json.loads(source.read_text())
     groups=defaultdict(lambda:dict(orders=0,stocks=0,signed=0.,absolute=0.))
@@ -81,12 +87,16 @@ def main():
         response=dict(records=len(counter),unique_orders=len({(r['code'],r['order_id']) for r in counter}),
             all_counterfactual_restored=all(r['restored'] for r in counter)),crossday=[])
     for day in ('2024-07-01','2024-10-08'):
-        directory=ROOT/('crossday-'+day);path=directory/'summary.json';value=json.loads(path.read_text())
+        directory=ROOT/(args.october_result if day=='2024-10-08' else 'crossday-'+day)
+        path=directory/'summary.json';value=json.loads(path.read_text())
         if not all(r['status']=='completed' for r in value['records']):raise ValueError('crossday incomplete: '+day)
         entry={k:value[k] for k in ('date','revision','selection','publication_timing','clock_timing','timing','end_to_end_seconds')}
         entry.update(path=str(path),sha256=sha(path),input_unequal_stocks=sum(any(not c['equal'] for c in r['comparison'].values()) for r in value['records']),
             parameter_sha256=value['identity']['parameter_sha256'],
-            guard=guard(ROOT/('crossday-'+day+'-guard.json')),comparisons={})
+            guard=guard(ROOT/(args.october_guard if day=='2024-10-08' else 'crossday-'+day+'-guard.json')),comparisons={})
+        if value.get('resume'):
+            entry['resume']=value['resume']
+            entry['initial_guard']=guard(ROOT/('crossday-'+day+'-guard.json'),require_success=False)
         for comparison in value['tables']:
             source_csv=directory/(comparison+'.csv')
             with source_csv.open() as stream:rows=list(csv.DictReader(stream))

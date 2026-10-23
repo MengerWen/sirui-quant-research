@@ -120,6 +120,7 @@ def main():
             raise ValueError('resume date, sample or parameter identity differs')
         if prior['identity']['sources']!=identity['sources']:raise ValueError('resume input source identity differs')
         rows=[r for r in prior['records'] if r['status']=='completed']
+        for row in rows:row.setdefault('execution_revision',prior['revision'])
         with np.load(args.resume_from/'vectors.npz',allow_pickle=False) as archive:
             if archive['columns'].tolist()!=list(common.COLUMNS):raise ValueError('resume columns differ')
             positions={code:i for i,code in enumerate(archive['codes'].tolist())}
@@ -130,7 +131,8 @@ def main():
         phases,timing=a.pool_run(phase_worker,[(code,phase) for code in pending for phase in ('public','clock','native')],budget=args.budget)
         rows.extend(merge_phases(code,phases) for code in pending)
         resume=dict(source=str(args.resume_from),summary_sha256=a.sha(args.resume_from/'summary.json'),
-            vectors_sha256=a.sha(args.resume_from/'vectors.npz'),reused_stocks=len(selected)-len(pending),recomputed_stocks=pending)
+            source_revision=prior['revision'],vectors_sha256=a.sha(args.resume_from/'vectors.npz'),
+            reused_stocks=len(selected)-len(pending),recomputed_stocks=pending)
     else:
         rows,timing=a.pool_run(worker,selected,budget=args.budget)
     complete=[r for r in rows if r['status']=='completed']
@@ -150,6 +152,7 @@ def main():
         np.savez_compressed(directory/'vectors.npz',codes=np.array([r['code'] for r in complete]),columns=np.array(common.COLUMNS),**arrays)
     for row in rows:
         row.pop('vectors',None)
+        row.setdefault('execution_revision',a.revision())
     result=dict(date=args.date,revision=a.revision(),identity=identity,selection=dict(population=len(codes),stocks=len(selected),
         rule='96 个事件数等距分位，加最重三股和已知残差股；以实际存在代码为准',codes=selected),
         tables=tables,records=rows,publication_timing=publication_timing,clock_timing=clock_timing,timing=timing,
