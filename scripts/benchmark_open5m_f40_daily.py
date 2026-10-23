@@ -78,6 +78,7 @@ def run(args):
                     day_concurrency=1, input_cache_bytes=8 * 1024**3, kernel_source=kernel,
                     initial_parameters=asdict(parameters), immutable_sha256s=immutable_hashes,
                     parameter_scope="selected_dates_only", formal_parameter_publication=False,
+                    progress_path=str(args.progress_path.absolute()),
                     python=sys.executable, numpy_version=np.__version__, max_output_bytes=args.max_output_bytes)
     atomic_write_json(root / "identity.json", identity)
     original = stages._day_stage
@@ -112,7 +113,7 @@ def run(args):
                     source_revision=revision, dates=args.dates, revision=revision,
                     dates_sha256=hashlib.sha256(stages._canonical(args.dates)).hexdigest(),
                     workers=args.workers, day_concurrency=1, component_workers=1,
-                    progress_path=root / "progress.json", initial_parameters=parameters)
+                    progress_path=args.progress_path.absolute(), initial_parameters=parameters)
     for path, digest in immutable_hashes.items():
         if stages.file_sha256(Path(path)) != digest:
             raise ValueError("F40 benchmark source identity changed")
@@ -133,6 +134,7 @@ def main():
     parser.add_argument("--kernel-bundle", type=Path, required=True)
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--progress-path", type=Path, required=True)
     parser.add_argument("--dates", nargs="+", required=True)
     parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--max-output-bytes", type=int, default=8 * 1024**3)
