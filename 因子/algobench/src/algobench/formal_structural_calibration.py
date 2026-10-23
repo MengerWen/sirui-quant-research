@@ -175,10 +175,9 @@ def build_f16_priority_primitives(
     )
     old_raw: list[object] = []
     new_raw: list[object] = []
-    for row in edges.itertuples(index=False):
-        old_id = pd.to_numeric(row.cancel_order_id, errors="coerce")
-        old_seq = pd.to_numeric(row.cancel_seq, errors="coerce")
-        new_id = pd.to_numeric(row.replacement_order_id, errors="coerce")
+    edge_columns = [pd.to_numeric(edges[name], errors='coerce') for name in
+        ('cancel_order_id', 'cancel_seq', 'replacement_order_id')]
+    for old_id, old_seq, new_id in zip(*edge_columns, strict=True):
         old_key = (
             (float(old_id), float(old_seq))
             if pd.notna(old_id) and pd.notna(old_seq)
