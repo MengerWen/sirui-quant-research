@@ -15,6 +15,7 @@ from algobench.audits.public_input_whitelist import CANDIDATES, perturb
 
 a,common,np,pd,ROOT=c.a,c.common,c.np,c.pd,c.ROOT
 ALLOW=()
+SELECTED_CANDIDATES=CANDIDATES
 
 
 def tables(value):
@@ -48,12 +49,13 @@ def whitelist_worker(code):
         for variant in ('px','act'):
             value=replace(s,options=replace(s.options,response_variant=variant))
             original,timing=a.engine_values(value,baseline,native_depth=depth,facts=facts)
-            for candidate in CANDIDATES:
+            for candidate in SELECTED_CANDIDATES:
                 try:
                     changed=perturb(value,candidate,seed=int(code)+1701)
                     output,measured=a.engine_values(changed,baseline,native_depth=depth,facts=facts)
                     equal=c.exact(original,output)
                     tests.append(dict(candidate=candidate,variant=variant,passed=bool(equal.all()),
+                        execution_revision=a.revision(),
                         columns=len(original),changed_columns=[k for k,ok in zip(common.COLUMNS,equal) if not ok],
                         original_sha256=a.digest(original),perturbed_sha256=a.digest(output),timing=measured))
                 except Exception as error:
@@ -68,10 +70,20 @@ def whitelist_worker(code):
 
 
 def whitelist(args):
+    global SELECTED_CANDIDATES
+    SELECTED_CANDIDATES=tuple(args.candidates or CANDIDATES)
+    if set(SELECTED_CANDIDATES)-set(CANDIDATES): raise ValueError('unknown whitelist candidate')
+    prior=json.loads((ROOT/'whitelist.json').read_text()) if args.candidates else None
     codes,identity=a.initialize_szse()
     ranked=a.source.population(set(a.SAMPLE)-{'000725'}).sort_values(['N','code'])
     selected=ranked.iloc[np.linspace(0,len(ranked)-1,10,dtype=int)].code.tolist()
     rows,timing=a.pool_run(whitelist_worker,selected,budget=args.budget)
+    if prior is not None:
+        existing={r['code']:r for r in prior['records']}
+        if set(existing)!=set(selected): raise ValueError('whitelist repair sample differs')
+        for row in rows:
+            if row.get('status')=='completed':
+                row['tests']=[t for t in existing[row['code']]['tests'] if t['candidate'] not in SELECTED_CANDIDATES]+row['tests']
     allowed=[name for name in CANDIDATES if len(rows)==10 and
         all(r.get('status')=='completed' and len([t for t in r['tests'] if t['candidate']==name])==2
             and all(t['passed'] for t in r['tests'] if t['candidate']==name) for r in rows)]
@@ -251,6 +263,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mode',choices=('whitelist','market'),required=True)
     p.add_argument('--budget',type=float,default=5400)
+    p.add_argument('--candidates',nargs='+')
     args=p.parse_args()
     if os.name!='posix' or os.environ.get('USER')!='wenjie': p.error('只能在 wenjie 执行')
     ROOT.mkdir(exist_ok=True)
