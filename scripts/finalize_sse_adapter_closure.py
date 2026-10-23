@@ -82,8 +82,9 @@ def finalize():
         record=json.loads(manifest.read_text())
         summary['resources'].append(dict(pointer=pointer.name,path=str(manifest),sha256=a.sha(manifest),
             exit_code=record['exit_code'],usage=record.get('resource_usage'),
-            trading_window=record.get('trading_window')))
-    summary['guard_seconds_before_closeout']=sum(r['usage']['wall_seconds'] for r in summary['resources'])
+            active_wall_seconds=record.get('trading_window',{}).get('active_wall_seconds',
+                record['resource_usage']['wall_seconds']),trading_window=record.get('trading_window')))
+    summary['guard_seconds_before_closeout']=sum(r['active_wall_seconds'] for r in summary['resources'])
     a.write(ROOT/'summary.json',summary)
     if HOT.exists() or HOT.is_symlink(): raise ValueError('hot staging requires inventory: '+str(HOT))
     a.write(ROOT/'hot-cleanup-receipt.json',dict(path=str(HOT),absent=True,generated_files=0,
