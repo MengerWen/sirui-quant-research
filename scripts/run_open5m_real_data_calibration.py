@@ -692,11 +692,20 @@ def collection_scheduler_settings(resources):
     from snapshot.scheduler import SchedulerSettings
     memory_budget = int(os.environ.get('SIRUI_STRUCTURAL_DAY_MEMORY_BUDGET_BYTES',
         resources.get('streaming_memory_budget_bytes', 0)))
+    parser_threads = int(os.environ.get('SIRUI_STRUCTURAL_PARSER_THREADS',
+        resources['parser_threads_per_stream']))
+    compute_workers = int(resources['compute_workers'])
+    if 'SIRUI_STRUCTURAL_PARSER_THREADS' in os.environ:
+        capacity = int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '16'))
+        if (not os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_ROOT')
+                or not 1 <= parser_threads <= 4 or not parser_threads < capacity <= 16):
+            raise ValueError('parser allocation requires shared slots within the sixteen-core budget')
+        compute_workers = capacity - parser_threads
     return SchedulerSettings.from_env(
         extract_workers=int(resources['extract_workers']),
-        compute_workers=int(resources['compute_workers']),
+        compute_workers=compute_workers,
         compute_queue_depth=int(resources['compute_queue_depth']),
-        parser_threads_per_stream=int(resources['parser_threads_per_stream']),
+        parser_threads_per_stream=parser_threads,
         materialized_day_limit=int(resources['materialized_day_limit']),
         worker_internal_threads=int(resources['worker_internal_threads']),
         streaming_compute_workers_after_extraction=int(resources.get('compute_workers_after_extraction', resources['compute_workers'])),

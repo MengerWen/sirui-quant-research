@@ -581,15 +581,15 @@ def validate_collection_resources(config, concurrency):
     shared_slots = resources.get("shared_compute_slots")
     slot_root = os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_ROOT')
     if config['structural_calibration'].get('feature_scope_identity') and slot_root:
+        settings = day_runner.collection_scheduler_settings(resources)
         capacity = int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '12'))
-        parsers = int(resources['parser_threads_per_stream'])
+        parsers = settings.parser_threads_per_stream
         memory = int(os.environ.get('SIRUI_STRUCTURAL_DAY_MEMORY_BUDGET_BYTES',
             resources.get('streaming_memory_budget_bytes', 0)))
         if (os.name != 'posix' or 'hdd-store' in Path(slot_root).resolve().parts
                 or not 1 <= parsers <= 4 or not parsers < capacity <= 16
-                or int(resources['compute_workers']) > capacity
-                or not int(resources['compute_workers']) <= int(resources.get(
-                    'compute_workers_after_extraction', resources['compute_workers'])) <= 16
+                or settings.compute_workers + parsers > capacity
+                or not settings.compute_workers <= settings.streaming_compute_workers_after_extraction <= 16
                 or memory <= 0 or memory * concurrency > 64 * 1024**3
                 or int(resources['extract_workers']) != 1
                 or int(resources['worker_internal_threads']) != 1):

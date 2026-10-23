@@ -4,6 +4,7 @@ import json
 import pytest
 
 import run_open5m_selected_date_calibration as selected
+import run_open5m_real_data_calibration as day_runner
 
 
 def publish_costs(root, day, costs):
@@ -34,3 +35,19 @@ def test_priority_inputs_require_the_signed_scheduler_content(tmp_path):
     path.write_bytes(path.read_bytes()+b'\n')
     with pytest.raises(ValueError, match='scheduler identity differs'):
         selected._priority_codes_from_completed(tmp_path, '2026-01-07', ['2026-01-06'])
+
+
+def test_parser_allocation_returns_cores_to_shared_compute_pool(tmp_path, monkeypatch):
+    resources = dict(extract_workers=1, compute_workers=12, compute_queue_depth=32,
+        parser_threads_per_stream=4, materialized_day_limit=1, worker_internal_threads=1,
+        compute_workers_after_extraction=16)
+    monkeypatch.setenv('SIRUI_STRUCTURAL_CPU_SLOT_ROOT', str(tmp_path))
+    monkeypatch.setenv('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '16')
+    monkeypatch.setenv('SIRUI_STRUCTURAL_PARSER_THREADS', '2')
+    settings = day_runner.collection_scheduler_settings(resources)
+    assert settings.parser_threads_per_stream == 2
+    assert settings.compute_workers == 14
+    assert settings.streaming_compute_workers_after_extraction == 16
+    monkeypatch.delenv('SIRUI_STRUCTURAL_CPU_SLOT_ROOT')
+    with pytest.raises(ValueError, match='shared slots'):
+        day_runner.collection_scheduler_settings(resources)
