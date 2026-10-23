@@ -458,9 +458,7 @@ def _publish_child_day(
         final_root.parent.mkdir(parents=True, exist_ok=True)
         os.replace(source_root, final_root)
     evidence_root = output_root / "daily_evidence" / f"date={day}"
-    from algobench.artifact_io import ObjectPublication
-    if ObjectPublication.for_path(evidence_root) is None:
-        evidence_root.mkdir(parents=True, exist_ok=False)
+    evidence_root.mkdir(parents=True, exist_ok=False)
     evidence_sources = [source for source in sorted(scratch_day.glob('scheduler*')) if source.is_file()]
     if evidence_sources:
         with ThreadPoolExecutor(max_workers=min(4, len(evidence_sources))) as evidence_uploads:
