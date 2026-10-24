@@ -146,14 +146,19 @@ def main():
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--hot', type=Path, required=True)
     parser.add_argument('--expected-revision', required=True)
+    parser.add_argument('--resume-hot', action='store_true')
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
         raise ValueError('pilot requires wenjie and the published target revision')
     ROOT, HOT = args.root, args.hot
-    if ROOT.exists() or HOT.exists():
-        raise ValueError('pilot roots must be new to preserve evidence')
+    if ROOT.exists() or (HOT.exists() and not args.resume_hot):
+        raise ValueError('pilot result root must be new; hot reuse must be explicit')
+    if HOT.is_symlink() or not str(HOT).startswith('/tmp/wenjie-sse-calibration-'):
+        raise ValueError('pilot hot root must be an owned task directory')
     ROOT.mkdir(parents=True)
-    HOT.mkdir(parents=True)
+    HOT.mkdir(parents=True,exist_ok=args.resume_hot)
+    if HOT.stat().st_uid != os.getuid():
+        raise ValueError('pilot hot directory owner differs')
     before, start = a.scope_sample(), time.perf_counter()
     publication = ObjectPublication('/home/wenjie/hdd-store', 'quota/wenjie')
     CONFIG = kernel_config()
@@ -176,16 +181,11 @@ def main():
     if any(not p.present for p in PHASES.values()):
         raise ValueError('selected stock lacks certified phase status')
     mark = time.perf_counter()
-    prepare = json.loads((a.ROOT/'prepare.json').read_text())
-    for entry in prepare['indices']:
-        a.checked_path(entry['path'], entry['sha256'])
-        index = ChannelSequenceIndex.load(entry['path'], expected_clock=EQUITY_CLOCK)
-        if index.day != DAY:
-            raise ValueError('certified Q_equity date differs')
-        CLOCKS[index.channel_no] = index
+    CLOCKS, clock_timing = a.channel_indices(TABLES,input_sha256=a.digest(source['shards']))
     clock_seconds = time.perf_counter()-mark
     PHASE = 'kernel'
     kernels, kt = checked_pool(worker, codes)
+    save(ROOT/'kernel-stage.json',dict(timing=kt,records=summary_rows(kernels)))
     accepted = [r for r in kernels if r['status']=='passed']
     fit = calibrate_hierarchical_kernel_scales([r['kernel'] for r in accepted], config=CONFIG, expected_dates=[DAY])
     scales = {name:estimate.theta for name,estimate in fit.scales.items()}
@@ -193,6 +193,7 @@ def main():
     SCALES, binding = bind_marketability(scales, source_sha256=kernel_sha)
     PHASE = 'reference' if args.mode == 'small' else 'structure'
     structural, st = checked_pool(worker,codes)
+    save(ROOT/'structural-stage.json',dict(timing=st,records=summary_rows(structural)))
     good = [r for r in structural if r['status']=='passed']
     consistency = None
     if args.mode == 'small':
@@ -263,14 +264,17 @@ def main():
     save(ROOT/'summary.json',result)
     TABLES,GROUPS,CLOCKS={}, {}, {}
     a.reclaim_worker_memory()
-    remove_day(HOT/DAY,paths,ROOT/'cleanup')
+    if args.mode == 'p75':
+        remove_day(HOT/DAY,paths,ROOT/'cleanup')
     for path in [*sorted((HOT/'f40_sources').glob('*.parquet')),support_path,archive_path]:
         if path.is_symlink() or not path.resolve().is_relative_to(HOT.resolve()):
             raise ValueError('cleanup target differs from pilot ownership')
         path.unlink()
     (HOT/'f40_sources').rmdir()
     remaining=[str(p) for p in HOT.rglob('*') if p.is_file()]
-    save(ROOT/'closeout.json',dict(remaining_hot_files=remaining,summary_sha256=a.sha(ROOT/'summary.json'),
+    save(ROOT/'closeout.json',dict(remaining_hot_files=remaining,
+        retained_hot_consumer='the_authorized_P75_pilot' if args.mode=='small' else None,
+        summary_sha256=a.sha(ROOT/'summary.json'),
         wall_seconds=time.perf_counter()-start,scope=a.scope_sample()))
     print(json.dumps(dict(mode=args.mode,wall_seconds=result['wall_seconds'],statuses=result['status_counts'],
         support_bytes=result['support_bytes'],f40_bytes=archive['bytes']),ensure_ascii=False),flush=True)

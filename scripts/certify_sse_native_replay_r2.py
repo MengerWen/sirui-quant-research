@@ -356,15 +356,16 @@ def stage_day(day, audit, hot):
         raise ValueError('daily hot input budget exceeds 4 GiB')
     paths = defaultdict(list)
     for index, item in enumerate(selected):
-        source, method = read_verified(item, hot)
         target = directory / f"{item['table']}-{index:04}.parquet"
         if target.exists():
             if target.stat().st_size != item['bytes'] or sha(target)!=item['sha256']:
                 raise CacheIntegrityError('hot source differs: '+str(target))
-        else:
-            shutil.copyfile(source,target)
-            if sha(target) != item['sha256']:
-                raise CacheIntegrityError('hot copy differs: '+str(target))
+            paths[item['table']].append(target)
+            continue
+        source, method = read_verified(item, hot)
+        shutil.copyfile(source,target)
+        if sha(target) != item['sha256']:
+            raise CacheIntegrityError('hot copy differs: '+str(target))
         paths[item['table']].append(target)
         if method == 'verified_object_restore':
             from audit_sse_native_certification_inputs import remove_restored
