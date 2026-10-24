@@ -83,7 +83,6 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     sequence = dict(zip(native.seq.to_numpy(np.int64), channel_index.map_sequence(native.seq.to_numpy(np.int64))))
     mapped = native.copy()
     mapped['seq'] = mapped.seq.map(sequence).astype('int64')
-    births, birth_pre, birth_post = [], [], []
     residual_ids = set()
     # 后态容器只替换公共盘口列，与 build_event_prestate 自身的后态持有一致。
     book_columns = ('best_bid_tick_pre', 'best_ask_tick_pre', 'best_bid_qty_pre', 'best_ask_qty_pre',
@@ -94,27 +93,42 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     residual_post_sequences = {}
     pre_lookup = pre.loc[pre.event_leg.isin(('trade_bid', 'trade_ask'))].set_index(['seq', 'action_order_id'])
     source_lookup = native.set_index('seq', drop=False)
-    for oid, order in replay.orders.items():
-        if not order.initial_trades:
-            continue
-        first_seq = order.initial_trades[0][0]
-        row = source_lookup.loc[first_seq].to_dict()
-        row.update(seq=int(sequence[first_seq])-1, etype='order', order_id=oid, bid_id=0, ask_id=0,
-            side=order.side, ord_type='L', qty=int(order.observed_qty),
-            price_tick=int(order.resting_price if order.native_add_seq is not None else
-                (max if order.side == 'B' else min)(t[3] for t in order.initial_trades)),
-            ts=order.first_ts)
-        births.append(row)
-        if (first_seq, oid) in pre_lookup.index:
-            state = pre_lookup.loc[(first_seq, oid)].to_dict()
-            state.update(seq=row['seq'], etype='order', event_leg='order', action_order_id=oid,
-                action_side=order.side, ord_type='L', price_tick=row['price_tick'], qty=row['qty'], ts=row['ts'],
-                trade_price_tick=0, trade_direction=0, ref_complete_pre=True,
-                qty_ahead_pre=0, amount_reference_price_tick_pre=row['price_tick'],
-                amount_reference_reason_pre='submit_price', count_eligible_pre=True,
-                qty_eligible_pre=True, amount_eligible_pre=True)
-            birth_pre.append(state)
-            birth_post.append(state.copy())
+    initial = [(oid, order) for oid, order in replay.orders.items() if order.initial_trades]
+    first_sequences = np.asarray([order.initial_trades[0][0] for _, order in initial], dtype=np.int64)
+    births = source_lookup.reindex(first_sequences).reset_index(drop=True)
+    births['seq'] = np.asarray([int(sequence[seq])-1 for seq in first_sequences], dtype=np.int64)
+    births['etype'], births['ord_type'] = 'order', 'L'
+    births['order_id'] = np.asarray([oid for oid, _ in initial], dtype=np.int64)
+    births['bid_id'], births['ask_id'] = 0, 0
+    births['side'] = [order.side for _, order in initial]
+    births['qty'] = np.asarray([order.observed_qty for _, order in initial], dtype=np.int64)
+    births['price_tick'] = np.asarray([order.resting_price if order.native_add_seq is not None else
+        (max if order.side == 'B' else min)(t[3] for t in order.initial_trades)
+        for _, order in initial], dtype=np.int64)
+    births['ts'] = pd.to_datetime([order.first_ts for _, order in initial])
+    keys = pd.MultiIndex.from_arrays([first_sequences, births.order_id.to_numpy(np.int64)],
+        names=pre_lookup.index.names)
+    locations = pre_lookup.index.get_indexer(keys)
+    valid = locations >= 0
+    birth_pre = pre_lookup.iloc[locations[valid]].reset_index()
+    entries = births.loc[valid]
+    for name in ('seq', 'etype', 'ord_type', 'price_tick', 'qty', 'ts'):
+        birth_pre[name] = entries[name].to_numpy()
+    birth_pre['event_leg'] = 'order'
+    birth_pre['action_order_id'] = entries.order_id.to_numpy(np.int64)
+    birth_pre['action_side'] = entries.side.to_numpy()
+    birth_pre['trade_price_tick'], birth_pre['trade_direction'] = 0, 0
+    birth_pre['qty_ahead_pre'] = 0
+    birth_pre['amount_reference_price_tick_pre'] = entries.price_tick.to_numpy(np.int64)
+    birth_pre['amount_reference_reason_pre'] = 'submit_price'
+    for name in ('ref_complete_pre', 'count_eligible_pre', 'qty_eligible_pre', 'amount_eligible_pre'):
+        birth_pre[name] = True
+    if not initial:
+        births = pd.DataFrame(columns=mapped.columns)
+    if birth_pre.empty:
+        birth_pre = pd.DataFrame(columns=pre.columns)
+    birth_post = birth_pre.copy()
+    for oid, order in initial:
         if order.native_add_seq is not None:
             residual_ids.add(oid)
             residual_post_sequences[order.initial_trades[-1][0]] = order.native_add_seq
