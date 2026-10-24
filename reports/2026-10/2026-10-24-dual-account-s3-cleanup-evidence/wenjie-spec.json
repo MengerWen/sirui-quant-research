@@ -1,0 +1,63 @@
+{
+  "account": "wenjie",
+  "allowed_prefixes": [
+    "outputs/sirui/sse-clock-validation-20261010/full-r02/"
+  ],
+  "protected_prefixes": [
+    "outputs/sirui/sse-stage1-20261011/",
+    "outputs/sirui/sse-original-v2-20261013/",
+    "outputs/sirui/sse-input-handoff-20261024/",
+    "outputs/sirui/sse-public-v5-calibration-pilot-20261024/"
+  ],
+  "retained_keys": [
+    "outputs/sirui/sse-clock-validation-20261010/full-r02/sh-all-cost.json",
+    "outputs/sirui/sse-clock-validation-20261010/full-r02/sz-all-cost.json",
+    "outputs/sirui/sse-clock-validation-20261010/full-r02/sequence-ordering.json"
+  ],
+  "lifecycle": {
+    "purpose": "已完成的时钟成本及排序诊断；后续频道时钟与公开输入认证已完成",
+    "retained_capability": "成本、分位排名、排序结论、原身份和代码保留；保留全部原始输入及认证来源",
+    "consumer_check": "sh-points/sz-points只属于本次诊断，项目源码及后续认证未引用其路径",
+    "retired_capability": "逐点诊断展开表退役；不保留原表字节恢复义务"
+  },
+  "targets": [
+    {
+      "key": "outputs/sirui/sse-clock-validation-20261010/full-r02/sh-points.parquet",
+      "expected_bytes": 52261577,
+      "expected_etag": "b73884f16f00e4ad3cea49642dd8fff5-4",
+      "classification": "obsolete",
+      "reason": "时钟成本与排序诊断已完成，逐点展开表无后续消费者",
+      "proof": {
+        "retained_sequence": "sequence-ordering.json",
+        "retained_rankings": [
+          "sh-preopen-ranking.parquet",
+          "sz-preopen-ranking.parquet"
+        ],
+        "retained_costs": [
+          "sh-all-cost.json",
+          "sz-all-cost.json"
+        ],
+        "superseding_contract": "reports/2026-10/2026-10-24-sse-input-handoff.md"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-clock-validation-20261010/full-r02/sz-points.parquet",
+      "expected_bytes": 109619946,
+      "expected_etag": "26d01bce40e44ce272593ac5818f4bb6-10",
+      "classification": "obsolete",
+      "reason": "时钟成本与排序诊断已完成，逐点展开表无后续消费者",
+      "proof": {
+        "retained_sequence": "sequence-ordering.json",
+        "retained_rankings": [
+          "sh-preopen-ranking.parquet",
+          "sz-preopen-ranking.parquet"
+        ],
+        "retained_costs": [
+          "sh-all-cost.json",
+          "sz-all-cost.json"
+        ],
+        "superseding_contract": "reports/2026-10/2026-10-24-sse-input-handoff.md"
+      }
+    }
+  ]
+}

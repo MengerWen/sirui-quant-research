@@ -1,0 +1,73 @@
+import hashlib
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).parents[1]))
+import cleanup_s3_retired_trials as m
+
+PREFIX = "outputs/sirui/completed-trial/"
+SHA = hashlib.sha256(b"body").hexdigest()
+
+
+def identity(key):
+    return dict(key=key, bytes=4, etag='"etag"', modified="fixed", uid="1007", mode="33152")
+
+
+def plan():
+    return dict(schema="wangly-s3-cleanup-v1", bucket="wangly", allowed_prefixes=[PREFIX],
+                protected_prefixes=[PREFIX + "selected/"], max_delete_bytes=4,
+                retained=[dict(identity=identity(PREFIX + "summary.json"), sha256=SHA)],
+                entries=[dict(target=identity(PREFIX + "payload.npz"), sha256=SHA,
+                              classification="obsolete", reason="已验收的后续试算替代",
+                              proof={"accepted": PREFIX + "summary.json"})])
+
+
+class Fake:
+    def __init__(self): self.deleted = []
+    def hash(self, identity): return SHA
+    def account(self): return {"details": {"versioning": False, "versioningSuspended": False}}
+    def absent(self, key): return key in self.deleted
+    def delete(self, identity): self.deleted.append(identity["key"])
+
+
+class SafetyTests(unittest.TestCase):
+    def test_rejects_other_account_protected_and_retained_objects(self):
+        p = plan()
+        for key, uid in ((PREFIX + "payload.npz", "1005"),
+                         (PREFIX + "selected/payload.npz", "1007"),
+                         (PREFIX + "summary.json", "1007"),
+                         ("outputs/sirui/other/payload.npz", "1007")):
+            row = dict(p["entries"][0], target=dict(identity(key), uid=uid))
+            with self.assertRaises(ValueError): m.validate(row, p)
+
+    def test_refused_s3_receipt_never_deletes_payload(self):
+        p, objects = plan(), Fake()
+        with tempfile.TemporaryDirectory() as temp:
+            source, receipt = Path(temp)/"plan.json", Path(temp)/"receipt.json"
+            source.write_text(json.dumps(p))
+            def publish(client, account, name, raw):
+                if name == "receipt.json": raise OSError("storage unavailable")
+            with patch.object(m, "publish", side_effect=publish), patch.object(m, "no_references"):
+                with self.assertRaises(OSError):
+                    m.apply(objects, source, receipt, m.digest(source))
+            self.assertEqual(objects.deleted, [])
+            self.assertEqual(json.loads(receipt.read_text())["prepared"]["key"], PREFIX + "payload.npz")
+
+    def test_changed_retained_evidence_stops_before_publication_and_delete(self):
+        p, objects = plan(), Fake()
+        p["retained"][0]["sha256"] = "0"*64
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp)/"plan.json"
+            source.write_text(json.dumps(p))
+            with patch.object(m, "publish") as publish:
+                with self.assertRaises(ValueError):
+                    m.apply(objects, source, Path(temp)/"receipt.json", m.digest(source))
+                publish.assert_not_called()
+            self.assertEqual(objects.deleted, [])
+
+
+if __name__ == "__main__": unittest.main()
