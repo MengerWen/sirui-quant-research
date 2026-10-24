@@ -103,7 +103,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         'bid_prices_topn_pre', 'bid_qty_topn_pre', 'ask_prices_topn_pre', 'ask_qty_topn_pre',
         'bid_depth_topn_pre', 'ask_depth_topn_pre', 'bid_depth_total_pre', 'ask_depth_total_pre',
         'spread_ticks_pre', 'book_imbalance_pre', 'microprice_tick_pre', 'pre_state_complete_pre')
-    projected_post = native_post.copy()
+    projected_post = native_post
     residual_post_sequences = {}
     pre_lookup = pre.loc[pre.event_leg.isin(('trade_bid', 'trade_ask'))].set_index(['seq', 'action_order_id'])
     source_lookup = native.set_index('seq', drop=False)
@@ -158,7 +158,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
                 index=projected_post.index[targets])
     remove = mapped.etype.eq('order') & mapped.order_id.isin(residual_ids)
     public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)
-    public_events = public_events.sort_values('seq', kind='stable').reset_index(drop=True)
+    public_events = public_events.sort_values('seq', kind='stable', ignore_index=True)
     if public_events.seq.duplicated().any():
         raise ValueError('public logical birth conflicts with channel clock')
     public_events['event_pos'] = np.arange(len(public_events), dtype=np.int64)
@@ -172,10 +172,11 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
 
     def project_states(frame, added):
         attrs = dict(frame.attrs)
-        result = frame.loc[keep_states].copy()
+        result = frame.loc[keep_states]
         result['seq'] = mapped_state_sequences
         result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
-        result = result.iloc[state_order].reset_index(drop=True)
+        result = result.iloc[state_order]
+        result.index = pd.RangeIndex(len(result))
         result['event_pos'] = state_positions
         result['ord_type'] = 'L'
         trade = result.event_leg.astype(str).str.startswith('trade')
@@ -208,10 +209,11 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         for row in public_events.itertuples(index=False):
             ledger.consume(row, submit_pre=order_pre.get(int(row.seq), {}))
         lifecycle = ledger.finish()
+    public_events.drop(columns='formal_view', errors='ignore', inplace=True)
     if kernel_projection:
         from .formal_factor_input import FactorInput, FactorInputOptions
         from .sse_visible_input import assert_public_input
-        canonical = public_events.drop(columns='formal_view', errors='ignore')
+        canonical = public_events
         canonical['ord_type'] = 'L'
         canonical['price_tick'] = canonical.price_tick.astype(float)
         aligned = mapped_facts.reindex(lifecycle.order_id)
@@ -237,7 +239,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             public_order_behavior=True, response_variant=variant, union_a=True, trade_price_concentration=True))
         assert_public_input(result, mapped_facts)
     else:
-        result = substitute_public_input(public_events.drop(columns='formal_view', errors='ignore'),
+        result = substitute_public_input(public_events,
             SimpleNamespace(lifecycle=lifecycle, event_prestate=public_pre), mapped_facts,
             variant=variant, take_ownership=True)
     handoff = summarize_public_input(result, mapped_facts, clock=channel_index.identity)
