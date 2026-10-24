@@ -111,9 +111,10 @@ class ChannelSequenceIndex:
                 or np.any(a > np.iinfo(np.int64).max)):
             raise ValueError("native sequence must contain positive integers")
         a = a.astype(np.int64, copy=False)
-        if self.clock == EQUITY_CLOCK and not np.isin(a, self.observed).all():
-            raise ValueError("equity sequence endpoint is not an observed source position")
         base = np.searchsorted(self.observed, a, side="right") if self.clock == EQUITY_CLOCK else a
+        if self.clock == EQUITY_CLOCK and (np.any(base == 0)
+                or not np.array_equal(self.observed[base-1], a)):
+            raise ValueError("equity sequence endpoint is not an observed source position")
         offset = (np.searchsorted(self.births, a, side="right")
                   - np.searchsorted(self.residuals, a, side="right"))
         positive = offset > 0
