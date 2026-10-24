@@ -69,6 +69,7 @@ def resident_buckets(codes):
         owners = {code:i for i,bucket in enumerate(buckets) for code in bucket}
         assignment = np.asarray([owners[code] for code in ordered])
         loads = np.asarray([matrix[assignment==i].sum(axis=0) for i in range(16)])
+        swaps = 0
         for _ in range(512):
             ranked = np.sort(loads,axis=0)
             peaks = ranked[-1]
@@ -80,7 +81,31 @@ def resident_buckets(codes):
             objectives[np.arange(len(critical)),source] = np.inf
             position,target = np.unravel_index(np.argmin(objectives),objectives.shape)
             if objectives[position,target]>=peaks.sum()-1e-9:
-                break
+                if swaps>=16:
+                    break
+                best = peaks.sum()
+                chosen = None
+                for bucket in np.unique(source):
+                    left = np.flatnonzero(assignment==bucket)
+                    right = np.flatnonzero(assignment!=bucket)
+                    unaffected = np.asarray([loads[(np.arange(16)!=bucket)&(np.arange(16)!=other)].max(axis=0)
+                        for other in range(16)])
+                    delta = matrix[right][None,:,:]-matrix[left][:,None,:]
+                    scores = np.maximum(np.maximum(unaffected[assignment[right]][None,:,:],loads[bucket]+delta),
+                        loads[assignment[right]][None,:,:]-delta).sum(axis=2)
+                    i,j = np.unravel_index(np.argmin(scores),scores.shape)
+                    if scores[i,j]<best-1e-9:
+                        best,chosen = scores[i,j],(left[i],right[j])
+                if chosen is None:
+                    break
+                i,j = chosen
+                a,b = assignment[i],assignment[j]
+                delta = matrix[j]-matrix[i]
+                loads[a] += delta
+                loads[b] -= delta
+                assignment[i],assignment[j] = b,a
+                swaps += 1
+                continue
             item = critical[position]
             loads[assignment[item]] -= matrix[item]
             loads[target] += matrix[item]
