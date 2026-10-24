@@ -27,6 +27,27 @@ sys.path.insert(0, str(ROOT / "scripts"))
 DIRECTORIES = dict(old="old256", cancel_buy="cancel-buy24", cancel_sell="cancel-sell24", depth="depth24")
 
 
+class _AuxiliaryReadyScheduler:
+    """在已结束的计算日发布辅助来源，随后执行原有完整日回调。"""
+    def __init__(self, scheduler, ready):
+        object.__setattr__(self, "scheduler", scheduler)
+        object.__setattr__(self, "ready", ready)
+
+    def __getattr__(self, name):
+        return getattr(self.scheduler, name)
+
+    def __setattr__(self, name, value):
+        setattr(self.scheduler, name, value)
+
+    def run(self, plans, *, on_day_complete=None, progress_path=None, **kwargs):
+        def complete(record, tasks):
+            self.ready(record, tasks, self.scheduler.settings)
+            if on_day_complete is not None:
+                return on_day_complete(record, tasks)
+        return self.scheduler.run(plans, progress_path=progress_path,
+            **{**kwargs, "on_day_complete": complete})
+
+
 def source_panel_frame(store, artifact, *, columns=None):
     if store.publisher:
         with TemporaryDirectory(prefix="source-panel-", dir=store.hot_root) as temporary:
@@ -79,6 +100,11 @@ def resource_settings(resources):
     target_bytes = resources.get("streaming_day_bucket_bytes", 0)
     if type(target_bytes) is not int or not 0 <= target_bytes <= 512 * 1024**2:
         raise ValueError("model328 streaming day bucket bytes must be an integer within 512 MiB")
+    overlap = resources.get("publish_auxiliary_with_day_outputs", False)
+    if type(overlap) is not bool:
+        raise ValueError("model328 auxiliary/day output overlap must be boolean")
+    if overlap and (target_bytes or settings.derived_publication_workers + 3 > settings.quota.cpu_cores):
+        raise ValueError("model328 auxiliary/day output allocation exceeds the sixteen-core budget")
     return settings
 
 
@@ -227,6 +253,7 @@ class ModelSources:
         query = []
         started = perf_counter()
         auxiliary = {}
+        auxiliary_started = False
         def scheduler_factory(settings, *, telemetry_sink):
             from .formal_raw_bank_startup import raw_bank_scheduler_factory
             from .formal_cancel_source import CancellationConsumer
@@ -247,11 +274,15 @@ class ModelSources:
             if missing_depth:
                 scheduler.register("depth24", DepthConsumer(
                     replay_options=getattr(self, "replay_options", DEFAULT_REPLAY_OPTIONS)))
-            return scheduler
+            return (_AuxiliaryReadyScheduler(scheduler, finalize_auxiliary)
+                if self.resources.get("publish_auxiliary_with_day_outputs", False) else scheduler)
         def finalize_auxiliary(date_record, day_tasks, settings):
+            nonlocal auxiliary_started
             from snapshot.scheduler import SchedulerRun
             if date_record.date != day:
                 raise SourceFailure("shared factor stream date differs")
+            if auxiliary_started:
+                return
             from .formal_cancel_source import finalize_direction_day
             from .formal_depth_source import finalize_depth_day
             def source_run(name):
@@ -273,6 +304,7 @@ class ModelSources:
                 self.pending_auxiliary = {}
             self.pending_auxiliary.update({(day, attempt, source): payload for source, payload in auxiliary.items()})
             self.submit_shared_sources(auxiliary_pool, day, attempt, store, auxiliary_resources, accept_receipts=True)
+            auxiliary_started = True
         audits = {}
         def start_order_audit(manifest):
             from .formal_raw_bank_diagnostics import verify_published_order_audits

@@ -16,7 +16,7 @@
     "worker_internal_threads": 1,
     "streaming_memory_budget_bytes": 85899345920,
     "streaming_memory_bytes_per_input_row": 20000,
-    "derived_publication_workers": 16
+    "derived_publication_workers": 13
   },
   "hot_derived_limit_bytes": 8589934592,
   "watchdog_idle_seconds": 600,
@@ -29,5 +29,6 @@
   "f40_candidate_spool": false,
   "persist_f40_matching_cache": false,
   "f40_candidate_memory_mib": 1024,
-  "compress_day_manifests": true
+  "compress_day_manifests": true,
+  "publish_auxiliary_with_day_outputs": true
 }
