@@ -137,6 +137,7 @@ def collect_stock(code):
                 item['native_events'] = event_count
                 row['input_payload'] = item
                 row['input_payload_bytes'] = len(item['payload'])
+                row['input_payload_sha256'] = item['sha256']
                 pack_seconds = time.perf_counter()-packed_at
             row['kernel'] = collect_kernels(value, window_spec=SPEC, quote=quote, config=CONFIG)
         else:
@@ -427,7 +428,8 @@ def main():
         memory_peak_bytes=after['memory_peak_bytes'],input_reuse=(
             'bounded_in_memory_public_input_after_global_kernel_binding' if REUSE_INPUT else
             'certified_source_and_Q_equity_shared_in_memory; public_input_rebuilt_for_frozen_kernel_stage'),
-        full_factor_input_snapshot='not_admitted_reversible_event_content')
+        full_factor_input_snapshot='bounded_memory_only' if REUSE_INPUT else 'not_created',
+        full_factor_input_persistent_snapshot='not_admitted_reversible_event_content')
     save(ROOT/'summary.json',result)
     TABLES,GROUPS,CLOCKS={}, {}, {}
     a.reclaim_worker_memory()
