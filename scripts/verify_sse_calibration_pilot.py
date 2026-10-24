@@ -58,11 +58,34 @@ def resident_buckets(codes):
         for code in codes}
     total = sum(costs.values())
     loads = np.zeros((16,len(total)),dtype=float)
-    for code in sorted(codes,key=lambda c:(-max(costs[c]/total),-sum(costs[c]/total),c)):
+    ordered = sorted(codes,key=lambda c:(-max(costs[c]/total),-sum(costs[c]/total),c))
+    for code in ordered:
         cost = costs[code]/total
         bucket = min(range(16),key=lambda i:(max(loads[i]+cost),sum(loads[i]+cost),len(buckets[i]),i))
         buckets[bucket].append(code)
         loads[bucket] += cost
+    if WORKLOAD_WEIGHTS:
+        matrix = np.asarray([costs[code] for code in ordered])
+        owners = {code:i for i,bucket in enumerate(buckets) for code in bucket}
+        assignment = np.asarray([owners[code] for code in ordered])
+        loads = np.asarray([matrix[assignment==i].sum(axis=0) for i in range(16)])
+        for _ in range(512):
+            ranked = np.sort(loads,axis=0)
+            peaks = ranked[-1]
+            critical = np.flatnonzero(np.any(loads[assignment]>=peaks-1e-12,axis=1))
+            source = assignment[critical]
+            remaining = np.maximum(np.where(loads[source]>=peaks-1e-12,ranked[-2],peaks),
+                loads[source]-matrix[critical])
+            objectives = np.maximum(remaining[:,None,:],loads[None,:,:]+matrix[critical,None,:]).sum(axis=2)
+            objectives[np.arange(len(critical)),source] = np.inf
+            position,target = np.unravel_index(np.argmin(objectives),objectives.shape)
+            if objectives[position,target]>=peaks.sum()-1e-9:
+                break
+            item = critical[position]
+            loads[assignment[item]] -= matrix[item]
+            loads[target] += matrix[item]
+            assignment[item] = target
+        buckets = [[code for i,code in enumerate(ordered) if assignment[i]==bucket] for bucket in range(16)]
     return buckets
 
 
