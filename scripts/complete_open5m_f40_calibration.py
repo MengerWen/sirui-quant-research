@@ -190,6 +190,20 @@ def known_file_entry(path):
                 raise
 
 
+def admitted_inventory(document, expected_sha256, *, root, core_sha256, prior_identity, science):
+    """当前只读盘点凭证用于容量起点；日结果仍由原入口完整回读。"""
+    if (hashlib.sha256(stages._canonical(document)).hexdigest() != expected_sha256
+            or document.get('schema') != 'f40-known-output-inventory-admission-v1'
+            or document.get('passed') is not True or document.get('guard_exit_code') != 0
+            or document.get('root') != str(root) or document.get('core_sha256') != core_sha256
+            or document.get('dates_sha256') != FULL_DATES_SHA256
+            or document.get('prior_identity_sha256') != hashlib.sha256(stages._canonical(prior_identity)).hexdigest()
+            or document.get('scientific_code_sha256') != science['content_sha256']
+            or type(document.get('bytes')) is not int or document['bytes'] < 0):
+        raise ValueError('F40 output inventory admission differs')
+    return document['bytes']
+
+
 def run(args):
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     if revision != args.expected_revision:
@@ -241,6 +255,11 @@ def run(args):
     root.mkdir(parents=True, exist_ok=True)
     science = scientific_code_identity()
     old_identity = stages._read_stage_record(root/'identity.json', optional=True)
+    admission = None
+    if args.inventory_admission is not None:
+        admission = stages._read_stage_record(args.inventory_admission)
+        output_bytes = admitted_inventory(admission, args.inventory_admission_sha256,
+            root=root, core_sha256=args.core_sha256, prior_identity=old_identity, science=science)
     if old_identity is not None:
         prior_sha = hashlib.sha256(stages._canonical(old_identity)).hexdigest()
         publish_control(root/'identity_history'/(prior_sha+'.json'), old_identity)
@@ -253,25 +272,38 @@ def run(args):
         durable_resource_control_root=str(control), resource_control_execution_id=execution_id,
         max_control_bytes=args.max_control_bytes))
     scope, original = scope_path(), stages._day_stage
-    sizes = inventory_run(root, dates)
+    if admission is None:
+        output_bytes = sum(inventory_run(root, dates).values())
+    if output_bytes+256*1024**2 > args.max_output_bytes:
+        raise ValueError('F40 initial output budget exceeded')
     started, before = time.perf_counter(), _read_cgroup_resource_snapshot(scope)
     def observed(**kwargs):
-        nonlocal control_bytes
+        nonlocal control_bytes, output_bytes
         stage, day = kwargs['stage'], kwargs['day']
         prior_receipt = stages._read_stage_record(root/'f40_stages'/stage/('date='+day)/'receipt.json', optional=True)
+        directory = root/'f40_stages'/stage/('date='+day)
+        cache_directory = root/'f40_episode_cache'/('date='+day)
+        before_bytes = cache_before_bytes = 0
+        if prior_receipt is None:
+            before_bytes = sum(sum(known_file_entry(directory/name).values())
+                for name in ('supports.npz','stock_audit.jsonl','receipt.json'))
+            if stage != 'episode':
+                cache_before_bytes = sum(owned_entries(cache_directory).values())
         tick = _read_cgroup_resource_snapshot(scope)
         supports, receipt = original(**kwargs)
         slowest = verify_day_output(root, stage, day, supports, receipt)
         usage = _resource_usage_delta(tick, _read_cgroup_resource_snapshot(scope))
-        sizes.update(owned_entries(root/'f40_stages'/stage/('date='+day)))
-        if stage == 'anchor':
-            sizes.update(owned_entries(root/'f40_episode_cache'/('date='+day)))
-        total = sum(sizes.values()) + 256*1024**2
+        reused = prior_receipt == receipt
+        if not reused:
+            output_bytes += sum(owned_entries(directory).values())-before_bytes
+            if stage != 'episode':
+                output_bytes += sum(owned_entries(cache_directory).values())-cache_before_bytes
+        total = output_bytes + 256*1024**2
         row = dict(stage=stage, date=day, **usage, completed_stocks=receipt['completed_stocks'],
             stocks_per_second=receipt['completed_stocks']/max(usage['wall_seconds'], 1e-9),
             counts=receipt['counts'], eligible=receipt['eligible'], slowest_stocks=slowest,
             output_bytes_with_control_reserve=total, persistent_reread_passed=True,
-            reused_stage_result=prior_receipt == receipt, execution_revision=revision)
+            reused_stage_result=reused, execution_revision=revision)
         path = control/execution_id/'daily_measurements'/stage/(day+'.json')
         old_bytes = path.stat().st_size if path.exists() else 0
         if control_bytes-old_bytes+16*1024 > args.max_control_bytes:
@@ -345,9 +377,13 @@ def main():
     parser.add_argument('--control-root', type=Path,
         default=Path.home()/'.local/state/sirui/f40-full-period-20261024')
     parser.add_argument('--max-control-bytes', type=int, default=50*1024**2)
+    parser.add_argument('--inventory-admission', type=Path)
+    parser.add_argument('--inventory-admission-sha256')
     args = parser.parse_args()
     if args.max_output_bytes <= 256*1024**2 or args.max_control_bytes < 16*1024:
         parser.error('output and durable control budgets must cover their reserves')
+    if bool(args.inventory_admission) != bool(args.inventory_admission_sha256):
+        parser.error('inventory admission requires its canonical SHA-256')
     run(args)
 
 

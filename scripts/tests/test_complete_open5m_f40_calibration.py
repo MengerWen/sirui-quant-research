@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from complete_open5m_f40_calibration import complete_bundle, CORE_GROUPS, publish_control, write_measurement, owned_entries, inventory_run
+from complete_open5m_f40_calibration import complete_bundle, CORE_GROUPS, publish_control, write_measurement, owned_entries, inventory_run, admitted_inventory
 from cleanup_wangly_s3 import StorageError
 from calibrate_open5m_f40_stages import _canonical
 from algobench.formal_calibration_scope import FULL_DATES_SHA256, CORRECTED344_GROUPS
@@ -133,3 +133,17 @@ def test_inventory_never_lists_broad_stage_or_date_parents(tmp_path,monkeypatch)
     monkeypatch.setattr(entry,'known_file_entry',lambda path:{})
     entry.inventory_run(tmp_path,['2024-01-02'])
     assert tmp_path/'f40_stages/episode/date=2024-01-02' in calls
+
+
+def test_inventory_admission_keeps_root_source_and_prior_execution_bound():
+    prior={'revision':'original'};science={'content_sha256':'science'};root=Path('/owned/calibration')
+    document=dict(schema='f40-known-output-inventory-admission-v1',passed=True,guard_exit_code=0,
+        root=str(root),core_sha256='core',dates_sha256=FULL_DATES_SHA256,
+        prior_identity_sha256=hashlib.sha256(_canonical(prior)).hexdigest(),scientific_code_sha256='science',bytes=123)
+    sha=hashlib.sha256(_canonical(document)).hexdigest()
+    assert admitted_inventory(document,sha,root=root,core_sha256='core',prior_identity=prior,science=science)==123
+    with pytest.raises(ValueError,match='admission differs'):
+        admitted_inventory(document,sha,root=Path('/other'),core_sha256='core',prior_identity=prior,science=science)
+    changed={**document,'bytes':1}
+    with pytest.raises(ValueError,match='admission differs'):
+        admitted_inventory(changed,sha,root=root,core_sha256='core',prior_identity=prior,science=science)
