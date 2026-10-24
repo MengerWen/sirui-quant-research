@@ -23,6 +23,7 @@
 | `_finalize_formal_day`、`merge_day_fragments`、`_write_count_proxy_factor_blocks` | 父进程剖析中日桶合并40.733秒，面板和可用性14.744秒、因子块10.572秒，原来顺序执行；它们只读取已经验证的股票结果，目标和提交事务各自独立 | 对象发布时复用同一编码和完整回读入口，两个协调任务并行；桶线程上限为原发布预算减2，总预算仍16。两项均完成后才写日清单；任何一项失败时等待另一项真实终态并传播错误，保留其现有失败暂存规则 |
 | `verify_published_order_audits`、`raw_bank_scheduler_factory` | 既有独立订单验收以spawn启动12进程；真实验收剖析显示新进程及等待成本，正式评分已有只预载模块和内核的forkserver | Linux验收复用同一个forkserver，进程仍独立且完整读取已提交Parquet；其他平台保持spawn。记录实际启动方式，保留12个单线程验收进程、完整字节SHA、逐股证据及身份变更拒绝 |
 | `_matched_pair_output`、`_evidence_output`、`_score_response_pairs`、`_matched_component_output` | 已有匹配输出使用数组归约；响应与组件输出仍先构造逐边Python证据再展平。002497剖析响应输出0.093秒，完整时间仍以新日验证 | 抽出已有数组归约供相同的最大分数、平分最新锚点语义复用；只对int64订单键、float64分数和纳秒时间列走数组入口，其余类型保持原逐边路径。NaN覆盖、零分基准锚点、未知键及非有限错误保持原合同 |
+| `finalize_auxiliary`、`submit_shared_sources`、`publish_shared_day` | 完整链路剖析显示辅助来源发布阶段31.630秒；原来在老runner全部收尾后才开始。三个辅助面板在日回调中已完整验证，且独立于老来源制品 | 日回调完成辅助验证后立即提交既有3路发布，复用12审计+3发布+父进程的16核预算；按日期、attempt和来源复用同一Future。全部真实终态均等待；旧来源失败时保留已签收辅助来源，并按原规则传播辅助致命错误与保存失败状态 |
 
 ## 执行与验收
 

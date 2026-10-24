@@ -521,6 +521,7 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
         assert audit_started.wait(timeout=10)
         encoding_started.set()
         day_finalizer(DateRecord(DAY, "done", 2, .1), tuple(tasks), settings)
+        assert auxiliary_started.wait(timeout=10)
         released = tuple(__import__("dataclasses").replace(item, payload=None) for item in tasks)
         assert all(item.payload is None for item in released)
         if runner_error is not None:
@@ -550,7 +551,8 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
         assert captured.value.failure_kind == ("global_contract" if audit_error else runner_failure)
         if runner_failure == "global_contract" or not audit_error:
             assert captured.value is runner_error
-        assert not sealed and not instance.order_audit_futures
+        assert sorted(sealed) == sorted(set(("cancel_buy", "cancel_sell", "depth")) - set(accepted))
+        assert not instance.order_audit_futures and not instance.auxiliary_publications
         return
     if audit_error:
         with pytest.raises(SourceFailure, match="independent order evidence failed") as captured:

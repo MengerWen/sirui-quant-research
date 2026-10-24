@@ -223,6 +223,7 @@ class ModelSources:
         if dependency: argv.extend(["--python-runtime-manifest", dependency["path"]])
         missing_directions = tuple(side for side in ("buy", "sell") if store.load(day, "cancel_" + side) is None)
         missing_depth = store.load(day, "depth") is None
+        auxiliary_workers, auxiliary_resources = self.auxiliary_publication_budget()
         query = []
         started = perf_counter()
         auxiliary = {}
@@ -268,6 +269,10 @@ class ModelSources:
                     query=query, business_wall_seconds=seconds)
                 measured["shared_raw_extraction"] = True
                 auxiliary["depth"] = (panel, audit, accepted, measured)
+            if not hasattr(self, "pending_auxiliary"):
+                self.pending_auxiliary = {}
+            self.pending_auxiliary.update({(day, attempt, source): payload for source, payload in auxiliary.items()})
+            self.submit_shared_sources(auxiliary_pool, day, attempt, store, auxiliary_resources, accept_receipts=True)
         audits = {}
         def start_order_audit(manifest):
             from .formal_raw_bank_diagnostics import verify_published_order_audits
@@ -286,7 +291,7 @@ class ModelSources:
                 raise SourceFailure("validated day manifest ownership differs or is duplicated")
             self.validated_day_manifests[(day, attempt)] = (record, manifest)
         try:
-            with ThreadPoolExecutor(max_workers=1) as audit_pool:
+            with ThreadPoolExecutor(max_workers=1) as audit_pool, ThreadPoolExecutor(max_workers=auxiliary_workers) as auxiliary_pool:
                 try:
                     old_runner.main(argv, scheduler_factory=scheduler_factory, day_finalizer=finalize_auxiliary,
                         day_manifest_ready=start_order_audit, day_manifest_validated=validated_manifest)
@@ -297,25 +302,30 @@ class ModelSources:
                         except Exception as audit_error:
                             if (getattr(audit_error, "failure_kind", "global_contract") in FATAL_FAILURES
                                 and getattr(runner_error, "failure_kind", "date_local") not in FATAL_FAILURES):
-                                raise audit_error from runner_error
-                    raise
+                                runner_error = audit_error
+                    chosen = self.shared_publication_error(day, attempt, store, runner_error)
+                    raise chosen
                 self.order_audit_futures[(day, attempt)] = audits
                 return self.publish_shared_day(day, attempt, store, auxiliary, root, hot)
         finally:
             self.order_audit_futures.pop((day, attempt), None)
             self.validated_day_manifests.pop((day, attempt), None)
 
-    def publish_shared_day(self, day, attempt, store, auxiliary, root, hot):
-        if not hasattr(self, "pending_auxiliary"):
-            self.pending_auxiliary = {}
-        for source, payload in auxiliary.items():
-            self.pending_auxiliary[(day, attempt, source)] = payload
+    def auxiliary_publication_budget(self):
         scheduler = self.resources["scheduler"]
         audit_workers = self.resources.get("order_audit_workers", min(4, scheduler["compute_workers"]))
         available = self.resources["cpu_cores"] - audit_workers - 1
         sources = min(3, scheduler["derived_publication_workers"], available)
         file_workers = max(1, min(4, scheduler["derived_publication_workers"] // sources, available // sources))
         publication_resources = {**self.resources, "scheduler": {**scheduler, "derived_publication_workers": file_workers}}
+        return sources, publication_resources
+
+    def publish_shared_day(self, day, attempt, store, auxiliary, root, hot):
+        if not hasattr(self, "pending_auxiliary"):
+            self.pending_auxiliary = {}
+        for source, payload in auxiliary.items():
+            self.pending_auxiliary[(day, attempt, source)] = payload
+        sources, publication_resources = self.auxiliary_publication_budget()
         try:
             with ThreadPoolExecutor(max_workers=sources) as pool:
                 self.submit_shared_sources(pool, day, attempt, store, publication_resources, accept_receipts=True)
@@ -327,26 +337,33 @@ class ModelSources:
                         raise error
             return old_receipt
         except Exception as old_error:
-            publications = getattr(self, "auxiliary_publications", {})
-            auxiliary_fatal = None
-            for key in tuple(publications):
-                if key[:2] != (day, attempt):
-                    continue
-                future = publications.pop(key)
-                try:
-                    future.result()
-                except Exception as error:
-                    if auxiliary_fatal is None and getattr(error, "failure_kind", "global_contract") in FATAL_FAILURES:
-                        auxiliary_fatal = error
-                    try:
-                        store.state(day, key[2], "failed", attempt=attempt,
-                            failure_kind=getattr(error, "failure_kind", "global_contract"),
-                            error_type=type(error).__name__, error=str(error))
-                    except Exception as state_error:
-                        old_error.add_note(f"auxiliary source {key[2]} recovery state failed: {type(state_error).__name__}")
-            if auxiliary_fatal is not None and getattr(old_error, "failure_kind", "date_local") not in FATAL_FAILURES:
-                raise auxiliary_fatal
+            chosen = self.shared_publication_error(day, attempt, store, old_error)
+            if chosen is not old_error:
+                raise chosen
             raise
+
+    def shared_publication_error(self, day, attempt, store, old_error):
+        publications = getattr(self, "auxiliary_publications", {})
+        auxiliary_fatal = None
+        for key in tuple(publications):
+            if key[:2] != (day, attempt):
+                continue
+            future = publications.pop(key)
+            try:
+                future.result()
+            except Exception as error:
+                if auxiliary_fatal is None and getattr(error, "failure_kind", "global_contract") in FATAL_FAILURES:
+                    auxiliary_fatal = error
+                try:
+                    store.state(day, key[2], "failed", attempt=attempt,
+                        failure_kind=getattr(error, "failure_kind", "global_contract"),
+                        error_type=type(error).__name__, error=str(error))
+                except Exception as state_error:
+                    old_error.add_note(f"auxiliary source {key[2]} recovery state failed: {type(state_error).__name__}")
+        if auxiliary_fatal is not None and getattr(old_error, "failure_kind", "date_local") not in FATAL_FAILURES:
+            return auxiliary_fatal
+        return old_error
+
 
     def publish_accepted_old(self, day, attempt, store, root, hot):
         from build_open5m_raw_bank_acceptance import build as accept_old
@@ -380,6 +397,8 @@ class ModelSources:
             if candidate[:2] != (day, attempt):
                 continue
             payload = pending.pop(candidate)
+            if candidate in self.auxiliary_publications:
+                continue
             if store.load(day, candidate[2]) is not None:
                 continue
             def publish(source=candidate[2], payload=payload):
