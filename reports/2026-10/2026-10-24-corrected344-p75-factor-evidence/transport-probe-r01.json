@@ -1,0 +1,66 @@
+[
+  {
+    "bytes": 2048,
+    "transport": "native",
+    "upload_seconds": 0.5463051833212376,
+    "complete_seconds": 0.5526537150144577,
+    "sha256": "8d4acf2f3d4d60d3316b5274bded9a0a9fb8331a55ad04b29f42d15f7292f2ab",
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/transport-probe-r01/2048-0.json"
+  },
+  {
+    "bytes": 2048,
+    "transport": "client",
+    "upload_seconds": 0.3776121698319912,
+    "complete_seconds": 0.3820373136550188,
+    "sha256": "8d4acf2f3d4d60d3316b5274bded9a0a9fb8331a55ad04b29f42d15f7292f2ab",
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/transport-probe-r01/2048-1.json"
+  },
+  {
+    "bytes": 2048,
+    "transport": "client",
+    "upload_seconds": 0.6076679807156324,
+    "complete_seconds": 0.6123019903898239,
+    "sha256": "8d4acf2f3d4d60d3316b5274bded9a0a9fb8331a55ad04b29f42d15f7292f2ab",
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/transport-probe-r01/2048-2.json"
+  },
+  {
+    "bytes": 2048,
+    "transport": "native",
+    "upload_seconds": 0.6434063520282507,
+    "complete_seconds": 0.6487523391842842,
+    "sha256": "8d4acf2f3d4d60d3316b5274bded9a0a9fb8331a55ad04b29f42d15f7292f2ab",
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/transport-probe-r01/2048-3.json"
+  },
+  {
+    "bytes": 300000,
+    "transport": "native",
+    "upload_seconds": 0.6551814824342728,
+    "complete_seconds": 0.6805660501122475,
+    "sha256": "7434ad4cb3c3122dea51b6572023c8b4d35747cebeba8472d827cf1f8460070c",
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/transport-probe-r01/300000-0.json"
+  },
+  {
+    "bytes": 300000,
+    "transport": "client",
+    "upload_seconds": 0.4351699370890856,
+    "complete_seconds": 0.5251207631081343,
+    "sha256": "7434ad4cb3c3122dea51b6572023c8b4d35747cebeba8472d827cf1f8460070c",
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/transport-probe-r01/300000-1.json"
+  },
+  {
+    "bytes": 300000,
+    "transport": "client",
+    "upload_seconds": 0.2102307267487049,
+    "complete_seconds": 0.30006022937595844,
+    "sha256": "7434ad4cb3c3122dea51b6572023c8b4d35747cebeba8472d827cf1f8460070c",
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/transport-probe-r01/300000-2.json"
+  },
+  {
+    "bytes": 300000,
+    "transport": "native",
+    "upload_seconds": 0.4407511595636606,
+    "complete_seconds": 0.6505202446132898,
+    "sha256": "7434ad4cb3c3122dea51b6572023c8b4d35747cebeba8472d827cf1f8460070c",
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/transport-probe-r01/300000-3.json"
+  }
+]

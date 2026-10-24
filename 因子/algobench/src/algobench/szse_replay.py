@@ -7,7 +7,7 @@ from .paths import ensure_reuse_paths
 ensure_reuse_paths()
 from snapshot.replay.szse import (
     REPLAY_VERSION, TEMPORAL_STATE_CONTRACT, replay_source_identity,
-    ReplayPlan, ChannelClosureEvidence, SZSEReplayBook, initial_queue_evidence,
+    ReplayPlan, ChannelClosureEvidence, SZSEReplayBook,
 )
 
 

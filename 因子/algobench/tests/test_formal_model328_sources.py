@@ -26,38 +26,6 @@ def scope():
                 memory_peak_bytes=10000, swap_current_bytes=0, cpu_cores=16, events=dict(oom=0, oom_kill=0, max=0))
 
 
-@pytest.mark.parametrize("fault", [None, "workers", "pipeline", "type"])
-def test_auxiliary_and_day_output_overlap_uses_one_sixteen_core_budget(fault):
-    config = resources()
-    config["publish_auxiliary_with_day_outputs"] = True
-    config["scheduler"]["derived_publication_workers"] = 13
-    if fault == "workers": config["scheduler"]["derived_publication_workers"] = 14
-    elif fault == "pipeline": config["streaming_day_bucket_bytes"] = 512*1024**2
-    elif fault == "type": config["publish_auxiliary_with_day_outputs"] = 1
-    if fault:
-        with pytest.raises(ValueError, match="auxiliary/day output"):
-            module.resource_settings(config)
-    else:
-        assert module.resource_settings(config).derived_publication_workers == 13
-
-
-def test_auxiliary_scheduler_preserves_progress_and_loader_configuration():
-    scheduler = SimpleNamespace(settings=object())
-    events = []
-    def run(plans, **kwargs):
-        assert kwargs["progress_hot_path"] == "hot"
-        assert kwargs["progress_path"] == "durable"
-        return kwargs["on_day_complete"]("day", plans)
-    scheduler.run = run
-    wrapper = module._AuxiliaryReadyScheduler(scheduler,
-        lambda record, tasks, settings: events.append(("ready", record, tasks, settings)))
-    wrapper.completed_code_sink = "sink"
-    assert scheduler.completed_code_sink == "sink"
-    result = wrapper.run("tasks", progress_path="durable", progress_hot_path="hot",
-        on_day_complete=lambda record, tasks: events.append(("outputs", record, tasks)) or "complete")
-    assert result == "complete" and [row[0] for row in events] == ["ready", "outputs"]
-
-
 def fixture(tmp_path, monkeypatch):
     manifest = load_feature_manifest(ROOT / "configs/szse_model328_feature_manifest_v1.json")
     identity = dict(canonical_dates=[DAY], priority_dates=[DAY], stock_keys_sha256={DAY:content_hash(["000001", "000002"])})
@@ -489,17 +457,13 @@ def test_object_control_publication_verifies_bytes_without_resolving_or_creating
 @pytest.mark.parametrize("accepted", [(), ("cancel_buy", "depth")])
 @pytest.mark.parametrize("audit_error", [False, True])
 @pytest.mark.parametrize("runner_failure", [None, "date_local", "global_contract"])
-@pytest.mark.parametrize("early", [False, True])
-def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, monkeypatch, accepted, audit_error, runner_failure, early):
+def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, monkeypatch, accepted, audit_error, runner_failure):
     from snapshot.scheduler import SchedulerRun, TaskRecord, DateRecord
     from algobench import formal_raw_bank_startup
     from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE
     import run_open5m_raw_bank as runner
     import build_open5m_raw_bank_acceptance as acceptance
     instance, store = fixture(tmp_path, monkeypatch)
-    if early:
-        instance.resources["publish_auxiliary_with_day_outputs"] = True
-        instance.resources["scheduler"]["derived_publication_workers"] = 13
     instance.codes = lambda day: ["000001", "000002"]
     instance.args = SimpleNamespace(feature_manifest=tmp_path / "features.json", scratch_root=tmp_path / "scratch")
     instance.preflight = dict(config=dict(path=str(tmp_path / "config.yaml")), python_runtime={})
@@ -518,9 +482,6 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
     class Scheduler:
         def __init__(self, settings, **kwargs): self.settings = settings
         def register(self, name, handler): registrations[name] = handler
-        def run(self, plans, **kwargs):
-            for record, tasks in plans:
-                kwargs["on_day_complete"](record, tasks)
     monkeypatch.setattr(formal_raw_bank_startup, "raw_bank_scheduler_factory", lambda: Scheduler)
     instance.resources["measured_range_priority_codes_by_date"] = {DAY: ["000001"]}
     audit_started, encoding_started, auxiliary_started = threading.Event(), threading.Event(), threading.Event()
@@ -542,7 +503,7 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
     def old_main(argv, *, scheduler_factory, day_finalizer, day_manifest_ready, day_manifest_validated):
         assert argv[argv.index("--range-priority-code") + 1] == "000001"
         settings = module.resource_settings(resources())
-        configured = scheduler_factory(settings, telemetry_sink=lambda row: None)
+        scheduler_factory(settings, telemetry_sink=lambda row: None)
         from test_formal_cancel_source import raw_input
         from snapshot.scheduler import CodeDayInput
         from algobench.formal_depth_source import empty_depth
@@ -556,15 +517,10 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
             payload = handler(raw).payload if name == "cancel_directions" else empty_depth(DAY, raw.code)
             tasks.append(TaskRecord(name, DAY, raw.code, "done", raw.input_rows, .1, 0, (), payload=payload))
             tasks.append(TaskRecord(name, DAY, "000002", "skipped_no_data", 0, 0., 0, ()))
-        if early:
-            configured.run([(DateRecord(DAY, "done", 2, .1), tuple(tasks))],
-                on_day_complete=lambda *args: None)
-            assert auxiliary_started.wait(timeout=10)
         day_manifest_ready({"date": DAY})
         assert audit_started.wait(timeout=10)
         encoding_started.set()
         day_finalizer(DateRecord(DAY, "done", 2, .1), tuple(tasks), settings)
-        assert auxiliary_started.wait(timeout=10)
         released = tuple(__import__("dataclasses").replace(item, payload=None) for item in tasks)
         assert all(item.payload is None for item in released)
         if runner_error is not None:
@@ -594,8 +550,7 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
         assert captured.value.failure_kind == ("global_contract" if audit_error else runner_failure)
         if runner_failure == "global_contract" or not audit_error:
             assert captured.value is runner_error
-        assert sorted(sealed) == sorted(set(("cancel_buy", "cancel_sell", "depth")) - set(accepted))
-        assert not instance.order_audit_futures and not instance.auxiliary_publications
+        assert not sealed and not instance.order_audit_futures
         return
     if audit_error:
         with pytest.raises(SourceFailure, match="independent order evidence failed") as captured:

@@ -3,28 +3,6 @@ import pytest
 from benchmark_corrected344_factors import select_p75
 
 
-def test_cpu_affinity_binds_before_compute_children_and_records_observed_set(monkeypatch):
-    from benchmark_corrected344_factors import configure_cpu_affinity
-    import os
-    allowed = set(range(32))
-    def set_affinity(pid, cpus):
-        assert pid == 0
-        allowed.intersection_update(cpus)
-    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: allowed.copy(), raising=False)
-    monkeypatch.setattr(os, "sched_setaffinity", set_affinity, raising=False)
-    assert configure_cpu_affinity(dict(cpu_cores=16, cpu_affinity=list(range(16)))) == list(range(16))
-
-
-@pytest.mark.parametrize("cpus", [[0]*16, list(range(15)), [True, *range(1, 16)], list(range(16, 32))])
-def test_cpu_affinity_rejects_invalid_or_unavailable_masks(monkeypatch, cpus):
-    from benchmark_corrected344_factors import configure_cpu_affinity
-    import os
-    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: set(range(16)), raising=False)
-    monkeypatch.setattr(os, "sched_setaffinity", lambda *args: pytest.fail("invalid affinity applied"), raising=False)
-    with pytest.raises(ValueError, match="CPU affinity"):
-        configure_cpu_affinity(dict(cpu_cores=16, cpu_affinity=cpus))
-
-
 @pytest.mark.parametrize("instrumented,diagnostic", [(False, False), (False, True), (True, False), (True, True)])
 def test_profile_diagnostics_are_explicit_and_cannot_be_optimized_samples(instrumented, diagnostic):
     from benchmark_corrected344_factors import benchmark_role

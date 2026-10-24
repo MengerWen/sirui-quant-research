@@ -684,9 +684,6 @@ def _attach_post_state(result, windows, events, output, *, top_n, trade_lookback
 def _materialize_post_state(windows, events, output, *, top_n, trade_lookback_ms, columns=None,
         replay_inputs=None):
     from .event_prestate import EVENT_PRESTATE_COLUMNS
-    if columns is not None:
-        from .replay_options import TEMPORAL_QUOTE_COLUMNS
-        columns = tuple(dict.fromkeys((*columns, *TEMPORAL_QUOTE_COLUMNS)))
     if replay_inputs is not None and (columns is None or set(columns) & _TOPN_LIST_COLUMNS):
         return _replay_post_state(windows, events, replay_inputs, top_n=top_n,
             trade_lookback_ms=trade_lookback_ms, columns=columns)
@@ -700,9 +697,6 @@ def _materialize_post_state(windows, events, output, *, top_n, trade_lookback_ms
 
 
 def _replay_post_state(windows, events, replay_inputs, *, top_n, trade_lookback_ms, columns=None):
-    if columns is not None:
-        from .replay_options import TEMPORAL_QUOTE_COLUMNS
-        columns = tuple(dict.fromkeys((*columns, *TEMPORAL_QUOTE_COLUMNS)))
     inputs = list(replay_inputs)
     inputs[15], inputs[-2], inputs[-1] = top_n, True, True
     output = _compiled_replay(*inputs)

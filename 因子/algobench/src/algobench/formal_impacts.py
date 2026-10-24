@@ -20,15 +20,8 @@ def queue_evidence(frame, replay_plan):
     """Project verified initial matching evidence at the factor boundary."""
     if replay_plan is None:
         return frame
-    if isinstance(replay_plan, pd.DataFrame):
-        if (replay_plan.attrs.get('queue_projection_contract') != 'legacy-default-initial-queue-v1'
-                or not replay_plan.index.is_unique
-                or list(replay_plan.columns) != ['initial_quantity', 'has_visible_add']):
-            raise ValueError('initial queue projection differs from its certified schema')
-        initial, displayed = replay_plan.initial_quantity, replay_plan.has_visible_add
-    else:
-        initial = {oid: int(row.initial_quantity) for oid, row in replay_plan.orders.items()}
-        displayed = {oid: bool(row.has_visible_add) for oid, row in replay_plan.classifications.items()}
+    initial = {oid: int(row.initial_quantity) for oid, row in replay_plan.orders.items()}
+    displayed = {oid: bool(row.has_visible_add) for oid, row in replay_plan.classifications.items()}
     result = frame.copy(deep=False)
     result.attrs = dict(frame.attrs)
     result['queue_initial_quantity'] = frame.action_order_id.map(initial).fillna(0).to_numpy(float)

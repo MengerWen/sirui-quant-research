@@ -173,31 +173,12 @@ def benchmark_role(*, profile_instrumented, diagnostic_profile):
     return "diagnostic" if diagnostic_profile else "optimized"
 
 
-def configure_cpu_affinity(resources):
-    requested = resources.get("cpu_affinity")
-    if requested is not None:
-        if (not isinstance(requested, list) or len(requested) != resources["cpu_cores"]
-                or any(type(cpu) is not int or cpu < 0 for cpu in requested)
-                or len(set(requested)) != len(requested)):
-            raise ValueError("CPU affinity must select one distinct logical CPU per allowed core")
-        if not hasattr(os, "sched_getaffinity") or not hasattr(os, "sched_setaffinity"):
-            raise ValueError("explicit CPU affinity requires Linux scheduling support")
-        if not set(requested).issubset(os.sched_getaffinity(0)):
-            raise ValueError("CPU affinity exceeds the process allowed CPU set")
-        os.sched_setaffinity(0, requested)
-    actual = sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None
-    if requested is not None and actual != sorted(requested):
-        raise ValueError("observed CPU affinity differs from the resource configuration")
-    return actual
-
-
 def run(args):
     observe_scope_resources()
     for path in (args.output_root, args.scratch_root, args.hot_root):
         if path.exists():
             raise ValueError("complete factor benchmark requires fresh output, scratch and hot directories")
     manifest, identity = load_identity(args)
-    cpu_affinity = configure_cpu_affinity(identity["resource_configs"])
     publisher = object_publication_settings(args)
     store = ReceiptStore(args.output_root, args.hot_root, identity, manifest, publisher=publisher)
     store.root.mkdir(parents=True, exist_ok=False)
@@ -207,7 +188,6 @@ def run(args):
     header = dict(schema_version="corrected-344-benchmark-startup-v1", identity=identity, dates=[args.date],
         attempt=args.attempt, role=role, fresh_process=True, process_pid=os.getpid(),
         cache_identity=cache_identity(), profile_instrumented=instrumented,
-        cpu_affinity=cpu_affinity,
         source_reuse=False, precomputed_inputs=False, output_root=str(args.output_root),
         scratch_root=str(args.scratch_root), hot_root=str(args.hot_root))
     store.write_json("run_identity.json", identity)

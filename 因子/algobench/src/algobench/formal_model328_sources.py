@@ -27,27 +27,6 @@ sys.path.insert(0, str(ROOT / "scripts"))
 DIRECTORIES = dict(old="old256", cancel_buy="cancel-buy24", cancel_sell="cancel-sell24", depth="depth24")
 
 
-class _AuxiliaryReadyScheduler:
-    """在已结束的计算日发布辅助来源，随后执行原有完整日回调。"""
-    def __init__(self, scheduler, ready):
-        object.__setattr__(self, "scheduler", scheduler)
-        object.__setattr__(self, "ready", ready)
-
-    def __getattr__(self, name):
-        return getattr(self.scheduler, name)
-
-    def __setattr__(self, name, value):
-        setattr(self.scheduler, name, value)
-
-    def run(self, plans, *, on_day_complete=None, progress_path=None, **kwargs):
-        def complete(record, tasks):
-            self.ready(record, tasks, self.scheduler.settings)
-            if on_day_complete is not None:
-                return on_day_complete(record, tasks)
-        return self.scheduler.run(plans, progress_path=progress_path,
-            **{**kwargs, "on_day_complete": complete})
-
-
 def source_panel_frame(store, artifact, *, columns=None):
     if store.publisher:
         with TemporaryDirectory(prefix="source-panel-", dir=store.hot_root) as temporary:
@@ -100,11 +79,6 @@ def resource_settings(resources):
     target_bytes = resources.get("streaming_day_bucket_bytes", 0)
     if type(target_bytes) is not int or not 0 <= target_bytes <= 512 * 1024**2:
         raise ValueError("model328 streaming day bucket bytes must be an integer within 512 MiB")
-    overlap = resources.get("publish_auxiliary_with_day_outputs", False)
-    if type(overlap) is not bool:
-        raise ValueError("model328 auxiliary/day output overlap must be boolean")
-    if overlap and (target_bytes or settings.derived_publication_workers + 3 > settings.quota.cpu_cores):
-        raise ValueError("model328 auxiliary/day output allocation exceeds the sixteen-core budget")
     return settings
 
 
@@ -249,11 +223,9 @@ class ModelSources:
         if dependency: argv.extend(["--python-runtime-manifest", dependency["path"]])
         missing_directions = tuple(side for side in ("buy", "sell") if store.load(day, "cancel_" + side) is None)
         missing_depth = store.load(day, "depth") is None
-        auxiliary_workers, auxiliary_resources = self.auxiliary_publication_budget()
         query = []
         started = perf_counter()
         auxiliary = {}
-        auxiliary_started = False
         def scheduler_factory(settings, *, telemetry_sink):
             from .formal_raw_bank_startup import raw_bank_scheduler_factory
             from .formal_cancel_source import CancellationConsumer
@@ -274,15 +246,11 @@ class ModelSources:
             if missing_depth:
                 scheduler.register("depth24", DepthConsumer(
                     replay_options=getattr(self, "replay_options", DEFAULT_REPLAY_OPTIONS)))
-            return (_AuxiliaryReadyScheduler(scheduler, finalize_auxiliary)
-                if self.resources.get("publish_auxiliary_with_day_outputs", False) else scheduler)
+            return scheduler
         def finalize_auxiliary(date_record, day_tasks, settings):
-            nonlocal auxiliary_started
             from snapshot.scheduler import SchedulerRun
             if date_record.date != day:
                 raise SourceFailure("shared factor stream date differs")
-            if auxiliary_started:
-                return
             from .formal_cancel_source import finalize_direction_day
             from .formal_depth_source import finalize_depth_day
             def source_run(name):
@@ -300,11 +268,6 @@ class ModelSources:
                     query=query, business_wall_seconds=seconds)
                 measured["shared_raw_extraction"] = True
                 auxiliary["depth"] = (panel, audit, accepted, measured)
-            if not hasattr(self, "pending_auxiliary"):
-                self.pending_auxiliary = {}
-            self.pending_auxiliary.update({(day, attempt, source): payload for source, payload in auxiliary.items()})
-            self.submit_shared_sources(auxiliary_pool, day, attempt, store, auxiliary_resources, accept_receipts=True)
-            auxiliary_started = True
         audits = {}
         def start_order_audit(manifest):
             from .formal_raw_bank_diagnostics import verify_published_order_audits
@@ -323,7 +286,7 @@ class ModelSources:
                 raise SourceFailure("validated day manifest ownership differs or is duplicated")
             self.validated_day_manifests[(day, attempt)] = (record, manifest)
         try:
-            with ThreadPoolExecutor(max_workers=1) as audit_pool, ThreadPoolExecutor(max_workers=auxiliary_workers) as auxiliary_pool:
+            with ThreadPoolExecutor(max_workers=1) as audit_pool:
                 try:
                     old_runner.main(argv, scheduler_factory=scheduler_factory, day_finalizer=finalize_auxiliary,
                         day_manifest_ready=start_order_audit, day_manifest_validated=validated_manifest)
@@ -334,30 +297,25 @@ class ModelSources:
                         except Exception as audit_error:
                             if (getattr(audit_error, "failure_kind", "global_contract") in FATAL_FAILURES
                                 and getattr(runner_error, "failure_kind", "date_local") not in FATAL_FAILURES):
-                                runner_error = audit_error
-                    chosen = self.shared_publication_error(day, attempt, store, runner_error)
-                    raise chosen
+                                raise audit_error from runner_error
+                    raise
                 self.order_audit_futures[(day, attempt)] = audits
                 return self.publish_shared_day(day, attempt, store, auxiliary, root, hot)
         finally:
             self.order_audit_futures.pop((day, attempt), None)
             self.validated_day_manifests.pop((day, attempt), None)
 
-    def auxiliary_publication_budget(self):
+    def publish_shared_day(self, day, attempt, store, auxiliary, root, hot):
+        if not hasattr(self, "pending_auxiliary"):
+            self.pending_auxiliary = {}
+        for source, payload in auxiliary.items():
+            self.pending_auxiliary[(day, attempt, source)] = payload
         scheduler = self.resources["scheduler"]
         audit_workers = self.resources.get("order_audit_workers", min(4, scheduler["compute_workers"]))
         available = self.resources["cpu_cores"] - audit_workers - 1
         sources = min(3, scheduler["derived_publication_workers"], available)
         file_workers = max(1, min(4, scheduler["derived_publication_workers"] // sources, available // sources))
         publication_resources = {**self.resources, "scheduler": {**scheduler, "derived_publication_workers": file_workers}}
-        return sources, publication_resources
-
-    def publish_shared_day(self, day, attempt, store, auxiliary, root, hot):
-        if not hasattr(self, "pending_auxiliary"):
-            self.pending_auxiliary = {}
-        for source, payload in auxiliary.items():
-            self.pending_auxiliary[(day, attempt, source)] = payload
-        sources, publication_resources = self.auxiliary_publication_budget()
         try:
             with ThreadPoolExecutor(max_workers=sources) as pool:
                 self.submit_shared_sources(pool, day, attempt, store, publication_resources, accept_receipts=True)
@@ -369,33 +327,26 @@ class ModelSources:
                         raise error
             return old_receipt
         except Exception as old_error:
-            chosen = self.shared_publication_error(day, attempt, store, old_error)
-            if chosen is not old_error:
-                raise chosen
-            raise
-
-    def shared_publication_error(self, day, attempt, store, old_error):
-        publications = getattr(self, "auxiliary_publications", {})
-        auxiliary_fatal = None
-        for key in tuple(publications):
-            if key[:2] != (day, attempt):
-                continue
-            future = publications.pop(key)
-            try:
-                future.result()
-            except Exception as error:
-                if auxiliary_fatal is None and getattr(error, "failure_kind", "global_contract") in FATAL_FAILURES:
-                    auxiliary_fatal = error
+            publications = getattr(self, "auxiliary_publications", {})
+            auxiliary_fatal = None
+            for key in tuple(publications):
+                if key[:2] != (day, attempt):
+                    continue
+                future = publications.pop(key)
                 try:
-                    store.state(day, key[2], "failed", attempt=attempt,
-                        failure_kind=getattr(error, "failure_kind", "global_contract"),
-                        error_type=type(error).__name__, error=str(error))
-                except Exception as state_error:
-                    old_error.add_note(f"auxiliary source {key[2]} recovery state failed: {type(state_error).__name__}")
-        if auxiliary_fatal is not None and getattr(old_error, "failure_kind", "date_local") not in FATAL_FAILURES:
-            return auxiliary_fatal
-        return old_error
-
+                    future.result()
+                except Exception as error:
+                    if auxiliary_fatal is None and getattr(error, "failure_kind", "global_contract") in FATAL_FAILURES:
+                        auxiliary_fatal = error
+                    try:
+                        store.state(day, key[2], "failed", attempt=attempt,
+                            failure_kind=getattr(error, "failure_kind", "global_contract"),
+                            error_type=type(error).__name__, error=str(error))
+                    except Exception as state_error:
+                        old_error.add_note(f"auxiliary source {key[2]} recovery state failed: {type(state_error).__name__}")
+            if auxiliary_fatal is not None and getattr(old_error, "failure_kind", "date_local") not in FATAL_FAILURES:
+                raise auxiliary_fatal
+            raise
 
     def publish_accepted_old(self, day, attempt, store, root, hot):
         from build_open5m_raw_bank_acceptance import build as accept_old
@@ -429,8 +380,6 @@ class ModelSources:
             if candidate[:2] != (day, attempt):
                 continue
             payload = pending.pop(candidate)
-            if candidate in self.auxiliary_publications:
-                continue
             if store.load(day, candidate[2]) is not None:
                 continue
             def publish(source=candidate[2], payload=payload):

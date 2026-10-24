@@ -18,9 +18,6 @@ NATIVE_SSE_REPLAY = "sse-native-resting-v1"
 NATIVE_SSE_CUTOFF_REPLAY = "sse-native-resting-v2"
 SSE_CUTOFF_CLOSURE_CONTRACT = "sse-cutoff-same-timestamp-matching-v1"
 POST_EVENT_CONTRACT = "post-event-hold-grid-lag-v1"
-TEMPORAL_QUOTE_COLUMNS = ("ts", "event_pos", "seq", "best_bid_tick_pre",
-    "best_ask_tick_pre", "best_bid_qty_pre", "best_ask_qty_pre",
-    "bid_depth_topn_pre", "ask_depth_topn_pre", "microprice_tick_pre")
 
 
 @dataclass(frozen=True)
