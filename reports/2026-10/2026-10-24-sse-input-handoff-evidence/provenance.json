@@ -1,0 +1,56 @@
+[
+  {
+    "name": "pilot.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/pilot/summary.json",
+    "bytes": 4663,
+    "sha256": "2971f162075faebaaeef2a1ba257a27a9884d53a81e1060b9c3a8d026c906b1e"
+  },
+  {
+    "name": "execution.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/execution.json",
+    "bytes": 1649,
+    "sha256": "bb60e2574af69d2c0b8d4a95cb7bd0e6cb0ceed5dcb240515a4866d206292455"
+  },
+  {
+    "name": "server-input-tests.log",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/tests-r02.log",
+    "bytes": 3340,
+    "sha256": "bf5f90812f0421d87e737d1669fdb034e704e2477176c640bc85e00f771a22cf"
+  },
+  {
+    "name": "server-final-tests.log",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/final-tests.log",
+    "bytes": 3343,
+    "sha256": "98f0fd58834bd74bef366e141b4a1e2766457839b46775655d9a60d870c85642"
+  },
+  {
+    "name": "multiday.log",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday.log",
+    "bytes": 1347,
+    "sha256": "9cbd3c8b8313d0e1b28e5ab718c2a6ce95e6f061ae444a18361ac5afa123bef8"
+  },
+  {
+    "name": "pilot-guard.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-input-handoff-pilot-20261024_20261024T063417Z_50569b607f5c46a88880050f3f160d5b.json",
+    "bytes": 6634,
+    "sha256": "1b0b50c2f99c97b594ac10da549f9573b92314dd4e65940f4a948bb751492454"
+  },
+  {
+    "name": "multiday-guard.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-input-handoff-multiday-20261024_20261024T064122Z_dd4af95be5de4ebaa84356c209e32504.json",
+    "bytes": 6533,
+    "sha256": "9770e0e1e502737befb592f4db91ef410467361966f467c51aa6b7227804b12d"
+  },
+  {
+    "name": "server-input-tests-guard.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-input-handoff-tests-r02-20261024_20261024T063357Z_5c2ceee64c454dfb9be795d6a85d93ad.json",
+    "bytes": 6576,
+    "sha256": "749b25f5f9a58bacdc6bdb486b42eee72503a66023c29bedcf1ea853cf0c7add"
+  },
+  {
+    "name": "server-final-tests-guard.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-input-handoff-final-tests-20261024_20261024T070328Z_9273697e5f0447bebcf6cd41f4a53a7e.json",
+    "bytes": 7069,
+    "sha256": "b4621c6b9d3064e93b69f02b3027f4262d90388680030a249141c7047b67190e"
+  }
+]

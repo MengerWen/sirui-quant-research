@@ -1,0 +1,103 @@
+{
+  "execution": {
+    "revision": "8b73fa721ca54ad8c65b615a30670c36b6d1c851",
+    "source_hashes": {
+      "scripts/verify_sse_input_handoff.py": "707916780b8afaceaf33ab5cdf71999b325ed2c4677b23afd13adac1a2a9a470",
+      "scripts/sse_certification_r2_independent.py": "81b37412780b00f3a26e7a5938d1824d4effa4e27625434fa2c5e051e792af30",
+      "因子/algobench/src/algobench/sse_public_adapter.py": "2e72ae92c997c2a00f0e49d7e9f63651cb1a9dbe53738b65146250e9182a40c4",
+      "因子/algobench/src/algobench/sse_visible_input.py": "48da6c4aac82873997d68e61f1602be1260b900770ca69a33c4425030359ff59",
+      "因子/algobench/src/algobench/sse_reconstruction.py": "21fd8c43890911c321f5530e098151dbb04ada05f1582c5627e1bcf7cb5c3f2b",
+      "因子/algobench/src/algobench/sse_channel_sequence.py": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e",
+      "因子/algobench/src/algobench/sse_phase.py": "925e34990a1bd1fe35913eb358a66bbaa170281912e235d64f6a1d31b7b0ed00",
+      "因子/algobench/src/algobench/sse_original_order_rules.py": "7cfb4635b9971a0ca0b154ac8f7edfe8716e61449e77e3e9a1aeb58ab053e34b",
+      "因子/algobench/src/algobench/visible_order_predicates.py": "2651d21fb697d52bb8e7da165f1a1207bc76e62c57f025af74aa9084313a6d38"
+    },
+    "input_audit_sha256": "1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a",
+    "per_board": 4,
+    "dates": [
+      "2026-06-30"
+    ],
+    "factor_computations": 0,
+    "calibrations": 0,
+    "doris_queries": 0
+  },
+  "days": [
+    {
+      "date": "2026-06-30",
+      "execution": {
+        "revision": "8b73fa721ca54ad8c65b615a30670c36b6d1c851",
+        "source_hashes": {
+          "scripts/verify_sse_input_handoff.py": "707916780b8afaceaf33ab5cdf71999b325ed2c4677b23afd13adac1a2a9a470",
+          "scripts/sse_certification_r2_independent.py": "81b37412780b00f3a26e7a5938d1824d4effa4e27625434fa2c5e051e792af30",
+          "因子/algobench/src/algobench/sse_public_adapter.py": "2e72ae92c997c2a00f0e49d7e9f63651cb1a9dbe53738b65146250e9182a40c4",
+          "因子/algobench/src/algobench/sse_visible_input.py": "48da6c4aac82873997d68e61f1602be1260b900770ca69a33c4425030359ff59",
+          "因子/algobench/src/algobench/sse_reconstruction.py": "21fd8c43890911c321f5530e098151dbb04ada05f1582c5627e1bcf7cb5c3f2b",
+          "因子/algobench/src/algobench/sse_channel_sequence.py": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e",
+          "因子/algobench/src/algobench/sse_phase.py": "925e34990a1bd1fe35913eb358a66bbaa170281912e235d64f6a1d31b7b0ed00",
+          "因子/algobench/src/algobench/sse_original_order_rules.py": "7cfb4635b9971a0ca0b154ac8f7edfe8716e61449e77e3e9a1aeb58ab053e34b",
+          "因子/algobench/src/algobench/visible_order_predicates.py": "2651d21fb697d52bb8e7da165f1a1207bc76e62c57f025af74aa9084313a6d38"
+        },
+        "input_audit_sha256": "1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a",
+        "per_board": 4,
+        "dates": [
+          "2026-06-30"
+        ],
+        "factor_computations": 0,
+        "calibrations": 0,
+        "doris_queries": 0
+      },
+      "selection": "bounded_pilot",
+      "selected_stocks": 13,
+      "selected_boards": {
+        "main": 6,
+        "star": 7
+      },
+      "source_rows": 18953720,
+      "source_bytes": 337673795,
+      "phase_source_sha256": "89562a17c4d1b7f1ca1d7c8eb129356c9a14fc0c9f55a3dae2f025a05ac841a0",
+      "clock_timing": {
+        "wall_seconds": 17.878801465034485,
+        "cpu_seconds": 96.084008,
+        "average_effective_cores": 5.374186194075212,
+        "memory_peak_bytes": 13148819456,
+        "tasks": 6,
+        "completed_tasks": 6,
+        "budget_incomplete": 0,
+        "throughput": 0.3355929653189662
+      },
+      "preparation_seconds": 203.1256117746234,
+      "computation": {
+        "wall_seconds": 51.20667971111834,
+        "cpu_seconds": 157.197489,
+        "average_effective_cores": 3.0698629531699204,
+        "memory_peak_bytes": 16039497728,
+        "tasks": 13,
+        "completed_tasks": 13,
+        "budget_incomplete": 0,
+        "throughput": 0.2538731289226189
+      },
+      "independent_selected": [
+        "600243",
+        "600584",
+        "603085",
+        "603790",
+        "688008",
+        "688192",
+        "688201",
+        "688633"
+      ],
+      "status_counts": {
+        "passed": 13
+      },
+      "wall_seconds": 254.33870114013553,
+      "cpu_seconds": 298.221626,
+      "memory_peak_bytes": 16039497728
+    }
+  ],
+  "status_counts": {
+    "passed": 13
+  },
+  "independent_stock_days": 8,
+  "input_only": true,
+  "next_stage": "SSE_independent_calibration_and_formal_factor_computation"
+}

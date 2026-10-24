@@ -1,0 +1,14 @@
+Running as unit: guard-sse-input-handoff-multiday-20261024-fcf8a131.scope; invocation ID: cf4b5be39ec849b89763f1cb96164cc7
+{"date": "2024-01-02", "status_counts": {"passed": 102}, "wall_seconds": 38.60732110030949}
+{"date": "2024-04-01", "status_counts": {"passed": 103}, "wall_seconds": 43.91496943309903}
+{"date": "2024-07-01", "status_counts": {"passed": 103}, "wall_seconds": 35.95599830895662}
+{"date": "2024-10-08", "status_counts": {"excluded": 1, "passed": 102}, "wall_seconds": 69.61051522381604}
+{"date": "2025-01-02", "status_counts": {"passed": 104}, "wall_seconds": 49.4182504825294}
+{"date": "2025-04-01", "status_counts": {"passed": 104}, "wall_seconds": 56.87482124567032}
+{"date": "2025-07-01", "status_counts": {"passed": 103}, "wall_seconds": 51.51313175261021}
+{"date": "2025-10-09", "status_counts": {"passed": 104}, "wall_seconds": 77.1140007711947}
+{"date": "2026-01-05", "status_counts": {"passed": 104}, "wall_seconds": 89.63174191489816}
+{"date": "2026-04-01", "status_counts": {"passed": 103}, "wall_seconds": 84.33252439461648}
+{"date": "2026-05-06", "status_counts": {"passed": 101}, "wall_seconds": 69.15693696960807}
+{"date": "2026-06-01", "status_counts": {"passed": 101, "excluded": 3}, "wall_seconds": 159.8495287001133}
+{"date": "2026-06-30", "status_counts": {"passed": 101}, "wall_seconds": 68.58080385625362}

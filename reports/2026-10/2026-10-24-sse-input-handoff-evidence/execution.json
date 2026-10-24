@@ -1,0 +1,34 @@
+{
+  "revision": "8b73fa721ca54ad8c65b615a30670c36b6d1c851",
+  "source_hashes": {
+    "scripts/verify_sse_input_handoff.py": "707916780b8afaceaf33ab5cdf71999b325ed2c4677b23afd13adac1a2a9a470",
+    "scripts/sse_certification_r2_independent.py": "81b37412780b00f3a26e7a5938d1824d4effa4e27625434fa2c5e051e792af30",
+    "因子/algobench/src/algobench/sse_public_adapter.py": "2e72ae92c997c2a00f0e49d7e9f63651cb1a9dbe53738b65146250e9182a40c4",
+    "因子/algobench/src/algobench/sse_visible_input.py": "48da6c4aac82873997d68e61f1602be1260b900770ca69a33c4425030359ff59",
+    "因子/algobench/src/algobench/sse_reconstruction.py": "21fd8c43890911c321f5530e098151dbb04ada05f1582c5627e1bcf7cb5c3f2b",
+    "因子/algobench/src/algobench/sse_channel_sequence.py": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e",
+    "因子/algobench/src/algobench/sse_phase.py": "925e34990a1bd1fe35913eb358a66bbaa170281912e235d64f6a1d31b7b0ed00",
+    "因子/algobench/src/algobench/sse_original_order_rules.py": "7cfb4635b9971a0ca0b154ac8f7edfe8716e61449e77e3e9a1aeb58ab053e34b",
+    "因子/algobench/src/algobench/visible_order_predicates.py": "2651d21fb697d52bb8e7da165f1a1207bc76e62c57f025af74aa9084313a6d38"
+  },
+  "input_audit_sha256": "1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a",
+  "per_board": 48,
+  "dates": [
+    "2024-01-02",
+    "2024-04-01",
+    "2024-07-01",
+    "2024-10-08",
+    "2025-01-02",
+    "2025-04-01",
+    "2025-07-01",
+    "2025-10-09",
+    "2026-01-05",
+    "2026-04-01",
+    "2026-05-06",
+    "2026-06-01",
+    "2026-06-30"
+  ],
+  "factor_computations": 0,
+  "calibrations": 0,
+  "doris_queries": 0
+}

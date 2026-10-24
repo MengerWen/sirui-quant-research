@@ -1,0 +1,1332 @@
+{
+  "execution": {
+    "revision": "8b73fa721ca54ad8c65b615a30670c36b6d1c851",
+    "source_hashes": {
+      "scripts/verify_sse_input_handoff.py": "707916780b8afaceaf33ab5cdf71999b325ed2c4677b23afd13adac1a2a9a470",
+      "scripts/sse_certification_r2_independent.py": "81b37412780b00f3a26e7a5938d1824d4effa4e27625434fa2c5e051e792af30",
+      "因子/algobench/src/algobench/sse_public_adapter.py": "2e72ae92c997c2a00f0e49d7e9f63651cb1a9dbe53738b65146250e9182a40c4",
+      "因子/algobench/src/algobench/sse_visible_input.py": "48da6c4aac82873997d68e61f1602be1260b900770ca69a33c4425030359ff59",
+      "因子/algobench/src/algobench/sse_reconstruction.py": "21fd8c43890911c321f5530e098151dbb04ada05f1582c5627e1bcf7cb5c3f2b",
+      "因子/algobench/src/algobench/sse_channel_sequence.py": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e",
+      "因子/algobench/src/algobench/sse_phase.py": "925e34990a1bd1fe35913eb358a66bbaa170281912e235d64f6a1d31b7b0ed00",
+      "因子/algobench/src/algobench/sse_original_order_rules.py": "7cfb4635b9971a0ca0b154ac8f7edfe8716e61449e77e3e9a1aeb58ab053e34b",
+      "因子/algobench/src/algobench/visible_order_predicates.py": "2651d21fb697d52bb8e7da165f1a1207bc76e62c57f025af74aa9084313a6d38"
+    },
+    "input_audit_sha256": "1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a",
+    "per_board": 48,
+    "dates": [
+      "2024-01-02",
+      "2024-04-01",
+      "2024-07-01",
+      "2024-10-08",
+      "2025-01-02",
+      "2025-04-01",
+      "2025-07-01",
+      "2025-10-09",
+      "2026-01-05",
+      "2026-04-01",
+      "2026-05-06",
+      "2026-06-01",
+      "2026-06-30"
+    ],
+    "factor_computations": 0,
+    "calibrations": 0,
+    "doris_queries": 0
+  },
+  "source_summary": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/summary.json",
+    "sha256": "bac9f15212c4b7ed303b8f09d217984d461d91524c9e2750ecba630cb1bc3e6d"
+  },
+  "coverage": {
+    "days": 13,
+    "selected_stock_days": 1339,
+    "status_counts": {
+      "passed": 1335,
+      "excluded": 4
+    },
+    "board_status_counts": [
+      {
+        "board": "main",
+        "status": "excluded",
+        "stock_days": 3
+      },
+      {
+        "board": "main",
+        "status": "passed",
+        "stock_days": 678
+      },
+      {
+        "board": "star",
+        "status": "excluded",
+        "stock_days": 1
+      },
+      {
+        "board": "star",
+        "status": "passed",
+        "stock_days": 657
+      }
+    ],
+    "source_rows": 180573043,
+    "source_compressed_bytes": 1853570607,
+    "selected_canonical_messages": 12618715,
+    "independent_stock_days": 104
+  },
+  "quality_counts": {
+    "context_orders": 8311433,
+    "window_orders": 6614949,
+    "displayed_orders": 4589093,
+    "pure_execution_orders": 2025856,
+    "execution_with_residual_orders": 105881,
+    "resting_only_orders": 4483212,
+    "unclosed_window_orders": 0,
+    "prestate_marked_incomplete_rows": 559652,
+    "visible_quantity": 14256112167,
+    "executed_quantity": 8420838682,
+    "cancelled_quantity": 3183029451,
+    "remaining_quantity": 2652244034
+  },
+  "independent_compared_fields": {
+    "prestate": 27035688,
+    "poststate": 26807272,
+    "logical_birth_prestate": 3850016,
+    "logical_birth_poststate": 3850016,
+    "merged_residual_poststate": 228416,
+    "lifecycle": 6091044
+  },
+  "independent_differences": 0,
+  "rule_counts": {
+    "checked": 42116,
+    "actual_marketability_TRUE": 42116,
+    "original_limit_type_UNKNOWN": 41965,
+    "original_limit_equals_execution_UNKNOWN": 42060,
+    "original_limit_type_TRUE": 95,
+    "original_limit_type_FALSE": 56,
+    "original_limit_equals_execution_FALSE": 56
+  },
+  "rule_context_limitations": {
+    "daily_price_band_unavailable": 42116
+  },
+  "rule_scope": "at_most_32_pure_orders_per_stock_public_context_superset_no_daily_band_or_risk_status",
+  "exclusions": [
+    {
+      "date": "2024-10-08",
+      "code": "688615",
+      "reason": "停牌（阶段码）"
+    },
+    {
+      "date": "2026-06-01",
+      "code": "600421",
+      "reason": "停牌（阶段码）"
+    },
+    {
+      "date": "2026-06-01",
+      "code": "600599",
+      "reason": "停牌（阶段码）"
+    },
+    {
+      "date": "2026-06-01",
+      "code": "600696",
+      "reason": "停牌（阶段码）"
+    }
+  ],
+  "days": [
+    {
+      "date": "2024-01-02",
+      "selected_stocks": 102,
+      "selected_boards": {
+        "main": 52,
+        "star": 50
+      },
+      "status_counts": {
+        "passed": 102
+      },
+      "source_rows": 7979009,
+      "source_bytes": 79321567,
+      "preparation_seconds": 28.145479338243604,
+      "wall_seconds": 38.60732110030949,
+      "cpu_seconds": 86.724498,
+      "clock_timing": {
+        "wall_seconds": 3.71299647167325,
+        "cpu_seconds": 18.330126,
+        "average_effective_cores": 4.93674748679187,
+        "memory_peak_bytes": 5868236800,
+        "tasks": 6,
+        "completed_tasks": 6,
+        "budget_incomplete": 0,
+        "throughput": 1.6159455161820067
+      },
+      "computation": {
+        "wall_seconds": 10.454693231731653,
+        "cpu_seconds": 66.056653,
+        "average_effective_cores": 6.318373149343834,
+        "memory_peak_bytes": 6846541824,
+        "tasks": 102,
+        "completed_tasks": 102,
+        "budget_incomplete": 0,
+        "throughput": 9.756383830604786
+      },
+      "independent_stock_days": 8
+    },
+    {
+      "date": "2024-04-01",
+      "selected_stocks": 103,
+      "selected_boards": {
+        "main": 53,
+        "star": 50
+      },
+      "status_counts": {
+        "passed": 103
+      },
+      "source_rows": 8798374,
+      "source_bytes": 88409402,
+      "preparation_seconds": 34.769359070807695,
+      "wall_seconds": 43.91496943309903,
+      "cpu_seconds": 96.455032,
+      "clock_timing": {
+        "wall_seconds": 4.007394965738058,
+        "cpu_seconds": 20.258213000000012,
+        "average_effective_cores": 5.05520747847448,
+        "memory_peak_bytes": 6846541824,
+        "tasks": 6,
+        "completed_tasks": 6,
+        "budget_incomplete": 0,
+        "throughput": 1.4972320051549888
+      },
+      "computation": {
+        "wall_seconds": 9.139040853828192,
+        "cpu_seconds": 71.836621,
+        "average_effective_cores": 7.8604114095746525,
+        "memory_peak_bytes": 7535763456,
+        "tasks": 103,
+        "completed_tasks": 103,
+        "budget_incomplete": 0,
+        "throughput": 11.270329309979505
+      },
+      "independent_stock_days": 8
+    },
+    {
+      "date": "2024-07-01",
+      "selected_stocks": 103,
+      "selected_boards": {
+        "main": 53,
+        "star": 50
+      },
+      "status_counts": {
+        "passed": 103
+      },
+      "source_rows": 6130174,
+      "source_bytes": 63130884,
+      "preparation_seconds": 26.334838051348925,
+      "wall_seconds": 35.95599830895662,
+      "cpu_seconds": 76.38508300000001,
+      "clock_timing": {
+        "wall_seconds": 2.799549898132682,
+        "cpu_seconds": 14.773446000000007,
+        "average_effective_cores": 5.2770790082555745,
+        "memory_peak_bytes": 7535763456,
+        "tasks": 6,
+        "completed_tasks": 6,
+        "budget_incomplete": 0,
+        "throughput": 2.1432016639539233
+      },
+      "computation": {
+        "wall_seconds": 9.61499752663076,
+        "cpu_seconds": 58.70326699999998,
+        "average_effective_cores": 6.105385553912929,
+        "memory_peak_bytes": 7535763456,
+        "tasks": 103,
+        "completed_tasks": 103,
+        "budget_incomplete": 0,
+        "throughput": 10.712431252813099
+      },
+      "independent_stock_days": 8
+    },
+    {
+      "date": "2024-10-08",
+      "selected_stocks": 103,
+      "selected_boards": {
+        "main": 53,
+        "star": 50
+      },
+      "status_counts": {
+        "excluded": 1,
+        "passed": 102
+      },
+      "source_rows": 19013520,
+      "source_bytes": 177778621,
+      "preparation_seconds": 49.010856779292226,
+      "wall_seconds": 69.61051522381604,
+      "cpu_seconds": 170.27994999999999,
+      "clock_timing": {
+        "wall_seconds": 7.859800204634666,
+        "cpu_seconds": 36.83877899999999,
+        "average_effective_cores": 4.686986696974482,
+        "memory_peak_bytes": 13050814464,
+        "tasks": 6,
+        "completed_tasks": 6,
+        "budget_incomplete": 0,
+        "throughput": 0.7633781831326955
+      },
+      "computation": {
+        "wall_seconds": 20.593459084630013,
+        "cpu_seconds": 125.63313999999997,
+        "average_effective_cores": 6.10063319055353,
+        "memory_peak_bytes": 13234774016,
+        "tasks": 103,
+        "completed_tasks": 103,
+        "budget_incomplete": 0,
+        "throughput": 5.001588105073341
+      },
+      "independent_stock_days": 8
+    },
+    {
+      "date": "2025-01-02",
+      "selected_stocks": 104,
+      "selected_boards": {
+        "main": 53,
+        "star": 51
+      },
+      "status_counts": {
+        "passed": 104
+      },
+      "source_rows": 9574223,
+      "source_bytes": 94419805,
+      "preparation_seconds": 30.669104266911745,
+      "wall_seconds": 49.4182504825294,
+      "cpu_seconds": 129.21135599999997,
+      "clock_timing": {
+        "wall_seconds": 3.838445022702217,
+        "cpu_seconds": 19.360866000000044,
+        "average_effective_cores": 5.04393468852401,
+        "memory_peak_bytes": 13234774016,
+        "tasks": 6,
+        "completed_tasks": 6,
+        "budget_incomplete": 0,
+        "throughput": 1.5631329782016978
+      },
+      "computation": {
+        "wall_seconds": 18.74269324913621,
+        "cpu_seconds": 95.879931,
+        "average_effective_cores": 5.115589831489069,
+        "memory_peak_bytes": 13234774016,
+        "tasks": 104,
+        "completed_tasks": 104,
+        "budget_incomplete": 0,
+        "throughput": 5.54882900859475
+      },
+      "independent_stock_days": 8
+    },
+    {
+      "date": "2025-04-01",
+      "selected_stocks": 104,
+      "selected_boards": {
+        "main": 53,
+        "star": 51
+      },
+      "status_counts": {
+        "passed": 104
+      },
+      "source_rows": 9771754,
+      "source_bytes": 95847716,
+      "preparation_seconds": 35.72418958880007,
+      "wall_seconds": 56.87482124567032,
+      "cpu_seconds": 129.95308,
+      "clock_timing": {
+        "wall_seconds": 4.804080670699477,
+        "cpu_seconds": 23.204890999999975,
+        "average_effective_cores": 4.830245907719391,
+        "memory_peak_bytes": 13234774016,
+        "tasks": 6,
+        "completed_tasks": 6,
+        "budget_incomplete": 0,
+        "throughput": 1.248938227993244
+      },
+      "computation": {
+        "wall_seconds": 21.143799852579832,
+        "cpu_seconds": 95.25810899999999,
+        "average_effective_cores": 4.505250222957308,
+        "memory_peak_bytes": 13234774016,
+        "tasks": 104,
+        "completed_tasks": 104,
+        "budget_incomplete": 0,
+        "throughput": 4.91869960580007
+      },
+      "independent_stock_days": 8
+    },
+    {
+      "date": "2025-07-01",
+      "selected_stocks": 103,
+      "selected_boards": {
+        "main": 53,
+        "star": 50
+      },
+      "status_counts": {
+        "passed": 103
+      },
+      "source_rows": 10393041,
+      "source_bytes": 100797116,
+      "preparation_seconds": 28.04767383262515,
+      "wall_seconds": 51.51313175261021,
+      "cpu_seconds": 133.299444,
+      "clock_timing": {
+        "wall_seconds": 4.677900800481439,
+        "cpu_seconds": 22.83208300000001,
+        "average_effective_cores": 4.8808394991296495,
+        "memory_peak_bytes": 13234774016,
+        "tasks": 6,
+        "completed_tasks": 6,
+        "budget_incomplete": 0,
+        "throughput": 1.2826266002439586
+      },
+      "computation": {
+        "wall_seconds": 23.45966096036136,
+        "cpu_seconds": 105.82513299999994,
+        "average_effective_cores": 4.5109404257294035,
+        "memory_peak_bytes": 13234774016,
+        "tasks": 103,
+        "completed_tasks": 103,
+        "budget_incomplete": 0,
+        "throughput": 4.3905152838327055
+      },
+      "independent_stock_days": 8
+    },
+    {
+      "date": "2025-10-09",
+      "selected_stocks": 104,
+      "selected_boards": {
+        "main": 53,
+        "star": 51
+      },
+      "status_counts": {
+        "passed": 104
+      },
+      "source_rows": 16226280,
+      "source_bytes": 150025898,
+      "preparation_seconds": 26.08177406154573,
+      "wall_seconds": 77.1140007711947,
+      "cpu_seconds": 228.388099,
+      "clock_timing": {
+        "wall_seconds": 7.333865588530898,
+        "cpu_seconds": 37.594254999999976,
+        "average_effective_cores": 5.126117263287718,
+        "memory_peak_bytes": 13234774016,
+        "tasks": 6,
+        "completed_tasks": 6,
+        "budget_incomplete": 0,
+        "throughput": 0.8181224386472435
+      },
+      "computation": {
+        "wall_seconds": 51.02665749564767,
+        "cpu_seconds": 182.42725000000007,
+        "average_effective_cores": 3.575136192598158,
+        "memory_peak_bytes": 16849375232,
+        "tasks": 104,
+        "completed_tasks": 104,
+        "budget_incomplete": 0,
+        "throughput": 2.038150353251547
+      },
+      "independent_stock_days": 8
+    },
+    {
+      "date": "2026-01-05",
+      "selected_stocks": 104,
+      "selected_boards": {
+        "main": 53,
+        "star": 51
+      },
+      "status_counts": {
+        "passed": 104
+      },
+      "source_rows": 15858492,
+      "source_bytes": 144836176,
+      "preparation_seconds": 38.054803943261504,
+      "wall_seconds": 89.63174191489816,
+      "cpu_seconds": 234.117119,
+      "clock_timing": {
+        "wall_seconds": 7.602953404188156,
+        "cpu_seconds": 37.27649399999996,
+        "average_effective_cores": 4.902896548000132,
+        "memory_peak_bytes": 16849375232,
+        "tasks": 6,
+        "completed_tasks": 6,
+        "budget_incomplete": 0,
+        "throughput": 0.7891670093223043
+      },
+      "computation": {
+        "wall_seconds": 51.570019744336605,
+        "cpu_seconds": 190.14069000000018,
+        "average_effective_cores": 3.687039309712138,
+        "memory_peak_bytes": 17648537600,
+        "tasks": 104,
+        "completed_tasks": 104,
+        "budget_incomplete": 0,
+        "throughput": 2.0166755901120483
+      },
+      "independent_stock_days": 8
+    },
+    {
+      "date": "2026-04-01",
+      "selected_stocks": 103,
+      "selected_boards": {
+        "main": 52,
+        "star": 51
+      },
+      "status_counts": {
+        "passed": 103
+      },
+      "source_rows": 17531391,
+      "source_bytes": 158371814,
+      "preparation_seconds": 44.533334359526634,
+      "wall_seconds": 84.33252439461648,
+      "cpu_seconds": 217.56265300000018,
+      "clock_timing": {
+        "wall_seconds": 7.921000020578504,
+        "cpu_seconds": 35.380087,
+        "average_effective_cores": 4.466618723404075,
+        "memory_peak_bytes": 17648537600,
+        "tasks": 6,
+        "completed_tasks": 6,
+        "budget_incomplete": 0,
+        "throughput": 0.7574801141790422
+      },
+      "computation": {
+        "wall_seconds": 39.79301030561328,
+        "cpu_seconds": 174.71009300000014,
+        "average_effective_cores": 4.390471885846625,
+        "memory_peak_bytes": 17648537600,
+        "tasks": 103,
+        "completed_tasks": 103,
+        "budget_incomplete": 0,
+        "throughput": 2.588394273490554
+      },
+      "independent_stock_days": 8
+    },
+    {
+      "date": "2026-05-06",
+      "selected_stocks": 101,
+      "selected_boards": {
+        "main": 50,
+        "star": 51
+      },
+      "status_counts": {
+        "passed": 101
+      },
+      "source_rows": 20196842,
+      "source_bytes": 182179469,
+      "preparation_seconds": 46.60129679366946,
+      "wall_seconds": 69.15693696960807,
+      "cpu_seconds": 243.5552,
+      "clock_timing": {
+        "wall_seconds": 12.043449278920889,
+        "cpu_seconds": 51.99432499999989,
+        "average_effective_cores": 4.317228710466131,
+        "memory_peak_bytes": 17648537600,
+        "tasks": 6,
+        "completed_tasks": 6,
+        "budget_incomplete": 0,
+        "throughput": 0.4981961447291958
+      },
+      "computation": {
+        "wall_seconds": 22.548433233052492,
+        "cpu_seconds": 185.61190499999998,
+        "average_effective_cores": 8.231698543379139,
+        "memory_peak_bytes": 17648537600,
+        "tasks": 101,
+        "completed_tasks": 101,
+        "budget_incomplete": 0,
+        "throughput": 4.479246915122676
+      },
+      "independent_stock_days": 8
+    },
+    {
+      "date": "2026-06-01",
+      "selected_stocks": 104,
+      "selected_boards": {
+        "main": 53,
+        "star": 51
+      },
+      "status_counts": {
+        "passed": 101,
+        "excluded": 3
+      },
+      "source_rows": 20146223,
+      "source_bytes": 180778344,
+      "preparation_seconds": 45.81928347051144,
+      "wall_seconds": 159.8495287001133,
+      "cpu_seconds": 353.1819919999998,
+      "clock_timing": {
+        "wall_seconds": 8.958261845633388,
+        "cpu_seconds": 40.0307929999999,
+        "average_effective_cores": 4.468589296651616,
+        "memory_peak_bytes": 17648537600,
+        "tasks": 6,
+        "completed_tasks": 6,
+        "budget_incomplete": 0,
+        "throughput": 0.6697727866622517
+      },
+      "computation": {
+        "wall_seconds": 114.02306335791945,
+        "cpu_seconds": 307.22416799999996,
+        "average_effective_cores": 2.6944037368617297,
+        "memory_peak_bytes": 22415900672,
+        "tasks": 104,
+        "completed_tasks": 104,
+        "budget_incomplete": 0,
+        "throughput": 0.9120961754337632
+      },
+      "independent_stock_days": 8
+    },
+    {
+      "date": "2026-06-30",
+      "selected_stocks": 101,
+      "selected_boards": {
+        "main": 50,
+        "star": 51
+      },
+      "status_counts": {
+        "passed": 101
+      },
+      "source_rows": 18953720,
+      "source_bytes": 337673795,
+      "preparation_seconds": 23.269499726593494,
+      "wall_seconds": 68.58080385625362,
+      "cpu_seconds": 270.73962900000015,
+      "clock_timing": {
+        "wall_seconds": 8.37969334796071,
+        "cpu_seconds": 39.0361969999999,
+        "average_effective_cores": 4.658427865919435,
+        "memory_peak_bytes": 22415900672,
+        "tasks": 6,
+        "completed_tasks": 6,
+        "budget_incomplete": 0,
+        "throughput": 0.7160166548887097
+      },
+      "computation": {
+        "wall_seconds": 45.30454599671066,
+        "cpu_seconds": 219.05199100000027,
+        "average_effective_cores": 4.835099572919339,
+        "memory_peak_bytes": 22415900672,
+        "tasks": 101,
+        "completed_tasks": 101,
+        "budget_incomplete": 0,
+        "throughput": 2.2293568510174038
+      },
+      "independent_stock_days": 8
+    }
+  ],
+  "receipt_identities": [
+    {
+      "date": "2024-01-02",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/2024-01-02.json",
+      "sha256": "c2443129d8691e3c2d354088f2ce0d1070ab08b98e6b259bf65f75644f127ae3",
+      "bytes": 471460,
+      "cleanup_path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/cleanup/2024-01-02.json",
+      "cleanup_sha256": "6f82fab0257042c2cbbc568b073209afb0f9c041ec0689a85c3f19172069aa3b"
+    },
+    {
+      "date": "2024-04-01",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/2024-04-01.json",
+      "sha256": "134ac2706c3c08fb87a192d9f55dae025488be547f7bbe7362e19ef76e4304fc",
+      "bytes": 476602,
+      "cleanup_path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/cleanup/2024-04-01.json",
+      "cleanup_sha256": "7de381d01c261e102a9f0b013d31a2a3148a629abed0941bab97bf3437b2ecdf"
+    },
+    {
+      "date": "2024-07-01",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/2024-07-01.json",
+      "sha256": "c5e87e1727069c441ad922db377c1c5c85a858a82b0d7b9b838c35294772e0b9",
+      "bytes": 476529,
+      "cleanup_path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/cleanup/2024-07-01.json",
+      "cleanup_sha256": "de62496752a4f76db71894d2073ab9369609eda8b1bfd2faa736a58350388275"
+    },
+    {
+      "date": "2024-10-08",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/2024-10-08.json",
+      "sha256": "7e2efd811edcbd2143815a529345892350f8328f865869c4f831342f346aa43b",
+      "bytes": 472290,
+      "cleanup_path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/cleanup/2024-10-08.json",
+      "cleanup_sha256": "31b1febfaeba4cad042b8e747957400c0b2a2f8311a8da1b8395a88ace0f8150"
+    },
+    {
+      "date": "2025-01-02",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/2025-01-02.json",
+      "sha256": "73966a37bfb6bef4a513ff1fdf623ace52ef13d584aa11f1bb693c8673e2238a",
+      "bytes": 481702,
+      "cleanup_path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/cleanup/2025-01-02.json",
+      "cleanup_sha256": "832fa26e37e6806259f8b1216b7c41b42a87d2b402cbcfedc9ebee54cab12eb5"
+    },
+    {
+      "date": "2025-04-01",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/2025-04-01.json",
+      "sha256": "7d8f8e3b23a82a823d7656c9a9284dbefabe87dac8c6cec85d816fa8f80adabf",
+      "bytes": 481385,
+      "cleanup_path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/cleanup/2025-04-01.json",
+      "cleanup_sha256": "148571b52bc2dea14d6251bed7c71a520abf8df074bfe6c3e9707cc22bee2df4"
+    },
+    {
+      "date": "2025-07-01",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/2025-07-01.json",
+      "sha256": "11274ddc4a8c6547b5fa381c8041e713d799bbbf0b8c942d702b4a6033ed94b0",
+      "bytes": 476471,
+      "cleanup_path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/cleanup/2025-07-01.json",
+      "cleanup_sha256": "bbb6d075e16eab0cdbe0f242ffaa4622cba36c06ceb717fcf1ef99d7e10b05b0"
+    },
+    {
+      "date": "2025-10-09",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/2025-10-09.json",
+      "sha256": "08b8ae5c8194636e71837079d66d9272851f83cff3d6da0b27e6b704b248a731",
+      "bytes": 481124,
+      "cleanup_path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/cleanup/2025-10-09.json",
+      "cleanup_sha256": "c80be85820b0a01d8cad55b33a81ea20c028bd41312aecd3e211b104f3f7f23c"
+    },
+    {
+      "date": "2026-01-05",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/2026-01-05.json",
+      "sha256": "46eaf58ccd2095bbffc31b98e5c57670fb781eeac285a33624255eaa04cead6e",
+      "bytes": 480970,
+      "cleanup_path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/cleanup/2026-01-05.json",
+      "cleanup_sha256": "d25cd4b11b43ad9ac2296ff13d63faf2418e47bce3aa9260fc197dc43670ec68"
+    },
+    {
+      "date": "2026-04-01",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/2026-04-01.json",
+      "sha256": "c00362b5dbdeb2a4c4a364625d947a5025b09d3a2dd7155926f66aa372327fcf",
+      "bytes": 476408,
+      "cleanup_path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/cleanup/2026-04-01.json",
+      "cleanup_sha256": "a146d49cf59b65a292a67361c4a4f2a3a92aa6f8dc75788e1ee33af4888798d0"
+    },
+    {
+      "date": "2026-05-06",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/2026-05-06.json",
+      "sha256": "ab10882fa493f30483bcfdca51cd829df9c251a518b16e2d5d81031b1b99e9c0",
+      "bytes": 467417,
+      "cleanup_path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/cleanup/2026-05-06.json",
+      "cleanup_sha256": "37ede4408d548b798eac53bee369ee7f7923d4dec5aff9359d08e457cab19555"
+    },
+    {
+      "date": "2026-06-01",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/2026-06-01.json",
+      "sha256": "bc4bb331ee18eff37e18c3cf425729a8b1848ff785360bcaec6ce7d50512e766",
+      "bytes": 468159,
+      "cleanup_path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/cleanup/2026-06-01.json",
+      "cleanup_sha256": "eae125331598ff8659d2914b41d7f277e9fefddca0f0dd3fdb04fff0ee0ccb0f"
+    },
+    {
+      "date": "2026-06-30",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/2026-06-30.json",
+      "sha256": "9f5c5541554ac3fc5465ffb21f58e904915944a71eb224012f885b515883703b",
+      "bytes": 467450,
+      "cleanup_path": "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday/cleanup/2026-06-30.json",
+      "cleanup_sha256": "7e6bcd7eb16a0f73e493f3bc8e3cadbe72bfaa4a53e8ad91a7aafb40bd0523b0"
+    }
+  ],
+  "clocks": [
+    {
+      "date": "2024-01-02",
+      "channel": 1,
+      "input_sha256": "9ec044707bbd2d60437680041caa23c3074130614991ac0b951423a9e7556823",
+      "content_sha256": "d6fb6a202e134d18120525b77ca82aece2eee02418b245a87d8635c4115a84f3",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-01-02",
+      "channel": 2,
+      "input_sha256": "9ec044707bbd2d60437680041caa23c3074130614991ac0b951423a9e7556823",
+      "content_sha256": "17ca04fcdc1d60e79974cc1508a92ca73ca5d21d14daac9deb8dec712b028ef1",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-01-02",
+      "channel": 3,
+      "input_sha256": "9ec044707bbd2d60437680041caa23c3074130614991ac0b951423a9e7556823",
+      "content_sha256": "deb409ce4162ffc9135ae62f8b92fc14215fdedffdc7f715416b9245cbd0990d",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-01-02",
+      "channel": 4,
+      "input_sha256": "9ec044707bbd2d60437680041caa23c3074130614991ac0b951423a9e7556823",
+      "content_sha256": "03c8ce18749b8eba101d6760ec29a128bf62a8917665fb45596e473bf4d52be0",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-01-02",
+      "channel": 5,
+      "input_sha256": "9ec044707bbd2d60437680041caa23c3074130614991ac0b951423a9e7556823",
+      "content_sha256": "9d74acfe4086515452423437ed23a351356e1e4ed1f02dd1decee44aa7c312ec",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-01-02",
+      "channel": 6,
+      "input_sha256": "9ec044707bbd2d60437680041caa23c3074130614991ac0b951423a9e7556823",
+      "content_sha256": "a928101bcc781e911ec4624dc01442355bed2a96bc4b994dece23b16655a5df8",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-04-01",
+      "channel": 1,
+      "input_sha256": "45094da692451481c3fdcf023943017dd5030818e7b3d5a9f1a3aa099d297e38",
+      "content_sha256": "646b76580721417afc4e25e09a22917c2f3b92f5e663ae1683ef850cbb199812",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-04-01",
+      "channel": 2,
+      "input_sha256": "45094da692451481c3fdcf023943017dd5030818e7b3d5a9f1a3aa099d297e38",
+      "content_sha256": "9f2fa79305b099ed24d2381da12d57b7efb9df84480e49904befd54b2e1ae775",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-04-01",
+      "channel": 3,
+      "input_sha256": "45094da692451481c3fdcf023943017dd5030818e7b3d5a9f1a3aa099d297e38",
+      "content_sha256": "1136a27e1db1ab180ae24ac0bb6ab0a95f3d9ce6aa1e8a000670925ca0c8f12c",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-04-01",
+      "channel": 4,
+      "input_sha256": "45094da692451481c3fdcf023943017dd5030818e7b3d5a9f1a3aa099d297e38",
+      "content_sha256": "9608233cf78297fa997e5f7b76613aaf41d05af9a6fb7491e1a6c396efa10620",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-04-01",
+      "channel": 5,
+      "input_sha256": "45094da692451481c3fdcf023943017dd5030818e7b3d5a9f1a3aa099d297e38",
+      "content_sha256": "d3b8323114744620d03268cc6c82f9069b0a2d0fe8508d7124f64a8e3e976ec4",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-04-01",
+      "channel": 6,
+      "input_sha256": "45094da692451481c3fdcf023943017dd5030818e7b3d5a9f1a3aa099d297e38",
+      "content_sha256": "47574e4563747c78cbee8cdb4c908c1c59bf472bc64a5b7c468b299180a35321",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-07-01",
+      "channel": 1,
+      "input_sha256": "6288ba9e5666d09207208fa12fad6e38bc4bff6f2433b627aa4b75d736087772",
+      "content_sha256": "9a722d3fc4742b18d57057102ec1dca19ba2db8f782cd94e41b424a055dffcb4",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-07-01",
+      "channel": 2,
+      "input_sha256": "6288ba9e5666d09207208fa12fad6e38bc4bff6f2433b627aa4b75d736087772",
+      "content_sha256": "3419610c4aa7754b1d70ca32a4a9dabdbaeaadaf29ac567e42a9824c5ffeac18",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-07-01",
+      "channel": 3,
+      "input_sha256": "6288ba9e5666d09207208fa12fad6e38bc4bff6f2433b627aa4b75d736087772",
+      "content_sha256": "87a10bd6885eb1714448cd6412f56ba607a0151d1344951cc43da974c7e12a0b",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-07-01",
+      "channel": 4,
+      "input_sha256": "6288ba9e5666d09207208fa12fad6e38bc4bff6f2433b627aa4b75d736087772",
+      "content_sha256": "2761925b336e616bd679831d61edbfbb1f310bcc0d4009b1ee468a54eb7fd29f",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-07-01",
+      "channel": 5,
+      "input_sha256": "6288ba9e5666d09207208fa12fad6e38bc4bff6f2433b627aa4b75d736087772",
+      "content_sha256": "c72fd5c4b1cb1abe4afbc81e99ead041fc6697673ffce6c3c26b43a3c699d41f",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-07-01",
+      "channel": 6,
+      "input_sha256": "6288ba9e5666d09207208fa12fad6e38bc4bff6f2433b627aa4b75d736087772",
+      "content_sha256": "ba195af174c9f36a37b515e4887928905f6aa38f8985ceccd2ff7e01a9cb3eea",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-10-08",
+      "channel": 1,
+      "input_sha256": "059013ec772ec5d2ac2c17d21cfbb254cedb39e0297f7fb72179178a7ba0bdbe",
+      "content_sha256": "5d07ceb80b324afb6340eb58122385b6eec5bf291cae0b7e9af9a79f2d17a29a",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-10-08",
+      "channel": 2,
+      "input_sha256": "059013ec772ec5d2ac2c17d21cfbb254cedb39e0297f7fb72179178a7ba0bdbe",
+      "content_sha256": "3ed65b1cd15cb694c9cea71b37b88e86d4a4ad8166ec79238d3b31dd75dcb291",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-10-08",
+      "channel": 3,
+      "input_sha256": "059013ec772ec5d2ac2c17d21cfbb254cedb39e0297f7fb72179178a7ba0bdbe",
+      "content_sha256": "6d2c76d837be4dc4142a9ccfcef751fc65a36c03dc36c6a6ae825ccdb5b1c246",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-10-08",
+      "channel": 4,
+      "input_sha256": "059013ec772ec5d2ac2c17d21cfbb254cedb39e0297f7fb72179178a7ba0bdbe",
+      "content_sha256": "8e12de7151ff5c5a1efd9b38e9d4b8eacef17f88d7cee3f22ab12e8bc8a31597",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-10-08",
+      "channel": 5,
+      "input_sha256": "059013ec772ec5d2ac2c17d21cfbb254cedb39e0297f7fb72179178a7ba0bdbe",
+      "content_sha256": "b4ad90f46b54461de3b2c94f528ef077e425aa27cd78aa49e880474cadad3c9d",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2024-10-08",
+      "channel": 6,
+      "input_sha256": "059013ec772ec5d2ac2c17d21cfbb254cedb39e0297f7fb72179178a7ba0bdbe",
+      "content_sha256": "dd50a3340c4d956a2b62788cef1adf1f473f41e231df46059ba3ed4875ea274a",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-01-02",
+      "channel": 1,
+      "input_sha256": "34debc328c51ca933301842cbe30764d6b89bfbc3bfe93680ddf22093e04d2d5",
+      "content_sha256": "6c798aea5c13b0438bfb601f6c1e8760fc496ff7fe1e0bfa086f53fb1903fc38",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-01-02",
+      "channel": 2,
+      "input_sha256": "34debc328c51ca933301842cbe30764d6b89bfbc3bfe93680ddf22093e04d2d5",
+      "content_sha256": "e63226823e58b055c5152be5d6164be048fdc5d90c23a70285966a7508734925",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-01-02",
+      "channel": 3,
+      "input_sha256": "34debc328c51ca933301842cbe30764d6b89bfbc3bfe93680ddf22093e04d2d5",
+      "content_sha256": "b0e1aea9cb61fe85163242ab71fce0709c007de15e84c6404f0e2bb04a0dc949",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-01-02",
+      "channel": 4,
+      "input_sha256": "34debc328c51ca933301842cbe30764d6b89bfbc3bfe93680ddf22093e04d2d5",
+      "content_sha256": "80c81520a56741077a1a18361b5c2923eeb7abb3391a6dfd5545b249389d560e",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-01-02",
+      "channel": 5,
+      "input_sha256": "34debc328c51ca933301842cbe30764d6b89bfbc3bfe93680ddf22093e04d2d5",
+      "content_sha256": "66589ca10199e1cebf78a18a521305a4e56e10f05887bc16ce2987fc88074bb0",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-01-02",
+      "channel": 6,
+      "input_sha256": "34debc328c51ca933301842cbe30764d6b89bfbc3bfe93680ddf22093e04d2d5",
+      "content_sha256": "82bfc0e1c385e7fc0fda4e5a6bf604d9d6cd830316f650b2fe4b17a9a70db17a",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-04-01",
+      "channel": 1,
+      "input_sha256": "c63dc5c038dcac929978b8b54ce1d8743f0a9c84fe7e40eebbdb00d23b9b1ce9",
+      "content_sha256": "d984604b37cb4d81658917dc519d522563305ff7e2f76f27057b1ad960a11264",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-04-01",
+      "channel": 2,
+      "input_sha256": "c63dc5c038dcac929978b8b54ce1d8743f0a9c84fe7e40eebbdb00d23b9b1ce9",
+      "content_sha256": "5dad4e0045d7363bb52770b8e0e9aafd244f374f4bc7a61ebd9b60292a68fe44",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-04-01",
+      "channel": 3,
+      "input_sha256": "c63dc5c038dcac929978b8b54ce1d8743f0a9c84fe7e40eebbdb00d23b9b1ce9",
+      "content_sha256": "65a3e4101da8d650001a76743aff96a632c7c45587b6e52e5eec02f22a7be20d",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-04-01",
+      "channel": 4,
+      "input_sha256": "c63dc5c038dcac929978b8b54ce1d8743f0a9c84fe7e40eebbdb00d23b9b1ce9",
+      "content_sha256": "908818b085e95dd3cd044b83e10ab9c317e7f84e10c2e28fcaaef3f575fb67f6",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-04-01",
+      "channel": 5,
+      "input_sha256": "c63dc5c038dcac929978b8b54ce1d8743f0a9c84fe7e40eebbdb00d23b9b1ce9",
+      "content_sha256": "b52fa265ff29baf27d2216659293ab6c217e42da2ac600bc2791236e76c0de9c",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-04-01",
+      "channel": 6,
+      "input_sha256": "c63dc5c038dcac929978b8b54ce1d8743f0a9c84fe7e40eebbdb00d23b9b1ce9",
+      "content_sha256": "4c8706cb2cd4c9e4c3a2da0168e51a20da7e76db10cef5640478c1dd93b89f79",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-07-01",
+      "channel": 1,
+      "input_sha256": "a2e1de6575c846c8f3001ae985655276b7738eb7d09fff5cd529d9e07d9acd3f",
+      "content_sha256": "f2517accf786255ca3e9f482e5f409f99425820092fd433c69b26fb3df6ed14f",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-07-01",
+      "channel": 2,
+      "input_sha256": "a2e1de6575c846c8f3001ae985655276b7738eb7d09fff5cd529d9e07d9acd3f",
+      "content_sha256": "7383c9a99b520ffe976d2524f78c06a277ebdebc2734620336ae3b97795b2475",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-07-01",
+      "channel": 3,
+      "input_sha256": "a2e1de6575c846c8f3001ae985655276b7738eb7d09fff5cd529d9e07d9acd3f",
+      "content_sha256": "3cbb41b4958fec7a7e9071c845ab0cdbfa5dc2d047601528b8553a1795f0bbd7",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-07-01",
+      "channel": 4,
+      "input_sha256": "a2e1de6575c846c8f3001ae985655276b7738eb7d09fff5cd529d9e07d9acd3f",
+      "content_sha256": "02b1da0bb053d89a3814a3c0f7043b13c73ec7f6ad869a420dc01c88873471c0",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-07-01",
+      "channel": 5,
+      "input_sha256": "a2e1de6575c846c8f3001ae985655276b7738eb7d09fff5cd529d9e07d9acd3f",
+      "content_sha256": "e720eedb2dd1d647725f5a260c99f51a2f1f165a82579606e20f726934d3042b",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-07-01",
+      "channel": 6,
+      "input_sha256": "a2e1de6575c846c8f3001ae985655276b7738eb7d09fff5cd529d9e07d9acd3f",
+      "content_sha256": "cf1361d3a043051ca53ab8d3c42c08a6694419b099945af4866fd0a0228348af",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-10-09",
+      "channel": 1,
+      "input_sha256": "53488b4fc8a57b747479c932b28cf29ba8777955ddfe0ab85a28dc16f10743ac",
+      "content_sha256": "eae085f08a1557841b4f360ec1709cb334f2a6d5e34b3eaa9c5d7792e154c610",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-10-09",
+      "channel": 2,
+      "input_sha256": "53488b4fc8a57b747479c932b28cf29ba8777955ddfe0ab85a28dc16f10743ac",
+      "content_sha256": "c63b8a9a22db9b2662c9a149bfebcbe6b8242dcca637ae6ab805e8a2b9d6b6e5",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-10-09",
+      "channel": 3,
+      "input_sha256": "53488b4fc8a57b747479c932b28cf29ba8777955ddfe0ab85a28dc16f10743ac",
+      "content_sha256": "63d255857f757ccf6cc6dca9363afe8c2199fd65971a713101bcacea0dfac6e9",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-10-09",
+      "channel": 4,
+      "input_sha256": "53488b4fc8a57b747479c932b28cf29ba8777955ddfe0ab85a28dc16f10743ac",
+      "content_sha256": "9a70cb0bd0e8a65e648d0c156b43f9b0c24c1cf692e4e51a017815fba0b0d024",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-10-09",
+      "channel": 5,
+      "input_sha256": "53488b4fc8a57b747479c932b28cf29ba8777955ddfe0ab85a28dc16f10743ac",
+      "content_sha256": "58d00f5cf2c874df233f313878733672896b94d2bc48cf5e9a3b97577ffcd4ac",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2025-10-09",
+      "channel": 6,
+      "input_sha256": "53488b4fc8a57b747479c932b28cf29ba8777955ddfe0ab85a28dc16f10743ac",
+      "content_sha256": "4ddad5167bdfc8f3350c79a53310398b831ec9815eb7e9d34db552f6baf4ede1",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-01-05",
+      "channel": 1,
+      "input_sha256": "2c9fe4c5c4879c2ccc665b383df65f1dd25f86fc325705bea63bb223bad43f3c",
+      "content_sha256": "8d0de84f8ae0575707f9de685d215a50ab8d1c60fd367a200cf116436d3abdbf",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-01-05",
+      "channel": 2,
+      "input_sha256": "2c9fe4c5c4879c2ccc665b383df65f1dd25f86fc325705bea63bb223bad43f3c",
+      "content_sha256": "22e2680ee7f2c9f299a92f8315e625db4aa1f23dd25cc1c4df57e4f8d5270dd6",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-01-05",
+      "channel": 3,
+      "input_sha256": "2c9fe4c5c4879c2ccc665b383df65f1dd25f86fc325705bea63bb223bad43f3c",
+      "content_sha256": "546b85891456b30c875f08db8e3d43609b25501c056dee88f1b34a70e316cc80",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-01-05",
+      "channel": 4,
+      "input_sha256": "2c9fe4c5c4879c2ccc665b383df65f1dd25f86fc325705bea63bb223bad43f3c",
+      "content_sha256": "099597ff4bc43f7e433a935e7753f5b87e479fa609789b4e4dd402230570a83c",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-01-05",
+      "channel": 5,
+      "input_sha256": "2c9fe4c5c4879c2ccc665b383df65f1dd25f86fc325705bea63bb223bad43f3c",
+      "content_sha256": "5dd85ec33145cb02734fb2fc86e8140974988c6a00dfe788e56c3735f3d9cf7d",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-01-05",
+      "channel": 6,
+      "input_sha256": "2c9fe4c5c4879c2ccc665b383df65f1dd25f86fc325705bea63bb223bad43f3c",
+      "content_sha256": "6516225f02199329a05f43e9c5dfc6c6b39d7dca19299fbb3c55301aa63d83da",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-04-01",
+      "channel": 1,
+      "input_sha256": "03e6927363457f931f5175a30f99381bfe7c98d98b44568c09ccafe85ca926f1",
+      "content_sha256": "65f4e75f3c29f1b77ccc61518828d8c519c9b529624ba37b28949b5e239398ab",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-04-01",
+      "channel": 2,
+      "input_sha256": "03e6927363457f931f5175a30f99381bfe7c98d98b44568c09ccafe85ca926f1",
+      "content_sha256": "f8d35130098b92c35fbdf7882cc39a8e89372c0ca146816ab15b81a1d93f7af0",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-04-01",
+      "channel": 3,
+      "input_sha256": "03e6927363457f931f5175a30f99381bfe7c98d98b44568c09ccafe85ca926f1",
+      "content_sha256": "f259e23cfa9136464db2d79d42384d7a0d3d0457e5a22235669070e97cb9cc0b",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-04-01",
+      "channel": 4,
+      "input_sha256": "03e6927363457f931f5175a30f99381bfe7c98d98b44568c09ccafe85ca926f1",
+      "content_sha256": "e3c92c447db27b69764ab09727085cd2da53b850c08edb3fbe459e783d98e4c6",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-04-01",
+      "channel": 5,
+      "input_sha256": "03e6927363457f931f5175a30f99381bfe7c98d98b44568c09ccafe85ca926f1",
+      "content_sha256": "ccc3f5f8ca7e5087d4f4e3dc8a0e706ba6a4054d03bb935201d70d6144682ca5",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-04-01",
+      "channel": 6,
+      "input_sha256": "03e6927363457f931f5175a30f99381bfe7c98d98b44568c09ccafe85ca926f1",
+      "content_sha256": "b66222c203c2b588812c5b2ddbaaddba6eb59f0b75a74bdf9e5daff4230453fe",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-05-06",
+      "channel": 1,
+      "input_sha256": "157d801be527900006f6dab1fc0171146d098c5b7206690016894b7e7e11eaf5",
+      "content_sha256": "cf5459d123bdeba96c41e47fadd051eca90a9b747ac9f68ab1c98977e89912b9",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-05-06",
+      "channel": 2,
+      "input_sha256": "157d801be527900006f6dab1fc0171146d098c5b7206690016894b7e7e11eaf5",
+      "content_sha256": "7c0e1ebb158134bc1bea67240d67f1721402f622e15081da922fbdc224e074e3",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-05-06",
+      "channel": 3,
+      "input_sha256": "157d801be527900006f6dab1fc0171146d098c5b7206690016894b7e7e11eaf5",
+      "content_sha256": "8730e1e1170b8de3d31030a9d6457cb8d5cd78d2f167b5c63a26dba6616e253b",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-05-06",
+      "channel": 4,
+      "input_sha256": "157d801be527900006f6dab1fc0171146d098c5b7206690016894b7e7e11eaf5",
+      "content_sha256": "b508003573ecbacffde2aa3326a637396769062b2beac04d06abb3c96943ba8a",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-05-06",
+      "channel": 5,
+      "input_sha256": "157d801be527900006f6dab1fc0171146d098c5b7206690016894b7e7e11eaf5",
+      "content_sha256": "4624a8a6a0002cadba64ff4303a9591f4300fbc03b252eaaf1f72aa9e6044882",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-05-06",
+      "channel": 6,
+      "input_sha256": "157d801be527900006f6dab1fc0171146d098c5b7206690016894b7e7e11eaf5",
+      "content_sha256": "bdc1778b49cbbef431094719da3c853a3072bfe8efb610319fcc3e4005759717",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-06-01",
+      "channel": 1,
+      "input_sha256": "f89c19743d9204e46c8c2f7cfad405c67da24ae34095449fe897a30a779bb180",
+      "content_sha256": "e65a0927bbadbf1aced67554e0cc4c730c7f3c8f83720f4526123577f64cce63",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-06-01",
+      "channel": 2,
+      "input_sha256": "f89c19743d9204e46c8c2f7cfad405c67da24ae34095449fe897a30a779bb180",
+      "content_sha256": "5dc29bf94409303bf7be8a4e127fe07f1ab75c5a53713bf8611d74782d13687d",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-06-01",
+      "channel": 3,
+      "input_sha256": "f89c19743d9204e46c8c2f7cfad405c67da24ae34095449fe897a30a779bb180",
+      "content_sha256": "0f3a2f4d2560ca556d33654ba7e86dfe65bda5bfb761fb203c97fdcdb8385e3f",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-06-01",
+      "channel": 4,
+      "input_sha256": "f89c19743d9204e46c8c2f7cfad405c67da24ae34095449fe897a30a779bb180",
+      "content_sha256": "e0ebb6b568ad3752bba5365bedf6f556d20a093ad95a711b68cae3abfde4b407",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-06-01",
+      "channel": 5,
+      "input_sha256": "f89c19743d9204e46c8c2f7cfad405c67da24ae34095449fe897a30a779bb180",
+      "content_sha256": "115bf2cd6cd45ad37363f2afda5c118d2a861322d7f84ce51fe82a63bf45d8cb",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-06-01",
+      "channel": 6,
+      "input_sha256": "f89c19743d9204e46c8c2f7cfad405c67da24ae34095449fe897a30a779bb180",
+      "content_sha256": "c502fc59540c1c4a3258022479891ab65ddedcb1833cf4387fedff453bf4f00d",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-06-30",
+      "channel": 1,
+      "input_sha256": "fcde94391d344e4d0da4fb324cf14c20a3f25e1d034443cee8acbd2c1e663d6f",
+      "content_sha256": "59bf6fe6c3bf09aadc7fef4f9a57a4ac64086d43ee5772efa757f5ade9faf77e",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-06-30",
+      "channel": 2,
+      "input_sha256": "fcde94391d344e4d0da4fb324cf14c20a3f25e1d034443cee8acbd2c1e663d6f",
+      "content_sha256": "dcd5d22f8db7a01d4f79d1365987bfe95020ceef89726d9f4eb186ded8b8ae8d",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-06-30",
+      "channel": 3,
+      "input_sha256": "fcde94391d344e4d0da4fb324cf14c20a3f25e1d034443cee8acbd2c1e663d6f",
+      "content_sha256": "fac192310f5d2af17003a12c7d34df1e93e17842fcd01e105d82c7cef0928d54",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-06-30",
+      "channel": 4,
+      "input_sha256": "fcde94391d344e4d0da4fb324cf14c20a3f25e1d034443cee8acbd2c1e663d6f",
+      "content_sha256": "3a3d6c651abce353063e5b9623fc8ddd89026101211ae3e54b29c64fe557280f",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-06-30",
+      "channel": 5,
+      "input_sha256": "fcde94391d344e4d0da4fb324cf14c20a3f25e1d034443cee8acbd2c1e663d6f",
+      "content_sha256": "11e670d30fe923f21c23aa1a080fdf0129fe4f633860e3a98d22f9642a52c6f6",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    },
+    {
+      "date": "2026-06-30",
+      "channel": 6,
+      "input_sha256": "fcde94391d344e4d0da4fb324cf14c20a3f25e1d034443cee8acbd2c1e663d6f",
+      "content_sha256": "ba72cb8e5eda09cb5dba0feae8c0adf4845016ba37c9576a78f30849f08e9fba",
+      "code_version": "8789d149207283f0d3df0501dd5f2d586a846f6e3e0027e0df6e0d9c59de720e"
+    }
+  ],
+  "resources": {
+    "guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-input-handoff-multiday-20261024_20261024T064122Z_dd4af95be5de4ebaa84356c209e32504.json",
+    "guard_sha256": "9770e0e1e502737befb592f4db91ef410467361966f467c51aa6b7227804b12d",
+    "business_command_timing": {
+      "active_wall_seconds": 1234.8838893603534,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "python",
+        "-u",
+        "scripts/verify_sse_input_handoff.py",
+        "--expected-revision",
+        "8b73fa721ca54ad8c65b615a30670c36b6d1c851",
+        "--root",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-input-handoff-20261024/multiday",
+        "--hot",
+        "/tmp/wenjie-sse-input-handoff-20261024"
+      ],
+      "end_epoch": 1792825348.5594358,
+      "exit_code": 0,
+      "raw_wall_seconds": 1234.8837446160614,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792824113.6756895
+    },
+    "resource_usage": {
+      "average_effective_cores": 1.908972847151547,
+      "cpu_system_seconds": 399.715202,
+      "cpu_throttled_seconds": 0.291389,
+      "cpu_usage_seconds": 2376.781496,
+      "cpu_user_seconds": 1977.066294,
+      "io_read_bytes": 159744,
+      "io_read_operations": 319246,
+      "io_write_bytes": 12730941,
+      "io_write_operations": 14235,
+      "memory_current_end_bytes": 1551245312,
+      "memory_peak_bytes": 22415900672,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 1245.0577804427594
+    },
+    "scope_current": "LoadState=not-found\nActiveState=inactive\nSubState=dead\n",
+    "scope_empty_after_cleanup_recorded": null,
+    "clock_pool": {
+      "wall_seconds": 83.93939151987433,
+      "cpu_seconds": 396.91055499999965,
+      "average_effective_cores": 4.728537434132139,
+      "tasks": 78
+    },
+    "stock_pool": {
+      "wall_seconds": 437.4140748921782,
+      "cpu_seconds": 1878.3589510000004,
+      "average_effective_cores": 4.294235276866691,
+      "tasks": 1339,
+      "throughput": 3.0611726436330637
+    }
+  },
+  "cleanup": {
+    "dates": 13,
+    "hot_root_absent": true,
+    "removed_files": 628,
+    "removed_logical_bytes": 1853570607,
+    "final_receipt_sha256": "18fbb1c18286a8ba548e4411c561862809bcce2f024904a92b57e1171bef7ef3"
+  }
+}

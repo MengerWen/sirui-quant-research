@@ -36,3 +36,4 @@ reports/2026-10/2026-10-20-rule-supported-cancel-evidence/*.json text eol=lf
 
 reports/2026-10/2026-10-21-limit-terminal-closure-evidence/* text eol=lf
 reports/2026-10/2026-10-22-sse-native-replay-certification-r2-evidence/** -text
+reports/2026-10/2026-10-24-sse-input-handoff-evidence/** -text whitespace=cr-at-eol,-blank-at-eof

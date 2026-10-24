@@ -1,0 +1,146 @@
+{
+  "public_definition": "v5",
+  "source_columns": 356,
+  "supported_source_columns": 352,
+  "registered_variants": 540,
+  "variants": {
+    "shared": 164,
+    "px": 188,
+    "act": 188
+  },
+  "identity_mismatches": 0,
+  "missing": 0,
+  "extra": 0,
+  "sensitive_branches": [
+    {
+      "prefix": "f16_queueimp_same_",
+      "registered_variants": 2,
+      "source_columns": 2,
+      "definition_sha256": [
+        "11612a8b31428faf8b4b90439aa2f7a69d8dcc54cdb5ef7ed202c8bf39ac4d7b",
+        "eeeeaf85fc1a6f8e072948468cb8a1891abbbbca99b10db3c0bd3043d522c34c"
+      ]
+    },
+    {
+      "prefix": "f16_frontkeep_",
+      "registered_variants": 2,
+      "source_columns": 2,
+      "definition_sha256": [
+        "7f64789607d7a1c6dda0fd973eccbc985483122bfe7e4abc280ae60d77e0cb0d",
+        "d9eb93ca7ad78e514cbae5b90ca4a2d4b642ae5078899359dbc7ad71386a1fe0"
+      ]
+    },
+    {
+      "prefix": "f16_priorityworse_",
+      "registered_variants": 2,
+      "source_columns": 2,
+      "definition_sha256": [
+        "262960fb2c668e73389cd39533c0a62bfb994a50b33eb45ef8abaf23c42570c6",
+        "f0beb27479c14027ca49e0d16716df0b81a43d30fba7e6d00ab4d220a068bba6"
+      ]
+    },
+    {
+      "prefix": "f33_",
+      "registered_variants": 2,
+      "source_columns": 2,
+      "definition_sha256": [
+        "482f2dc0eeb899150840558e45a15b342c6cd5406970f2c18570df4fbd67ec9b",
+        "788279eb26f71669f0a9fed5706f9287f1e3eecec8f4ed32907c2ed8b0ff7a8c"
+      ]
+    },
+    {
+      "prefix": "f36_",
+      "registered_variants": 2,
+      "source_columns": 2,
+      "definition_sha256": [
+        "05a75ca78060a27c3c21b33c83edd2c7ca71f33c869c3a0d72c41b4e020f06a6",
+        "baf731592c63f7e3d84cb95a1137d3fcfdf200ab08420e335d851b15c7cd9e93"
+      ]
+    },
+    {
+      "prefix": "f40_",
+      "registered_variants": 2,
+      "source_columns": 2,
+      "definition_sha256": [
+        "723dee582640d7e07fb93a6ae6ca862c7cd71deb8993504aacc973cdf5e376f5",
+        "9dc17603ca35dceee83a06d9722f8a0e23a72b4ba63e7fdc946304ab70e8acf7"
+      ]
+    },
+    {
+      "prefix": "f42_",
+      "registered_variants": 20,
+      "source_columns": 12,
+      "definition_sha256": [
+        "000690647f3b584dfc99bbf961f00feea9ac0f7a44def95bd760301da8a2c44a",
+        "0c71909b624fdb52d5eff053b03d36547a4bdf56cfc70250ffa73f9e5cbbc609",
+        "27694569a1568da1ac3835bb8b8b0d0b16a4160db85f6491d30f6271021504b2",
+        "346c840da1c94ed8bdf184abf38f9a643be67616f9724b67bb61c5770616e04a",
+        "3a21e20850c599be3e884067cd4c7d0cecc1979ee1970e9700e15f98e54c523d",
+        "6a347e895af008eaffe30d156e419503760544ab23bae9835f365c94839ac90d",
+        "87df6b98f2d9e451d0d7af6d8eb39d8f162509b27726d9b32bea75815704abc8",
+        "923ee15087648fb0aad609f49b53c6599d6d90d0da304d2e28bcace02900b265",
+        "985e70a11205db1b52b4742ad4328970af7a608b9855f2e4c3165c9b8d7b8650",
+        "9e99d82159a7417081a68b6bd2f082e251a35c896cfe0bd6c1823c5400c49bdd",
+        "a277e6f0fe9e148763aa29078d21507122e81766e9d126fb916e5e05980f2d87",
+        "a7afe03f3c7ef636eaa680cfb2f5e86dc6f68cc82ecf4720ce348ae457b986b3",
+        "a8d3ec9158e66091443a1237b76b476fe394522f54e2233eea7bc8ffeeaeb082",
+        "a9ac822980ea68b95292f6aa5a7d69b50134557336709ecc9da8cc36779aa597",
+        "b454058a7d37602869ecb191e7041c7481f798edc8f57557eb52f6da987b8538",
+        "c558021297d7b26ac3e687de70440303666eef4aede937f0a229d9b43d73f0c1",
+        "cd2ac65a1571b1634a4e2e02dfd1f95f3a5de412aa65379b3b3b5ef8e2461fd3",
+        "cf8c93a0921ae778fc6686d51a5fc169441d956a189f666bc6591296fc89d5e2",
+        "d1c333e466032dfdfbdc3dce53ebd2f75c64c726d8964258bf1b1030c0633d0b",
+        "e8cb3da95d1fee261b6887cef0e52ace34113d5e424ebc06b89443992f34692f"
+      ]
+    },
+    {
+      "prefix": "f76_",
+      "registered_variants": 8,
+      "source_columns": 4,
+      "definition_sha256": [
+        "0e846544827b390eab2119191fe23ea56d397887310dab421c3d2b360a229265",
+        "913dd85b614a14082c9de94028e1456fe59c0bf0d5b16027c2d55607ca53be2e",
+        "93f8e7d27d909d75164c0deb1c15aa27d666f68a6ede1693415885e96ef0ed8c",
+        "9d005bcf97d32dd5c7473fa816479639b5f439663ea615d9fd224a408e6ab64e",
+        "cb0d9d7df9599900a7618216f2d30d82550cc350956e689f13496ccca06f6679",
+        "ce70674e446788ff3e6003ed54bec8839bc62c5c3fa1efd4f3c1b6eb82afc516",
+        "e25c39a4cf0be7eb8b629e5cc7fda227ea0b57621986781910cd35d8a13224ae",
+        "f08b9bb5244dc4d047f8593e59137248ada00570884fccfab880391d29f823a7"
+      ]
+    },
+    {
+      "prefix": "f78_",
+      "registered_variants": 8,
+      "source_columns": 4,
+      "definition_sha256": [
+        "15598cb8b16047970d78b79b22d92963bbe5cff0696a250a588af9262e6ba0f8",
+        "15f2bed5ee5a46bc5609f3f7df2849d284b23e4c0c28225e3c634d775fe3d389",
+        "5377320e57b62299cb1d2ea16612d40c41b14324ddd1690aeae2a0ca69128ee0",
+        "6a669b0444a41d0288f1541137b7b6956a8a211eae653807e70a33fe8808ff55",
+        "8478a4cbacb96943b2292b0b74f32fe77b864dd0892384e1473ec233eedcb7a2",
+        "898cacb65e650cf2dcd0cfadb2846bde0660ae868d64a45741f9696a93c5e405",
+        "8bd309add681642b6480a2b820d97e47045a9f437a536664e6439bf2f54ec095",
+        "e9ecaff47c48a8307c261d2c226710931f14341b3830a86fae2d2942a2aed133"
+      ]
+    }
+  ],
+  "files": {
+    "因子/algobench/src/algobench/formal_scorers.py": "a3f2e80140e36b1d0b0f547ef360da85669d64c6962fee5ac2a6404de5ce0905",
+    "因子/algobench/src/algobench/formal_factor_input.py": "0e1269c65e37b16136486caabed5d9b2e72ce06d668b57454ff0c855683bc5d7",
+    "因子/algobench/src/algobench/formal_response_actions.py": "1918dbf798df4f0d5b80214d67787684ffd348769d77a764a9b4791446a4655c",
+    "因子/algobench/src/algobench/sse_visible_v3.py": "78cb8f4653d7d6e9645760a9050c28e66ce5a658c86e6b89c707c454b5fb1982",
+    "reports\\2026-10\\2026-10-20-sse-factor-logic-tiers-v2-columns.csv": "bc8955c23d1e0b750b5746cde3998d648b2815572991dbfd783b0f9dadb5d9c5",
+    "reports\\2026-10\\2026-10-21-sse-visible-v3-columns.csv": "6356a039ea68bd7aa1196e1669f5c20b3b87cb8b9b88f8a6669cade539228e7f"
+  },
+  "factor_values_computed": 0,
+  "revision": "8b73fa721ca54ad8c65b615a30670c36b6d1c851",
+  "file_hash_scope": "local_working_bytes; committed blobs below identify normalized source",
+  "source_blobs": {
+    "因子/algobench/src/algobench/formal_scorers.py": "379a542ec831b301453b9fce8335929e21761157",
+    "因子/algobench/src/algobench/formal_factor_input.py": "f95786599b3f98baa96969dbcf18cfbf787c1ff0",
+    "因子/algobench/src/algobench/formal_response_actions.py": "34c658a0bed5c47978895e987c012677b4f15be8",
+    "因子/algobench/src/algobench/sse_visible_v3.py": "5ca1f1e78f2938b9e7ec9254683ef35a48be6689",
+    "reports\\2026-10\\2026-10-20-sse-factor-logic-tiers-v2-columns.csv": "f924969ae719f5c654d18de34f6cafae2573fcdf",
+    "reports\\2026-10\\2026-10-21-sse-visible-v3-columns.csv": "412ada97d694af0458c915969f6b7f40cfe2ee5e"
+  }
+}

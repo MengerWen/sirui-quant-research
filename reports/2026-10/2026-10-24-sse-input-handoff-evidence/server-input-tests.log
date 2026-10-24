@@ -1,0 +1,29 @@
+Running as unit: guard-sse-input-handoff-tests-r02-20261024-3a621e02.scope; invocation ID: 5986adb5bacd42d2a0890a5573cd844c
+............................                                             [100%]
+=============================== warnings summary ===============================
+tests/test_sse_input_handoff.py::test_empty_window_has_an_explicit_input_status
+tests/test_sse_public_adapter.py::test_public_factor_input_has_v5_entry_and_native_prestate[resting]
+tests/test_sse_public_adapter.py::test_public_factor_input_keeps_preopen_orders_in_context
+  /home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+tests/test_sse_input_handoff.py::test_empty_window_has_an_explicit_input_status
+tests/test_sse_public_adapter.py::test_public_factor_input_has_v5_entry_and_native_prestate[resting]
+tests/test_sse_public_adapter.py::test_public_factor_input_keeps_preopen_orders_in_context
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:130: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)
+
+tests/test_sse_public_adapter.py::test_public_factor_input_has_v5_entry_and_native_prestate[resting]
+tests/test_sse_public_adapter.py::test_public_factor_input_has_v5_entry_and_native_prestate[resting]
+tests/test_sse_public_adapter.py::test_public_factor_input_keeps_preopen_orders_in_context
+tests/test_sse_public_adapter.py::test_public_factor_input_keeps_preopen_orders_in_context
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:142: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
+
+tests/test_sse_public_adapter.py::test_public_factor_input_has_v5_entry_and_native_prestate[resting]
+tests/test_sse_public_adapter.py::test_public_factor_input_keeps_preopen_orders_in_context
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_visible_input.py:99: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+28 passed, 12 warnings in 2.44s
