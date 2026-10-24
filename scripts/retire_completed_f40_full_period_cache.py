@@ -68,7 +68,9 @@ def prepare(objects, *, read_workers=4):
     source = Path(_read_stage_record(ROOT/'identity.json')['source_root'])
     if source != MOUNT/'outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01':
         raise ValueError('immutable structural source root differs')
-    keys = [key for key in owned_entries(CACHE) if key.endswith('/episodes.tar')]
+    with ThreadPoolExecutor(max_workers=read_workers) as readers:
+        pages = readers.map(owned_entries, [CACHE/('date='+day) for day in staged['dates']])
+        keys = [key for page in pages for key in page if key.endswith('/episodes.tar')]
     if len(keys) != 601 or len({PATTERN.fullmatch(k)[1] for k in keys if PATTERN.fullmatch(k)}) != 601:
         raise ValueError('requires one episode archive per signed full-period date')
     def verify(key):

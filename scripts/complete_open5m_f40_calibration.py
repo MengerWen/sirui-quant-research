@@ -16,7 +16,7 @@ from unittest.mock import patch
 
 import calibrate_open5m_f40_stages as stages
 from benchmark_open5m_calibration_v7 import scope_path
-from benchmark_open5m_f40_daily import verify_day_output, persistent_output_bytes, STAGES
+from benchmark_open5m_f40_daily import verify_day_output, STAGES
 from build_open5m_selected_date_calibration_result import _group_result
 from algobench.artifact_io import ObjectPublication
 from algobench.formal_calibration_lineage import scientific_code_identity
@@ -116,15 +116,33 @@ def complete_bundle(core, staged, *, revision, core_path, core_sha256, staged_pa
     return result
 
 
-def owned_entries(root):
+def owned_entries(root, *, recursive=True, allowed_children=None):
     publication = ObjectPublication.for_path(root / '__inventory__.json')
     if publication is None or not publication.native_control_reads:
-        return {str(p): p.stat().st_size for p in root.rglob('*') if p.is_file()}
+        if not root.is_dir():
+            return {}
+        if allowed_children is not None and any(p.is_dir() and p.name not in allowed_children for p in root.iterdir()):
+            raise ValueError('F40 inventory contains an unknown child directory')
+        paths = root.rglob('*') if recursive else root.iterdir()
+        return {str(p): p.stat().st_size for p in paths if p.is_file()}
     reader = publication._native_reader()
     prefix = reader.key(root / '__inventory__.json').rsplit('/', 1)[0] + '/'
     result, seen, token = {}, set(), None
     while True:
-        page = reader.objects.page(prefix, token=token, limit=1000)
+        for attempt in range(2):
+            try:
+                kwargs = dict(token=token, limit=250)
+                if not recursive:
+                    kwargs['delimiter'] = '/'
+                page = reader.objects.page(prefix, **kwargs)
+                break
+            except StorageError as exc:
+                if exc.status != 0 or exc.code != 'TimeoutError' or attempt == 1:
+                    raise
+        if allowed_children is not None:
+            allowed = {prefix+name+'/' for name in allowed_children}
+            if any(child not in allowed for child in page['children']):
+                raise ValueError('F40 inventory contains an unknown child directory')
         for row in page['rows']:
             if not row['key'].startswith(prefix):
                 raise ValueError('F40 inventory escaped its owned prefix')
@@ -135,6 +153,28 @@ def owned_entries(root):
         if not token or token in seen:
             raise ValueError('F40 inventory did not advance')
         seen.add(token)
+
+
+def inventory_run(root, dates):
+    """按签收日期并发盘点叶子，避免递归枚举全期深层目录。"""
+    groups = ('f40_stages','f40_episode_cache','daily_measurements','f40_stage_timings','identity_history')
+    result = owned_entries(root, recursive=False, allowed_children=groups)
+    date_names = {'date='+day for day in dates}
+    for directory, children in [(root/'f40_stages', set(STAGES)),
+            (root/'f40_episode_cache', date_names), (root/'daily_measurements', set(STAGES))]:
+        result.update(owned_entries(directory, recursive=False, allowed_children=children))
+    for stage in STAGES:
+        result.update(owned_entries(root/'f40_stages'/stage, recursive=False, allowed_children=date_names))
+    leaves = [root/'f40_stages'/stage/('date='+day) for stage in STAGES for day in dates]
+    leaves += [root/'f40_episode_cache'/('date='+day) for day in dates]
+    leaves += [root/'daily_measurements'/stage for stage in STAGES]
+    leaves += [root/'f40_stage_timings', root/'identity_history']
+    with ThreadPoolExecutor(max_workers=4) as readers:
+        for index, entries in enumerate(readers.map(owned_entries, leaves), 1):
+            result.update(entries)
+            if index % 64 == 0:
+                print(json.dumps(dict(inventoried_directories=index,total_directories=len(leaves))),flush=True)
+    return result
 
 
 def run(args):
@@ -200,7 +240,7 @@ def run(args):
         durable_resource_control_root=str(control), resource_control_execution_id=execution_id,
         max_control_bytes=args.max_control_bytes))
     scope, original = scope_path(), stages._day_stage
-    sizes = owned_entries(root)
+    sizes = inventory_run(root, dates)
     started, before = time.perf_counter(), _read_cgroup_resource_snapshot(scope)
     def observed(**kwargs):
         nonlocal control_bytes
@@ -253,7 +293,7 @@ def run(args):
     from algobench.formal_runtime_v2 import validate_runtime_document
     validate_runtime_document(json.loads(runtime.read_text()))
     usage = _resource_usage_delta(before, _read_cgroup_resource_snapshot(scope))
-    total = persistent_output_bytes(root)
+    total = sum(inventory_run(root, dates).values())
     if total > args.max_output_bytes:
         raise ValueError('final F40 output budget exceeded')
     acceptance = dict(passed=True, dates_completed=601, manifest_sha256=manifest_sha,

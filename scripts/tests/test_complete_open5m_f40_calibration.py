@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from complete_open5m_f40_calibration import complete_bundle, CORE_GROUPS, publish_control, write_measurement
+from complete_open5m_f40_calibration import complete_bundle, CORE_GROUPS, publish_control, write_measurement, owned_entries, inventory_run
 from cleanup_wangly_s3 import StorageError
 from calibrate_open5m_f40_stages import _canonical
 from algobench.formal_calibration_scope import FULL_DATES_SHA256, CORRECTED344_GROUPS
@@ -93,3 +93,30 @@ def test_quota_failure_is_not_retried():
     with pytest.raises(StorageError):
         publish_control(Path('record.json'),{'complete':True},publisher=publish)
     assert len(calls)==1
+
+
+def test_inventory_reads_root_with_delimiter_and_bounded_pages(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    import complete_open5m_f40_calibration as entry
+    calls=[]
+    def page(prefix,**kwargs):
+        calls.append(kwargs)
+        assert kwargs['limit']==250 and kwargs['delimiter']=='/'
+        return dict(rows=[dict(key=prefix+'identity.json',bytes=7)],children=[prefix+'f40_stages/'],complete=True)
+    reader=SimpleNamespace(key=lambda path:'owned/'+path.name,objects=SimpleNamespace(page=page))
+    publication=SimpleNamespace(native_control_reads=True,_native_reader=lambda:reader)
+    monkeypatch.setattr(entry.ObjectPublication,'for_path',lambda path:publication)
+    assert sum(owned_entries(tmp_path,recursive=False,allowed_children={'f40_stages'}).values())==7
+    assert len(calls)==1
+
+
+def test_leaf_inventory_keeps_all_payload_bytes_and_rejects_unknown_dates(tmp_path):
+    files={'identity.json':b'a','f40_stages/episode/date=2024-01-02/supports.npz':b'bb',
+        'f40_episode_cache/date=2024-01-02/hash/episodes.tar':b'ccc',
+        'daily_measurements/episode/2024-01-02.json':b'dddd'}
+    for name,raw in files.items():
+        path=tmp_path/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(raw)
+    assert sum(inventory_run(tmp_path,['2024-01-02']).values())==10
+    (tmp_path/'f40_stages/episode/date=2024-01-03').mkdir()
+    with pytest.raises(ValueError,match='unknown child'):
+        inventory_run(tmp_path,['2024-01-02'])
