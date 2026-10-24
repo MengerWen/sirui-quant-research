@@ -135,7 +135,7 @@ class _PublicVariantReducer(PairReducerSink):
 
 
 def collect_structural(value, *, window_spec, quote, scales, f40_source_path=None, both_variants=True,
-                       direct_pairs=True):
+                       direct_pairs=True, whole_day_actions=True):
     from .formal_real_data_calibration import _structural_pair_reducer_sink, _structural_pair_execution_plan
     from .formal_f40_stages import write_f40_source
     from .formal_calibration_lineage import observed_replay_lineage
@@ -145,7 +145,7 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
     if scales['theta_marketability_ticks'] != scales['theta_bbo_ticks']:
         raise ValueError('SSE marketability must equal this bundle BBO scale')
     parameters = StructuralCalibrationParameters(**scales)
-    sink = _structural_pair_reducer_sink(parameters)
+    sink = _structural_pair_reducer_sink(parameters, whole_day_actions=whole_day_actions)
     sinks = [sink]
     if both_variants:
         if value.options.response_variant != 'px':

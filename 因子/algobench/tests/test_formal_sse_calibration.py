@@ -92,3 +92,35 @@ def test_public_limit_candidates_positive_adverse_gap_is_in_bbo_observation_lane
     assert (result.lane=='limit_tick') == (gap>0)
     if gap==0:
         assert result.marketability_tick_gap==0
+
+
+def test_public_whole_day_actions_preserve_both_variant_supports_across_batches(monkeypatch):
+    pytest.importorskip('numba')
+    import numpy as np
+    from dataclasses import replace
+    from test_sse_order_flow import tables, book
+    from test_sse_public_adapter import adapt_tables, WINDOW
+    from algobench.formal_sse_calibration import collect_structural
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    from algobench import formal_engine
+    monkeypatch.setattr(formal_engine, 'COUNT_PROXY_PAIR_BATCH_CONFIG',
+        replace(formal_engine.COUNT_PROXY_PAIR_BATCH_CONFIG,cancel_batch_size=1,max_pairs_per_batch=2))
+    initial = book()
+    initial[0] = (1,'09:29:58',1,'B',500,9.96)
+    raw = tables(initial+[(4,'09:30:00',10,'B',100,9.97),
+        (6,'09:30:01',11,'B',100,9.98),(8,'09:30:02',12,'B',100,9.99)],[],
+        [(5,'09:30:00.5',10,'B',50),(7,'09:30:01.5',10,'B',50)])
+    value, _ = adapt_tables(raw)
+    quote = resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
+    scales = dict.fromkeys(OBSERVED_SCALES,1.)
+    scales['theta_marketability_ticks'] = 1.
+    results = [collect_structural(value,window_spec=replace(WINDOW,market='XSHG'),quote=quote,
+        scales=scales,whole_day_actions=whole) for whole in (False,True)]
+    assert all(run.eligible_observations>0 for run in results[0][3].values())
+    for lane in (0,3):
+        a,b = (r[0].supports if lane==0 else r[3] for r in results)
+        assert set(a)==set(b)
+        for name in a:
+            assert a[name].eligible_observations==b[name].eligible_observations
+            np.testing.assert_array_equal(a[name].values.view(np.uint64),b[name].values.view(np.uint64))
+            np.testing.assert_array_equal(a[name].weights.view(np.uint64),b[name].weights.view(np.uint64))
