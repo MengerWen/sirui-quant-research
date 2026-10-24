@@ -17,7 +17,7 @@ def test_stock_scope_transfer_preserves_full_definition_without_repeated_payload
     import pickle
     from algobench.formal_exactness import identities_sha256
     from algobench.formal_feature_scope import feature_scope_for_transfer, restore_feature_scope_transfer
-    scope = dependency_inventory(load_count_proxy_registry(OLD_REGISTRY), load_feature_manifest(MANIFEST))
+    scope = dependency_inventory(load_count_proxy_registry(OLD_REGISTRY, historical_registration=True), load_feature_manifest(MANIFEST))
     digest = identities_sha256(scope)
     original = dict(feature_scope=scope, accepted_orders=31)
     compact = feature_scope_for_transfer(original, scope=scope, scope_sha256=digest)
@@ -38,7 +38,7 @@ def test_stock_scope_transfer_preserves_full_definition_without_repeated_payload
 
 
 def test_output_dependencies_preserve_shared_scientific_contract():
-    registry = load_count_proxy_registry(OLD_REGISTRY)
+    registry = load_count_proxy_registry(OLD_REGISTRY, historical_registration=True)
     manifest = load_feature_manifest(MANIFEST)
     dependency = dependency_inventory(registry, manifest)
     selected = scoped_registry(registry, manifest)
@@ -70,7 +70,7 @@ def test_selected_states_equal_reference_and_skip_unused_work(monkeypatch, spars
         frame = frame.iloc[:20]
     options = dict(lambda_rv=.1, bid_depth_scale=1000., ask_depth_scale=1000., raw_units_per_tick=1.)
     reference = states.build_window_states_v2(frame, **options)
-    registry = scoped_registry(load_count_proxy_registry(OLD_REGISTRY), load_feature_manifest(MANIFEST))
+    registry = scoped_registry(load_count_proxy_registry(OLD_REGISTRY, historical_registration=True), load_feature_manifest(MANIFEST))
     def forbidden(*args, **kwargs):
         raise AssertionError("excluded window-state computation was called")
     monkeypatch.setattr(states, "kurtosis", forbidden)
@@ -102,7 +102,7 @@ def test_actual_engine_retained_values_and_order_audits_equal_reference(tmp_path
             theta_incident_strength=1., theta_chain_length=1., c_marketability_gain=1.,
             c_state_response_ratio=1., c_z=1.)
     document = overlay_structural_scales(document, validate_structural_binding(_bundle(), benchmark_only=True))
-    registry = load_count_proxy_registry(OLD_REGISTRY)
+    registry = load_count_proxy_registry(OLD_REGISTRY, historical_registration=True)
     manifest = load_feature_manifest(MANIFEST)
     window = load_formal_evaluation_specs(ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml").factor_windows["open5m_v1"]
     config = EngineConfig(phase="score", window_spec=window, pair_scoring_mode="stream",
