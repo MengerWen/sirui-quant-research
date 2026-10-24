@@ -51,7 +51,7 @@ def ensure_worker_kernels():
     return time.perf_counter()-started,time.process_time()-cpu
 
 
-def compute_batch(batch):
+def compute_batch(batch, *, replay_options=None):
     import numpy as np
     from snapshot.events import build_event_stream
     from algobench.depth_match_panel import project_depth_match_events
@@ -62,7 +62,8 @@ def compute_batch(batch):
         started=time.perf_counter(); cpu=time.process_time()
         events=build_event_stream(raw.order,raw.trade,raw.cancel)
         normalized=time.perf_counter()
-        projected=project_depth_match_events(events,canonical_ordered=True)
+        projected=project_depth_match_events(events,canonical_ordered=True,
+            **({"replay_options": replay_options} if replay_options is not None else {}))
         replayed=time.perf_counter()
         values,diagnostics=aggregate_depth_match(projected)
         if len(projected) and not (projected.A>=0).any():

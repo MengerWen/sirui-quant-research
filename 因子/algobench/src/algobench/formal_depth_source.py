@@ -9,6 +9,7 @@ import pandas as pd
 
 from .depth_match_registry import depth_match_columns
 from .depth_match_run import validate_panel
+from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions
 
 QUERY_COLUMNS = {
     "order": ("seq", "channel_no", "code", "qty", "price", "data_time", "side", "order_id", "ord_type"),
@@ -25,10 +26,12 @@ def research_plan(day, codes):
 
 @dataclass(frozen=True)
 class DepthConsumer:
+    replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS
+
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput
         from run_open5m_depth_match_panel import compute_batch
-        return ConsumerOutput(payload=compute_batch((item,))[0])
+        return ConsumerOutput(payload=compute_batch((item,), replay_options=self.replay_options)[0])
 
 
 def empty_depth(day, code):

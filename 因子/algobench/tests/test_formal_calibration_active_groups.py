@@ -124,6 +124,29 @@ def test_current_eight_group_runtime_resolves_only_consumed_scales(corrected_run
         validate_runtime_parameters(runtime)
 
 
+def test_corrected_engine_binds_frozen_replay_before_stock_work(corrected_runtime, tmp_path):
+    from algobench.formal_engine import PreregisterCatalog, FormalFactorEngine, EngineConfig
+    from algobench.formal_corrected344_manifest import DEFAULT_SCOPE
+    from algobench.formal_scorers import build_formal_scorer_registry
+    from algobench.replay_options import ReplayOptions, CUTOFF_REPLAY, PRICE_CLOSED_REPLAY
+    from test_formal_structural_binding import ROOT
+    runtime, window = corrected_runtime
+    path = tmp_path / "runtime.json"
+    path.write_text(json.dumps(runtime), encoding="utf-8")
+    catalog = PreregisterCatalog.from_path(ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml",
+        frozen_parameters_path=path, feature_manifest_path=DEFAULT_SCOPE, window_spec=window)
+    assert catalog._document["frozen_replay_options"] == runtime["structural_calibration"]["replay_options"]
+    options = ReplayOptions(CUTOFF_REPLAY, True)
+    catalog._document = dict(catalog._document, frozen_replay_options=options.metadata())
+    engine = FormalFactorEngine(catalog=catalog, scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(window_spec=window, output_root=tmp_path))
+    assert engine.config.replay_options == options
+    with pytest.raises(ValueError, match="frozen parameter contract"):
+        FormalFactorEngine(catalog=catalog, scorer_registry=build_formal_scorer_registry(),
+            config=EngineConfig(window_spec=window, output_root=tmp_path,
+                replay_options=ReplayOptions(PRICE_CLOSED_REPLAY, True)))
+
+
 @pytest.mark.parametrize("fault", ["missing", "z12", "200_dates", "date_set", "old_replay", "fake_outer_replay", "worker_receipt", "default_value", "grouped_kernels", "r19"])
 def test_corrected_runtime_rejects_resigned_invalid_sources(corrected_runtime, fault):
     from algobench.formal_runtime_v2 import validate_runtime_document

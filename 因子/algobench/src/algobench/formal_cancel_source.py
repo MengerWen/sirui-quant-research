@@ -10,6 +10,7 @@ import pandas as pd
 
 from .cancel_phase_panel import compute_cancel_phase_directions_stock_day
 from .cancel_phase_registry import cancel_phase_columns
+from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions
 
 QUERY_COLUMNS = {
     "order": ("code", "channel_no", "seq", "data_time", "qty", "side", "price", "order_id", "ord_type"),
@@ -55,6 +56,7 @@ def events_hash(events):
 @dataclass(frozen=True)
 class CancellationConsumer:
     directions: tuple[str, ...] = ("buy", "sell")
+    replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS
 
     def __post_init__(self):
         if not self.directions or len(set(self.directions)) != len(self.directions) or not set(self.directions) <= {"buy", "sell"}:
@@ -63,7 +65,8 @@ class CancellationConsumer:
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput
         events = phase_events(item)
-        result = compute_cancel_phase_directions_stock_day(events, day=item.date, code=item.code, directions=self.directions)
+        result = compute_cancel_phase_directions_stock_day(events, day=item.date, code=item.code,
+            directions=self.directions, replay_options=self.replay_options)
         return ConsumerOutput(payload=dict(results=result, input_hash=events_hash(events), input_rows=len(events)))
 
 

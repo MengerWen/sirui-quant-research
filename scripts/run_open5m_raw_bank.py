@@ -239,7 +239,7 @@ def run(args):
     variant = getattr(args, "execution_variant", "optimized")
     if variant != "optimized" and (not args.diagnostic_stock or args.f40_reuse_root or args.resume):
         raise ValueError("reference validation requires a fresh explicit stock-day without matching reuse")
-    if runtime["structural_benchmark_only"] and dates != runtime["structural_calibration"]["dates"]:
+    if runtime.get("structural_benchmark_only", False) and dates != runtime["structural_calibration"]["dates"]:
         raise ValueError("benchmark parameters cannot be used on other dates")
     registry_path = ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml"
     registry = load_count_proxy_registry(registry_path)
@@ -309,7 +309,7 @@ def run(args):
         "profile_instrumented": bool(args.diagnostic_stock or getattr(args, "profile_stock", None)
                                      or profiling_active()),
         "execution_variant": variant,
-        "benchmark_parameters": runtime["structural_benchmark_only"], "formal_column_count": len(registry.formal_factor_ids),
+        "benchmark_parameters": runtime.get("structural_benchmark_only", False), "formal_column_count": len(registry.formal_factor_ids),
         "diagnostic_column_count": len(registry.diagnostic_factor_ids),
         "labels_built": args.build_labels, "performance_limit_seconds": 300., "passed": False,
         "resources": {**{name: getattr(args, name) for name in ("extract_workers", "compute_workers",

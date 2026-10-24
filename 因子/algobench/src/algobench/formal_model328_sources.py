@@ -20,6 +20,7 @@ from .formal_factor_run_schedule import business_clock, FATAL_FAILURES
 from .ml.artifacts import atomic_write_json, sha256_file
 from .paths import ensure_reuse_paths
 from .artifact_io import publish_file
+from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -140,6 +141,10 @@ class ModelSources:
     def __init__(self, args, identity, manifest):
         self.args, self.identity, self.manifest = args, identity, manifest
         self.preflight = json.loads(args.input_preflight.read_text(encoding="utf-8"))
+        replay = self.preflight.get("replay_parameter_binding", {}).get("replay_options", DEFAULT_REPLAY_OPTIONS.metadata())
+        self.replay_options = ReplayOptions(replay["version"], replay["post_event_hold"])
+        if self.replay_options.metadata() != replay:
+            raise SourceFailure("factor source replay metadata differs from its parameter binding")
         if self.preflight["revision"] != identity["revision"]:
             raise SourceFailure("model328 source preflight belongs to a different revision")
         runtime = self.preflight["python_runtime"]
@@ -236,9 +241,11 @@ class ModelSources:
                 telemetry_sink(row)
             scheduler = raw_bank_scheduler_factory()(settings, telemetry_sink=capture)
             if missing_directions:
-                scheduler.register("cancel_directions", CancellationConsumer(missing_directions))
+                scheduler.register("cancel_directions", CancellationConsumer(missing_directions,
+                    replay_options=getattr(self, "replay_options", DEFAULT_REPLAY_OPTIONS)))
             if missing_depth:
-                scheduler.register("depth24", DepthConsumer())
+                scheduler.register("depth24", DepthConsumer(
+                    replay_options=getattr(self, "replay_options", DEFAULT_REPLAY_OPTIONS)))
             return scheduler
         def finalize_auxiliary(date_record, day_tasks, settings):
             from snapshot.scheduler import SchedulerRun

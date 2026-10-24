@@ -1880,6 +1880,12 @@ class FormalFactorEngine:
             raise TypeError("scorer_registry must be ScorerRegistry")
         self.config = config or EngineConfig()
         self.catalog = catalog.for_window(self.config.window_spec)
+        frozen_replay = self.catalog._document.get("frozen_replay_options")
+        if frozen_replay is not None:
+            options = ReplayOptions(frozen_replay["version"], frozen_replay["post_event_hold"])
+            if options.metadata() != frozen_replay or self.config.replay_options not in (DEFAULT_REPLAY_OPTIONS, options):
+                raise ValueError("factor replay differs from the frozen parameter contract")
+            self.config = replace(self.config, replay_options=options)
         self.feature_scope = self.catalog._document.get("feature_scope")
         self.feature_scope_sha256 = identities_sha256(self.feature_scope) if self.feature_scope is not None else None
         self.scorer_registry = scorer_registry
@@ -2803,7 +2809,9 @@ def _merge_frozen_parameters(
         template = dict(frozen)
         template.pop("structural_calibration")
         effective = _merge_intraday_gate_parameters(preregister, template)
-        return overlay_structural_scales(effective, corrected344_structural_binding(frozen["structural_calibration"]))
+        effective = overlay_structural_scales(effective, corrected344_structural_binding(frozen["structural_calibration"]))
+        effective["frozen_replay_options"] = deepcopy(frozen["structural_calibration"]["replay_options"])
+        return effective
     if schema_version == "formal_open5m_runtime_parameters_v2":
         from .formal_runtime_v2 import validate_runtime_parameters_v2, structural_binding_v2
         from .formal_structural_binding import KERNEL_FIELDS, overlay_structural_scales
