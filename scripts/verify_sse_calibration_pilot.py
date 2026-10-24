@@ -19,6 +19,7 @@ from certify_sse_native_replay_r2 import SPEC, remove_day
 from certify_sse_native_replay_r3 import read_projection
 from algobench.formal_sse_calibration import (
     collect_kernels, collect_structural, kernel_config, scope_manifest, bind_marketability,
+    pack_public_input, unpack_public_input,
 )
 from algobench.formal_price_units import resolve_quote_tick_metadata
 from algobench.formal_calibration_quantiles import merge_equal_stock_days, right_continuous_quantiles
@@ -38,6 +39,8 @@ F40_PARAMETERS = F40_STAGE = None
 ROOT = None
 F40_SOURCES = {}
 STOCK_GC = 'automatic'
+REUSE_INPUT = False
+INPUT_CACHE = {}
 
 
 def cleaned(value):
@@ -91,31 +94,50 @@ def collect_stock(code):
     try:
         if PHASES[code].excluded:
             return dict(code=code, status='excluded', reason='certified_phase')
-        raw = [TABLES[n].iloc[GROUPS[n].get(code, [])].copy() for n in ('order', 'trade', 'cancel')]
-        for frame in raw:
-            for name in ('data_time', 'received_time'):
-                if name in frame:
-                    frame[name] = pd.to_datetime(frame[name], format='mixed')
-        mark = time.perf_counter()
-        events = a.build_event_stream(*raw)
-        events = events.loc[events.ts.lt(DAY+' 09:35:00')].copy()
-        events = events.drop_duplicates([n for n in events if n != 'received_ts'])
-        events = events.sort_values(['channel_no', 'seq'], kind='stable').reset_index(drop=True)
-        events['event_pos'] = np.arange(len(events), dtype=np.int64)
-        normalize_seconds = time.perf_counter()-mark
-        if events.channel_no.nunique() != 1:
-            raise ValueError('stock requires a single certified channel')
-        mark = time.perf_counter()
-        value, diagnostic = a.build_public_input(events, window_spec=SPEC,
-            channel_index=CLOCKS[int(events.channel_no.iloc[0])], phase=PHASES[code],
-            kernel_projection=PHASE == 'kernel')
-        build_seconds = time.perf_counter()-mark
+        cached = INPUT_CACHE.get(code) if PHASE != 'kernel' else None
+        restore_seconds = pack_seconds = 0.
+        if cached is not None:
+            mark = time.perf_counter()
+            value = unpack_public_input(cached)
+            restore_seconds = time.perf_counter()-mark
+            normalize_seconds = build_seconds = 0.
+            event_count = cached['native_events']
+            diagnostic = dict(phases={})
+        else:
+            raw = [TABLES[n].iloc[GROUPS[n].get(code, [])].copy() for n in ('order', 'trade', 'cancel')]
+            for frame in raw:
+                for name in ('data_time', 'received_time'):
+                    if name in frame:
+                        frame[name] = pd.to_datetime(frame[name], format='mixed')
+            mark = time.perf_counter()
+            events = a.build_event_stream(*raw)
+            events = events.loc[events.ts.lt(DAY+' 09:35:00')].copy()
+            events = events.drop_duplicates([n for n in events if n != 'received_ts'])
+            events = events.sort_values(['channel_no', 'seq'], kind='stable').reset_index(drop=True)
+            events['event_pos'] = np.arange(len(events), dtype=np.int64)
+            normalize_seconds = time.perf_counter()-mark
+            if events.channel_no.nunique() != 1:
+                raise ValueError('stock requires a single certified channel')
+            mark = time.perf_counter()
+            value, diagnostic = a.build_public_input(events, window_spec=SPEC,
+                channel_index=CLOCKS[int(events.channel_no.iloc[0])], phase=PHASES[code],
+                kernel_projection=PHASE == 'kernel' and not REUSE_INPUT)
+            build_seconds = time.perf_counter()-mark
+            event_count = len(events)
         quote = resolve_quote_tick_metadata(date=DAY, code=code, exchange='XSHG')
         mark = time.perf_counter()
-        row = dict(code=code, status='passed', events=len(events), orders=len(value.lifecycle),
+        row = dict(code=code, status='passed', events=event_count, orders=len(value.lifecycle),
             public_input_seconds=build_seconds, normalize_seconds=normalize_seconds,
-            adapter_phases=diagnostic['phases'])
+            adapter_phases=diagnostic['phases'], input_cache_hit=cached is not None,
+            input_restore_seconds=restore_seconds)
         if PHASE == 'kernel':
+            if REUSE_INPUT:
+                packed_at = time.perf_counter()
+                item = pack_public_input(value)
+                item['native_events'] = event_count
+                row['input_payload'] = item
+                row['input_payload_bytes'] = len(item['payload'])
+                pack_seconds = time.perf_counter()-packed_at
             row['kernel'] = collect_kernels(value, window_spec=SPEC, quote=quote, config=CONFIG)
         else:
             result, source, lineage, variants = collect_structural(value, window_spec=SPEC, quote=quote,
@@ -132,7 +154,8 @@ def collect_stock(code):
             row['support_identity'] = {name: support_identity(run) for name, run in result.supports.items()}
             row['variant_identity'] = {name: support_identity(run) for name, run in variants.items()}
         row.update(consume_seconds=time.perf_counter()-mark,
-            worker_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
+            worker_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu,
+            input_pack_seconds=pack_seconds)
         return row
     except SSEDayExcluded as error:
         return dict(code=code, status='excluded', reason=error.reason)
@@ -157,7 +180,7 @@ def checked_pool(function, codes, budget=1200, workers=16):
 
 
 def summary_rows(rows):
-    return [{k:v for k,v in row.items() if k not in ('supports','variant_supports')}
+    return [{k:v for k,v in row.items() if k not in ('supports','variant_supports','input_payload')}
             for row in rows]
 
 
@@ -234,6 +257,7 @@ def main():
     global TABLES, GROUPS, CLOCKS, PHASES, CONFIG, SCALES, HOT, ROOT, PHASE
     global F40_STAGE, F40_PARAMETERS, F40_SOURCES
     global STOCK_GC
+    global REUSE_INPUT, INPUT_CACHE
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode', choices=('small','p75','closeout'), required=True)
     parser.add_argument('--root', type=Path, required=True)
@@ -244,11 +268,13 @@ def main():
     parser.add_argument('--verify-persistent', action='store_true')
     parser.add_argument('--retain-input', action='store_true')
     parser.add_argument('--worker-gc', choices=('automatic','stock_boundary'), default='automatic')
+    parser.add_argument('--reuse-public-input', action='store_true')
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
         raise ValueError('pilot requires wenjie and the published target revision')
     ROOT, HOT = args.root, args.hot
     STOCK_GC = args.worker_gc
+    REUSE_INPUT = args.reuse_public_input
     if args.mode=='closeout':
         print(json.dumps(verify_closeout(ROOT,HOT),ensure_ascii=False),flush=True)
         return
@@ -308,6 +334,14 @@ def main():
     kernels, kt = checked_pool(worker, codes)
     save(ROOT/'kernel-stage.json',dict(timing=kt,records=summary_rows(kernels)))
     accepted = [r for r in kernels if r['status']=='passed']
+    cache_bytes = 0
+    INPUT_CACHE = {}
+    for row in sorted(accepted, key=lambda r:(-r['public_input_seconds'],r['code'])):
+        item = row.pop('input_payload', None)
+        if item is not None and cache_bytes+len(item['payload']) <= 16*1024**3:
+            INPUT_CACHE[row['code']] = item
+            cache_bytes += len(item['payload'])
+    cache_stocks = len(INPUT_CACHE)
     fit = calibrate_hierarchical_kernel_scales([r['kernel'] for r in accepted], config=CONFIG, expected_dates=[DAY])
     scales = {name:estimate.theta for name,estimate in fit.scales.items()}
     kernel_sha = a.digest(cleaned([r['kernel'] for r in accepted]))
@@ -316,6 +350,7 @@ def main():
     structural, st = checked_pool(worker,codes)
     save(ROOT/'structural-stage.json',dict(timing=st,records=summary_rows(structural)))
     good = [r for r in structural if r['status']=='passed']
+    INPUT_CACHE = {}
     consistency = None
     if args.mode == 'small':
         PHASE = 'structure'
@@ -380,6 +415,8 @@ def main():
         channel_clock=clock_timing,kernel_preparation_seconds=preparation_seconds,
         shared_runtime=freeze_profile,
         worker_gc=args.worker_gc,
+        input_cache=dict(mode='memory_only_lz4_pickle5', stocks=cache_stocks, bytes=cache_bytes,
+            limit_bytes=16*1024**3, restored_stocks=sum(r.get('input_cache_hit',False) for r in structural)),
         kernel_records=summary_rows(kernels),structural_records=summary_rows(structural),
         parallel_consistency=consistency,publication_timings=publication_timings,
         bundle_publication=bundle,
@@ -387,7 +424,9 @@ def main():
         post_archive_hot_bytes=resident_bytes,calculated_hot_peak_bytes=peak_bytes,
         hot_peak_boundary='certified_pages + supports + stock_F40_sources + archive_staging + archive_pending',
         wall_seconds=time.perf_counter()-start,cpu_seconds=after['cpu_seconds']-before['cpu_seconds'],
-        memory_peak_bytes=after['memory_peak_bytes'],input_reuse='certified_source_and_Q_equity_shared_in_memory; public_input_rebuilt_for_frozen_kernel_stage',
+        memory_peak_bytes=after['memory_peak_bytes'],input_reuse=(
+            'bounded_in_memory_public_input_after_global_kernel_binding' if REUSE_INPUT else
+            'certified_source_and_Q_equity_shared_in_memory; public_input_rebuilt_for_frozen_kernel_stage'),
         full_factor_input_snapshot='not_admitted_reversible_event_content')
     save(ROOT/'summary.json',result)
     TABLES,GROUPS,CLOCKS={}, {}, {}

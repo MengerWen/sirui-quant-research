@@ -156,3 +156,20 @@ def test_certified_numeric_public_input_matches_native_frames(kind, offset, monk
     expected['price_tick'] = expected.price_tick.astype(float)
     expected.attrs, actual.attrs = {}, {}
     assert_frame_equal(expected, actual)
+
+
+def test_public_input_memory_handoff_preserves_frames_and_rejects_changed_bytes():
+    from pandas.testing import assert_frame_equal
+    from test_sse_order_flow import tables, book
+    from algobench.formal_sse_calibration import pack_public_input, unpack_public_input
+    value, _ = adapt_tables(tables(book()+[(6, '09:30:00', 10, 'B', 400, 10.)],
+        [(5, '09:30:00', 10, 2, 'B', 600, 10.)]))
+    packed = pack_public_input(value)
+    restored = unpack_public_input(packed)
+    assert restored.options == value.options
+    for name in ('events', 'lifecycle', 'event_prestate'):
+        assert_frame_equal(getattr(value, name), getattr(restored, name))
+    assert_frame_equal(value.event_prestate.attrs['szse_post_state_frame'].frame,
+                       restored.event_prestate.attrs['szse_post_state_frame'].frame)
+    with pytest.raises(ValueError, match='in-memory public input changed'):
+        unpack_public_input({**packed, 'payload':packed['payload']+b'x'})

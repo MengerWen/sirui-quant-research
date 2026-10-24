@@ -19,6 +19,26 @@ BINDING_VERSION = 'sse-public-marketability-from-bbo-v1'
 REPO = Path(__file__).resolve().parents[4]
 
 
+def pack_public_input(value):
+    """仅供同次运行的内存交接；完整输入不进入持久存储。"""
+    import hashlib
+    import pickle
+    import pyarrow as pa
+    raw = pickle.dumps(value, protocol=5)
+    payload = pa.compress(raw, codec='lz4_frame').to_pybytes()
+    return dict(payload=payload, raw_bytes=len(raw), sha256=hashlib.sha256(payload).hexdigest())
+
+
+def unpack_public_input(item):
+    import hashlib
+    import pickle
+    import pyarrow as pa
+    payload = item['payload']
+    if hashlib.sha256(payload).hexdigest() != item['sha256']:
+        raise ValueError('in-memory public input changed')
+    return pickle.loads(pa.decompress(payload, item['raw_bytes'], codec='lz4_frame'))
+
+
 def scope_manifest():
     from .formal_corrected344_manifest import load_corrected344_manifest
     from .sse_visible_v3 import registration_rows
