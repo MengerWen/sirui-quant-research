@@ -126,23 +126,48 @@ class ReplayPlan:
         visible = szse_visible_tables(order, trade, cancel, day=day,
             anomalies='automatic', cutoff=cutoff, cancel_classification=cancel_classification,
             terminal_closure=terminal_closure, _initial_processing=initial, _source_events=native)
-        by_id = initial.set_index('order_id')
         execution_prices = np.rint(trade.price.to_numpy(np.float64)*10000).astype(np.int64)
-        bid_limits = np.rint(trade.bid_id.map(by_id.price).to_numpy(np.float64)*10000).astype(np.int64)
-        ask_limits = np.rint(trade.ask_id.map(by_id.price).to_numpy(np.float64)*10000).astype(np.int64)
-        violations = (trade.bid_id.map(by_id.ord_type).eq('L').to_numpy() & (execution_prices > bid_limits))
-        violations |= (trade.ask_id.map(by_id.ord_type).eq('L').to_numpy() & (execution_prices < ask_limits))
+        index = pd.Index(initial.order_id)
+        bids, asks = index.get_indexer(trade.bid_id), index.get_indexer(trade.ask_id)
+        try:
+            prices = initial.price.to_numpy(np.float64)
+            finite_prices = (np.isfinite(prices).all()
+                and np.all(np.abs(prices) < np.iinfo(np.int64).max // 10000))
+        except (TypeError, ValueError):
+            finite_prices = False
+        if np.all(bids >= 0) and np.all(asks >= 0) and finite_prices:
+            # 已知引用共享整数位置，价格转换保持足够的int64安全范围。
+            limits = np.rint(prices*10000).astype(np.int64)
+            limited = initial.ord_type.eq('L').to_numpy()
+            violations = ((limited[bids] & (execution_prices > limits[bids]))
+                | (limited[asks] & (execution_prices < limits[asks])))
+            sequences = initial.seq.to_numpy(np.int64)
+            active = np.where(sequences[bids] > sequences[asks],
+                trade.bid_id.to_numpy(np.int64), trade.ask_id.to_numpy(np.int64))
+        else:
+            by_id = initial.set_index('order_id')
+            bid_limits = np.rint(trade.bid_id.map(by_id.price).to_numpy(np.float64)*10000).astype(np.int64)
+            ask_limits = np.rint(trade.ask_id.map(by_id.price).to_numpy(np.float64)*10000).astype(np.int64)
+            violations = (trade.bid_id.map(by_id.ord_type).eq('L').to_numpy() & (execution_prices > bid_limits))
+            violations |= (trade.ask_id.map(by_id.ord_type).eq('L').to_numpy() & (execution_prices < ask_limits))
+            sequence=by_id.seq
+            active=np.where(trade.bid_id.map(sequence).to_numpy()>trade.ask_id.map(sequence).to_numpy(),
+                            trade.bid_id.to_numpy(np.int64),trade.ask_id.to_numpy(np.int64))
         visible.diagnostics['limit_price_violations'] = int(violations.sum())
-        sequence=initial.set_index('order_id').seq
-        active=np.where(trade.bid_id.map(sequence).to_numpy()>trade.ask_id.map(sequence).to_numpy(),
-                        trade.bid_id.to_numpy(np.int64),trade.ask_id.to_numpy(np.int64))
         market_ids=set(initial.loc[initial.ord_type.eq('M'),'order_id'])
         chosen=np.isin(active,list(market_ids))
         from ..sessions import continuous_time_mask
         chosen &= continuous_time_mask(trade.data_time).to_numpy()
-        fills=pd.DataFrame(dict(order_id=active[chosen],price=trade.price.to_numpy()[chosen]))
-        market_prices={int(oid):int(round(float(price)*10000))
-                       for oid,price in fills.groupby('order_id',sort=False).price.first().items()}
+        market_orders, execution_values = active[chosen], trade.price.to_numpy()[chosen]
+        if execution_values.dtype.kind in 'fiub' and np.isfinite(execution_values).all():
+            first = np.sort(np.unique(market_orders, return_index=True)[1])
+            market_prices = {int(market_orders[position]):
+                int(round(float(execution_values[position])*10000)) for position in first}
+        else:
+            # 可空及非数值价格保留分组first的跳空与错误语义。
+            fills=pd.DataFrame(dict(order_id=market_orders,price=execution_values))
+            market_prices={int(oid):int(round(float(price)*10000))
+                for oid,price in fills.groupby('order_id',sort=False).price.first().items()}
         resting = visible.classifications.loc[visible.classifications.has_visible_add
             & visible.classifications.order_id.isin(market_ids), ['order_id', 'resting_price_tick']]
         visible.diagnostics['resting_market_price_inference_mismatches']=sum(
