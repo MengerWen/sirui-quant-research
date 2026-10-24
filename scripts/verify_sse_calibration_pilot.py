@@ -272,9 +272,11 @@ def main():
     clock_seconds = time.perf_counter()-mark
     from algobench.event_prestate_accel import prepare_event_prestate_kernel
     from algobench.formal_lifecycle_accel import prepare_lifecycle_kernel
+    from algobench.formal_real_data_calibration import _prepare_structural_numeric_kernels
     mark = time.perf_counter()
     prepare_event_prestate_kernel()
     prepare_lifecycle_kernel()
+    _prepare_structural_numeric_kernels()
     preparation_seconds = time.perf_counter()-mark
     PHASE = 'kernel'
     kernels, kt = checked_pool(worker, codes)
