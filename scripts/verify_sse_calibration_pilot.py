@@ -41,6 +41,11 @@ F40_SOURCES = {}
 STOCK_GC = 'automatic'
 REUSE_INPUT = False
 INPUT_CACHE = {}
+RESIDENT_MODE = False
+RESIDENT_POOL = BARRIER = None
+OWNED_CODES = ()
+RESIDENT_INPUTS = {}
+RESIDENT_COMPRESSED_BYTES = 0
 
 
 def cleaned(value):
@@ -90,15 +95,17 @@ def worker(code):
 
 
 def collect_stock(code):
+    global RESIDENT_COMPRESSED_BYTES
     started, cpu = time.perf_counter(), time.process_time()
     try:
         if PHASES[code].excluded:
             return dict(code=code, status='excluded', reason='certified_phase')
-        cached = INPUT_CACHE.get(code) if PHASE != 'kernel' else None
+        cached = ((RESIDENT_INPUTS.pop(code, None) if RESIDENT_MODE else INPUT_CACHE.get(code))
+            if PHASE != 'kernel' else None)
         restore_seconds = pack_seconds = 0.
         if cached is not None:
             mark = time.perf_counter()
-            value = unpack_public_input(cached)
+            value = cached['value'] if 'value' in cached else unpack_public_input(cached)
             restore_seconds = time.perf_counter()-mark
             normalize_seconds = build_seconds = 0.
             event_count = cached['native_events']
@@ -129,15 +136,28 @@ def collect_stock(code):
         row = dict(code=code, status='passed', events=event_count, orders=len(value.lifecycle),
             public_input_seconds=build_seconds, normalize_seconds=normalize_seconds,
             adapter_phases=diagnostic['phases'], input_cache_hit=cached is not None,
-            input_restore_seconds=restore_seconds)
+            input_restore_seconds=restore_seconds, worker_pid=os.getpid())
         if PHASE == 'kernel':
             if REUSE_INPUT:
                 packed_at = time.perf_counter()
-                item = pack_public_input(value)
-                item['native_events'] = event_count
-                row['input_payload'] = item
-                row['input_payload_bytes'] = len(item['payload'])
-                row['input_payload_sha256'] = item['sha256']
+                if RESIDENT_MODE and a.scope_sample()['memory_bytes'] < 60*1024**3:
+                    RESIDENT_INPUTS[code] = dict(value=value, native_events=event_count)
+                    row['input_cache_mode'] = 'resident'
+                else:
+                    item = pack_public_input(value)
+                    item['native_events'] = event_count
+                    size = len(item['payload'])
+                    row['input_payload_bytes'] = size
+                    row['input_payload_sha256'] = item['sha256']
+                    if RESIDENT_MODE:
+                        if RESIDENT_COMPRESSED_BYTES+size <= 1024**3:
+                            RESIDENT_INPUTS[code] = item
+                            RESIDENT_COMPRESSED_BYTES += size
+                            row['input_cache_mode'] = 'compressed'
+                        else:
+                            row['input_cache_mode'] = 'replay'
+                    else:
+                        row['input_payload'] = item
                 pack_seconds = time.perf_counter()-packed_at
             row['kernel'] = collect_kernels(value, window_spec=SPEC, quote=quote, config=CONFIG)
         else:
@@ -162,6 +182,43 @@ def collect_stock(code):
         return dict(code=code, status='excluded', reason=error.reason)
     except Exception as error:
         return dict(code=code, status='error', error=str(error), traceback=traceback.format_exc(limit=8))
+
+
+def worker_bucket(task):
+    global PHASE, SCALES, OWNED_CODES
+    phase, codes, scales = task
+    PHASE = phase
+    if phase == 'kernel':
+        OWNED_CODES = tuple(codes)
+    else:
+        SCALES = scales
+    BARRIER.wait(timeout=60)
+    rows = [worker(code) for code in OWNED_CODES]
+    errors = [row for row in rows if row['status'] == 'error']
+    return dict(code=str(os.getpid()), status='error' if errors else 'passed', records=rows,
+        error=str(errors[:1]) if errors else None)
+
+
+def checked_bucket_pool(phase, codes, scales=None):
+    if a.scope_sample()['memory_bytes'] >= 70*1024**3:
+        raise MemoryError('resident worker barrier requires admission headroom')
+    buckets = [[] for _ in range(16)]
+    if phase == 'kernel':
+        weights = [0]*16
+        for code in codes:
+            bucket = min(range(16), key=lambda i:weights[i])
+            buckets[bucket].append(code)
+            weights[bucket] += sum(len(GROUPS[name].get(code, [])) for name in GROUPS)
+    envelopes, timing = a.pool_run(worker_bucket,
+        [(phase,bucket,scales) for bucket in buckets], budget=1200, executor=RESIDENT_POOL)
+    rows = sorted([row for envelope in envelopes for row in envelope['records']], key=lambda row:row['code'])
+    if (len(rows) != len(codes) or {r['code'] for r in rows} != set(codes)
+            or any(row['status']=='error' for row in rows)):
+        save(ROOT/f'failure-{phase}.json',dict(records=summary_rows(rows),timing=timing))
+        raise ValueError('persistent stock worker coverage or collection differs')
+    timing.update(bucket_tasks=16,tasks=len(rows),completed_tasks=len(rows),
+        throughput=len(rows)/timing['wall_seconds'])
+    return rows,timing
 
 
 def f40_worker(code):
@@ -259,6 +316,7 @@ def main():
     global F40_STAGE, F40_PARAMETERS, F40_SOURCES
     global STOCK_GC
     global REUSE_INPUT, INPUT_CACHE
+    global RESIDENT_MODE, RESIDENT_POOL, BARRIER
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode', choices=('small','p75','closeout'), required=True)
     parser.add_argument('--root', type=Path, required=True)
@@ -270,12 +328,16 @@ def main():
     parser.add_argument('--retain-input', action='store_true')
     parser.add_argument('--worker-gc', choices=('automatic','stock_boundary'), default='automatic')
     parser.add_argument('--reuse-public-input', action='store_true')
+    parser.add_argument('--resident-public-input', action='store_true')
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
         raise ValueError('pilot requires wenjie and the published target revision')
     ROOT, HOT = args.root, args.hot
     STOCK_GC = args.worker_gc
-    REUSE_INPUT = args.reuse_public_input
+    RESIDENT_MODE = args.resident_public_input
+    REUSE_INPUT = args.reuse_public_input or RESIDENT_MODE
+    if RESIDENT_MODE and args.mode != 'p75':
+        raise ValueError('resident public input requires the complete fixed P75 day')
     if args.mode=='closeout':
         print(json.dumps(verify_closeout(ROOT,HOT),ensure_ascii=False),flush=True)
         return
@@ -332,7 +394,13 @@ def main():
     freeze_profile = freeze_shared_runtime()
     preparation_seconds = time.perf_counter()-mark
     PHASE = 'kernel'
-    kernels, kt = checked_pool(worker, codes)
+    if RESIDENT_MODE:
+        context = multiprocessing.get_context('fork')
+        BARRIER = context.Barrier(16)
+        RESIDENT_POOL = a.ProcessPoolExecutor(max_workers=16,mp_context=context)
+        kernels, kt = checked_bucket_pool('kernel',codes)
+    else:
+        kernels, kt = checked_pool(worker, codes)
     save(ROOT/'kernel-stage.json',dict(timing=kt,records=summary_rows(kernels)))
     accepted = [r for r in kernels if r['status']=='passed']
     cache_bytes = 0
@@ -342,13 +410,25 @@ def main():
         if item is not None and cache_bytes+len(item['payload']) <= 16*1024**3:
             INPUT_CACHE[row['code']] = item
             cache_bytes += len(item['payload'])
-    cache_stocks = len(INPUT_CACHE)
+    cache_stocks = (sum(row.get('input_cache_mode') in ('resident','compressed') for row in accepted)
+        if RESIDENT_MODE else len(INPUT_CACHE))
+    if RESIDENT_MODE:
+        cache_bytes = sum(row.get('input_payload_bytes',0) for row in accepted
+            if row.get('input_cache_mode')=='compressed')
     fit = calibrate_hierarchical_kernel_scales([r['kernel'] for r in accepted], config=CONFIG, expected_dates=[DAY])
     scales = {name:estimate.theta for name,estimate in fit.scales.items()}
     kernel_sha = a.digest(cleaned([r['kernel'] for r in accepted]))
     SCALES, binding = bind_marketability(scales, source_sha256=kernel_sha)
     PHASE = 'reference' if args.mode == 'small' else 'structure'
-    structural, st = checked_pool(worker,codes)
+    if RESIDENT_MODE:
+        structural, st = checked_bucket_pool('structure',codes,SCALES)
+        RESIDENT_POOL.shutdown(wait=True)
+        RESIDENT_POOL = None
+        owners = {row['code']:row['worker_pid'] for row in accepted}
+        if any(row['worker_pid'] != owners[row['code']] for row in structural if row['status']=='passed'):
+            raise ValueError('resident input changed its owning worker')
+    else:
+        structural, st = checked_pool(worker,codes)
     save(ROOT/'structural-stage.json',dict(timing=st,records=summary_rows(structural)))
     good = [r for r in structural if r['status']=='passed']
     INPUT_CACHE = {}
@@ -416,7 +496,10 @@ def main():
         channel_clock=clock_timing,kernel_preparation_seconds=preparation_seconds,
         shared_runtime=freeze_profile,
         worker_gc=args.worker_gc,
-        input_cache=dict(mode='memory_only_lz4_pickle5', stocks=cache_stocks, bytes=cache_bytes,
+        input_cache=dict(mode='resident_with_bounded_compressed_fallback' if RESIDENT_MODE else 'memory_only_lz4_pickle5',
+            stocks=cache_stocks, compressed_bytes=cache_bytes,
+            resident_stocks=sum(r.get('input_cache_mode')=='resident' for r in kernels),
+            resident_pressure_limit_bytes=60*1024**3,
             limit_bytes=16*1024**3, restored_stocks=sum(r.get('input_cache_hit',False) for r in structural)),
         kernel_records=summary_rows(kernels),structural_records=summary_rows(structural),
         parallel_consistency=consistency,publication_timings=publication_timings,
@@ -457,4 +540,8 @@ def main():
 
 
 if __name__=='__main__':
-    main()
+    try:
+        main()
+    finally:
+        if RESIDENT_POOL is not None:
+            RESIDENT_POOL.shutdown(wait=True,cancel_futures=True)

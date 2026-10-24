@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
+from contextlib import nullcontext
 from dataclasses import replace
 import gzip
 import hashlib
@@ -68,7 +69,7 @@ def measure(function, *args, **kwargs):
         started_monotonic=wall, ended_monotonic=end)
 
 
-def pool_run(function, tasks, *, budget, consume=None, max_workers=16):
+def pool_run(function, tasks, *, budget, consume=None, max_workers=16, executor=None):
     """沿用 v5 验收的 16 worker、64GiB 预留和 76GiB scope 准入。"""
     start, before = active_monotonic(), scope_sample()
     tasks, records, cursor, reserved = list(tasks), [], 0, 0
@@ -78,7 +79,9 @@ def pool_run(function, tasks, *, budget, consume=None, max_workers=16):
     if not tasks:
         return [], dict(wall_seconds=0., cpu_seconds=0., average_effective_cores=0., tasks=0, throughput=0.)
     pending_at_budget = []
-    with ProcessPoolExecutor(max_workers=min(max_workers,len(tasks)), mp_context=multiprocessing.get_context('fork')) as pool:
+    manager = nullcontext(executor) if executor is not None else ProcessPoolExecutor(
+        max_workers=min(max_workers,len(tasks)), mp_context=multiprocessing.get_context('fork'))
+    with manager as pool:
         futures = {}
         future_tasks = {}
         while futures or cursor < len(tasks):
