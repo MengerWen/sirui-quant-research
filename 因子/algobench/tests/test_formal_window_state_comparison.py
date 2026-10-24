@@ -71,3 +71,36 @@ def test_current_state_comparison_requires_exact_formal_projections():
     panel.iloc[0, 2] = np.nextafter(panel.iloc[0, 2], 1.)
     with pytest.raises(ValueError, match="differs"):
         verify_current_state_projections(panel, [stock], registry)
+
+
+def test_corrected344_state_evidence_requires_complete_frozen_scope():
+    from pathlib import Path
+    from algobench.formal_preregister_loader import load_count_proxy_registry
+    from algobench.formal_feature_scope import scoped_registry
+    from algobench.formal_model328_manifest import load_feature_manifest
+    from algobench.formal_window_state_comparison import verify_current_state_projections
+    from algobench.formal_exactness import identities_sha256
+    from test_formal_raw_bank_diagnostics import example
+    root = Path(__file__).resolve().parents[3]
+    registry = scoped_registry(load_count_proxy_registry(
+        root / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml", historical_registration=True),
+        load_feature_manifest(root / "因子/algobench/configs/open5m_corrected_344_scope_v1.json"))
+    source = example()
+    stock = source["stock_proxy_bank_telemetry"][0]
+    evidence = stock["window_state_comparison"]
+    tokens = {name.partition('_')[0] for name in registry.window_states}
+    evidence["states"] = [row for row in evidence["states"] if row["token"] in tokens]
+    evidence["state_ids"] = list(registry.window_states)
+    def seal():
+        evidence["content_sha256"] = identities_sha256({k: v for k, v in evidence.items() if k != "content_sha256"})
+    seal()
+    row = dict(date=source["date"], code=stock["code"])
+    for factor in registry.window_state_factor_ids:
+        for side, attention in (("buy", .2), ("sell", .3)):
+            row[f"{factor}__side_{side}__den_all_orders__win_0930_0935"] = .5 * attention
+    panel = pd.DataFrame([row])
+    assert verify_current_state_projections(panel, [stock], registry)["compared_projections"] == 2 * len(registry.window_states)
+    evidence["state_ids"].pop()
+    seal()
+    with pytest.raises(ValueError, match="inventory"):
+        verify_current_state_projections(panel, [stock], registry)

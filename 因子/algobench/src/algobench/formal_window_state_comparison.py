@@ -39,14 +39,20 @@ def build_state_version_evidence(lifecycle, event_prestate, contexts, current, a
     return dict(**evidence, content_sha256=identities_sha256(evidence))
 
 
-def state_version_rows(evidence, *, date, code):
+def state_version_rows(evidence, *, date, code, registered_state_ids=None):
     content = {name: value for name, value in evidence.items() if name != "content_sha256"}
     if evidence["protocol"] != STATE_COMPARISON_PROTOCOL or identities_sha256(content) != evidence["content_sha256"]:
         raise ValueError("state comparison protocol or content identity differs")
     keys = [(row["version"], row["token"]) for row in evidence["states"]]
     declared = tuple(evidence.get("state_ids", WINDOW_STATE_IDS_V2))
     retained = tuple(name for name in WINDOW_STATE_IDS_V2 if name.startswith(("z06_", "z07_", "z11_")))
-    if declared not in (WINDOW_STATE_IDS_V2, retained):
+    allowed = (WINDOW_STATE_IDS_V2, retained)
+    if registered_state_ids is not None:
+        registered = tuple(registered_state_ids)
+        if registered != tuple(name for name in WINDOW_STATE_IDS_V2 if name in registered):
+            raise ValueError("registered state comparison scope is invalid")
+        allowed = (registered,)
+    if declared not in allowed:
         raise ValueError("state comparison inventory differs from its registered scope")
     current = {name.partition("_")[0] for name in declared}
     expected = {("current", token) for token in current} | {("reference", name.partition("_")[0])
@@ -71,7 +77,8 @@ def verify_current_state_projections(frame, stock_telemetry, registry):
     compared = 0
     for stock in stock_telemetry:
         code = stock["code"]
-        rows = state_version_rows(stock["window_state_comparison"], date=str(panel.loc[code, "date"]), code=code)
+        rows = state_version_rows(stock["window_state_comparison"], date=str(panel.loc[code, "date"]), code=code,
+            registered_state_ids=registry.window_states)
         for row in rows:
             if row["version"] != "current" or row["projection"] == "raw":
                 continue

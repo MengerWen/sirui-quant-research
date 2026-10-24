@@ -270,7 +270,8 @@ def diagnostic_tables(manifest):
             missing.append(dict(**identity, evidence="window_state_comparison"))
         else:
             from .formal_window_state_comparison import state_version_rows
-            state_versions.extend(state_version_rows(state_evidence, **identity))
+            state_versions.extend(state_version_rows(state_evidence, **identity,
+                registered_state_ids=stock.get("feature_scope", {}).get("retained_window_states")))
         scale_audit = stock.get("f63_scale_comparison")
         if scale_audit is None:
             missing.append(dict(**identity, evidence="f63_scale_comparison"))
