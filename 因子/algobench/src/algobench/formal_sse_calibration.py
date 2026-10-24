@@ -59,7 +59,7 @@ def bind_marketability(scales, *, source_sha256):
         scope_sha256=scope_manifest()['content_sha256'])
 
 
-def _build(value, *, window_spec, quote, sinks, execution, structural=True):
+def _build(value, *, window_spec, quote, sinks, execution, structural=True, direct_pairs=True):
     from .formal_artifact_graph import Artifact
     from .formal_engine import build_shared_artifacts
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
@@ -84,17 +84,19 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True):
         quantity_gate_fraction=.10, limit_price_gate_ticks=None, response_lookback_seconds=3.11,
         required_artifacts=required, pair_candidate_projected_columns=columns,
         build_pair_stock_context_on_return=False,
+        pair_lifecycle_projection=direct_pairs, pair_direct_preparation=direct_pairs,
         pair_candidate_sinks=tuple(sinks), pair_execution_plan=execution, pair_scoring_mode='stream',
         retain_market_impacts_dataframe=True, capture_exactness_evidence=False,
         compute_pair_logical_fingerprint=False, collect_pair_replacement_order_ids=False,
         full_pair_enumeration_audit=False)
 
 
-def collect_kernels(value, *, window_spec, quote, config):
+def collect_kernels(value, *, window_spec, quote, config, direct_pairs=True):
     from run_open5m_kernel_calibration_szse_history import _StreamingCalibrationSummarySink, PAIR_EXECUTION
     sink = _StreamingCalibrationSummarySink('.', run_id='sse-public', date=quote.date,
         code=quote.code, config=config)
-    artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(sink,), execution=PAIR_EXECUTION, structural=False)
+    artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(sink,),
+        execution=PAIR_EXECUTION, structural=False, direct_pairs=direct_pairs)
     summary = dict(sink.result.summary)
     close = getattr(artifacts.pair_candidates, 'close', None)
     if close:
@@ -109,7 +111,8 @@ class _PublicVariantReducer(PairReducerSink):
         super().bind_context(replace(artifacts, input_options=options, pair_stock_context=context))
 
 
-def collect_structural(value, *, window_spec, quote, scales, f40_source_path=None, both_variants=True):
+def collect_structural(value, *, window_spec, quote, scales, f40_source_path=None, both_variants=True,
+                       direct_pairs=True):
     from .formal_real_data_calibration import _structural_pair_reducer_sink, _structural_pair_execution_plan
     from .formal_f40_stages import write_f40_source
     from .formal_calibration_lineage import observed_replay_lineage
@@ -126,7 +129,7 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
             raise ValueError('shared SSE structure collection starts with px input')
         sinks.append(_PublicVariantReducer(sink.plan, response_execution_mode='optimized'))
     artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=sinks,
-                       execution=_structural_pair_execution_plan())
+                       execution=_structural_pair_execution_plan(), direct_pairs=direct_pairs)
     result = collect_structural_calibration_observations(value.events, artifacts,
         StockMetadata('XSHG', 'STAR' if quote.code.startswith('688') else 'Main', 'global'),
         parameters=parameters, staged_f40=True, active_groups=CORRECTED344_GROUPS)

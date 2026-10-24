@@ -49,6 +49,23 @@ def test_observed_lineage_resolves_the_actual_sse_replay():
     assert observed_replay_lineage(frame, replay_options=options, is_sse=True)['resolved_replay_options'] == expected.metadata()
 
 
+def test_public_kernel_direct_arrays_match_lifecycle_candidate_summary():
+    from dataclasses import replace
+    from test_sse_order_flow import tables, book
+    from test_sse_public_adapter import adapt_tables, WINDOW
+    from algobench.formal_sse_calibration import collect_kernels
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    raw = tables(book()+[(4, '09:30:00', 10, 'B', 100, 9.98),
+                         (6, '09:30:02', 11, 'B', 100, 9.98)], [],
+                 [(5, '09:30:01', 10, 'B', 100)])
+    value, _ = adapt_tables(raw)
+    quote = resolve_quote_tick_metadata(date='2026-06-30', code='600000', exchange='XSHG')
+    results = [collect_kernels(value, window_spec=replace(WINDOW, market='XSHG'), quote=quote,
+        config=kernel_config(), direct_pairs=direct) for direct in (False, True)]
+    assert results[0] == results[1]
+    assert results[0]['candidate_edge_count'] > 0
+
+
 @pytest.mark.parametrize('side,price,opponent,gap', [
     ('B', 9900, 10100, 2.), ('S', 10300, 10100, 2.),
     ('B', 10100, 10100, 0.), ('S', 10100, 10100, 0.),
