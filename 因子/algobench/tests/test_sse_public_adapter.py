@@ -158,13 +158,16 @@ def test_certified_numeric_public_input_matches_native_frames(kind, offset, monk
     assert_frame_equal(expected, actual)
 
 
-def test_public_input_memory_handoff_preserves_frames_and_rejects_changed_bytes():
+@pytest.mark.parametrize('buffer_view',[False,True])
+def test_public_input_memory_handoff_preserves_frames_and_rejects_changed_bytes(buffer_view):
     from pandas.testing import assert_frame_equal
     from test_sse_order_flow import tables, book
     from algobench.formal_sse_calibration import pack_public_input, unpack_public_input
     value, _ = adapt_tables(tables(book()+[(6, '09:30:00', 10, 'B', 400, 10.)],
         [(5, '09:30:00', 10, 2, 'B', 600, 10.)]))
     packed = pack_public_input(value)
+    if buffer_view:
+        packed['payload']=memoryview(packed['payload'])
     restored = unpack_public_input(packed)
     assert restored.options == value.options
     for name in ('events', 'lifecycle', 'event_prestate'):
@@ -172,4 +175,4 @@ def test_public_input_memory_handoff_preserves_frames_and_rejects_changed_bytes(
     assert_frame_equal(value.event_prestate.attrs['szse_post_state_frame'].frame,
                        restored.event_prestate.attrs['szse_post_state_frame'].frame)
     with pytest.raises(ValueError, match='in-memory public input changed'):
-        unpack_public_input({**packed, 'payload':packed['payload']+b'x'})
+        unpack_public_input({**packed, 'payload':bytes(packed['payload'])+b'x'})

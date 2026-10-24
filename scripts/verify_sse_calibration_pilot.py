@@ -43,6 +43,7 @@ STOCK_GC = 'automatic'
 GC_TASKS = 0
 REUSE_INPUT = False
 INPUT_CACHE = {}
+INPUT_ARENA = None
 RESIDENT_MODE = False
 RESIDENT_POOL = BARRIER = None
 OWNED_CODES = ()
@@ -199,7 +200,11 @@ def collect_stock(code):
         restore_seconds = pack_seconds = 0.
         if cached is not None:
             mark = time.perf_counter()
-            value = cached['value'] if 'value' in cached else unpack_public_input(cached)
+            if 'arena_offset' in cached:
+                with INPUT_ARENA.view(cached['arena_offset'],cached['arena_bytes']) as payload:
+                    value=unpack_public_input({**cached,'payload':payload})
+            else:
+                value = cached['value'] if 'value' in cached else unpack_public_input(cached)
             restore_seconds = time.perf_counter()-mark
             normalize_seconds = build_seconds = 0.
             event_count = cached['native_events']
@@ -243,7 +248,15 @@ def collect_stock(code):
                     size = len(item['payload'])
                     row['input_payload_bytes'] = size
                     row['input_payload_sha256'] = item['sha256']
-                    if RESIDENT_MODE:
+                    if INPUT_ARENA is not None:
+                        location=INPUT_ARENA.put(item['payload'])
+                        if location is not None:
+                            row['input_payload']={k:v for k,v in item.items() if k!='payload'}
+                            row['input_payload'].update(arena_offset=location[0],arena_bytes=location[1])
+                            row['input_cache_mode']='anonymous_memory'
+                        else:
+                            row['input_cache_mode']='replay'
+                    elif RESIDENT_MODE:
                         if RESIDENT_COMPRESSED_BYTES+size <= 1024**3:
                             RESIDENT_INPUTS[code] = item
                             RESIDENT_COMPRESSED_BYTES += size
@@ -459,6 +472,7 @@ def main():
     global F40_PARAMETERS, F40_SOURCES
     global STOCK_GC
     global REUSE_INPUT, INPUT_CACHE
+    global INPUT_ARENA
     global RESIDENT_MODE, RESIDENT_POOL, BARRIER
     global WORKLOAD_WEIGHTS
     parser = argparse.ArgumentParser(description=__doc__)
@@ -473,6 +487,7 @@ def main():
     parser.add_argument('--worker-gc', choices=('automatic','stock_boundary'), default='automatic')
     parser.add_argument('--reuse-public-input', action='store_true')
     parser.add_argument('--resident-public-input', action='store_true')
+    parser.add_argument('--anonymous-public-input', action='store_true')
     parser.add_argument('--workload-profile', type=Path)
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
@@ -480,7 +495,9 @@ def main():
     ROOT, HOT = args.root, args.hot
     STOCK_GC = args.worker_gc
     RESIDENT_MODE = args.resident_public_input
-    REUSE_INPUT = args.reuse_public_input or RESIDENT_MODE
+    if RESIDENT_MODE and args.anonymous_public_input:
+        raise ValueError('public input memory modes must be selected independently')
+    REUSE_INPUT = args.reuse_public_input or RESIDENT_MODE or args.anonymous_public_input
     if RESIDENT_MODE and args.mode != 'p75':
         raise ValueError('resident public input requires the complete fixed P75 day')
     if args.mode=='closeout':
@@ -551,6 +568,9 @@ def main():
     from algobench.formal_worker_memory import freeze_shared_runtime
     freeze_profile = freeze_shared_runtime()
     preparation_seconds = time.perf_counter()-mark
+    if args.anonymous_public_input:
+        from algobench.formal_worker_memory import AnonymousByteArena
+        INPUT_ARENA=AnonymousByteArena(16*1024**3,multiprocessing.get_context('fork'))
     PHASE = 'kernel'
     if RESIDENT_MODE:
         context = multiprocessing.get_context('fork')
@@ -566,9 +586,15 @@ def main():
     INPUT_CACHE = {}
     for row in sorted(accepted, key=lambda r:(-r['public_input_seconds'],r['code'])):
         item = row.pop('input_payload', None)
-        if item is not None and cache_bytes+len(item['payload']) <= 16*1024**3:
+        size=item.get('arena_bytes',len(item.get('payload',b''))) if item is not None else 0
+        if item is not None and cache_bytes+size <= 16*1024**3:
             INPUT_CACHE[row['code']] = item
-            cache_bytes += len(item['payload'])
+            cache_bytes += size
+    arena_telemetry=None
+    if INPUT_ARENA is not None:
+        INPUT_ARENA.seal()
+        arena_telemetry=dict(maximum_bytes=INPUT_ARENA.maximum_bytes,
+            allocated_bytes=INPUT_ARENA.position.value,sealed=True,persistent_files=0,backing='anonymous_memfd')
     cache_stocks = (sum(row.get('input_cache_mode') in ('resident','compressed') for row in accepted)
         if RESIDENT_MODE else len(INPUT_CACHE))
     if RESIDENT_MODE:
@@ -592,6 +618,10 @@ def main():
         records_source='summary.json/structural_records'))
     good = [r for r in structural if r['status']=='passed']
     INPUT_CACHE = {}
+    if INPUT_ARENA is not None:
+        INPUT_ARENA.close()
+        INPUT_ARENA=None
+        arena_telemetry['closed_before_f40']=True
     consistency = None
     if args.mode == 'small':
         PHASE = 'structure'
@@ -662,8 +692,10 @@ def main():
         workload_profile=workload_identity,
         worker_gc_contract=(('resident_young_each_stock_full_at_80GiB' if RESIDENT_MODE else
             'young_each_stock_full_every_32_or_70GiB') if STOCK_GC=='stock_boundary' else 'python_automatic'),
-        input_cache=dict(mode='resident_with_bounded_compressed_fallback' if RESIDENT_MODE else 'memory_only_lz4_pickle5',
+        input_cache=dict(mode=('sealed_anonymous_memory_lz4' if args.anonymous_public_input else
+            'resident_with_bounded_compressed_fallback' if RESIDENT_MODE else 'memory_only_lz4_pickle5'),
             stocks=cache_stocks, compressed_bytes=cache_bytes,
+            anonymous_memory=arena_telemetry,
             resident_stocks=sum(r.get('input_cache_mode')=='resident' for r in kernels),
             resident_pressure_limit_bytes=60*1024**3,
             limit_bytes=16*1024**3, restored_stocks=sum(r.get('input_cache_hit',False) for r in structural)),
@@ -712,3 +744,5 @@ if __name__=='__main__':
     finally:
         if RESIDENT_POOL is not None:
             RESIDENT_POOL.shutdown(wait=True,cancel_futures=True)
+        if INPUT_ARENA is not None:
+            INPUT_ARENA.close()

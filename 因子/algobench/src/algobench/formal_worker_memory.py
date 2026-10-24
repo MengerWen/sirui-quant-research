@@ -2,9 +2,67 @@
 
 import ctypes
 import gc
+import mmap
 import os
 from pathlib import Path
 from time import perf_counter
+
+
+class AnonymousByteArena:
+    """fork 工作进程共享的有界匿名内存；封口后只读，没有文件系统路径。"""
+
+    def __init__(self, maximum_bytes, context):
+        if type(maximum_bytes) is not int or not 0 < maximum_bytes <= 16*1024**3:
+            raise ValueError('anonymous byte arena requires a positive limit within sixteen GiB')
+        if not hasattr(os,'memfd_create') or context.get_start_method()!='fork':
+            raise RuntimeError('anonymous byte arena requires Linux memfd and fork')
+        self.maximum_bytes, self.sealed = maximum_bytes,False
+        self.fd, self.buffer = None,None
+        try:
+            self.fd=os.memfd_create('sirui-public-input',os.MFD_CLOEXEC|os.MFD_ALLOW_SEALING)
+            os.ftruncate(self.fd,maximum_bytes)
+            self.buffer=mmap.mmap(self.fd,maximum_bytes,flags=mmap.MAP_SHARED,
+                prot=mmap.PROT_READ|mmap.PROT_WRITE)
+            self.position=context.Value('Q',0)
+        except BaseException:
+            self.close()
+            raise
+
+    def put(self, payload):
+        if self.sealed:
+            raise RuntimeError('anonymous byte arena is sealed')
+        size=len(payload)
+        if not size:
+            raise ValueError('anonymous byte arena requires nonempty payloads')
+        with self.position.get_lock():
+            offset=(self.position.value+63)//64*64
+            if offset+size>self.maximum_bytes:
+                return None
+            self.position.value=offset+size
+        self.buffer[offset:offset+size]=payload
+        return offset,size
+
+    def seal(self):
+        import fcntl
+        self.buffer.close()
+        fcntl.fcntl(self.fd,fcntl.F_ADD_SEALS,fcntl.F_SEAL_WRITE|fcntl.F_SEAL_GROW|
+            fcntl.F_SEAL_SHRINK|fcntl.F_SEAL_SEAL)
+        self.buffer=mmap.mmap(self.fd,self.maximum_bytes,flags=mmap.MAP_SHARED,prot=mmap.PROT_READ)
+        self.sealed=True
+
+    def view(self, offset, size):
+        if not self.sealed:
+            raise RuntimeError('anonymous byte arena requires a sealed reader')
+        if type(offset) is not int or type(size) is not int or offset<0 or size<=0 or offset+size>self.position.value:
+            raise ValueError('anonymous byte arena view exceeds committed bytes')
+        return memoryview(self.buffer)[offset:offset+size]
+
+    def close(self):
+        if self.buffer is not None and not self.buffer.closed:
+            self.buffer.close()
+        if self.fd is not None:
+            os.close(self.fd)
+            self.fd=None
 
 
 def _resident_bytes():

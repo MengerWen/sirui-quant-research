@@ -1,10 +1,52 @@
 import weakref
+import os
+import multiprocessing
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from algobench.formal_panel import FormalPanelConsumer
+
+
+def _write_arena(arena,connection):
+    connection.send(arena.put(b'fork-shared-public-input'))
+    connection.close()
+
+
+@pytest.mark.skipif(not hasattr(os,'memfd_create'),reason='Linux anonymous memfd')
+def test_anonymous_arena_shares_fork_bytes_seals_and_closes():
+    from algobench.formal_worker_memory import AnonymousByteArena
+    context=multiprocessing.get_context('fork')
+    arena=AnonymousByteArena(4096,context)
+    descriptor=arena.fd
+    try:
+        assert '(deleted)' in os.readlink('/proc/self/fd/'+str(descriptor))
+        receive,send=context.Pipe(duplex=False)
+        process=context.Process(target=_write_arena,args=(arena,send))
+        process.start()
+        send.close()
+        offset,size=receive.recv()
+        receive.close()
+        process.join(timeout=10)
+        assert process.exitcode==0
+        used=arena.position.value
+        assert arena.put(b'x'*4096) is None and arena.position.value==used
+        with pytest.raises(RuntimeError,match='sealed reader'):
+            arena.view(offset,size)
+        arena.seal()
+        with arena.view(offset,size) as value:
+            assert bytes(value)==b'fork-shared-public-input'
+            with pytest.raises(TypeError):
+                value[0]=0
+        with pytest.raises(RuntimeError,match='is sealed'):
+            arena.put(b'x')
+        with pytest.raises(ValueError,match='committed bytes'):
+            arena.view(0,used+1)
+    finally:
+        arena.close()
+    with pytest.raises(OSError):
+        os.fstat(descriptor)
 
 
 @pytest.mark.parametrize("failed", [False, True])
