@@ -122,6 +122,13 @@ def prepare(args):
     print(json.dumps(dict(selected=selected, preflight_sha256=result["content_sha256"])), flush=True)
 
 
+def verify_preflight_files(preflight):
+    for item in (preflight["fixed_inputs"]["runtime"], preflight["config"], preflight["feature_manifest"],
+                 preflight["l1_manifest"], preflight["resource_config"]):
+        if sha256_file(Path(item["path"])) != item["file_sha256"]:
+            raise ValueError("accepted input changed after the single-day preflight")
+
+
 def load_identity(args):
     revision(args.expected_revision)
     preflight = json.loads(args.input_preflight.read_text())
@@ -131,10 +138,7 @@ def load_identity(args):
             or preflight.get("selected_date") != args.date):
         raise ValueError("corrected-344 single-day preflight identity differs")
     manifest = load_corrected344_manifest()
-    for item in (preflight["fixed_inputs"]["runtime"], preflight["config"], preflight["feature_manifest"],
-                 preflight["l1_manifest"], preflight["resource_config"]):
-        if sha256_file(item["path"]) != item["file_sha256"]:
-            raise ValueError("accepted input changed after the single-day preflight")
+    verify_preflight_files(preflight)
     runtime = json.loads(Path(preflight["fixed_inputs"]["runtime"]["path"]).read_text())
     if (current_replay_parameter_binding(runtime) != preflight["replay_parameter_binding"]
             or manifest["content_sha256"] != preflight["feature_manifest_sha256"]):

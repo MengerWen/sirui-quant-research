@@ -44,3 +44,22 @@ def test_auxiliary_consumers_forward_frozen_cutoff_replay(monkeypatch):
     cancel.CancellationConsumer(replay_options=options)(item)
     DepthConsumer(replay_options=options)(item)
     assert observed == [options, options]
+
+
+@pytest.mark.parametrize("changed", [None, "runtime", "config", "feature_manifest", "l1_manifest", "resource_config"])
+def test_json_preflight_verifies_file_bytes_before_scoring(tmp_path, changed):
+    import json
+    from benchmark_corrected344_factors import verify_preflight_files, file_identity
+    files = {}
+    for name in ("runtime", "config", "feature_manifest", "l1_manifest", "resource_config"):
+        path = tmp_path / name
+        path.write_text(name)
+        files[name] = file_identity(path)
+    preflight = dict(fixed_inputs=dict(runtime=files.pop("runtime")), **files)
+    restored = json.loads(json.dumps(preflight))
+    if changed is not None:
+        (tmp_path / changed).write_text("different bytes")
+        with pytest.raises(ValueError, match="accepted input changed"):
+            verify_preflight_files(restored)
+    else:
+        verify_preflight_files(restored)
