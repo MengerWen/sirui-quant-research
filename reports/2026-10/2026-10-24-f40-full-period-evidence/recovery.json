@@ -1,0 +1,40 @@
+{
+  "schema": "f40-full-period-recovery-v1",
+  "failed_revision": "502cf998e1bf798e007b9e5f17ed54a2711973db",
+  "failed_guard": "/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024/algobench/reports/guard/f40-full-period-20261024_20261023T181910Z_405a1d34827e45e7b2b754285389ef1e.json",
+  "failed_guard_exit_code": 1,
+  "failed_operation": "PUT daily_measurements/match_1/2024-08-26.json",
+  "failure": "StorageError HTTP 0 TimeoutError",
+  "watchdog_triggered": false,
+  "oom": 0,
+  "confirmed_cached_match_days": 158,
+  "failed_day_result": {
+    "date": "2024-08-26",
+    "support_sha256": "3fded0c4de5eb6fb6cbfef357749eb9519d1d1597da6b7fc1e144d175a49d078",
+    "audit_sha256": "56025e7d0bc855c4e96dc4d6efec1850c70e23800f57f14ed705c9655a54027b",
+    "cached_full_readback_passed": true,
+    "computation_repeated": false
+  },
+  "storage_probe": {
+    "passed": true,
+    "operations": [
+      "put",
+      "full_sha256_readback",
+      "conditional_delete",
+      "absence_check"
+    ],
+    "seconds": 0.5963425394147635,
+    "bytes": 66,
+    "sha256": "129eca6f3747b3a05aad38067ec0445617bfb3a4bd867fd5af9967a7e4c610be",
+    "account_scanned_bytes": 359369404303,
+    "quota_bytes": 500000000000
+  },
+  "resume_revision": "bababf6b763769854e746808f82f370063161248",
+  "scientific_code_sha256": "9c787e3bc78535fed4cfa07e380712224af30ac2b307cf69523d93ea7a4386b5",
+  "local_tests_passed": 28,
+  "linux_tests_passed": 28,
+  "resume_guard_pid": 3150586,
+  "hot_root": "/tmp/wangly-f40-full-period-20261024-r02",
+  "durable_control_root": "/home/wangly/.local/state/sirui/f40-full-period-20261024",
+  "max_durable_control_bytes": 52428800
+}
