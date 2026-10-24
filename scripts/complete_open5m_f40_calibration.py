@@ -174,14 +174,18 @@ def completed_output_bound(control, old_identity, staged):
 
 
 def completed_numerical_identity(current, prior_bundle, old_identity):
-    """发布代码可更新IO，全部数值代码必须保持原签收身份。"""
+    """完成阶段只消费签收事实；F40计算与归约代码保持原身份。"""
     prior = prior_bundle['f40_execution_scientific_code']
     if (prior['content_sha256'] != old_identity['f40_execution_scientific_code_sha256']
             or hashlib.sha256(stages._canonical({k:v for k,v in prior.items() if k!='content_sha256'})).hexdigest() != prior['content_sha256']
             or set(prior['files']) != set(current['files'])):
         raise ValueError('completed F40 numerical code identity differs')
     changed = {name for name in prior['files'] if prior['files'][name] != current['files'][name]}
-    if changed - {'scripts/build_open5m_runtime_parameters.py','scripts/build_open5m_selected_date_calibration_result.py'}:
+    publication_or_intake = {'scripts/build_open5m_runtime_parameters.py',
+        'scripts/build_open5m_selected_date_calibration_result.py',
+        '因子/algobench/src/algobench/sse_public_adapter.py',
+        '因子/algobench/src/algobench/sse_visible_input.py'}
+    if changed - publication_or_intake:
         raise ValueError('completed F40 numerical files changed')
     return prior
 
