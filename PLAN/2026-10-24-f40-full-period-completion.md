@@ -17,6 +17,8 @@
 | `_group_result/corrected344_structural_binding/build_open5m_runtime_parameters` | 正式八组数值、来源、六核及344项因子参数契约 | 复用组构造和正式完整校验 |
 | `resume_open5m_f40_stages` | 仅支持单日非正式试算，不生成全期运行包 | 新增薄接续入口，不复制计算内核 |
 | `VersioningObjects.head/hash/delete/read_document`与`no_references` | 条件GET/SHA、条件删除、缺失确认、属主与进程引用核验；旧F40清理器固定历史路径且承担不同恢复义务 | 复用公共能力；新增固定本任务前缀的加工缓存到期入口，完整验收后才启用 |
+| `ObjectPublication.read_json`、`atomic_write_json` | 原生对象完整SHA回读不依赖S3FS目录、负缓存和rename；运行包目录加载需要真实本地文件 | 输入与最终发布复用原生对象接口；正式catalog在有界本地暂存上检查后发布 |
+| `_day_stage`、`verify_day_output` | 日入口可恢复计算，不提供纯只读模式；已完成四阶段不需要重复分位数归约 | 完成阶段接续以固定内容SHA绑定601日、原生产版本和全部2404份收据，复用支持与审计回读；数值源码须与原签收身份一致，发布IO源码单独登记 |
 
 ## 执行
 
@@ -25,6 +27,8 @@
 3. 在wangly唯一新根`/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024`执行episode→anchor→cost→match_1。使用默认环境、heavy_task、100G/1600% guard、600秒CPU进展看门狗和交易窗口保护。进度写本任务热目录，不创建监控定时器或自动化。
 4. 完整回读每个日阶段后签收，记录核利用率、吞吐、支持与审计字节。复用六组核心，构造八组最终bundle，运行正式参数发布及guard后验收。核对旧来源未变、601日覆盖、单次匹配归约和运行包。
 5. 完整验收后处理本任务加工归档与热暂存，保留原始紧凑事实、支持、必要审计及处置凭证；未满足恢复条件的不删。报告、证据按完整改动提交推送。
+
+已完成阶段的发布接续保留原`f40_stages.json`与数值生产版本。重新完整回读2404项支持、审计及收据，核对原来源和阶段参数后发布；发布revision、科学文件清单与原数值revision分别保留。容量入口使用最后一日已持久签收的上界及256MiB控制余量，交付前仍做全期实际叶子盘点。更新身份与bundle前保留其历史正文；失败guard保持真实退出状态。
 
 ## 容量与保留
 

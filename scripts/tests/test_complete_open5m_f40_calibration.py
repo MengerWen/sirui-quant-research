@@ -43,6 +43,76 @@ def test_completed_bundle_keeps_core_values_and_source_identity():
     assert result['parameter_groups']['lambda40']['values'] == {'lambda40': 0.03}
 
 
+def test_final_publication_preserves_the_actual_stage_producer():
+    core, staged = inputs()
+    result = complete_bundle(core,staged,revision='publication-revision',producer_revision='execution-revision',
+        core_path='/source/core.json',core_sha256='b'*64,staged_path='/output/f40_stages.json',science={})
+    assert result['business_revision']=='publication-revision'
+    assert result['numerical_kernel_revision']=='execution-revision'
+    assert staged['business_revision']=='execution-revision'
+
+
+@pytest.mark.parametrize('corrupt',[None,'support','receipt','source'])
+def test_completed_stage_readback_requires_signed_payloads_without_computation(tmp_path,monkeypatch,corrupt):
+    import json
+    import numpy as np
+    import complete_open5m_f40_calibration as entry
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+    from dataclasses import asdict
+    day='2026-06-30';source=tmp_path/'source';root=tmp_path/'output'
+    source_path=source/'daily_supports'/('date='+day)/'f40_sources.json'
+    source_path.parent.mkdir(parents=True)
+    facts=dict(date=day,universe_hash='universe',sources=[],no_evidence_codes=[],calibration_identity={})
+    source_path.write_text(json.dumps(facts))
+    parameters=StructuralCalibrationParameters()
+    staged=dict(dates=[day],stages=[],source_manifest_sha256_by_date={day:entry.stages.file_sha256(source_path)})
+    for stage in entry.STAGES:
+        directory=root/'f40_stages'/stage/('date='+day);directory.mkdir(parents=True)
+        np.savez(directory/'supports.npz',x_values=np.array([1.]),x_weights=np.array([1.]))
+        (directory/'stock_audit.jsonl').write_text(json.dumps(dict(code='000001'))+'\n')
+        identity=dict(schema_version=entry.stages.STAGE_SCHEMA,stage=stage,
+            facts_sha256=hashlib.sha256(_canonical(facts)).hexdigest(),parameters=entry.stages.stage_parameters(stage,parameters))
+        receipt=dict(**identity,identity_sha256=hashlib.sha256(_canonical(identity)).hexdigest(),
+            eligible={'x':1},completed_stocks=1,support_sha256=entry.stages.file_sha256(directory/'supports.npz'),
+            audit_sha256=entry.stages.file_sha256(directory/'stock_audit.jsonl'))
+        (directory/'receipt.json').write_text(json.dumps(receipt))
+        staged['stages'].append(dict(stage=stage,input_parameters=asdict(parameters),
+            daily_receipt_hashes={day:hashlib.sha256(_canonical(receipt)).hexdigest()}))
+    def compute(**kwargs):raise AssertionError('completed-stage verification cannot compute')
+    monkeypatch.setattr(entry.stages,'_day_stage',compute)
+    if corrupt=='support':
+        np.savez(directory/'supports.npz',x_values=np.array([2.]),x_weights=np.array([1.]))
+    if corrupt=='receipt':(directory/'receipt.json').write_text('{}')
+    if corrupt=='source':source_path.write_text('{}')
+    if corrupt:
+        with pytest.raises(ValueError):entry.verify_completed_stages(root,source,staged,tmp_path/'progress.json')
+    else:
+        assert entry.verify_completed_stages(root,source,staged,tmp_path/'progress.json')=={s:1 for s in entry.STAGES}
+
+
+def test_repeated_finalization_uses_the_original_capacity_control(tmp_path):
+    import json
+    from complete_open5m_f40_calibration import completed_output_bound
+    path=tmp_path/'producer/daily_measurements/match_1/2026-06-30.json';path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(dict(stage='match_1',date='2026-06-30',execution_revision='calculation',
+        persistent_reread_passed=True,output_bytes_with_control_reserve=123)))
+    identity=dict(resource_control_execution_id='finalization',
+        completed_stage_reuse=dict(capacity_control_execution_id='producer'))
+    assert completed_output_bound(tmp_path,identity,dict(dates=['2026-06-30'],business_revision='calculation'))==123
+
+
+def test_completed_numerical_identity_allows_only_publication_io_changes():
+    from complete_open5m_f40_calibration import completed_numerical_identity
+    prior=dict(schema_version='identity',files={'numerical.py':'original','scripts/build_open5m_runtime_parameters.py':'old'})
+    prior['content_sha256']=hashlib.sha256(_canonical(prior)).hexdigest()
+    current=deepcopy(prior);current['files']['scripts/build_open5m_runtime_parameters.py']='new'
+    identity=dict(f40_execution_scientific_code_sha256=prior['content_sha256'])
+    assert completed_numerical_identity(current,{'f40_execution_scientific_code':prior},identity)==prior
+    current['files']['numerical.py']='changed'
+    with pytest.raises(ValueError,match='numerical files changed'):
+        completed_numerical_identity(current,{'f40_execution_scientific_code':prior},identity)
+
+
 @pytest.mark.parametrize('change', ['dates','stage','round','receipt','hash'])
 def test_incomplete_or_modified_stages_cannot_be_published(change):
     core, staged = inputs()

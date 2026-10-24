@@ -74,12 +74,20 @@ def sha256_file(path: Path) -> str:
 
 def _load_mapping(path: Path, label: str) -> dict[str, object]:
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
+        from algobench.artifact_io import ObjectPublication
+        publication = ObjectPublication.for_path(path)
+        value = publication.read_json(path) if publication is not None else json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"cannot read {label}: {path}") from exc
     if not isinstance(value, dict):
         raise ValueError(f"{label} must be an object")
     return value
+
+
+def _mapping_exists(path: Path) -> bool:
+    from algobench.artifact_io import ObjectPublication
+    publication = ObjectPublication.for_path(path)
+    return publication.read_json(path, optional=True) is not None if publication is not None else path.exists()
 
 
 def _inside(root: Path, path: Path) -> Path:
@@ -1022,12 +1030,12 @@ def build_post_guard_acceptance(
         failures.append("business correctness failed")
     runtime_path = root / "runtime_parameters.json"
     v2_path = root / "runtime_parameters_v2.json"
-    if v2_path.exists():
-        if runtime_path.exists():
+    if _mapping_exists(v2_path):
+        if _mapping_exists(runtime_path):
             failures.append("multiple runtime parameter deliveries")
         runtime_path = v2_path
     conformance_path = root / "parameter_conformance.json"
-    if runtime_path.exists() or conformance_path.exists():
+    if _mapping_exists(runtime_path) or _mapping_exists(conformance_path):
         from algobench.formal_runtime_v2 import validate_runtime_document as validate_runtime_parameters
         try:
             runtime = _load_mapping(runtime_path, "runtime parameters")
@@ -1093,7 +1101,8 @@ def build_post_guard_acceptance(
         "scope_memory_peak_bytes": guard.get("scope_memory_peak_bytes"),
         "failures": failures,
     }
-    atomic_write_json(root / "final_acceptance.json", result)
+    from calibrate_open5m_f40_stages import _publish_stage_record
+    _publish_stage_record(root / "final_acceptance.json", result)
     return result
 
 
