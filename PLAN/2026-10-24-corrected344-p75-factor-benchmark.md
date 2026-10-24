@@ -16,7 +16,7 @@
 | `finalize_accepted_day` | 完整科学验收后释放已消费逐订单组件并保留证据，旧读取入口继续核验 | 使用原发布命名空间，直接复用，计入完整业务耗时 |
 | `DailyScheduler/QueryPlan.for_research` | 单日范围页、账户 SQL 锁、预算二分、4 解析线程；现有 12→16 计算、8 桶、16 发布、12 审计配置有历史完整日证据 | 沿用资源配置，保留 100G/1600%/swap0、600 秒 CPU 进展 watchdog 和交易冻结 |
 | `build_impacts → ReplayPlan.from_events → szse_visible_tables` / `visible_numeric.numeric_visible_evidence` | r03 市场冲击累计 413.948 秒；000988 剖析两次计划构建累计 2.348 秒，其中既有分类入口使用 Python 订单簿；数值扫描只覆盖即时撤余合同 | 扩展同一个数值扫描支持历史分类的 Z、R_a/R_b/R_c 和 ambiguous 策略；保留完整公共入口及失败回退，对照原 Python 四表、分类、诊断及闭合证明逐值精确验收，不复用科学含义不同的回放计划 |
-| `DayBucketPipeline`、`merge_day_fragments` | 既有完整股票、发布失败、空间上限及共享计算池测试齐全；r08日末桶发布26.096秒，完整热片段峰值低于4 GiB | 使用512 MiB完整股票批次、最多8桶，取数结束后在原16槽计算池发布；按完整库存提交、逐组件SHA回读和逐订单科学验收，热空间硬上限8 GiB |
+| `DayBucketPipeline`、`merge_day_fragments` | 完整股票、发布失败、空间上限及共享计算池测试齐全；传统8桶完整业务388.554011秒，512 MiB管线批次414.283027秒 | 采用传统8桶与既有并行发布；按完整库存提交、逐组件SHA回读和逐订单科学验收，热空间硬上限8 GiB |
 | `load_count_proxy_registry` | 000988 单工作进程初始化调用 19 次，原 YAML 身份编码累计 3.555 秒；调用链仍需逐次验证文件、外部校准及注册字段 | 每次继续完整验证，仅对相同规范 JSON 内容复用原 YAML SHA；上限 16 项。带容器别名、非字符串键或非 JSON 类型沿用原编码，返回注册表仍每次新建 |
 | `_ObjectControlReader._verified_document`、`ObjectPublication.upload` | 10月23日 `fe4187d2` 和 `980f3cc3` 已覆盖远端身份变更、独立返回容器及有界原生控制上传；当前生产路径缺少这两项。父进程剖析记录控制发布和回读等待 | 复用原实现：至多64个256KiB记录，每次使用先HEAD，新发布强制完整GET；JSONL及关闭日志限4MiB原生PUT，继续完整SHA回读和UID/GID/权限元数据 |
 | `ReplayPlan.from_tables` | 10月23日 `bf1b775e` 已有整数引用、首成交、异常价格等检查；002497剖析两次计划构建0.147秒，当前多次map同一订单键 | 复用已验证的位置索引实现；未知引用、非有限和非数值价格继续原路径，主动方序号比较、市价首成交及所有诊断保持一致 |

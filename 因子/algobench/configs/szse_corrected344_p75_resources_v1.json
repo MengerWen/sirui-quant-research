@@ -29,6 +29,5 @@
   "f40_candidate_spool": false,
   "persist_f40_matching_cache": false,
   "f40_candidate_memory_mib": 1024,
-  "compress_day_manifests": true,
-  "streaming_day_bucket_bytes": 536870912
+  "compress_day_manifests": true
 }
