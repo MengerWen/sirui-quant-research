@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict, replace
 import hashlib
+import gc
 import json
 import math
 import multiprocessing
@@ -36,6 +37,7 @@ PHASE = 'kernel'
 F40_PARAMETERS = F40_STAGE = None
 ROOT = None
 F40_SOURCES = {}
+STOCK_GC = 'automatic'
 
 
 def cleaned(value):
@@ -66,6 +68,25 @@ def save(path, payload):
 
 
 def worker(code):
+    if STOCK_GC == 'automatic':
+        return collect_stock(code)
+    enabled = gc.isenabled()
+    started, cpu = time.perf_counter(), time.process_time()
+    gc.disable()
+    try:
+        row = collect_stock(code)
+    finally:
+        mark = time.perf_counter()
+        collected = gc.collect()
+        gc_seconds = time.perf_counter()-mark
+        if enabled:
+            gc.enable()
+    row.update(worker_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu,
+        gc_finalize_seconds=gc_seconds, gc_collected_objects=collected)
+    return row
+
+
+def collect_stock(code):
     started, cpu = time.perf_counter(), time.process_time()
     try:
         if PHASES[code].excluded:
@@ -212,6 +233,7 @@ def verify_closeout(root,hot):
 def main():
     global TABLES, GROUPS, CLOCKS, PHASES, CONFIG, SCALES, HOT, ROOT, PHASE
     global F40_STAGE, F40_PARAMETERS, F40_SOURCES
+    global STOCK_GC
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode', choices=('small','p75','closeout'), required=True)
     parser.add_argument('--root', type=Path, required=True)
@@ -221,10 +243,12 @@ def main():
     parser.add_argument('--clock-cache', type=Path)
     parser.add_argument('--verify-persistent', action='store_true')
     parser.add_argument('--retain-input', action='store_true')
+    parser.add_argument('--worker-gc', choices=('automatic','stock_boundary'), default='automatic')
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
         raise ValueError('pilot requires wenjie and the published target revision')
     ROOT, HOT = args.root, args.hot
+    STOCK_GC = args.worker_gc
     if args.mode=='closeout':
         print(json.dumps(verify_closeout(ROOT,HOT),ensure_ascii=False),flush=True)
         return
@@ -355,6 +379,7 @@ def main():
         channel_clock_build_seconds=clock_seconds,kernel_phase=kt,structural_phase=st,f40_stages=stages,
         channel_clock=clock_timing,kernel_preparation_seconds=preparation_seconds,
         shared_runtime=freeze_profile,
+        worker_gc=args.worker_gc,
         kernel_records=summary_rows(kernels),structural_records=summary_rows(structural),
         parallel_consistency=consistency,publication_timings=publication_timings,
         bundle_publication=bundle,
