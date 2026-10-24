@@ -11,6 +11,7 @@ import multiprocessing
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import time
 import traceback
 
@@ -289,10 +290,13 @@ def publish_bundle(rows, source_bytes, connection):
         if peak_bytes+source_bytes > 4*1024**3 or support_path.stat().st_size+archive['bytes'] > 2*1024**3:
             raise ValueError('pilot hot or persistent byte budget exceeded')
         timings = {}
+        published = {}
         publication = ObjectPublication('/home/wenjie/hdd-store', 'quota/wenjie')
         for path in (support_path, archive_path):
-            publish_file(path, ROOT/path.name, object_publication=publication, timings=timings)
+            published[path.name] = publish_file(path, ROOT/path.name, object_publication=publication,
+                prepare_parent=False,timings=timings)
         connection.send(dict(support_bytes=support_path.stat().st_size, archive=archive,
+            support_sha256=published[support_path.name],
             publication_timings=timings, support_seconds=support_seconds,
             wall_seconds=time.perf_counter()-started, archive_telemetry=writer.telemetry))
     except BaseException:
@@ -311,27 +315,33 @@ def verify_closeout(root,hot):
         raise RuntimeError('STOP_MATERIALS_RETIRED: trial payloads retired; audit receipt: '+str(root/'retirement.json'))
     summary=publication.read_json(root/'summary.json')
     expected=set()
-    with np.load(root/'supports.npz',allow_pickle=False) as stored:
-        for row in summary['structural_records']:
-            if row['status']!='passed':
-                continue
-            identities={**row['support_identity'],**{'lambda42_'+k:v for k,v in row['variant_identity'].items()}}
-            for name,identity in identities.items():
-                prefix=row['code']+'__'+name
-                keys=[prefix+'__values',prefix+'__weights']
-                expected.update(keys)
-                actual=hashlib.sha256(stored[keys[0]].tobytes()+stored[keys[1]].tobytes()).hexdigest()
-                if actual!=identity['sha256']:
-                    raise ValueError('published support restore differs')
-        if set(stored.files)!=expected:
-            raise ValueError('published support inventory differs')
     sources=[r['f40_source'] for r in summary['structural_records'] if r['status']=='passed']
     archive=summary['f40_archive']
-    if publication.readback_sha256(root/archive['file'])!=archive['sha256']:
-        raise ValueError('published F40 archive differs')
-    with local_f40_sources(root/'f40_source_manifest.json',dict(archive=archive,sources=sources)) as restored:
-        for source in sources:
-            read_f40_source(restored/source['file'],source)
+    with tempfile.TemporaryDirectory(prefix='persistent-restore-',dir=hot) as directory:
+        local=Path(directory)
+        support_sha=summary.get('bundle_publication',{}).get('support_sha256')
+        support_sha=support_sha or publication.readback_sha256(root/'supports.npz')
+        publication.stage_verified(root/'supports.npz',local/'supports.npz',
+            expected_sha256=support_sha,maximum_bytes=summary['support_bytes'])
+        with np.load(local/'supports.npz',allow_pickle=False) as stored:
+            for row in summary['structural_records']:
+                if row['status']!='passed':
+                    continue
+                identities={**row['support_identity'],**{'lambda42_'+k:v for k,v in row['variant_identity'].items()}}
+                for name,identity in identities.items():
+                    prefix=row['code']+'__'+name
+                    keys=[prefix+'__values',prefix+'__weights']
+                    expected.update(keys)
+                    actual=hashlib.sha256(stored[keys[0]].tobytes()+stored[keys[1]].tobytes()).hexdigest()
+                    if actual!=identity['sha256']:
+                        raise ValueError('published support restore differs')
+            if set(stored.files)!=expected:
+                raise ValueError('published support inventory differs')
+        publication.stage_verified(root/archive['file'],local/archive['file'],
+            expected_sha256=archive['sha256'],maximum_bytes=archive['bytes'])
+        with local_f40_sources(local/'f40_source_manifest.json',dict(archive=archive,sources=sources)) as restored:
+            for source in sources:
+                read_f40_source(restored/source['file'],source)
     result=dict(calculation_status='passed',persistent_restore_status='passed',
         support_array_count=len(expected),f40_sources=len(sources),summary_sha256=a.sha(root/'summary.json'),
         remaining_hot_files=[str(p) for p in hot.rglob('*') if p.is_file()],
