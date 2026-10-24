@@ -110,13 +110,26 @@ def test_inventory_reads_root_with_delimiter_and_bounded_pages(tmp_path,monkeypa
     assert len(calls)==1
 
 
-def test_leaf_inventory_keeps_all_payload_bytes_and_rejects_unknown_dates(tmp_path):
+def test_leaf_inventory_keeps_all_registered_payload_bytes(tmp_path):
     files={'identity.json':b'a','f40_stages/episode/date=2024-01-02/supports.npz':b'bb',
         'f40_episode_cache/date=2024-01-02/hash/episodes.tar':b'ccc',
         'daily_measurements/episode/2024-01-02.json':b'dddd'}
     for name,raw in files.items():
         path=tmp_path/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(raw)
     assert sum(inventory_run(tmp_path,['2024-01-02']).values())==10
-    (tmp_path/'f40_stages/episode/date=2024-01-03').mkdir()
-    with pytest.raises(ValueError,match='unknown child'):
-        inventory_run(tmp_path,['2024-01-02'])
+
+
+def test_inventory_never_lists_broad_stage_or_date_parents(tmp_path,monkeypatch):
+    import complete_open5m_f40_calibration as entry
+    broad={tmp_path/'f40_stages',tmp_path/'f40_episode_cache',tmp_path/'daily_measurements',
+        *(tmp_path/'f40_stages'/stage for stage in entry.STAGES),
+        *(tmp_path/'daily_measurements'/stage for stage in entry.STAGES)}
+    calls=[]
+    def leaf(path,**kwargs):
+        assert path not in broad
+        calls.append(path)
+        return {}
+    monkeypatch.setattr(entry,'owned_entries',leaf)
+    monkeypatch.setattr(entry,'known_file_entry',lambda path:{})
+    entry.inventory_run(tmp_path,['2024-01-02'])
+    assert tmp_path/'f40_stages/episode/date=2024-01-02' in calls

@@ -159,22 +159,35 @@ def inventory_run(root, dates):
     """按签收日期并发盘点叶子，避免递归枚举全期深层目录。"""
     groups = ('f40_stages','f40_episode_cache','daily_measurements','f40_stage_timings','identity_history')
     result = owned_entries(root, recursive=False, allowed_children=groups)
-    date_names = {'date='+day for day in dates}
-    for directory, children in [(root/'f40_stages', set(STAGES)),
-            (root/'f40_episode_cache', date_names), (root/'daily_measurements', set(STAGES))]:
-        result.update(owned_entries(directory, recursive=False, allowed_children=children))
-    for stage in STAGES:
-        result.update(owned_entries(root/'f40_stages'/stage, recursive=False, allowed_children=date_names))
     leaves = [root/'f40_stages'/stage/('date='+day) for stage in STAGES for day in dates]
     leaves += [root/'f40_episode_cache'/('date='+day) for day in dates]
-    leaves += [root/'daily_measurements'/stage for stage in STAGES]
     leaves += [root/'f40_stage_timings', root/'identity_history']
     with ThreadPoolExecutor(max_workers=4) as readers:
         for index, entries in enumerate(readers.map(owned_entries, leaves), 1):
             result.update(entries)
             if index % 64 == 0:
                 print(json.dumps(dict(inventoried_directories=index,total_directories=len(leaves))),flush=True)
+        records = [root/'daily_measurements'/stage/(day+'.json') for stage in STAGES for day in dates]
+        for entries in readers.map(known_file_entry, records):
+            result.update(entries)
     return result
+
+
+def known_file_entry(path):
+    """按生产清单直接读取对象身份，资源记录不存在时不制造替代文件。"""
+    publication = ObjectPublication.for_path(path)
+    if publication is None or not publication.native_control_reads:
+        return {str(path):path.stat().st_size} if path.is_file() else {}
+    reader = publication._native_reader()
+    key = reader.key(path)
+    for attempt in range(2):
+        try:
+            return {key:reader.objects.head(key)['bytes']}
+        except StorageError as exc:
+            if exc.status == 404:
+                return {}
+            if exc.status != 0 or exc.code != 'TimeoutError' or attempt == 1:
+                raise
 
 
 def run(args):
