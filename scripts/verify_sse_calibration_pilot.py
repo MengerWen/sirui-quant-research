@@ -39,6 +39,7 @@ F40_PARAMETERS = F40_STAGE = None
 ROOT = None
 F40_SOURCES = {}
 STOCK_GC = 'automatic'
+GC_TASKS = 0
 REUSE_INPUT = False
 INPUT_CACHE = {}
 RESIDENT_MODE = False
@@ -76,6 +77,7 @@ def save(path, payload):
 
 
 def worker(code):
+    global GC_TASKS
     if STOCK_GC == 'automatic':
         return collect_stock(code)
     enabled = gc.isenabled()
@@ -85,12 +87,14 @@ def worker(code):
         row = collect_stock(code)
     finally:
         mark = time.perf_counter()
-        collected = gc.collect()
+        GC_TASKS += 1
+        generation = 2 if GC_TASKS % 32 == 0 or a.scope_sample()['memory_bytes'] >= 70*1024**3 else 0
+        collected = gc.collect(generation)
         gc_seconds = time.perf_counter()-mark
         if enabled:
             gc.enable()
     row.update(worker_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu,
-        gc_finalize_seconds=gc_seconds, gc_collected_objects=collected)
+        gc_finalize_seconds=gc_seconds, gc_collected_objects=collected, gc_generation=generation)
     return row
 
 
@@ -185,7 +189,7 @@ def collect_stock(code):
 
 
 def worker_bucket(task):
-    global PHASE, SCALES, OWNED_CODES
+    global PHASE, SCALES, OWNED_CODES, GC_TASKS
     phase, codes, scales = task
     PHASE = phase
     if phase == 'kernel':
@@ -193,7 +197,16 @@ def worker_bucket(task):
     else:
         SCALES = scales
     BARRIER.wait(timeout=60)
-    rows = [worker(code) for code in OWNED_CODES]
+    enabled = gc.isenabled()
+    if STOCK_GC == 'stock_boundary':
+        gc.disable()
+    GC_TASKS = 0
+    try:
+        rows = [worker(code) for code in OWNED_CODES]
+    finally:
+        gc.collect()
+        if enabled:
+            gc.enable()
     errors = [row for row in rows if row['status'] == 'error']
     return dict(code=str(os.getpid()), status='error' if errors else 'passed', records=rows,
         error=str(errors[:1]) if errors else None)
@@ -501,6 +514,8 @@ def main():
         channel_clock=clock_timing,kernel_preparation_seconds=preparation_seconds,
         shared_runtime=freeze_profile,
         worker_gc=args.worker_gc,
+        worker_gc_contract=('young_each_stock_full_every_32_or_70GiB_and_bucket_end'
+            if STOCK_GC=='stock_boundary' else 'python_automatic'),
         input_cache=dict(mode='resident_with_bounded_compressed_fallback' if RESIDENT_MODE else 'memory_only_lz4_pickle5',
             stocks=cache_stocks, compressed_bytes=cache_bytes,
             resident_stocks=sum(r.get('input_cache_mode')=='resident' for r in kernels),

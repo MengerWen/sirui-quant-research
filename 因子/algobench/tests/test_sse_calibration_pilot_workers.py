@@ -24,6 +24,7 @@ def test_persistent_workers_keep_stock_ownership_across_global_binding(monkeypat
     codes = [str(i) for i in range(48)]
     monkeypatch.setattr(pilot, 'GROUPS', {'order': {code: range(i+1) for i,code in enumerate(codes)}})
     monkeypatch.setattr(pilot, 'ROOT', tmp_path)
+    monkeypatch.setattr(pilot, 'STOCK_GC', 'stock_boundary')
     monkeypatch.setattr(pilot, 'worker', resident_stock)
     context = multiprocessing.get_context('fork')
     monkeypatch.setattr(pilot, 'BARRIER', context.Barrier(16))
