@@ -5,7 +5,7 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import stat
 import subprocess
 import sys
@@ -62,18 +62,46 @@ def validate(row, plan):
             raise ValueError("重复对象缺少独立的本账户保留来源")
 
 
-def filesystem_check(account, identity):
+def filesystem_check(account, identity, objects=None):
     root = Path(f"/home/{account}/hdd-store")
     path = root / storage.object_key(identity["key"])
-    for parent in (path, *path.parents):
-        if parent == root.parent:
-            break
-        if parent.is_symlink():
-            raise ValueError(f"对象路径含符号链接：{path}")
-    info = path.stat()
+    try:
+        for parent in (path, *path.parents):
+            if parent == root.parent:
+                break
+            if parent.is_symlink():
+                raise ValueError(f"对象路径含符号链接：{path}")
+        info = path.stat()
+    except PermissionError:
+        if objects is None:
+            raise
+        markers, virtual = [], 0
+        for parent in PurePosixPath(identity["key"]).parents:
+            if str(parent) == ".":
+                continue
+            key = str(parent) + "/"
+            try:
+                marker = objects.head(key)
+            except storage.StorageError as error:
+                if error.status != 404:
+                    raise
+                markers.append(dict(key=key, virtual=True))
+                virtual += 1
+                continue
+            mode = int(marker.get("mode") or "0")
+            if (marker.get("uid") != str(ACCOUNTS[account][0])
+                    or not stat.S_ISDIR(mode) or mode & 0o700 != 0o700):
+                raise ValueError("实际目录标记归属、类型或权限不符")
+            markers.append(marker)
+        if (not virtual or objects.head(identity["key"]) != identity
+                or identity.get("uid") != str(ACCOUNTS[account][0])
+                or not stat.S_ISREG(int(identity.get("mode") or "0"))):
+            raise ValueError("不能将权限错误确认为 S3FS 虚拟目录映射")
+        return dict(projection="virtual-directory", markers=markers)
     if (info.st_uid != ACCOUNTS[account][0] or info.st_dev != root.stat().st_dev
             or not stat.S_ISREG(info.st_mode) or info.st_size != identity["bytes"]):
         raise ValueError(f"挂载路径身份不符：{path}")
+    return dict(projection="direct", device=info.st_dev, uid=info.st_uid)
 
 
 def publish(objects, account, name, raw):
@@ -113,9 +141,10 @@ def prepare(objects, spec, output):
         if (identity["bytes"] != item["expected_bytes"]
                 or identity["etag"].strip('"') != item["expected_etag"].strip('"')):
             raise ValueError("目标与本次完整盘点不符")
-        filesystem_check(account, identity)
+        path_check = filesystem_check(account, identity, objects)
         row = dict(target=identity, sha256=objects.hash(identity), classification=item["classification"],
                    reason=item["reason"], proof=item["proof"])
+        row["path_check"] = path_check
         if item.get("retained_source"):
             row["retained_source"] = objects.head(item["retained_source"])
             if objects.hash(row["retained_source"]) != row["sha256"]:
@@ -142,7 +171,7 @@ def apply(objects, plan_path, receipt_path, expected_sha):
     original_delete = objects.delete
 
     def delete(identity):
-        filesystem_check(account, identity)
+        filesystem_check(account, identity, objects)
         original_delete(identity)
 
     objects.delete = delete

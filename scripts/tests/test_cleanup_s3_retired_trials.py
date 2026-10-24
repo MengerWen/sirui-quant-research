@@ -35,6 +35,23 @@ class Fake:
 
 
 class SafetyTests(unittest.TestCase):
+    def test_virtual_directory_projection_requires_absent_markers_and_own_object(self):
+        target = identity(PREFIX + "payload.npz")
+        class Virtual:
+            def head(self, key):
+                if key == target["key"]: return target
+                raise m.storage.StorageError(404, "NoSuchKey")
+        with patch.object(Path, "is_symlink", return_value=False), patch.object(Path, "stat", side_effect=PermissionError):
+            result = m.filesystem_check("wangly", target, Virtual())
+            self.assertEqual(result["projection"], "virtual-directory")
+
+    def test_real_foreign_directory_marker_is_never_treated_as_virtual(self):
+        class Foreign:
+            def head(self, key): return dict(identity(key), uid="0", mode=str(0o40750))
+        with patch.object(Path, "is_symlink", return_value=False), patch.object(Path, "stat", side_effect=PermissionError):
+            with self.assertRaisesRegex(ValueError, "实际目录标记"):
+                m.filesystem_check("wangly", identity(PREFIX + "payload.npz"), Foreign())
+
     def test_rejects_other_account_protected_and_retained_objects(self):
         p = plan()
         for key, uid in ((PREFIX + "payload.npz", "1005"),
