@@ -60,3 +60,19 @@ def test_resident_partition_balances_both_phase_costs(monkeypatch):
     assert sorted(code for bucket in buckets for code in bucket) == sorted(codes)
     assert max(sum(weights[code][0] for code in bucket) for bucket in buckets) <= 5.
     assert max(sum(weights[code][1] for code in bucket) for bucket in buckets) <= 22.
+
+
+def test_support_restore_bucket_rejects_changed_weights(tmp_path):
+    import hashlib
+    import numpy as np
+    import verify_sse_calibration_pilot as pilot
+    path = tmp_path/'supports.npz'
+    values,weights = np.asarray([1.,2.]),np.asarray([.5,.5])
+    identity = {'lane':{'sha256':hashlib.sha256(values.tobytes()+weights.tobytes()).hexdigest()}}
+    arrays = {'600000__lane__values':values,'600000__lane__weights':weights}
+    np.savez_compressed(path,**arrays)
+    result = pilot.verify_support_bucket((0,str(path),[('600000',identity)]))
+    assert result['status']=='passed' and result['arrays']==2 and result['stocks']==1
+    np.savez_compressed(path,**{**arrays,'600000__lane__weights':weights*2})
+    with pytest.raises(ValueError,match='support restore differs'):
+        pilot.verify_support_bucket((0,str(path),[('600000',identity)]))

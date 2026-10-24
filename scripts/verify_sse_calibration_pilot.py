@@ -309,6 +309,29 @@ def publish_bundle(rows, source_bytes, connection):
         connection.close()
 
 
+def verify_support_bucket(task):
+    bucket,path,rows = task
+    count = 0
+    with np.load(path,allow_pickle=False) as stored:
+        for code,identities in rows:
+            for name,identity in identities.items():
+                prefix=code+'__'+name
+                actual=hashlib.sha256(stored[prefix+'__values'].tobytes()+stored[prefix+'__weights'].tobytes()).hexdigest()
+                if actual!=identity['sha256']:
+                    raise ValueError('published support restore differs')
+                count += 2
+    return dict(code=str(bucket),status='passed',arrays=count,stocks=len(rows))
+
+
+def verify_f40_bucket(task):
+    bucket,root,sources = task
+    a.pa.set_cpu_count(1)
+    a.pa.set_io_thread_count(1)
+    for source in sources:
+        read_f40_source(Path(root)/source['file'],source)
+    return dict(code=str(bucket),status='passed',sources=len(sources))
+
+
 def verify_closeout(root,hot):
     publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
     if (root/'retirement.json').is_file():
@@ -318,6 +341,13 @@ def verify_closeout(root,hot):
         raise RuntimeError('STOP_MATERIALS_RETIRED: trial payloads retired; audit receipt: '+str(root/'retirement.json'))
     summary=publication.read_json(root/'summary.json')
     expected=set()
+    stock_supports=[]
+    for row in summary['structural_records']:
+        if row['status']!='passed':
+            continue
+        identities={**row['support_identity'],**{'lambda42_'+k:v for k,v in row['variant_identity'].items()}}
+        stock_supports.append((row['code'],identities))
+        expected.update(row['code']+'__'+name+'__'+column for name in identities for column in ('values','weights'))
     sources=[r['f40_source'] for r in summary['structural_records'] if r['status']=='passed']
     archive=summary['f40_archive']
     with tempfile.TemporaryDirectory(prefix='persistent-restore-',dir=hot) as directory:
@@ -327,26 +357,25 @@ def verify_closeout(root,hot):
         publication.stage_verified(root/'supports.npz',local/'supports.npz',
             expected_sha256=support_sha,maximum_bytes=summary['support_bytes'])
         with np.load(local/'supports.npz',allow_pickle=False) as stored:
-            for row in summary['structural_records']:
-                if row['status']!='passed':
-                    continue
-                identities={**row['support_identity'],**{'lambda42_'+k:v for k,v in row['variant_identity'].items()}}
-                for name,identity in identities.items():
-                    prefix=row['code']+'__'+name
-                    keys=[prefix+'__values',prefix+'__weights']
-                    expected.update(keys)
-                    actual=hashlib.sha256(stored[keys[0]].tobytes()+stored[keys[1]].tobytes()).hexdigest()
-                    if actual!=identity['sha256']:
-                        raise ValueError('published support restore differs')
             if set(stored.files)!=expected:
                 raise ValueError('published support inventory differs')
-        publication.stage_verified(root/archive['file'],local/archive['file'],
-            expected_sha256=archive['sha256'],maximum_bytes=archive['bytes'])
-        with local_f40_sources(local/'f40_source_manifest.json',dict(archive=archive,sources=sources)) as restored:
-            for source in sources:
-                read_f40_source(restored/source['file'],source)
+        context=multiprocessing.get_context('fork')
+        with a.ProcessPoolExecutor(max_workers=16,mp_context=context) as restore_pool:
+            rows,support_timing=checked_pool(verify_support_bucket,
+                [(i,str(local/'supports.npz'),stock_supports[i::16]) for i in range(16)],
+                executor=restore_pool)
+            if sum(row['arrays'] for row in rows)!=len(expected) or sum(row['stocks'] for row in rows)!=len(stock_supports):
+                raise ValueError('parallel support restore coverage differs')
+            publication.stage_verified(root/archive['file'],local/archive['file'],
+                expected_sha256=archive['sha256'],maximum_bytes=archive['bytes'])
+            with local_f40_sources(local/'f40_source_manifest.json',dict(archive=archive,sources=sources)) as restored:
+                rows,f40_timing=checked_pool(verify_f40_bucket,
+                    [(i,str(restored),sources[i::16]) for i in range(16)],executor=restore_pool)
+                if sum(row['sources'] for row in rows)!=len(sources):
+                    raise ValueError('parallel F40 restore coverage differs')
     result=dict(calculation_status='passed',persistent_restore_status='passed',
         support_array_count=len(expected),f40_sources=len(sources),summary_sha256=a.sha(root/'summary.json'),
+        support_restore_timing=support_timing,f40_restore_timing=f40_timing,
         remaining_hot_files=[str(p) for p in hot.rglob('*') if p.is_file()],
         retained_hot_consumer=summary.get('retained_input_consumer') or
             ('the_authorized_P75_pilot' if summary['mode']=='small' else None))
