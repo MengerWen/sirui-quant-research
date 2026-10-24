@@ -21,7 +21,7 @@ from algobench.formal_sse_calibration import (
 from algobench.formal_price_units import resolve_quote_tick_metadata
 from algobench.formal_calibration_quantiles import merge_equal_stock_days, right_continuous_quantiles
 from algobench.formal_structural_calibration import StructuralCalibrationParameters
-from algobench.formal_f40_stages import collect_f40_stage, archive_f40_sources, read_f40_source
+from algobench.formal_f40_stages import collect_f40_stage, archive_f40_sources, read_f40_source, local_f40_sources
 from algobench.artifact_io import ObjectPublication, publish_file
 from algobench.sse_channel_sequence import ChannelSequenceIndex, EQUITY_CLOCK
 from algobench.sse_phase import SSEDayExcluded
@@ -138,11 +138,44 @@ def summary_rows(rows):
             for row in rows]
 
 
+def verify_closeout(root,hot):
+    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    summary=publication.read_json(root/'summary.json')
+    expected=set()
+    with np.load(root/'supports.npz',allow_pickle=False) as stored:
+        for row in summary['structural_records']:
+            if row['status']!='passed':
+                continue
+            identities={**row['support_identity'],**{'lambda42_'+k:v for k,v in row['variant_identity'].items()}}
+            for name,identity in identities.items():
+                prefix=row['code']+'__'+name
+                keys=[prefix+'__values',prefix+'__weights']
+                expected.update(keys)
+                actual=hashlib.sha256(stored[keys[0]].tobytes()+stored[keys[1]].tobytes()).hexdigest()
+                if actual!=identity['sha256']:
+                    raise ValueError('published support restore differs')
+        if set(stored.files)!=expected:
+            raise ValueError('published support inventory differs')
+    sources=[r['f40_source'] for r in summary['structural_records'] if r['status']=='passed']
+    archive=summary['f40_archive']
+    if publication.readback_sha256(root/archive['file'])!=archive['sha256']:
+        raise ValueError('published F40 archive differs')
+    with local_f40_sources(root/'f40_source_manifest.json',dict(archive=archive,sources=sources)) as restored:
+        for source in sources:
+            read_f40_source(restored/source['file'],source)
+    result=dict(calculation_status='passed',persistent_restore_status='passed',
+        support_array_count=len(expected),f40_sources=len(sources),summary_sha256=a.sha(root/'summary.json'),
+        remaining_hot_files=[str(p) for p in hot.rglob('*') if p.is_file()],
+        retained_hot_consumer='the_authorized_P75_pilot' if summary['mode']=='small' else None)
+    save(root/'closeout.json',result)
+    return result
+
+
 def main():
     global TABLES, GROUPS, CLOCKS, PHASES, CONFIG, SCALES, HOT, ROOT, PHASE
     global F40_STAGE, F40_PARAMETERS, F40_SOURCES
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode', choices=('small','p75'), required=True)
+    parser.add_argument('--mode', choices=('small','p75','closeout'), required=True)
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--hot', type=Path, required=True)
     parser.add_argument('--expected-revision', required=True)
@@ -151,6 +184,9 @@ def main():
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
         raise ValueError('pilot requires wenjie and the published target revision')
     ROOT, HOT = args.root, args.hot
+    if args.mode=='closeout':
+        print(json.dumps(verify_closeout(ROOT,HOT),ensure_ascii=False),flush=True)
+        return
     if ROOT.exists() or (HOT.exists() and not args.resume_hot):
         raise ValueError('pilot result root must be new; hot reuse must be explicit')
     if HOT.is_symlink() or not str(HOT).startswith('/tmp/wenjie-sse-calibration-'):
@@ -270,7 +306,8 @@ def main():
         if path.is_symlink() or not path.resolve().is_relative_to(HOT.resolve()):
             raise ValueError('cleanup target differs from pilot ownership')
         path.unlink()
-    (HOT/'f40_sources').rmdir()
+    if (HOT/'f40_sources').exists():
+        (HOT/'f40_sources').rmdir()
     remaining=[str(p) for p in HOT.rglob('*') if p.is_file()]
     save(ROOT/'closeout.json',dict(remaining_hot_files=remaining,
         retained_hot_consumer='the_authorized_P75_pilot' if args.mode=='small' else None,

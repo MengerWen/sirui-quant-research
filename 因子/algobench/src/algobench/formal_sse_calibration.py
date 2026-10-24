@@ -59,7 +59,7 @@ def bind_marketability(scales, *, source_sha256):
         scope_sha256=scope_manifest()['content_sha256'])
 
 
-def _build(value, *, window_spec, quote, sinks, execution):
+def _build(value, *, window_spec, quote, sinks, execution, structural=True):
     from .formal_artifact_graph import Artifact
     from .formal_engine import build_shared_artifacts
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
@@ -67,12 +67,21 @@ def _build(value, *, window_spec, quote, sinks, execution):
         raise ValueError('SSE calibration requires certified public v5 input')
     if quote.exchange != 'XSHG' or window_spec.market != 'XSHG':
         raise ValueError('SSE calibration requires XSHG quote and window identity')
+    if structural:
+        from .formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
+        columns=PAIR_REDUCER_STREAM_COLUMNS
+        required={Artifact.PRESTATE, Artifact.LIFECYCLE, Artifact.ORDER_PRESTATE, Artifact.PAIRS, Artifact.IMPACTS}
+    else:
+        from run_open5m_kernel_calibration_szse_history import CALIBRATION_SUMMARY_STREAM_COLUMNS
+        columns=CALIBRATION_SUMMARY_STREAM_COLUMNS
+        required={Artifact.PAIRS}
     return build_shared_artifacts(value.events, factor_input=value,
         replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True),
         window_spec=window_spec, quote_tick_metadata=quote, prestate_top_n=5,
         pair_candidate_window_seconds=3.11, pair_candidate_window_events=None,
         quantity_gate_fraction=.10, limit_price_gate_ticks=None, response_lookback_seconds=3.11,
-        required_artifacts={Artifact.PRESTATE, Artifact.LIFECYCLE, Artifact.ORDER_PRESTATE, Artifact.PAIRS, Artifact.IMPACTS},
+        required_artifacts=required, pair_candidate_projected_columns=columns,
+        build_pair_stock_context_on_return=False,
         pair_candidate_sinks=tuple(sinks), pair_execution_plan=execution, pair_scoring_mode='stream',
         retain_market_impacts_dataframe=True, capture_exactness_evidence=False,
         compute_pair_logical_fingerprint=False, collect_pair_replacement_order_ids=False,
@@ -83,7 +92,7 @@ def collect_kernels(value, *, window_spec, quote, config):
     from run_open5m_kernel_calibration_szse_history import _StreamingCalibrationSummarySink, PAIR_EXECUTION
     sink = _StreamingCalibrationSummarySink('.', run_id='sse-public', date=quote.date,
         code=quote.code, config=config)
-    artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(sink,), execution=PAIR_EXECUTION)
+    artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(sink,), execution=PAIR_EXECUTION, structural=False)
     summary = dict(sink.result.summary)
     close = getattr(artifacts.pair_candidates, 'close', None)
     if close:

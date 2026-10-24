@@ -47,3 +47,21 @@ def test_observed_lineage_resolves_the_actual_sse_replay():
     if expected.cutoff_truncation is not None:
         frame.attrs['cutoff_truncation_diagnostics'] = {'contract': expected.cutoff_truncation}
     assert observed_replay_lineage(frame, replay_options=options, is_sse=True)['resolved_replay_options'] == expected.metadata()
+
+
+@pytest.mark.parametrize('side,price,opponent,gap', [
+    ('B', 9900, 10100, 2.), ('S', 10300, 10100, 2.),
+    ('B', 10100, 10100, 0.), ('S', 10100, 10100, 0.),
+    ('B', 10200, 10100, 0.), ('S', 10000, 10100, 0.),
+])
+def test_public_limit_candidates_positive_adverse_gap_is_in_bbo_observation_lane(side, price, opponent, gap):
+    from algobench.formal_candidate_gates import evaluate_price_gate
+    result = evaluate_price_gate(side=side,cancel_ord_type='L',replacement_ord_type='L',
+        cancel_price_tick=10000,replacement_price_tick=price,
+        replacement_best_opponent_tick_pre=opponent,replacement_effective_price_tick_pre=price,
+        limit_price_gate_ticks=None,raw_units_per_tick=100)
+    measured = max((1 if side=='B' else -1)*(opponent-price),0)/100
+    assert measured == gap and result.accepted
+    assert (result.lane=='limit_tick') == (gap>0)
+    if gap==0:
+        assert result.marketability_tick_gap==0
