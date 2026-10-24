@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
+import stat
 from pathlib import Path
 import subprocess
 import sys
@@ -34,6 +36,8 @@ from algobench.formal_factor_continuation import validate_corrected344_continuat
 from build_szse_model328_performance_gate import read_reference
 from run_szse_model328_factor_benchmark import complete_current_source
 from release_model328_order_audits import finalize_accepted_day, probe_write
+from algobench.formal_order_audit_retention import release_record
+from algobench.formal_artifact_commit import resolve_artifact_components, FACTOR_BLOCK_SCHEMA_VERSION
 
 RETAINED_BUDGET = 60_000_000_000
 TEMPORARY_BUDGET = 8_000_000_000
@@ -145,25 +149,126 @@ def prepare(args):
     print(json.dumps(dict(status="accepted", dates=len(dates), held_dates=list(held), storage=budget)), flush=True)
 
 
-def day_inventory(objects, root, day, attempt):
-    base = str(root).removeprefix("/home/wangly/hdd-store/").rstrip("/")+"/"
-    prefixes = [base+name+"/days/"+day+"/" for name in ("old256","cancel-buy24","cancel-sell24","depth24")]
-    prefixes += [base+"old256/runs/"+day+"/", base+"day_receipts/"+day+"/",
-                 base+"model328/shards/date="+day, base+"model328/audits/"+day,
-                 base+"model328/manifests/"+day, base+"production_days/"+day+"/"]
-    total = count = 0
-    for prefix in prefixes:
-        token = None
-        for page in range(20):
-            result = storage_read(objects.page,prefix,token=token,limit=4)
-            total += sum(row["bytes"] for row in result["rows"])
-            count += len(result["rows"])
-            if result["complete"]:
-                break
-            token = result["next_token"]
-        else:
-            raise ValueError("production daily object inventory exceeds its bounded pages")
-    return dict(bytes=total, objects=count)
+def register_attempts(store,state_root,attempt):
+    existing=store.read_json('attempt_registry.json',optional=True)
+    document=existing
+    if existing is not None and (document.get('schema_version')!='corrected344-attempt-registry-v1'
+            or document.get('root')!=str(store.root)
+            or document.get('content_sha256')!=content_hash({k:v for k,v in document.items() if k!='content_sha256'})):
+        raise ValueError('execution registry identity differs')
+    if document is None:
+        document=json.loads((state_root/'attempt-bootstrap.json').read_text())
+        if (document.get('schema_version')!='corrected344-attempt-bootstrap-v1'
+                or document.get('root')!=str(store.root) or document.get('complete') is not True
+                or document.get('content_sha256')!=content_hash({k:v for k,v in document.items() if k!='content_sha256'})):
+            raise ValueError('complete attempt bootstrap differs')
+    attempts=document.get('attempts',[])
+    if (document.get('run_identity_sha256')!=store.identity_hash or not isinstance(attempts,list)
+            or not attempts or len(attempts)>64
+            or any(not isinstance(v,str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*',v) for v in [*attempts,attempt])
+            or len(attempts)!=len(set(attempts))):
+        raise ValueError('registered execution attempts differ')
+    updated=sorted(set(attempts)|{attempt})
+    if len(updated)>64:raise ValueError('execution attempt bound exceeded')
+    if existing is None or updated!=attempts:
+        document=dict(schema_version='corrected344-attempt-registry-v1',root=str(store.root),
+            run_identity_sha256=store.identity_hash,attempts=updated)
+        document['content_sha256']=content_hash(document)
+        store.write_json('attempt_registry.json',document)
+    return updated
+
+
+def verify_registered_sources(store,day,attempts,receipts):
+    for source in SOURCES:
+        current=receipts[source]['attempt']
+        if current not in attempts:raise ValueError('source belongs to an unregistered execution')
+        for attempt in attempts:
+            state=store.read_json(Path('attempts')/attempt/'source_states'/day/(source+'.json'),optional=True)
+            if state is None:
+                if attempt==current:raise ValueError('accepted source execution record is missing')
+                continue
+            if (state.get('date')!=day or state.get('source')!=source or state.get('attempt')!=attempt
+                    or state.get('run_identity_sha256')!=store.identity_hash or attempt!=current):
+                raise ValueError('additional source execution needs complete storage reconciliation')
+            if state.get('status')=='accepted' and state.get('receipt_sha256')!=store.receipt_hash(day,source):
+                raise ValueError('source execution receipt identity differs')
+
+
+def registered_day_paths(store,day,attempts):
+    receipts={source:store.load(day,source) for source in (*SOURCES,'model328')}
+    if any(v is None for v in receipts.values()):raise ValueError('complete accepted sources are required')
+    verify_registered_sources(store,day,attempts,receipts)
+    raw=store.root/'old256/runs'/day/receipts['old']['attempt']
+    bucket=raw/'derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935'/('date='+day)
+    release=release_record(bucket,publisher=store.publisher)
+    if release is None:raise ValueError('accepted order release is required')
+    paths={Path(v['path']) for v in release['retained'] if Path(v['path'])!=store.root/'run_identity.json'}
+    paths.update(raw/name for name in ('effective_config.json','progress.json','result.json','run_identity.json',
+        'panel_invariants.parquet','stage_metrics.parquet','universe_accounting.parquet','performance/query_telemetry.jsonl'))
+    paths.update(bucket/name for name in ('ORDER_AUDIT_RELEASE.json','ORDER_AUDIT_RELEASE_COMPLETE.json'))
+    result=store.publisher.read_json(raw/'result.json')
+    if (result.get('passed') is not True or result.get('dates')!=[day] or result.get('formal_column_count')!=272
+            or result.get('labels_built') is not False or result.get('f40_matching_cache') is not None
+            or result.get('f40_reuse_roots')!=[] or result.get('profile_instrumented') is not False
+            or result.get('diagnostic_stock') is not None or result.get('profile_stock') is not None):
+        raise ValueError('registered artifact inventory requires the frozen factor-only output contract')
+    complete=raw/'formal_multiwindow/formal_multiwindow_runner_v2'/('complete_'+day+'_'+day+'.json')
+    if Path(result['complete_manifest_path'])!=complete:raise ValueError('complete output path differs')
+    paths.add(complete)
+    scheduler=complete.parent/'scheduler'/('scheduler_'+day+'_'+day)
+    paths.update(Path(str(scheduler)+suffix) for suffix in ('.jsonl','.failures.jsonl','.progress.jsonl','.progress.checkpoint.json'))
+    block=raw/'panel_win0930_0935/factor_blocks'/('date='+day)
+    manifest=store.publisher.read_json(block/'manifest.json');paths.add(block/'manifest.json')
+    components=resolve_artifact_components(block,expected_artifact_schema=FACTOR_BLOCK_SCHEMA_VERSION,
+        object_publication=store.publisher,manifest_snapshot=manifest)
+    paths.update(components.values())
+    expected={components[row['name']]:row['byte_size'] for row in manifest['components']}
+    paths.add(store.root/'day_receipts'/day/'model328/completion_timing.json')
+    optional={store.root/'day_receipts'/day/source/'state.json' for source in SOURCES}
+    optional.update(store.root/'production_days'/day/name for name in ('metrics.json','resource_history.json'))
+    return paths|optional,optional,expected
+
+
+def measure_registered_files(objects,root,paths,optional,expected):
+    root=Path(os.path.abspath(root));mount=Path(os.path.abspath('/home/wangly/hdd-store'))
+    optional={Path(os.path.abspath(v)) for v in optional}
+    expected={Path(os.path.abspath(k)):v for k,v in expected.items()}
+    rows=[]
+    for original in sorted(paths):
+        if '..' in original.parts:raise ValueError('registered artifact path has relative segments')
+        path=Path(os.path.abspath(original))
+        if root not in path.parents:raise ValueError('registered artifact escapes its factor bank')
+        key=path.relative_to(mount).as_posix()
+        try:identity=storage_read(objects.head,key)
+        except Exception as error:
+            if path in optional and getattr(error,'status',None)==404:continue
+            raise
+        if (identity.get('uid')!='1007' or not stat.S_ISREG(int(identity.get('mode') or '0'))
+                or type(identity.get('bytes')) is not int or identity['bytes']<0
+                or path in expected and identity['bytes']!=expected[path]):
+            raise ValueError('registered artifact ownership, type or size differs')
+        rows.append(dict(key=key,bytes=identity['bytes']))
+    return sorted(rows,key=lambda v:v['key'])
+
+
+def registered_day_inventory(objects,store,day,attempts):
+    paths,optional,expected=registered_day_paths(store,day,attempts)
+    rows=measure_registered_files(objects,store.root,paths,optional,expected)
+    relative=Path('production_days')/day/'inventory.json'
+    source_hashes={source:store.receipt_hash(day,source) for source in (*SOURCES,'model328')}
+    record=store.read_json(relative,optional=True)
+    if record is not None:
+        if (record.get('schema_version')!='corrected344-registered-artifact-inventory-v1'
+                or record.get('run_identity_sha256')!=store.identity_hash or record.get('date')!=day
+                or record.get('source_receipts')!=source_hashes or record.get('artifacts')!=rows):
+            raise ValueError('registered artifact inventory changed after acceptance')
+    else:
+        record=dict(schema_version='corrected344-registered-artifact-inventory-v1',date=day,
+            run_identity_sha256=store.identity_hash,source_receipts=source_hashes,artifacts=rows)
+        store.write_json(relative,record)
+    own=measure_registered_files(objects,store.root,{store.root/relative},set(),{})
+    return dict(bytes=sum(v['bytes'] for v in rows+own),objects=len(rows)+1,
+        method='accepted-artifact-head-v1',record_path=str(store.root/relative))
 
 
 def counters():
@@ -217,6 +322,7 @@ def run(args):
         store.write_json("run_identity.json", identity)
     if not probe_write(store)["available"]:
         raise ValueError("production storage probe failed")
+    attempts=register_attempts(store,args.state_root,args.attempt)
     objects = Objects(timeout=20)
     baseline = preflight["storage_admission"]["account_bytes"]
     progress = dict(status="running", total_dates=len(preflight["dates"]), columns=344,
@@ -271,7 +377,7 @@ def run(args):
                         "boundary":"accepted-day finalization repair; complete fresh-process timing unavailable"}
                     store.write_json(store._base(day,"model328")/"completion_timing.json",timing)
                     store.load(day,"model328")
-            inventory = day_inventory(objects,store.root,day,args.attempt)
+            inventory = registered_day_inventory(objects,store,day,attempts)
             progress["accepted_dates"].append(day)
             progress["retained_bytes"] += inventory["bytes"]
             capacity(storage_read(objects.account),baseline=baseline,retained=progress["retained_bytes"])

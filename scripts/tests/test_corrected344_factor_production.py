@@ -39,45 +39,87 @@ def test_registered_gap_remains_an_explicit_pending_date():
         with pytest.raises(ValueError):m.source_gap_dates(changed)
 
 
-def test_daily_inventory_counts_all_sources_and_binds_page_prefixes():
+def test_named_inventory_counts_exact_files_and_optional_absence():
+    from cleanup_wangly_s3 import StorageError
+    root=Path(m.PRODUCTION_BANK)
+    paths={root/'a',root/'b',root/'optional'}
     class Client:
         calls=[]
-        def page(self,prefix,token=None,limit=1000):
-            assert limit==4
-            self.calls.append((prefix,token))
-            return dict(rows=[dict(bytes=7)],complete=True,next_token=None)
+        def head(self,key):
+            self.calls.append(key)
+            if key.endswith('/optional'):raise StorageError(404,'NoSuchKey')
+            return dict(bytes=7,uid='1007',mode=str(0o100644))
     client=Client()
-    result=m.day_inventory(client,Path(m.PRODUCTION_BANK),"2024-01-02","r01")
-    assert result==dict(bytes=70,objects=10)
-    assert len({prefix for prefix,token in client.calls})==10
-    assert all("2024-01-02" in prefix and token is None for prefix,token in client.calls)
+    result=m.measure_registered_files(client,root,paths,{root/'optional'},{root/'a':7})
+    assert len(result)==2 and sum(v['bytes'] for v in result)==14
+    assert len(client.calls)==3 and all(v.startswith('outputs/sirui/') for v in client.calls)
 
 
-def test_daily_inventory_fails_before_unbounded_listing():
+@pytest.mark.parametrize('change',[dict(bytes=8),dict(bytes=-1),dict(bytes=True),dict(uid='1'),dict(mode=str(0o40755))])
+def test_named_inventory_rejects_wrong_owner_type_or_component_size(change):
+    root=Path(m.PRODUCTION_BANK)
     class Client:
-        calls=0
-        def page(self,prefix,token=None,limit=1000):
-            assert limit==4
-            self.calls+=1
-            return dict(rows=[],complete=False,next_token="next")
-    client=Client()
-    with pytest.raises(ValueError):m.day_inventory(client,Path(m.PRODUCTION_BANK),"2024-01-02","r01")
-    assert client.calls==20
+        def head(self,key):return dict(dict(bytes=7,uid='1007',mode=str(0o100644)),**change)
+    with pytest.raises(ValueError):m.measure_registered_files(Client(),root,{root/'a'},set(),{root/'a':7})
 
 
-def test_small_object_pages_preserve_the_final_page_and_byte_total():
+def test_named_inventory_requires_registered_paths_and_only_optional_404_is_absent():
+    from cleanup_wangly_s3 import StorageError
+    root=Path(m.PRODUCTION_BANK)
     class Client:
-        calls=[]
-        def page(self,prefix,token=None,limit=1000):
-            assert limit==4
-            self.calls.append((prefix,token))
-            if token is None:
-                return dict(rows=[dict(bytes=7)]*4,complete=False,next_token='page2')
-            assert token=='page2'
-            return dict(rows=[dict(bytes=11)],complete=True,next_token=None)
-    client=Client()
-    assert m.day_inventory(client,Path(m.PRODUCTION_BANK),'2024-01-02','r01')==dict(bytes=390,objects=50)
-    assert len(client.calls)==20
+        def head(self,key):raise StorageError(404,'NoSuchKey')
+    with pytest.raises(StorageError):m.measure_registered_files(Client(),root,{root/'a'},set(),{})
+    for path in (root.parent/'other',root/'..'/'other'):
+        with pytest.raises(ValueError):m.measure_registered_files(Client(),root,{path},set(),{})
+
+
+def test_attempt_registry_requires_complete_bound_bootstrap_and_is_idempotent(tmp_path):
+    import json
+    class Store:
+        root=Path(m.PRODUCTION_BANK);identity_hash='identity';record=None;writes=0
+        def read_json(self,*a,**k):return self.record
+        def write_json(self,path,value):self.record=copy.deepcopy(value);self.writes+=1
+    store=Store()
+    seed=dict(schema_version='corrected344-attempt-bootstrap-v1',root=str(store.root),
+        run_identity_sha256=store.identity_hash,attempts=['r01'],complete=True)
+    seed['content_sha256']=m.content_hash(seed)
+    (tmp_path/'attempt-bootstrap.json').write_text(json.dumps(seed))
+    assert m.register_attempts(store,tmp_path,'r02')==['r01','r02']
+    assert m.register_attempts(store,tmp_path,'r02')==['r01','r02'] and store.writes==1
+    store.record['root']='other'
+    store.record['content_sha256']=m.content_hash({k:v for k,v in store.record.items() if k!='content_sha256'})
+    with pytest.raises(ValueError):m.register_attempts(store,tmp_path,'r03')
+
+
+def test_registered_source_rejects_an_additional_attempt_with_unaccounted_outputs():
+    receipts={source:dict(attempt='r01') for source in m.SOURCES}
+    class Store:
+        identity_hash='identity'
+        def receipt_hash(self,*a):return 'receipt'
+        def read_json(self,path,**k):
+            attempt=path.parts[1]
+            return dict(date='2024-01-02',source=path.stem,attempt=attempt,
+                run_identity_sha256=self.identity_hash,status='accepted',receipt_sha256='receipt')
+    m.verify_registered_sources(Store(),'2024-01-02',['r01'],receipts)
+    with pytest.raises(ValueError):m.verify_registered_sources(Store(),'2024-01-02',['r01','r02'],receipts)
+
+
+def test_inventory_record_is_immutable_and_its_bytes_are_included(monkeypatch):
+    root=Path(m.PRODUCTION_BANK)
+    class Store:
+        identity_hash='identity';record=None;writes=0
+        def receipt_hash(self,*a):return 'source-sha'
+        def read_json(self,*a,**k):return self.record
+        def write_json(self,path,value):self.record=copy.deepcopy(value);self.writes+=1
+    store=Store();store.root=root
+    monkeypatch.setattr(m,'registered_day_paths',lambda *a:({root/'a'},set(),{}))
+    class Client:
+        def head(self,key):return dict(bytes=11 if key.endswith('/inventory.json') else 7,uid='1007',mode=str(0o100644))
+    first=m.registered_day_inventory(Client(),store,'2024-01-02',['r01'])
+    assert first['bytes']==18 and first['objects']==2
+    assert m.registered_day_inventory(Client(),store,'2024-01-02',['r01'])==first and store.writes==1
+    store.record['artifacts'][0]['bytes']=8
+    with pytest.raises(ValueError):m.registered_day_inventory(Client(),store,'2024-01-02',['r01'])
 
 
 def test_resource_counters_distinguish_unavailable_io_from_zero(tmp_path,monkeypatch):
@@ -119,6 +161,7 @@ def test_continuation_writes_execution_proof_without_changing_original_identity(
     monkeypatch.setattr(m,'object_publication_settings',lambda _:None)
     monkeypatch.setattr(m,'probe_write',lambda _:dict(available=True))
     monkeypatch.setattr(m,'Objects',lambda **_:None)
+    monkeypatch.setattr(m,'register_attempts',lambda *a:['resume'])
     sample=dict(schema_version='szse-model328-complete-process-sample-v1',date=day,business_wall_seconds=388.,
         source='model328',role='optimized',fresh_process=True,complete_business_timing=True,
         business_correctness_passed=True,resource_passed=True,profile_instrumented=False,columns=columns,identity=original)
