@@ -6,6 +6,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from functools import lru_cache
 import hashlib
+import json
 from pathlib import Path
 import re
 from types import MappingProxyType
@@ -219,6 +220,30 @@ def require_approved_formal_registry(
         "count proxy registry contains an unapproved research canary; "
         "formal evaluation and publication require an approved registry"
     )
+
+
+@lru_cache(maxsize=16)
+def _count_proxy_json_hash(content):
+    return hashlib.sha256(yaml.safe_dump(json.loads(content),
+        allow_unicode=True, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _count_proxy_registry_hash(payload):
+    """复用同一规范内容的 YAML 身份；保留别名及非 JSON 类型的原合同。"""
+    seen = set()
+    def native(value):
+        if type(value) in (dict, list):
+            if id(value) in seen:
+                return False
+            seen.add(id(value))
+            return (all(type(key) is str and native(item) for key, item in value.items())
+                if type(value) is dict else all(native(item) for item in value))
+        return type(value) in (str, int, float, bool, type(None))
+    if native(payload):
+        return _count_proxy_json_hash(json.dumps(payload, ensure_ascii=False,
+            sort_keys=True, separators=(",", ":")))
+    return hashlib.sha256(yaml.safe_dump(payload, allow_unicode=True,
+        sort_keys=True).encode("utf-8")).hexdigest()
 
 
 def load_count_proxy_registry(path: str | Path, *, historical_registration=False) -> CountProxyRegistry:
@@ -565,22 +590,15 @@ def load_count_proxy_registry(path: str | Path, *, historical_registration=False
     if not historical_registration:
         from ..formal_definition_versions import version_manifest
         version_manifest(manifest)
-    digest = hashlib.sha256(
-        yaml.safe_dump(
-            {
-                "contract": dict(raw),
-                "cancel_phase_contract": (
-                    dict(cancel_phase_raw) if cancel_phase_raw is not None else None
-                ),
-                "base_registry_sha256": str(
-                    document.get("base_registry_sha256", "")
-                ),
-                "manifest": manifest,
-            },
-            allow_unicode=True,
-            sort_keys=True,
-        ).encode("utf-8")
-    ).hexdigest()
+    digest = _count_proxy_registry_hash(
+        {
+            "contract": dict(raw),
+            "cancel_phase_contract": (
+                dict(cancel_phase_raw) if cancel_phase_raw is not None else None
+            ),
+            "base_registry_sha256": str(document.get("base_registry_sha256", "")),
+            "manifest": manifest,
+        })
     return CountProxyRegistry(
         path=source,
         factor_window_id=_required_string(identity, "factor_window_id"),
