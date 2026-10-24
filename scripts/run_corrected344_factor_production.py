@@ -29,6 +29,9 @@ from algobench.config import load_config
 from algobench.ml.artifacts import sha256_file
 from benchmark_corrected344_factors import verify_preflight_files
 from cleanup_wangly_s3 import Objects
+from _storage_reads import storage_read
+from algobench.formal_factor_continuation import validate_corrected344_continuation
+from build_szse_model328_performance_gate import read_reference
 from run_szse_model328_factor_benchmark import complete_current_source
 from release_model328_order_audits import finalize_accepted_day, probe_write
 
@@ -123,7 +126,7 @@ def prepare(args):
             or sample["identity"]["scientific_identity"]["feature_manifest_sha256"] != seed["feature_manifest_sha256"]
             or len(sample["columns"]) != 344 or sample["business_wall_seconds"] != selected["business_seconds"]):
         raise ValueError("selected complete-process acceptance differs")
-    account = Objects(timeout=20).account()
+    account = storage_read(Objects(timeout=20).account)
     budget = capacity(account, baseline=account["size"], retained=0, reserve_full_run=True)
     manifest = load_corrected344_manifest()
     preflight = {**seed, "schema_version": "corrected-344-production-preflight-v1",
@@ -152,7 +155,7 @@ def day_inventory(objects, root, day, attempt):
     for prefix in prefixes:
         token = None
         for page in range(20):
-            result = objects.page(prefix, token=token)
+            result = storage_read(objects.page,prefix,token=token)
             total += sum(row["bytes"] for row in result["rows"])
             count += len(result["rows"])
             if result["complete"]:
@@ -203,10 +206,15 @@ def run(args):
     publisher = object_publication_settings(args)
     store = ReceiptStore(args.output_root, args.hot_root, identity, manifest, publisher=publisher)
     original = store.read_json("run_identity.json", optional=True)
-    if original is not None and original != identity:
-        raise ValueError("production resume identity differs")
     store.root.mkdir(parents=True, exist_ok=True)
-    store.write_json("run_identity.json", identity)
+    if original is not None and original != identity:
+        validate_corrected344_continuation(original,identity,read_receipt=read_reference)
+        store = ReceiptStore(args.output_root,args.hot_root,original,manifest,publisher=publisher)
+        store.write_json(Path('attempts')/args.attempt/'execution_identity.json',dict(
+            schema_version='corrected-344-production-continuation-v1',attempt=args.attempt,
+            receipt_identity_sha256=content_hash(original),execution_identity=identity))
+    else:
+        store.write_json("run_identity.json", identity)
     if not probe_write(store)["available"]:
         raise ValueError("production storage probe failed")
     objects = Objects(timeout=20)
@@ -225,7 +233,7 @@ def run(args):
             if day in preflight["held_source_gap_dates"]:
                 update(status="held_source_gap", current_date=day)
                 return 2
-            budget = capacity(objects.account(), baseline=baseline, retained=progress["retained_bytes"])
+            budget = capacity(storage_read(objects.account), baseline=baseline, retained=progress["retained_bytes"])
             update(current_date=day, phase="source_acceptance", storage=budget)
             existing = store.load(day, "model328")
             if existing is None:
@@ -266,7 +274,7 @@ def run(args):
             inventory = day_inventory(objects,store.root,day,args.attempt)
             progress["accepted_dates"].append(day)
             progress["retained_bytes"] += inventory["bytes"]
-            capacity(objects.account(),baseline=baseline,retained=progress["retained_bytes"])
+            capacity(storage_read(objects.account),baseline=baseline,retained=progress["retained_bytes"])
             update(phase="day_complete", completed_dates=len(progress["accepted_dates"]), last_inventory=inventory)
         update(status="complete",phase="complete")
         return 0

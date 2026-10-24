@@ -16,6 +16,7 @@ from algobench.formal_factor_performance_contract import complete_process_sample
 from algobench.formal_factor_performance_contract import guard_business_acceptance
 from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES, validate_performance_gate
 from algobench.formal_model328_manifest import load_feature_manifest, content_hash
+from algobench.formal_corrected344_manifest import load_corrected344_manifest
 from algobench.formal_raw_bank_startup import object_publication_settings
 from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.artifact_io import ObjectPublication, publish_file
@@ -39,7 +40,8 @@ def read_reference(item):
         document = publisher.read_json(guard_path) if publisher else json.loads(guard_path.read_text())
         if guard_business_acceptance(document, value["identity"]) != value["business_wall_seconds"]:
             raise ValueError("sample complete-process clock differs from guard")
-        manifest = load_feature_manifest(ROOT / "因子/algobench/configs/szse_model328_feature_manifest_v1.json")
+        manifest = (load_corrected344_manifest() if len(value['columns']) == 344 else
+                    load_feature_manifest(ROOT / "因子/algobench/configs/szse_model328_feature_manifest_v1.json"))
         store = ReceiptStore(value["output_root"], value["hot_root"], value["identity"], manifest, publisher=publisher)
         if store._hash(store.root / "resource_history.json") != value["resource_history_sha256"]:
             raise ValueError("sample hot staging evidence changed")
