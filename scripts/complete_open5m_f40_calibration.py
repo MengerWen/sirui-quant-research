@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -26,8 +27,46 @@ from algobench.formal_runtime_corrected344 import (
 )
 from run_guarded import _read_cgroup_resource_snapshot, _resource_usage_delta
 from run_open5m_real_data_calibration import load_calibration_kernels
+from algobench.durable_control import durable_json
+from cleanup_wangly_s3 import StorageError
 
 CORE_GROUPS = tuple(n for n in CORRECTED344_GROUPS if n not in ('f40_matching_gates', 'lambda40'))
+
+
+def publish_control(path, record, *, publisher=None, reader=None):
+    """超时后先核对同一内容；只重试一次相同控制写入。"""
+    publisher = publisher or stages._publish_stage_record
+    reader = reader or stages._read_stage_record
+    for attempt in range(2):
+        try:
+            return publisher(path, record)
+        except StorageError as exc:
+            if exc.status != 0 or exc.code != 'TimeoutError':
+                raise
+            try:
+                existing = reader(path, optional=True)
+            except StorageError:
+                existing = None
+            if existing == record:
+                return hashlib.sha256(stages._canonical(record)+b'\n').hexdigest()
+            if attempt == 1:
+                raise
+
+
+def write_measurement(path, row):
+    """有界资源摘要以fsync及回读签收，完整科学审计仍在阶段结果中。"""
+    fields = ('stage','date','wall_seconds','cpu_usage_seconds','cpu_user_seconds','cpu_system_seconds',
+        'cpu_throttled_seconds','average_effective_cores','io_read_bytes','io_write_bytes',
+        'io_read_operations','io_write_operations','memory_peak_bytes','memory_current_end_bytes',
+        'swap_peak_bytes','completed_stocks','stocks_per_second','counts','eligible',
+        'output_bytes_with_control_reserve','persistent_reread_passed','reused_stage_result','execution_revision')
+    compact = {name:row[name] for name in fields if name in row}
+    stock_fields = ('code','worker_wall_seconds','worker_process_peak_rss_bytes',
+                    'episodes','candidates','matches','matching_sha256')
+    compact['slowest_stocks'] = [{name:r[name] for name in stock_fields if name in r}
+        for r in row.get('slowest_stocks', [])[:5]]
+    durable_json(path, compact)
+    return path.stat().st_size
 
 
 def complete_bundle(core, staged, *, revision, core_path, core_sha256, staged_path, science):
@@ -102,6 +141,17 @@ def run(args):
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     if revision != args.expected_revision:
         raise ValueError('F40 checkout revision differs')
+    control = args.control_root.expanduser().absolute()
+    expected_control = Path.home()/'.local/state/sirui/f40-full-period-20261024'
+    if (control != expected_control or any(p.is_symlink() for p in (control, *control.parents))):
+        raise ValueError('F40 resource controls require a durable local directory')
+    control.mkdir(parents=True, exist_ok=True)
+    if hasattr(os, 'getuid') and control.stat().st_uid != os.getuid():
+        raise ValueError('F40 resource control owner differs')
+    control_bytes = sum(p.stat().st_size for p in control.rglob('*') if p.is_file())
+    if control_bytes > args.max_control_bytes:
+        raise ValueError('F40 durable control budget exceeded')
+    execution_id = revision[:12]+'-'+str(time.monotonic_ns())
     source, root = args.source_root.resolve(strict=True), args.output_root.resolve()
     if root == source or root in source.parents or source in root.parents:
         raise ValueError('F40 output must be outside the immutable structural source')
@@ -137,17 +187,25 @@ def run(args):
         raise ValueError('frozen six-kernel source differs')
     root.mkdir(parents=True, exist_ok=True)
     science = scientific_code_identity()
-    stages._publish_stage_record(root/'identity.json', dict(business_revision=revision,
+    old_identity = stages._read_stage_record(root/'identity.json', optional=True)
+    if old_identity is not None:
+        prior_sha = hashlib.sha256(stages._canonical(old_identity)).hexdigest()
+        publish_control(root/'identity_history'/(prior_sha+'.json'), old_identity)
+    publish_control(root/'identity.json', dict(business_revision=revision,
         source_root=str(source), frozen_core_sha256=args.core_sha256, selected_dates_sha256=FULL_DATES_SHA256,
         python=sys.executable, workers=16, component_workers=1, day_concurrency=1,
         max_output_bytes=args.max_output_bytes, source_scientific_code_sha256=core['scientific_code']['content_sha256'],
         f40_execution_scientific_code_sha256=science['content_sha256'],
-        immutable_sha256s=immutable, scope='full_period_f40_and_parameter_publication'))
+        immutable_sha256s=immutable, scope='full_period_f40_and_parameter_publication',
+        durable_resource_control_root=str(control), resource_control_execution_id=execution_id,
+        max_control_bytes=args.max_control_bytes))
     scope, original = scope_path(), stages._day_stage
     sizes = owned_entries(root)
     started, before = time.perf_counter(), _read_cgroup_resource_snapshot(scope)
     def observed(**kwargs):
+        nonlocal control_bytes
         stage, day = kwargs['stage'], kwargs['day']
+        prior_receipt = stages._read_stage_record(root/'f40_stages'/stage/('date='+day)/'receipt.json', optional=True)
         tick = _read_cgroup_resource_snapshot(scope)
         supports, receipt = original(**kwargs)
         slowest = verify_day_output(root, stage, day, supports, receipt)
@@ -159,14 +217,22 @@ def run(args):
         row = dict(stage=stage, date=day, **usage, completed_stocks=receipt['completed_stocks'],
             stocks_per_second=receipt['completed_stocks']/max(usage['wall_seconds'], 1e-9),
             counts=receipt['counts'], eligible=receipt['eligible'], slowest_stocks=slowest,
-            output_bytes_with_control_reserve=total, persistent_reread_passed=True)
-        stages._publish_stage_record(root/'daily_measurements'/stage/(day+'.json'), row)
-        print(json.dumps({k: row[k] for k in ('stage','date','wall_seconds','average_effective_cores',
+            output_bytes_with_control_reserve=total, persistent_reread_passed=True,
+            reused_stage_result=prior_receipt == receipt, execution_revision=revision)
+        path = control/execution_id/'daily_measurements'/stage/(day+'.json')
+        old_bytes = path.stat().st_size if path.exists() else 0
+        if control_bytes-old_bytes+16*1024 > args.max_control_bytes:
+            raise ValueError('F40 durable control budget would be exceeded')
+        control_bytes += write_measurement(path, row)-old_bytes
+        print(json.dumps({k: row[k] for k in ('stage','date','wall_seconds','average_effective_cores','reused_stage_result',
             'memory_current_end_bytes','output_bytes_with_control_reserve')}, sort_keys=True), flush=True)
         if total > args.max_output_bytes:
             raise ValueError('F40 full-period output budget exceeded')
         return supports, receipt
-    with patch.object(stages, '_day_stage', observed):
+    original_publisher = stages._publish_stage_record
+    def bounded_publish(path, record):
+        return publish_control(path, record, publisher=original_publisher)
+    with patch.object(stages, '_day_stage', observed), patch.object(stages, '_publish_stage_record', bounded_publish):
         staged = stages.calibrate_f40_stages(output_root=root, source_root=source,
             source_revision=core['business_revision'], dates=dates, revision=revision,
             dates_sha256=FULL_DATES_SHA256, workers=16, day_concurrency=1, component_workers=1,
@@ -179,7 +245,7 @@ def run(args):
     corrected344_structural_binding(bundle)
     if any(bundle['parameter_groups'][n] != core['parameter_groups'][n] for n in CORE_GROUPS):
         raise ValueError('frozen core parameter group changed')
-    stages._publish_stage_record(root/'calibration_bundle.json', bundle)
+    publish_control(root/'calibration_bundle.json', bundle)
     from build_open5m_runtime_parameters import main as publish_runtime
     runtime = root/'runtime_parameters.json'
     if not runtime.exists():
@@ -194,11 +260,14 @@ def run(args):
         frozen_core_groups_preserved_exactly=True, immutable_sources_unchanged=True,
         all_daily_stages_persistent_reread=True, exact_active_parameter_groups=True,
         bundle_logical_sha256=hashlib.sha256(stages._canonical(bundle)).hexdigest())
-    stages._publish_stage_record(root/'business_correctness.json', acceptance)
-    stages._publish_stage_record(root/'determinism_check.json', dict(passed=True,
+    publish_control(root/'resource_control_authority.json', dict(path=str(control), bytes=control_bytes,
+        max_bytes=args.max_control_bytes, retention='durable until the resource summary is published and verified',
+        records={str(p.relative_to(control)):stages.file_sha256(p) for p in sorted(control.rglob('*.json'))}))
+    publish_control(root/'business_correctness.json', acceptance)
+    publish_control(root/'determinism_check.json', dict(passed=True,
         frozen_core_groups_preserved_exactly=True, matching_rounds=1,
         verification_scope='existing exact kernels and complete persistent daily readback'))
-    stages._publish_stage_record(root/'run_summary.json', dict(status='complete', business_exit_code=0,
+    publish_control(root/'run_summary.json', dict(status='complete', business_exit_code=0,
         business_revision=revision, calibration_scope='full_period_601_dates', completed_date_count=601,
         selected_dates_sha256=FULL_DATES_SHA256, immutable_source_root=str(source),
         stock_days=complete['acceptance']['stock_days'], evidence_stock_days=complete['acceptance']['evidence_stock_days'],
@@ -220,9 +289,12 @@ def main():
     parser.add_argument('--output-root', type=Path, required=True)
     parser.add_argument('--progress-path', type=Path, required=True)
     parser.add_argument('--max-output-bytes', type=int, default=140*1024**3)
+    parser.add_argument('--control-root', type=Path,
+        default=Path.home()/'.local/state/sirui/f40-full-period-20261024')
+    parser.add_argument('--max-control-bytes', type=int, default=50*1024**2)
     args = parser.parse_args()
-    if args.max_output_bytes <= 256*1024**2:
-        parser.error('output budget must exceed the control reserve')
+    if args.max_output_bytes <= 256*1024**2 or args.max_control_bytes < 16*1024:
+        parser.error('output and durable control budgets must cover their reserves')
     run(args)
 
 

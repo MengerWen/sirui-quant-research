@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from complete_open5m_f40_calibration import complete_bundle, CORE_GROUPS
+from complete_open5m_f40_calibration import complete_bundle, CORE_GROUPS, publish_control, write_measurement
+from cleanup_wangly_s3 import StorageError
 from calibrate_open5m_f40_stages import _canonical
 from algobench.formal_calibration_scope import FULL_DATES_SHA256, CORRECTED344_GROUPS
 
@@ -54,3 +55,41 @@ def test_incomplete_or_modified_stages_cannot_be_published(change):
     else: staged['theta40_L'] = 3.
     with pytest.raises(ValueError):
         build(core, staged)
+
+
+def test_resource_measurement_is_durable_without_object_upload(tmp_path, monkeypatch):
+    import calibrate_open5m_f40_stages as stages
+    def unavailable(*args, **kwargs):raise StorageError(0,'TimeoutError')
+    monkeypatch.setattr(stages,'_publish_stage_record',unavailable)
+    path=tmp_path/'control.json'
+    row=dict(stage='match_1',date='2024-08-26',wall_seconds=1.,reused_stage_result=True,
+        persistent_reread_passed=True,slowest_stocks=[dict(code='000001',matches=3,large_detail=['unused']*1000)])
+    assert write_measurement(path,row)==path.stat().st_size
+    import json
+    actual=json.loads(path.read_text())
+    assert actual['persistent_reread_passed'] is True
+    assert actual['reused_stage_result'] is True
+    assert actual['slowest_stocks']==[dict(code='000001',matches=3)]
+
+
+def test_acknowledgement_timeout_accepts_only_matching_persisted_control():
+    calls=[];record={'complete':True}
+    def publish(path,value):calls.append(value);raise StorageError(0,'TimeoutError')
+    assert publish_control(Path('record.json'),record,publisher=publish,reader=lambda *a,**k:record)
+    assert calls==[record]
+
+
+def test_control_timeout_has_one_bounded_retry():
+    calls=[]
+    def publish(path,value):calls.append(value);raise StorageError(0,'TimeoutError')
+    with pytest.raises(StorageError):
+        publish_control(Path('record.json'),{'complete':True},publisher=publish,reader=lambda *a,**k:None)
+    assert len(calls)==2
+
+
+def test_quota_failure_is_not_retried():
+    calls=[]
+    def publish(path,value):calls.append(value);raise StorageError(403,'XMinioAdminBucketQuotaExceeded')
+    with pytest.raises(StorageError):
+        publish_control(Path('record.json'),{'complete':True},publisher=publish)
+    assert len(calls)==1
