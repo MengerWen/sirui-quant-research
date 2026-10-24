@@ -969,7 +969,7 @@ def load_calibration_kernels(path):
         table_from_reference(document)
         return StructuralCalibrationParameters(), {"path": str(path), "sha256": _sha256_file(path), "parameter_table": document}
     scales = validate_kernel_bundle(document)
-    names = ("theta_wall_seconds", "theta_events", "theta_qty", "theta_price_ticks")
+    names = ("theta_wall_seconds", "theta_events", "theta_qty", "theta_price_ticks", "theta_bbo_ticks", "theta_marketability_ticks")
     return StructuralCalibrationParameters(**{name: scales[name] for name in names}), {"path": str(path), "sha256": _sha256_file(path)}
 
 

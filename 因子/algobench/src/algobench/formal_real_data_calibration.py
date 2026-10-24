@@ -136,6 +136,7 @@ def _structural_pair_reducer_sink(parameters: StructuralCalibrationParameters, *
     params = ScoreParameters(theta_wall_seconds=parameters.theta_wall_seconds,
         theta_events=parameters.theta_events, theta_qty=parameters.theta_qty,
         theta_price=parameters.theta_price_ticks, c_price=parameters.theta_price_ticks,
+        theta_bbo_ticks=parameters.theta_bbo_ticks, theta_marketability_ticks=parameters.theta_marketability_ticks,
         p=parameters.p, contract_version=2, sequence="seq_both", matching="match_global1to1")
     plan = PairReductionPlan.from_parameter_specs(("best_quote_response", replace(params, registered_logic=logic))
         for logic in ("best_quote_response_own_bbo", "best_quote_response_opposite_bbo"))
@@ -808,7 +809,7 @@ class StructuralCalibrationConsumer:
             return self.parameters
         from .formal_grouped_kernel_parameters import resolve_stock_day_kernels
         kernels = resolve_stock_day_kernels(self.kernel_parameter_table, date, code)
-        names = ("theta_wall_seconds", "theta_events", "theta_qty", "theta_price_ticks")
+        names = ("theta_wall_seconds", "theta_events", "theta_qty", "theta_price_ticks", "theta_bbo_ticks", "theta_marketability_ticks")
         return replace(self.parameters, **{name: kernels[name] for name in names})
 
     def __call__(self, item):

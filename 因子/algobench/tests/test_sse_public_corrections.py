@@ -30,6 +30,7 @@ def test_classic_pure_retreat_uses_qv_with_zero_price_retreat(variant, quantity)
         visible_side_sign=[1., 1.], best_bid_tick_pre=[99., 99.], best_ask_tick_pre=[101., 101.]))
     cancel = pd.DataFrame(dict(event_leg=['cancel'], action_order_id=[1], seq=[8], qty=[100.]))
     context = SimpleNamespace(input_options=options(variant=variant),
+        quote_tick_metadata=SimpleNamespace(raw_units_per_tick=100.),
         lifecycle=IntColumnarLookup.from_frame(life, key_column='order_id'),
         order_prestate=IntColumnarLookup.from_frame(order, key_column='order_id'),
         cancel_prestate=CancelColumnarLookup.from_event_prestate(cancel))

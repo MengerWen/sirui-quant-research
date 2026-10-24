@@ -2814,6 +2814,7 @@ class PairStockContext:
     cancel_prestate: CancelColumnarLookup
     response: ResponseStockContext
     input_options: object = None
+    quote_tick_metadata: object = None
 
     def retained_bytes(self) -> int:
         return int(
@@ -2889,6 +2890,7 @@ def build_pair_stock_context(
         cancel_prestate=cancel_prestate,
         response=response,
         input_options=getattr(artifacts, 'input_options', None),
+        quote_tick_metadata=getattr(artifacts, 'quote_tick_metadata', None),
     )
 
 

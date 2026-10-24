@@ -750,9 +750,13 @@ def score_response_template(
     workspace = current_scoring_workspace()
     cache_key = (
         RESPONSE_REGISTRY_HASH,
+        float(params.theta_price),
         float(params.theta_wall_seconds),
         float(params.theta_events),
         float(params.theta_qty),
+        float(params.theta_marketability_ticks),
+        artifacts.input_options,
+        (artifacts.quote_tick_metadata.metadata_hash if artifacts.quote_tick_metadata is not None else None),
     )
     bank: Mapping[str, pd.Series] | None = None
     if workspace is not None:
@@ -784,6 +788,10 @@ def score_response_template(
             theta_wall_seconds=params.theta_wall_seconds,
             theta_events=params.theta_events,
             theta_qty=params.theta_qty,
+            theta_marketability_ticks=params.theta_marketability_ticks,
+            theta_price_ticks=params.theta_price,
+            raw_units_per_tick=(artifacts.quote_tick_metadata.raw_units_per_tick
+                if artifacts.quote_tick_metadata is not None else 1.0),
             encoded_only=RESPONSE_ACCELERATION_AVAILABLE,
             input_options=artifacts.input_options,
         )

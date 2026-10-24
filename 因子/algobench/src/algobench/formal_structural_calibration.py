@@ -92,6 +92,8 @@ class StructuralCalibrationParameters:
     theta_events: float = 24785.500802472394
     theta_qty: float = 0.1069152039165119
     theta_price_ticks: float = 5.7707801635558535
+    theta_bbo_ticks: float = 2.8853900817779268
+    theta_marketability_ticks: float = 2.8853900817779268
     p: float = 1.0
     f40_episode_wall_seconds: float = 3.11
     f40_episode_event_gap: int = 2**31 - 1
@@ -1918,6 +1920,7 @@ def collect_structural_calibration_observations(
         from .formal_response_engine import ScoredPairArrays
         base = ScoreParameters(theta_wall_seconds=parameters.theta_wall_seconds, theta_events=parameters.theta_events,
             theta_qty=parameters.theta_qty, theta_price=parameters.theta_price_ticks, c_price=parameters.theta_price_ticks,
+            theta_bbo_ticks=parameters.theta_bbo_ticks, theta_marketability_ticks=parameters.theta_marketability_ticks,
             p=parameters.p, contract_version=2)
         supports = []
         for logic in ("best_quote_response_own_bbo", "best_quote_response_opposite_bbo"):

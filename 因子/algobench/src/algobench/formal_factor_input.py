@@ -97,7 +97,11 @@ def public_response_profiles(context, signature, *, cancel_ids, cancel_sequences
         ask = lookup_column(context.order_prestate, 'best_ask_tick_pre', positions)
         opponent = np.where(side > 0, ask, bid)
         gap = np.maximum(side*(opponent-old_price), 0.)
-        active = np.clip(1.-np.exp(-gap/(100.*signature.theta_marketability_ticks)),0.,1.)
+        quote = getattr(context, 'quote_tick_metadata', None)
+        tick = float(quote.raw_units_per_tick) if quote is not None else np.nan
+        if not np.isfinite(tick) or tick <= 0:
+            raise ValueError('public act response requires verified quote tick metadata')
+        active = np.clip(1.-np.exp(-gap/(tick*signature.theta_marketability_ticks)),0.,1.)
         aggressive[pure] = active[pure]
     return aggressive, retreat, queue
 

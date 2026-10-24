@@ -5,6 +5,7 @@ from typing import Mapping
 
 import numpy as np
 import pandas as pd
+from .formal_response_templates import THETA_PRICE_TICKS, THETA_MARKETABILITY_TICKS
 
 try:
     from numba import njit
@@ -93,7 +94,8 @@ def _integer_values(frame, name):
     return pd.to_numeric(values, errors="raise").to_numpy(dtype=np.int64, na_value=-1)
 
 
-def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, theta_events, theta_qty, input_options=None):
+def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, theta_events, theta_qty, input_options=None,
+        theta_price_ticks=THETA_PRICE_TICKS, theta_marketability_ticks=THETA_MARKETABILITY_TICKS, raw_units_per_tick=1.0):
     """Return owned arrays for numeric input, or defer unsupported schemas."""
     from .formal_response_templates import (
         _EncodedResponseActions, response_shrink_strength,
@@ -102,6 +104,9 @@ def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, 
     if njit is None or any(not math.isfinite(float(value)) or float(value) <= 0
             for value in (theta_wall_seconds, theta_events, theta_qty)):
         return None
+    if any(not math.isfinite(float(value)) or float(value) <= 0
+            for value in (theta_price_ticks, theta_marketability_ticks, raw_units_per_tick)):
+        raise ValueError('response actions require positive marketability scale and quote units')
     required = {"order_id", "submit_seq", "submit_ts", "side", "ord_type",
         "effective_price_tick_pre", "terminal_seq", "cancel_events"}
     edge_required = {"cancel_order_id", "replacement_order_id", "replacement_submit_seq", "replacement_submit_ts", "side"}
@@ -210,7 +215,7 @@ def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, 
     features, reason_codes = _replacement_features(wall, event_gap, quantity, remaining,
         directed, prices[old_position], prices[new_position],
         bbo, edge_side == "B", market, float(theta_wall_seconds), float(theta_events), float(theta_qty),
-        THETA_PRICE_TICKS, THETA_MARKETABILITY_TICKS)
+        float(theta_price_ticks), float(theta_marketability_ticks)*float(raw_units_per_tick))
     if public:
         features[1, visible_pure] = (features[2, visible_pure] if input_options.response_variant == 'act'
                                     else features[1, visible_pure])

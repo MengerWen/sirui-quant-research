@@ -947,8 +947,31 @@ class BboResponseInputs:
                 group_order=order)
         return self._cached_range_indexes[kind]
 
+    def action_profile_key(self, params):
+        quote = getattr(self.pair_context, 'quote_tick_metadata', None)
+        return (params.c_price, params.c_quantity_reduction, params.c_queue_improvement,
+            params.theta_marketability_ticks, self.input_options,
+            getattr(quote, 'raw_units_per_tick', None), getattr(quote, 'metadata_hash', None),
+            'replacement_action_profile_v1')
+
+    def public_profiles(self, arrays, params, positions, profiles):
+        if not self.input_options.public_order_behavior:
+            return profiles
+        from .formal_factor_input import public_response_profiles
+        from .formal_response_engine import ResponseActionProfileSignature
+        a = arrays.array
+        signature = ResponseActionProfileSignature('replacement_action_profile_v1',
+            params.c_price, params.c_quantity_reduction, params.c_queue_improvement,
+            theta_marketability_ticks=params.theta_marketability_ticks)
+        return public_response_profiles(self.pair_context, signature,
+            cancel_ids=np.asarray(a('cancel_order_id'), np.int64)[positions],
+            cancel_sequences=np.asarray(a('cancel_seq'), np.int64)[positions],
+            replacement_ids=np.asarray(a('replacement_order_id'), np.int64)[positions],
+            cancel_remaining=np.asarray(a('cancel_remaining_before'), float)[positions],
+            profiles=profiles)
+
     def prepare_pairs(self, arrays, params):
-        profile = (params.c_price, params.c_quantity_reduction)
+        profile = self.action_profile_key(params)
         if arrays is self._cached_batch and profile == self._cached_profile:
             return self._cached_projection
         a = arrays.array
@@ -976,17 +999,8 @@ class BboResponseInputs:
             cancel_remaining_before=np.asarray(a("cancel_remaining_before"))[positions],
             replacement_submit_qty=np.asarray(a("replacement_submit_qty"))[positions],
             c_price=params.c_price, c_quantity_reduction=params.c_quantity_reduction)
-        if self.input_options.public_order_behavior:
-            from .formal_factor_input import public_response_profiles
-            from .formal_response_engine import ResponseActionProfileSignature
-            signature = ResponseActionProfileSignature('replacement_action_profile_v1',
-                params.c_price, params.c_quantity_reduction, params.c_queue_improvement,
-                theta_marketability_ticks=params.theta_marketability_ticks)
-            aggressive, retreat, _ = public_response_profiles(self.pair_context,signature,
-                cancel_ids=old_id[positions],cancel_sequences=cancel_seq,
-                replacement_ids=new_id[positions],
-                cancel_remaining=np.asarray(a('cancel_remaining_before'),float)[positions],
-                profiles=(aggressive,retreat,np.zeros(len(positions))))
+        aggressive, retreat, _ = self.public_profiles(arrays, params, positions,
+            (aggressive, retreat, np.zeros(len(positions))))
         starts = np.searchsorted(self.ts, action_ts - 3_110_000_000, side="left")
         stops = np.searchsorted(self.ts, action_ts, side="right")
         # A response can only explain an event during the old order's lifetime.
@@ -1001,6 +1015,7 @@ class BboResponseInputs:
         projection = {name: value for name, value in locals().items() if name in ('scores', 'old_id', 'new_id', 'positions', 'submit_seq', 'submit_ts', 'terminal_ts', 'terminal_seq', 'old_price', 'is_limit', 'buy', 'cancel_ts', 'new_ts', 'cancel_seq', 'new_seq', 'action_ts', 'action_seq', 'directed', 'aggressive', 'retreat', 'starts', 'stops')}
         self._cached_batch, self._cached_profile, self._cached_projection = arrays, profile, projection
         self._cached_support = None
+        self._cached_zero_penalty_support = None
         self._cached_replacement_encoding = None
         self._cached_amplitude_encoding = {}
         self._cached_range_indexes = {}
@@ -1008,7 +1023,7 @@ class BboResponseInputs:
         return projection
 
     def prepare_zero_penalty_actions(self, arrays, params):
-        profile = (params.c_price, params.c_quantity_reduction)
+        profile = self.action_profile_key(params)
         if arrays is self._cached_zero_pair_batch and profile == self._cached_zero_pair_profile:
             return self._cached_zero_pairs
         a = arrays.array
@@ -1049,6 +1064,8 @@ class BboResponseInputs:
             cancel_remaining_before=np.asarray(a("cancel_remaining_before"))[positions],
             replacement_submit_qty=np.asarray(a("replacement_submit_qty"))[positions],
             c_price=params.c_price, c_quantity_reduction=params.c_quantity_reduction)
+        aggressive, retreat, _ = self.public_profiles(arrays, params, positions,
+            (aggressive, retreat, np.zeros(len(positions))))
         # 每个动作只查一次寿命和事件窗；全部候选幅度仍进入原乘法及精确计数。
         amplitudes = tuple(_zero_penalty_amplitudes(np.clip(scores[positions] * action, 0, 1),
             groups, len(representatives)) for action in (aggressive, retreat))

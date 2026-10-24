@@ -1065,6 +1065,9 @@ def build_response_action_table(
     theta_wall_seconds: float,
     theta_events: float,
     theta_qty: float,
+    theta_price_ticks: float = THETA_PRICE_TICKS,
+    theta_marketability_ticks: float = THETA_MARKETABILITY_TICKS,
+    raw_units_per_tick: float = 1.0,
     encoded_only: bool = False,
     input_options=None,
 ) -> pd.DataFrame | _EncodedResponseActions:
@@ -1073,16 +1076,22 @@ def build_response_action_table(
     if encoded_only:
         from .formal_response_actions import encoded_response_actions
         encoded = encoded_response_actions(lifecycle, order_prestate, pair_edges,
-            theta_wall_seconds=theta_wall_seconds, theta_events=theta_events, theta_qty=theta_qty, input_options=input_options)
+            theta_wall_seconds=theta_wall_seconds, theta_events=theta_events, theta_qty=theta_qty, input_options=input_options,
+            theta_price_ticks=theta_price_ticks, theta_marketability_ticks=theta_marketability_ticks, raw_units_per_tick=raw_units_per_tick)
         if encoded is not None:
             return encoded
     return _build_response_action_table_reference(lifecycle, order_prestate, pair_edges,
         theta_wall_seconds=theta_wall_seconds, theta_events=theta_events, theta_qty=theta_qty,
-        encoded_only=encoded_only, input_options=input_options)
+        encoded_only=encoded_only, input_options=input_options,
+        theta_price_ticks=theta_price_ticks, theta_marketability_ticks=theta_marketability_ticks, raw_units_per_tick=raw_units_per_tick)
 
 
 def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges, *,
-        theta_wall_seconds, theta_events, theta_qty, encoded_only=False, input_options=None):
+        theta_wall_seconds, theta_events, theta_qty, encoded_only=False, input_options=None,
+        theta_price_ticks=THETA_PRICE_TICKS, theta_marketability_ticks=THETA_MARKETABILITY_TICKS, raw_units_per_tick=1.0):
+
+    if not math.isfinite(raw_units_per_tick) or raw_units_per_tick <= 0:
+        raise ValueError('response actions require positive quote tick units')
 
     required_lifecycle = {
         "order_id", "submit_seq", "submit_ts", "side", "ord_type",
@@ -1158,8 +1167,8 @@ def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges
             theta_qty=theta_qty,
         )
         directed = getattr(edge, "directed_price_change_ticks", None)
-        chase = response_price_action_strength(directed, direction="chase")
-        retreat = response_price_action_strength(directed, direction="retreat")
+        chase = response_price_action_strength(directed, direction="chase", theta_price_ticks=theta_price_ticks)
+        retreat = response_price_action_strength(directed, direction="retreat", theta_price_ticks=theta_price_ticks)
         visible_pure = str(getattr(new, 'ord_type', '')).upper() == 'V'
         from .visible_candidate_policy import active_policy
         visibility = active_policy()
@@ -1181,6 +1190,7 @@ def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges
             side_sign=1 if side == "B" else -1,
             new_is_market=(str(getattr(new, "ord_type", "")).upper() in ("M", "V")
                 or (public and new.visible_initial_quantity > 0)),
+            theta_marketability_ticks=theta_marketability_ticks*raw_units_per_tick,
         )
         if visible_pure and public:
             if input_options.response_variant == 'act':
