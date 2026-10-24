@@ -46,7 +46,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     from .formal_lifecycle_accel import clean_lifecycle
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
     from .sse_phase import reconstruct_eligible, PhaseStatus, SSEDayExcluded
-    from .sse_visible_input import substitute_public_input
+    from .sse_visible_input import substitute_public_input, summarize_public_input
     from .sse_channel_sequence import EQUITY_CLOCK
 
     phases = {}
@@ -173,7 +173,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         lifecycle = ledger.finish()
     result = substitute_public_input(public_events.drop(columns='formal_view', errors='ignore'),
         SimpleNamespace(lifecycle=lifecycle, event_prestate=public_pre), mapped_facts, variant=variant)
+    handoff = summarize_public_input(result, mapped_facts, clock=channel_index.identity)
     finish('input_construction', start)
     return result, dict(contract='sse-native-v2-public-v5', replay=replay.diagnostics(),
         clock=channel_index.identity, phases=phases, synthetic_births=len(births),
-        merged_residuals=len(residual_ids))
+        merged_residuals=len(residual_ids), input_handoff=handoff)

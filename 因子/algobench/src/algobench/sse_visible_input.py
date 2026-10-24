@@ -180,3 +180,61 @@ def assert_public_input(value, facts):
                     raise ValueError('factor input contains a nonpublic order price: '+name)
         if any(c.startswith(('original_','raw_','native_')) for c in frame):
             raise ValueError('factor input retains a hidden-field alias')
+
+
+def summarize_public_input(value, facts, *, clock=None):
+    """核对公开事实到生命周期的交付，原表及因子数值保持不变。"""
+    life = value.lifecycle
+    if not value.options.public_order_behavior:
+        raise ValueError('input handoff requires the public behavior contract')
+    if facts.index.has_duplicates or not life.order_id.isin(facts.index).all():
+        raise ValueError('input handoff order identities differ from public facts')
+    aligned = facts.reindex(life.order_id)
+    quantity_columns = ('submit_qty', 'traded_qty', 'cancelled_qty', 'live_qty')
+    quantities = {}
+    for name in quantity_columns:
+        values = pd.to_numeric(life[name], errors='raise').to_numpy(float)
+        if not np.isfinite(values).all() or (values < 0).any() or (values != np.floor(values)).any():
+            raise ValueError('input handoff requires nonnegative integer quantities: '+name)
+        quantities[name] = values.astype(np.int64)
+    if not np.array_equal(quantities['submit_qty'], aligned.quantity.to_numpy(np.int64)):
+        raise ValueError('input handoff quantity differs from public facts')
+    accounted = quantities['traded_qty'] + quantities['cancelled_qty'] + quantities['live_qty']
+    if not np.array_equal(quantities['submit_qty'], accounted):
+        raise ValueError('input handoff lifecycle quantity conservation failed')
+    if not np.array_equal(pd.to_datetime(life.submit_ts).to_numpy('datetime64[ns]'),
+                          pd.to_datetime(aligned.first_time).to_numpy('datetime64[ns]')):
+        raise ValueError('input handoff time differs from the first public message')
+    complete = aligned.complete.fillna(False).to_numpy(bool)
+    if not complete.all():
+        raise ValueError('input handoff contains an unclosed initial episode')
+    displayed = aligned.has_add.to_numpy(bool)
+    initial = aligned.initial_quantity.to_numpy(np.int64)
+    if (initial < 0).any() or (initial > quantities['submit_qty']).any():
+        raise ValueError('input handoff initial execution quantity is invalid')
+    if not np.array_equal(life.visible_has_add.to_numpy(bool), displayed):
+        raise ValueError('input handoff display qualification differs from public facts')
+    if not np.array_equal(life.visible_initial_quantity.to_numpy(np.int64), initial):
+        raise ValueError('input handoff initial execution differs from public facts')
+    incomplete = value.event_prestate.get('pre_state_complete_pre', pd.Series(dtype=bool))
+    counts = dict(context_orders=len(facts), window_orders=len(life),
+        displayed_orders=int(displayed.sum()), pure_execution_orders=int((~displayed).sum()),
+        execution_with_residual_orders=int((displayed & (initial > 0)).sum()),
+        resting_only_orders=int((displayed & (initial == 0)).sum()),
+        unclosed_window_orders=int((~complete).sum()),
+        prestate_marked_incomplete_rows=int((~incomplete.fillna(False).astype(bool)).sum()),
+        visible_quantity=int(quantities['submit_qty'].sum()),
+        executed_quantity=int(quantities['traded_qty'].sum()),
+        cancelled_quantity=int(quantities['cancelled_qty'].sum()),
+        remaining_quantity=int(quantities['live_qty'].sum()))
+    return dict(schema_version='sse-public-input-handoff-v1', input_qualified=True,
+        input_status='ready' if len(life) else 'empty_window',
+        public_definition=value.options.public_definition,
+        response_variant=value.options.response_variant, parameter_validation='not_performed',
+        roles=dict(price='published_display_or_execution_proxy',
+            original_price='not_asserted', order_type='synthetic_limit_not_original_type',
+            quantity='initial_execution_plus_published_residual',
+            time='first_public_message_not_original_submission',
+            queue='public_fifo_reference',
+            zero='interpret_with_branch_qualification_not_as_missing_data'),
+        counts=counts, clock=clock)
