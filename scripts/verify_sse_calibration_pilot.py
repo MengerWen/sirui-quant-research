@@ -444,7 +444,8 @@ def main():
         kernels, kt = checked_bucket_pool('kernel',codes)
     else:
         kernels, kt = checked_pool(worker, codes)
-    save(ROOT/'kernel-stage.json',dict(timing=kt,records=summary_rows(kernels)))
+    save(ROOT/'kernel-stage.json',dict(timing=kt,records_sha256=a.digest(summary_rows(kernels)),
+        records_source='summary.json/kernel_records'))
     accepted = [r for r in kernels if r['status']=='passed']
     cache_bytes = 0
     INPUT_CACHE = {}
@@ -472,7 +473,8 @@ def main():
             raise ValueError('resident input changed its owning worker')
     else:
         structural, st = checked_pool(worker,codes)
-    save(ROOT/'structural-stage.json',dict(timing=st,records=summary_rows(structural)))
+    save(ROOT/'structural-stage.json',dict(timing=st,records_sha256=a.digest(summary_rows(structural)),
+        records_source='summary.json/structural_records'))
     good = [r for r in structural if r['status']=='passed']
     INPUT_CACHE = {}
     consistency = None
