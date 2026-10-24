@@ -1,0 +1,464 @@
+{
+  "schema_version": "sse-calibration-pilot-delivery-evidence-v1",
+  "exchange": "XSHG",
+  "execution_revision": "db6cdd45572df9651a653e47c36f5a71a28084ff",
+  "date": "2026-06-30",
+  "p75": {
+    "stocks": 2296,
+    "events": 18948950,
+    "status_counts": {
+      "error": 0,
+      "excluded": 0,
+      "passed": 2296
+    },
+    "source_pages": 279,
+    "source_bytes": 337673795,
+    "source_load_seconds": 11.139747645705938,
+    "clock_build_seconds": 24.70773646235466,
+    "kernel_phase": {
+      "average_effective_cores": 15.922556935000529,
+      "budget_incomplete": 0,
+      "completed_tasks": 2296,
+      "cpu_seconds": 2932.7692070000003,
+      "memory_peak_bytes": 29581045760,
+      "tasks": 2296,
+      "throughput": 12.465416861137008,
+      "wall_seconds": 184.18958832882345
+    },
+    "structural_phase": {
+      "average_effective_cores": 15.943681700315093,
+      "budget_incomplete": 0,
+      "completed_tasks": 2296,
+      "cpu_seconds": 3257.7247110000003,
+      "memory_peak_bytes": 32221360128,
+      "tasks": 2296,
+      "throughput": 11.236889679572268,
+      "wall_seconds": 204.32700377702713
+    },
+    "f40_stages": [
+      {
+        "quantiles": {
+          "episode_event_gate": 245920,
+          "episode_wall_seconds": 32.89
+        },
+        "stage": "episode",
+        "timing": {
+          "average_effective_cores": 10.672009712753644,
+          "budget_incomplete": 0,
+          "completed_tasks": 2296,
+          "cpu_seconds": 21.873593000000255,
+          "memory_peak_bytes": 32221360128,
+          "tasks": 2296,
+          "throughput": 1120.2061911128217,
+          "wall_seconds": 2.049622666090727
+        }
+      },
+      {
+        "quantiles": {
+          "price_upper_ticks": 2950,
+          "search_event_gate": 210238,
+          "search_wall_seconds": 19.43
+        },
+        "stage": "anchor",
+        "timing": {
+          "average_effective_cores": 12.5915809473974,
+          "budget_incomplete": 0,
+          "completed_tasks": 2296,
+          "cpu_seconds": 42.39748400000008,
+          "memory_peak_bytes": 32221360128,
+          "tasks": 2296,
+          "throughput": 681.8864500361478,
+          "wall_seconds": 3.3671295270323753
+        }
+      },
+      {
+        "quantiles": {
+          "lambda40": 0.03600424141902291
+        },
+        "stage": "cost",
+        "timing": {
+          "average_effective_cores": 13.38393332113173,
+          "budget_incomplete": 0,
+          "completed_tasks": 2296,
+          "cpu_seconds": 63.67155300000013,
+          "memory_peak_bytes": 32221360128,
+          "tasks": 2296,
+          "throughput": 482.6254340822877,
+          "wall_seconds": 4.757312478497624
+        }
+      },
+      {
+        "quantiles": {
+          "theta40_L": 1
+        },
+        "stage": "match_1",
+        "timing": {
+          "average_effective_cores": 14.001086104686852,
+          "budget_incomplete": 0,
+          "completed_tasks": 2296,
+          "cpu_seconds": 227.65498500000012,
+          "memory_peak_bytes": 32221360128,
+          "tasks": 2296,
+          "throughput": 141.20707128974573,
+          "wall_seconds": 16.2598089389503
+        }
+      }
+    ],
+    "source_identity": "1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a",
+    "scope_sha256": "7334e92bcc67e44df2a7a081347e4241fbbb96211c1a1fd7611f247018d73c8c",
+    "scope_columns": 340,
+    "scope_registrations": 518,
+    "pilot_scales": {
+      "theta_bbo_ticks": 5.7707801635558535,
+      "theta_events": 31804.933523917643,
+      "theta_marketability_ticks": 5.7707801635558535,
+      "theta_price_ticks": 5.7707801635558535,
+      "theta_qty": 0.09953567355091437,
+      "theta_wall_seconds": 2.5102893711467966
+    },
+    "binding": {
+      "derived_from": "theta_bbo_ticks",
+      "independently_estimated": false,
+      "scope_sha256": "7334e92bcc67e44df2a7a081347e4241fbbb96211c1a1fd7611f247018d73c8c",
+      "source_sha256": "eec98ac83c0f1fef6d38acdb1715365d501744bc731eef9c9e72384bf66150bd",
+      "units": "quote_tick",
+      "version": "sse-public-marketability-from-bbo-v1"
+    },
+    "support_counts": {
+      "f16.price_priority_ticks": 2019642,
+      "f16.queue_improvement_ratio": 19088,
+      "f31.bottleneck_quality": 15476,
+      "f85.two_sided_best_depth": 10570316,
+      "lambda42.best_R": 1443467,
+      "lambda_RV.v32": 314360,
+      "p03.depletion": 6860290,
+      "lambda42_act": 1443406,
+      "lambda42_px": 1443467
+    },
+    "phase_sums": {
+      "kernel_records": {
+        "worker_seconds": 2892.7319524716586,
+        "public_input_seconds": 2687.6875887233764,
+        "consume_seconds": 154.67994561046362,
+        "normalize_seconds": 31.94532148167491
+      },
+      "structural_records": {
+        "worker_seconds": 3222.834559392184,
+        "public_input_seconds": 2413.3185133691877,
+        "consume_seconds": 757.8907635305077,
+        "normalize_seconds": 31.565745152533054
+      }
+    },
+    "support_bytes": 55383157,
+    "f40_archive": {
+      "bytes": 192938420,
+      "compression": "zstd",
+      "file": "f40-facts.tar.zst",
+      "sha256": "f86ce9cca84f397d203f6d2a9521df098aa7b89e242225ccbd57fba1f79944ff"
+    },
+    "f40_sources_sum_bytes": 230207499,
+    "post_archive_hot_bytes": 585995372,
+    "calculated_hot_peak_bytes": 1009141291,
+    "source_condition": "same_certified_hot_pages_verified_and_parsed_once; Q_equity_rebuilt_once; public_input_rebuilt_twice",
+    "published_payload_bytes": 284211237
+  },
+  "small": {
+    "stocks": 5,
+    "passed": 5,
+    "serial_workers": 1,
+    "actual_parallel_workers": 5,
+    "support_identity_consistency": "passed",
+    "act_standalone_reference": true,
+    "projected_kernel_summaries_equal": true
+  },
+  "restore": {
+    "calculation_status": "passed",
+    "f40_sources": 2296,
+    "persistent_restore_status": "passed",
+    "remaining_hot_files": [],
+    "retained_hot_consumer": null,
+    "summary_sha256": "00eabff0733c5279e143bcdb45894ee0ef31a21bc381f794dbaa29529347b41c",
+    "support_array_count": 41328
+  },
+  "guards": {
+    "p75-r01": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-calibration-p75-r01_20261024T152239Z_fcfdc9aad5fe41b0873c7470bea6aa47.json",
+      "sha256": "aab1ced4855533b50730b1b2c6e57bc14fefeeb5dffe02faad1171f9cce8296f",
+      "exit_code": 0,
+      "command_timing": {
+        "active_wall_seconds": 497.0555329415947,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "python",
+          "scripts/verify_sse_calibration_pilot.py",
+          "--mode",
+          "p75",
+          "--expected-revision",
+          "db6cdd45572df9651a653e47c36f5a71a28084ff",
+          "--resume-hot",
+          "--root",
+          "/home/wenjie/hdd-store/outputs/sirui/sse-public-v5-calibration-pilot-20261024/p75-r01",
+          "--hot",
+          "/tmp/wenjie-sse-calibration-small-r01"
+        ],
+        "end_epoch": 1792855856.8521776,
+        "exit_code": 0,
+        "raw_wall_seconds": 497.0555206909776,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1792855359.7966554
+      },
+      "resource_usage": {
+        "average_effective_cores": 13.490174699899026,
+        "cpu_system_seconds": 458.197238,
+        "cpu_throttled_seconds": 2.690869,
+        "cpu_usage_seconds": 6708.171827,
+        "cpu_user_seconds": 6249.97459,
+        "io_read_bytes": 25788416,
+        "io_read_operations": 759351,
+        "io_write_bytes": 71908428,
+        "io_write_operations": 783578,
+        "memory_current_end_bytes": 52678656,
+        "memory_peak_bytes": 32221360128,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 497.2635252121836
+      },
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%"
+    },
+    "p75-restore": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-calibration-p75-restore_20261024T153244Z_d8277cf7fab34d839af1a395b5e96b00.json",
+      "sha256": "47b513078f5705ade453630fd1d797aa7ebf54c2d05047490ff642aac123ec06",
+      "exit_code": 0,
+      "command_timing": {
+        "active_wall_seconds": 12.16181044280529,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "python",
+          "scripts/verify_sse_calibration_pilot.py",
+          "--mode",
+          "closeout",
+          "--expected-revision",
+          "db6cdd45572df9651a653e47c36f5a71a28084ff",
+          "--root",
+          "/home/wenjie/hdd-store/outputs/sirui/sse-public-v5-calibration-pilot-20261024/p75-r01",
+          "--hot",
+          "/tmp/wenjie-sse-calibration-small-r01"
+        ],
+        "end_epoch": 1792855976.3622458,
+        "exit_code": 0,
+        "raw_wall_seconds": 12.161795543506742,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1792855964.2004485
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.9176750022353133,
+        "cpu_system_seconds": 1.074722,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 11.496894,
+        "cpu_user_seconds": 10.422172,
+        "io_read_bytes": 12402688,
+        "io_read_operations": 62462,
+        "io_write_bytes": 8756,
+        "io_write_operations": 18431,
+        "memory_current_end_bytes": 93073408,
+        "memory_peak_bytes": 775028736,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 12.528285037726164
+      },
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%"
+    },
+    "small-r02": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-calibration-small-r02_20261024T151327Z_0fc4eade2f3d4c3c8d6017f9c6b56c66.json",
+      "sha256": "2e263c9926340d474f7b087efb32ed81731fb512b9e0db0b3fa908715ba7360f",
+      "exit_code": 1,
+      "command_timing": {
+        "active_wall_seconds": 347.5314721558243,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "python",
+          "scripts/verify_sse_calibration_pilot.py",
+          "--mode",
+          "small",
+          "--expected-revision",
+          "e5e7ecb15904c37fa82771c86a2e2ebe4b7ec45e",
+          "--resume-hot",
+          "--root",
+          "/home/wenjie/hdd-store/outputs/sirui/sse-public-v5-calibration-pilot-20261024/small-r02",
+          "--hot",
+          "/tmp/wenjie-sse-calibration-small-r01"
+        ],
+        "end_epoch": 1792855155.5151713,
+        "exit_code": 1,
+        "raw_wall_seconds": 347.53145823441446,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1792854807.9837108
+      },
+      "resource_usage": {
+        "average_effective_cores": 1.6573025975575517,
+        "cpu_system_seconds": 166.59802,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 576.16685,
+        "cpu_user_seconds": 409.56883,
+        "io_read_bytes": 39657472,
+        "io_read_operations": 52018,
+        "io_write_bytes": 5071436,
+        "io_write_operations": 7169,
+        "memory_current_end_bytes": 40132608,
+        "memory_peak_bytes": 12500860928,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 347.6533801667392
+      },
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%"
+    },
+    "small-closeout": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-calibration-small-closeout_20261024T152235Z_cd7052575f864813998b069e1ca12a68.json",
+      "sha256": "2c5bd92be697bbcdf8b3d8e696d33793190668406795a35da914796dd44c0394",
+      "exit_code": 0,
+      "command_timing": {
+        "active_wall_seconds": 1.7842098865658045,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "python",
+          "scripts/verify_sse_calibration_pilot.py",
+          "--mode",
+          "closeout",
+          "--expected-revision",
+          "db6cdd45572df9651a653e47c36f5a71a28084ff",
+          "--root",
+          "/home/wenjie/hdd-store/outputs/sirui/sse-public-v5-calibration-pilot-20261024/small-r02",
+          "--hot",
+          "/tmp/wenjie-sse-calibration-small-r01"
+        ],
+        "end_epoch": 1792855357.771298,
+        "exit_code": 0,
+        "raw_wall_seconds": 1.7841977383941412,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1792855355.9870985
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.5429263652128138,
+        "cpu_system_seconds": 0.195539,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 1.093388,
+        "cpu_user_seconds": 0.897848,
+        "io_read_bytes": 12992512,
+        "io_read_operations": 8494,
+        "io_write_bytes": 75404,
+        "io_write_operations": 481,
+        "memory_current_end_bytes": 26714112,
+        "memory_peak_bytes": 316338176,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.0138789899647236
+      },
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%"
+    },
+    "linux-tests": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-calibration-linux-tests_20261024T151311Z_c692c999050240108bd246bb483c86ba.json",
+      "sha256": "00dad73f516ee437cc42cdec2bb3f599816aa7c109aac1b254b45c9a2847681e",
+      "exit_code": 0,
+      "command_timing": {
+        "active_wall_seconds": 4.708959598094225,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "因子/algobench/tests/test_sse_calibration_actions.py",
+          "因子/algobench/tests/test_formal_sse_calibration.py",
+          "因子/algobench/tests/test_formal_structural_calibration.py",
+          "-k",
+          "sse or p03 or public_action or public_bbo or response_templates_read"
+        ],
+        "end_epoch": 1792854796.7776983,
+        "exit_code": 0,
+        "raw_wall_seconds": 4.708945678547025,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1792854792.0687509
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.9242859116601256,
+        "cpu_system_seconds": 0.276273,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 4.638372,
+        "cpu_user_seconds": 4.362098,
+        "io_read_bytes": 30105600,
+        "io_read_operations": 9284,
+        "io_write_bytes": 1581056,
+        "io_write_operations": 70,
+        "memory_current_end_bytes": 25776128,
+        "memory_peak_bytes": 253984768,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 5.018330303952098
+      },
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "cpu_quota": "1600%"
+    }
+  },
+  "files": {
+    "small-r02/closeout.json": {
+      "bytes": 21318,
+      "sha256": "6e43d66f430366a8d3036ce8dc992c11111b22e6a642b5991e799044b5901143"
+    },
+    "small-r02/kernel-stage.json": {
+      "bytes": 12191,
+      "sha256": "3c90e10d37a2bdaff2b48f70d807b5e3e4a875e971dd783361c4b05d657ed7c6"
+    },
+    "small-r02/structural-stage.json": {
+      "bytes": 25584,
+      "sha256": "978bd0ff0795c512553026de0b358818df09362186a34bd2d21c38c587a7a95b"
+    },
+    "small-r02/summary.json": {
+      "bytes": 1940887,
+      "sha256": "a2b43e0ec5fca8246e0137cee59180faee5c9ac61d107211b7059d76efb2aadb"
+    },
+    "p75-r01/kernel-stage.json": {
+      "bytes": 5457541,
+      "sha256": "9dd85a71256fa98859d0d01b92b4ec7e3102bbe311c88b592d5750b41f1f42b0"
+    },
+    "p75-r01/structural-stage.json": {
+      "bytes": 11535626,
+      "sha256": "c007ef0d624d5b6efb7d9de024eefaeb6481d05d8dfd874a4eaf5c487475f4b9"
+    },
+    "p75-r01/closeout.json": {
+      "bytes": 282,
+      "sha256": "c2711861168df1d040307d7063798e26bbd8e73e5466b1f79b4be20302234f01"
+    },
+    "p75-r01/summary.json": {
+      "bytes": 18896211,
+      "sha256": "00eabff0733c5279e143bcdb45894ee0ef31a21bc381f794dbaa29529347b41c"
+    }
+  },
+  "model_audit": {
+    "model": "gpt-6.1-sol",
+    "reasoning_effort": "xhigh",
+    "turn_context_count": 1,
+    "subagents_started": 0
+  },
+  "storage_audit": {
+    "system_quota_kib": 10000000,
+    "system_used_before_cleanup_kib": 7345312,
+    "system_used_after_cleanup_kib": 6658896,
+    "system_used_after_pilot_kib": 6661168,
+    "deleted_vscode_server": "/home/wenjie/.vscode-server/cli/servers/Stable-16507d91be0dc1ce4f94c04d4d0430210b8685d9",
+    "released_allocated_kib": 686416,
+    "owned_hot_paths_deleted": [
+      "/tmp/wenjie-sse-calibration-small-r01",
+      "/tmp/wenjie-sse-calibration-numba-20261024"
+    ],
+    "s3_remaining_capacity_verified": false,
+    "s3_capacity_probe": "AccessDenied; bounded publication and complete readback passed",
+    "review_on": "2026-10-31"
+  },
+  "formal_601_days_started": false,
+  "formal_factor_computations": 0,
+  "doris_queries": 0
+}
