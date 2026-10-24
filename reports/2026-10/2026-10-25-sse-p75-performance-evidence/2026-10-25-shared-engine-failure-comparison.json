@@ -1,0 +1,49 @@
+{
+  "baseline_revision": "59b9c163",
+  "candidate_failure_count": 19,
+  "baseline_failure_count": 19,
+  "identical_failure_nodes": true,
+  "failure_nodes": [
+    "test_daily_shard_contains_all_stocks_hashes_and_telemetry",
+    "test_direct_pair_preparation_preserves_structural_supports[1-False]",
+    "test_direct_pair_preparation_preserves_structural_supports[1-True]",
+    "test_engine_rejects_nonprior_historical_baseline_versions[2024-01-02]",
+    "test_engine_rejects_nonprior_historical_baseline_versions[2024-01-03]",
+    "test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns",
+    "test_pair_lifecycle_projection_preserves_exact_candidates",
+    "test_pair_scoring_store_shadow_and_stream_are_output_equivalent",
+    "test_pair_scoring_stream_does_not_reopen_candidate_parquet",
+    "test_pending_and_blocked_specs_are_not_scored_and_are_telemetried",
+    "test_prepared_pair_lifecycle_preserves_exact_candidates",
+    "test_score_impact_dependency_builds_impacts_without_pairs",
+    "test_shared_artifacts_build_lifecycle_and_prestate_once",
+    "test_shared_row_identities_match_each_independent_artifact[False-False]",
+    "test_shared_row_identities_match_each_independent_artifact[False-True]",
+    "test_shared_row_identities_match_each_independent_artifact[True-False]",
+    "test_shared_row_identities_match_each_independent_artifact[True-True]",
+    "test_sufficient_stream_never_constructs_parquet_sink",
+    "test_vendor_trade_side_never_changes_score_v1_outputs"
+  ],
+  "files": [
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-speed-shared-engine-tests.log",
+      "bytes": 103810,
+      "sha256": "f532c87815b8d25b5a6a5d618baad66c68c6b6ecca9e8b5dd01f4c1e10ee6a4a"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-speed-shared-engine-baseline.log",
+      "bytes": 88249,
+      "sha256": "c3e7d3fe42dcb8dc35ebf176864d021ce76abe5a8946e4a2f3197f0b6ca954d9"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse_engine_baseline.py",
+      "bytes": 264,
+      "sha256": "f2149de274495128454508f47dfd91727d620896c406de6e37a51a3c3b987264"
+    }
+  ],
+  "preserved_logs": [
+    "2026-10-25-sse-p75-performance-evidence/2026-10-25-shared-engine-candidate.txt",
+    "2026-10-25-sse-p75-performance-evidence/2026-10-25-shared-engine-baseline.txt"
+  ],
+  "temporary_helper_cleanup": "2026-10-25-sse-p75-performance-evidence/2026-10-25-local-temporary-cleanup.json"
+}

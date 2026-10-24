@@ -1,0 +1,1627 @@
+{"console_isolated": true, "console_pids": [65156], "pid": 65156, "console_signal_audit": true}
+FFFF.................FFF...FFss......F..F.....FFF...FFFFF...........     [100%]
+================================== FAILURES ===================================
+___ test_shared_row_identities_match_each_independent_artifact[False-False] ___
+
+canonical_input = False, include_order_prestate = False
+
+    @pytest.mark.parametrize("canonical_input", [False, True])
+    @pytest.mark.parametrize("include_order_prestate", [False, True])
+    def test_shared_row_identities_match_each_independent_artifact(canonical_input, include_order_prestate):
+        from algobench.formal_exactness import frame_exactness_identity
+        events = _synthetic_events()
+        source = canonicalize_event_block(events) if canonical_input else events
+        required = {Artifact.LIFECYCLE, Artifact.PRESTATE}
+        if include_order_prestate:
+            required.add(Artifact.ORDER_PRESTATE)
+        artifacts = build_shared_artifacts(source, required_artifacts=required,
+            capture_exactness_evidence=True, build_pair_stock_context_on_return=False)
+        identities = artifacts.exactness_evidence["artifacts"]
+        assert identities["input_events"] == frame_exactness_identity(source.frame if canonical_input else source)
+        for key in ("event_prestate", "order_prestate", "lifecycle", "market_impacts"):
+            assert identities[key] == frame_exactness_identity(getattr(artifacts, key))
+        from algobench.event_windows import split_event_windows
+        windows = split_event_windows(canonicalize_event_block(events))
+>       assert identities["evidence_events"] == frame_exactness_identity(windows.evidence_events)
+E       AssertionError: assert {'columns': [...rows': 9, ...} == {'columns': [...ows': 11, ...}
+E         
+E         Omitting 3 identical items, use -vv to show
+E         Differing items:
+E         {'rows': 9} != {'rows': 11}
+E         {'values_sha256': 'ee9b9af544fd10cc852d9e23c7cf3c85ede585867ba91005d60738f5d04ea65a'} != {'values_sha256': '23e1bceaf7caa168e558d9ee9cc60a694fe383503652d0cd9771db7cfdb3397f'}
+E         {'null_mask_sha256': '4701f6391b1e13cd6d59ab76f5dc931b377f2599d4de5dd2d29f97af5fd89add'} != {'null_mask_sha256': 'ba06ffcfa546f6b6b143621d3decb760fd4b80ae1f79676e343a81a3663b758c'}
+E         Use -v to get more diff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:55: AssertionError
+___ test_shared_row_identities_match_each_independent_artifact[False-True] ____
+
+canonical_input = True, include_order_prestate = False
+
+    @pytest.mark.parametrize("canonical_input", [False, True])
+    @pytest.mark.parametrize("include_order_prestate", [False, True])
+    def test_shared_row_identities_match_each_independent_artifact(canonical_input, include_order_prestate):
+        from algobench.formal_exactness import frame_exactness_identity
+        events = _synthetic_events()
+        source = canonicalize_event_block(events) if canonical_input else events
+        required = {Artifact.LIFECYCLE, Artifact.PRESTATE}
+        if include_order_prestate:
+            required.add(Artifact.ORDER_PRESTATE)
+        artifacts = build_shared_artifacts(source, required_artifacts=required,
+            capture_exactness_evidence=True, build_pair_stock_context_on_return=False)
+        identities = artifacts.exactness_evidence["artifacts"]
+        assert identities["input_events"] == frame_exactness_identity(source.frame if canonical_input else source)
+        for key in ("event_prestate", "order_prestate", "lifecycle", "market_impacts"):
+            assert identities[key] == frame_exactness_identity(getattr(artifacts, key))
+        from algobench.event_windows import split_event_windows
+        windows = split_event_windows(canonicalize_event_block(events))
+>       assert identities["evidence_events"] == frame_exactness_identity(windows.evidence_events)
+E       AssertionError: assert {'columns': [...rows': 9, ...} == {'columns': [...ows': 11, ...}
+E         
+E         Omitting 3 identical items, use -vv to show
+E         Differing items:
+E         {'rows': 9} != {'rows': 11}
+E         {'values_sha256': 'ee9b9af544fd10cc852d9e23c7cf3c85ede585867ba91005d60738f5d04ea65a'} != {'values_sha256': '23e1bceaf7caa168e558d9ee9cc60a694fe383503652d0cd9771db7cfdb3397f'}
+E         {'null_mask_sha256': '4701f6391b1e13cd6d59ab76f5dc931b377f2599d4de5dd2d29f97af5fd89add'} != {'null_mask_sha256': 'ba06ffcfa546f6b6b143621d3decb760fd4b80ae1f79676e343a81a3663b758c'}
+E         Use -v to get more diff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:55: AssertionError
+___ test_shared_row_identities_match_each_independent_artifact[True-False] ____
+
+canonical_input = False, include_order_prestate = True
+
+    @pytest.mark.parametrize("canonical_input", [False, True])
+    @pytest.mark.parametrize("include_order_prestate", [False, True])
+    def test_shared_row_identities_match_each_independent_artifact(canonical_input, include_order_prestate):
+        from algobench.formal_exactness import frame_exactness_identity
+        events = _synthetic_events()
+        source = canonicalize_event_block(events) if canonical_input else events
+        required = {Artifact.LIFECYCLE, Artifact.PRESTATE}
+        if include_order_prestate:
+            required.add(Artifact.ORDER_PRESTATE)
+        artifacts = build_shared_artifacts(source, required_artifacts=required,
+            capture_exactness_evidence=True, build_pair_stock_context_on_return=False)
+        identities = artifacts.exactness_evidence["artifacts"]
+        assert identities["input_events"] == frame_exactness_identity(source.frame if canonical_input else source)
+        for key in ("event_prestate", "order_prestate", "lifecycle", "market_impacts"):
+            assert identities[key] == frame_exactness_identity(getattr(artifacts, key))
+        from algobench.event_windows import split_event_windows
+        windows = split_event_windows(canonicalize_event_block(events))
+>       assert identities["evidence_events"] == frame_exactness_identity(windows.evidence_events)
+E       AssertionError: assert {'columns': [...rows': 9, ...} == {'columns': [...ows': 11, ...}
+E         
+E         Omitting 3 identical items, use -vv to show
+E         Differing items:
+E         {'rows': 9} != {'rows': 11}
+E         {'values_sha256': 'ee9b9af544fd10cc852d9e23c7cf3c85ede585867ba91005d60738f5d04ea65a'} != {'values_sha256': '23e1bceaf7caa168e558d9ee9cc60a694fe383503652d0cd9771db7cfdb3397f'}
+E         {'null_mask_sha256': '4701f6391b1e13cd6d59ab76f5dc931b377f2599d4de5dd2d29f97af5fd89add'} != {'null_mask_sha256': 'ba06ffcfa546f6b6b143621d3decb760fd4b80ae1f79676e343a81a3663b758c'}
+E         Use -v to get more diff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:55: AssertionError
+____ test_shared_row_identities_match_each_independent_artifact[True-True] ____
+
+canonical_input = True, include_order_prestate = True
+
+    @pytest.mark.parametrize("canonical_input", [False, True])
+    @pytest.mark.parametrize("include_order_prestate", [False, True])
+    def test_shared_row_identities_match_each_independent_artifact(canonical_input, include_order_prestate):
+        from algobench.formal_exactness import frame_exactness_identity
+        events = _synthetic_events()
+        source = canonicalize_event_block(events) if canonical_input else events
+        required = {Artifact.LIFECYCLE, Artifact.PRESTATE}
+        if include_order_prestate:
+            required.add(Artifact.ORDER_PRESTATE)
+        artifacts = build_shared_artifacts(source, required_artifacts=required,
+            capture_exactness_evidence=True, build_pair_stock_context_on_return=False)
+        identities = artifacts.exactness_evidence["artifacts"]
+        assert identities["input_events"] == frame_exactness_identity(source.frame if canonical_input else source)
+        for key in ("event_prestate", "order_prestate", "lifecycle", "market_impacts"):
+            assert identities[key] == frame_exactness_identity(getattr(artifacts, key))
+        from algobench.event_windows import split_event_windows
+        windows = split_event_windows(canonicalize_event_block(events))
+>       assert identities["evidence_events"] == frame_exactness_identity(windows.evidence_events)
+E       AssertionError: assert {'columns': [...rows': 9, ...} == {'columns': [...ows': 11, ...}
+E         
+E         Omitting 3 identical items, use -vv to show
+E         Differing items:
+E         {'rows': 9} != {'rows': 11}
+E         {'values_sha256': 'ee9b9af544fd10cc852d9e23c7cf3c85ede585867ba91005d60738f5d04ea65a'} != {'values_sha256': '23e1bceaf7caa168e558d9ee9cc60a694fe383503652d0cd9771db7cfdb3397f'}
+E         {'null_mask_sha256': '4701f6391b1e13cd6d59ab76f5dc931b377f2599d4de5dd2d29f97af5fd89add'} != {'null_mask_sha256': 'ba06ffcfa546f6b6b143621d3decb760fd4b80ae1f79676e343a81a3663b758c'}
+E         Use -v to get more diff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:55: AssertionError
+___________ test_shared_artifacts_build_lifecycle_and_prestate_once ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000027707387EF0>
+
+    def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
+        import algobench.formal_engine as module
+        import lowlat.events as lowlat_events
+    
+        calls = {"standardize": 0, "prestate": 0, "lifecycle": 0}
+        original_standardize = lowlat_events.standardize_events
+        original_prestate = module.build_event_prestate
+        original_lifecycle = module.build_formal_lifecycle
+    
+        def counted_standardize(*args, **kwargs):
+            calls["standardize"] += 1
+            return original_standardize(*args, **kwargs)
+    
+        def counted_prestate(*args, **kwargs):
+            calls["prestate"] += 1
+            return original_prestate(*args, **kwargs)
+    
+        def counted_lifecycle(*args, **kwargs):
+            calls["lifecycle"] += 1
+            return original_lifecycle(*args, **kwargs)
+    
+        monkeypatch.setattr(
+            lowlat_events,
+            "standardize_events",
+            counted_standardize,
+        )
+        monkeypatch.setattr(module, "build_event_prestate", counted_prestate)
+        monkeypatch.setattr(module, "build_formal_lifecycle", counted_lifecycle)
+>       artifacts = build_shared_artifacts(
+            _synthetic_events(),
+            pair_candidate_window_seconds=300.0,
+            pair_candidate_window_events=100_000,
+        )
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:498: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:1864: in build_shared_artifacts
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3161: in run
+    result = self._build_graph()
+             ^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3534: in _build_graph
+    self.graph.build(self.selected)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:99: in build
+    self.get(artifact)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3518: in build_impacts
+    plan = ReplayPlan.from_events(self.canonical_events.frame)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:74: in from_events
+    return cls.from_tables(*frames, day=day, cutoff=cutoff,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:120: in from_tables
+    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+order =     channel_no  seq               data_time  ... event_pos formal_view price
+0         2014    1 2024-01-02 09:29:59.9...7    evidence  1.00
+11        2014   90 2024-01-02 10:29:59.999  ...        13    evidence  0.99
+
+[6 rows x 18 columns]
+trade =    channel_no  seq               data_time  ... event_pos formal_view price
+4        2014   11 2024-01-02 09:30:01.010... 4    evidence  1.01
+5        2014   12 2024-01-02 09:30:01.020  ...         5    evidence  1.02
+
+[2 rows x 18 columns]
+cancel =     channel_no  seq               data_time  ... event_pos formal_view price
+6         2014   13 2024-01-02 09:30:01.0...9    evidence   0.0
+10        2014   31 2024-01-02 09:32:00.010  ...        10    evidence   0.0
+
+[4 rows x 18 columns]
+
+    def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
+        """逐订单汇总初始主动成交；通道序号连续性和存储时间分别保留。"""
+        tables = (order, trade, cancel)
+        if len(set().union(*(set(f.channel_no) for f in tables))) > 1:
+            raise ValueError('one channel is required')
+        if len(set().union(*(set(f.code.astype(str)) for f in tables))) != 1:
+            raise ValueError('one security is required')
+        cutoff = pd.Timestamp(day + ' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
+        start = pd.Timestamp(day)
+        if not start < cutoff <= start + pd.Timedelta(days=1):
+            raise ValueError('replay cutoff must lie within the source trading date')
+        source_times = tuple(datetime_series(f.data_time) for f in tables)
+        if any(times.isna().any() or times.lt(start).any() for times in source_times):
+            raise ValueError('source date identity differs from replay date')
+        if any(times.ge(cutoff).any() for times in source_times):
+>           raise ValueError('source reaches the exclusive cutoff')
+E           ValueError: source reaches the exclusive cutoff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\visible.py:99: ValueError
+__________ test_pair_lifecycle_projection_preserves_exact_candidates __________
+
+    def test_pair_lifecycle_projection_preserves_exact_candidates():
+        events = _synthetic_events()
+>       full = build_shared_artifacts(
+            events,
+            pair_candidate_window_seconds=300.0,
+            pair_candidate_window_events=100_000,
+            build_pair_stock_context_on_return=False,
+        )
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:517: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:1864: in build_shared_artifacts
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3161: in run
+    result = self._build_graph()
+             ^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3534: in _build_graph
+    self.graph.build(self.selected)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:99: in build
+    self.get(artifact)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3518: in build_impacts
+    plan = ReplayPlan.from_events(self.canonical_events.frame)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:74: in from_events
+    return cls.from_tables(*frames, day=day, cutoff=cutoff,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:120: in from_tables
+    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+order =     channel_no  seq               data_time  ... event_pos formal_view price
+0         2014    1 2024-01-02 09:29:59.9...7    evidence  1.00
+11        2014   90 2024-01-02 10:29:59.999  ...        13    evidence  0.99
+
+[6 rows x 18 columns]
+trade =    channel_no  seq               data_time  ... event_pos formal_view price
+4        2014   11 2024-01-02 09:30:01.010... 4    evidence  1.01
+5        2014   12 2024-01-02 09:30:01.020  ...         5    evidence  1.02
+
+[2 rows x 18 columns]
+cancel =     channel_no  seq               data_time  ... event_pos formal_view price
+6         2014   13 2024-01-02 09:30:01.0...9    evidence   0.0
+10        2014   31 2024-01-02 09:32:00.010  ...        10    evidence   0.0
+
+[4 rows x 18 columns]
+
+    def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
+        """逐订单汇总初始主动成交；通道序号连续性和存储时间分别保留。"""
+        tables = (order, trade, cancel)
+        if len(set().union(*(set(f.channel_no) for f in tables))) > 1:
+            raise ValueError('one channel is required')
+        if len(set().union(*(set(f.code.astype(str)) for f in tables))) != 1:
+            raise ValueError('one security is required')
+        cutoff = pd.Timestamp(day + ' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
+        start = pd.Timestamp(day)
+        if not start < cutoff <= start + pd.Timedelta(days=1):
+            raise ValueError('replay cutoff must lie within the source trading date')
+        source_times = tuple(datetime_series(f.data_time) for f in tables)
+        if any(times.isna().any() or times.lt(start).any() for times in source_times):
+            raise ValueError('source date identity differs from replay date')
+        if any(times.ge(cutoff).any() for times in source_times):
+>           raise ValueError('source reaches the exclusive cutoff')
+E           ValueError: source reaches the exclusive cutoff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\visible.py:99: ValueError
+___________ test_prepared_pair_lifecycle_preserves_exact_candidates ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002770DDA9040>
+
+    def test_prepared_pair_lifecycle_preserves_exact_candidates(monkeypatch):
+        import algobench.formal_engine as module
+    
+        events = canonicalize_event_block(_synthetic_events())
+        prepared = build_shared_artifacts(
+            events,
+            required_artifacts={Artifact.LIFECYCLE},
+            build_pair_stock_context_on_return=False,
+            pair_lifecycle_projection=True,
+        )
+>       reference = build_shared_artifacts(
+            events,
+            pair_candidate_window_seconds=300.0,
+            pair_candidate_window_events=100_000,
+            build_pair_stock_context_on_return=False,
+            pair_lifecycle_projection=True,
+        )
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:555: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:1864: in build_shared_artifacts
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3161: in run
+    result = self._build_graph()
+             ^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3534: in _build_graph
+    self.graph.build(self.selected)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:99: in build
+    self.get(artifact)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3518: in build_impacts
+    plan = ReplayPlan.from_events(self.canonical_events.frame)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:74: in from_events
+    return cls.from_tables(*frames, day=day, cutoff=cutoff,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:120: in from_tables
+    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+order =     channel_no  seq               data_time  ... event_pos formal_view price
+0         2014    1 2024-01-02 09:29:59.9...7    evidence  1.00
+11        2014   90 2024-01-02 10:29:59.999  ...        13    evidence  0.99
+
+[6 rows x 18 columns]
+trade =    channel_no  seq               data_time  ... event_pos formal_view price
+4        2014   11 2024-01-02 09:30:01.010... 4    evidence  1.01
+5        2014   12 2024-01-02 09:30:01.020  ...         5    evidence  1.02
+
+[2 rows x 18 columns]
+cancel =     channel_no  seq               data_time  ... event_pos formal_view price
+6         2014   13 2024-01-02 09:30:01.0...9    evidence   0.0
+10        2014   31 2024-01-02 09:32:00.010  ...        10    evidence   0.0
+
+[4 rows x 18 columns]
+
+    def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
+        """逐订单汇总初始主动成交；通道序号连续性和存储时间分别保留。"""
+        tables = (order, trade, cancel)
+        if len(set().union(*(set(f.channel_no) for f in tables))) > 1:
+            raise ValueError('one channel is required')
+        if len(set().union(*(set(f.code.astype(str)) for f in tables))) != 1:
+            raise ValueError('one security is required')
+        cutoff = pd.Timestamp(day + ' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
+        start = pd.Timestamp(day)
+        if not start < cutoff <= start + pd.Timedelta(days=1):
+            raise ValueError('replay cutoff must lie within the source trading date')
+        source_times = tuple(datetime_series(f.data_time) for f in tables)
+        if any(times.isna().any() or times.lt(start).any() for times in source_times):
+            raise ValueError('source date identity differs from replay date')
+        if any(times.ge(cutoff).any() for times in source_times):
+>           raise ValueError('source reaches the exclusive cutoff')
+E           ValueError: source reaches the exclusive cutoff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\visible.py:99: ValueError
+_____ test_direct_pair_preparation_preserves_structural_supports[1-False] _____
+
+whole_day_actions = False, pair_workers = 1
+
+    @pytest.mark.parametrize("whole_day_actions", [False, True])
+    @pytest.mark.parametrize("pair_workers", [1, 2])
+    def test_direct_pair_preparation_preserves_structural_supports(whole_day_actions, pair_workers):
+        import multiprocessing as mp
+        if pair_workers > 1 and "fork" not in mp.get_all_start_methods():
+            pytest.skip("structural fork workers require Linux")
+        from dataclasses import replace
+    
+        from algobench.formal_impacts import build_market_impacts
+        from algobench.formal_real_data_calibration import (
+            _structural_pair_execution_plan,
+            _structural_pair_reducer_sink,
+        )
+        from algobench.formal_structural_calibration import (
+            StockMetadata,
+            StructuralCalibrationParameters,
+            collect_structural_calibration_observations,
+        )
+    
+        parameters = StructuralCalibrationParameters()
+        from algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
+        block = canonicalize_event_block(_synthetic_events())
+    
+        def collect(*, direct: bool, skip_r19_only_supports: bool = False):
+            sink = _structural_pair_reducer_sink(parameters, whole_day_actions=whole_day_actions)
+            artifacts = build_shared_artifacts(
+                block,
+                event_replay_mode="legacy",
+                pair_candidate_window_seconds=300.0,
+                pair_candidate_window_events=100_000,
+                pair_candidate_sinks=(sink,),
+                pair_execution_plan=_structural_pair_execution_plan(),
+                pair_scoring_mode="stream",
+                required_artifacts={
+                    Artifact.PRESTATE,
+                    Artifact.LIFECYCLE,
+                    Artifact.ORDER_PRESTATE,
+                    Artifact.PAIRS,
+                },
+                build_pair_stock_context_on_return=False,
+                pair_lifecycle_projection=True,
+                pair_direct_preparation=direct,
+                pair_candidate_projected_columns=PAIR_REDUCER_STREAM_COLUMNS if direct else None,
+                pair_cancel_workers=pair_workers if direct else 1,
+                compute_pair_logical_fingerprint=False,
+                collect_pair_replacement_order_ids=False,
+            )
+            artifacts = replace(
+                artifacts,
+                market_impacts=build_market_impacts(
+                    artifacts.event_prestate
+                ),
+            )
+            try:
+                return collect_structural_calibration_observations(
+                    block.frame,
+                    artifacts,
+                    StockMetadata("XSHE", "MainBoard", "L3"),
+                    parameters=parameters,
+                    skip_r19_only_supports=skip_r19_only_supports,
+                )
+            finally:
+                artifacts.pair_candidates.close(remove_owned_staging=True)
+    
+>       expected = collect(direct=False)
+                   ^^^^^^^^^^^^^^^^^^^^^
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:750: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:735: in collect
+    market_impacts=build_market_impacts(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_impacts.py:214: in build_market_impacts
+    queue_side, queue_strength = _queue_dilution_arrays(before,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+frame =          date    code  ...  trade_price_tick  trade_direction
+0  2024-01-02  000001  ...                 0            ...                0                0
+7  2024-01-02  000001  ...                 0                0
+
+[8 rows x 49 columns]
+
+    def _queue_dilution_arrays(frame: pd.DataFrame, *, public_order_behavior=False,
+                               queue_definition=QUEUE_RESIDUAL) -> tuple[np.ndarray, np.ndarray]:
+        if queue_definition not in (QUEUE_RESIDUAL, QUEUE_HISTORICAL):
+            raise ValueError('unknown queue definition')
+        side = frame["action_side"].astype(str).to_numpy()
+        price = _numeric_array(frame["price_tick"])
+        qty = _numeric_array(frame["qty"])
+        qty = np.where(np.isfinite(qty) & (qty >= 0.0), qty, 0.0)
+        if queue_definition == QUEUE_RESIDUAL:
+            initial_column = 'visible_initial_quantity' if public_order_behavior else 'queue_initial_quantity'
+            if initial_column in frame:
+                qty = np.maximum(qty - _numeric_array(frame[initial_column]), 0.)
+            elif frame.attrs.get('replay_options', {}).get('version', '').endswith('v6'):
+>               raise ValueError('native queue residual requires initial matching evidence')
+E               ValueError: native queue residual requires initial matching evidence
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_impacts.py:587: ValueError
+_____ test_direct_pair_preparation_preserves_structural_supports[1-True] ______
+
+whole_day_actions = True, pair_workers = 1
+
+    @pytest.mark.parametrize("whole_day_actions", [False, True])
+    @pytest.mark.parametrize("pair_workers", [1, 2])
+    def test_direct_pair_preparation_preserves_structural_supports(whole_day_actions, pair_workers):
+        import multiprocessing as mp
+        if pair_workers > 1 and "fork" not in mp.get_all_start_methods():
+            pytest.skip("structural fork workers require Linux")
+        from dataclasses import replace
+    
+        from algobench.formal_impacts import build_market_impacts
+        from algobench.formal_real_data_calibration import (
+            _structural_pair_execution_plan,
+            _structural_pair_reducer_sink,
+        )
+        from algobench.formal_structural_calibration import (
+            StockMetadata,
+            StructuralCalibrationParameters,
+            collect_structural_calibration_observations,
+        )
+    
+        parameters = StructuralCalibrationParameters()
+        from algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
+        block = canonicalize_event_block(_synthetic_events())
+    
+        def collect(*, direct: bool, skip_r19_only_supports: bool = False):
+            sink = _structural_pair_reducer_sink(parameters, whole_day_actions=whole_day_actions)
+            artifacts = build_shared_artifacts(
+                block,
+                event_replay_mode="legacy",
+                pair_candidate_window_seconds=300.0,
+                pair_candidate_window_events=100_000,
+                pair_candidate_sinks=(sink,),
+                pair_execution_plan=_structural_pair_execution_plan(),
+                pair_scoring_mode="stream",
+                required_artifacts={
+                    Artifact.PRESTATE,
+                    Artifact.LIFECYCLE,
+                    Artifact.ORDER_PRESTATE,
+                    Artifact.PAIRS,
+                },
+                build_pair_stock_context_on_return=False,
+                pair_lifecycle_projection=True,
+                pair_direct_preparation=direct,
+                pair_candidate_projected_columns=PAIR_REDUCER_STREAM_COLUMNS if direct else None,
+                pair_cancel_workers=pair_workers if direct else 1,
+                compute_pair_logical_fingerprint=False,
+                collect_pair_replacement_order_ids=False,
+            )
+            artifacts = replace(
+                artifacts,
+                market_impacts=build_market_impacts(
+                    artifacts.event_prestate
+                ),
+            )
+            try:
+                return collect_structural_calibration_observations(
+                    block.frame,
+                    artifacts,
+                    StockMetadata("XSHE", "MainBoard", "L3"),
+                    parameters=parameters,
+                    skip_r19_only_supports=skip_r19_only_supports,
+                )
+            finally:
+                artifacts.pair_candidates.close(remove_owned_staging=True)
+    
+>       expected = collect(direct=False)
+                   ^^^^^^^^^^^^^^^^^^^^^
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:750: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:735: in collect
+    market_impacts=build_market_impacts(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_impacts.py:214: in build_market_impacts
+    queue_side, queue_strength = _queue_dilution_arrays(before,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+frame =          date    code  ...  trade_price_tick  trade_direction
+0  2024-01-02  000001  ...                 0            ...                0                0
+7  2024-01-02  000001  ...                 0                0
+
+[8 rows x 49 columns]
+
+    def _queue_dilution_arrays(frame: pd.DataFrame, *, public_order_behavior=False,
+                               queue_definition=QUEUE_RESIDUAL) -> tuple[np.ndarray, np.ndarray]:
+        if queue_definition not in (QUEUE_RESIDUAL, QUEUE_HISTORICAL):
+            raise ValueError('unknown queue definition')
+        side = frame["action_side"].astype(str).to_numpy()
+        price = _numeric_array(frame["price_tick"])
+        qty = _numeric_array(frame["qty"])
+        qty = np.where(np.isfinite(qty) & (qty >= 0.0), qty, 0.0)
+        if queue_definition == QUEUE_RESIDUAL:
+            initial_column = 'visible_initial_quantity' if public_order_behavior else 'queue_initial_quantity'
+            if initial_column in frame:
+                qty = np.maximum(qty - _numeric_array(frame[initial_column]), 0.)
+            elif frame.attrs.get('replay_options', {}).get('version', '').endswith('v6'):
+>               raise ValueError('native queue residual requires initial matching evidence')
+E               ValueError: native queue residual requires initial matching evidence
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_impacts.py:587: ValueError
+______ test_pending_and_blocked_specs_are_not_scored_and_are_telemetried ______
+
+    def test_pending_and_blocked_specs_are_not_scored_and_are_telemetried():
+        document = _synthetically_calibrated_document()
+        supported = PreregisterCatalog.from_document(document).supported_specifications(
+            build_formal_scorer_registry()
+        )
+        pending_id = supported[0].params_set_id
+        document["parameter_sets"][pending_id]["theta_time"] = "pending_calibration"
+        blocked_id = supported[1].specification_id
+        for record in document["records"]:
+            if record["specification_id"] == blocked_id:
+                record["status"] = "blocked"
+                record["status_reason"] = "synthetic blocked test"
+    
+        engine = FormalFactorEngine(
+            catalog=PreregisterCatalog.from_document(document),
+            scorer_registry=build_formal_scorer_registry(),
+            config=EngineConfig(),
+        )
+>       result = engine.run_stock_day(_synthetic_events())
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:829: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2087: in run_stock_day
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3683: in run
+    result = self._build_artifacts()
+             ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3860: in _build_artifacts
+    self.artifacts = build_shared_artifacts(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:1864: in build_shared_artifacts
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3161: in run
+    result = self._build_graph()
+             ^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3534: in _build_graph
+    self.graph.build(self.selected)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:99: in build
+    self.get(artifact)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3518: in build_impacts
+    plan = ReplayPlan.from_events(self.canonical_events.frame)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:74: in from_events
+    return cls.from_tables(*frames, day=day, cutoff=cutoff,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:120: in from_tables
+    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+order =     channel_no  seq               data_time  ... event_pos formal_view price
+0         2014    1 2024-01-02 09:29:59.9...7    evidence  1.00
+11        2014   90 2024-01-02 10:29:59.999  ...        13    evidence  0.99
+
+[6 rows x 18 columns]
+trade =    channel_no  seq               data_time  ... event_pos formal_view price
+4        2014   11 2024-01-02 09:30:01.010... 4    evidence  1.01
+5        2014   12 2024-01-02 09:30:01.020  ...         5    evidence  1.02
+
+[2 rows x 18 columns]
+cancel =     channel_no  seq               data_time  ... event_pos formal_view price
+6         2014   13 2024-01-02 09:30:01.0...9    evidence   0.0
+10        2014   31 2024-01-02 09:32:00.010  ...        10    evidence   0.0
+
+[4 rows x 18 columns]
+
+    def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
+        """逐订单汇总初始主动成交；通道序号连续性和存储时间分别保留。"""
+        tables = (order, trade, cancel)
+        if len(set().union(*(set(f.channel_no) for f in tables))) > 1:
+            raise ValueError('one channel is required')
+        if len(set().union(*(set(f.code.astype(str)) for f in tables))) != 1:
+            raise ValueError('one security is required')
+        cutoff = pd.Timestamp(day + ' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
+        start = pd.Timestamp(day)
+        if not start < cutoff <= start + pd.Timedelta(days=1):
+            raise ValueError('replay cutoff must lie within the source trading date')
+        source_times = tuple(datetime_series(f.data_time) for f in tables)
+        if any(times.isna().any() or times.lt(start).any() for times in source_times):
+            raise ValueError('source date identity differs from replay date')
+        if any(times.ge(cutoff).any() for times in source_times):
+>           raise ValueError('source reaches the exclusive cutoff')
+E           ValueError: source reaches the exclusive cutoff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\visible.py:99: ValueError
+__________ test_score_impact_dependency_builds_impacts_without_pairs __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002770C4750D0>
+
+    def test_score_impact_dependency_builds_impacts_without_pairs(monkeypatch):
+        import algobench.formal_engine as module
+    
+        calls = {"impacts": 0, "pairs": 0}
+        original_impacts = module.build_market_impacts
+        original_pairs = module._produce_pair_candidate_source
+    
+        def counted_impacts(*args, **kwargs):
+            calls["impacts"] += 1
+            return original_impacts(*args, **kwargs)
+    
+        def counted_pairs(*args, **kwargs):
+            calls["pairs"] += 1
+            return original_pairs(*args, **kwargs)
+    
+        monkeypatch.setattr(module, "build_market_impacts", counted_impacts)
+        monkeypatch.setattr(module, "_produce_pair_candidate_source", counted_pairs)
+        engine = _single_logic_engine(artifacts=frozenset({Artifact.IMPACTS}))
+    
+>       result = engine.run_stock_day(_synthetic_events())
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1023: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2087: in run_stock_day
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3683: in run
+    result = self._build_artifacts()
+             ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3860: in _build_artifacts
+    self.artifacts = build_shared_artifacts(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:1864: in build_shared_artifacts
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3161: in run
+    result = self._build_graph()
+             ^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3534: in _build_graph
+    self.graph.build(self.selected)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:99: in build
+    self.get(artifact)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3518: in build_impacts
+    plan = ReplayPlan.from_events(self.canonical_events.frame)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:74: in from_events
+    return cls.from_tables(*frames, day=day, cutoff=cutoff,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:120: in from_tables
+    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+order =     channel_no  seq               data_time  ... event_pos formal_view price
+0         2014    1 2024-01-02 09:29:59.9...7    evidence  1.00
+11        2014   90 2024-01-02 10:29:59.999  ...        13    evidence  0.99
+
+[6 rows x 18 columns]
+trade =    channel_no  seq               data_time  ... event_pos formal_view price
+4        2014   11 2024-01-02 09:30:01.010... 4    evidence  1.01
+5        2014   12 2024-01-02 09:30:01.020  ...         5    evidence  1.02
+
+[2 rows x 18 columns]
+cancel =     channel_no  seq               data_time  ... event_pos formal_view price
+6         2014   13 2024-01-02 09:30:01.0...9    evidence   0.0
+10        2014   31 2024-01-02 09:32:00.010  ...        10    evidence   0.0
+
+[4 rows x 18 columns]
+
+    def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
+        """逐订单汇总初始主动成交；通道序号连续性和存储时间分别保留。"""
+        tables = (order, trade, cancel)
+        if len(set().union(*(set(f.channel_no) for f in tables))) > 1:
+            raise ValueError('one channel is required')
+        if len(set().union(*(set(f.code.astype(str)) for f in tables))) != 1:
+            raise ValueError('one security is required')
+        cutoff = pd.Timestamp(day + ' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
+        start = pd.Timestamp(day)
+        if not start < cutoff <= start + pd.Timedelta(days=1):
+            raise ValueError('replay cutoff must lie within the source trading date')
+        source_times = tuple(datetime_series(f.data_time) for f in tables)
+        if any(times.isna().any() or times.lt(start).any() for times in source_times):
+            raise ValueError('source date identity differs from replay date')
+        if any(times.ge(cutoff).any() for times in source_times):
+>           raise ValueError('source reaches the exclusive cutoff')
+E           ValueError: source reaches the exclusive cutoff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\visible.py:99: ValueError
+_ test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns _
+
+    def test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns():
+        catalog = PreregisterCatalog.from_document(_synthetically_calibrated_document())
+        registry = build_formal_scorer_registry()
+        engine = FormalFactorEngine(catalog=catalog, scorer_registry=registry, config=EngineConfig())
+    
+>       result = engine.run_stock_day(_synthetic_events())
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1159: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2087: in run_stock_day
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3683: in run
+    result = self._build_artifacts()
+             ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3860: in _build_artifacts
+    self.artifacts = build_shared_artifacts(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:1864: in build_shared_artifacts
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3161: in run
+    result = self._build_graph()
+             ^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3534: in _build_graph
+    self.graph.build(self.selected)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:99: in build
+    self.get(artifact)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3518: in build_impacts
+    plan = ReplayPlan.from_events(self.canonical_events.frame)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:74: in from_events
+    return cls.from_tables(*frames, day=day, cutoff=cutoff,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:120: in from_tables
+    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+order =     channel_no  seq               data_time  ... event_pos formal_view price
+0         2014    1 2024-01-02 09:29:59.9...7    evidence  1.00
+11        2014   90 2024-01-02 10:29:59.999  ...        13    evidence  0.99
+
+[6 rows x 18 columns]
+trade =    channel_no  seq               data_time  ... event_pos formal_view price
+4        2014   11 2024-01-02 09:30:01.010... 4    evidence  1.01
+5        2014   12 2024-01-02 09:30:01.020  ...         5    evidence  1.02
+
+[2 rows x 18 columns]
+cancel =     channel_no  seq               data_time  ... event_pos formal_view price
+6         2014   13 2024-01-02 09:30:01.0...9    evidence   0.0
+10        2014   31 2024-01-02 09:32:00.010  ...        10    evidence   0.0
+
+[4 rows x 18 columns]
+
+    def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
+        """逐订单汇总初始主动成交；通道序号连续性和存储时间分别保留。"""
+        tables = (order, trade, cancel)
+        if len(set().union(*(set(f.channel_no) for f in tables))) > 1:
+            raise ValueError('one channel is required')
+        if len(set().union(*(set(f.code.astype(str)) for f in tables))) != 1:
+            raise ValueError('one security is required')
+        cutoff = pd.Timestamp(day + ' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
+        start = pd.Timestamp(day)
+        if not start < cutoff <= start + pd.Timedelta(days=1):
+            raise ValueError('replay cutoff must lie within the source trading date')
+        source_times = tuple(datetime_series(f.data_time) for f in tables)
+        if any(times.isna().any() or times.lt(start).any() for times in source_times):
+            raise ValueError('source date identity differs from replay date')
+        if any(times.ge(cutoff).any() for times in source_times):
+>           raise ValueError('source reaches the exclusive cutoff')
+E           ValueError: source reaches the exclusive cutoff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\visible.py:99: ValueError
+_______ test_pair_scoring_store_shadow_and_stream_are_output_equivalent _______
+
+tmp_path = WindowsPath('D:/.pt/a/test_pair_scoring_store_shadow0')
+
+    def test_pair_scoring_store_shadow_and_stream_are_output_equivalent(tmp_path):
+        catalog = PreregisterCatalog.from_document(_synthetically_calibrated_document())
+        registry = build_formal_scorer_registry()
+        results = {}
+        for mode in ("store", "shadow", "stream"):
+            engine = FormalFactorEngine(
+                catalog=catalog,
+                scorer_registry=registry,
+                config=EngineConfig(
+                    output_root=tmp_path / mode,
+                    pair_scoring_mode=mode,
+                    pair_candidate_window_seconds=300.0,
+                    pair_candidate_window_events=100_000,
+                ),
+            )
+>           results[mode] = engine.run_stock_day(
+                _synthetic_events(),
+                pair_candidate_staging_path=tmp_path / f"pairs-{mode}.parquet",
+            )
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1288: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2087: in run_stock_day
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3683: in run
+    result = self._build_artifacts()
+             ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3860: in _build_artifacts
+    self.artifacts = build_shared_artifacts(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:1864: in build_shared_artifacts
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3161: in run
+    result = self._build_graph()
+             ^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3534: in _build_graph
+    self.graph.build(self.selected)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:99: in build
+    self.get(artifact)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3518: in build_impacts
+    plan = ReplayPlan.from_events(self.canonical_events.frame)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:74: in from_events
+    return cls.from_tables(*frames, day=day, cutoff=cutoff,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:120: in from_tables
+    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+order =     channel_no  seq               data_time  ... event_pos formal_view price
+0         2014    1 2024-01-02 09:29:59.9...7    evidence  1.00
+11        2014   90 2024-01-02 10:29:59.999  ...        13    evidence  0.99
+
+[6 rows x 18 columns]
+trade =    channel_no  seq               data_time  ... event_pos formal_view price
+4        2014   11 2024-01-02 09:30:01.010... 4    evidence  1.01
+5        2014   12 2024-01-02 09:30:01.020  ...         5    evidence  1.02
+
+[2 rows x 18 columns]
+cancel =     channel_no  seq               data_time  ... event_pos formal_view price
+6         2014   13 2024-01-02 09:30:01.0...9    evidence   0.0
+10        2014   31 2024-01-02 09:32:00.010  ...        10    evidence   0.0
+
+[4 rows x 18 columns]
+
+    def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
+        """逐订单汇总初始主动成交；通道序号连续性和存储时间分别保留。"""
+        tables = (order, trade, cancel)
+        if len(set().union(*(set(f.channel_no) for f in tables))) > 1:
+            raise ValueError('one channel is required')
+        if len(set().union(*(set(f.code.astype(str)) for f in tables))) != 1:
+            raise ValueError('one security is required')
+        cutoff = pd.Timestamp(day + ' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
+        start = pd.Timestamp(day)
+        if not start < cutoff <= start + pd.Timedelta(days=1):
+            raise ValueError('replay cutoff must lie within the source trading date')
+        source_times = tuple(datetime_series(f.data_time) for f in tables)
+        if any(times.isna().any() or times.lt(start).any() for times in source_times):
+            raise ValueError('source date identity differs from replay date')
+        if any(times.ge(cutoff).any() for times in source_times):
+>           raise ValueError('source reaches the exclusive cutoff')
+E           ValueError: source reaches the exclusive cutoff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\visible.py:99: ValueError
+____________ test_sufficient_stream_never_constructs_parquet_sink _____________
+
+tmp_path = WindowsPath('D:/.pt/a/test_sufficient_stream_never_c0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002770DB26870>
+
+    def test_sufficient_stream_never_constructs_parquet_sink(
+        tmp_path, monkeypatch
+    ):
+        import algobench.formal_pair_stream as stream_module
+    
+        def forbidden(*args, **kwargs):
+            del args, kwargs
+            raise AssertionError("Parquet sink must not be constructed")
+    
+        monkeypatch.setattr(stream_module, "ParquetPairCandidateSink", forbidden)
+        calibration = CalibrationSufficientSink()
+        engine = FormalFactorEngine(
+            catalog=PreregisterCatalog.from_document(
+                _synthetically_calibrated_document()
+            ),
+            scorer_registry=build_formal_scorer_registry(),
+            config=EngineConfig(
+                output_root=tmp_path,
+                phase="all",
+                train_artifact_mode="sufficient",
+                pair_scoring_mode="stream",
+                pair_candidate_window_seconds=300.0,
+                pair_candidate_window_events=100_000,
+            ),
+        )
+    
+>       result = engine.run_stock_day(
+            _synthetic_events(),
+            pair_candidate_sinks=(calibration,),
+        )
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1351: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2087: in run_stock_day
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3683: in run
+    result = self._build_artifacts()
+             ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3860: in _build_artifacts
+    self.artifacts = build_shared_artifacts(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:1864: in build_shared_artifacts
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3161: in run
+    result = self._build_graph()
+             ^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3534: in _build_graph
+    self.graph.build(self.selected)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:99: in build
+    self.get(artifact)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3419: in build_pairs
+    graph.get(Artifact.IMPACTS) if needs_impacts else pd.DataFrame()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3518: in build_impacts
+    plan = ReplayPlan.from_events(self.canonical_events.frame)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:74: in from_events
+    return cls.from_tables(*frames, day=day, cutoff=cutoff,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:120: in from_tables
+    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+order =     channel_no  seq               data_time  ... event_pos formal_view price
+0         2014    1 2024-01-02 09:29:59.9...7    evidence  1.00
+11        2014   90 2024-01-02 10:29:59.999  ...        13    evidence  0.99
+
+[6 rows x 18 columns]
+trade =    channel_no  seq               data_time  ... event_pos formal_view price
+4        2014   11 2024-01-02 09:30:01.010... 4    evidence  1.01
+5        2014   12 2024-01-02 09:30:01.020  ...         5    evidence  1.02
+
+[2 rows x 18 columns]
+cancel =     channel_no  seq               data_time  ... event_pos formal_view price
+6         2014   13 2024-01-02 09:30:01.0...9    evidence   0.0
+10        2014   31 2024-01-02 09:32:00.010  ...        10    evidence   0.0
+
+[4 rows x 18 columns]
+
+    def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
+        """逐订单汇总初始主动成交；通道序号连续性和存储时间分别保留。"""
+        tables = (order, trade, cancel)
+        if len(set().union(*(set(f.channel_no) for f in tables))) > 1:
+            raise ValueError('one channel is required')
+        if len(set().union(*(set(f.code.astype(str)) for f in tables))) != 1:
+            raise ValueError('one security is required')
+        cutoff = pd.Timestamp(day + ' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
+        start = pd.Timestamp(day)
+        if not start < cutoff <= start + pd.Timedelta(days=1):
+            raise ValueError('replay cutoff must lie within the source trading date')
+        source_times = tuple(datetime_series(f.data_time) for f in tables)
+        if any(times.isna().any() or times.lt(start).any() for times in source_times):
+            raise ValueError('source date identity differs from replay date')
+        if any(times.ge(cutoff).any() for times in source_times):
+>           raise ValueError('source reaches the exclusive cutoff')
+E           ValueError: source reaches the exclusive cutoff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\visible.py:99: ValueError
+_________ test_pair_scoring_stream_does_not_reopen_candidate_parquet __________
+
+tmp_path = WindowsPath('D:/.pt/a/test_pair_scoring_stream_does_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002770DC33F20>
+
+    def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
+        tmp_path, monkeypatch
+    ):
+        from snapshot import scheduler as scheduler_module
+    
+        progress_events = []
+        monkeypatch.setattr(
+            scheduler_module,
+            "update_worker_progress",
+            lambda **payload: progress_events.append(payload),
+        )
+    
+        def reject_reopen(*args, **kwargs):
+            del args, kwargs
+            raise AssertionError("stream mode reopened the pair candidate parquet")
+    
+        monkeypatch.setattr(PairCandidateStore, "iter_record_batches", reject_reopen)
+        engine = FormalFactorEngine(
+            catalog=PreregisterCatalog.from_document(_synthetically_calibrated_document()),
+            scorer_registry=build_formal_scorer_registry(),
+            config=EngineConfig(
+                output_root=tmp_path / "stream",
+                pair_scoring_mode="stream",
+                response_execution_mode="optimized",
+                capture_exactness_evidence=True,
+                pair_candidate_window_seconds=300.0,
+                pair_candidate_window_events=100_000,
+            ),
+        )
+>       result = engine.run_stock_day(
+            _synthetic_events(),
+            pair_candidate_staging_path=tmp_path / "pairs-stream.parquet",
+        )
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1504: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2087: in run_stock_day
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3683: in run
+    result = self._build_artifacts()
+             ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3860: in _build_artifacts
+    self.artifacts = build_shared_artifacts(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:1864: in build_shared_artifacts
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3161: in run
+    result = self._build_graph()
+             ^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3534: in _build_graph
+    self.graph.build(self.selected)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:99: in build
+    self.get(artifact)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3419: in build_pairs
+    graph.get(Artifact.IMPACTS) if needs_impacts else pd.DataFrame()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3518: in build_impacts
+    plan = ReplayPlan.from_events(self.canonical_events.frame)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:74: in from_events
+    return cls.from_tables(*frames, day=day, cutoff=cutoff,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:120: in from_tables
+    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+order =     channel_no  seq               data_time  ... event_pos formal_view price
+0         2014    1 2024-01-02 09:29:59.9...7    evidence  1.00
+11        2014   90 2024-01-02 10:29:59.999  ...        13    evidence  0.99
+
+[6 rows x 18 columns]
+trade =    channel_no  seq               data_time  ... event_pos formal_view price
+4        2014   11 2024-01-02 09:30:01.010... 4    evidence  1.01
+5        2014   12 2024-01-02 09:30:01.020  ...         5    evidence  1.02
+
+[2 rows x 18 columns]
+cancel =     channel_no  seq               data_time  ... event_pos formal_view price
+6         2014   13 2024-01-02 09:30:01.0...9    evidence   0.0
+10        2014   31 2024-01-02 09:32:00.010  ...        10    evidence   0.0
+
+[4 rows x 18 columns]
+
+    def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
+        """逐订单汇总初始主动成交；通道序号连续性和存储时间分别保留。"""
+        tables = (order, trade, cancel)
+        if len(set().union(*(set(f.channel_no) for f in tables))) > 1:
+            raise ValueError('one channel is required')
+        if len(set().union(*(set(f.code.astype(str)) for f in tables))) != 1:
+            raise ValueError('one security is required')
+        cutoff = pd.Timestamp(day + ' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
+        start = pd.Timestamp(day)
+        if not start < cutoff <= start + pd.Timedelta(days=1):
+            raise ValueError('replay cutoff must lie within the source trading date')
+        source_times = tuple(datetime_series(f.data_time) for f in tables)
+        if any(times.isna().any() or times.lt(start).any() for times in source_times):
+            raise ValueError('source date identity differs from replay date')
+        if any(times.ge(cutoff).any() for times in source_times):
+>           raise ValueError('source reaches the exclusive cutoff')
+E           ValueError: source reaches the exclusive cutoff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\visible.py:99: ValueError
+____ test_engine_rejects_nonprior_historical_baseline_versions[2024-01-02] ____
+
+version_date = '2024-01-02'
+
+    @pytest.mark.parametrize("version_date", [DAY, "2024-01-03"])
+    def test_engine_rejects_nonprior_historical_baseline_versions(version_date):
+        engine = FormalFactorEngine(
+            catalog=PreregisterCatalog.from_document(_synthetically_calibrated_document()),
+            scorer_registry=build_formal_scorer_registry(),
+            config=EngineConfig(),
+        )
+        invalid = pd.DataFrame(
+            [
+                {
+                    "baseline_schema_version": HIST_BASELINE_SCHEMA_VERSION,
+                    "effective_date": DAY,
+                    "version_date": version_date,
+                    "code": "000001",
+                    "calibration": "calib_histmed_stock",
+                }
+            ]
+        )
+    
+        with pytest.raises(ValueError, match="version_date < current date"):
+>           engine.run_stock_day(
+                _synthetic_events(),
+                historical_baselines={"cancel_intensity": invalid},
+            )
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1658: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2087: in run_stock_day
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3683: in run
+    result = self._build_artifacts()
+             ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3860: in _build_artifacts
+    self.artifacts = build_shared_artifacts(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:1864: in build_shared_artifacts
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3161: in run
+    result = self._build_graph()
+             ^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3534: in _build_graph
+    self.graph.build(self.selected)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:99: in build
+    self.get(artifact)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3518: in build_impacts
+    plan = ReplayPlan.from_events(self.canonical_events.frame)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:74: in from_events
+    return cls.from_tables(*frames, day=day, cutoff=cutoff,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:120: in from_tables
+    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+order =     channel_no  seq               data_time  ... event_pos formal_view price
+0         2014    1 2024-01-02 09:29:59.9...7    evidence  1.00
+11        2014   90 2024-01-02 10:29:59.999  ...        13    evidence  0.99
+
+[6 rows x 18 columns]
+trade =    channel_no  seq               data_time  ... event_pos formal_view price
+4        2014   11 2024-01-02 09:30:01.010... 4    evidence  1.01
+5        2014   12 2024-01-02 09:30:01.020  ...         5    evidence  1.02
+
+[2 rows x 18 columns]
+cancel =     channel_no  seq               data_time  ... event_pos formal_view price
+6         2014   13 2024-01-02 09:30:01.0...9    evidence   0.0
+10        2014   31 2024-01-02 09:32:00.010  ...        10    evidence   0.0
+
+[4 rows x 18 columns]
+
+    def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
+        """逐订单汇总初始主动成交；通道序号连续性和存储时间分别保留。"""
+        tables = (order, trade, cancel)
+        if len(set().union(*(set(f.channel_no) for f in tables))) > 1:
+            raise ValueError('one channel is required')
+        if len(set().union(*(set(f.code.astype(str)) for f in tables))) != 1:
+            raise ValueError('one security is required')
+        cutoff = pd.Timestamp(day + ' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
+        start = pd.Timestamp(day)
+        if not start < cutoff <= start + pd.Timedelta(days=1):
+            raise ValueError('replay cutoff must lie within the source trading date')
+        source_times = tuple(datetime_series(f.data_time) for f in tables)
+        if any(times.isna().any() or times.lt(start).any() for times in source_times):
+            raise ValueError('source date identity differs from replay date')
+        if any(times.ge(cutoff).any() for times in source_times):
+>           raise ValueError('source reaches the exclusive cutoff')
+E           ValueError: source reaches the exclusive cutoff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\visible.py:99: ValueError
+
+During handling of the above exception, another exception occurred:
+
+version_date = '2024-01-02'
+
+    @pytest.mark.parametrize("version_date", [DAY, "2024-01-03"])
+    def test_engine_rejects_nonprior_historical_baseline_versions(version_date):
+        engine = FormalFactorEngine(
+            catalog=PreregisterCatalog.from_document(_synthetically_calibrated_document()),
+            scorer_registry=build_formal_scorer_registry(),
+            config=EngineConfig(),
+        )
+        invalid = pd.DataFrame(
+            [
+                {
+                    "baseline_schema_version": HIST_BASELINE_SCHEMA_VERSION,
+                    "effective_date": DAY,
+                    "version_date": version_date,
+                    "code": "000001",
+                    "calibration": "calib_histmed_stock",
+                }
+            ]
+        )
+    
+>       with pytest.raises(ValueError, match="version_date < current date"):
+E       AssertionError: Regex pattern did not match.
+E        Regex: 'version_date < current date'
+E        Input: 'source reaches the exclusive cutoff'
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1657: AssertionError
+____ test_engine_rejects_nonprior_historical_baseline_versions[2024-01-03] ____
+
+version_date = '2024-01-03'
+
+    @pytest.mark.parametrize("version_date", [DAY, "2024-01-03"])
+    def test_engine_rejects_nonprior_historical_baseline_versions(version_date):
+        engine = FormalFactorEngine(
+            catalog=PreregisterCatalog.from_document(_synthetically_calibrated_document()),
+            scorer_registry=build_formal_scorer_registry(),
+            config=EngineConfig(),
+        )
+        invalid = pd.DataFrame(
+            [
+                {
+                    "baseline_schema_version": HIST_BASELINE_SCHEMA_VERSION,
+                    "effective_date": DAY,
+                    "version_date": version_date,
+                    "code": "000001",
+                    "calibration": "calib_histmed_stock",
+                }
+            ]
+        )
+    
+        with pytest.raises(ValueError, match="version_date < current date"):
+>           engine.run_stock_day(
+                _synthetic_events(),
+                historical_baselines={"cancel_intensity": invalid},
+            )
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1658: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2087: in run_stock_day
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3683: in run
+    result = self._build_artifacts()
+             ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3860: in _build_artifacts
+    self.artifacts = build_shared_artifacts(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:1864: in build_shared_artifacts
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3161: in run
+    result = self._build_graph()
+             ^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3534: in _build_graph
+    self.graph.build(self.selected)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:99: in build
+    self.get(artifact)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3518: in build_impacts
+    plan = ReplayPlan.from_events(self.canonical_events.frame)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:74: in from_events
+    return cls.from_tables(*frames, day=day, cutoff=cutoff,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:120: in from_tables
+    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+order =     channel_no  seq               data_time  ... event_pos formal_view price
+0         2014    1 2024-01-02 09:29:59.9...7    evidence  1.00
+11        2014   90 2024-01-02 10:29:59.999  ...        13    evidence  0.99
+
+[6 rows x 18 columns]
+trade =    channel_no  seq               data_time  ... event_pos formal_view price
+4        2014   11 2024-01-02 09:30:01.010... 4    evidence  1.01
+5        2014   12 2024-01-02 09:30:01.020  ...         5    evidence  1.02
+
+[2 rows x 18 columns]
+cancel =     channel_no  seq               data_time  ... event_pos formal_view price
+6         2014   13 2024-01-02 09:30:01.0...9    evidence   0.0
+10        2014   31 2024-01-02 09:32:00.010  ...        10    evidence   0.0
+
+[4 rows x 18 columns]
+
+    def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
+        """逐订单汇总初始主动成交；通道序号连续性和存储时间分别保留。"""
+        tables = (order, trade, cancel)
+        if len(set().union(*(set(f.channel_no) for f in tables))) > 1:
+            raise ValueError('one channel is required')
+        if len(set().union(*(set(f.code.astype(str)) for f in tables))) != 1:
+            raise ValueError('one security is required')
+        cutoff = pd.Timestamp(day + ' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
+        start = pd.Timestamp(day)
+        if not start < cutoff <= start + pd.Timedelta(days=1):
+            raise ValueError('replay cutoff must lie within the source trading date')
+        source_times = tuple(datetime_series(f.data_time) for f in tables)
+        if any(times.isna().any() or times.lt(start).any() for times in source_times):
+            raise ValueError('source date identity differs from replay date')
+        if any(times.ge(cutoff).any() for times in source_times):
+>           raise ValueError('source reaches the exclusive cutoff')
+E           ValueError: source reaches the exclusive cutoff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\visible.py:99: ValueError
+
+During handling of the above exception, another exception occurred:
+
+version_date = '2024-01-03'
+
+    @pytest.mark.parametrize("version_date", [DAY, "2024-01-03"])
+    def test_engine_rejects_nonprior_historical_baseline_versions(version_date):
+        engine = FormalFactorEngine(
+            catalog=PreregisterCatalog.from_document(_synthetically_calibrated_document()),
+            scorer_registry=build_formal_scorer_registry(),
+            config=EngineConfig(),
+        )
+        invalid = pd.DataFrame(
+            [
+                {
+                    "baseline_schema_version": HIST_BASELINE_SCHEMA_VERSION,
+                    "effective_date": DAY,
+                    "version_date": version_date,
+                    "code": "000001",
+                    "calibration": "calib_histmed_stock",
+                }
+            ]
+        )
+    
+>       with pytest.raises(ValueError, match="version_date < current date"):
+E       AssertionError: Regex pattern did not match.
+E        Regex: 'version_date < current date'
+E        Input: 'source reaches the exclusive cutoff'
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1657: AssertionError
+____________ test_vendor_trade_side_never_changes_score_v1_outputs ____________
+
+    def test_vendor_trade_side_never_changes_score_v1_outputs():
+        engine = FormalFactorEngine(
+            catalog=PreregisterCatalog.from_document(_synthetically_calibrated_document()),
+            scorer_registry=build_formal_scorer_registry(),
+            config=EngineConfig(),
+        )
+        agrees = _synthetic_events()
+        disagrees = _synthetic_events()
+        agrees["vendor_aggressor_side_raw"] = pd.NA
+        disagrees["vendor_aggressor_side_raw"] = pd.NA
+        agrees.loc[agrees["etype"].eq("trade"), "vendor_aggressor_side_raw"] = "B"
+        disagrees.loc[disagrees["etype"].eq("trade"), "vendor_aggressor_side_raw"] = "S"
+    
+>       agrees_result = engine.run_stock_day(agrees)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1677: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2087: in run_stock_day
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3683: in run
+    result = self._build_artifacts()
+             ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3860: in _build_artifacts
+    self.artifacts = build_shared_artifacts(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:1864: in build_shared_artifacts
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3161: in run
+    result = self._build_graph()
+             ^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3534: in _build_graph
+    self.graph.build(self.selected)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:99: in build
+    self.get(artifact)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3518: in build_impacts
+    plan = ReplayPlan.from_events(self.canonical_events.frame)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:74: in from_events
+    return cls.from_tables(*frames, day=day, cutoff=cutoff,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:120: in from_tables
+    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+order =     channel_no  seq               data_time  ... event_pos formal_view price
+0         2014    1 2024-01-02 09:29:59.9...7    evidence  1.00
+11        2014   90 2024-01-02 10:29:59.999  ...        13    evidence  0.99
+
+[6 rows x 18 columns]
+trade =    channel_no  seq               data_time  ... event_pos formal_view price
+4        2014   11 2024-01-02 09:30:01.010... 4    evidence  1.01
+5        2014   12 2024-01-02 09:30:01.020  ...         5    evidence  1.02
+
+[2 rows x 18 columns]
+cancel =     channel_no  seq               data_time  ... event_pos formal_view price
+6         2014   13 2024-01-02 09:30:01.0...9    evidence   0.0
+10        2014   31 2024-01-02 09:32:00.010  ...        10    evidence   0.0
+
+[4 rows x 18 columns]
+
+    def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
+        """逐订单汇总初始主动成交；通道序号连续性和存储时间分别保留。"""
+        tables = (order, trade, cancel)
+        if len(set().union(*(set(f.channel_no) for f in tables))) > 1:
+            raise ValueError('one channel is required')
+        if len(set().union(*(set(f.code.astype(str)) for f in tables))) != 1:
+            raise ValueError('one security is required')
+        cutoff = pd.Timestamp(day + ' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
+        start = pd.Timestamp(day)
+        if not start < cutoff <= start + pd.Timedelta(days=1):
+            raise ValueError('replay cutoff must lie within the source trading date')
+        source_times = tuple(datetime_series(f.data_time) for f in tables)
+        if any(times.isna().any() or times.lt(start).any() for times in source_times):
+            raise ValueError('source date identity differs from replay date')
+        if any(times.ge(cutoff).any() for times in source_times):
+>           raise ValueError('source reaches the exclusive cutoff')
+E           ValueError: source reaches the exclusive cutoff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\visible.py:99: ValueError
+__________ test_daily_shard_contains_all_stocks_hashes_and_telemetry __________
+
+tmp_path = WindowsPath('D:/.pt/a/test_daily_shard_contains_all_0')
+
+    def test_daily_shard_contains_all_stocks_hashes_and_telemetry(tmp_path):
+        catalog = PreregisterCatalog.from_document(_synthetically_calibrated_document())
+        engine = FormalFactorEngine(
+            catalog=catalog,
+            scorer_registry=build_formal_scorer_registry(),
+            config=EngineConfig(output_root=tmp_path),
+        )
+        second = _synthetic_events("000002")
+>       run = engine.run_day(
+            date=DAY,
+            stock_day_events={"000002": second, "000001": _synthetic_events("000001")},
+        )
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1692: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2311: in run_day
+    result = self.run_stock_day(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2087: in run_stock_day
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3683: in run
+    result = self._build_artifacts()
+             ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3860: in _build_artifacts
+    self.artifacts = build_shared_artifacts(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:1864: in build_shared_artifacts
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3161: in run
+    result = self._build_graph()
+             ^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3534: in _build_graph
+    self.graph.build(self.selected)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:99: in build
+    self.get(artifact)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal\artifacts.py:89: in get
+    value = self._builders[key](self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3518: in build_impacts
+    plan = ReplayPlan.from_events(self.canonical_events.frame)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:74: in from_events
+    return cls.from_tables(*frames, day=day, cutoff=cutoff,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\szse.py:120: in from_tables
+    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+order =     channel_no  seq               data_time  ... event_pos formal_view price
+0         2014    1 2024-01-02 09:29:59.9...7    evidence  1.00
+11        2014   90 2024-01-02 10:29:59.999  ...        13    evidence  0.99
+
+[6 rows x 18 columns]
+trade =    channel_no  seq               data_time  ... event_pos formal_view price
+4        2014   11 2024-01-02 09:30:01.010... 4    evidence  1.01
+5        2014   12 2024-01-02 09:30:01.020  ...         5    evidence  1.02
+
+[2 rows x 18 columns]
+cancel =     channel_no  seq               data_time  ... event_pos formal_view price
+6         2014   13 2024-01-02 09:30:01.0...9    evidence   0.0
+10        2014   31 2024-01-02 09:32:00.010  ...        10    evidence   0.0
+
+[4 rows x 18 columns]
+
+    def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
+        """逐订单汇总初始主动成交；通道序号连续性和存储时间分别保留。"""
+        tables = (order, trade, cancel)
+        if len(set().union(*(set(f.channel_no) for f in tables))) > 1:
+            raise ValueError('one channel is required')
+        if len(set().union(*(set(f.code.astype(str)) for f in tables))) != 1:
+            raise ValueError('one security is required')
+        cutoff = pd.Timestamp(day + ' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
+        start = pd.Timestamp(day)
+        if not start < cutoff <= start + pd.Timedelta(days=1):
+            raise ValueError('replay cutoff must lie within the source trading date')
+        source_times = tuple(datetime_series(f.data_time) for f in tables)
+        if any(times.isna().any() or times.lt(start).any() for times in source_times):
+            raise ValueError('source date identity differs from replay date')
+        if any(times.ge(cutoff).any() for times in source_times):
+>           raise ValueError('source reaches the exclusive cutoff')
+E           ValueError: source reaches the exclusive cutoff
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\replay\visible.py:99: ValueError
+============================== warnings summary ===============================
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\sse_public_adapter.py:160: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)
+
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\sse_public_adapter.py:177: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
+
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\sse_visible_input.py:108: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED 因子\algobench\tests\test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[False-False]
+FAILED 因子\algobench\tests\test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[False-True]
+FAILED 因子\algobench\tests\test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[True-False]
+FAILED 因子\algobench\tests\test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[True-True]
+FAILED 因子\algobench\tests\test_formal_engine.py::test_shared_artifacts_build_lifecycle_and_prestate_once
+FAILED 因子\algobench\tests\test_formal_engine.py::test_pair_lifecycle_projection_preserves_exact_candidates
+FAILED 因子\algobench\tests\test_formal_engine.py::test_prepared_pair_lifecycle_preserves_exact_candidates
+FAILED 因子\algobench\tests\test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[1-False]
+FAILED 因子\algobench\tests\test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[1-True]
+FAILED 因子\algobench\tests\test_formal_engine.py::test_pending_and_blocked_specs_are_not_scored_and_are_telemetried
+FAILED 因子\algobench\tests\test_formal_engine.py::test_score_impact_dependency_builds_impacts_without_pairs
+FAILED 因子\algobench\tests\test_formal_engine.py::test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns
+FAILED 因子\algobench\tests\test_formal_engine.py::test_pair_scoring_store_shadow_and_stream_are_output_equivalent
+FAILED 因子\algobench\tests\test_formal_engine.py::test_sufficient_stream_never_constructs_parquet_sink
+FAILED 因子\algobench\tests\test_formal_engine.py::test_pair_scoring_stream_does_not_reopen_candidate_parquet
+FAILED 因子\algobench\tests\test_formal_engine.py::test_engine_rejects_nonprior_historical_baseline_versions[2024-01-02]
+FAILED 因子\algobench\tests\test_formal_engine.py::test_engine_rejects_nonprior_historical_baseline_versions[2024-01-03]
+FAILED 因子\algobench\tests\test_formal_engine.py::test_vendor_trade_side_never_changes_score_v1_outputs
+FAILED 因子\algobench\tests\test_formal_engine.py::test_daily_shard_contains_all_stocks_hashes_and_telemetry
+19 failed, 47 passed, 2 skipped, 4 warnings in 25.19s

@@ -1,0 +1,24 @@
+{
+  "schema_version": "sse-performance-local-cleanup-v1",
+  "state": "complete",
+  "purpose": "Completed historical baseline comparison helper; audit logs preserved in report evidence",
+  "references": [],
+  "inventory": [
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse_engine_baseline.py",
+      "bytes": 264,
+      "sha256": "f2149de274495128454508f47dfd91727d620896c406de6e37a51a3c3b987264",
+      "modified_utc": "2026-10-24T16:19:11.5479757Z",
+      "owner": "MENGER_R9\\19927"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\__pycache__\\sse_engine_baseline.cpython-312-pytest-8.4.2.pyc",
+      "bytes": 771,
+      "sha256": "b1a3898d1e6b024c901dc0b24751fb7e1b5eae42915c8b6846ff4f9d0fc8e7c4",
+      "modified_utc": "2026-10-24T16:19:13.3218047Z",
+      "owner": "MENGER_R9\\19927"
+    }
+  ],
+  "verified_absent": true,
+  "deleted_bytes": 1035.0
+}
