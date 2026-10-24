@@ -7,10 +7,10 @@ cd /home/wangly/src/sirui-quant-research
 [[ $(git branch --show-current) == main ]]
 [[ -z $(git status --porcelain=v1 --untracked-files=all) ]]
 source scripts/server-env.sh
-control=/home/wangly/.local/state/sirui/corrected344-production-20261024
-hot=/tmp/wangly-corrected344-production-20261024
-run=/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024/factor-bank
-scratch=/home/wangly/hdd-store/scratch/sirui/corrected344-production-20261024
+control=/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z
+hot=/tmp/wangly-corrected344-production-20261024T1547Z
+run=/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank
+scratch=/home/wangly/hdd-store/scratch/sirui/corrected344-production-20261024T1547Z
 mkdir -p "$control" "$hot"
 export SIRUI_MEM_QUOTA_GIB=100
 export SIRUI_GUARD_RUNTIME_ROOT="$control/guard-runtime"

@@ -18,7 +18,7 @@
 
 ## 存储与边界
 
-账户wangly，运行副本`/home/wangly/src/sirui-quant-research`。结果唯一位置`/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024/factor-bank`。热派生上限8GiB；系统盘控制材料预算100MiB，至少保留3GiB。
+账户wangly，运行副本`/home/wangly/src/sirui-quant-research`。结果唯一位置`/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank`。热派生上限8GiB；系统盘控制材料预算100MiB，至少保留3GiB。cgroup未提供`io.stat`时，IO字节记录为不可用，不填零；CPU、内存、实际输入行数和端到端耗时继续记录。
 
 2026-10-24现场accountinfo读数407,181,086,695字节，硬配额500,000,000,000字节，桶未启用版本。r08验收后182,788,039字节，其中115,504,903字节为可按已有合同摘要的成功遥测。正式任务保留产物预算60GB，额外待验收峰值8GB，故障与未解释增长余量20GB；合计495,181,086,695字节。每日检查本任务实际对象大小及账户摘要，超过预算即停止新日期。当前wangly未发现其他业务计算；其他任务不分配本任务余量。仅保存派生结果，原始L2保持在内存。
 

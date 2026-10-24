@@ -166,12 +166,16 @@ def day_inventory(objects, root, day, attempt):
 def counters():
     scope = Path(observe_scope_resources()["scope"])
     cpu = dict(line.split() for line in (scope/"cpu.stat").read_text().splitlines())
+    try:
+        io_rows = (scope/"io.stat").read_text().splitlines()
+    except FileNotFoundError:
+        return dict(cpu_seconds=int(cpu["usage_usec"])/1e6,rbytes=None,wbytes=None,io_status="unavailable")
     io = {"rbytes":0,"wbytes":0}
-    for line in (scope/"io.stat").read_text().splitlines():
+    for line in io_rows:
         fields = dict(item.split("=") for item in line.split()[1:])
         for key in io:
             io[key] += int(fields.get(key,0))
-    return dict(cpu_seconds=int(cpu["usage_usec"])/1e6, **io)
+    return dict(cpu_seconds=int(cpu["usage_usec"])/1e6,io_status="observed",**io)
 
 
 def run(args):
@@ -243,8 +247,10 @@ def run(args):
                 seconds = business_clock()-started
                 cpu = after["cpu_seconds"]-before["cpu_seconds"]
                 metrics = dict(date=day, active_wall_seconds=seconds, cpu_seconds=cpu,
-                    average_effective_cores=cpu/seconds, read_bytes=after["rbytes"]-before["rbytes"],
-                    written_bytes=after["wbytes"]-before["wbytes"], resources=observe_scope_resources(),
+                    average_effective_cores=cpu/seconds,
+                    read_bytes=after["rbytes"]-before["rbytes"] if after["rbytes"] is not None and before["rbytes"] is not None else None,
+                    written_bytes=after["wbytes"]-before["wbytes"] if after["wbytes"] is not None and before["wbytes"] is not None else None,
+                    io_status=after["io_status"],resources=observe_scope_resources(),
                     accepted_day_wall_seconds=completed["business_wall_seconds"], performance_passed=completed["performance_passed"],
                     fresh_sources=fresh_sources, complete_business_timing=completed["complete_business_timing"])
                 store.write_json(Path("production_days")/day/"metrics.json", metrics)

@@ -61,3 +61,11 @@ def test_daily_inventory_fails_before_unbounded_listing():
     client=Client()
     with pytest.raises(ValueError):m.day_inventory(client,Path(m.PRODUCTION_BANK),"2024-01-02","r01")
     assert client.calls==20
+
+
+def test_resource_counters_distinguish_unavailable_io_from_zero(tmp_path,monkeypatch):
+    monkeypatch.setattr(m,"observe_scope_resources",lambda:dict(scope=str(tmp_path)))
+    (tmp_path/"cpu.stat").write_text("usage_usec 1200000\n")
+    assert m.counters()==dict(cpu_seconds=1.2,rbytes=None,wbytes=None,io_status="unavailable")
+    (tmp_path/"io.stat").write_text("8:0 rbytes=0 wbytes=123 rios=0 wios=1\n")
+    assert m.counters()==dict(cpu_seconds=1.2,rbytes=0,wbytes=123,io_status="observed")

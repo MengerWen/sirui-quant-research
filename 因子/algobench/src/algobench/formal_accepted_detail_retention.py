@@ -14,7 +14,7 @@ from .durable_control import durable_json, durable_bytes
 
 SCHEMA = "accepted-day-detail-summary-v1"
 BANK = "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/"
-PRODUCTION_BANK = "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024/factor-bank/"
+PRODUCTION_BANK = "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/"
 APPROVED_BANKS = (BANK, PRODUCTION_BANK)
 DETAIL_FIELDS = ("stock_proxy_bank_telemetry", "stock_response_telemetry", "stock_day_phase_rows",
                  "stock_day_exactness_evidence")
