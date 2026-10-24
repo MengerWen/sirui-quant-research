@@ -108,8 +108,9 @@ def test_public_whole_day_actions_preserve_both_variant_supports_across_batches(
     initial = book()
     initial[0] = (1,'09:29:58',1,'B',500,9.96)
     raw = tables(initial+[(4,'09:30:00',10,'B',100,9.97),
-        (6,'09:30:01',11,'B',100,9.98),(8,'09:30:02',12,'B',100,9.99)],[],
-        [(5,'09:30:00.5',10,'B',50),(7,'09:30:01.5',10,'B',50)])
+        (5,'09:30:00.2',20,'B',100,9.98),(7,'09:30:01',11,'B',100,9.99),
+        (10,'09:30:02',12,'B',100,9.99)],[],
+        [(6,'09:30:00.5',10,'B',50),(9,'09:30:01.5',10,'B',50)])
     value, _ = adapt_tables(raw)
     quote = resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
     scales = dict.fromkeys(OBSERVED_SCALES,1.)
