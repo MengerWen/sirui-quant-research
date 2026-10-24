@@ -16,6 +16,7 @@
 | `finalize_accepted_day` | 完整科学验收后释放已消费逐订单组件并保留证据，旧读取入口继续核验 | 使用原发布命名空间，直接复用，计入完整业务耗时 |
 | `DailyScheduler/QueryPlan.for_research` | 单日范围页、账户 SQL 锁、预算二分、4 解析线程；现有 12→16 计算、8 桶、16 发布、12 审计配置有历史完整日证据 | 沿用资源配置，保留 100G/1600%/swap0、600 秒 CPU 进展 watchdog 和交易冻结 |
 | `build_impacts → ReplayPlan.from_events → szse_visible_tables` / `visible_numeric.numeric_visible_evidence` | r03 市场冲击累计 413.948 秒；000988 剖析两次计划构建累计 2.348 秒，其中既有分类入口使用 Python 订单簿；数值扫描只覆盖即时撤余合同 | 扩展同一个数值扫描支持历史分类的 Z、R_a/R_b/R_c 和 ambiguous 策略；保留完整公共入口及失败回退，对照原 Python 四表、分类、诊断及闭合证明逐值精确验收，不复用科学含义不同的回放计划 |
+| `DayBucketPipeline.observe/finish`、`merge_day_fragments` | r04 日末桶合并发布 24.131 秒；已有数值、完整股票、发布失败和空间上限测试。默认配置未启用边评分边发布 | corrected-344 P75 配置采用 256 MiB 目标桶、32 桶上限，复用评分池在取数完成后发布；仍按原完整库存提交、逐组件 SHA 回读和逐订单科学验收；保留 8 GiB 热空间硬上限 |
 
 ## 执行与验收
 
