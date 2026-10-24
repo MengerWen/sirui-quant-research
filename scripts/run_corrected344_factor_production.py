@@ -155,7 +155,7 @@ def day_inventory(objects, root, day, attempt):
     for prefix in prefixes:
         token = None
         for page in range(20):
-            result = storage_read(objects.page,prefix,token=token)
+            result = storage_read(objects.page,prefix,token=token,limit=4)
             total += sum(row["bytes"] for row in result["rows"])
             count += len(result["rows"])
             if result["complete"]:
