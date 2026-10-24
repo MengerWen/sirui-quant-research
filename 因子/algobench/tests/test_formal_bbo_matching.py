@@ -388,7 +388,8 @@ def test_whole_day_singleton_actions_and_shared_statistics_match_batch_supports(
 
 
 @pytest.mark.parametrize('budget',[0,1,1024*1024])
-def test_shared_batch_windows_cover_variant_specific_viability_and_capacity(budget):
+@pytest.mark.parametrize('activity',['superset','disjoint'])
+def test_shared_batch_windows_cover_variant_specific_viability_and_capacity(budget,activity):
     from algobench.formal_bbo_matching import BboResponseInputs,BboWindowFeatureCache
     artifacts = _fixture()
     params = replace(PARAMS,lambda42=0.)
@@ -404,7 +405,8 @@ def test_shared_batch_windows_cover_variant_specific_viability_and_capacity(budg
     collectors = [BboResponseCollector(artifacts,params,inputs=value,support_only=True) for value in inputs]
     reference = BboResponseCollector(artifacts,params,support_only=True)
     def activity_profiles(arrays, params, positions, profiles):
-        return np.maximum(profiles[0],.5),profiles[1],profiles[2]
+        aggressive = np.maximum(profiles[0],.5) if activity=='superset' else np.asarray([.5,0.])
+        return aggressive,profiles[1],profiles[2]
     inputs[1].public_profiles = reference.inputs.public_profiles = activity_profiles
     collectors[0].consume(batch)
     collectors[1].consume(batch)
@@ -414,7 +416,9 @@ def test_shared_batch_windows_cover_variant_specific_viability_and_capacity(budg
     assert actual.telemetry['positive_response_candidates']==expected.telemetry['positive_response_candidates']>0
     assert cache.bytes<=budget
     if budget==1024*1024:
-        assert cache.hits>0 and cache.reused_window_pairs>0
+        assert cache.hits>0
+        if activity=='superset':
+            assert cache.reused_window_pairs>0
         for geometry,covered,chunks,_ in cache.entries.values():
             assert covered.base is None
             assert all(array.base is None for array in geometry.values())

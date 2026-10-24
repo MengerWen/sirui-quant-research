@@ -1330,7 +1330,12 @@ class BboResponseCollector:
         entry = cache.lookup(key,p)
         if entry is not None:
             _,covered,chunks,_ = entry
+            covered_is_viable = bool(np.all(viable[covered]))
             for chunk in chunks:
+                if covered_is_viable:
+                    cache.reused_window_pairs += len(chunk[0])
+                    yield chunk
+                    continue
                 use = viable[chunk[0]]
                 cache.reused_window_pairs += int(np.count_nonzero(use))
                 if use.all():
