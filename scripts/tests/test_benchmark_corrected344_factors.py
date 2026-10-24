@@ -3,6 +3,17 @@ import pytest
 from benchmark_corrected344_factors import select_p75
 
 
+@pytest.mark.parametrize("instrumented,diagnostic", [(False, False), (False, True), (True, False), (True, True)])
+def test_profile_diagnostics_are_explicit_and_cannot_be_optimized_samples(instrumented, diagnostic):
+    from benchmark_corrected344_factors import benchmark_role
+    if instrumented != diagnostic:
+        with pytest.raises(ValueError, match="explicit diagnostic"):
+            benchmark_role(profile_instrumented=instrumented, diagnostic_profile=diagnostic)
+    else:
+        assert benchmark_role(profile_instrumented=instrumented,
+            diagnostic_profile=diagnostic) == ("diagnostic" if diagnostic else "optimized")
+
+
 def test_p75_uses_exact_complete_workload_and_stable_date_ties():
     dates = [f"day-{index:03d}" for index in range(601)]
     rows = [dict(date=day, input_rows=index + 1) for index, day in enumerate(dates)]

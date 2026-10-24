@@ -167,6 +167,12 @@ def load_identity(args):
     return manifest, identity
 
 
+def benchmark_role(*, profile_instrumented, diagnostic_profile):
+    if profile_instrumented != diagnostic_profile:
+        raise ValueError("profiling requires an explicit diagnostic profile run and active instrumentation")
+    return "diagnostic" if diagnostic_profile else "optimized"
+
+
 def run(args):
     observe_scope_resources()
     for path in (args.output_root, args.scratch_root, args.hot_root):
@@ -176,13 +182,14 @@ def run(args):
     publisher = object_publication_settings(args)
     store = ReceiptStore(args.output_root, args.hot_root, identity, manifest, publisher=publisher)
     store.root.mkdir(parents=True, exist_ok=False)
+    instrumented = profiling_active()
+    role = benchmark_role(profile_instrumented=instrumented,
+        diagnostic_profile=getattr(args, "diagnostic_profile", False))
     header = dict(schema_version="corrected-344-benchmark-startup-v1", identity=identity, dates=[args.date],
-        attempt=args.attempt, role="optimized", fresh_process=True, process_pid=os.getpid(),
-        cache_identity=cache_identity(), profile_instrumented=profiling_active(),
+        attempt=args.attempt, role=role, fresh_process=True, process_pid=os.getpid(),
+        cache_identity=cache_identity(), profile_instrumented=instrumented,
         source_reuse=False, precomputed_inputs=False, output_root=str(args.output_root),
         scratch_root=str(args.scratch_root), hot_root=str(args.hot_root))
-    if header["profile_instrumented"]:
-        raise ValueError("complete benchmark requires an uninstrumented process")
     store.write_json("run_identity.json", identity)
     store.write_json("benchmark_startup.json", header)
     args.feature_manifest = DEFAULT_SCOPE
@@ -240,6 +247,7 @@ def main():
     business.add_argument("--expected-revision", required=True)
     business.add_argument("--date", required=True)
     business.add_argument("--attempt", required=True)
+    business.add_argument("--diagnostic-profile", action="store_true")
     check = sub.add_parser("accept")
     for name in ("output-root", "hot-root", "guard-manifest"):
         check.add_argument("--" + name, type=Path, required=True)
