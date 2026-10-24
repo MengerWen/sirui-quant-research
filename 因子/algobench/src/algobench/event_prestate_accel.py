@@ -1715,6 +1715,15 @@ _compiled_replay = (
 )
 
 
+def _topn_lists(values, counts):
+    """保持 Python 整数列表与各行有效档数，批量转换数值缓冲。"""
+    rows = values.tolist()
+    width = values.shape[1]
+    for position in np.flatnonzero(counts != width):
+        rows[position] = rows[position][:int(counts[position])]
+    return rows
+
+
 def _materialize(
     windows: EventWindows,
     events: pd.DataFrame,
@@ -1823,22 +1832,10 @@ def _materialize(
             bid_top_prices[np.arange(row_count), np.minimum(np.maximum(bid_top_count - 1, 0), bid_top_prices.shape[1]-1)], np.nan),
         "ask_topn_boundary_pre": lambda: np.where(ask_top_count > 0,
             ask_top_prices[np.arange(row_count), np.minimum(np.maximum(ask_top_count - 1, 0), ask_top_prices.shape[1]-1)], np.nan),
-        "bid_prices_topn_pre": lambda: [
-            bid_top_prices[i, : bid_top_count[i]].tolist()
-            for i in range(row_count)
-        ],
-        "bid_qty_topn_pre": lambda: [
-            bid_top_qty[i, : bid_top_count[i]].tolist()
-            for i in range(row_count)
-        ],
-        "ask_prices_topn_pre": lambda: [
-            ask_top_prices[i, : ask_top_count[i]].tolist()
-            for i in range(row_count)
-        ],
-        "ask_qty_topn_pre": lambda: [
-            ask_top_qty[i, : ask_top_count[i]].tolist()
-            for i in range(row_count)
-        ],
+        "bid_prices_topn_pre": lambda: _topn_lists(bid_top_prices, bid_top_count),
+        "bid_qty_topn_pre": lambda: _topn_lists(bid_top_qty, bid_top_count),
+        "ask_prices_topn_pre": lambda: _topn_lists(ask_top_prices, ask_top_count),
+        "ask_qty_topn_pre": lambda: _topn_lists(ask_top_qty, ask_top_count),
         "bid_depth_topn_pre": lambda: scalar[:, _BID_TOP_QTY],
         "ask_depth_topn_pre": lambda: scalar[:, _ASK_TOP_QTY],
         "bid_depth_total_pre": lambda: scalar[:, _BID_TOTAL_QTY],

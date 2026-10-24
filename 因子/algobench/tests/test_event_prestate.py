@@ -667,3 +667,14 @@ def test_qty_ahead_price_time_fifo_is_updated_before_every_action():
     ] == [60, 160, 0, 40, 0, 25, 25, 65, 25, 75]
     assert _row(frame, 12, "trade_ask")["qty_ahead_pre"] == 0
     assert _row(frame, 15, "trade_ask")["qty_ahead_pre"] == 0
+
+
+def test_numeric_topn_lists_preserve_prefixes_and_wide_integers():
+    from algobench.event_prestate_accel import _topn_lists
+    values = np.asarray([[2**53+9,2**63-1,-7],[0,5,6],[8,9,10],[11,12,13]], dtype=np.int64)
+    counts = np.asarray([3,0,1,2],dtype=np.int64)
+    actual = _topn_lists(values,counts)
+    assert actual == [values[i,:counts[i]].tolist() for i in range(len(values))]
+    assert all(type(value) is int for row in actual for value in row)
+    assert _topn_lists(values[:0],counts[:0]) == []
+    assert _topn_lists(np.empty((2,0),dtype=np.int64),np.zeros(2,dtype=np.int64)) == [[],[]]
