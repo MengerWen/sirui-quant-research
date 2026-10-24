@@ -94,10 +94,12 @@ def prepare_lifecycle_kernel():
     _replay.disable_compile()
 
 
-def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None):
+def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, materialize_children=True):
     """Return the full v1 ledger, or None when its clean-ledger proof does not apply."""
     if njit is None or events.empty:
         return None
+    if not materialize_children and _column_hashes is not None:
+        raise ValueError('full lifecycle identity requires materialized child events')
     from . import formal_lifecycle as reference
     day, code, channel = reference._validate_stock_day(events)
     reference._validate_view_boundaries(events, day, window_spec)
@@ -182,7 +184,7 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None):
     price_values = events.price_tick.tolist()
     vendor_trade = ([reference._optional_vendor_side(value) for value in events.vendor_aggressor_side_raw.iloc[trade_pos]]
         if "vendor_aggressor_side_raw" in events else [None] * len(trade_pos))
-    for pos, vendor in zip(trade_pos, vendor_trade):
+    for pos, vendor in (zip(trade_pos, vendor_trade) if materialize_children else ()):
         a, b = bid[pos], ask[pos]
         if target[a] < 0 and target[b] < 0:
             continue
@@ -200,7 +202,7 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None):
                     counterparty_order_id=ids_values[other], remaining_before=int(before[pos, role]),
                     remaining_after=int(after[pos, role]), **formal, vendor_aggressor_side_raw=vendor,
                     vendor_agrees_formal=agreement))
-    for pos, vendor in zip(cancel_pos, vendor_cancel):
+    for pos, vendor in (zip(cancel_pos, vendor_cancel) if materialize_children else ()):
         index = target[owner[pos]]
         if index >= 0:
             cancels[index].append(dict(seq=seq_values[pos], ts=timestamps[pos], qty=quantity_values[pos],

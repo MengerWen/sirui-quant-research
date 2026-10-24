@@ -49,12 +49,15 @@ def test_observed_lineage_resolves_the_actual_sse_replay():
     assert observed_replay_lineage(frame, replay_options=options, is_sse=True)['resolved_replay_options'] == expected.metadata()
 
 
-def test_public_kernel_direct_arrays_match_lifecycle_candidate_summary():
+def test_public_kernel_direct_arrays_match_lifecycle_candidate_summary(monkeypatch):
     from dataclasses import replace
     from test_sse_order_flow import tables, book
     from test_sse_public_adapter import adapt_tables, WINDOW
     from algobench.formal_sse_calibration import collect_kernels
     from algobench.formal_price_units import resolve_quote_tick_metadata
+    from algobench import formal_lifecycle_accel as lifecycle_accel
+    if lifecycle_accel.njit is None:
+        monkeypatch.setattr(lifecycle_accel, 'njit', True)
     raw = tables(book()+[(4, '09:30:00', 10, 'B', 100, 9.98),
                          (6, '09:30:02', 11, 'B', 100, 9.98)], [],
                  [(5, '09:30:01', 10, 'B', 100)])
@@ -64,6 +67,13 @@ def test_public_kernel_direct_arrays_match_lifecycle_candidate_summary():
         config=kernel_config(), direct_pairs=direct) for direct in (False, True)]
     assert results[0] == results[1]
     assert results[0]['candidate_edge_count'] > 0
+    projected, _ = adapt_tables(raw, kernel_projection=True)
+    assert all(not row for row in projected.lifecycle.cancel_events)
+    assert results[0] == collect_kernels(projected, window_spec=replace(WINDOW, market='XSHG'),
+        quote=quote, config=kernel_config())
+    with pytest.raises(ValueError, match='direct event arrays'):
+        collect_kernels(projected, window_spec=replace(WINDOW, market='XSHG'),
+            quote=quote, config=kernel_config(), direct_pairs=False)
 
 
 @pytest.mark.parametrize('side,price,opponent,gap', [

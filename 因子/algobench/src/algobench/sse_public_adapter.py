@@ -89,7 +89,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True), capture_post=not kernel_projection,
             projected_columns=columns)
     holder = pre.attrs.get('szse_post_state_frame')
-    native_post = holder.frame if holder is not None else pre.copy()
+    native_post = holder.frame if holder is not None and not kernel_projection else pre.copy()
     finish('prestate', start)
     start = begin()
     native = block.frame
@@ -197,7 +197,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     # 公开匹配末端是最后一笔执行；原生 episode_closed_seq 是后继闭合凭证。
     mapped_facts['initial_end_seq'] = [int(sequence[o.initial_trades[-1][0] if o.initial_trades else o.native_add_seq])
         for o in replay.orders.values() if o.observed_qty > 0]
-    lifecycle = clean_lifecycle(public_events, public_pre, window_spec)
+    lifecycle = clean_lifecycle(public_events, public_pre, window_spec,
+        materialize_children=not kernel_projection)
     if lifecycle is None:
         ledger = FormalLifecycleReplay(day=replay.day, code=replay.code, channel_no=replay.channel_no, window_spec=window_spec)
         ledger._measure_individual_events = False

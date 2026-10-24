@@ -67,6 +67,8 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
         raise ValueError('SSE calibration requires certified public v5 input')
     if quote.exchange != 'XSHG' or window_spec.market != 'XSHG':
         raise ValueError('SSE calibration requires XSHG quote and window identity')
+    if value.event_prestate.attrs.get('sse_calibration_projection') and not direct_pairs:
+        raise ValueError('SSE kernel projection requires direct event arrays')
     if structural:
         if value.event_prestate.attrs.get('sse_calibration_projection'):
             raise ValueError('SSE structural collection requires complete public input')

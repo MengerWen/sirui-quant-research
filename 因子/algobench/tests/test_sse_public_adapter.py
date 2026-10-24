@@ -148,7 +148,8 @@ def test_certified_numeric_public_input_matches_native_frames(kind, offset, monk
     assert projected.event_prestate.attrs['sse_calibration_projection'] == 'pair_kernel_v1'
     assert 'bid_prices_topn_pre' not in projected.event_prestate
     assert_frame_equal(reference.events, projected.events)
-    assert_frame_equal(reference.lifecycle, projected.lifecycle)
+    child_columns = ['trade_events', 'cancel_events']
+    assert_frame_equal(reference.lifecycle.drop(columns=child_columns), projected.lifecycle.drop(columns=child_columns))
     expected = reference.event_prestate[projected.event_prestate.columns].copy()
     actual = projected.event_prestate.copy()
     expected.attrs, actual.attrs = {}, {}
