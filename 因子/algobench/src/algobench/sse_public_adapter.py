@@ -37,7 +37,7 @@ def public_order_facts(replay: SSEReconstruction) -> pd.DataFrame:
 
 
 def build_public_input(events, *, window_spec, channel_index, variant='px', top_n=5,
-                       reconstruction=None, phase=None):
+                       reconstruction=None, phase=None, accelerated=True):
     """复用原生盘口前后态；逻辑入场仅供公共整数账本和因子层消费。"""
     from types import SimpleNamespace
     from .event_windows import canonicalize_event_block, split_event_windows
@@ -73,8 +73,14 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     start = begin()
     block = canonicalize_event_block(replay.events, window_spec=window_spec)
     windows = split_event_windows(block)
-    pre = build_event_prestate(windows, top_n=top_n,
-        replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True), capture_post=True)
+    pre = None
+    if accelerated:
+        from .event_prestate_accel import build_certified_sse_prestate
+        pre = build_certified_sse_prestate(windows, replay, top_n=top_n)
+    numeric_prestate = pre is not None
+    if pre is None:
+        pre = build_event_prestate(windows, top_n=top_n,
+            replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True), capture_post=True)
     holder = pre.attrs.get('szse_post_state_frame')
     native_post = holder.frame if holder is not None else pre.copy()
     finish('prestate', start)
@@ -191,4 +197,4 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     finish('input_construction', start)
     return result, dict(contract='sse-native-v2-public-v5', replay=replay.diagnostics(),
         clock=channel_index.identity, phases=phases, synthetic_births=len(births),
-        merged_residuals=len(residual_ids), input_handoff=handoff)
+        merged_residuals=len(residual_ids), input_handoff=handoff, numeric_prestate=numeric_prestate)

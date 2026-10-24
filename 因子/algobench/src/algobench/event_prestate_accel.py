@@ -164,6 +164,65 @@ def acceleration_available() -> bool:
     return bool(NUMBA_EVENT_PRESTATE_AVAILABLE)
 
 
+def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_lookback_ms=1000):
+    """在原生状态机已认证的沪市流上复用公共盘口数值内核。"""
+    if not NUMBA_EVENT_PRESTATE_AVAILABLE:
+        return None
+    if int(top_n) <= 0 or int(trade_lookback_ms) <= 0:
+        raise ValueError('top_n and trade_lookback_ms must be positive')
+    from .sse_reconstruction import SSEReconstruction
+    from .event_prestate import EVENT_PRESTATE_COLUMNS, _PostStateFrame
+    from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
+    if not isinstance(reconstruction, SSEReconstruction) or reconstruction.replay_version != NATIVE_SSE_CUTOFF_REPLAY:
+        raise ValueError('numeric SSE prestate requires certified cutoff reconstruction')
+    events = windows.canonical_block.frame.iloc[windows.canonical_block.replay_positions]
+    identity = ('seq', 'ts', 'code', 'channel_no', 'etype', 'order_id', 'bid_id', 'ask_id',
+                'side', 'ord_type', 'price_tick', 'qty')
+    if any(not np.array_equal(events[name].to_numpy(), reconstruction.events[name].to_numpy())
+           for name in identity):
+        raise ValueError('numeric SSE prestate differs from certified source')
+    prepared = _prepare_inputs(windows, events)
+    if prepared is None:
+        return None
+    kind, evidence, seq, event_pos, ts_ns, qty, price, owner, bid, ask, side, ord_type, ids, prices = prepared
+    if np.any(ord_type[kind == 0] != 0):
+        return None
+    output = _compiled_replay(kind, evidence, np.ones(len(kind), dtype=np.bool_),
+        seq, event_pos, ts_ns, qty, price, owner, bid, ask, side, ord_type, ids, prices,
+        int(top_n), int(trade_lookback_ms)*1_000_000, 15, False, False,
+        np.zeros(len(ids), dtype=np.bool_), np.full(len(kind), -1, dtype=np.int64),
+        np.zeros(len(ids), dtype=np.int64), True, True)
+    source, legs, actions = output[:3]
+    # 沪市方向由成交消息给出；引用资格逐腿判断，不要求主动方先有 A。
+    trades = np.flatnonzero((kind == 1) & evidence)
+    prior = np.searchsorted(event_pos[trades], event_pos[source], side='left')-1
+    directions = np.zeros(len(source), dtype=np.int64)
+    valid = prior >= 0
+    directions[valid] = side[trades[prior[valid]]]
+    adds = np.flatnonzero(kind == 0)
+    add_positions = np.full(len(ids), len(events), dtype=np.int64)
+    add_positions[owner[adds]] = adds
+    slots = _slots(ids, actions)
+    references = np.zeros(len(source), dtype=np.bool_)
+    known = slots >= 0
+    references[known] = add_positions[slots[known]] < source[known]
+    references[legs == 0] = True
+    for matrix in (output[6], output[14]):
+        matrix[:, _LAST_DIRECTION] = directions
+        matrix[:, _REF_COMPLETE] = references
+    columns = (*EVENT_PRESTATE_COLUMNS, 'trade_price_tick', 'trade_direction')
+    result = _materialize(windows, events, output, top_n=top_n,
+        trade_lookback_ms=trade_lookback_ms, columns=columns)
+    post = _materialize_post_state(windows, events, output, top_n=top_n,
+        trade_lookback_ms=trade_lookback_ms, columns=EVENT_PRESTATE_COLUMNS)
+    result.attrs['szse_post_state_frame'] = _PostStateFrame(post)
+    options = ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True)
+    attach_replay_metadata(result, options, accelerated=True)
+    result.attrs.update(order_event_semantics='native_resting_add', original_submissions_established=False,
+        legal_unrested_trade_legs=sum(len(order.initial_trades) for order in reconstruction.orders.values()))
+    return result
+
+
 def build_event_prestate_accelerated(
     windows: EventWindows,
     events: pd.DataFrame,

@@ -119,3 +119,28 @@ def test_response_variant_changes_only_factor_input_options():
     a = px.event_prestate.attrs['szse_post_state_frame'].frame
     b = act.event_prestate.attrs['szse_post_state_frame'].frame
     assert frame_exactness_identity(a) == frame_exactness_identity(b)
+
+
+@pytest.mark.parametrize('kind', ['pure', 'residual', 'resting'])
+@pytest.mark.parametrize('offset', [0, 2**53+17])
+def test_certified_numeric_public_input_matches_native_frames(kind, offset, monkeypatch):
+    from pandas.testing import assert_frame_equal
+    from test_sse_order_flow import tables, book
+    from algobench import event_prestate_accel as accel
+    orders = book() + ([(6, '09:30:00', 10, 'B', 400 if kind == 'residual' else 1000,
+                        10. if kind == 'residual' else 9.98)] if kind != 'pure' else [])
+    trades = [(5, '09:30:00', 10, 2, 'B', 600, 10.)] if kind != 'resting' else []
+    raw = tables(orders, trades)
+    for frame in raw:
+        frame['seq'] = frame.seq.astype(np.int64)+offset
+        for name in ('order_id', 'bid_id', 'ask_id'):
+            if name in frame:
+                frame[name] = frame[name].where(frame[name].eq(0), frame[name]+offset)
+    monkeypatch.setattr(accel, 'NUMBA_EVENT_PRESTATE_AVAILABLE', True)
+    reference, _ = adapt_tables(raw, accelerated=False)
+    numeric, diagnostic = adapt_tables(raw)
+    assert diagnostic['numeric_prestate']
+    for name in ('events', 'lifecycle', 'event_prestate'):
+        assert_frame_equal(getattr(reference, name), getattr(numeric, name))
+    assert_frame_equal(reference.event_prestate.attrs['szse_post_state_frame'].frame,
+                       numeric.event_prestate.attrs['szse_post_state_frame'].frame)
