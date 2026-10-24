@@ -172,7 +172,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
 
     def project_states(frame, added):
         attrs = dict(frame.attrs)
-        result = frame.loc[keep_states]
+        result = frame.loc[keep_states].copy(deep=False)
         result['seq'] = mapped_state_sequences
         result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
         result = result.iloc[state_order]
