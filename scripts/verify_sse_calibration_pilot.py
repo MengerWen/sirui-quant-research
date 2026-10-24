@@ -248,15 +248,16 @@ def checked_bucket_pool(phase, codes, scales=None):
     return rows,timing
 
 
-def f40_worker(code):
-    stage = 'match' if F40_STAGE == 'match_1' else F40_STAGE
+def f40_worker(task):
+    code,stage,parameters = task
+    stage = 'match' if stage == 'match_1' else stage
     result = collect_f40_stage((str(HOT/'f40_sources'/f'{code}.parquet'), F40_SOURCES[code],
-        stage, asdict(F40_PARAMETERS), 1/math.log(2)))
+        stage, parameters, 1/math.log(2)))
     return dict(code=code, status='passed', supports=result[2], telemetry=result[3])
 
 
-def checked_pool(function, codes, budget=1200, workers=16):
-    rows, timing = a.pool_run(function, codes, budget=budget, max_workers=workers)
+def checked_pool(function, codes, budget=1200, workers=16, executor=None):
+    rows, timing = a.pool_run(function, codes, budget=budget, max_workers=workers,executor=executor)
     errors = [r for r in rows if r['status'] == 'error']
     if errors:
         save(ROOT/f'failure-{PHASE}.json', dict(errors=errors, timing=timing))
@@ -508,26 +509,29 @@ def main():
     bundle_process.start()
     bundle_send.close()
     stages = []
-    for stage, probability in (('episode',.99),('anchor',.999),('cost',.05),('match_1',.5)):
-        F40_STAGE = stage
-        rows, timing = checked_pool(f40_worker,list(F40_SOURCES), workers=15 if bundle_process.is_alive() else 16)
-        timing['includes_parallel_publication'] = True
-        names = rows[0]['supports'] if rows else ()
-        quantiles = {}
-        for name in names:
-            run = merge_equal_stock_days([r['supports'][name] for r in rows])
-            if run.eligible_observations == 0:
-                raise ValueError(f'pilot F40 {stage}/{name} has no positive support')
-            quantiles[name] = right_continuous_quantiles([run],[probability])[probability]
-        stages.append(dict(stage=stage,quantiles=quantiles,timing=timing))
-        if stage=='episode':
-            F40_PARAMETERS=replace(F40_PARAMETERS,f40_episode_wall_seconds=math.ceil(quantiles['episode_wall_seconds']*1e9)/1e9,
-                f40_episode_event_gap=math.ceil(quantiles['episode_event_gate']))
-        elif stage=='anchor':
-            F40_PARAMETERS=replace(F40_PARAMETERS,f40_search_wall_seconds=math.ceil(quantiles['search_wall_seconds']*1e9)/1e9,
-                f40_search_event_gap=math.ceil(quantiles['search_event_gate']),f40_price_upper_ticks=math.ceil(quantiles['price_upper_ticks']))
-        elif stage=='cost':
-            F40_PARAMETERS=replace(F40_PARAMETERS,lambda40=quantiles['lambda40'])
+    with a.ProcessPoolExecutor(max_workers=16,mp_context=context) as f40_pool:
+        for stage, probability in (('episode',.99),('anchor',.999),('cost',.05),('match_1',.5)):
+            parameters = asdict(F40_PARAMETERS)
+            tasks = [(code,stage,parameters) for code in F40_SOURCES]
+            rows, timing = checked_pool(f40_worker,tasks,workers=15 if bundle_process.is_alive() else 16,
+                executor=f40_pool)
+            timing['includes_parallel_publication'] = True
+            names = rows[0]['supports'] if rows else ()
+            quantiles = {}
+            for name in names:
+                run = merge_equal_stock_days([r['supports'][name] for r in rows])
+                if run.eligible_observations == 0:
+                    raise ValueError(f'pilot F40 {stage}/{name} has no positive support')
+                quantiles[name] = right_continuous_quantiles([run],[probability])[probability]
+            stages.append(dict(stage=stage,quantiles=quantiles,timing=timing))
+            if stage=='episode':
+                F40_PARAMETERS=replace(F40_PARAMETERS,f40_episode_wall_seconds=math.ceil(quantiles['episode_wall_seconds']*1e9)/1e9,
+                    f40_episode_event_gap=math.ceil(quantiles['episode_event_gate']))
+            elif stage=='anchor':
+                F40_PARAMETERS=replace(F40_PARAMETERS,f40_search_wall_seconds=math.ceil(quantiles['search_wall_seconds']*1e9)/1e9,
+                    f40_search_event_gap=math.ceil(quantiles['search_event_gate']),f40_price_upper_ticks=math.ceil(quantiles['price_upper_ticks']))
+            elif stage=='cost':
+                F40_PARAMETERS=replace(F40_PARAMETERS,lambda40=quantiles['lambda40'])
     bundle = bundle_receive.recv()
     bundle_receive.close()
     bundle_process.join()
