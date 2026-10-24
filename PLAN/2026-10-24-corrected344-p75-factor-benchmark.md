@@ -24,6 +24,7 @@
 | `verify_published_order_audits`、`raw_bank_scheduler_factory` | 既有独立订单验收以spawn启动12进程；真实验收剖析显示新进程及等待成本，正式评分已有只预载模块和内核的forkserver | Linux验收复用同一个forkserver，进程仍独立且完整读取已提交Parquet；其他平台保持spawn。记录实际启动方式，保留12个单线程验收进程、完整字节SHA、逐股证据及身份变更拒绝 |
 | `_matched_pair_output`、`_evidence_output`、`_score_response_pairs`、`_matched_component_output` | 已有匹配输出使用数组归约；响应与组件输出仍先构造逐边Python证据再展平。002497剖析响应输出0.093秒，完整时间仍以新日验证 | 抽出已有数组归约供相同的最大分数、平分最新锚点语义复用；只对int64订单键、float64分数和纳秒时间列走数组入口，其余类型保持原逐边路径。NaN覆盖、零分基准锚点、未知键及非有限错误保持原合同 |
 | `finalize_auxiliary`、`submit_shared_sources`、`publish_shared_day` | 完整链路剖析显示辅助来源发布阶段31.630秒；原来在老runner全部收尾后才开始。三个辅助面板在日回调中已完整验证，且独立于老来源制品 | 日回调完成辅助验证后立即提交既有3路发布，复用12审计+3发布+父进程的16核预算；按日期、attempt和来源复用同一Future。全部真实终态均等待；旧来源失败时保留已签收辅助来源，并按原规则传播辅助致命错误与保存失败状态 |
+| `build_impacts`、`queue_evidence`、`ReplayPlan.from_events`、`numeric_visible_evidence` | 市场冲击只读取初始成交量和可见挂单标志，原入口仍生成完整可见三表、订单对象、价格推断及全套诊断。r03该阶段累计413.948秒，002497完整计划两次累计0.147秒 | 复用同一原始事件拆表、初始撮合及历史默认分类数值内核，仅投影队列两列；不复用科学含义不同的v6分类。无数值内核、未知引用或不支持输入时沿用完整ReplayPlan；显式传入的既有计划继续原路径 |
 
 ## 执行与验收
 

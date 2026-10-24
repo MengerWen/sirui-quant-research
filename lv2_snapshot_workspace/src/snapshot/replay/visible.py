@@ -404,6 +404,21 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
         source_live_quantity=sum(int(state.remaining) for state in book.orders.values()))
 
 
+def _validate_visible_quantity_accounting(diagnostics, evidence):
+    accounted = int((evidence.original_quantity - evidence.visible_quantity).sum())
+    if diagnostics['removed_quantity'] != accounted:
+        raise ValueError('visible order quantity conservation failed')
+    if diagnostics['original_cancel_quantity'] != diagnostics['visible_cancel_quantity'] + diagnostics['removed_cancel_quantity']:
+        raise ValueError('visible cancellation conservation failed')
+    filled_legs = 2 * diagnostics['trade_quantity']
+    if diagnostics['original_quantity'] != filled_legs + diagnostics['original_cancel_quantity'] + diagnostics['source_live_quantity']:
+        raise ValueError('native book quantity conservation failed')
+    if diagnostics['visible_quantity'] != filled_legs + diagnostics['visible_cancel_quantity'] + diagnostics['source_live_quantity'] - diagnostics['cutoff_unpublished_quantity']:
+        raise ValueError('visible quantity does not equal executions, cancellations and published live remainder')
+    if diagnostics['removed_quantity'] != diagnostics['removed_cancel_quantity'] + diagnostics['cutoff_unpublished_quantity']:
+        raise ValueError('removed quantity has no automatic-cancel or cutoff explanation')
+
+
 def _finish_visible_tables(order, trade, cancel, *, evidence, day, ambiguous, anomalies,
         cancel_classification, terminal_closure, price_contexts, terminal_price_proofs,
         rule_supported_cancels, immediate_residual_orders, immediate_residual_removed_quantity,
@@ -447,18 +462,7 @@ def _finish_visible_tables(order, trade, cancel, *, evidence, day, ambiguous, an
         .loc[evidence.terminal_incomplete].sum())
     open_ids = cancel.loc[datetime_series(cancel.data_time).ge(day + ' 09:30:00'), 'order_id'].unique()
     diagnostics['cancel_order_counts_open5m'] = evidence.loc[evidence.index.isin(open_ids), 'label'].value_counts().to_dict()
-    accounted = int((evidence.original_quantity - evidence.visible_quantity).sum())
-    if diagnostics['removed_quantity'] != accounted:
-        raise ValueError('visible order quantity conservation failed')
-    if diagnostics['original_cancel_quantity'] != diagnostics['visible_cancel_quantity'] + diagnostics['removed_cancel_quantity']:
-        raise ValueError('visible cancellation conservation failed')
-    filled_legs = 2 * diagnostics['trade_quantity']
-    if diagnostics['original_quantity'] != filled_legs + diagnostics['original_cancel_quantity'] + diagnostics['source_live_quantity']:
-        raise ValueError('native book quantity conservation failed')
-    if diagnostics['visible_quantity'] != filled_legs + diagnostics['visible_cancel_quantity'] + diagnostics['source_live_quantity'] - diagnostics['cutoff_unpublished_quantity']:
-        raise ValueError('visible quantity does not equal executions, cancellations and published live remainder')
-    if diagnostics['removed_quantity'] != diagnostics['removed_cancel_quantity'] + diagnostics['cutoff_unpublished_quantity']:
-        raise ValueError('removed quantity has no automatic-cancel or cutoff explanation')
+    _validate_visible_quantity_accounting(diagnostics, evidence)
     for frame in (visible, c):
         frame.attrs['visible_contract'] = VISIBLE_CONTRACT
     return VisibleTables(visible, trade.copy(), c, evidence.reset_index(), diagnostics, price_contexts,

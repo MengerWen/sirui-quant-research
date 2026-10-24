@@ -44,6 +44,52 @@ def replay_source_identity(events):
 
 
 
+def _tables_from_events(events, *, project_source_tables=False):
+    source = events.rename(columns={"ts": "data_time"}).copy(deep=False)
+    source = source.assign(price=source.price_tick.to_numpy(np.float64) / 10000.)
+    if project_source_tables:
+        from ..io import TABLE_COLUMNS
+        frames = [source.loc[source.etype.eq(kind),
+            [column for column in TABLE_COLUMNS[kind] if column in source]].copy()
+            for kind in ("order", "trade", "cancel")]
+    else:
+        frames = [source.loc[source.etype.eq(kind)].copy() for kind in ("order", "trade", "cancel")]
+    day = pd.Timestamp(source.data_time.iloc[0]).date().isoformat()
+    return frames, day, events.rename(columns={'etype': 'evtype', 'price_tick': 'price_i'})
+
+
+def initial_queue_evidence(events):
+    """Project the historical default queue fields through the same numeric classifier."""
+    from .visible_numeric import numeric_visible_evidence
+    frames, day, native = _tables_from_events(events, project_source_tables=True)
+    initial = szse_initial_processing(*frames, day=day)
+    if initial.empty or initial.attrs['trade_messages_with_unknown_order_reference']:
+        return None
+    numeric = numeric_visible_evidence(initial, *frames, native, terminal_contract=None,
+        observable_immediate=False, ambiguous_automatic=True)
+    if numeric is None:
+        return None
+    from .visible import _validate_visible_quantity_accounting
+    evidence = numeric['evidence']
+    visible = evidence.loc[~(evidence.visible_quantity.eq(0) & evidence.automatic), 'visible_quantity']
+    if visible.le(0).any():
+        raise ValueError('unclassified zero visible quantity cannot enter factor orders')
+    order, trade, cancel = frames
+    removed = cancel.seq.isin(set(evidence.removed_cancel_seq.dropna().astype('int64')))
+    diagnostics = dict(original_quantity=int(order.qty.sum()), visible_quantity=int(visible.sum()),
+        removed_quantity=int(order.qty.sum()) - int(visible.sum()),
+        original_cancel_quantity=int(cancel.qty.sum()),
+        visible_cancel_quantity=int(cancel.loc[~removed, 'qty'].sum()),
+        removed_cancel_quantity=int(cancel.loc[removed, 'qty'].sum()),
+        trade_quantity=int(trade.qty.sum()), source_live_quantity=numeric['source_live_quantity'],
+        cutoff_unpublished_quantity=int((evidence.original_quantity - evidence.initial_quantity)
+            .loc[evidence.terminal_incomplete].sum()))
+    _validate_visible_quantity_accounting(diagnostics, evidence)
+    result = evidence[['initial_quantity', 'has_visible_add']].copy()
+    result.attrs['queue_projection_contract'] = 'legacy-default-initial-queue-v1'
+    return result
+
+
 @dataclass
 class ReplayPlan:
     orders: dict
@@ -61,19 +107,11 @@ class ReplayPlan:
     def from_events(cls, events, *, cutoff=None, cancel_classification=None,
                     terminal_closure=None, project_source_tables=False):
         """复用规范事件中的三表字段，不增加取数或持久缓存。"""
-        source = events.rename(columns={"ts": "data_time"}).copy(deep=False)
-        source = source.assign(price=source.price_tick.to_numpy(np.float64) / 10000.)
-        if project_source_tables:
-            from ..io import TABLE_COLUMNS
-            frames = [source.loc[source.etype.eq(kind),
-                [column for column in TABLE_COLUMNS[kind] if column in source]].copy()
-                for kind in ("order", "trade", "cancel")]
-        else:
-            frames = [source.loc[source.etype.eq(kind)].copy() for kind in ("order", "trade", "cancel")]
-        day = pd.Timestamp(source.data_time.iloc[0]).date().isoformat()
+        frames, day, native = _tables_from_events(events,
+            project_source_tables=project_source_tables)
         return cls.from_tables(*frames, day=day, cutoff=cutoff,
             cancel_classification=cancel_classification, terminal_closure=terminal_closure,
-            _source_events=events.rename(columns={'etype': 'evtype', 'price_tick': 'price_i'}))
+            _source_events=native)
 
     def with_channel_closures(self, evidence):
         """后续同频道原生消息认证块已闭合，不推测缺失的成交。"""
