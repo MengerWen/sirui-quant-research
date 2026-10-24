@@ -49,6 +49,8 @@ OWNED_CODES = ()
 RESIDENT_INPUTS = {}
 RESIDENT_COMPRESSED_BYTES = 0
 WORKLOAD_WEIGHTS = {}
+CONTROL_STAGING_ROOT = Path('/home/wenjie/.local/state/sirui/sse-calibration-speed/control-staging')
+CONTROL_TIMINGS = []
 
 
 def resident_buckets(codes):
@@ -132,13 +134,34 @@ def support_identity(run):
 
 
 def save(path, payload):
-    path.parent.mkdir(parents=True, exist_ok=True)
     raw = json.dumps(cleaned(payload), ensure_ascii=False, sort_keys=True, indent=2).encode()
     if len(raw) > 32*1024**2:
         raise ValueError('pilot receipt exceeds bounded diagnostic budget')
+    digest = hashlib.sha256(raw).hexdigest()
+    if path.is_relative_to('/home/wenjie/hdd-store'):
+        started = time.perf_counter()
+        CONTROL_STAGING_ROOT.mkdir(parents=True,exist_ok=True)
+        if CONTROL_STAGING_ROOT.is_symlink() or CONTROL_STAGING_ROOT.stat().st_uid!=os.getuid():
+            raise ValueError('control staging owner differs')
+        retained=sum(p.stat().st_size for p in CONTROL_STAGING_ROOT.rglob('*') if p.is_file())
+        if retained+len(raw)>32*1024**2:
+            raise ValueError('control recovery copies exceed their byte budget')
+        owned=Path(tempfile.mkdtemp(prefix='publication-',dir=CONTROL_STAGING_ROOT))
+        local=owned/path.name
+        local.write_bytes(raw)
+        timings={}
+        # 持久回读失败时保留此受限控制副本，供恢复使用。
+        publish_file(local,path,expected_sha256=digest,prepare_parent=False,
+            object_publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie'),timings=timings)
+        local.unlink()
+        owned.rmdir()
+        CONTROL_TIMINGS.append(dict(path=str(path),bytes=len(raw),wall_seconds=time.perf_counter()-started,**timings))
+        return digest
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(raw)
     if path.read_bytes() != raw:
         raise IOError('pilot receipt readback differs')
+    return digest
 
 
 def worker(code):
@@ -387,7 +410,7 @@ def verify_closeout(root,hot):
         if retirement.get('schema_version')!='sse-p75-performance-retirement-v1' or retirement.get('state')!='retired':
             raise ValueError('invalid pilot retirement receipt')
         raise RuntimeError('STOP_MATERIALS_RETIRED: trial payloads retired; audit receipt: '+str(root/'retirement.json'))
-    summary=publication.read_json(root/'summary.json')
+    summary,summary_sha=publication.read_json(root/'summary.json',with_sha256=True)
     expected=set()
     stock_supports=[]
     for row in summary['structural_records']:
@@ -422,7 +445,7 @@ def verify_closeout(root,hot):
                 if sum(row['sources'] for row in rows)!=len(sources):
                     raise ValueError('parallel F40 restore coverage differs')
     result=dict(calculation_status='passed',persistent_restore_status='passed',
-        support_array_count=len(expected),f40_sources=len(sources),summary_sha256=a.sha(root/'summary.json'),
+        support_array_count=len(expected),f40_sources=len(sources),summary_sha256=summary_sha,
         support_restore_timing=support_timing,f40_restore_timing=f40_timing,
         remaining_hot_files=[str(p) for p in hot.rglob('*') if p.is_file()],
         retained_hot_consumer=summary.get('retained_input_consumer') or
@@ -656,11 +679,11 @@ def main():
             'certified_source_and_Q_equity_shared_in_memory; public_input_rebuilt_for_frozen_kernel_stage'),
         full_factor_input_snapshot='bounded_memory_only' if REUSE_INPUT else 'not_created',
         full_factor_input_persistent_snapshot='not_admitted_reversible_event_content')
-    save(ROOT/'summary.json',result)
+    summary_sha=save(ROOT/'summary.json',result)
     TABLES,GROUPS,CLOCKS={}, {}, {}
     a.reclaim_worker_memory()
     if args.mode == 'p75' and not args.retain_input:
-        remove_day(HOT/DAY,paths,ROOT/'cleanup')
+        remove_day(HOT/DAY,paths,ROOT/'cleanup',write_receipt=save)
     for path in [*sorted((HOT/'f40_sources').glob('*.parquet')),support_path,archive_path]:
         if path.is_symlink() or not path.resolve().is_relative_to(HOT.resolve()):
             raise ValueError('cleanup target differs from pilot ownership')
@@ -671,13 +694,14 @@ def main():
     save(ROOT/'closeout.json',dict(remaining_hot_files=remaining,
         retained_hot_consumer=('authorized_performance_trials' if args.retain_input else
             'the_authorized_P75_pilot' if args.mode=='small' else None),
-        summary_sha256=a.sha(ROOT/'summary.json'),
+        summary_sha256=summary_sha,control_publication_timings=list(CONTROL_TIMINGS),
         wall_seconds=time.perf_counter()-start,scope=a.scope_sample()))
     if args.verify_persistent:
         mark = time.perf_counter()
         verify_closeout(ROOT,HOT)
         save(ROOT/'complete-timing.json',dict(persistent_restore_seconds=time.perf_counter()-mark,
-            wall_seconds=time.perf_counter()-start,scope=a.scope_sample(),target_seconds=180.))
+            wall_seconds=time.perf_counter()-start,scope=a.scope_sample(),target_seconds=180.,
+            control_publication_timings=list(CONTROL_TIMINGS)))
     print(json.dumps(dict(mode=args.mode,wall_seconds=result['wall_seconds'],statuses=result['status_counts'],
         support_bytes=result['support_bytes'],f40_bytes=archive['bytes']),ensure_ascii=False),flush=True)
 

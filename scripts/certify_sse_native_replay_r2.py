@@ -419,21 +419,22 @@ def historical_costs(root):
     return costs,missing
 
 
-def remove_day(directory, registered, root):
+def remove_day(directory, registered, root, *, write_receipt=None):
     from audit_sse_native_certification_inputs import hot_references
+    write_receipt = write if write_receipt is None else write_receipt
     hot_references(directory)
     files=list(directory.iterdir())
     if any(p.is_symlink() or not p.is_file() or p.stat().st_uid!=os.getuid() for p in files):
         raise ValueError('daily hot cleanup identity differs')
     planned={str(p):dict(bytes=p.stat().st_size,sha256=sha(p),inode=p.stat().st_ino) for p in files}
-    write(root/'cleanup'/f'{directory.name}-plan.json',dict(root=str(directory),files=planned))
+    write_receipt(root/'cleanup'/f'{directory.name}-plan.json',dict(root=str(directory),files=planned))
     for path,item in planned.items():
         p=Path(path)
         if p.stat().st_ino!=item['inode'] or sha(p)!=item['sha256']:
             raise ValueError('daily cleanup changed')
         p.unlink()
     directory.rmdir()
-    write(root/'cleanup'/f'{directory.name}.json',dict(root=str(directory),root_absent=not directory.exists(),
+    write_receipt(root/'cleanup'/f'{directory.name}.json',dict(root=str(directory),root_absent=not directory.exists(),
         removed_files=len(planned),logical_bytes=sum(r['bytes'] for r in planned.values())))
 
 

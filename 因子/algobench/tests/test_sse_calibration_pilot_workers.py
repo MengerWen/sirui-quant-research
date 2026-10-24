@@ -76,3 +76,33 @@ def test_support_restore_bucket_rejects_changed_weights(tmp_path):
     np.savez_compressed(path,**{**arrays,'600000__lane__weights':weights*2})
     with pytest.raises(ValueError,match='support restore differs'):
         pilot.verify_support_bucket((0,str(path),[('600000',identity)]))
+
+
+def test_failed_control_publication_preserves_recovery_bytes(monkeypatch, tmp_path):
+    import json
+    import verify_sse_calibration_pilot as pilot
+    staging=tmp_path/'control'
+    monkeypatch.setattr(pilot,'CONTROL_STAGING_ROOT',staging)
+    monkeypatch.setattr(pilot,'ObjectPublication',lambda *args:object())
+    def fail(*args,**kwargs):
+        raise IOError('publication unavailable')
+    monkeypatch.setattr(pilot,'publish_file',fail)
+    with pytest.raises(IOError,match='publication unavailable'):
+        pilot.save(Path('/home/wenjie/hdd-store/outputs/sirui/test/receipt.json'),{'status':'passed'})
+    retained=list(staging.rglob('*.json'))
+    assert len(retained)==1 and json.loads(retained[0].read_text())=={'status':'passed'}
+
+
+def test_hot_cleanup_requires_persisted_plan_before_deleting(monkeypatch,tmp_path):
+    import certify_sse_native_replay_r2 as certification
+    import audit_sse_native_certification_inputs as audit
+    monkeypatch.setattr(audit,'hot_references',lambda path:None)
+    day=tmp_path/'2026-06-30'
+    day.mkdir()
+    source=day/'order.parquet'
+    source.write_bytes(b'certified test source')
+    def fail(*args,**kwargs):
+        raise IOError('plan publication unavailable')
+    with pytest.raises(IOError,match='plan publication unavailable'):
+        certification.remove_day(day,{'order':[source]},tmp_path/'receipts',write_receipt=fail)
+    assert source.read_bytes()==b'certified test source'
