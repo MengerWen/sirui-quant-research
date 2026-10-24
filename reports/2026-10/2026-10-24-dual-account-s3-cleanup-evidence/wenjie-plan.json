@@ -1,0 +1,109 @@
+{
+  "schema": "wangly-s3-cleanup-v1",
+  "bucket": "wenjie",
+  "allowed_prefixes": [
+    "outputs/sirui/sse-clock-validation-20261010/full-r02/"
+  ],
+  "protected_prefixes": [
+    "outputs/sirui/sse-stage1-20261011/",
+    "outputs/sirui/sse-original-v2-20261013/",
+    "outputs/sirui/sse-input-handoff-20261024/",
+    "outputs/sirui/sse-public-v5-calibration-pilot-20261024/"
+  ],
+  "entries": [
+    {
+      "target": {
+        "key": "outputs/sirui/sse-clock-validation-20261010/full-r02/sh-points.parquet",
+        "bytes": 52261577,
+        "etag": "\"b73884f16f00e4ad3cea49642dd8fff5-4\"",
+        "modified": "Sat, 10 Oct 2026 01:26:57 GMT",
+        "uid": "1005",
+        "mode": "33204"
+      },
+      "sha256": "0e877bfeaa474a2e1bbdd2b7d9ca0f8c916fe621f90e2316e9ecbe7f64dfbec3",
+      "classification": "obsolete",
+      "reason": "时钟成本与排序诊断已完成，逐点展开表无后续消费者",
+      "proof": {
+        "retained_sequence": "sequence-ordering.json",
+        "retained_rankings": [
+          "sh-preopen-ranking.parquet",
+          "sz-preopen-ranking.parquet"
+        ],
+        "retained_costs": [
+          "sh-all-cost.json",
+          "sz-all-cost.json"
+        ],
+        "superseding_contract": "reports/2026-10/2026-10-24-sse-input-handoff.md"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-clock-validation-20261010/full-r02/sz-points.parquet",
+        "bytes": 109619946,
+        "etag": "\"26d01bce40e44ce272593ac5818f4bb6-10\"",
+        "modified": "Sat, 10 Oct 2026 01:27:54 GMT",
+        "uid": "1005",
+        "mode": "33204"
+      },
+      "sha256": "d191858babbd25ef795aabf2a5e270cb32c742662d81d6abeec4a5be88a434bb",
+      "classification": "obsolete",
+      "reason": "时钟成本与排序诊断已完成，逐点展开表无后续消费者",
+      "proof": {
+        "retained_sequence": "sequence-ordering.json",
+        "retained_rankings": [
+          "sh-preopen-ranking.parquet",
+          "sz-preopen-ranking.parquet"
+        ],
+        "retained_costs": [
+          "sh-all-cost.json",
+          "sz-all-cost.json"
+        ],
+        "superseding_contract": "reports/2026-10/2026-10-24-sse-input-handoff.md"
+      }
+    }
+  ],
+  "retained": [
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-clock-validation-20261010/full-r02/sh-all-cost.json",
+        "bytes": 3635,
+        "etag": "\"234223a76b8a31293b3753461a9f0a1e\"",
+        "modified": "Sat, 10 Oct 2026 01:26:56 GMT",
+        "uid": "1005",
+        "mode": "33204"
+      },
+      "sha256": "161d70800fd8f39324d5cc77c3b4d1440e74f11630cba0fcebe05271bf44f48a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-clock-validation-20261010/full-r02/sz-all-cost.json",
+        "bytes": 3642,
+        "etag": "\"834dcb7142be91d9b037c6011a2d82a6\"",
+        "modified": "Sat, 10 Oct 2026 01:27:44 GMT",
+        "uid": "1005",
+        "mode": "33204"
+      },
+      "sha256": "4fa64bdb5f869dd4208ab681d0fc7f30e11021a983c462b1faeb50d95058a036"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-clock-validation-20261010/full-r02/sequence-ordering.json",
+        "bytes": 12002,
+        "etag": "\"16d1da22f10709d61add2814632801dd\"",
+        "modified": "Sat, 10 Oct 2026 01:30:43 GMT",
+        "uid": "1005",
+        "mode": "33204"
+      },
+      "sha256": "2d6d9e5f2c0d6b5b2c97b744433931ce8c3e23c80ab370918cb82f04015fdb2a"
+    }
+  ],
+  "created_utc": "2026-10-24T15:57:30.511396+00:00",
+  "lifecycle": {
+    "purpose": "已完成的时钟成本及排序诊断；后续频道时钟与公开输入认证已完成",
+    "retained_capability": "成本、分位排名、排序结论、原身份和代码保留；保留全部原始输入及认证来源",
+    "consumer_check": "sh-points/sz-points只属于本次诊断，项目源码及后续认证未引用其路径",
+    "retired_capability": "逐点诊断展开表退役；不保留原表字节恢复义务"
+  },
+  "execution_revision": "9bf5f42ebbf6c27b65dff1d737f8d5d5f0731ad2",
+  "max_delete_bytes": 161881523
+}

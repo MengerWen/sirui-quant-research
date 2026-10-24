@@ -1,0 +1,459 @@
+{
+  "plan_sha256": "773c6995c756a5fac393aac6855d2e3aa79e81a87dec78f58c0dd95248ef4e8c",
+  "started_utc": "2026-10-24T16:06:32.641823+00:00",
+  "removed": [
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=000.parquet",
+      "bytes": 9952144,
+      "sha256": "ae7acdba128790ce42dfbb746b998029b5636910a0bc9de9036ea674f01ec815",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=001.parquet",
+      "bytes": 9895270,
+      "sha256": "062f889bf2def3dda1d2c097b02901c4b233f16914cf97fcfab7c90493f14a93",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=002.parquet",
+      "bytes": 9759868,
+      "sha256": "97838b4e99dacd784a12abae3299fe7e829036297c1a5fe5c299f62b81a4f88b",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=003.parquet",
+      "bytes": 9658151,
+      "sha256": "3b96061ea752ee5e436ccd8f5687f278d32595edffb62ab289d50bb5144f28af",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=004.parquet",
+      "bytes": 9656013,
+      "sha256": "44473c5d343634778c1e900faddc9a31ddb0405a21c03b564e2b4e14df7d2ae0",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=005.parquet",
+      "bytes": 9024675,
+      "sha256": "f5f3e9682f50b753d626e77e7c757b6d043acbef6437cc804f659009770e985c",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=006.parquet",
+      "bytes": 9632117,
+      "sha256": "b5a875c6c821395f9e6bcb88319a97e7a4afd28aab8080028a5f4ab3b5b3793d",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=007.parquet",
+      "bytes": 10783446,
+      "sha256": "1347fb16943e7713f300ee6e3960dbc311b2a979ad850f8d55279ca9a883960a",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=000.parquet",
+      "bytes": 21360820,
+      "sha256": "dee16f85f75ecf7c3822c4aa57b5c6aedf9f33d165ee385470e8325130573406",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=001.parquet",
+      "bytes": 20832598,
+      "sha256": "cbc2c7b806d6243d7d2a957c397cee365ab5c2dd04d27267cff958c104d98f30",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=002.parquet",
+      "bytes": 20515450,
+      "sha256": "53c71d65dbeedadfba4e2346e2781943ca0cc18c1a5e7612e381b4e4d2f885c6",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=003.parquet",
+      "bytes": 20360809,
+      "sha256": "48fc95888dfc9091d01a0a12bc1ce652a7efac7c69d27f41cde885f3e5b53d95",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=004.parquet",
+      "bytes": 20279808,
+      "sha256": "d1ec635a4c2cd8f01ae3405db67fbcd785a58ac334bdcbe8cb92ad3d4ca67794",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=005.parquet",
+      "bytes": 19196663,
+      "sha256": "2c91fdfa4438c0e914c633d93d5a78fec9eb8a58be991ef1cdcedc4caeeffc7e",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=006.parquet",
+      "bytes": 20353088,
+      "sha256": "f0cd2cda2b7e8a3e36801c8731e5c610577f583d9c5e9c755213d2423cf1e8ea",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=007.parquet",
+      "bytes": 22370590,
+      "sha256": "5c991599441d298ef1d827ae5170ac4ff2e0437079116f2ccada0b57caa6ab8d",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=000.parquet",
+      "bytes": 55101324,
+      "sha256": "e58c91acedf71c4d1d20044d3e6e40e22d6e1d4bfaaeeb26ebb58d7c6f341853",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=001.parquet",
+      "bytes": 54472327,
+      "sha256": "b17c50a5222ea91b0ff293771500e714167a54df167a8a7a9c133451ad4e34e5",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=002.parquet",
+      "bytes": 52636312,
+      "sha256": "ff2a55161108f864e503db90c9e11fc1b51041f1cfd537475c2a43923c1f974d",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=003.parquet",
+      "bytes": 52947917,
+      "sha256": "1e08c2cf570f2b20f17d56f3b22e412c9b89312bd034a155aef48f4eeb62df1f",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=004.parquet",
+      "bytes": 52149477,
+      "sha256": "3469ddaf350323ebd4cba4633b0e1961d39fc96b292fd55c66724c0333dad4c2",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=005.parquet",
+      "bytes": 50032749,
+      "sha256": "9c70eb057167d31f67c9905e2b1a87d870b94854c7550174829a49758a495514",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=006.parquet",
+      "bytes": 53651870,
+      "sha256": "9878dcd8de6d72c9ce3867e3df164288da7f09d4a9adb703e58a0bfd81b9c5e4",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=007.parquet",
+      "bytes": 59561449,
+      "sha256": "d32da33b84a5111e4e1f61e3e8d1c9ff070593b43b58281d3886c02b7257435f",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=000.parquet",
+      "bytes": 131958078,
+      "sha256": "394ff6a258e1471f63649c63548a4dc7662f04706e38aa6be52283cdf92f9ae8",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=001.parquet",
+      "bytes": 128223493,
+      "sha256": "3cf05d89e9d71c691dacc8e5ecc713bd619b81e7e8674e861a8a1dd1f67f8485",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=002.parquet",
+      "bytes": 122375262,
+      "sha256": "948bfd4d9a6bac47a3c6ef2edbdfbc02a7d73179469b7b5bda462910556cee80",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=003.parquet",
+      "bytes": 119152568,
+      "sha256": "a922ae459c322cfcf3dfb7dc6c5d22e2558e4b85aa9a527807a57bf4611dfe3c",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=004.parquet",
+      "bytes": 117848356,
+      "sha256": "8f5217d13e8986920b59ec01fb3412f267ce635b89cae58c326dc23189c718ce",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=005.parquet",
+      "bytes": 119872713,
+      "sha256": "ca9eb4e3a033908e33608a5d88110caf80470c68618af39d41117db06fb95c7e",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=006.parquet",
+      "bytes": 124546788,
+      "sha256": "c3dca3b0f7769f36c5644019f51ed1a2320a05cd7a7ae7711d4634606cb72840",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=007.parquet",
+      "bytes": 143490513,
+      "sha256": "a491e45dc1e21cce81e3d36b6c088a4bcda423e62012ee3d210da8df0fa69f26",
+      "retained_source": null,
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      }
+    }
+  ],
+  "prepared": null,
+  "complete": true,
+  "removed_bytes": 1681652706,
+  "completed_utc": "2026-10-24T16:07:52.728573+00:00",
+  "retained_verified_utc": "2026-10-24T16:07:53.817710+00:00"
+}

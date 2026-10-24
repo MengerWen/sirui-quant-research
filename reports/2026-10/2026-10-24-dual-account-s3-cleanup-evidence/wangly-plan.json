@@ -1,0 +1,4349 @@
+{
+  "schema": "wangly-s3-cleanup-v1",
+  "bucket": "wangly",
+  "allowed_prefixes": [
+    "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/"
+  ],
+  "protected_prefixes": [
+    "outputs/sirui/f40-full-period-20261024/",
+    "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/",
+    "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r08/"
+  ],
+  "entries": [
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=000.parquet",
+        "bytes": 9952144,
+        "etag": "\"ead230a33aae95088e880bb78b95a312\"",
+        "modified": "Sat, 24 Oct 2026 11:48:02 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "ae7acdba128790ce42dfbb746b998029b5636910a0bc9de9036ea674f01ec815",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=001.parquet",
+        "bytes": 9895270,
+        "etag": "\"da3d53192f6690dd4a841913fed78f8a\"",
+        "modified": "Sat, 24 Oct 2026 11:48:02 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "062f889bf2def3dda1d2c097b02901c4b233f16914cf97fcfab7c90493f14a93",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=002.parquet",
+        "bytes": 9759868,
+        "etag": "\"82d2c7add601942a915183a7931ca264\"",
+        "modified": "Sat, 24 Oct 2026 11:48:03 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "97838b4e99dacd784a12abae3299fe7e829036297c1a5fe5c299f62b81a4f88b",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=003.parquet",
+        "bytes": 9658151,
+        "etag": "\"96df8cf6e543de01296c1fdef8bac333\"",
+        "modified": "Sat, 24 Oct 2026 11:48:03 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "3b96061ea752ee5e436ccd8f5687f278d32595edffb62ab289d50bb5144f28af",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=004.parquet",
+        "bytes": 9656013,
+        "etag": "\"d1e99df9aaf414f5a0bcf0a676aa08bb\"",
+        "modified": "Sat, 24 Oct 2026 11:48:03 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "44473c5d343634778c1e900faddc9a31ddb0405a21c03b564e2b4e14df7d2ae0",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=005.parquet",
+        "bytes": 9024675,
+        "etag": "\"5e7d69f634327abf089d4942fdf7a020\"",
+        "modified": "Sat, 24 Oct 2026 11:48:04 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "f5f3e9682f50b753d626e77e7c757b6d043acbef6437cc804f659009770e985c",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=006.parquet",
+        "bytes": 9632117,
+        "etag": "\"ef91a43c74844f454e711d9b97d4c42d\"",
+        "modified": "Sat, 24 Oct 2026 11:48:03 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "b5a875c6c821395f9e6bcb88319a97e7a4afd28aab8080028a5f4ab3b5b3793d",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/bucket=007.parquet",
+        "bytes": 10783446,
+        "etag": "\"22d6db4e83d9e90d658de46c742fe856\"",
+        "modified": "Sat, 24 Oct 2026 11:48:02 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "1347fb16943e7713f300ee6e3960dbc311b2a979ad850f8d55279ca9a883960a",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f40_matching_edges/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=000.parquet",
+        "bytes": 21360820,
+        "etag": "\"23b51e2757c219e5977ea3e5bcc4870d\"",
+        "modified": "Sat, 24 Oct 2026 11:47:57 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "dee16f85f75ecf7c3822c4aa57b5c6aedf9f33d165ee385470e8325130573406",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=001.parquet",
+        "bytes": 20832598,
+        "etag": "\"be4ae22ea85c0698502da4ac7613c856\"",
+        "modified": "Sat, 24 Oct 2026 11:47:56 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "cbc2c7b806d6243d7d2a957c397cee365ab5c2dd04d27267cff958c104d98f30",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=002.parquet",
+        "bytes": 20515450,
+        "etag": "\"ed6499697e0cc953bceccac6e7a6ce41\"",
+        "modified": "Sat, 24 Oct 2026 11:47:59 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "53c71d65dbeedadfba4e2346e2781943ca0cc18c1a5e7612e381b4e4d2f885c6",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=003.parquet",
+        "bytes": 20360809,
+        "etag": "\"ab236f0fb32e71d29532baa91916b64a\"",
+        "modified": "Sat, 24 Oct 2026 11:48:02 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "48fc95888dfc9091d01a0a12bc1ce652a7efac7c69d27f41cde885f3e5b53d95",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=004.parquet",
+        "bytes": 20279808,
+        "etag": "\"f05c83e1a43be3e1509f13e350b1cf3a\"",
+        "modified": "Sat, 24 Oct 2026 11:48:01 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "d1ec635a4c2cd8f01ae3405db67fbcd785a58ac334bdcbe8cb92ad3d4ca67794",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=005.parquet",
+        "bytes": 19196663,
+        "etag": "\"7aae57e45f77e62b84d44a8edbd486f4\"",
+        "modified": "Sat, 24 Oct 2026 11:48:02 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "2c91fdfa4438c0e914c633d93d5a78fec9eb8a58be991ef1cdcedc4caeeffc7e",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=006.parquet",
+        "bytes": 20353088,
+        "etag": "\"ac6320d2544254cf9d7acff52c3e2e14\"",
+        "modified": "Sat, 24 Oct 2026 11:48:01 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "f0cd2cda2b7e8a3e36801c8731e5c610577f583d9c5e9c755213d2423cf1e8ea",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/bucket=007.parquet",
+        "bytes": 22370590,
+        "etag": "\"23b4908f60b0e5d28b42626fbb6f8a4b\"",
+        "modified": "Sat, 24 Oct 2026 11:47:56 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "5c991599441d298ef1d827ae5170ac4ff2e0437079116f2ccada0b57caa6ab8d",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/f63_scale_comparison/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=000.parquet",
+        "bytes": 55101324,
+        "etag": "\"68d265cb1fb3f21d126810c89cbc3586\"",
+        "modified": "Sat, 24 Oct 2026 11:47:57 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "e58c91acedf71c4d1d20044d3e6e40e22d6e1d4bfaaeeb26ebb58d7c6f341853",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=001.parquet",
+        "bytes": 54472327,
+        "etag": "\"ca9874713870cd4f5b073a9a8a98f178\"",
+        "modified": "Sat, 24 Oct 2026 11:47:45 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "b17c50a5222ea91b0ff293771500e714167a54df167a8a7a9c133451ad4e34e5",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=002.parquet",
+        "bytes": 52636312,
+        "etag": "\"de9c405c805847de95a5d8775dd001e2\"",
+        "modified": "Sat, 24 Oct 2026 11:47:53 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "ff2a55161108f864e503db90c9e11fc1b51041f1cfd537475c2a43923c1f974d",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=003.parquet",
+        "bytes": 52947917,
+        "etag": "\"9d8207759d5c364c58cc04d01512598c\"",
+        "modified": "Sat, 24 Oct 2026 11:47:55 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "1e08c2cf570f2b20f17d56f3b22e412c9b89312bd034a155aef48f4eeb62df1f",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=004.parquet",
+        "bytes": 52149477,
+        "etag": "\"adb06d671b4c9fbcb5cb10f56eef4fd3\"",
+        "modified": "Sat, 24 Oct 2026 11:47:57 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "3469ddaf350323ebd4cba4633b0e1961d39fc96b292fd55c66724c0333dad4c2",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=005.parquet",
+        "bytes": 50032749,
+        "etag": "\"24dcec4d6622de8a28d18814867dc190\"",
+        "modified": "Sat, 24 Oct 2026 11:47:45 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "9c70eb057167d31f67c9905e2b1a87d870b94854c7550174829a49758a495514",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=006.parquet",
+        "bytes": 53651870,
+        "etag": "\"d9e55099ebd85db680821d8f04d9816f\"",
+        "modified": "Sat, 24 Oct 2026 11:47:52 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "9878dcd8de6d72c9ce3867e3df164288da7f09d4a9adb703e58a0bfd81b9c5e4",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/bucket=007.parquet",
+        "bytes": 59561449,
+        "etag": "\"9ee491181bbc76690169b26f0e5526dc\"",
+        "modified": "Sat, 24 Oct 2026 11:47:59 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "d32da33b84a5111e4e1f61e3e8d1c9ff070593b43b58281d3886c02b7257435f",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/raw_consensus_orders/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=000.parquet",
+        "bytes": 131958078,
+        "etag": "\"31233236ebce53d37e674c102d38542b\"",
+        "modified": "Sat, 24 Oct 2026 11:48:01 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "394ff6a258e1471f63649c63548a4dc7662f04706e38aa6be52283cdf92f9ae8",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=001.parquet",
+        "bytes": 128223493,
+        "etag": "\"6fd207dde733337b09f012c4dfc6403e\"",
+        "modified": "Sat, 24 Oct 2026 11:48:01 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "3cf05d89e9d71c691dacc8e5ecc713bd619b81e7e8674e861a8a1dd1f67f8485",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=002.parquet",
+        "bytes": 122375262,
+        "etag": "\"9ee335664e4ded407e5e3c45ece2df0e\"",
+        "modified": "Sat, 24 Oct 2026 11:48:01 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "948bfd4d9a6bac47a3c6ef2edbdfbc02a7d73179469b7b5bda462910556cee80",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=003.parquet",
+        "bytes": 119152568,
+        "etag": "\"26902b4bdec1e5f243697fcf885643f9\"",
+        "modified": "Sat, 24 Oct 2026 11:48:01 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "a922ae459c322cfcf3dfb7dc6c5d22e2558e4b85aa9a527807a57bf4611dfe3c",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=004.parquet",
+        "bytes": 117848356,
+        "etag": "\"3153bd096e5f670ead7677ded020bdbb\"",
+        "modified": "Sat, 24 Oct 2026 11:48:01 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "8f5217d13e8986920b59ec01fb3412f267ce635b89cae58c326dc23189c718ce",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=005.parquet",
+        "bytes": 119872713,
+        "etag": "\"81dd94c33820065381d0d3d12bf6548b\"",
+        "modified": "Sat, 24 Oct 2026 11:47:49 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "ca9eb4e3a033908e33608a5d88110caf80470c68618af39d41117db06fb95c7e",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=006.parquet",
+        "bytes": 124546788,
+        "etag": "\"a59b61922c4fef1f77d786b89ce95513\"",
+        "modified": "Sat, 24 Oct 2026 11:48:01 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "c3dca3b0f7769f36c5644019f51ed1a2320a05cd7a7ae7711d4634606cb72840",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/bucket=007.parquet",
+        "bytes": 143490513,
+        "etag": "\"fae7dd6e984027a16532bda568351143\"",
+        "modified": "Sat, 24 Oct 2026 11:48:01 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "a491e45dc1e21cce81e3d36b6c088a4bcda423e62012ee3d210da8df0fa69f26",
+      "classification": "obsolete",
+      "reason": "非选定r04试跑已结束，日桶加工载荷被后续完整验收替代",
+      "proof": {
+        "capability_ended": "r04逐订单重放与深度复验",
+        "selected": "r08",
+        "date": "2026-03-19",
+        "retained": "四来源面板、原日清单、验收与逐股遥测全部保留",
+        "trial": "r04"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/response_template_winners/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/ce8c58d8e65c/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/formal_derived_day_buckets_v1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/derived_day_buckets/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:31 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:28 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:26 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:42:12 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Sat, 24 Oct 2026 11:13:56 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Mon, 12 Oct 2026 03:26:39 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/published/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Fri, 04 Sep 2026 08:09:44 GMT",
+            "uid": "1007",
+            "mode": "509"
+          }
+        ]
+      }
+    }
+  ],
+  "retained": [
+    {
+      "identity": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/cancel-buy24/days/2026-03-19/r04/acceptance.json",
+        "bytes": 54,
+        "etag": "\"03bc28571271348170dca6e39a734ca0\"",
+        "modified": "Sat, 24 Oct 2026 11:48:59 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "0f06247a97deddc8f0437cf4f72e48b24820cd2825e4271c46b533642dc93d4e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/cancel-sell24/days/2026-03-19/r04/acceptance.json",
+        "bytes": 54,
+        "etag": "\"03bc28571271348170dca6e39a734ca0\"",
+        "modified": "Sat, 24 Oct 2026 11:48:59 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "0f06247a97deddc8f0437cf4f72e48b24820cd2825e4271c46b533642dc93d4e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/depth24/days/2026-03-19/r04/acceptance.json",
+        "bytes": 43,
+        "etag": "\"0b9c4cc64ab1a35cb306eb1e9edeea37\"",
+        "modified": "Sat, 24 Oct 2026 11:48:59 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "b0a2c362c3046d5e731a4d0d99bbf86e6bdf257dc524d91107a5979ea32c85ea"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/panel_win0930_0935/shards/date=2026-03-19.parquet",
+        "bytes": 8918215,
+        "etag": "\"a6d0b34af1211331839e7a7f2fb7a586\"",
+        "modified": "Sat, 24 Oct 2026 11:48:08 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "357ede1816205f98fa457c4a5b81d4f4330226611f253c3f36a7ac892139b16f"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/old256/runs/2026-03-19/r04/run_identity.json",
+        "bytes": 221788,
+        "etag": "\"c9504b79052cfa98b2ee7c5c58f43207\"",
+        "modified": "Sat, 24 Oct 2026 11:42:34 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "b35da37a9f107e1e6d1956a83a8696733009c9fb57840fe1793ac69900ce4e7c"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/r04/run_identity.json",
+        "bytes": 169182,
+        "etag": "\"b5460d48088254bcf82764a361839c8b\"",
+        "modified": "Sat, 24 Oct 2026 11:42:13 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "9671b7757156accac21338dc018dea787470052c46e32b454e154f9f407add92"
+    }
+  ],
+  "created_utc": "2026-10-24T16:05:18.556190+00:00",
+  "lifecycle": {
+    "superseding_evidence": "reports/2026-10/2026-10-24-corrected344-p75-factor-benchmark.md",
+    "acceptance": "r04/r05、r04/r07、r04/r11四来源2884股票344列及NaN逐值一致",
+    "retained_capability": "四来源面板、参数、科学比较、原运行失败状态、计时及资源证据保留",
+    "purpose": "已结束且被r08替代的r04测速日桶",
+    "retired_capability": "不再保留r04逐订单深度复验与原字节恢复；另起新运行可重算；选定r08和正式来源保留",
+    "scientific_sha256": "30d6ea6148ee6f2ccb443fab86324a24e32370d6284499f8d9cdc0be27578e1d"
+  },
+  "execution_revision": "463a81dbeb199221e0067436fd93e7c3faa4066b",
+  "max_delete_bytes": 1681652706
+}

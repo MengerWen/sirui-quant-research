@@ -1,0 +1,49 @@
+{
+  "plan_sha256": "0cd0e7049561041ce9ac1ade1fa82761e05c07fe52c88ebbdde2d7b57551043e",
+  "started_utc": "2026-10-24T15:58:29.612527+00:00",
+  "removed": [
+    {
+      "key": "outputs/sirui/sse-clock-validation-20261010/full-r02/sh-points.parquet",
+      "bytes": 52261577,
+      "sha256": "0e877bfeaa474a2e1bbdd2b7d9ca0f8c916fe621f90e2316e9ecbe7f64dfbec3",
+      "retained_source": null,
+      "reason": "时钟成本与排序诊断已完成，逐点展开表无后续消费者",
+      "proof": {
+        "retained_sequence": "sequence-ordering.json",
+        "retained_rankings": [
+          "sh-preopen-ranking.parquet",
+          "sz-preopen-ranking.parquet"
+        ],
+        "retained_costs": [
+          "sh-all-cost.json",
+          "sz-all-cost.json"
+        ],
+        "superseding_contract": "reports/2026-10/2026-10-24-sse-input-handoff.md"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-clock-validation-20261010/full-r02/sz-points.parquet",
+      "bytes": 109619946,
+      "sha256": "d191858babbd25ef795aabf2a5e270cb32c742662d81d6abeec4a5be88a434bb",
+      "retained_source": null,
+      "reason": "时钟成本与排序诊断已完成，逐点展开表无后续消费者",
+      "proof": {
+        "retained_sequence": "sequence-ordering.json",
+        "retained_rankings": [
+          "sh-preopen-ranking.parquet",
+          "sz-preopen-ranking.parquet"
+        ],
+        "retained_costs": [
+          "sh-all-cost.json",
+          "sz-all-cost.json"
+        ],
+        "superseding_contract": "reports/2026-10/2026-10-24-sse-input-handoff.md"
+      }
+    }
+  ],
+  "prepared": null,
+  "complete": true,
+  "removed_bytes": 161881523,
+  "completed_utc": "2026-10-24T15:58:30.610940+00:00",
+  "retained_verified_utc": "2026-10-24T15:58:30.797777+00:00"
+}
