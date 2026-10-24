@@ -189,7 +189,7 @@ def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_look
         return None
     output = _compiled_replay(kind, evidence, np.ones(len(kind), dtype=np.bool_),
         seq, event_pos, ts_ns, qty, price, owner, bid, ask, side, ord_type, ids, prices,
-        int(top_n), int(trade_lookback_ms)*1_000_000, 15, False, False,
+        int(top_n), int(trade_lookback_ms)*1_000_000, 15, 0, False,
         np.zeros(len(ids), dtype=np.bool_), np.full(len(kind), -1, dtype=np.int64),
         np.zeros(len(ids), dtype=np.int64), True, True)
     source, legs, actions = output[:3]

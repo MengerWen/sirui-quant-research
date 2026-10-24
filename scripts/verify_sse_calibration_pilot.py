@@ -180,6 +180,8 @@ def main():
     parser.add_argument('--hot', type=Path, required=True)
     parser.add_argument('--expected-revision', required=True)
     parser.add_argument('--resume-hot', action='store_true')
+    parser.add_argument('--clock-cache', type=Path)
+    parser.add_argument('--verify-persistent', action='store_true')
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
         raise ValueError('pilot requires wenjie and the published target revision')
@@ -217,8 +219,24 @@ def main():
     if any(not p.present for p in PHASES.values()):
         raise ValueError('selected stock lacks certified phase status')
     mark = time.perf_counter()
-    CLOCKS, clock_timing = a.channel_indices(TABLES,input_sha256=a.digest(source['shards']))
+    if args.clock_cache is None:
+        CLOCKS, clock_timing = a.channel_indices(TABLES,input_sha256=a.digest(source['shards']))
+    else:
+        CLOCKS = {channel:ChannelSequenceIndex.load(
+            args.clock_cache/f'equity-{DAY}-channel-{channel}.npz', expected_clock=EQUITY_CLOCK)
+            for channel in range(1,7)}
+        for index in CLOCKS.values():
+            if (index.day != DAY or index.input_sha256 != a.digest(source['shards'])
+                    or index.completeness['cutoff_exclusive'] != DAY+' 09:35:00'):
+                raise ValueError('cached clock differs from certified input identity')
+        clock_timing = dict(mode='verified_cache', identities=[i.identity for i in CLOCKS.values()])
     clock_seconds = time.perf_counter()-mark
+    from algobench.event_prestate_accel import prepare_event_prestate_kernel
+    from algobench.formal_lifecycle_accel import prepare_lifecycle_kernel
+    mark = time.perf_counter()
+    prepare_event_prestate_kernel()
+    prepare_lifecycle_kernel()
+    preparation_seconds = time.perf_counter()-mark
     PHASE = 'kernel'
     kernels, kt = checked_pool(worker, codes)
     save(ROOT/'kernel-stage.json',dict(timing=kt,records=summary_rows(kernels)))
@@ -293,6 +311,7 @@ def main():
         intended_use='engineering_only_not_formal_parameters',formal_601_days_started=False,
         formal_factor_computations=0,doris_queries=0,source_load_seconds=load_seconds,
         channel_clock_build_seconds=clock_seconds,kernel_phase=kt,structural_phase=st,f40_stages=stages,
+        channel_clock=clock_timing,kernel_preparation_seconds=preparation_seconds,
         kernel_records=summary_rows(kernels),structural_records=summary_rows(structural),
         parallel_consistency=consistency,publication_timings=publication_timings,
         support_bytes=support_path.stat().st_size,f40_archive=archive,
@@ -317,6 +336,11 @@ def main():
         retained_hot_consumer='the_authorized_P75_pilot' if args.mode=='small' else None,
         summary_sha256=a.sha(ROOT/'summary.json'),
         wall_seconds=time.perf_counter()-start,scope=a.scope_sample()))
+    if args.verify_persistent:
+        mark = time.perf_counter()
+        verify_closeout(ROOT,HOT)
+        save(ROOT/'complete-timing.json',dict(persistent_restore_seconds=time.perf_counter()-mark,
+            wall_seconds=time.perf_counter()-start,scope=a.scope_sample(),target_seconds=180.))
     print(json.dumps(dict(mode=args.mode,wall_seconds=result['wall_seconds'],statuses=result['status_counts'],
         support_bytes=result['support_bytes'],f40_bytes=archive['bytes']),ensure_ascii=False),flush=True)
 
