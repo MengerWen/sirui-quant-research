@@ -183,10 +183,10 @@ def test_inventory_reads_root_with_delimiter_and_bounded_pages(tmp_path,monkeypa
 def test_leaf_inventory_keeps_all_registered_payload_bytes(tmp_path):
     files={'identity.json':b'a','f40_stages/episode/date=2024-01-02/supports.npz':b'bb',
         'f40_episode_cache/date=2024-01-02/hash/episodes.tar':b'ccc',
-        'daily_measurements/episode/2024-01-02.json':b'dddd'}
+        'daily_measurements/episode/2024-01-02.json':b'dddd','cache_retirement/receipt.json':b'eeeee'}
     for name,raw in files.items():
         path=tmp_path/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(raw)
-    assert sum(inventory_run(tmp_path,['2024-01-02']).values())==10
+    assert sum(inventory_run(tmp_path,['2024-01-02']).values())==15
 
 
 def test_inventory_never_lists_broad_stage_or_date_parents(tmp_path,monkeypatch):

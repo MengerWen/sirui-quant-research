@@ -231,11 +231,11 @@ def owned_entries(root, *, recursive=True, allowed_children=None):
 
 def inventory_run(root, dates):
     """按签收日期并发盘点叶子，避免递归枚举全期深层目录。"""
-    groups = ('f40_stages','f40_episode_cache','daily_measurements','f40_stage_timings','identity_history')
+    groups = ('f40_stages','f40_episode_cache','daily_measurements','f40_stage_timings','identity_history','cache_retirement')
     result = owned_entries(root, recursive=False, allowed_children=groups)
     leaves = [root/'f40_stages'/stage/('date='+day) for stage in STAGES for day in dates]
     leaves += [root/'f40_episode_cache'/('date='+day) for day in dates]
-    leaves += [root/'f40_stage_timings', root/'identity_history']
+    leaves += [root/'f40_stage_timings', root/'identity_history', root/'cache_retirement']
     with ThreadPoolExecutor(max_workers=4) as readers:
         for index, entries in enumerate(readers.map(owned_entries, leaves), 1):
             result.update(entries)
