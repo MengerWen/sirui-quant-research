@@ -188,11 +188,12 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         return result
 
     public_pre = project_states(pre, birth_pre)
-    public_post = project_states(projected_post, birth_post)
-    for name in ('best_bid_tick_pre', 'best_ask_tick_pre', 'spread_ticks_pre', 'pre_state_complete_pre'):
-        public_post[name] = list(public_post[name])
-    public_post.attrs = {}
-    public_pre.attrs['szse_post_state_frame'] = _PostStateFrame(public_post)
+    if not kernel_projection:
+        public_post = project_states(projected_post, birth_post)
+        for name in ('best_bid_tick_pre', 'best_ask_tick_pre', 'spread_ticks_pre', 'pre_state_complete_pre'):
+            public_post[name] = list(public_post[name])
+        public_post.attrs = {}
+        public_pre.attrs['szse_post_state_frame'] = _PostStateFrame(public_post)
     mapped_facts = facts.copy()
     # 公开匹配末端是最后一笔执行；原生 episode_closed_seq 是后继闭合凭证。
     mapped_facts['initial_end_seq'] = [int(sequence[o.initial_trades[-1][0] if o.initial_trades else o.native_add_seq])
@@ -207,11 +208,38 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         for row in public_events.itertuples(index=False):
             ledger.consume(row, submit_pre=order_pre.get(int(row.seq), {}))
         lifecycle = ledger.finish()
-    result = substitute_public_input(public_events.drop(columns='formal_view', errors='ignore'),
-        SimpleNamespace(lifecycle=lifecycle, event_prestate=public_pre), mapped_facts,
-        variant=variant, take_ownership=True)
     if kernel_projection:
-        result.event_prestate.attrs['sse_calibration_projection'] = 'pair_kernel_v1'
+        from .formal_factor_input import FactorInput, FactorInputOptions
+        from .sse_visible_input import assert_public_input
+        canonical = public_events.drop(columns='formal_view', errors='ignore')
+        canonical['ord_type'] = 'L'
+        canonical['price_tick'] = canonical.price_tick.astype(float)
+        aligned = mapped_facts.reindex(lifecycle.order_id)
+        lifecycle['visible_has_add'] = aligned.has_add.to_numpy(bool)
+        lifecycle['visible_initial_quantity'] = aligned.initial_quantity.to_numpy(np.int64)
+        for name in ('submit_price_tick', 'effective_price_tick_pre', 'amount_reference_price_tick_pre'):
+            lifecycle[name] = lifecycle[name].astype(float)
+        lifecycle['amount_reference_reason_pre'] = 'submit_price'
+        lifecycle['fill_ratio'] = lifecycle.traded_qty/lifecycle.submit_qty
+        lifecycle['cancel_ratio'] = lifecycle.cancelled_qty/lifecycle.submit_qty
+        public_pre = public_pre.loc[public_pre.event_leg.isin(('order', 'cancel'))].reset_index(drop=True)
+        public_pre['price_tick'] = public_pre.price_tick.astype(float)
+        prices = pd.Series(np.where(mapped_facts.has_add, mapped_facts.display_price,
+            mapped_facts.execution_price), index=mapped_facts.index)
+        public_pre['amount_reference_price_tick_pre'] = public_pre.action_order_id.map(prices).to_numpy(float)
+        for frame in (canonical, lifecycle, public_pre):
+            frame.drop(columns=[name for name in frame if name.startswith(
+                ('original_', 'raw_', 'native_', 'source_ord_type', 'source_price'))], inplace=True)
+        canonical.attrs, lifecycle.attrs = {}, {}
+        public_pre.attrs.pop('szse_post_state_frame', None)
+        public_pre.attrs['sse_calibration_projection'] = 'pair_kernel_v1'
+        result = FactorInput(canonical, lifecycle, public_pre, FactorInputOptions(
+            public_order_behavior=True, response_variant=variant, union_a=True, trade_price_concentration=True))
+        assert_public_input(result, mapped_facts)
+    else:
+        result = substitute_public_input(public_events.drop(columns='formal_view', errors='ignore'),
+            SimpleNamespace(lifecycle=lifecycle, event_prestate=public_pre), mapped_facts,
+            variant=variant, take_ownership=True)
     handoff = summarize_public_input(result, mapped_facts, clock=channel_index.identity)
     finish('input_construction', start)
     return result, dict(contract='sse-native-v2-public-v5', replay=replay.diagnostics(),

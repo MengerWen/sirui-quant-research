@@ -150,7 +150,9 @@ def test_certified_numeric_public_input_matches_native_frames(kind, offset, monk
     assert_frame_equal(reference.events, projected.events)
     child_columns = ['trade_events', 'cancel_events']
     assert_frame_equal(reference.lifecycle.drop(columns=child_columns), projected.lifecycle.drop(columns=child_columns))
-    expected = reference.event_prestate[projected.event_prestate.columns].copy()
+    expected = reference.event_prestate.loc[reference.event_prestate.event_leg.isin(('order', 'cancel')),
+        projected.event_prestate.columns].reset_index(drop=True)
     actual = projected.event_prestate.copy()
+    expected['price_tick'] = expected.price_tick.astype(float)
     expected.attrs, actual.attrs = {}, {}
     assert_frame_equal(expected, actual)
