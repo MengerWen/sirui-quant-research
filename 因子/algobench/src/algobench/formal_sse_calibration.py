@@ -128,14 +128,29 @@ def collect_kernels(value, *, window_spec, quote, config, direct_pairs=True):
 
 
 class _PublicVariantReducer(PairReducerSink):
+    def __init__(self, plan, *, variant, window_features):
+        super().__init__(plan,response_execution_mode='optimized')
+        self.variant, self.window_features = variant, window_features
+
     def bind_context(self, artifacts):
-        options = replace(artifacts.input_options, response_variant='act')
+        options = replace(artifacts.input_options, response_variant=self.variant)
         context = replace(artifacts.pair_stock_context, input_options=options)
         super().bind_context(replace(artifacts, input_options=options, pair_stock_context=context))
+        self.window_features.bind(self._bbo_inputs)
+
+    def consume_view(self, view):
+        self.window_features.begin(view)
+        super().consume_view(view)
+
+    def finish(self, **kwargs):
+        try:
+            return super().finish(**kwargs)
+        finally:
+            self.window_features.clear()
 
 
 def collect_structural(value, *, window_spec, quote, scales, f40_source_path=None, both_variants=True,
-                       direct_pairs=True, whole_day_actions=True):
+                       direct_pairs=True, share_window_features=True, telemetry_out=None):
     from .formal_real_data_calibration import _structural_pair_reducer_sink, _structural_pair_execution_plan
     from .formal_f40_stages import write_f40_source
     from .formal_calibration_lineage import observed_replay_lineage
@@ -145,17 +160,22 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
     if scales['theta_marketability_ticks'] != scales['theta_bbo_ticks']:
         raise ValueError('SSE marketability must equal this bundle BBO scale')
     parameters = StructuralCalibrationParameters(**scales)
-    sink = _structural_pair_reducer_sink(parameters, whole_day_actions=whole_day_actions)
+    sink = _structural_pair_reducer_sink(parameters)
     sinks = [sink]
     if both_variants:
         if value.options.response_variant != 'px':
             raise ValueError('shared SSE structure collection starts with px input')
-        sinks.append(_PublicVariantReducer(sink.plan, response_execution_mode='optimized'))
+        from .formal_bbo_matching import BboWindowFeatureCache
+        features = BboWindowFeatureCache(maximum_bytes=512*1024**2 if share_window_features else 0)
+        sink = _PublicVariantReducer(sink.plan,variant='px',window_features=features)
+        sinks = [sink,_PublicVariantReducer(sink.plan,variant='act',window_features=features)]
     artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=sinks,
                        execution=_structural_pair_execution_plan(), direct_pairs=direct_pairs)
     result = collect_structural_calibration_observations(value.events, artifacts,
         StockMetadata('XSHG', 'STAR' if quote.code.startswith('688') else 'Main', 'global'),
         parameters=parameters, staged_f40=True, active_groups=CORRECTED344_GROUPS)
+    if telemetry_out is not None and both_variants:
+        telemetry_out.update(bbo_window_features=features.telemetry())
     source = None
     if f40_source_path is not None:
         source = write_f40_source(Path(f40_source_path), artifacts, date=quote.date, code=quote.code)

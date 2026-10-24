@@ -781,12 +781,65 @@ def _canonical_action_groups(old, buy, action_ts, action_seq):
     return representatives[order], rank[groups]
 
 
+class BboWindowFeatureCache:
+    """当前候选批次内共享同源窗口；响应幅度和支持仍由各消费者独立归约。"""
+
+    _geometry = ('old_id','buy','action_ts','action_seq','submit_seq','submit_ts',
+        'terminal_ts','terminal_seq','old_price','is_limit','starts','stops')
+
+    def __init__(self, *, maximum_bytes):
+        if maximum_bytes < 0:
+            raise ValueError('BBO window feature cache requires a nonnegative byte budget')
+        self.maximum_bytes = maximum_bytes
+        self.source = self.batch = None
+        self.hits = self.misses = self.peak_bytes = self.reused_window_pairs = 0
+        self.clear()
+
+    def bind(self, inputs):
+        if self.source is None:
+            self.source = inputs._action_prestate
+        elif self.source is not inputs._action_prestate:
+            raise ValueError('BBO window features require the same event source')
+        inputs.window_features = self
+
+    def clear(self):
+        self.entries, self.bytes = {},0
+        self.batch = None
+
+    def begin(self, batch):
+        if batch is not self.batch:
+            self.clear()
+            self.batch = batch
+
+    def lookup(self, key, prepared):
+        entry = self.entries.get(key)
+        if entry is not None and all(np.array_equal(prepared[name],entry[0][name],equal_nan=True)
+                for name in self._geometry):
+            self.hits += 1
+            return entry
+        self.misses += 1
+        return None
+
+    def store(self, key, prepared, viable, chunks, size):
+        old = self.entries.get(key)
+        if old is not None:
+            self.bytes -= old[3]
+        self.entries[key] = ({name:prepared[name] for name in self._geometry},viable.copy(),chunks,size)
+        self.bytes += size
+        self.peak_bytes = max(self.peak_bytes,self.bytes)
+
+    def telemetry(self):
+        return dict(limit_bytes=self.maximum_bytes,peak_bytes=self.peak_bytes,hits=self.hits,
+            misses=self.misses,reused_window_pairs=self.reused_window_pairs)
+
+
 class BboResponseInputs:
     """Common event axis and per-batch order projections for own/opp responses."""
 
     def __init__(self, artifacts):
         from .formal_factor_input import DEFAULT_FACTOR_INPUT_OPTIONS
         self.input_options = getattr(artifacts, 'input_options', DEFAULT_FACTOR_INPUT_OPTIONS)
+        self.window_features = None
         self.pair_context = getattr(artifacts, 'pair_stock_context', None)
         self.orders = artifacts.lifecycle.set_index("order_id", drop=False)
         self.order_projection = {
@@ -1269,6 +1322,37 @@ class BboResponseCollector:
                     self._accumulator.append_ranges(starts, stops, events, kernels, values, sources, prepared)
 
     def _weighted_action_windows(self, p, viable):
+        cache = self.inputs.window_features
+        if cache is None or not cache.maximum_bytes or not self.support_only or self.penalty!=0.:
+            yield from self._compute_weighted_action_windows(p,viable)
+            return
+        key = (self.own,float(self.params.theta_wall_seconds),float(self.params.theta_events),float(self.params.p))
+        entry = cache.lookup(key,p)
+        if entry is not None:
+            _,covered,chunks,_ = entry
+            for chunk in chunks:
+                use = viable[chunk[0]]
+                cache.reused_window_pairs += int(np.count_nonzero(use))
+                if use.all():
+                    yield chunk
+                elif use.any():
+                    yield tuple(array[use] for array in chunk)
+            yield from self._compute_weighted_action_windows(p,viable & ~covered)
+            return
+        size = viable.nbytes+sum(p[name].nbytes for name in cache._geometry)
+        chunks = [] if cache.bytes+size <= cache.maximum_bytes else None
+        for chunk in self._compute_weighted_action_windows(p,viable):
+            if chunks is not None:
+                size += sum(array.nbytes for array in chunk)
+                if cache.bytes+size <= cache.maximum_bytes:
+                    chunks.append(chunk)
+                else:
+                    chunks = None
+            yield chunk
+        if chunks is not None:
+            cache.store(key,p,viable,chunks,size)
+
+    def _compute_weighted_action_windows(self, p, viable):
         for edge, event in self.inputs.support_windows(p, viable, own=self.own):
             if njit is not None and self.params.p == 1:
                 edge, event, chase, exponent = _linear_response_features(edge, event,

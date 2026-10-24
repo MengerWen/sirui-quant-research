@@ -94,7 +94,7 @@ def test_public_limit_candidates_positive_adverse_gap_is_in_bbo_observation_lane
         assert result.marketability_tick_gap==0
 
 
-def test_public_whole_day_actions_preserve_both_variant_supports_across_batches(monkeypatch):
+def test_public_shared_windows_preserve_both_variant_supports_across_batches(monkeypatch):
     pytest.importorskip('numba')
     import numpy as np
     from dataclasses import replace
@@ -115,9 +115,13 @@ def test_public_whole_day_actions_preserve_both_variant_supports_across_batches(
     quote = resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
     scales = dict.fromkeys(OBSERVED_SCALES,1.)
     scales['theta_marketability_ticks'] = 1.
+    diagnostics = [{},{}]
     results = [collect_structural(value,window_spec=replace(WINDOW,market='XSHG'),quote=quote,
-        scales=scales,whole_day_actions=whole) for whole in (False,True)]
+        scales=scales,share_window_features=shared,telemetry_out=diagnostic)
+        for shared,diagnostic in zip((False,True),diagnostics)]
     assert all(run.eligible_observations>0 for run in results[0][3].values())
+    assert diagnostics[1]['bbo_window_features']['hits']>0
+    assert diagnostics[1]['bbo_window_features']['reused_window_pairs']>0
     for lane in (0,3):
         a,b = (r[0].supports if lane==0 else r[3] for r in results)
         assert set(a)==set(b)

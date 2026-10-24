@@ -387,6 +387,40 @@ def test_whole_day_singleton_actions_and_shared_statistics_match_batch_supports(
     assert a.telemetry["positive_response_candidates"] == b.telemetry["positive_response_candidates"]
 
 
+@pytest.mark.parametrize('budget',[0,1,1024*1024])
+def test_shared_batch_windows_cover_variant_specific_viability_and_capacity(budget):
+    from algobench.formal_bbo_matching import BboResponseInputs,BboWindowFeatureCache
+    artifacts = _fixture()
+    params = replace(PARAMS,lambda42=0.)
+    cache = BboWindowFeatureCache(maximum_bytes=budget)
+    batch = _pairs(edge_score=[.9,.8],cancel_order_id=[1,2],replacement_order_id=[2,3],
+        side=['B','B'],cancel_ts=[_ts(2)]*2,replacement_submit_ts=[_ts(2.01)]*2,
+        cancel_seq=[30]*2,replacement_submit_seq=[31]*2,directed_price_change_ticks=[0.,1.],
+        cancel_remaining_before=[100.]*2,replacement_submit_qty=[100.]*2)
+    cache.begin(batch)
+    inputs = [BboResponseInputs(artifacts) for _ in range(2)]
+    for value in inputs:
+        cache.bind(value)
+    collectors = [BboResponseCollector(artifacts,params,inputs=value,support_only=True) for value in inputs]
+    reference = BboResponseCollector(artifacts,params,support_only=True)
+    def activity_profiles(arrays, params, positions, profiles):
+        return np.maximum(profiles[0],.5),profiles[1],profiles[2]
+    inputs[1].public_profiles = reference.inputs.public_profiles = activity_profiles
+    collectors[0].consume(batch)
+    collectors[1].consume(batch)
+    reference.consume(batch)
+    actual,expected = collectors[1].finish(),reference.finish()
+    np.testing.assert_array_equal(actual.best_positive.view(np.uint64),expected.best_positive.view(np.uint64))
+    assert actual.telemetry['positive_response_candidates']==expected.telemetry['positive_response_candidates']>0
+    assert cache.bytes<=budget
+    if budget==1024*1024:
+        assert cache.hits>0 and cache.reused_window_pairs>0
+    cache.begin(object())
+    assert cache.bytes==0 and not cache.entries
+    with pytest.raises(ValueError,match='same event source'):
+        cache.bind(BboResponseInputs(_fixture()))
+
+
 @pytest.mark.parametrize("logic", ["best_quote_response_own_bbo", "best_quote_response_opposite_bbo"])
 @pytest.mark.parametrize("cache_bytes", [0, 1024 * 1024])
 def test_whole_day_actions_preserve_cross_batch_support_and_positive_counts(logic, cache_bytes):

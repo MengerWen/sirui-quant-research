@@ -181,10 +181,11 @@ def collect_stock(code):
                 pack_seconds = time.perf_counter()-packed_at
             row['kernel'] = collect_kernels(value, window_spec=SPEC, quote=quote, config=CONFIG)
         else:
+            execution = {}
             result, source, lineage, variants = collect_structural(value, window_spec=SPEC, quote=quote,
-                scales=SCALES, f40_source_path=HOT/'f40_sources'/f'{code}.parquet')
+                scales=SCALES, f40_source_path=HOT/'f40_sources'/f'{code}.parquet',telemetry_out=execution)
             row.update(supports=dict(result.supports), f40_source=source, lineage=lineage,
-                variant_supports=variants, collector_seconds=dict(result.telemetry.collector_seconds))
+                variant_supports=variants, collector_seconds=dict(result.telemetry.collector_seconds),**execution)
             if PHASE == 'reference':
                 act = replace(value, options=replace(value.options, response_variant='act'))
                 _, _, _, oracle = collect_structural(act, window_spec=SPEC, quote=quote,
