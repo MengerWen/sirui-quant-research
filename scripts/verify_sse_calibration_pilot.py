@@ -182,6 +182,7 @@ def main():
     parser.add_argument('--resume-hot', action='store_true')
     parser.add_argument('--clock-cache', type=Path)
     parser.add_argument('--verify-persistent', action='store_true')
+    parser.add_argument('--retain-input', action='store_true')
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
         raise ValueError('pilot requires wenjie and the published target revision')
@@ -310,6 +311,7 @@ def main():
         kernel_config_sha256=CONFIG.config_hash,pilot_scales=SCALES,binding=binding,
         intended_use='engineering_only_not_formal_parameters',formal_601_days_started=False,
         formal_factor_computations=0,doris_queries=0,source_load_seconds=load_seconds,
+        retained_input_consumer='authorized_performance_trials' if args.retain_input else None,
         channel_clock_build_seconds=clock_seconds,kernel_phase=kt,structural_phase=st,f40_stages=stages,
         channel_clock=clock_timing,kernel_preparation_seconds=preparation_seconds,
         kernel_records=summary_rows(kernels),structural_records=summary_rows(structural),
@@ -323,7 +325,7 @@ def main():
     save(ROOT/'summary.json',result)
     TABLES,GROUPS,CLOCKS={}, {}, {}
     a.reclaim_worker_memory()
-    if args.mode == 'p75':
+    if args.mode == 'p75' and not args.retain_input:
         remove_day(HOT/DAY,paths,ROOT/'cleanup')
     for path in [*sorted((HOT/'f40_sources').glob('*.parquet')),support_path,archive_path]:
         if path.is_symlink() or not path.resolve().is_relative_to(HOT.resolve()):
@@ -333,7 +335,8 @@ def main():
         (HOT/'f40_sources').rmdir()
     remaining=[str(p) for p in HOT.rglob('*') if p.is_file()]
     save(ROOT/'closeout.json',dict(remaining_hot_files=remaining,
-        retained_hot_consumer='the_authorized_P75_pilot' if args.mode=='small' else None,
+        retained_hot_consumer=('authorized_performance_trials' if args.retain_input else
+            'the_authorized_P75_pilot' if args.mode=='small' else None),
         summary_sha256=a.sha(ROOT/'summary.json'),
         wall_seconds=time.perf_counter()-start,scope=a.scope_sample()))
     if args.verify_persistent:
