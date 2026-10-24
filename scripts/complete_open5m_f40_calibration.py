@@ -240,13 +240,13 @@ def run(args):
     rows = {r['date']: r for r in manifest['files']}
     if set(rows) != set(dates) or len(manifest['files']) != 601:
         raise ValueError('signed structural date coverage differs')
-    def control(day):
+    def validate_source_receipt(day):
         path = source / 'daily_supports' / ('date=' + day) / 'receipt.json'
         if stages.file_sha256(path) != rows[day]['receipt_sha256']:
             raise ValueError('signed structural day receipt differs: ' + day)
         return str(path), rows[day]['receipt_sha256']
     with ThreadPoolExecutor(max_workers=16) as readers:
-        immutable = dict(readers.map(control, dates))
+        immutable = dict(readers.map(validate_source_receipt, dates))
     immutable.update({str(p): stages.file_sha256(p) for p in (
         core_path, manifest_path, source/'STRUCTURAL_COLLECTION_COMPLETE.json', source/'PAUSED_BEFORE_F40.json')})
     parameters, kernel = load_calibration_kernels(args.kernel_bundle)

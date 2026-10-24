@@ -147,3 +147,53 @@ def test_inventory_admission_keeps_root_source_and_prior_execution_bound():
     changed={**document,'bytes':1}
     with pytest.raises(ValueError,match='admission differs'):
         admitted_inventory(changed,sha,root=root,core_sha256='core',prior_identity=prior,science=science)
+
+
+def test_full_entry_writes_durable_measurement_after_source_receipt_validation(tmp_path,monkeypatch):
+    import json
+    from types import SimpleNamespace
+    import complete_open5m_f40_calibration as entry
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+    source=tmp_path/'source';source.mkdir()
+    output=tmp_path/'output'
+    home=tmp_path/'home';home.mkdir()
+    control_root=home/'.local/state/sirui/f40-full-period-20261024'
+    dates=inputs()[0]['dates']
+    core=dict(dates=dates,business_revision='source-revision',daily_manifest_sha256='manifest',
+        kernel_source={'sha256':'kernel'},scientific_code={'content_sha256':'science'})
+    (source/'FROZEN_STRUCTURAL_CORE_BUNDLE.json').write_text(json.dumps(core))
+    (source/'STRUCTURAL_COLLECTION_COMPLETE.json').write_text(json.dumps(dict(status='complete',
+        bundle_sha256='core',acceptance=dict(passed=True,manifest_sha256='manifest'))))
+    (source/'daily_supports').mkdir()
+    (source/'daily_supports/manifest.json').write_text(json.dumps(dict(files=[dict(date=d,
+        receipt_sha256='receipt') for d in dates])))
+    def digest(path,**kwargs):
+        return {'FROZEN_STRUCTURAL_CORE_BUNDLE.json':'core','manifest.json':'manifest','receipt.json':'receipt'}.get(path.name,'bound')
+    monkeypatch.setattr(entry.Path,'home',lambda:home)
+    monkeypatch.setattr(entry.subprocess,'check_output',lambda *a,**k:'execution-revision\n')
+    monkeypatch.setattr(entry.stages,'file_sha256',digest)
+    monkeypatch.setattr(entry,'validate_replay_receipts',lambda core:None)
+    monkeypatch.setattr(entry,'load_calibration_kernels',lambda path:(StructuralCalibrationParameters(),{'sha256':'kernel'}))
+    monkeypatch.setattr(entry,'scientific_code_identity',lambda:{'content_sha256':'science'})
+    monkeypatch.setattr(entry.stages,'_read_stage_record',lambda *a,**k:None)
+    monkeypatch.setattr(entry,'publish_control',lambda *a,**k:None)
+    monkeypatch.setattr(entry,'inventory_run',lambda *a,**k:{})
+    monkeypatch.setattr(entry,'scope_path',lambda:tmp_path)
+    monkeypatch.setattr(entry,'_read_cgroup_resource_snapshot',lambda scope:{})
+    monkeypatch.setattr(entry,'_resource_usage_delta',lambda *a:dict(wall_seconds=1.,average_effective_cores=1.,memory_current_end_bytes=1))
+    monkeypatch.setattr(entry,'verify_day_output',lambda *a:[])
+    monkeypatch.setattr(entry.stages,'_day_stage',lambda **k:({},dict(completed_stocks=1,counts={},eligible={})))
+    class MeasurementReached(Exception):pass
+    def calibrate(**kwargs):
+        entry.stages._day_stage(root=output,day=dates[0],stage='episode')
+        raise MeasurementReached()
+    monkeypatch.setattr(entry.stages,'calibrate_f40_stages',calibrate)
+    args=SimpleNamespace(expected_revision='execution-revision',control_root=control_root,
+        max_control_bytes=50*1024**2,source_root=source,output_root=output,core_sha256='core',
+        kernel_bundle=tmp_path/'kernel.json',max_output_bytes=140*1024**3,
+        inventory_admission=None,inventory_admission_sha256=None,progress_path=tmp_path/'progress.json')
+    with pytest.raises(MeasurementReached):
+        entry.run(args)
+    records=list(control_root.rglob('*.json'))
+    assert len(records)==1
+    assert json.loads(records[0].read_text())['stage']=='episode'
