@@ -6,6 +6,7 @@ from dataclasses import asdict, replace
 import hashlib
 import json
 import math
+import multiprocessing
 import os
 from pathlib import Path
 import subprocess
@@ -21,7 +22,7 @@ from algobench.formal_sse_calibration import (
 from algobench.formal_price_units import resolve_quote_tick_metadata
 from algobench.formal_calibration_quantiles import merge_equal_stock_days, right_continuous_quantiles
 from algobench.formal_structural_calibration import StructuralCalibrationParameters
-from algobench.formal_f40_stages import collect_f40_stage, archive_f40_sources, read_f40_source, local_f40_sources
+from algobench.formal_f40_stages import collect_f40_stage, StreamingF40Archive, read_f40_source, local_f40_sources
 from algobench.artifact_io import ObjectPublication, publish_file
 from algobench.sse_channel_sequence import ChannelSequenceIndex, EQUITY_CLOCK
 from algobench.sse_phase import SSEDayExcluded
@@ -125,8 +126,8 @@ def f40_worker(code):
     return dict(code=code, status='passed', supports=result[2], telemetry=result[3])
 
 
-def checked_pool(function, codes, budget=1200):
-    rows, timing = a.pool_run(function, codes, budget=budget)
+def checked_pool(function, codes, budget=1200, workers=16):
+    rows, timing = a.pool_run(function, codes, budget=budget, max_workers=workers)
     errors = [r for r in rows if r['status'] == 'error']
     if errors:
         save(ROOT/f'failure-{PHASE}.json', dict(errors=errors, timing=timing))
@@ -137,6 +138,42 @@ def checked_pool(function, codes, budget=1200):
 def summary_rows(rows):
     return [{k:v for k,v in row.items() if k not in ('supports','variant_supports')}
             for row in rows]
+
+
+def publish_bundle(rows, source_bytes, connection):
+    """F40 定标读取事实时，并行编码、核验和发布只读派生材料。"""
+    try:
+        started = time.perf_counter()
+        arrays = {}
+        for row in rows:
+            for name, run in {**row['supports'], **{'lambda42_'+k:v for k,v in row['variant_supports'].items()}}.items():
+                arrays[row['code']+'__'+name+'__values'] = run.values
+                arrays[row['code']+'__'+name+'__weights'] = run.weights
+        support_path = HOT/'supports.npz'
+        np.savez_compressed(support_path, **arrays)
+        with np.load(support_path, allow_pickle=False) as stored:
+            if set(stored.files) != set(arrays) or any(not np.array_equal(stored[k],v) for k,v in arrays.items()):
+                raise ValueError('compressed support restore differs')
+        support_seconds = time.perf_counter()-started
+        sources = list(F40_SOURCES.values())
+        archive_path = HOT/'f40-facts.tar.zst'
+        writer = StreamingF40Archive(HOT/'f40_sources', archive_path)
+        archive = writer.finish(sources)
+        peak_bytes = support_path.stat().st_size+sum(s['bytes'] for s in sources)+2*archive['bytes']
+        if peak_bytes+source_bytes > 4*1024**3 or support_path.stat().st_size+archive['bytes'] > 2*1024**3:
+            raise ValueError('pilot hot or persistent byte budget exceeded')
+        timings = {}
+        publication = ObjectPublication('/home/wenjie/hdd-store', 'quota/wenjie')
+        for path in (support_path, archive_path):
+            publish_file(path, ROOT/path.name, object_publication=publication, timings=timings)
+        connection.send(dict(support_bytes=support_path.stat().st_size, archive=archive,
+            publication_timings=timings, support_seconds=support_seconds,
+            wall_seconds=time.perf_counter()-started, archive_telemetry=writer.telemetry))
+    except BaseException:
+        connection.send(dict(error=traceback.format_exc()))
+        raise
+    finally:
+        connection.close()
 
 
 def verify_closeout(root,hot):
@@ -263,10 +300,16 @@ def main():
             parallel_workers=min(16,len(codes)),parallel_worker_limit=16)
     F40_SOURCES = {r['code']:r['f40_source'] for r in good}
     F40_PARAMETERS = StructuralCalibrationParameters(**SCALES)
+    context = multiprocessing.get_context('fork')
+    bundle_receive, bundle_send = context.Pipe(duplex=False)
+    bundle_process = context.Process(target=publish_bundle, args=(good,source['bytes'],bundle_send))
+    bundle_process.start()
+    bundle_send.close()
     stages = []
     for stage, probability in (('episode',.99),('anchor',.999),('cost',.05),('match_1',.5)):
         F40_STAGE = stage
-        rows, timing = checked_pool(f40_worker,list(F40_SOURCES))
+        rows, timing = checked_pool(f40_worker,list(F40_SOURCES), workers=15 if bundle_process.is_alive() else 16)
+        timing['includes_parallel_publication'] = True
         names = rows[0]['supports'] if rows else ()
         quantiles = {}
         for name in names:
@@ -283,28 +326,20 @@ def main():
                 f40_search_event_gap=math.ceil(quantiles['search_event_gate']),f40_price_upper_ticks=math.ceil(quantiles['price_upper_ticks']))
         elif stage=='cost':
             F40_PARAMETERS=replace(F40_PARAMETERS,lambda40=quantiles['lambda40'])
-    arrays = {}
-    for row in good:
-        for name,run in {**row['supports'],**{'lambda42_'+k:v for k,v in row['variant_supports'].items()}}.items():
-            arrays[row['code']+'__'+name+'__values']=run.values
-            arrays[row['code']+'__'+name+'__weights']=run.weights
+    bundle = bundle_receive.recv()
+    bundle_receive.close()
+    bundle_process.join()
+    if bundle_process.exitcode != 0 or 'error' in bundle:
+        raise RuntimeError(bundle.get('error', 'bundle publisher failed'))
     support_path=HOT/'supports.npz'
-    np.savez_compressed(support_path,**arrays)
-    with np.load(support_path,allow_pickle=False) as loaded:
-        if set(loaded.files)!=set(arrays) or any(not np.array_equal(loaded[k],v) for k,v in arrays.items()):
-            raise ValueError('compressed support restore differs')
     sources=list(F40_SOURCES.values())
-    for row in sources:
-        read_f40_source(HOT/'f40_sources'/row['file'],row)
     archive_path=HOT/'f40-facts.tar.zst'
-    archive=archive_f40_sources(HOT/'f40_sources',archive_path,sources,compression='zstd')
+    archive=bundle['archive']
     resident_bytes=sum(p.stat().st_size for p in HOT.rglob('*') if p.is_file())
     peak_bytes=source['bytes']+support_path.stat().st_size+sum(s['bytes'] for s in sources)+2*archive['bytes']
     if peak_bytes>4*1024**3 or support_path.stat().st_size+archive_path.stat().st_size>2*1024**3:
         raise ValueError('pilot hot or persistent byte budget exceeded')
-    publication_timings={}
-    for path in (support_path,archive_path):
-        publish_file(path,ROOT/path.name,object_publication=publication,timings=publication_timings)
+    publication_timings=bundle['publication_timings']
     after=a.scope_sample()
     result=dict(schema_version='sse-calibration-pilot-v1',mode=args.mode,date=DAY,
         revision=args.expected_revision,scope=scope_manifest(),source=source,stocks=len(codes),
@@ -317,6 +352,7 @@ def main():
         channel_clock=clock_timing,kernel_preparation_seconds=preparation_seconds,
         kernel_records=summary_rows(kernels),structural_records=summary_rows(structural),
         parallel_consistency=consistency,publication_timings=publication_timings,
+        bundle_publication=bundle,
         support_bytes=support_path.stat().st_size,f40_archive=archive,
         post_archive_hot_bytes=resident_bytes,calculated_hot_peak_bytes=peak_bytes,
         hot_peak_boundary='certified_pages + supports + stock_F40_sources + archive_staging + archive_pending',

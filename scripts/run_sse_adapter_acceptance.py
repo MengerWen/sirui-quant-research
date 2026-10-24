@@ -68,15 +68,17 @@ def measure(function, *args, **kwargs):
         started_monotonic=wall, ended_monotonic=end)
 
 
-def pool_run(function, tasks, *, budget, consume=None):
+def pool_run(function, tasks, *, budget, consume=None, max_workers=16):
     """沿用 v5 验收的 16 worker、64GiB 预留和 76GiB scope 准入。"""
     start, before = active_monotonic(), scope_sample()
     tasks, records, cursor, reserved = list(tasks), [], 0, 0
+    if type(max_workers) is not int or not 1 <= max_workers <= 16:
+        raise ValueError('worker limit must be within the sixteen-core budget')
     reclaim_worker_memory()
     if not tasks:
         return [], dict(wall_seconds=0., cpu_seconds=0., average_effective_cores=0., tasks=0, throughput=0.)
     pending_at_budget = []
-    with ProcessPoolExecutor(max_workers=min(16,len(tasks)), mp_context=multiprocessing.get_context('fork')) as pool:
+    with ProcessPoolExecutor(max_workers=min(max_workers,len(tasks)), mp_context=multiprocessing.get_context('fork')) as pool:
         futures = {}
         future_tasks = {}
         while futures or cursor < len(tasks):
@@ -98,7 +100,7 @@ def pool_run(function, tasks, *, budget, consume=None):
                         row['variant'] = task[1]
                     records.append(row)
                 break
-            while cursor < len(tasks) and len(futures) < 16:
+            while cursor < len(tasks) and len(futures) < max_workers:
                 task = tasks[cursor]
                 code = task[0] if isinstance(task, tuple) else task
                 reservation = (8 if code == '000725' else 4)*1024**3
