@@ -52,6 +52,23 @@ class SafetyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "实际目录标记"):
                 m.filesystem_check("wangly", identity(PREFIX + "payload.npz"), Foreign())
 
+    def test_owned_zero_byte_folder_marker_accepts_permission_only_mode(self):
+        target = identity(PREFIX + "payload.npz")
+        class Markers:
+            def head(self, key):
+                if key == target["key"]: return target
+                if key == PREFIX: raise m.storage.StorageError(404, "NoSuchKey")
+                return dict(identity(key), bytes=0, mode=str(0o775))
+        with patch.object(Path, "is_symlink", return_value=False), patch.object(Path, "stat", side_effect=PermissionError):
+            self.assertEqual(m.filesystem_check("wangly", target, Markers())["projection"], "virtual-directory")
+
+    def test_regular_object_cannot_masquerade_as_folder_marker(self):
+        class FileMarker:
+            def head(self, key): return dict(identity(key), bytes=0, mode=str(0o100775))
+        with patch.object(Path, "is_symlink", return_value=False), patch.object(Path, "stat", side_effect=PermissionError):
+            with self.assertRaisesRegex(ValueError, "实际目录标记"):
+                m.filesystem_check("wangly", identity(PREFIX + "payload.npz"), FileMarker())
+
     def test_rejects_other_account_protected_and_retained_objects(self):
         p = plan()
         for key, uid in ((PREFIX + "payload.npz", "1005"),

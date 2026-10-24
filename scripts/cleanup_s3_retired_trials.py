@@ -89,8 +89,10 @@ def filesystem_check(account, identity, objects=None):
                 virtual += 1
                 continue
             mode = int(marker.get("mode") or "0")
+            directory = stat.S_ISDIR(mode) or (stat.S_IFMT(mode) == 0
+                        and marker["key"].endswith("/") and marker["bytes"] == 0)
             if (marker.get("uid") != str(ACCOUNTS[account][0])
-                    or not stat.S_ISDIR(mode) or mode & 0o700 != 0o700):
+                    or not directory or mode & 0o700 != 0o700):
                 raise ValueError("实际目录标记归属、类型或权限不符")
             markers.append(marker)
         if (not virtual or objects.head(identity["key"]) != identity
