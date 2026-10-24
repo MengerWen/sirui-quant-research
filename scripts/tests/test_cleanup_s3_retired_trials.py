@@ -35,6 +35,23 @@ class Fake:
 
 
 class SafetyTests(unittest.TestCase):
+    def test_batch_name_cannot_escape_receipt_namespace(self):
+        objects = Fake()
+        objects.cleanup_batch = "../other"
+        with self.assertRaisesRegex(ValueError, "凭证命名空间"):
+            m.publish(objects, "wangly", "receipt.json", b"{}")
+
+    def test_receipt_cannot_be_published_under_another_batch(self):
+        p, objects = plan(), Fake()
+        objects.cleanup_batch = "f40-duplicates"
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp)/"plan.json"
+            source.write_text(json.dumps(p))
+            with patch.object(m, "publish") as publish:
+                with self.assertRaisesRegex(ValueError, "批次与清单"):
+                    m.apply(objects, source, Path(temp)/"receipt.json", m.digest(source))
+                publish.assert_not_called()
+
     def test_virtual_directory_projection_requires_absent_markers_and_own_object(self):
         target = identity(PREFIX + "payload.npz")
         class Virtual:

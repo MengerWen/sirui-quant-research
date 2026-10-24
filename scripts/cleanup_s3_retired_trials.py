@@ -18,13 +18,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "因子/algobench/s
 from algobench.durable_control import durable_json
 
 ACCOUNTS = {"wenjie": (1005, "usage"), "wangly": (1007, "sirui-wangly")}
+BATCHES = ("primary", "f40-duplicates")
 CERTIFICATE = "outputs/sirui/storage-cleanup/2026-10-24-retired-trials/"
 PROTECTED = ("outputs/sirui/formal-results/", "outputs/sirui/environment/",
              "outputs/sirui/code-archives/", "outputs/sirui/cleanup-archives/",
              "outputs/sirui/storage-cleanup/")
 
 
-def client(account):
+def client(account, batch="primary"):
+    if batch not in BATCHES:
+        raise ValueError("清理批次名称不符")
     uid, alias = ACCOUNTS[account]
     if os.getuid() != uid or Path.home() != Path("/home") / account:
         raise ValueError("执行账户与清单不符")
@@ -37,6 +40,7 @@ def client(account):
     value = storage.Objects.__new__(storage.Objects)
     value.endpoint = config["url"].rstrip("/")
     value.access, value.secret, value.timeout = config["accessKey"], config["secretKey"], 30
+    value.cleanup_batch = batch
     return value
 
 
@@ -107,7 +111,10 @@ def filesystem_check(account, identity, objects=None):
 
 
 def publish(objects, account, name, raw):
-    key = CERTIFICATE + account + "/" + name
+    batch = getattr(objects, "cleanup_batch", "primary")
+    if batch not in BATCHES:
+        raise ValueError("清理批次越出凭证命名空间")
+    key = CERTIFICATE + account + "/" + (batch + "/" if batch != "primary" else "") + name
     headers = {"Content-Type": "application/json", "x-amz-meta-uid": str(ACCOUNTS[account][0]),
                "x-amz-meta-gid": str(os.getgid()), "x-amz-meta-mode": str(stat.S_IFREG | 0o600)}
     with objects.request("PUT", "/" + account + "/" + key, headers=headers, data=raw) as response:
@@ -131,6 +138,7 @@ def prepare(objects, spec, output):
     roots = [storage.MOUNT + p for p in spec["allowed_prefixes"]]
     no_references(roots, login_user=account)
     plan = dict(schema="wangly-s3-cleanup-v1", bucket=account, allowed_prefixes=spec["allowed_prefixes"],
+                cleanup_batch=getattr(objects, "cleanup_batch", "primary"),
                 protected_prefixes=spec["protected_prefixes"], entries=[], retained=[],
                 created_utc=storage.utc(), lifecycle=spec["lifecycle"],
                 execution_revision=subprocess.check_output(
@@ -166,6 +174,8 @@ def prepare(objects, spec, output):
 def apply(objects, plan_path, receipt_path, expected_sha):
     plan = json.loads(plan_path.read_text())
     account = plan["bucket"]
+    if plan.get("cleanup_batch", "primary") != getattr(objects, "cleanup_batch", "primary"):
+        raise ValueError("执行批次与清单不同")
     if digest(plan_path) != expected_sha:
         raise ValueError("清单 SHA 不符")
     verify_retained(objects, plan["retained"])
@@ -197,12 +207,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("prepare", "apply"))
     parser.add_argument("--account", choices=tuple(ACCOUNTS), required=True)
+    parser.add_argument("--batch", choices=BATCHES, default="primary")
     parser.add_argument("--spec", type=Path)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--receipt", type=Path)
     parser.add_argument("--plan-sha256")
     args = parser.parse_args()
-    objects = client(args.account)
+    objects = client(args.account, args.batch)
     if args.mode == "prepare":
         spec = json.loads(args.spec.read_text(encoding="utf-8-sig"))
         if spec["account"] != args.account:
