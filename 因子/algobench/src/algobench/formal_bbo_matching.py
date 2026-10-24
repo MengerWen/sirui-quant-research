@@ -793,6 +793,8 @@ class BboWindowFeatureCache:
         self.maximum_bytes = maximum_bytes
         self.source = self.batch = None
         self.hits = self.misses = self.peak_bytes = self.reused_window_pairs = 0
+        self.projection_hits = self.projection_peak_bytes = 0
+        self.maximum_projection_bytes = min(maximum_bytes,64*1024**2)
         self.clear()
 
     def bind(self, inputs):
@@ -804,12 +806,28 @@ class BboWindowFeatureCache:
 
     def clear(self):
         self.entries, self.bytes = {},0
+        self.action_projection = None
         self.batch = None
 
     def begin(self, batch):
         if batch is not self.batch:
             self.clear()
             self.batch = batch
+
+    def lookup_projection(self, inputs, keys):
+        entry=self.action_projection
+        if (entry is not None and entry[0] is inputs._lifecycle_source
+                and all(np.array_equal(a,b) for a,b in zip(keys,entry[1]))):
+            self.projection_hits += 1
+            return entry[2],entry[3],dict(entry[4])
+        return None
+
+    def store_projection(self, inputs, keys, representatives, groups, prepared):
+        size=sum(value.nbytes for value in (*keys,representatives,groups,*prepared.values()))
+        if size <= self.maximum_projection_bytes:
+            self.action_projection=(inputs._lifecycle_source,tuple(value.copy() for value in keys),
+                representatives.copy(),groups.copy(),{name:value.copy() for name,value in prepared.items()})
+            self.projection_peak_bytes=max(self.projection_peak_bytes,size)
 
     def lookup(self, key, prepared):
         entry = self.entries.get(key)
@@ -830,7 +848,10 @@ class BboWindowFeatureCache:
 
     def telemetry(self):
         return dict(limit_bytes=self.maximum_bytes,peak_bytes=self.peak_bytes,hits=self.hits,
-            misses=self.misses,reused_window_pairs=self.reused_window_pairs)
+            misses=self.misses,reused_window_pairs=self.reused_window_pairs,
+            action_projection_hits=self.projection_hits,
+            action_projection_limit_bytes=self.maximum_projection_bytes,
+            action_projection_peak_bytes=self.projection_peak_bytes)
 
 
 class BboResponseInputs:
@@ -840,6 +861,7 @@ class BboResponseInputs:
         from .formal_factor_input import DEFAULT_FACTOR_INPUT_OPTIONS
         self.input_options = getattr(artifacts, 'input_options', DEFAULT_FACTOR_INPUT_OPTIONS)
         self.window_features = None
+        self._lifecycle_source = artifacts.lifecycle
         self.pair_context = getattr(artifacts, 'pair_stock_context', None)
         self.orders = artifacts.lifecycle.set_index("order_id", drop=False)
         self.order_projection = {
@@ -1089,27 +1111,37 @@ class BboResponseInputs:
         action_ts = np.minimum(_ns(a("cancel_ts"))[positions], _ns(a("replacement_submit_ts"))[positions])
         action_seq = np.minimum(np.asarray(a("cancel_seq"), dtype=np.int64)[positions],
                                 np.asarray(a("replacement_submit_seq"), dtype=np.int64)[positions])
-        representatives, groups = _canonical_action_groups(old, buy, action_ts, action_seq)
-        locations = self.orders.index.get_indexer(old[representatives])
-        known = locations >= 0
-        locations = np.maximum(locations, 0)
-        p = {name: self.order_projection[name][locations] for name in (
-            "submit_seq", "submit_ts", "terminal_ts", "terminal_seq", "old_price", "is_limit")}
-        p["is_limit"] = p["is_limit"] & known
-        p.update(buy=buy[representatives], action_ts=action_ts[representatives],
-                 action_seq=action_seq[representatives], old_id=old[representatives],
-                 old_index=np.where(known, locations, -1))
-        starts = np.searchsorted(self.ts, p["action_ts"] - 3_110_000_000, side="left")
-        stops = np.searchsorted(self.ts, p["action_ts"], side="right")
-        starts = np.maximum(starts, np.searchsorted(self.ts, p["submit_ts"], side="right"))
-        stops = np.minimum(stops, np.searchsorted(self.ts, p["terminal_ts"], side="right"))
-        if self.seq_monotonic:
-            starts = np.maximum(starts, np.searchsorted(self.seq, p["submit_seq"], side="right"))
-            stops = np.minimum(stops, np.searchsorted(self.seq, p["action_seq"], side="left"))
-            terminal_stop = np.searchsorted(self.seq, np.where(np.isfinite(p["terminal_seq"]),
-                p["terminal_seq"], np.inf), side="right")
-            stops = np.minimum(stops, terminal_stop)
-        p.update(starts=starts, stops=np.maximum(starts, stops))
+        cache=self.window_features
+        keys=(positions,old,buy,action_ts,action_seq)
+        cached=cache.lookup_projection(self,keys) if cache is not None else None
+        if cached is not None:
+            representatives,groups,p=cached
+            known=p['old_index']>=0
+            locations=np.maximum(p['old_index'],0)
+        else:
+            representatives, groups = _canonical_action_groups(old, buy, action_ts, action_seq)
+            locations = self.orders.index.get_indexer(old[representatives])
+            known = locations >= 0
+            locations = np.maximum(locations, 0)
+            p = {name: self.order_projection[name][locations] for name in (
+                "submit_seq", "submit_ts", "terminal_ts", "terminal_seq", "old_price", "is_limit")}
+            p["is_limit"] = p["is_limit"] & known
+            p.update(buy=buy[representatives], action_ts=action_ts[representatives],
+                     action_seq=action_seq[representatives], old_id=old[representatives],
+                     old_index=np.where(known, locations, -1))
+            starts = np.searchsorted(self.ts, p["action_ts"] - 3_110_000_000, side="left")
+            stops = np.searchsorted(self.ts, p["action_ts"], side="right")
+            starts = np.maximum(starts, np.searchsorted(self.ts, p["submit_ts"], side="right"))
+            stops = np.minimum(stops, np.searchsorted(self.ts, p["terminal_ts"], side="right"))
+            if self.seq_monotonic:
+                starts = np.maximum(starts, np.searchsorted(self.seq, p["submit_seq"], side="right"))
+                stops = np.minimum(stops, np.searchsorted(self.seq, p["action_seq"], side="left"))
+                terminal_stop = np.searchsorted(self.seq, np.where(np.isfinite(p["terminal_seq"]),
+                    p["terminal_seq"], np.inf), side="right")
+                stops = np.minimum(stops, terminal_stop)
+            p.update(starts=starts, stops=np.maximum(starts, stops))
+            if cache is not None:
+                cache.store_projection(self,keys,representatives,groups,p)
         directed = np.asarray(a("directed_price_change_ticks"), dtype=float)[positions]
         aggressive = -np.expm1(-np.maximum(directed, 0) / params.c_price)
         from .formal_response_engine import response_retreat_profile_array

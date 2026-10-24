@@ -829,3 +829,31 @@ def test_event_winners_span_candidate_blocks_before_global_insertion():
     assert accumulator.global_counts_at_reservation == [0] * 124
     assert not accumulator._event_workspace[-1].any()
     np.testing.assert_array_equal(accumulator.data[8, :4], np.arange(4))
+
+
+@pytest.mark.parametrize('budget',[0,64*1024**2])
+def test_shared_action_geometry_keeps_variant_amplitudes_independent(budget):
+    from algobench.formal_bbo_matching import BboResponseInputs,BboWindowFeatureCache
+    artifacts=_fixture()
+    first,second=BboResponseInputs(artifacts),BboResponseInputs(artifacts)
+    cache=BboWindowFeatureCache(maximum_bytes=budget)
+    cache.bind(first);cache.bind(second)
+    batch=object();cache.begin(batch)
+    a=first.prepare_zero_penalty_actions(_pairs(),PARAMS)
+    b=second.prepare_zero_penalty_actions(_pairs(directed_price_change_ticks=[3.]),PARAMS)
+    for name in a[0]:
+        np.testing.assert_array_equal(a[0][name],b[0][name])
+    assert not np.array_equal(a[1][0][0],b[1][0][0])
+    assert cache.projection_hits == int(bool(budget))
+    assert cache.projection_peak_bytes<=cache.maximum_projection_bytes
+    changed=BboResponseInputs(artifacts)
+    cache.bind(changed)
+    other=changed.prepare_zero_penalty_actions(_pairs(cancel_ts=[_ts(1.5)]),PARAMS)
+    assert cache.projection_hits == int(bool(budget))
+    assert not np.array_equal(a[0]['action_ts'],other[0]['action_ts'])
+    third=BboResponseInputs(SimpleNamespace(**{**vars(artifacts),'lifecycle':artifacts.lifecycle.copy()}))
+    cache.bind(third)
+    third.prepare_zero_penalty_actions(_pairs(),PARAMS)
+    assert cache.projection_hits == int(bool(budget))
+    cache.begin(object())
+    assert cache.action_projection is None
