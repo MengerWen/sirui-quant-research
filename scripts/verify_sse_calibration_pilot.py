@@ -36,7 +36,7 @@ DAY = '2026-06-30'
 TABLES, GROUPS, CLOCKS, PHASES = {}, {}, {}, {}
 CONFIG = SCALES = HOT = None
 PHASE = 'kernel'
-F40_PARAMETERS = F40_STAGE = None
+F40_PARAMETERS = None
 ROOT = None
 F40_SOURCES = {}
 STOCK_GC = 'automatic'
@@ -348,14 +348,15 @@ def verify_closeout(root,hot):
     result=dict(calculation_status='passed',persistent_restore_status='passed',
         support_array_count=len(expected),f40_sources=len(sources),summary_sha256=a.sha(root/'summary.json'),
         remaining_hot_files=[str(p) for p in hot.rglob('*') if p.is_file()],
-        retained_hot_consumer='the_authorized_P75_pilot' if summary['mode']=='small' else None)
+        retained_hot_consumer=summary.get('retained_input_consumer') or
+            ('the_authorized_P75_pilot' if summary['mode']=='small' else None))
     save(root/'persistent-restore.json',result)
     return result
 
 
 def main():
     global TABLES, GROUPS, CLOCKS, PHASES, CONFIG, SCALES, HOT, ROOT, PHASE
-    global F40_STAGE, F40_PARAMETERS, F40_SOURCES
+    global F40_PARAMETERS, F40_SOURCES
     global STOCK_GC
     global REUSE_INPUT, INPUT_CACHE
     global RESIDENT_MODE, RESIDENT_POOL, BARRIER
