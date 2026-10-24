@@ -1,0 +1,433 @@
+{
+  "schema": "wangly-s3-cleanup-v1",
+  "bucket": "wangly",
+  "allowed_prefixes": [
+    "outputs/sirui/f40-p75-20261024/optimized-r01/",
+    "outputs/sirui/f40-p75-20261024/optimized-r03/",
+    "outputs/sirui/f40-p75-20261024/optimized-r04/",
+    "outputs/sirui/f40-p75-20261024/optimized-r05/"
+  ],
+  "cleanup_batch": "f40-duplicates",
+  "protected_prefixes": [
+    "outputs/sirui/f40-p75-20261024/optimized-r07/",
+    "outputs/sirui/f40-full-period-20261024/",
+    "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/"
+  ],
+  "entries": [
+    {
+      "target": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r01/benchmark/f40_stages/anchor/date=2024-10-30/supports.npz",
+        "bytes": 1182564,
+        "etag": "\"b1e86347153f6d2ba654cdafb3fbf1d4\"",
+        "modified": "Fri, 23 Oct 2026 17:06:03 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "d6f77e87e60b706c2e1bac9e5b9a13e2c220b13500ae7efb9593d1702fbf9579",
+      "classification": "duplicate",
+      "reason": "同日四阶段支持与已验收r07完全相同，后续来源为r07",
+      "proof": {
+        "reference": "reports/2026-10/2026-10-24-f40-p75-performance.md",
+        "same_date": "2024-10-30",
+        "original_control_retained": "各轮receipt、stock_audit、计时与identity.json"
+      },
+      "path_check": {
+        "projection": "direct",
+        "device": 51,
+        "uid": 1007
+      },
+      "retained_source": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/anchor/date=2024-10-30/supports.npz",
+        "bytes": 1182564,
+        "etag": "\"b1e86347153f6d2ba654cdafb3fbf1d4\"",
+        "modified": "Fri, 23 Oct 2026 17:38:48 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r01/benchmark/f40_stages/cost/date=2024-10-30/supports.npz",
+        "bytes": 50342708,
+        "etag": "\"d2ddea8ccf2061796c4c16a7f12fb060\"",
+        "modified": "Fri, 23 Oct 2026 17:06:15 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "526e4f3cc05fe9826b3ae6c64baf1e0dfd627b4a4be5bdc9cffaa355bf08f890",
+      "classification": "duplicate",
+      "reason": "同日四阶段支持与已验收r07完全相同，后续来源为r07",
+      "proof": {
+        "reference": "reports/2026-10/2026-10-24-f40-p75-performance.md",
+        "same_date": "2024-10-30",
+        "original_control_retained": "各轮receipt、stock_audit、计时与identity.json"
+      },
+      "path_check": {
+        "projection": "direct",
+        "device": 51,
+        "uid": 1007
+      },
+      "retained_source": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/cost/date=2024-10-30/supports.npz",
+        "bytes": 50342708,
+        "etag": "\"d2ddea8ccf2061796c4c16a7f12fb060\"",
+        "modified": "Fri, 23 Oct 2026 17:39:09 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r01/benchmark/f40_stages/episode/date=2024-10-30/supports.npz",
+        "bytes": 2104154,
+        "etag": "\"0778b1012a7b011bcc4baa1388f21917\"",
+        "modified": "Fri, 23 Oct 2026 17:05:26 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "sha256": "4921d8ee67f35da6602aeb8ee4532a489d086cd950249e2c1d9cf8f92f76045a",
+      "classification": "duplicate",
+      "reason": "同日四阶段支持与已验收r07完全相同，后续来源为r07",
+      "proof": {
+        "reference": "reports/2026-10/2026-10-24-f40-p75-performance.md",
+        "same_date": "2024-10-30",
+        "original_control_retained": "各轮receipt、stock_audit、计时与identity.json"
+      },
+      "path_check": {
+        "projection": "direct",
+        "device": 51,
+        "uid": 1007
+      },
+      "retained_source": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/episode/date=2024-10-30/supports.npz",
+        "bytes": 2104154,
+        "etag": "\"0778b1012a7b011bcc4baa1388f21917\"",
+        "modified": "Fri, 23 Oct 2026 17:38:30 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r03/benchmark/f40_stages/anchor/date=2024-10-30/supports.npz",
+        "bytes": 1182564,
+        "etag": "\"b1e86347153f6d2ba654cdafb3fbf1d4\"",
+        "modified": "Fri, 23 Oct 2026 17:13:53 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "d6f77e87e60b706c2e1bac9e5b9a13e2c220b13500ae7efb9593d1702fbf9579",
+      "classification": "duplicate",
+      "reason": "同日四阶段支持与已验收r07完全相同，后续来源为r07",
+      "proof": {
+        "reference": "reports/2026-10/2026-10-24-f40-p75-performance.md",
+        "same_date": "2024-10-30",
+        "original_control_retained": "各轮receipt、stock_audit、计时与identity.json"
+      },
+      "path_check": {
+        "projection": "direct",
+        "device": 51,
+        "uid": 1007
+      },
+      "retained_source": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/anchor/date=2024-10-30/supports.npz",
+        "bytes": 1182564,
+        "etag": "\"b1e86347153f6d2ba654cdafb3fbf1d4\"",
+        "modified": "Fri, 23 Oct 2026 17:38:48 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r03/benchmark/f40_stages/cost/date=2024-10-30/supports.npz",
+        "bytes": 50342708,
+        "etag": "\"d2ddea8ccf2061796c4c16a7f12fb060\"",
+        "modified": "Fri, 23 Oct 2026 17:14:07 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "526e4f3cc05fe9826b3ae6c64baf1e0dfd627b4a4be5bdc9cffaa355bf08f890",
+      "classification": "duplicate",
+      "reason": "同日四阶段支持与已验收r07完全相同，后续来源为r07",
+      "proof": {
+        "reference": "reports/2026-10/2026-10-24-f40-p75-performance.md",
+        "same_date": "2024-10-30",
+        "original_control_retained": "各轮receipt、stock_audit、计时与identity.json"
+      },
+      "path_check": {
+        "projection": "direct",
+        "device": 51,
+        "uid": 1007
+      },
+      "retained_source": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/cost/date=2024-10-30/supports.npz",
+        "bytes": 50342708,
+        "etag": "\"d2ddea8ccf2061796c4c16a7f12fb060\"",
+        "modified": "Fri, 23 Oct 2026 17:39:09 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r03/benchmark/f40_stages/episode/date=2024-10-30/supports.npz",
+        "bytes": 2104154,
+        "etag": "\"0778b1012a7b011bcc4baa1388f21917\"",
+        "modified": "Fri, 23 Oct 2026 17:13:28 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "4921d8ee67f35da6602aeb8ee4532a489d086cd950249e2c1d9cf8f92f76045a",
+      "classification": "duplicate",
+      "reason": "同日四阶段支持与已验收r07完全相同，后续来源为r07",
+      "proof": {
+        "reference": "reports/2026-10/2026-10-24-f40-p75-performance.md",
+        "same_date": "2024-10-30",
+        "original_control_retained": "各轮receipt、stock_audit、计时与identity.json"
+      },
+      "path_check": {
+        "projection": "direct",
+        "device": 51,
+        "uid": 1007
+      },
+      "retained_source": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/episode/date=2024-10-30/supports.npz",
+        "bytes": 2104154,
+        "etag": "\"0778b1012a7b011bcc4baa1388f21917\"",
+        "modified": "Fri, 23 Oct 2026 17:38:30 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r04/benchmark/f40_stages/anchor/date=2024-10-30/supports.npz",
+        "bytes": 1182564,
+        "etag": "\"b1e86347153f6d2ba654cdafb3fbf1d4\"",
+        "modified": "Fri, 23 Oct 2026 17:15:29 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "d6f77e87e60b706c2e1bac9e5b9a13e2c220b13500ae7efb9593d1702fbf9579",
+      "classification": "duplicate",
+      "reason": "同日四阶段支持与已验收r07完全相同，后续来源为r07",
+      "proof": {
+        "reference": "reports/2026-10/2026-10-24-f40-p75-performance.md",
+        "same_date": "2024-10-30",
+        "original_control_retained": "各轮receipt、stock_audit、计时与identity.json"
+      },
+      "path_check": {
+        "projection": "direct",
+        "device": 51,
+        "uid": 1007
+      },
+      "retained_source": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/anchor/date=2024-10-30/supports.npz",
+        "bytes": 1182564,
+        "etag": "\"b1e86347153f6d2ba654cdafb3fbf1d4\"",
+        "modified": "Fri, 23 Oct 2026 17:38:48 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r04/benchmark/f40_stages/cost/date=2024-10-30/supports.npz",
+        "bytes": 50342708,
+        "etag": "\"d2ddea8ccf2061796c4c16a7f12fb060\"",
+        "modified": "Fri, 23 Oct 2026 17:15:39 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "526e4f3cc05fe9826b3ae6c64baf1e0dfd627b4a4be5bdc9cffaa355bf08f890",
+      "classification": "duplicate",
+      "reason": "同日四阶段支持与已验收r07完全相同，后续来源为r07",
+      "proof": {
+        "reference": "reports/2026-10/2026-10-24-f40-p75-performance.md",
+        "same_date": "2024-10-30",
+        "original_control_retained": "各轮receipt、stock_audit、计时与identity.json"
+      },
+      "path_check": {
+        "projection": "direct",
+        "device": 51,
+        "uid": 1007
+      },
+      "retained_source": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/cost/date=2024-10-30/supports.npz",
+        "bytes": 50342708,
+        "etag": "\"d2ddea8ccf2061796c4c16a7f12fb060\"",
+        "modified": "Fri, 23 Oct 2026 17:39:09 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r04/benchmark/f40_stages/episode/date=2024-10-30/supports.npz",
+        "bytes": 2104154,
+        "etag": "\"0778b1012a7b011bcc4baa1388f21917\"",
+        "modified": "Fri, 23 Oct 2026 17:14:58 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "4921d8ee67f35da6602aeb8ee4532a489d086cd950249e2c1d9cf8f92f76045a",
+      "classification": "duplicate",
+      "reason": "同日四阶段支持与已验收r07完全相同，后续来源为r07",
+      "proof": {
+        "reference": "reports/2026-10/2026-10-24-f40-p75-performance.md",
+        "same_date": "2024-10-30",
+        "original_control_retained": "各轮receipt、stock_audit、计时与identity.json"
+      },
+      "path_check": {
+        "projection": "direct",
+        "device": 51,
+        "uid": 1007
+      },
+      "retained_source": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/episode/date=2024-10-30/supports.npz",
+        "bytes": 2104154,
+        "etag": "\"0778b1012a7b011bcc4baa1388f21917\"",
+        "modified": "Fri, 23 Oct 2026 17:38:30 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r05/benchmark/f40_stages/anchor/date=2024-10-30/supports.npz",
+        "bytes": 1182564,
+        "etag": "\"b1e86347153f6d2ba654cdafb3fbf1d4\"",
+        "modified": "Fri, 23 Oct 2026 17:25:45 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "d6f77e87e60b706c2e1bac9e5b9a13e2c220b13500ae7efb9593d1702fbf9579",
+      "classification": "duplicate",
+      "reason": "同日四阶段支持与已验收r07完全相同，后续来源为r07",
+      "proof": {
+        "reference": "reports/2026-10/2026-10-24-f40-p75-performance.md",
+        "same_date": "2024-10-30",
+        "original_control_retained": "各轮receipt、stock_audit、计时与identity.json"
+      },
+      "path_check": {
+        "projection": "direct",
+        "device": 51,
+        "uid": 1007
+      },
+      "retained_source": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/anchor/date=2024-10-30/supports.npz",
+        "bytes": 1182564,
+        "etag": "\"b1e86347153f6d2ba654cdafb3fbf1d4\"",
+        "modified": "Fri, 23 Oct 2026 17:38:48 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r05/benchmark/f40_stages/cost/date=2024-10-30/supports.npz",
+        "bytes": 50342708,
+        "etag": "\"d2ddea8ccf2061796c4c16a7f12fb060\"",
+        "modified": "Fri, 23 Oct 2026 17:26:05 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "526e4f3cc05fe9826b3ae6c64baf1e0dfd627b4a4be5bdc9cffaa355bf08f890",
+      "classification": "duplicate",
+      "reason": "同日四阶段支持与已验收r07完全相同，后续来源为r07",
+      "proof": {
+        "reference": "reports/2026-10/2026-10-24-f40-p75-performance.md",
+        "same_date": "2024-10-30",
+        "original_control_retained": "各轮receipt、stock_audit、计时与identity.json"
+      },
+      "path_check": {
+        "projection": "direct",
+        "device": 51,
+        "uid": 1007
+      },
+      "retained_source": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/cost/date=2024-10-30/supports.npz",
+        "bytes": 50342708,
+        "etag": "\"d2ddea8ccf2061796c4c16a7f12fb060\"",
+        "modified": "Fri, 23 Oct 2026 17:39:09 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r05/benchmark/f40_stages/episode/date=2024-10-30/supports.npz",
+        "bytes": 2104154,
+        "etag": "\"0778b1012a7b011bcc4baa1388f21917\"",
+        "modified": "Fri, 23 Oct 2026 17:25:15 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "4921d8ee67f35da6602aeb8ee4532a489d086cd950249e2c1d9cf8f92f76045a",
+      "classification": "duplicate",
+      "reason": "同日四阶段支持与已验收r07完全相同，后续来源为r07",
+      "proof": {
+        "reference": "reports/2026-10/2026-10-24-f40-p75-performance.md",
+        "same_date": "2024-10-30",
+        "original_control_retained": "各轮receipt、stock_audit、计时与identity.json"
+      },
+      "path_check": {
+        "projection": "direct",
+        "device": 51,
+        "uid": 1007
+      },
+      "retained_source": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/episode/date=2024-10-30/supports.npz",
+        "bytes": 2104154,
+        "etag": "\"0778b1012a7b011bcc4baa1388f21917\"",
+        "modified": "Fri, 23 Oct 2026 17:38:30 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    }
+  ],
+  "retained": [
+    {
+      "identity": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/anchor/date=2024-10-30/supports.npz",
+        "bytes": 1182564,
+        "etag": "\"b1e86347153f6d2ba654cdafb3fbf1d4\"",
+        "modified": "Fri, 23 Oct 2026 17:38:48 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "d6f77e87e60b706c2e1bac9e5b9a13e2c220b13500ae7efb9593d1702fbf9579"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/cost/date=2024-10-30/supports.npz",
+        "bytes": 50342708,
+        "etag": "\"d2ddea8ccf2061796c4c16a7f12fb060\"",
+        "modified": "Fri, 23 Oct 2026 17:39:09 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "526e4f3cc05fe9826b3ae6c64baf1e0dfd627b4a4be5bdc9cffaa355bf08f890"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/f40-p75-20261024/optimized-r07/benchmark/f40_stages/episode/date=2024-10-30/supports.npz",
+        "bytes": 2104154,
+        "etag": "\"0778b1012a7b011bcc4baa1388f21917\"",
+        "modified": "Fri, 23 Oct 2026 17:38:30 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "4921d8ee67f35da6602aeb8ee4532a489d086cd950249e2c1d9cf8f92f76045a"
+    }
+  ],
+  "created_utc": "2026-10-24T16:12:40.390177+00:00",
+  "lifecycle": {
+    "retired_capability": "非规范试跑的重复支持路径退役，需要原字节可从清单的retained_source取回",
+    "retained_capability": "r07保留完整支持、审计与原字节；各轮控制、计时和审计继续保留；完整SHA匹配后才删除",
+    "purpose": "非规范F40测速轮次的相同数值支持去重"
+  },
+  "execution_revision": "886dcfd6fd8ce8fdeb5bf898a3f7662668131f76",
+  "max_delete_bytes": 214517704
+}

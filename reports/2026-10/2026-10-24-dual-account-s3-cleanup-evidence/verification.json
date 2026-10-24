@@ -1,0 +1,58 @@
+{
+  "verified_utc": "2026-10-24T16:20:22.351394+00:00",
+  "files": {
+    "wenjie-plan.json": {
+      "bytes": 4046,
+      "sha256": "0cd0e7049561041ce9ac1ade1fa82761e05c07fe52c88ebbdde2d7b57551043e"
+    },
+    "wenjie-receipt.json": {
+      "bytes": 1775,
+      "sha256": "84446e1f24c5a3c02ef482dc4097f7586690e39ee412c57a0a28b6c085b79053"
+    },
+    "wangly-plan.json": {
+      "bytes": 194440,
+      "sha256": "773c6995c756a5fac393aac6855d2e3aa79e81a87dec78f58c0dd95248ef4e8c"
+    },
+    "wangly-receipt.json": {
+      "bytes": 25206,
+      "sha256": "6d5f07922b28f0a0b33dcf8e04723e9dbce3be0035fbf2cf42520da47622ea95"
+    },
+    "wangly-duplicates-plan.json": {
+      "bytes": 17056,
+      "sha256": "3d4e91df3f4b8fd6dc02ea113f3535e1af47c2bfebea297c17de2b8991d6e0fb"
+    },
+    "wangly-duplicates-receipt.json": {
+      "bytes": 11052,
+      "sha256": "ffc69da60625e8969938e48f52f8708d0aafa8c9de597deca68f2fe60f4d9900"
+    }
+  },
+  "payload_deleted_objects": 46,
+  "payload_deleted_bytes": 2058051933,
+  "new_s3_certificate_bytes": 253575,
+  "net_s3_logical_reduction_bytes": 2057798358,
+  "windows_tests": {
+    "passed": 36,
+    "log": "windows-tests-batches.log"
+  },
+  "linux_tests": {
+    "passed": 36,
+    "seconds": 0.083,
+    "revision": "886dcfd6fd8ce8fdeb5bf898a3f7662668131f76",
+    "command": "/usr/bin/python3.14 -m unittest scripts.tests.test_cleanup_s3_retired_trials scripts.tests.test_cleanup_wangly_s3 -q"
+  },
+  "model": {
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh",
+    "evidence": "local config and current task turn_context inspected"
+  },
+  "temporary_worktrees": {
+    "paths": [
+      "/tmp/wenjie-s3-cleanup-20261024-code",
+      "/tmp/wangly-s3-cleanup-20261024-code"
+    ],
+    "clean_and_published_before_removal": true,
+    "no_process_references": true,
+    "removed": true,
+    "force_used": false
+  }
+}
