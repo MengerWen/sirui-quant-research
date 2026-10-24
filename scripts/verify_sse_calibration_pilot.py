@@ -167,7 +167,7 @@ def verify_closeout(root,hot):
         support_array_count=len(expected),f40_sources=len(sources),summary_sha256=a.sha(root/'summary.json'),
         remaining_hot_files=[str(p) for p in hot.rglob('*') if p.is_file()],
         retained_hot_consumer='the_authorized_P75_pilot' if summary['mode']=='small' else None)
-    save(root/'closeout.json',result)
+    save(root/'persistent-restore.json',result)
     return result
 
 
@@ -239,7 +239,8 @@ def main():
         fields = ('code','status','support_identity','variant_identity')
         if [{k:r.get(k) for k in fields} for r in serial] != [{k:r.get(k) for k in fields} for r in structural]:
             raise ValueError('serial/reversed completion order changed support identity')
-        consistency = dict(status='passed',stocks=len(codes),serial_workers=1,parallel_workers=16)
+        consistency = dict(status='passed',stocks=len(codes),serial_workers=1,
+            parallel_workers=min(16,len(codes)),parallel_worker_limit=16)
     F40_SOURCES = {r['code']:r['f40_source'] for r in good}
     F40_PARAMETERS = StructuralCalibrationParameters(**SCALES)
     stages = []
@@ -277,7 +278,8 @@ def main():
         read_f40_source(HOT/'f40_sources'/row['file'],row)
     archive_path=HOT/'f40-facts.tar.zst'
     archive=archive_f40_sources(HOT/'f40_sources',archive_path,sources,compression='zstd')
-    peak_bytes=sum(p.stat().st_size for p in HOT.rglob('*') if p.is_file())
+    resident_bytes=sum(p.stat().st_size for p in HOT.rglob('*') if p.is_file())
+    peak_bytes=source['bytes']+support_path.stat().st_size+sum(s['bytes'] for s in sources)+2*archive['bytes']
     if peak_bytes>4*1024**3 or support_path.stat().st_size+archive_path.stat().st_size>2*1024**3:
         raise ValueError('pilot hot or persistent byte budget exceeded')
     publication_timings={}
@@ -290,10 +292,12 @@ def main():
         kernel_config_sha256=CONFIG.config_hash,pilot_scales=SCALES,binding=binding,
         intended_use='engineering_only_not_formal_parameters',formal_601_days_started=False,
         formal_factor_computations=0,doris_queries=0,source_load_seconds=load_seconds,
-        certified_clock_read_seconds=clock_seconds,kernel_phase=kt,structural_phase=st,f40_stages=stages,
+        channel_clock_build_seconds=clock_seconds,kernel_phase=kt,structural_phase=st,f40_stages=stages,
         kernel_records=summary_rows(kernels),structural_records=summary_rows(structural),
         parallel_consistency=consistency,publication_timings=publication_timings,
-        support_bytes=support_path.stat().st_size,f40_archive=archive,hot_peak_bytes=peak_bytes,
+        support_bytes=support_path.stat().st_size,f40_archive=archive,
+        post_archive_hot_bytes=resident_bytes,calculated_hot_peak_bytes=peak_bytes,
+        hot_peak_boundary='certified_pages + supports + stock_F40_sources + archive_staging + archive_pending',
         wall_seconds=time.perf_counter()-start,cpu_seconds=after['cpu_seconds']-before['cpu_seconds'],
         memory_peak_bytes=after['memory_peak_bytes'],input_reuse='certified_source_and_Q_equity_shared_in_memory; public_input_rebuilt_for_frozen_kernel_stage',
         full_factor_input_snapshot='not_admitted_reversible_event_content')
