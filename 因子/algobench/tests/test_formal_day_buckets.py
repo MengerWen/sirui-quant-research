@@ -227,6 +227,8 @@ def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(
     assert verified["row_counts"] == dict(raw_consensus_orders=3, f40_matching_edges=1, f63_scale_comparison=2,
         response_template_winners=len(response_frame))
     parallel = verify_published_order_audits(root, manifest, workers=2)
+    import sys
+    assert parallel["verification_start_method"] == ("forkserver" if sys.platform == "linux" else "spawn")
     assert parallel["row_counts"] == verified["row_counts"]
     assert parallel["manifest"] == verified["manifest"]
     assert len(parallel["component_timings"]) == 4

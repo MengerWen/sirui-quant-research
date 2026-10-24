@@ -2,6 +2,7 @@
 
 import json
 import hashlib
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 from pathlib import Path
@@ -167,12 +168,13 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
         jobs.append((kind, name, path, published_hashes[name] if published_hashes else None,
                      row_counts, evidence, manifest["date"], object_publication, staging_root, maximum_component_bytes,
                      component_sizes[name] if object_publication else None))
+    start_method = "inline" if workers == 1 else ("forkserver" if sys.platform == "linux" else "spawn")
     if workers == 1:
         results = list(map(_verify_order_audit_component, jobs))
     else:
         # 该日评分任务已完成，评分进程空闲；每个验收进程只解码一个
         # 已提交日桶，并在同一 guard 内使用一个 Arrow 线程。
-        with ProcessPoolExecutor(max_workers=workers, mp_context=get_context("spawn")) as pool:
+        with ProcessPoolExecutor(max_workers=workers, mp_context=get_context(start_method)) as pool:
             results = list(pool.map(_verify_order_audit_component, jobs))
     totals = {}
     for kind in RAW_BANK_AUDIT_SCHEMAS:
@@ -202,7 +204,8 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
     if final_digest != manifest_identity["file_sha256"]:
         raise ValueError("published order audit manifest changed during verification")
     return dict(date=manifest["date"], row_counts=totals, manifest=manifest_identity, evidence_sha256=evidence_sha256,
-                verification_workers=workers, verification_wall_seconds=perf_counter()-started,
+                verification_workers=workers, verification_start_method=start_method,
+                verification_wall_seconds=perf_counter()-started,
                 component_timings={row["name"]: {key: value for key, value in row.items() if key not in {"seen", "kind", "name"}}
                                    for row in results})
 

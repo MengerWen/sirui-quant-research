@@ -21,6 +21,7 @@
 | `_ObjectControlReader._verified_document`、`ObjectPublication.upload` | 10月23日 `fe4187d2` 和 `980f3cc3` 已覆盖远端身份变更、独立返回容器及有界原生控制上传；当前生产路径缺少这两项。父进程剖析记录控制发布和回读等待 | 复用原实现：至多64个256KiB记录，每次使用先HEAD，新发布强制完整GET；JSONL及关闭日志限4MiB原生PUT，继续完整SHA回读和UID/GID/权限元数据 |
 | `ReplayPlan.from_tables` | 10月23日 `bf1b775e` 已有整数引用、首成交、异常价格等检查；002497剖析两次计划构建0.147秒，当前多次map同一订单键 | 复用已验证的位置索引实现；未知引用、非有限和非数值价格继续原路径，主动方序号比较、市价首成交及所有诊断保持一致 |
 | `_finalize_formal_day`、`merge_day_fragments`、`_write_count_proxy_factor_blocks` | 父进程剖析中日桶合并40.733秒，面板和可用性14.744秒、因子块10.572秒，原来顺序执行；它们只读取已经验证的股票结果，目标和提交事务各自独立 | 对象发布时复用同一编码和完整回读入口，两个协调任务并行；桶线程上限为原发布预算减2，总预算仍16。两项均完成后才写日清单；任何一项失败时等待另一项真实终态并传播错误，保留其现有失败暂存规则 |
+| `verify_published_order_audits`、`raw_bank_scheduler_factory` | 既有独立订单验收以spawn启动12进程；真实验收剖析显示新进程及等待成本，正式评分已有只预载模块和内核的forkserver | Linux验收复用同一个forkserver，进程仍独立且完整读取已提交Parquet；其他平台保持spawn。记录实际启动方式，保留12个单线程验收进程、完整字节SHA、逐股证据及身份变更拒绝 |
 
 ## 执行与验收
 
