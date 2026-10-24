@@ -13,6 +13,7 @@ from .run_spec import (FormalResources, FormalScope, FormalExecution, FormalDepe
     _normalise_date, resolve_phase_bounds)
 
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from datetime import time as wall_time
 from functools import lru_cache
@@ -2909,26 +2910,34 @@ def _finalize_formal_day(
             query_data_time_intervals_by_table
         ),
     )
-    day_bucket_commit = None
-    day_bucket_seconds = 0.0
-    if derived_fragments:
-        day_bucket_started = time.perf_counter()
-        day_bucket_commit = merge_day_fragments(
-            derived_fragments,
-            output_root=root,
-            scratch_root=derived_scratch_root,
-            date=day,
-            bucket_count=derived_bucket_count,
-            window_token=window_spec.output_token,
-            window_id=window_spec.window_id,
-            window_spec_hash=window_spec.spec_hash,
-            object_publication=object_publication,
-            publication_workers=int(getattr(scheduler_settings, "derived_publication_workers",
-                min(4, int(getattr(scheduler_settings, "compute_workers", 1))))),
-            scratch_hard_limit_bytes=_hot_scratch_limits()[1],
-            publication_pipeline=publication_pipeline,
-        )
-        day_bucket_seconds = time.perf_counter() - day_bucket_started
+    publication_workers = int(getattr(scheduler_settings, "derived_publication_workers",
+        min(4, int(getattr(scheduler_settings, "compute_workers", 1) or 1))) or 1)
+    concurrent_publication = bool(object_publication is not None and derived_fragments
+        and publication_pipeline is None and publication_workers >= 4)
+
+    def publish_buckets():
+        if derived_fragments:
+            day_bucket_started = time.perf_counter()
+            day_bucket_commit = merge_day_fragments(
+                derived_fragments,
+                output_root=root,
+                scratch_root=derived_scratch_root,
+                date=day,
+                bucket_count=derived_bucket_count,
+                window_token=window_spec.output_token,
+                window_id=window_spec.window_id,
+                window_spec_hash=window_spec.spec_hash,
+                object_publication=object_publication,
+                publication_workers=(max(1, publication_workers - 2)
+                    if concurrent_publication else publication_workers),
+                scratch_hard_limit_bytes=_hot_scratch_limits()[1],
+                publication_pipeline=publication_pipeline,
+            )
+            day_bucket_seconds = time.perf_counter() - day_bucket_started
+        else:
+            day_bucket_commit, day_bucket_seconds = None, 0.0
+        return day_bucket_commit, day_bucket_seconds
+
     panel = pd.concat(rows, ignore_index=True)
     panel = panel.sort_values(["date", "code"], kind="mergesort").reset_index(
         drop=True
@@ -2943,66 +2952,73 @@ def _finalize_formal_day(
         time.perf_counter() - day_result_validation_started
     )
     day_manifest_finalize_started = time.perf_counter()
+
+    def publish_outputs():
+        panel_sha256 = _atomic_write_parquet(panel, context["shard"],
+            object_publication=object_publication, staging_root=derived_scratch_root) or _sha256_file(context["shard"])
+        factor_block_manifest = _write_count_proxy_factor_blocks(
+            root=root,
+            day=day,
+            engine=current_engine,
+            window_spec=window_spec,
+            panel=panel,
+            formal_columns=formal_columns,
+            stock_telemetry=stock_proxy_bank_telemetry,
+            object_publication=object_publication,
+            staging_root=derived_scratch_root / "factor-block-publication" if object_publication else None,
+        )
+        availability = _availability_frame(day, available_codes)
+        availability_sha256 = _atomic_write_parquet(availability, context["availability"],
+            object_publication=object_publication, staging_root=derived_scratch_root) or _sha256_file(context["availability"])
+        availability_manifest = {
+            "schema_version": FORMAL_L2_AVAILABILITY_SCHEMA_VERSION,
+            "status": "success",
+            "provider": L2_PROVIDER,
+            "database": "l2",
+            "source_gateway": L2_SOURCE_GATEWAY,
+            "date": day,
+            "factor_window_id": window_spec.window_id,
+            "factor_window_token": window_spec.output_token,
+            "factor_window_spec_hash": window_spec.spec_hash,
+            "code_scope": "explicit formal L1 eligible universe",
+            "candidate_code_count": len(expected_codes),
+            "candidate_codes_hash": _codes_hash(expected_codes),
+            "available_code_count": len(available_codes),
+            "available_codes_hash": _codes_hash(available_codes),
+            "no_evidence_code_count": len(no_evidence_codes),
+            "no_evidence_codes_hash": _codes_hash(no_evidence_codes),
+            "table_rows": l2_audit["table_rows"],
+            "l2_queries_per_table": l2_audit["l2_queries_per_table"],
+            "l2_query_count": l2_audit["l2_query_count"],
+            "l2_data_time_upper_bound": l2_audit[
+                "l2_data_time_upper_bound"
+            ],
+            "l2_data_time_intervals": l2_audit[
+                "l2_data_time_intervals"
+            ],
+            "l2_data_time_interval_fingerprints": l2_audit[
+                "l2_data_time_interval_fingerprints"
+            ],
+            "l2_query_read_rows": l2_audit["l2_query_read_rows"],
+            "l2_query_retained_rows": l2_audit["l2_query_retained_rows"],
+            "l2_query_discarded_rows": l2_audit[
+                "l2_query_discarded_rows"
+            ],
+            "l2_table_parallelism": l2_audit["l2_table_parallelism"],
+            "l2_replay_count": 0,
+            "parquet_sha256": availability_sha256,
+            "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
+        }
+        _atomic_write_json(
+            availability_manifest, context["availability_manifest"],
+            object_publication=object_publication, staging_root=derived_scratch_root,
+        )
+        return panel_sha256, factor_block_manifest, availability_sha256
+
     write_started = time.perf_counter()
-    panel_sha256 = _atomic_write_parquet(panel, context["shard"],
-        object_publication=object_publication, staging_root=derived_scratch_root) or _sha256_file(context["shard"])
-    factor_block_manifest = _write_count_proxy_factor_blocks(
-        root=root,
-        day=day,
-        engine=current_engine,
-        window_spec=window_spec,
-        panel=panel,
-        formal_columns=formal_columns,
-        stock_telemetry=stock_proxy_bank_telemetry,
-        object_publication=object_publication,
-        staging_root=derived_scratch_root / "factor-block-publication" if object_publication else None,
-    )
-    availability = _availability_frame(day, available_codes)
-    availability_sha256 = _atomic_write_parquet(availability, context["availability"],
-        object_publication=object_publication, staging_root=derived_scratch_root) or _sha256_file(context["availability"])
-    availability_manifest = {
-        "schema_version": FORMAL_L2_AVAILABILITY_SCHEMA_VERSION,
-        "status": "success",
-        "provider": L2_PROVIDER,
-        "database": "l2",
-        "source_gateway": L2_SOURCE_GATEWAY,
-        "date": day,
-        "factor_window_id": window_spec.window_id,
-        "factor_window_token": window_spec.output_token,
-        "factor_window_spec_hash": window_spec.spec_hash,
-        "code_scope": "explicit formal L1 eligible universe",
-        "candidate_code_count": len(expected_codes),
-        "candidate_codes_hash": _codes_hash(expected_codes),
-        "available_code_count": len(available_codes),
-        "available_codes_hash": _codes_hash(available_codes),
-        "no_evidence_code_count": len(no_evidence_codes),
-        "no_evidence_codes_hash": _codes_hash(no_evidence_codes),
-        "table_rows": l2_audit["table_rows"],
-        "l2_queries_per_table": l2_audit["l2_queries_per_table"],
-        "l2_query_count": l2_audit["l2_query_count"],
-        "l2_data_time_upper_bound": l2_audit[
-            "l2_data_time_upper_bound"
-        ],
-        "l2_data_time_intervals": l2_audit[
-            "l2_data_time_intervals"
-        ],
-        "l2_data_time_interval_fingerprints": l2_audit[
-            "l2_data_time_interval_fingerprints"
-        ],
-        "l2_query_read_rows": l2_audit["l2_query_read_rows"],
-        "l2_query_retained_rows": l2_audit["l2_query_retained_rows"],
-        "l2_query_discarded_rows": l2_audit[
-            "l2_query_discarded_rows"
-        ],
-        "l2_table_parallelism": l2_audit["l2_table_parallelism"],
-        "l2_replay_count": 0,
-        "parquet_sha256": availability_sha256,
-        "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
-    }
-    _atomic_write_json(
-        availability_manifest, context["availability_manifest"],
-        object_publication=object_publication, staging_root=derived_scratch_root,
-    )
+    (day_bucket_commit, day_bucket_seconds), output_publication = _complete_day_publication(
+        publish_buckets, publish_outputs, concurrent=concurrent_publication)
+    panel_sha256, factor_block_manifest, availability_sha256 = output_publication
     write_seconds = time.perf_counter() - write_started
     output_rows = int(len(panel))
     day_cleanup_started = time.perf_counter()
@@ -4264,6 +4280,16 @@ def _query_intervals_payload(
         ]
         for table, intervals in intervals_by_table.items()
     }
+
+
+def _complete_day_publication(publish_buckets, publish_outputs, *, concurrent):
+    if not concurrent:
+        return publish_buckets(), publish_outputs()
+    # 两个协调任务和至多 workers-2 个桶任务共同受原发布预算约束。
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        buckets = executor.submit(publish_buckets)
+        outputs = executor.submit(publish_outputs)
+        return buckets.result(), outputs.result()
 
 
 def _atomic_write_parquet(frame: pd.DataFrame, path: Path, *, object_publication=None, staging_root=None):
