@@ -824,7 +824,7 @@ class BboWindowFeatureCache:
         old = self.entries.get(key)
         if old is not None:
             self.bytes -= old[3]
-        self.entries[key] = ({name:prepared[name] for name in self._geometry},viable.copy(),chunks,size)
+        self.entries[key] = ({name:prepared[name].copy() for name in self._geometry},viable.copy(),chunks,size)
         self.bytes += size
         self.peak_bytes = max(self.peak_bytes,self.bytes)
 
@@ -1345,7 +1345,7 @@ class BboResponseCollector:
             if chunks is not None:
                 size += sum(array.nbytes for array in chunk)
                 if cache.bytes+size <= cache.maximum_bytes:
-                    chunks.append(chunk)
+                    chunks.append(tuple(array.copy() for array in chunk))
                 else:
                     chunks = None
             yield chunk

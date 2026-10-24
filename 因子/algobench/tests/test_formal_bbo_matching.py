@@ -415,6 +415,10 @@ def test_shared_batch_windows_cover_variant_specific_viability_and_capacity(budg
     assert cache.bytes<=budget
     if budget==1024*1024:
         assert cache.hits>0 and cache.reused_window_pairs>0
+        for geometry,covered,chunks,_ in cache.entries.values():
+            assert covered.base is None
+            assert all(array.base is None for array in geometry.values())
+            assert all(array.base is None for chunk in chunks for array in chunk)
     cache.begin(object())
     assert cache.bytes==0 and not cache.entries
     with pytest.raises(ValueError,match='same event source'):
