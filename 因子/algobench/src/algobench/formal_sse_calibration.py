@@ -1,0 +1,135 @@
+"""沪市公开输入接入共享定参原语；仅输出派生支持和来源。"""
+from dataclasses import replace
+from pathlib import Path
+import math
+
+import pandas as pd
+import numpy as np
+
+from .formal_calibration_scope import CORRECTED344_GROUPS
+from .formal_model328_manifest import content_hash
+from .formal_pair_reducers import PairReducerSink
+from .formal_structural_calibration import (
+    StockMetadata, StructuralCalibrationParameters, collect_structural_calibration_observations,
+)
+
+OBSERVED_SCALES = ('theta_wall_seconds', 'theta_events', 'theta_qty',
+                   'theta_price_ticks', 'theta_bbo_ticks')
+BINDING_VERSION = 'sse-public-marketability-from-bbo-v1'
+REPO = Path(__file__).resolve().parents[4]
+
+
+def scope_manifest():
+    from .formal_corrected344_manifest import load_corrected344_manifest
+    from .sse_visible_v3 import registration_rows
+    scope = load_corrected344_manifest()
+    columns = pd.read_csv(REPO/'reports/2026-10/2026-10-20-sse-factor-logic-tiers-v2-columns.csv')
+    names = []
+    for row in scope['features']:
+        name = row['original_column']
+        if row['source'] in ('cancel_buy', 'cancel_sell'):
+            name += '__side_' + row['direction']
+        if name in set(columns.column) and not name.startswith(('dm03_', 'dm04_')):
+            names.append(name)
+    selected = columns.set_index('column', drop=False).loc[names].reset_index(drop=True)
+    registrations = registration_rows(selected, public_definition='v5')
+    if len(names) != 340 or len(set(names)) != 340 or len(registrations) != 518:
+        raise ValueError('SSE scope requires 340 common columns and 518 registrations')
+    result = dict(schema_version='sse-public-340-calibration-scope-v1', exchange='XSHG',
+        columns=names, registrations=registrations, active_groups=list(CORRECTED344_GROUPS),
+        excluded_groups={'z12_depth_scales': 'excluded/no_active_consumer'},
+        source_scope_sha256=scope['content_sha256'], public_definition='v5')
+    return {**result, 'content_sha256': content_hash(result)}
+
+
+def kernel_config():
+    from calibrate_kernel_scales import load_full_period_calibration_config
+    return load_full_period_calibration_config(REPO/'因子/algobench/configs/formal_kernel_calibration_sse_public_340_v1.yaml')
+
+
+def bind_marketability(scales, *, source_sha256):
+    if set(scales) != set(OBSERVED_SCALES) or len(source_sha256) != 64:
+        raise ValueError('SSE kernel binding requires five observed scales and source SHA256')
+    values = {name: float(scales[name]) for name in OBSERVED_SCALES}
+    if any(not math.isfinite(value) or value <= 0 for value in values.values()):
+        raise ValueError('SSE observed kernels require positive support; defaults are forbidden')
+    values['theta_marketability_ticks'] = values['theta_bbo_ticks']
+    return values, dict(version=BINDING_VERSION, derived_from='theta_bbo_ticks',
+        independently_estimated=False, source_sha256=source_sha256, units='quote_tick',
+        scope_sha256=scope_manifest()['content_sha256'])
+
+
+def _build(value, *, window_spec, quote, sinks, execution):
+    from .formal_artifact_graph import Artifact
+    from .formal_engine import build_shared_artifacts
+    from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
+    if not value.options.public_order_behavior or value.options.public_definition != 'v5':
+        raise ValueError('SSE calibration requires certified public v5 input')
+    if quote.exchange != 'XSHG' or window_spec.market != 'XSHG':
+        raise ValueError('SSE calibration requires XSHG quote and window identity')
+    return build_shared_artifacts(value.events, factor_input=value,
+        replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True),
+        window_spec=window_spec, quote_tick_metadata=quote, prestate_top_n=5,
+        pair_candidate_window_seconds=3.11, pair_candidate_window_events=None,
+        quantity_gate_fraction=.10, limit_price_gate_ticks=None, response_lookback_seconds=3.11,
+        required_artifacts={Artifact.PRESTATE, Artifact.LIFECYCLE, Artifact.ORDER_PRESTATE, Artifact.PAIRS, Artifact.IMPACTS},
+        pair_candidate_sinks=tuple(sinks), pair_execution_plan=execution, pair_scoring_mode='stream',
+        retain_market_impacts_dataframe=True, capture_exactness_evidence=False,
+        compute_pair_logical_fingerprint=False, collect_pair_replacement_order_ids=False,
+        full_pair_enumeration_audit=False)
+
+
+def collect_kernels(value, *, window_spec, quote, config):
+    from run_open5m_kernel_calibration_szse_history import _StreamingCalibrationSummarySink, PAIR_EXECUTION
+    sink = _StreamingCalibrationSummarySink('.', run_id='sse-public', date=quote.date,
+        code=quote.code, config=config)
+    artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(sink,), execution=PAIR_EXECUTION)
+    summary = dict(sink.result.summary)
+    close = getattr(artifacts.pair_candidates, 'close', None)
+    if close:
+        close(remove_owned_staging=True)
+    return summary
+
+
+class _PublicVariantReducer(PairReducerSink):
+    def bind_context(self, artifacts):
+        options = replace(artifacts.input_options, response_variant='act')
+        context = replace(artifacts.pair_stock_context, input_options=options)
+        super().bind_context(replace(artifacts, input_options=options, pair_stock_context=context))
+
+
+def collect_structural(value, *, window_spec, quote, scales, f40_source_path=None, both_variants=True):
+    from .formal_real_data_calibration import _structural_pair_reducer_sink, _structural_pair_execution_plan
+    from .formal_f40_stages import write_f40_source
+    from .formal_calibration_lineage import observed_replay_lineage
+    from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
+    if set(scales) != {*OBSERVED_SCALES, 'theta_marketability_ticks'}:
+        raise ValueError('SSE structure requires all six explicit runtime fields')
+    if scales['theta_marketability_ticks'] != scales['theta_bbo_ticks']:
+        raise ValueError('SSE marketability must equal this bundle BBO scale')
+    parameters = StructuralCalibrationParameters(**scales)
+    sink = _structural_pair_reducer_sink(parameters)
+    sinks = [sink]
+    if both_variants:
+        if value.options.response_variant != 'px':
+            raise ValueError('shared SSE structure collection starts with px input')
+        sinks.append(_PublicVariantReducer(sink.plan, response_execution_mode='optimized'))
+    artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=sinks,
+                       execution=_structural_pair_execution_plan())
+    result = collect_structural_calibration_observations(value.events, artifacts,
+        StockMetadata('XSHG', 'STAR' if quote.code.startswith('688') else 'Main', 'global'),
+        parameters=parameters, staged_f40=True, active_groups=CORRECTED344_GROUPS)
+    source = None
+    if f40_source_path is not None:
+        source = write_f40_source(Path(f40_source_path), artifacts, date=quote.date, code=quote.code)
+    lineage = observed_replay_lineage(artifacts.event_prestate,
+        replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True), is_sse=True)
+    close = getattr(artifacts.pair_candidates, 'close', None)
+    if close:
+        close(remove_owned_staging=True)
+    from .formal_calibration_quantiles import reduce_stock_day
+    variant_supports = {value.options.response_variant: result.supports['lambda42.best_R']}
+    if both_variants:
+        variant_supports['act'] = reduce_stock_day(np.concatenate([
+            item.best_positive for item in sinks[1].result.bbo_results.values()]))
+    return result, source, lineage, variant_supports

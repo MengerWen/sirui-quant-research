@@ -1,0 +1,280 @@
+"""仅在固定沪市P75日做工程验收及两遍定参试算。"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict, replace
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import subprocess
+import time
+import traceback
+
+import run_sse_adapter_acceptance as a
+from certify_sse_native_replay_r2 import SPEC, remove_day
+from certify_sse_native_replay_r3 import read_projection
+from algobench.formal_sse_calibration import (
+    collect_kernels, collect_structural, kernel_config, scope_manifest, bind_marketability,
+)
+from algobench.formal_price_units import resolve_quote_tick_metadata
+from algobench.formal_calibration_quantiles import merge_equal_stock_days, right_continuous_quantiles
+from algobench.formal_structural_calibration import StructuralCalibrationParameters
+from algobench.formal_f40_stages import collect_f40_stage, archive_f40_sources, read_f40_source
+from algobench.artifact_io import ObjectPublication, publish_file
+from algobench.sse_channel_sequence import ChannelSequenceIndex, EQUITY_CLOCK
+from algobench.sse_phase import SSEDayExcluded
+from calibrate_kernel_scales import calibrate_hierarchical_kernel_scales
+
+pd, np = a.pd, a.np
+DAY = '2026-06-30'
+TABLES, GROUPS, CLOCKS, PHASES = {}, {}, {}, {}
+CONFIG = SCALES = HOT = None
+PHASE = 'kernel'
+F40_PARAMETERS = F40_STAGE = None
+ROOT = None
+F40_SOURCES = {}
+
+
+def cleaned(value):
+    if isinstance(value, dict):
+        return {str(k): cleaned(v) for k, v in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [cleaned(v) for v in value]
+    if isinstance(value, (np.integer, np.floating)):
+        value = value.item()
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
+
+def support_identity(run):
+    return dict(observations=run.eligible_observations, unique_values=len(run.values),
+        sha256=hashlib.sha256(run.values.tobytes()+run.weights.tobytes()).hexdigest())
+
+
+def save(path, payload):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    raw = json.dumps(cleaned(payload), ensure_ascii=False, sort_keys=True, indent=2).encode()
+    if len(raw) > 32*1024**2:
+        raise ValueError('pilot receipt exceeds bounded diagnostic budget')
+    path.write_bytes(raw)
+    if path.read_bytes() != raw:
+        raise IOError('pilot receipt readback differs')
+
+
+def worker(code):
+    started, cpu = time.perf_counter(), time.process_time()
+    try:
+        if PHASES[code].excluded:
+            return dict(code=code, status='excluded', reason='certified_phase')
+        raw = [TABLES[n].iloc[GROUPS[n].get(code, [])].copy() for n in ('order', 'trade', 'cancel')]
+        for frame in raw:
+            for name in ('data_time', 'received_time'):
+                if name in frame:
+                    frame[name] = pd.to_datetime(frame[name], format='mixed')
+        mark = time.perf_counter()
+        events = a.build_event_stream(*raw)
+        events = events.loc[events.ts.lt(DAY+' 09:35:00')].copy()
+        events = events.drop_duplicates([n for n in events if n != 'received_ts'])
+        events = events.sort_values(['channel_no', 'seq'], kind='stable').reset_index(drop=True)
+        events['event_pos'] = np.arange(len(events), dtype=np.int64)
+        normalize_seconds = time.perf_counter()-mark
+        if events.channel_no.nunique() != 1:
+            raise ValueError('stock requires a single certified channel')
+        mark = time.perf_counter()
+        value, diagnostic = a.build_public_input(events, window_spec=SPEC,
+            channel_index=CLOCKS[int(events.channel_no.iloc[0])], phase=PHASES[code])
+        build_seconds = time.perf_counter()-mark
+        quote = resolve_quote_tick_metadata(date=DAY, code=code, exchange='XSHG')
+        mark = time.perf_counter()
+        row = dict(code=code, status='passed', events=len(events), orders=len(value.lifecycle),
+            public_input_seconds=build_seconds, normalize_seconds=normalize_seconds,
+            adapter_phases=diagnostic['phases'])
+        if PHASE == 'kernel':
+            row['kernel'] = collect_kernels(value, window_spec=SPEC, quote=quote, config=CONFIG)
+        else:
+            result, source, lineage, variants = collect_structural(value, window_spec=SPEC, quote=quote,
+                scales=SCALES, f40_source_path=HOT/'f40_sources'/f'{code}.parquet')
+            row.update(supports=dict(result.supports), f40_source=source, lineage=lineage,
+                variant_supports=variants, collector_seconds=dict(result.telemetry.collector_seconds))
+            if PHASE == 'reference':
+                act = replace(value, options=replace(value.options, response_variant='act'))
+                _, _, _, oracle = collect_structural(act, window_spec=SPEC, quote=quote,
+                    scales=SCALES, both_variants=False)
+                if support_identity(oracle['act']) != support_identity(variants['act']):
+                    raise ValueError('shared act support differs from standalone public act collector')
+                row['act_standalone_reference'] = 'passed'
+            row['support_identity'] = {name: support_identity(run) for name, run in result.supports.items()}
+            row['variant_identity'] = {name: support_identity(run) for name, run in variants.items()}
+        row.update(consume_seconds=time.perf_counter()-mark,
+            worker_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
+        return row
+    except SSEDayExcluded as error:
+        return dict(code=code, status='excluded', reason=error.reason)
+    except Exception as error:
+        return dict(code=code, status='error', error=str(error), traceback=traceback.format_exc(limit=8))
+
+
+def f40_worker(code):
+    stage = 'match' if F40_STAGE == 'match_1' else F40_STAGE
+    result = collect_f40_stage((str(HOT/'f40_sources'/f'{code}.parquet'), F40_SOURCES[code],
+        stage, asdict(F40_PARAMETERS), 1/math.log(2)))
+    return dict(code=code, status='passed', supports=result[2], telemetry=result[3])
+
+
+def checked_pool(function, codes, budget=1200):
+    rows, timing = a.pool_run(function, codes, budget=budget)
+    errors = [r for r in rows if r['status'] == 'error']
+    if errors:
+        save(ROOT/f'failure-{PHASE}.json', dict(errors=errors, timing=timing))
+        raise RuntimeError(str(errors[:2]))
+    return sorted(rows, key=lambda r:r['code']), timing
+
+
+def summary_rows(rows):
+    return [{k:v for k,v in row.items() if k not in ('supports','variant_supports')}
+            for row in rows]
+
+
+def main():
+    global TABLES, GROUPS, CLOCKS, PHASES, CONFIG, SCALES, HOT, ROOT, PHASE
+    global F40_STAGE, F40_PARAMETERS, F40_SOURCES
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--mode', choices=('small','p75'), required=True)
+    parser.add_argument('--root', type=Path, required=True)
+    parser.add_argument('--hot', type=Path, required=True)
+    parser.add_argument('--expected-revision', required=True)
+    args = parser.parse_args()
+    if os.getuid() != 1005 or a.revision() != args.expected_revision:
+        raise ValueError('pilot requires wenjie and the published target revision')
+    ROOT, HOT = args.root, args.hot
+    if ROOT.exists() or HOT.exists():
+        raise ValueError('pilot roots must be new to preserve evidence')
+    ROOT.mkdir(parents=True)
+    HOT.mkdir(parents=True)
+    before, start = a.scope_sample(), time.perf_counter()
+    publication = ObjectPublication('/home/wenjie/hdd-store', 'quota/wenjie')
+    CONFIG = kernel_config()
+    # 仅固定代表日；没有全期启动入口。
+    a.DAY, a.HOT = DAY, HOT
+    mark = time.perf_counter()
+    TABLES, paths, source = a.read_sse_tables()
+    GROUPS = {name:frame.groupby('code', sort=False).indices for name,frame in TABLES.items()}
+    load_seconds = time.perf_counter()-mark
+    phases, errors = read_projection(Path('/home/wenjie/hdd-store/outputs/sirui/sse-native-certification-r3-20261022'), 'q1', DAY)
+    if errors:
+        raise ValueError('certified phase source differs')
+    counts = pd.concat([f.groupby('code', sort=False).size() for f in TABLES.values()],axis=1).fillna(0).sum(axis=1)
+    counts = counts.loc[counts.index.str.startswith(('600','601','603','605','688'))]
+    codes = counts.sort_values(ascending=False, kind='stable').index.tolist()
+    if args.mode == 'small':
+        codes = list(dict.fromkeys([codes[0], '600584','600667','600000','688615','688981']))
+        codes = [code for code in codes if code in counts.index]
+    PHASES = a.phase_statuses(phases,codes)
+    if any(not p.present for p in PHASES.values()):
+        raise ValueError('selected stock lacks certified phase status')
+    mark = time.perf_counter()
+    prepare = json.loads((a.ROOT/'prepare.json').read_text())
+    for entry in prepare['indices']:
+        a.checked_path(entry['path'], entry['sha256'])
+        index = ChannelSequenceIndex.load(entry['path'], expected_clock=EQUITY_CLOCK)
+        if index.day != DAY:
+            raise ValueError('certified Q_equity date differs')
+        CLOCKS[index.channel_no] = index
+    clock_seconds = time.perf_counter()-mark
+    PHASE = 'kernel'
+    kernels, kt = checked_pool(worker, codes)
+    accepted = [r for r in kernels if r['status']=='passed']
+    fit = calibrate_hierarchical_kernel_scales([r['kernel'] for r in accepted], config=CONFIG, expected_dates=[DAY])
+    scales = {name:estimate.theta for name,estimate in fit.scales.items()}
+    kernel_sha = a.digest(cleaned([r['kernel'] for r in accepted]))
+    SCALES, binding = bind_marketability(scales, source_sha256=kernel_sha)
+    PHASE = 'reference' if args.mode == 'small' else 'structure'
+    structural, st = checked_pool(worker,codes)
+    good = [r for r in structural if r['status']=='passed']
+    consistency = None
+    if args.mode == 'small':
+        PHASE = 'structure'
+        serial = [worker(code) for code in reversed(codes)]
+        serial = sorted(serial,key=lambda r:r['code'])
+        fields = ('code','status','support_identity','variant_identity')
+        if [{k:r.get(k) for k in fields} for r in serial] != [{k:r.get(k) for k in fields} for r in structural]:
+            raise ValueError('serial/reversed completion order changed support identity')
+        consistency = dict(status='passed',stocks=len(codes),serial_workers=1,parallel_workers=16)
+    F40_SOURCES = {r['code']:r['f40_source'] for r in good}
+    F40_PARAMETERS = StructuralCalibrationParameters(**SCALES)
+    stages = []
+    for stage, probability in (('episode',.99),('anchor',.999),('cost',.05),('match_1',.5)):
+        F40_STAGE = stage
+        rows, timing = checked_pool(f40_worker,list(F40_SOURCES))
+        names = rows[0]['supports'] if rows else ()
+        quantiles = {}
+        for name in names:
+            run = merge_equal_stock_days([r['supports'][name] for r in rows])
+            if run.eligible_observations == 0:
+                raise ValueError(f'pilot F40 {stage}/{name} has no positive support')
+            quantiles[name] = right_continuous_quantiles([run],[probability])[probability]
+        stages.append(dict(stage=stage,quantiles=quantiles,timing=timing))
+        if stage=='episode':
+            F40_PARAMETERS=replace(F40_PARAMETERS,f40_episode_wall_seconds=math.ceil(quantiles['episode_wall_seconds']*1e9)/1e9,
+                f40_episode_event_gap=math.ceil(quantiles['episode_event_gate']))
+        elif stage=='anchor':
+            F40_PARAMETERS=replace(F40_PARAMETERS,f40_search_wall_seconds=math.ceil(quantiles['search_wall_seconds']*1e9)/1e9,
+                f40_search_event_gap=math.ceil(quantiles['search_event_gate']),f40_price_upper_ticks=math.ceil(quantiles['price_upper_ticks']))
+        elif stage=='cost':
+            F40_PARAMETERS=replace(F40_PARAMETERS,lambda40=quantiles['lambda40'])
+    arrays = {}
+    for row in good:
+        for name,run in {**row['supports'],**{'lambda42_'+k:v for k,v in row['variant_supports'].items()}}.items():
+            arrays[row['code']+'__'+name+'__values']=run.values
+            arrays[row['code']+'__'+name+'__weights']=run.weights
+    support_path=HOT/'supports.npz'
+    np.savez_compressed(support_path,**arrays)
+    with np.load(support_path,allow_pickle=False) as loaded:
+        if set(loaded.files)!=set(arrays) or any(not np.array_equal(loaded[k],v) for k,v in arrays.items()):
+            raise ValueError('compressed support restore differs')
+    sources=list(F40_SOURCES.values())
+    for row in sources:
+        read_f40_source(HOT/'f40_sources'/row['file'],row)
+    archive_path=HOT/'f40-facts.tar.zst'
+    archive=archive_f40_sources(HOT/'f40_sources',archive_path,sources,compression='zstd')
+    peak_bytes=sum(p.stat().st_size for p in HOT.rglob('*') if p.is_file())
+    if peak_bytes>4*1024**3 or support_path.stat().st_size+archive_path.stat().st_size>2*1024**3:
+        raise ValueError('pilot hot or persistent byte budget exceeded')
+    publication_timings={}
+    for path in (support_path,archive_path):
+        publish_file(path,ROOT/path.name,object_publication=publication,timings=publication_timings)
+    after=a.scope_sample()
+    result=dict(schema_version='sse-calibration-pilot-v1',mode=args.mode,date=DAY,
+        revision=args.expected_revision,scope=scope_manifest(),source=source,stocks=len(codes),
+        status_counts={s:sum(r['status']==s for r in structural) for s in ('passed','excluded','error')},
+        kernel_config_sha256=CONFIG.config_hash,pilot_scales=SCALES,binding=binding,
+        intended_use='engineering_only_not_formal_parameters',formal_601_days_started=False,
+        formal_factor_computations=0,doris_queries=0,source_load_seconds=load_seconds,
+        certified_clock_read_seconds=clock_seconds,kernel_phase=kt,structural_phase=st,f40_stages=stages,
+        kernel_records=summary_rows(kernels),structural_records=summary_rows(structural),
+        parallel_consistency=consistency,publication_timings=publication_timings,
+        support_bytes=support_path.stat().st_size,f40_archive=archive,hot_peak_bytes=peak_bytes,
+        wall_seconds=time.perf_counter()-start,cpu_seconds=after['cpu_seconds']-before['cpu_seconds'],
+        memory_peak_bytes=after['memory_peak_bytes'],input_reuse='certified_source_and_Q_equity_shared_in_memory; public_input_rebuilt_for_frozen_kernel_stage',
+        full_factor_input_snapshot='not_admitted_reversible_event_content')
+    save(ROOT/'summary.json',result)
+    TABLES,GROUPS,CLOCKS={}, {}, {}
+    a.reclaim_worker_memory()
+    remove_day(HOT/DAY,paths,ROOT/'cleanup')
+    for path in [*sorted((HOT/'f40_sources').glob('*.parquet')),support_path,archive_path]:
+        if path.is_symlink() or not path.resolve().is_relative_to(HOT.resolve()):
+            raise ValueError('cleanup target differs from pilot ownership')
+        path.unlink()
+    (HOT/'f40_sources').rmdir()
+    remaining=[str(p) for p in HOT.rglob('*') if p.is_file()]
+    save(ROOT/'closeout.json',dict(remaining_hot_files=remaining,summary_sha256=a.sha(ROOT/'summary.json'),
+        wall_seconds=time.perf_counter()-start,scope=a.scope_sample()))
+    print(json.dumps(dict(mode=args.mode,wall_seconds=result['wall_seconds'],statuses=result['status_counts'],
+        support_bytes=result['support_bytes'],f40_bytes=archive['bytes']),ensure_ascii=False),flush=True)
+
+
+if __name__=='__main__':
+    main()

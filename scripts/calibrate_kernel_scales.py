@@ -155,6 +155,8 @@ def load_full_period_calibration_config(
     raw = yaml.safe_load(source.read_text(encoding="utf-8"))
     corrected_schema = "formal_kernel_calibration_open5m_corrected_344_v1"
     corrected = isinstance(raw, dict) and raw.get("schema_version") == corrected_schema
+    sse_schema = 'formal_kernel_calibration_sse_public_340_v1'
+    sse = isinstance(raw, dict) and raw.get('schema_version') == sse_schema
     root = _strict_mapping(
         raw,
         expected={
@@ -167,12 +169,12 @@ def load_full_period_calibration_config(
             "estimator",
             "scales",
             "input_policy",
-        } | ({"provenance"} if corrected else set()),
+        } | ({"provenance"} if corrected or sse else set()),
         context="calibration config",
     )
     _require_equal(
         root["schema_version"],
-        corrected_schema if corrected else FULL_PERIOD_CALIBRATION_SCHEMA_VERSION,
+        sse_schema if sse else corrected_schema if corrected else FULL_PERIOD_CALIBRATION_SCHEMA_VERSION,
         "schema_version",
     )
 
@@ -207,13 +209,13 @@ def load_full_period_calibration_config(
         expected={"name", "source_universe", "code_pattern"},
         context="market",
     )
-    _require_equal(market["name"], "szse", "market.name")
+    _require_equal(market["name"], "sse" if sse else "szse", "market.name")
     _require_equal(
         market["source_universe"],
-        "point_in_time_szse_ordinary_a_share",
+        "point_in_time_xshg_ordinary_a_share" if sse else "point_in_time_szse_ordinary_a_share",
         "market.source_universe",
     )
-    _require_equal(market["code_pattern"], r"[03]\d{5}", "market.code_pattern")
+    _require_equal(market["code_pattern"], r'(?:600|601|603|605|688)\d{3}' if sse else r"[03]\d{5}", "market.code_pattern")
 
     evidence = _strict_mapping(
         root["evidence_window"],
@@ -289,13 +291,15 @@ def load_full_period_calibration_config(
         estimator["empty_positive_policy"], "fail", "estimator.empty_positive_policy"
     )
 
+    scale_names = tuple(name for name in _FIXED_SCALE_SOURCE_CONTRACT
+                        if not sse or name != 'theta_marketability_ticks')
     scales = _strict_mapping(
         root["scales"],
-        expected=set(_FIXED_SCALE_SOURCE_CONTRACT),
+        expected=set(scale_names),
         context="scales",
     )
     scale_contract: dict[str, tuple[str, str]] = {}
-    for name in _FIXED_SCALE_SOURCE_CONTRACT:
+    for name in scale_names:
         item = _strict_mapping(
             scales[name],
             expected={"source_column", "lane"},
@@ -321,6 +325,14 @@ def load_full_period_calibration_config(
         "input_policy.prior_calibration_results",
     )
     provenance = None
+    if sse:
+        from algobench.formal_sse_calibration import scope_manifest, BINDING_VERSION
+        provenance = dict(feature_scope_sha256=scope_manifest()['content_sha256'],
+            public_definition='v5', marketability_binding=BINDING_VERSION,
+            evaluation_kind='full_period_observational', return_labels_read=False,
+            candidate_retention_policy='none')
+        if root.get('provenance') != provenance:
+            raise ValueError('SSE kernel calibration provenance differs')
     if corrected:
         from algobench.formal_runtime_corrected344 import scope_identity
         from algobench.replay_options import DEFAULT_REPLAY_OPTIONS

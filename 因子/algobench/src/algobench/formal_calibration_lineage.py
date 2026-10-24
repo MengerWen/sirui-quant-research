@@ -25,9 +25,9 @@ def scientific_code_identity():
     return {**result, "content_sha256": content_hash(result)}
 
 
-def observed_replay_lineage(frame, *, replay_options=DEFAULT_REPLAY_OPTIONS):
+def observed_replay_lineage(frame, *, replay_options=DEFAULT_REPLAY_OPTIONS, is_sse=False):
     attrs = frame.attrs
-    expected = replay_options.resolve(is_sse=False)
+    expected = replay_options.resolve(is_sse=is_sse)
     if (attrs.get("replay_options") != expected.metadata()
             or attrs.get("trade_price_source") != "execution-v1"):
         raise ValueError("calibration worker did not execute current replay contract")
