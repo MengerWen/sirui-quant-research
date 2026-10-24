@@ -176,7 +176,8 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
     from algobench.formal_window_state_comparison import verify_current_state_projections
     from algobench.formal_purpose_version_comparison import verify_current_purpose_projections
     from algobench.formal_context_version_comparison import verify_current_context_projections
-    registry = load_count_proxy_registry(ROOT/"PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml")
+    registry = load_count_proxy_registry(ROOT/"PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml",
+        historical_registration=bool(feature))
     if feature:
         from algobench.formal_feature_scope import scoped_registry
         registry = scoped_registry(registry, load_feature_manifest(feature["path"]))

@@ -121,6 +121,37 @@ def test_old_acceptance_reads_authoritative_control_records_before_contract_chec
     assert not root.exists()
 
 
+def test_corrected344_acceptance_resolves_frozen_registry_before_panel_readback(tmp_path, monkeypatch):
+    import json
+    import build_open5m_raw_bank_acceptance as acceptance
+    from algobench.formal_corrected344_manifest import DEFAULT_SCOPE, load_corrected344_manifest
+    from algobench.formal_model328_manifest import source_columns
+    from algobench.formal_raw_bank_startup import file_identity
+    from algobench import formal_factor_resources
+    scope = load_corrected344_manifest()
+    columns = list(source_columns(scope, "old"))
+    day = "2026-03-19"
+    feature = dict(**file_identity(DEFAULT_SCOPE), content_sha256=scope["content_sha256"])
+    panel = tmp_path / "panel.parquet"
+    panel.write_bytes(b"readback fixture")
+    result = dict(feature_manifest=feature, dates=[day], passed=True, business_revision="producer",
+        wall_seconds=1., complete_manifest_path="unused", factor_manifests=[dict(date=day)],
+        output_files=[dict(path=str(panel), sha256=file_identity(panel)["file_sha256"])])
+    config = dict(feature_manifest=feature, selected_dates=dict(dates=[day]),
+        registry=dict(formal_column_count=272, diagnostic_column_count=0, formal_columns=columns, diagnostic_columns=[]))
+    for name, value in (("result.json", result), ("effective_config.json", config)):
+        (tmp_path / name).write_text(json.dumps(value), encoding="utf-8")
+    monkeypatch.setattr(formal_factor_resources, "validate_scope_resources", lambda *a: dict(memory_peak_bytes=1))
+    class PanelReached(Exception):
+        pass
+    def read(path):
+        assert path == panel
+        raise PanelReached
+    monkeypatch.setattr(acceptance.pq, "read_table", read)
+    with pytest.raises(PanelReached):
+        acceptance.build(tmp_path, active_scope_resources={})
+
+
 def test_raw_run_resume_uses_authoritative_object_identity(tmp_path):
     from run_open5m_raw_bank import bind_run_identity
     identity = dict(runtime_content_sha256="fixed", dates=["2025-11-18"])
