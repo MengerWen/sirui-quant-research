@@ -86,9 +86,10 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     finish('prestate', start)
     start = begin()
     native = block.frame
-    sequence = dict(zip(native.seq.to_numpy(np.int64), channel_index.map_sequence(native.seq.to_numpy(np.int64))))
+    native_sequences = native.seq.to_numpy(np.int64)
+    sequence = pd.Series(channel_index.map_sequence(native_sequences), index=native_sequences)
     mapped = native.copy()
-    mapped['seq'] = mapped.seq.map(sequence).astype('int64')
+    mapped['seq'] = sequence.to_numpy(np.int64)
     residual_ids = set()
     # 后态容器只替换公共盘口列，与 build_event_prestate 自身的后态持有一致。
     book_columns = ('best_bid_tick_pre', 'best_ask_tick_pre', 'best_bid_qty_pre', 'best_ask_qty_pre',
@@ -102,7 +103,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     initial = [(oid, order) for oid, order in replay.orders.items() if order.initial_trades]
     first_sequences = np.asarray([order.initial_trades[0][0] for _, order in initial], dtype=np.int64)
     births = source_lookup.reindex(first_sequences).reset_index(drop=True)
-    births['seq'] = np.asarray([int(sequence[seq])-1 for seq in first_sequences], dtype=np.int64)
+    births['seq'] = sequence.reindex(first_sequences).to_numpy(np.int64)-1
     births['etype'], births['ord_type'] = 'order', 'L'
     births['order_id'] = np.asarray([oid for oid, _ in initial], dtype=np.int64)
     births['bid_id'], births['ask_id'] = 0, 0
