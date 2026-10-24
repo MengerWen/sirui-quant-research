@@ -66,7 +66,7 @@ def support_identity(run):
 
 
 def save(path, payload):
-    raw = json.dumps(cleaned(payload), ensure_ascii=False, sort_keys=True, indent=2).encode()
+    raw = json.dumps(cleaned(payload), ensure_ascii=False, sort_keys=True, separators=(',',':')).encode()
     if len(raw) > 32*1024**2:
         raise ValueError('pilot receipt exceeds bounded diagnostic budget')
     digest = hashlib.sha256(raw).hexdigest()
@@ -294,7 +294,7 @@ def verify_f40_bucket(task):
     return dict(code=str(bucket),status='passed',sources=len(sources))
 
 
-def verify_closeout(root,hot):
+def verify_closeout(root,hot, *, write_receipt=True):
     publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
     if (root/'retirement.json').is_file():
         retirement=publication.read_json(root/'retirement.json')
@@ -341,7 +341,8 @@ def verify_closeout(root,hot):
         remaining_hot_files=[str(p) for p in hot.rglob('*') if p.is_file()],
         retained_hot_consumer=summary.get('retained_input_consumer') or
             ('the_authorized_P75_pilot' if summary['mode']=='small' else None))
-    save(root/'persistent-restore.json',result)
+    if write_receipt:
+        save(root/'persistent-restore.json',result)
     return result
 
 
@@ -429,8 +430,6 @@ def main():
         INPUT_ARENA=AnonymousByteArena(16*1024**3,multiprocessing.get_context('fork'))
     PHASE = 'kernel'
     kernels, kt = checked_pool(worker, codes)
-    save(ROOT/'kernel-stage.json',dict(timing=kt,records_sha256=a.digest(summary_rows(kernels)),
-        records_source='summary.json/kernel_records'))
     accepted = [r for r in kernels if r['status']=='passed']
     cache_bytes = 0
     INPUT_CACHE = {}
@@ -452,8 +451,6 @@ def main():
     SCALES, binding = bind_marketability(scales, source_sha256=kernel_sha)
     PHASE = 'reference' if args.mode == 'small' else 'structure'
     structural, st = checked_pool(worker,codes)
-    save(ROOT/'structural-stage.json',dict(timing=st,records_sha256=a.digest(summary_rows(structural)),
-        records_source='summary.json/structural_records'))
     good = [r for r in structural if r['status']=='passed']
     INPUT_CACHE = {}
     if INPUT_ARENA is not None:
@@ -558,17 +555,19 @@ def main():
     if (HOT/'f40_sources').exists():
         (HOT/'f40_sources').rmdir()
     remaining=[str(p) for p in HOT.rglob('*') if p.is_file()]
-    save(ROOT/'closeout.json',dict(remaining_hot_files=remaining,
+    closeout=dict(remaining_hot_files=remaining,
         retained_hot_consumer=('authorized_performance_trials' if args.retain_input else
             'the_authorized_P75_pilot' if args.mode=='small' else None),
-        summary_sha256=summary_sha,control_publication_timings=list(CONTROL_TIMINGS),
-        wall_seconds=time.perf_counter()-start,scope=a.scope_sample()))
+        summary_sha256=summary_sha,wall_seconds=time.perf_counter()-start,scope=a.scope_sample())
     if args.verify_persistent:
         mark = time.perf_counter()
-        verify_closeout(ROOT,HOT)
+        restored=verify_closeout(ROOT,HOT,write_receipt=False)
         save(ROOT/'complete-timing.json',dict(persistent_restore_seconds=time.perf_counter()-mark,
+            persistent_restore=restored,closeout=closeout,
             wall_seconds=time.perf_counter()-start,scope=a.scope_sample(),target_seconds=180.,
             control_publication_timings=list(CONTROL_TIMINGS)))
+    else:
+        save(ROOT/'closeout.json',dict(**closeout,control_publication_timings=list(CONTROL_TIMINGS)))
     print(json.dumps(dict(mode=args.mode,wall_seconds=result['wall_seconds'],statuses=result['status_counts'],
         support_bytes=result['support_bytes'],f40_bytes=archive['bytes']),ensure_ascii=False),flush=True)
 
