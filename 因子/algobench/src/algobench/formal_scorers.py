@@ -2924,6 +2924,17 @@ def _all_nan_output(
 def _matched_component_output(
     artifacts: SharedArtifacts, name: str, matched: pd.DataFrame
 ) -> ScorerOutput:
+    if _native_pair_evidence(matched, "cancel_ts"):
+        output = _pair_evidence_output(artifacts, name, matched, reject_nonfinite=True)
+        if matched.empty:
+            return output
+        missing = matched["edge_score"].isna().to_numpy()
+        if missing.any():
+            scores = output.scores.copy()
+            for oid in set(matched.loc[missing, ["cancel_order_id", "replacement_order_id"]].to_numpy().ravel()):
+                scores.loc[int(oid)] = math.nan
+            return ScorerOutput(scores=scores, horizon_anchors=output.horizon_anchors)
+        return output
     evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]] = []
     unavailable: set[int] = set()
     for row in matched.itertuples(index=False):
@@ -3685,6 +3696,19 @@ def _matched_pair_output(
         if edges.attrs.get("formal_matching_mode") == params.matching
         else match_candidate_edges(edges, mode=params.matching)
     )
+    return _pair_evidence_output(artifacts, name, matched)
+
+
+def _native_pair_evidence(frame, anchor_column):
+    if frame.empty:
+        return True
+    return (frame["edge_score"].dtype == np.dtype("float64")
+        and frame["cancel_order_id"].dtype == np.dtype("int64")
+        and frame["replacement_order_id"].dtype == np.dtype("int64")
+        and frame[anchor_column].dtype == np.dtype("datetime64[ns]"))
+
+
+def _pair_evidence_output(artifacts, name, matched, *, anchor_column="cancel_ts", reject_nonfinite=False):
     order_ids, _ = _order_axis(artifacts)
     order_index = pd.Index(order_ids, dtype="int64")
     scores = np.zeros(len(order_ids), dtype=np.float64)
@@ -3695,6 +3719,8 @@ def _matched_pair_output(
             errors="coerce",
         ).to_numpy(dtype=np.float64, copy=False)
         finite = np.isfinite(edge_scores)
+        if reject_nonfinite and np.any(~finite & ~np.isnan(edge_scores)):
+            raise ValueError("evidence score must be inside [0, 1]")
         invalid = finite & ((edge_scores < 0.0) | (edge_scores > 1.0))
         if np.any(invalid):
             raise ValueError("evidence score must be inside [0, 1]")
@@ -3710,7 +3736,7 @@ def _matched_pair_output(
             ).to_numpy(dtype=np.int64, copy=False)
             edge_anchor_ns = (
                 to_datetime(
-                    matched.loc[finite, "cancel_ts"],
+                    matched.loc[finite, anchor_column],
                     errors="coerce",
                 )
                 .to_numpy(dtype="datetime64[ns]", copy=False)
@@ -5897,6 +5923,9 @@ def _score_response_pairs(
         ),
         transform_logic=name,
     )
+    if _native_pair_evidence(matched, "response_action_ts"):
+        return _pair_evidence_output(artifacts, name, matched,
+            anchor_column="response_action_ts", reject_nonfinite=True)
     evidence = [
         (
             (int(row.cancel_order_id), int(row.replacement_order_id)),
