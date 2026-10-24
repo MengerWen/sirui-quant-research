@@ -20,7 +20,7 @@ from uuid import uuid4
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "因子/algobench/src"))
 from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES
-from algobench.formal_model328_manifest import content_hash, load_feature_manifest
+from algobench.formal_model328_manifest import content_hash, load_feature_manifest, source_columns
 from algobench.formal_order_audit_retention import (
     RELEASE_NAME, SCHEMA, durable_json, local_release_root, release_record, validate_release_record)
 from algobench.artifact_io import ObjectPublication, publish_file
@@ -111,7 +111,8 @@ def prepare_day(store, day, objects):
         raise ValueError("旧因子完整验收身份不唯一")
     acceptance, acceptance_id = read_path(objects, acceptance_paths[0])
     if (acceptance.get("passed") is not True or acceptance.get("business_correctness_passed") is not True
-            or acceptance.get("dates") != [day] or acceptance.get("formal_column_count") != 256
+            or acceptance.get("dates") != [day]
+            or acceptance.get("formal_column_count") != len(source_columns(store.manifest, "old"))
             or any(not acceptance.get(name) for name in ("order_audits", "state_comparisons", "purpose_comparisons",
                                                          "context_comparisons", "panel_invariants"))):
         raise ValueError("旧因子缺少完整订单、状态、目的及上下文验收")

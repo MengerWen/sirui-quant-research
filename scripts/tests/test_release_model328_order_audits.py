@@ -16,6 +16,32 @@ from algobench import formal_order_audit_retention as retention
 from algobench.formal_model328_manifest import content_hash
 
 
+@pytest.mark.parametrize('scope_name,count', [('szse_model328_feature_manifest_v1.json',256),
+    ('open5m_corrected_344_scope_v1.json',272)])
+def test_prepare_requires_the_exact_frozen_old_source_width(scope_name, count, monkeypatch):
+    from algobench.formal_model328_manifest import load_feature_manifest
+    day = '2026-03-19'
+    root = Path('/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/test')
+    raw = root / 'old256/runs' / day / 'attempt'
+    bucket = raw / 'derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935' / ('date='+day)
+    acceptance = dict(passed=True,business_correctness_passed=True,dates=[day],formal_column_count=count,
+        order_audits=[dict(date=day,manifest=dict(path=str(bucket/'manifest.json')))],
+        state_comparisons=[{}],purpose_comparisons=[{}],context_comparisons=[{}],panel_invariants={"sha256":"a"})
+    old = dict(attempt='attempt',artifacts=[dict(path=str(raw/'acceptance.json'))])
+    store = SimpleNamespace(root=root,manifest=load_feature_manifest(
+        ROOT/'因子/algobench/configs'/scope_name),load=lambda day,source: old if source=='old' else {})
+    monkeypatch.setattr(release,'read_path',lambda *a: (acceptance,{}))
+    def checked(path):
+        assert path == raw
+        raise RuntimeError('reference boundary reached')
+    monkeypatch.setattr(release,'references',checked)
+    with pytest.raises(RuntimeError,match='reference boundary reached'):
+        release.prepare_day(store,day,object())
+    acceptance['formal_column_count'] = count+1
+    with pytest.raises(ValueError,match='完整订单'):
+        release.prepare_day(store,day,object())
+
+
 def test_day_finalization_closes_its_idle_worker_runtime_before_reference_checks(monkeypatch):
     from algobench import formal_raw_bank_startup
     calls = []
