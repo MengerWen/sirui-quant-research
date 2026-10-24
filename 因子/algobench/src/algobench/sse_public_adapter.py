@@ -37,7 +37,7 @@ def public_order_facts(replay: SSEReconstruction) -> pd.DataFrame:
 
 
 def build_public_input(events, *, window_spec, channel_index, variant='px', top_n=5,
-                       reconstruction=None, phase=None, accelerated=True):
+                       reconstruction=None, phase=None, accelerated=True, kernel_projection=False):
     """复用原生盘口前后态；逻辑入场仅供公共整数账本和因子层消费。"""
     from types import SimpleNamespace
     from .event_windows import canonicalize_event_block, split_event_windows
@@ -73,14 +73,21 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     start = begin()
     block = canonicalize_event_block(replay.events, window_spec=window_spec)
     windows = split_event_windows(block)
+    columns = None
+    if kernel_projection:
+        from .event_prestate import EVENT_IDENTITY_COLUMNS, PAIR_CANDIDATE_PRESTATE_COLUMNS
+        columns = tuple(dict.fromkeys((*EVENT_IDENTITY_COLUMNS, *PAIR_CANDIDATE_PRESTATE_COLUMNS,
+            'qty_ahead_pre', 'pre_state_complete_pre', 'ref_complete_pre')))
     pre = None
     if accelerated:
         from .event_prestate_accel import build_certified_sse_prestate
-        pre = build_certified_sse_prestate(windows, replay, top_n=top_n)
+        pre = build_certified_sse_prestate(windows, replay, top_n=top_n,
+            projected_columns=columns, capture_post=not kernel_projection)
     numeric_prestate = pre is not None
     if pre is None:
         pre = build_event_prestate(windows, top_n=top_n,
-            replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True), capture_post=True)
+            replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True), capture_post=not kernel_projection,
+            projected_columns=columns)
     holder = pre.attrs.get('szse_post_state_frame')
     native_post = holder.frame if holder is not None else pre.copy()
     finish('prestate', start)
@@ -145,6 +152,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         targets = mapped_sources.notna() & mapped_sources.isin(order_positions)
         sources = mapped_sources.loc[targets].map(order_positions).to_numpy(np.int64)
         for name in book_columns:
+            if name not in projected_post:
+                continue
             projected_post.loc[targets, name] = pd.Series(native_post[name].iloc[sources].to_numpy(),
                 index=projected_post.index[targets])
     remove = mapped.etype.eq('order') & mapped.order_id.isin(residual_ids)
@@ -194,6 +203,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         lifecycle = ledger.finish()
     result = substitute_public_input(public_events.drop(columns='formal_view', errors='ignore'),
         SimpleNamespace(lifecycle=lifecycle, event_prestate=public_pre), mapped_facts, variant=variant)
+    if kernel_projection:
+        result.event_prestate.attrs['sse_calibration_projection'] = 'pair_kernel_v1'
     handoff = summarize_public_input(result, mapped_facts, clock=channel_index.identity)
     finish('input_construction', start)
     return result, dict(contract='sse-native-v2-public-v5', replay=replay.diagnostics(),

@@ -85,7 +85,8 @@ def worker(code):
             raise ValueError('stock requires a single certified channel')
         mark = time.perf_counter()
         value, diagnostic = a.build_public_input(events, window_spec=SPEC,
-            channel_index=CLOCKS[int(events.channel_no.iloc[0])], phase=PHASES[code])
+            channel_index=CLOCKS[int(events.channel_no.iloc[0])], phase=PHASES[code],
+            kernel_projection=PHASE == 'kernel')
         build_seconds = time.perf_counter()-mark
         quote = resolve_quote_tick_metadata(date=DAY, code=code, exchange='XSHG')
         mark = time.perf_counter()

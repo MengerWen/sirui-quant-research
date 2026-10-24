@@ -68,6 +68,8 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True):
     if quote.exchange != 'XSHG' or window_spec.market != 'XSHG':
         raise ValueError('SSE calibration requires XSHG quote and window identity')
     if structural:
+        if value.event_prestate.attrs.get('sse_calibration_projection'):
+            raise ValueError('SSE structural collection requires complete public input')
         from .formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
         columns=PAIR_REDUCER_STREAM_COLUMNS
         required={Artifact.PRESTATE, Artifact.LIFECYCLE, Artifact.ORDER_PRESTATE, Artifact.PAIRS, Artifact.IMPACTS}

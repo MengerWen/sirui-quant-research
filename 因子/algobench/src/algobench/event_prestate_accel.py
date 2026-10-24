@@ -164,7 +164,8 @@ def acceleration_available() -> bool:
     return bool(NUMBA_EVENT_PRESTATE_AVAILABLE)
 
 
-def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_lookback_ms=1000):
+def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_lookback_ms=1000,
+                               projected_columns=None, capture_post=True):
     """在原生状态机已认证的沪市流上复用公共盘口数值内核。"""
     if not NUMBA_EVENT_PRESTATE_AVAILABLE:
         return None
@@ -187,11 +188,16 @@ def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_look
     kind, evidence, seq, event_pos, ts_ns, qty, price, owner, bid, ask, side, ord_type, ids, prices = prepared
     if np.any(ord_type[kind == 0] != 0):
         return None
+    columns = tuple(dict.fromkeys((*(EVENT_PRESTATE_COLUMNS if projected_columns is None else projected_columns),
+        'trade_price_tick', 'trade_direction')))
+    numeric_top_n = int(top_n) if capture_post or set(columns) & (_TOPN_LIST_COLUMNS | {
+        'bid_depth_topn_pre', 'ask_depth_topn_pre', 'same_depth_topn_pre',
+        'opponent_depth_topn_pre', 'book_imbalance_pre'}) else 0
     output = _compiled_replay(kind, evidence, np.ones(len(kind), dtype=np.bool_),
         seq, event_pos, ts_ns, qty, price, owner, bid, ask, side, ord_type, ids, prices,
-        int(top_n), int(trade_lookback_ms)*1_000_000, 15, 0, False,
+        numeric_top_n, int(trade_lookback_ms)*1_000_000, 15, 0, False,
         np.zeros(len(ids), dtype=np.bool_), np.full(len(kind), -1, dtype=np.int64),
-        np.zeros(len(ids), dtype=np.int64), True, True)
+        np.zeros(len(ids), dtype=np.int64), 'qty_ahead_pre' in columns, bool(capture_post))
     source, legs, actions = output[:3]
     # 沪市方向由成交消息给出；引用资格逐腿判断，不要求主动方先有 A。
     trades = np.flatnonzero((kind == 1) & evidence)
@@ -207,15 +213,15 @@ def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_look
     known = slots >= 0
     references[known] = add_positions[slots[known]] < source[known]
     references[legs == 0] = True
-    for matrix in (output[6], output[14]):
+    for matrix in ((output[6], output[14]) if capture_post else (output[6],)):
         matrix[:, _LAST_DIRECTION] = directions
         matrix[:, _REF_COMPLETE] = references
-    columns = (*EVENT_PRESTATE_COLUMNS, 'trade_price_tick', 'trade_direction')
     result = _materialize(windows, events, output, top_n=top_n,
         trade_lookback_ms=trade_lookback_ms, columns=columns)
-    post = _materialize_post_state(windows, events, output, top_n=top_n,
-        trade_lookback_ms=trade_lookback_ms, columns=EVENT_PRESTATE_COLUMNS)
-    result.attrs['szse_post_state_frame'] = _PostStateFrame(post)
+    if capture_post:
+        post = _materialize_post_state(windows, events, output, top_n=top_n,
+            trade_lookback_ms=trade_lookback_ms, columns=EVENT_PRESTATE_COLUMNS)
+        result.attrs['szse_post_state_frame'] = _PostStateFrame(post)
     options = ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True)
     attach_replay_metadata(result, options, accelerated=True)
     result.attrs.update(order_event_semantics='native_resting_add', original_submissions_established=False,
