@@ -1,4 +1,4 @@
-"""可观测即时撤余合同的数值分类；账本与输出验收复用公开回放入口。"""
+"""原生可见订单的数值分类；账本与输出验收复用公开回放入口。"""
 from __future__ import annotations
 
 import numpy as np
@@ -13,7 +13,8 @@ except ImportError:
 
 LABELS = np.array(['published', 'active_cancel', 'immediate_no_residual',
     'U_missing_own_quote', 'M_zero_fill_unclassified', 'partial_remainder_exception',
-    'R_d', 'M_multilevel_missing_cancel', 'M_missing_opposite_quote'], dtype=object)
+    'R_d', 'M_multilevel_missing_cancel', 'M_missing_opposite_quote',
+    'Z', 'R_a', 'R_b', 'R_c'], dtype=object)
 
 
 def _update_level(bids, asks, side, position, delta, best_bid, best_ask):
@@ -36,7 +37,8 @@ def _update_level(bids, asks, side, position, delta, best_bid, best_ask):
 
 def _scan_impl(kinds, sequence, quantity, event_price, order_slot, bid_slot, ask_slot,
                side, order_type, original, initial, levels, endpoint, contiguous,
-               cancel_sequence, adjacent, full, has_cancel, prices, close_limits):
+               cancel_sequence, adjacent, full, has_cancel, prices, close_limits,
+               observable_immediate, ambiguous_automatic):
     n, m = len(original), len(prices)
     result = np.zeros((n, 11), dtype=np.int64)
     result[:, 8] = -1
@@ -84,20 +86,34 @@ def _scan_impl(kinds, sequence, quantity, event_price, order_slot, bid_slot, ask
                 price = prices[own] if own_present else 0
                 if not own_present:
                     if initial[slot] == 0 and adjacent[slot] and full[slot]:
-                        label, automatic = 2, True
+                        label, automatic = (2 if observable_immediate else 9), True
                     else:
                         label, uncertain = 3, True
                 elif has_cancel[slot]:
                     label = 1
             elif otype == 1:
                 price = prices[opposite] if opposite_present else 0
-                if adjacent[slot] and full[slot]:
+                if observable_immediate and adjacent[slot] and full[slot]:
                     label, automatic = 2, True
                 elif initial[slot] == 0:
-                    label, uncertain = 4, True
+                    if adjacent[slot] and full[slot]:
+                        label, automatic = 9, True
+                    else:
+                        label, uncertain = 4, True
                 elif has_cancel[slot]:
                     if adjacent[slot]:
-                        label, uncertain = 5, True
+                        if not full[slot]:
+                            label, uncertain = 5, True
+                        elif levels[slot] >= 2:
+                            label, automatic = 10, True
+                        elif opposite_present:
+                            opposite_levels = asks if side[slot] == 1 else bids
+                            if np.count_nonzero(opposite_levels) == 1 and initial[slot] == opposite_levels[opposite]:
+                                label, automatic = 11, ambiguous_automatic
+                            else:
+                                label, uncertain = 12, True
+                        else:
+                            label, uncertain = 12, True
                     elif levels[slot] >= 2:
                         label, uncertain = 6, True
                     else:
@@ -175,13 +191,14 @@ def prepare_visible_numeric_kernel():
     def array(dtype):
         return types.Array(dtype, 1, 'A', readonly=True)
     i8, i64, boolean = array(types.int8), array(types.int64), array(types.boolean)
-    signature = (i8,) + (i64,)*6 + (i8,)*2 + (i64,)*4 + (boolean, i64) + (boolean,)*3 + (i64, types.boolean)
+    signature = (i8,) + (i64,)*6 + (i8,)*2 + (i64,)*4 + (boolean, i64) + (boolean,)*3 + (i64,) + (types.boolean,)*3
     if signature not in _scan.overloads:
         _scan.compile(signature)
     _scan.disable_compile()
 
 
-def numeric_visible_evidence(summary, order, trade, cancel, events, *, terminal_contract):
+def numeric_visible_evidence(summary, order, trade, cancel, events, *, terminal_contract,
+                             observable_immediate=True, ambiguous_automatic=True):
     """仅接收既有初始撮合验收的原生输入；其他形态交回完整入口。"""
     if _scan is None or summary.empty or events.empty:
         return None
@@ -220,12 +237,13 @@ def numeric_visible_evidence(summary, order, trade, cancel, events, *, terminal_
         identities.get_indexer(events.order_id), identities.get_indexer(events.bid_id),
         identities.get_indexer(events.ask_id), sides.to_numpy(np.int8), types.to_numpy(np.int8),
         original, initial, summary.initial_levels.to_numpy(np.int64), endpoints, contiguous,
-        first_seq, adjacent, full, has_cancel, prices, terminal_contract is not None)
+        first_seq, adjacent, full, has_cancel, prices, terminal_contract is not None,
+        observable_immediate, ambiguous_automatic)
     if not valid:
         return None
     evidence = pd.DataFrame(dict(order_id=summary.order_id.to_numpy(np.int64),
         label=LABELS[result[:, 0]], automatic=result[:, 1].astype(bool),
-        uncertain=result[:, 2].astype(bool), ambiguous=False, initial_quantity=initial,
+        uncertain=result[:, 2].astype(bool), ambiguous=result[:, 0] == 11, initial_quantity=initial,
         original_quantity=original, published_remainder=result[:, 3], visible_quantity=result[:, 4],
         has_visible_add=result[:, 5].astype(bool), resting_price_tick=result[:, 6],
         terminal_incomplete=result[:, 7].astype(bool)))

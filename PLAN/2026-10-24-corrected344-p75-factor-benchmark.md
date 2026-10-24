@@ -15,6 +15,7 @@
 | `ReceiptStore.accept_completed_day`、`complete_current_source`、`complete_process_sample` | 来源和合并回执核验、持久 COMMIT 回读、完整进程资源与计时 | 直接复用；P75 一律 ordinary，不使用压力日的性能豁免 |
 | `finalize_accepted_day` | 完整科学验收后释放已消费逐订单组件并保留证据，旧读取入口继续核验 | 使用原发布命名空间，直接复用，计入完整业务耗时 |
 | `DailyScheduler/QueryPlan.for_research` | 单日范围页、账户 SQL 锁、预算二分、4 解析线程；现有 12→16 计算、8 桶、16 发布、12 审计配置有历史完整日证据 | 沿用资源配置，保留 100G/1600%/swap0、600 秒 CPU 进展 watchdog 和交易冻结 |
+| `build_impacts → ReplayPlan.from_events → szse_visible_tables` / `visible_numeric.numeric_visible_evidence` | r03 市场冲击累计 413.948 秒；000988 剖析两次计划构建累计 2.348 秒，其中既有分类入口使用 Python 订单簿；数值扫描只覆盖即时撤余合同 | 扩展同一个数值扫描支持历史分类的 Z、R_a/R_b/R_c 和 ambiguous 策略；保留完整公共入口及失败回退，对照原 Python 四表、分类、诊断及闭合证明逐值精确验收，不复用科学含义不同的回放计划 |
 
 ## 执行与验收
 

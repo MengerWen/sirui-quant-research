@@ -208,11 +208,13 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
     if summary.attrs['trade_messages_with_unknown_order_reference']:
         raise ValueError('initial processing has unknown order references')
     if (_accelerated and anomalies == 'automatic' and not capture_price_context
-            and cancel_classification == OBSERVABLE_IMMEDIATE_RESIDUAL):
+            and cancel_classification in (None, OBSERVABLE_IMMEDIATE_RESIDUAL)):
         from .visible_numeric import numeric_visible_evidence
         native = build_event_stream(order, trade, cancel) if _source_events is None else _source_events
         numeric = numeric_visible_evidence(summary, order, trade, cancel, native,
-            terminal_contract=terminal_closure)
+            terminal_contract=terminal_closure,
+            observable_immediate=cancel_classification == OBSERVABLE_IMMEDIATE_RESIDUAL,
+            ambiguous_automatic=ambiguous == 'automatic')
         if numeric is not None:
             return _finish_visible_tables(order, trade, cancel, day=day, ambiguous=ambiguous,
                 anomalies=anomalies, cancel_classification=cancel_classification,
