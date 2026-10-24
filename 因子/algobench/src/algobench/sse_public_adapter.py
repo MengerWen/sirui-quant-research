@@ -202,7 +202,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             ledger.consume(row, submit_pre=order_pre.get(int(row.seq), {}))
         lifecycle = ledger.finish()
     result = substitute_public_input(public_events.drop(columns='formal_view', errors='ignore'),
-        SimpleNamespace(lifecycle=lifecycle, event_prestate=public_pre), mapped_facts, variant=variant)
+        SimpleNamespace(lifecycle=lifecycle, event_prestate=public_pre), mapped_facts,
+        variant=variant, take_ownership=True)
     if kernel_projection:
         result.event_prestate.attrs['sse_calibration_projection'] = 'pair_kernel_v1'
     handoff = summarize_public_input(result, mapped_facts, clock=channel_index.identity)

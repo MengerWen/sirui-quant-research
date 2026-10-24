@@ -47,14 +47,23 @@ def public_price_level_quantities(events, facts, rows):
     return result
 
 
-def substitute_public_input(events, replay, facts, *, variant, public_definition='v5'):
+def substitute_public_input(events, replay, facts, *, variant, public_definition='v5', take_ownership=False):
+    """投影公开定义；take_ownership 仅用于调用方独占且不再复用的表。"""
+    def select(frame, mask):
+        return frame if take_ownership and mask.all() else frame.loc[mask].copy()
+
+    def reset(frame):
+        if take_ownership and frame.index.equals(pd.RangeIndex(len(frame))):
+            return frame
+        return frame.reset_index(drop=True)
+
     options = FactorInputOptions(public_order_behavior=True, response_variant=variant,
         union_a=True, trade_price_concentration=True, public_definition=public_definition)
     ids = pd.Index(facts.index)
     prices = pd.Series(np.where(facts.has_add, facts.display_price, facts.execution_price), index=ids)
     if not np.isfinite(prices.to_numpy(float)).all() or (prices <= 0).any():
         raise ValueError('public orders require a positive visible price')
-    lifecycle = replay.lifecycle.loc[replay.lifecycle.order_id.isin(ids)].copy()
+    lifecycle = select(replay.lifecycle, replay.lifecycle.order_id.isin(ids))
     aligned = facts.reindex(lifecycle.order_id)
     lifecycle['visible_has_add'] = aligned.has_add.to_numpy(bool)
     lifecycle['visible_initial_quantity'] = aligned.initial_quantity.to_numpy(np.int64)
@@ -69,7 +78,7 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
     lifecycle['fill_ratio'] = lifecycle.traded_qty/lifecycle.submit_qty
     lifecycle['cancel_ratio'] = lifecycle.cancelled_qty/lifecycle.submit_qty
 
-    prestate = replay.event_prestate.copy()
+    prestate = replay.event_prestate if take_ownership else replay.event_prestate.copy()
     known = prestate.action_order_id.isin(ids)
     order = prestate.event_leg.eq('order')
     prestate['visible_has_add'] = prestate.action_order_id.map(facts.has_add).fillna(True).to_numpy(bool)
@@ -98,7 +107,7 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
     if 'trade_price_tick' in prestate:
         prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']
 
-    canonical = events.copy()
+    canonical = events if take_ownership else events.copy()
     selected = canonical.etype.eq('order') & canonical.order_id.isin(ids)
     canonical['ord_type'] = 'L'
     canonical['price_tick'] = canonical.price_tick.astype(float)
@@ -107,10 +116,10 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
     canonical.loc[selected,'ts'] = pd.to_datetime(canonical.loc[selected,'order_id'].map(facts.first_time)).to_numpy()
     removed = set(facts.removed_cancel_seq.dropna().astype(int))
     removed.update(facts.attrs.get('removed_cancel_sequences', ()))
-    canonical = canonical.loc[(~canonical.etype.eq('order') | canonical.order_id.isin(ids))
-        & ~(canonical.etype.eq('cancel') & canonical.seq.isin(removed))].copy()
-    prestate = prestate.loc[(~order | known)
-        & ~(prestate.event_leg.eq('cancel') & prestate.seq.isin(removed))].copy()
+    canonical = select(canonical, (~canonical.etype.eq('order') | canonical.order_id.isin(ids))
+        & ~(canonical.etype.eq('cancel') & canonical.seq.isin(removed)))
+    prestate = select(prestate, (~order | known)
+        & ~(prestate.event_leg.eq('cancel') & prestate.seq.isin(removed)))
     if 'price_level_qty_pre' in prestate:
         prestate['price_level_qty_pre'] = public_price_level_quantities(canonical,facts,prestate)
     for frame in (canonical, lifecycle, prestate):
@@ -121,7 +130,7 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
     lifecycle.attrs = {}
     holder = prestate.attrs.get('szse_post_state_frame')
     if holder is not None:
-        post = holder.frame.copy()
+        post = holder.frame if take_ownership else holder.frame.copy()
         post.attrs = {}
         known_post = post.action_order_id.isin(ids)
         post['ord_type'] = 'L'
@@ -142,13 +151,13 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
             post.loc[known_post & order_post, 'amount_reference_reason_pre'] = 'submit_price'
         post.loc[known_post & order_post,'qty'] = post.loc[known_post & order_post,'action_order_id'].map(facts.quantity).to_numpy()
         post.loc[known_post & order_post,'ts'] = pd.to_datetime(post.loc[known_post & order_post,'action_order_id'].map(facts.first_time)).to_numpy()
-        post = post.loc[(~order_post | known_post)
-            & ~(post.event_leg.eq('cancel') & post.seq.isin(removed))].copy()
+        post = select(post, (~order_post | known_post)
+            & ~(post.event_leg.eq('cancel') & post.seq.isin(removed)))
         if 'price_level_qty_pre' in post:
             keys = ['seq','event_leg','action_order_id']
             levels = prestate.set_index(keys).price_level_qty_pre
             post['price_level_qty_pre'] = levels.reindex(pd.MultiIndex.from_frame(post[keys])).to_numpy(np.int64)
-        post = post.reset_index(drop=True)
+        post = reset(post)
         prestate.attrs['szse_post_state_frame'] = type(holder)(post)
     prestate.attrs = {k:v for k,v in prestate.attrs.items()
         if k in ('szse_post_event_hold','szse_post_state_frame','replay_options','trade_price_source',
@@ -157,8 +166,7 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
                  'factor_window_id','factor_window_spec_hash','top_n','trade_lookback_ms',
                  'fifo_queue_schema_version','order_event_semantics',
                  'original_submissions_established','legal_unrested_trade_legs')}
-    result = FactorInput(canonical.reset_index(drop=True), lifecycle.reset_index(drop=True),
-        prestate.reset_index(drop=True), options)
+    result = FactorInput(reset(canonical), reset(lifecycle), reset(prestate), options)
     assert_public_input(result, facts)
     return result
 
