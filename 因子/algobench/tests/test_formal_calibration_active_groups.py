@@ -147,6 +147,32 @@ def test_corrected_engine_binds_frozen_replay_before_stock_work(corrected_runtim
                 replay_options=ReplayOptions(PRICE_CLOSED_REPLAY, True)))
 
 
+def test_full_receipt_compatibility_checks_reuse_one_scope_identity(corrected_runtime, monkeypatch):
+    from algobench import formal_runtime_corrected344 as runtime_module
+    from algobench import formal_calibration_compatibility as compatibility
+    runtime, _ = corrected_runtime
+    kernel = deepcopy(runtime["kernel_calibration"])
+    scope = runtime_module.scope_identity()
+    source, target, declaration_sha = "b" * 64, kernel["scientific_code"]["content_sha256"], "c" * 64
+    kernel["compatibility_declaration_sha256"] = declaration_sha
+    for receipt in kernel["daily_replay_receipts"].values():
+        receipt.update(scientific_code_sha256=source, target_scientific_code_sha256=target,
+            compatibility_declaration_sha256=declaration_sha)
+    declaration = dict(sha256=declaration_sha, document=dict(pairs=[dict(
+        source_scientific_code_sha256=source, target_scientific_code_sha256=target,
+        feature_scope_identity=scope, source_replay_options=kernel["replay_options"],
+        target_replay_options=kernel["replay_options"])]))
+    monkeypatch.setattr(compatibility, "load_compatibility_declaration", lambda *a: declaration)
+    calls = []
+    monkeypatch.setattr(runtime_module, "scope_identity", lambda: calls.append(1) or scope)
+    runtime_module.validate_replay_receipts(kernel)
+    assert calls == [1]
+    last = kernel["daily_replay_receipts"][kernel["dates"][-1]]
+    last["worker_lineage_sha256"] = "invalid"
+    with pytest.raises(ValueError, match="worker coverage"):
+        runtime_module.validate_replay_receipts(kernel)
+
+
 @pytest.mark.parametrize("fault", ["missing", "z12", "200_dates", "date_set", "old_replay", "fake_outer_replay", "worker_receipt", "default_value", "grouped_kernels", "r19"])
 def test_corrected_runtime_rejects_resigned_invalid_sources(corrected_runtime, fault):
     from algobench.formal_runtime_v2 import validate_runtime_document

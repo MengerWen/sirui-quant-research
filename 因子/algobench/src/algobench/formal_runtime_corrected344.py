@@ -43,6 +43,7 @@ def validate_replay_receipts(bundle):
     options = ReplayOptions(bundle.get('replay_options', {}).get('version', DEFAULT_REPLAY_OPTIONS.version), True)
     if options.version not in (DEFAULT_REPLAY_OPTIONS.version, CUTOFF_REPLAY):
         raise ValueError('corrected 344 replay version is not admitted')
+    frozen_scope = scope_identity()
     from .formal_calibration_source_gaps import bundle_source_registry, match_source_gap, IDENTITY_FIELDS
     registry = bundle_source_registry(bundle)
     declaration = None
@@ -57,7 +58,7 @@ def validate_replay_receipts(bundle):
         declaration = load_compatibility_declaration(path,
             bundle['compatibility_declaration_sha256'])
     if (bundle.get("replay_options") != options.metadata()
-            or bundle.get("feature_scope_identity") != scope_identity()
+            or bundle.get("feature_scope_identity") != frozen_scope
             or bundle.get("input_policy", {}).get("labels_or_returns_read") is not False
             or bundle.get("evaluation_kind") != "full_period_observational"
             or set(receipts) != set(dates)):
@@ -70,7 +71,7 @@ def validate_replay_receipts(bundle):
             pairs = [] if declaration is None else [row for row in declaration['document']['pairs']
                 if row['source_scientific_code_sha256'] == source_science
                 and row['target_scientific_code_sha256'] == science['content_sha256']
-                and row['feature_scope_identity'] == scope_identity()]
+                and row['feature_scope_identity'] == frozen_scope]
             if (len(pairs) != 1 or receipt.get('target_scientific_code_sha256') != science['content_sha256']
                     or receipt.get('compatibility_declaration_sha256') != declaration['sha256']):
                 raise ValueError(f'corrected 344 scientific identity transition is undeclared: {day}')
@@ -89,7 +90,7 @@ def validate_replay_receipts(bundle):
             if 'source_calculation_contract_hash' in pair:
                 from .formal_calibration_compatibility import require_declared_compatibility
                 require_declared_compatibility(declaration, source_science, science['content_sha256'],
-                    config_hash=bundle.get('config_hash'), feature_scope_identity=scope_identity(),
+                    config_hash=bundle.get('config_hash'), feature_scope_identity=frozen_scope,
                     source_calculation_contract_hash=receipt.get('source_calculation_contract_hash'),
                     target_calculation_contract_hash=bundle.get('calculation_contract_hash'))
                 if (receipt.get('config_hash') != bundle.get('config_hash')

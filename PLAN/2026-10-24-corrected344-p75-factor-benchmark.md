@@ -9,6 +9,7 @@
 | 入口 | 已核对行为与限制 | 决定 |
 | --- | --- | --- |
 | `formal_runtime_corrected344.validate_runtime_parameters_corrected344/current_replay_parameter_binding` | 完整验证 601 日、六个全局核、八组结构、来源文件 SHA、回放与 344 范围；现有正式 engine 未绑定运行包回放版本 | 直接复用验证；将冻结回放合同传入 engine 和共享消费者 |
+| `validate_replay_receipts/scope_identity` | 真实范围重建 5 次 0.593384 秒；兼容来源逐日校验重复重建同一冻结定义 | 每次完整验证只重建一次范围身份，601 份收据各字段仍逐项核验；用全部兼容收据和末日篡改拒绝测试覆盖 |
 | `formal_model328_inputs.build_input_preflight`、`run_szse_model328_factor_recompute.build_run_identity` | 固定旧参数 SHA 和逐股票日核表，不能覆盖 corrected-344 全局核 | 保留原合同；增加只服务 corrected-344 单日的入口，直接核验当前运行包及完整日股票池 |
 | `ModelSources.old/source_adapters/merge` | 同次分页读取供旧因子、买撤、卖撤、深度四来源使用；列集合来自 manifest；保留独立订单审计、原生对象发布与回读 | 直接复用；`old256/model328` 目录和 receipt source 是兼容存储协议，实际列数由冻结 344 清单核对 |
 | `ReceiptStore.accept_completed_day`、`complete_current_source`、`complete_process_sample` | 来源和合并回执核验、持久 COMMIT 回读、完整进程资源与计时 | 直接复用；P75 一律 ordinary，不使用压力日的性能豁免 |
