@@ -332,6 +332,7 @@ def run(args):
     try:
         outcome = compute_panel(args, specs, window, dates, registry_path, gate, cfg=cfg, effective_config=effective)
         result["runner_phase_seconds"]["compute_panel"] = time.perf_counter()-phase_started
+        result["multiwindow_phase_seconds"] = dict(getattr(outcome, "phase_seconds", {}))
         phase_started = time.perf_counter()
         run_result = outcome.window_runs[window.window_id]
         if run_result.failed_dates or sorted((*run_result.processed_dates, *run_result.skipped_dates)) != dates:

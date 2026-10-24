@@ -380,6 +380,7 @@ class FormalMultiWindowRun:
     scheduler_run: object | None
     label_runs: Mapping[str, FormalLabelFamilyRun] = field(default_factory=dict)
     complete_manifest_path: Path | None = None
+    phase_seconds: Mapping[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -5515,26 +5516,23 @@ class _WindowExecution:
     spec: FormalRunSpec
 
     def run(self):
+        phases = {}
         try:
-            result = self._prepare_bindings()
-            if result is not None:
-                return result
-            result = self._prepare_execution()
-            if result is not None:
-                return result
-            result = self._prepare_engines()
-            if result is not None:
-                return result
-            result = self._prepare_dates()
-            if result is not None:
-                return result
-            result = self._prepare_universe()
-            if result is not None:
-                return result
-            result = self._run_scheduler()
-            if result is not None:
-                return result
-            return self._assemble_result()
+            for name in ("prepare_bindings", "prepare_execution", "prepare_engines",
+                         "prepare_dates", "prepare_universe", "run_scheduler", "assemble_result"):
+                started = time.perf_counter()
+                try:
+                    result = getattr(self, "_" + name)()
+                finally:
+                    phases[name] = time.perf_counter() - started
+                    if self.spec.execution.emit_stock_day_progress:
+                        print("[formal][run-phase] " + json.dumps(dict(phase=name,
+                            wall_seconds=phases[name])), flush=True)
+                if result is not None:
+                    if isinstance(result, FormalMultiWindowRun):
+                        from dataclasses import replace
+                        return replace(result, phase_seconds=dict(phases))
+                    return result
         finally:
             # 回调只在本次执行内使用，及时解除状态与闭包的相互引用。
             self.__dict__.clear()
