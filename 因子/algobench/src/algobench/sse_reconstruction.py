@@ -129,6 +129,7 @@ class SSEReconstruction:
     cutoff: pd.Timestamp
     replay_version: str = "sse-native-resting-v2"
     cutoff_truncation_diagnostics: dict = field(default_factory=dict)
+    book_state_captured: bool = True
 
     def evidence_orders(self) -> list[LogicalOrder]:
         start = self.day + pd.Timedelta(hours=self.window_spec.evidence_start.hour,
@@ -183,7 +184,7 @@ def is_sse_frame(events: pd.DataFrame) -> bool:
 def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpec,
                            submissions: Mapping[int, SubmissionEvidence] | None = None,
                            source_checkpoint: Callable | None = None,
-                           replay_options=None) -> SSEReconstruction:
+                           replay_options=None, capture_book_state=True) -> SSEReconstruction:
     """Reconstruct one source channel; never inspect post-cutoff event payloads."""
     ensure_reuse_paths()
     from snapshot.sse_orderbook import SSEOrderBook, source_event_rows
@@ -231,16 +232,18 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
 
     book = SSEOrderBook()
     orders: dict[int, LogicalOrder] = {}
-    checkpoints = np.zeros((len(frame), 8), dtype=np.int64)
+    if type(capture_book_state) is not bool:
+        raise TypeError('capture_book_state must be a boolean')
+    checkpoints = np.zeros((len(frame) if capture_book_state else 0, 8), dtype=np.int64)
 
     def quote(side):
         prices, quantities = book.depth(side, 2)
         return tuple(prices), tuple(quantities)
 
-    before_bid, before_ask = quote("B"), quote("S")
+    before_bid, before_ask = (quote("B"), quote("S")) if capture_book_state else (((), ()), ((), ()))
     source_rows = frame.itertuples(index=False) if source_checkpoint is not None else source_event_rows(frame)
     for pos, row in enumerate(source_rows):
-        if source_checkpoint is not None:
+        if capture_book_state and source_checkpoint is not None:
             before_bid, before_ask = quote("B"), quote("S")
         event_ts = row.ts
         # New logical identities can only come from A or an unrested active T.
@@ -264,10 +267,11 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
                 target.append((int(row.seq), event_ts, int(row.qty), int(row.price_tick)))
         elif row.etype == "cancel":
             orders[int(row.order_id)].cancels.append((int(row.seq), event_ts, int(row.qty)))
-        before_bid, before_ask = quote("B"), quote("S")
-        for offset, (prices, quantities) in ((0, before_bid), (4, before_ask)):
-            for level in range(min(2, len(prices))):
-                checkpoints[pos, offset+2*level:offset+2*level+2] = prices[level], quantities[level]
+        if capture_book_state:
+            before_bid, before_ask = quote("B"), quote("S")
+            for offset, (prices, quantities) in ((0, before_bid), (4, before_ask)):
+                for level in range(min(2, len(prices))):
+                    checkpoints[pos, offset+2*level:offset+2*level+2] = prices[level], quantities[level]
         if source_checkpoint is not None:
             source_checkpoint(row, book)
     cutoff_proofs = book.finalize_source_stream(last_seq=int(frame.seq.iloc[-1]),
@@ -328,7 +332,8 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
                              replay_options.version,
                              dict(contract=replay_options.sse_cutoff_closure, blocks=len(cutoff_proofs),
                                   observed_quantity=sum(sum(t[2] for t in orders[oid].initial_trades)
-                                                        for oid in cutoff_proofs)))
+                                                        for oid in cutoff_proofs)),
+                             book_state_captured=capture_book_state)
 
 
 def phase_lifecycle(replay: SSEReconstruction, *, require_identified=True) -> pd.DataFrame:
@@ -353,6 +358,8 @@ def phase_lifecycle(replay: SSEReconstruction, *, require_identified=True) -> pd
 def depth_projection(replay: SSEReconstruction) -> pd.DataFrame:
     """Populate the existing depth kernel schema with explicit input masks."""
     from .depth_match_panel import PROJECT_COLUMNS
+    if not replay.book_state_captured:
+        raise ValueError('depth projection requires captured native book state')
 
     timestamps = replay.events.ts.to_numpy(dtype="datetime64[ns]").astype("int64")
     rows = []

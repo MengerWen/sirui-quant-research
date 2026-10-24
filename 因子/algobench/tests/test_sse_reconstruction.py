@@ -52,6 +52,33 @@ def test_checkpoint_callback_preserves_next_event_quote_observation():
     assert replay.orders[2].pre_bid == ((99900,),(507,))
 
 
+def test_native_order_fact_projection_preserves_validation_and_public_facts():
+    from algobench.sse_public_adapter import public_order_facts
+    from algobench.sse_reconstruction import depth_projection
+    from pandas.testing import assert_frame_equal
+    full = reconstruct_sse_orders(residual(), window_spec=WINDOW)
+    facts_only = reconstruct_sse_orders(residual(), window_spec=WINDOW, capture_book_state=False)
+    assert not facts_only.book_state_captured and facts_only.checkpoints.shape == (0, 8)
+    assert_frame_equal(full.events, facts_only.events)
+    assert_frame_equal(public_order_facts(full), public_order_facts(facts_only))
+    for oid in full.orders:
+        assert {k:v for k,v in vars(full.orders[oid]).items() if k not in ('pre_bid','pre_ask')} == {
+            k:v for k,v in vars(facts_only.orders[oid]).items() if k not in ('pre_bid','pre_ask')}
+    with pytest.raises(ValueError, match='captured native book'):
+        depth_projection(facts_only)
+    invalid = residual()
+    invalid.loc[invalid.etype.eq('trade'), 'qty'] = 100
+    for capture in (True, False):
+        with pytest.raises(ValueError, match='non-exhausting'):
+            reconstruct_sse_orders(invalid, window_spec=WINDOW, capture_book_state=capture)
+
+
+def test_event_phase_fallback_requires_native_book_capture():
+    from algobench.sse_phase import reconstruct_eligible
+    replay = reconstruct_eligible(residual(), window_spec=WINDOW, capture_book_state=False)
+    assert replay.book_state_captured and len(replay.checkpoints) == len(replay.events)
+
+
 def facts(**overrides):
     return SubmissionEvidence(**(dict(evidence_id="synthetic_original_submission",known_at=pd.Timestamp("2026-06-30 09:30:00"),
                                       submit_ts=pd.Timestamp("2026-06-30 09:30:00"),qty=1000,
