@@ -17,6 +17,7 @@ import run_open5m_kernel_calibration_szse_history as kernel
 from algobench.artifact_io import ObjectPublication, publish_file
 from algobench.formal_calibration_lineage import scientific_code_identity
 from cleanup_wangly_s3 import Objects, StorageError
+from _storage_reads import storage_read
 from run_open5m_kernel_calibration_szse_history import (
     atomic_write_json, calibration_termination_signal, load_history_dates, terminal_progress_payload,
 )
@@ -146,15 +147,10 @@ class Campaign:
 
     def storage_read(self, operation, *args, **kwargs):
         """仅重试有界只读容量请求；权限与数据契约错误立即传播。"""
-        for attempt in range(1, 4):
-            try:
-                return operation(*args, **kwargs)
-            except StorageError as error:
-                if error.status not in (0, 408, 429, 500, 502, 503, 504) or attempt == 3:
-                    raise
-                self.progress['storage_retry_count'] = self.progress.get('storage_retry_count', 0)+1
-                print(json.dumps(dict(storage_read_retry=attempt, status=error.status, code=error.code)), flush=True)
-                time.sleep(attempt)
+        def retry(attempt,error):
+            self.progress['storage_retry_count'] = self.progress.get('storage_retry_count', 0)+1
+            print(json.dumps(dict(storage_read_retry=attempt,status=error.status,code=error.code)),flush=True)
+        return storage_read(operation,*args,on_retry=retry,pause=time.sleep,**kwargs)
 
     def check_performance_admission(self, science):
         path = getattr(self.args, 'performance_admission', None)

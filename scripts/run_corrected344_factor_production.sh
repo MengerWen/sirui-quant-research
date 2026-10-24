@@ -20,11 +20,13 @@ export PYTHONPYCACHEPREFIX=/tmp/wangly-corrected344-p75-20261024/business-pycach
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 NUMBA_NUM_THREADS=1
 export NUMPY_MADVISE_HUGEPAGE=0 MIMALLOC_ALLOW_THP=0 ARROW_DEFAULT_MEMORY_POOL=mimalloc
 
-args=(--input-preflight "$control/input-preflight.json"
+attempt=${ATTEMPT:-production-$(date -u +%Y%m%dT%H%M%SZ)}
+input="$control/input-preflight-$EXPECTED_REVISION.json"
+args=(--input-preflight "$input"
  --accepted-preflight /home/wangly/.local/state/sirui/corrected344-p75-20261024/inputs-r10/input-preflight.json
  --state-root "$control" --resource-config "$PWD/因子/algobench/configs/szse_model328_resources_v1.json"
  --output-root "$run" --scratch-root "$scratch" --hot-root "$hot"
- --expected-revision "$EXPECTED_REVISION" --attempt "${ATTEMPT:-production-r01}"
+ --expected-revision "$EXPECTED_REVISION" --attempt "$attempt"
  --object-publication-prefix sirui-wangly/wangly --object-publication-mount /home/wangly/hdd-store)
 guard=(/usr/bin/python3.14 scripts/run_guarded.py --memory-max 100G --cpu-quota 1600%
  --lock-name heavy_task --trading-window freeze --watchdog-timeout 600
@@ -32,9 +34,9 @@ guard=(/usr/bin/python3.14 scripts/run_guarded.py --memory-max 100G --cpu-quota 
 
 exec 9>/tmp/sirui-heavy-task-1007.lock
 flock -n 9
-if [[ ! -f "$control/input-preflight.json" ]]; then
- "${guard[@]}" --name corrected344-production-preflight --manifest-out "$control/preflight-guard.path" \
-  --log "$control/preflight.log" -- "$SIRUI_VENV/bin/python" scripts/run_corrected344_factor_production.py prepare "${args[@]}"
+if [[ ! -f "$input" ]]; then
+ "${guard[@]}" --name corrected344-production-preflight --manifest-out "$control/preflight-$attempt-guard.path" \
+  --log "$control/preflight-$attempt.log" -- "$SIRUI_VENV/bin/python" scripts/run_corrected344_factor_production.py prepare "${args[@]}"
 fi
-exec "${guard[@]}" --name corrected344-production --manifest-out "$control/production-guard.path" \
- --log "$control/production.log" -- "$SIRUI_VENV/bin/python" scripts/run_corrected344_factor_production.py run "${args[@]}"
+exec "${guard[@]}" --name corrected344-production --manifest-out "$control/$attempt-guard.path" \
+ --log "$control/$attempt.log" -- "$SIRUI_VENV/bin/python" scripts/run_corrected344_factor_production.py run "${args[@]}"
