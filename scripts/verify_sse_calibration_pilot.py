@@ -280,6 +280,11 @@ def publish_bundle(rows, source_bytes, connection):
 
 def verify_closeout(root,hot):
     publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    if (root/'retirement.json').is_file():
+        retirement=publication.read_json(root/'retirement.json')
+        if retirement.get('schema_version')!='sse-p75-performance-retirement-v1' or retirement.get('state')!='retired':
+            raise ValueError('invalid pilot retirement receipt')
+        raise RuntimeError('STOP_MATERIALS_RETIRED: trial payloads retired; audit receipt: '+str(root/'retirement.json'))
     summary=publication.read_json(root/'summary.json')
     expected=set()
     with np.load(root/'supports.npz',allow_pickle=False) as stored:

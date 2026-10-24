@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]/'scripts'))
+pytestmark = pytest.mark.skipif(sys.platform != 'linux', reason='pilot imports the production Linux runtime')
 
 
 def resident_stock(code):
@@ -18,7 +19,6 @@ def resident_stock(code):
     return dict(code=code, status='passed', worker_pid=os.getpid())
 
 
-@pytest.mark.skipif(sys.platform != 'linux', reason='production pool uses Linux fork and cgroup admission')
 def test_persistent_workers_keep_stock_ownership_across_global_binding(monkeypatch, tmp_path):
     import verify_sse_calibration_pilot as pilot
     codes = [str(i) for i in range(48)]
@@ -33,3 +33,18 @@ def test_persistent_workers_keep_stock_ownership_across_global_binding(monkeypat
         second, _ = pilot.checked_bucket_pool('structure', codes, {'theta': 2.})
     assert first == second
     assert len({row['worker_pid'] for row in first}) == 16
+
+
+def test_closeout_reports_retired_payloads_explicitly(monkeypatch, tmp_path):
+    import json
+    import verify_sse_calibration_pilot as pilot
+    (tmp_path/'retirement.json').write_text(json.dumps(dict(
+        schema_version='sse-p75-performance-retirement-v1', state='retired')))
+    class LocalPublication:
+        def __init__(self, *args):
+            pass
+        def read_json(self, path):
+            return json.loads(path.read_text())
+    monkeypatch.setattr(pilot, 'ObjectPublication', LocalPublication)
+    with pytest.raises(RuntimeError, match='STOP_MATERIALS_RETIRED'):
+        pilot.verify_closeout(tmp_path, tmp_path/'hot')
