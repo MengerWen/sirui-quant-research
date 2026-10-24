@@ -467,10 +467,11 @@ def _release_day_locked(store, day, *, objects=None, allow_local_certificate=Fal
         except RuntimeError:
             if not allow_local_certificate:
                 raise
-    from algobench.formal_accepted_detail_retention import BANK
-    if str(record["raw_root"]).startswith(BANK):
+    from algobench.formal_accepted_detail_retention import APPROVED_BANKS, PRODUCTION_BANK
+    if str(record["factor_bank_root"]).rstrip("/")+"/" in APPROVED_BANKS:
         from compact_accepted_day_details import compact_day
-        compact_day(record, objects, state_root / "detail-staging")
+        storage = "s3" if str(record["raw_root"]).startswith(PRODUCTION_BANK) else "ext4"
+        compact_day(record, objects, state_root / "detail-staging", storage=storage)
     return dict(date=day, status="released", objects=len(progress["removed"]), bytes=progress["removed_bytes"],
                 s3_certificate=progress["s3_certificate"], s3_completion=progress.get("s3_completion", False), journal=str(journal))
 

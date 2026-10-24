@@ -68,9 +68,11 @@ def test_put_request_signs_body_and_conditional_identity(monkeypatch):
     assert observed[0].get_header("X-amz-content-sha256")==hashlib.sha256(b"summary").hexdigest()
 
 
+@pytest.mark.parametrize("bank",[m.BANK,m.PRODUCTION_BANK])
 @pytest.mark.parametrize("crash_after_put",[False,True])
 @pytest.mark.parametrize("storage",["s3","ext4"])
-def test_complete_day_replacement_preserves_values_and_resumes_after_put(tmp_path,monkeypatch,crash_after_put,storage):
+def test_complete_day_replacement_preserves_values_and_resumes_after_put(tmp_path,monkeypatch,crash_after_put,storage,bank):
+    monkeypatch.setattr(m,"BANK",bank)
     monkeypatch.setattr(os,"getgid",lambda:1007,raising=False)
     monkeypatch.setattr(Path,"home",classmethod(lambda cls:tmp_path))
     sys.path.insert(0,str(Path(__file__).resolve().parent))

@@ -14,6 +14,8 @@ from .durable_control import durable_json, durable_bytes
 
 SCHEMA = "accepted-day-detail-summary-v1"
 BANK = "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/"
+PRODUCTION_BANK = "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024/factor-bank/"
+APPROVED_BANKS = (BANK, PRODUCTION_BANK)
 DETAIL_FIELDS = ("stock_proxy_bank_telemetry", "stock_response_telemetry", "stock_day_phase_rows",
                  "stock_day_exactness_evidence")
 
@@ -22,8 +24,9 @@ def category(path):
     raw = os.fspath(path).replace("\\", "/")
     if any(v in (".", "..") for v in raw.split("/")):raise ValueError("摘要路径不能包含相对段")
     value = posixpath.normpath(raw)
-    if not value.startswith(BANK):raise ValueError("摘要路径不属于已批准的因子库")
-    tail = value[len(BANK):]
+    banks = [bank for bank in APPROVED_BANKS if value.startswith(bank)]
+    if len(banks) != 1:raise ValueError("摘要路径不属于已批准的因子库")
+    tail = value[len(banks[0]):]
     match = re.fullmatch(r"old256/runs/(\d{4}-\d{2}-\d{2})/([A-Za-z0-9._-]+)/(.+)", tail)
     if not match or match[2] in (".", ".."):raise ValueError("摘要来源路径非法")
     day, _, relative = match.groups()
