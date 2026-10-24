@@ -82,5 +82,6 @@ def test_calibration_defers_numeric_post_until_requested_and_keeps_the_input_sna
     pd.testing.assert_frame_equal(actual, reference, check_exact=True)
     pd.testing.assert_frame_equal(actual.attrs['szse_post_state_frame'].frame,
         reference.attrs['szse_post_state_frame'].frame, check_exact=True)
-    assert calls == [True, False, True]
-    assert fifo_modes == [True, False, True]
+    # 两个完整读取分别补齐未保留的TopN列表，数值后态仍逐值一致。
+    assert calls == [True, False, True, True]
+    assert fifo_modes == [True, False, True, True]

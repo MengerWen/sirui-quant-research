@@ -27,8 +27,8 @@ WINDOW_STATE_IDS_V2 = (
 
 def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float | None, bid_depth_scale: float | None, ask_depth_scale: float | None, raw_units_per_tick: float, trade_price_concentration: bool = True, state_ids=None, _temporal_quote_rows=None) -> WindowStateResult:
     if _temporal_quote_rows is None:
-        from .replay_options import temporal_quote_frame
-        _temporal_quote_rows = temporal_quote_frame(event_prestate)
+        from .replay_options import temporal_quote_frame, TEMPORAL_QUOTE_COLUMNS
+        _temporal_quote_rows = temporal_quote_frame(event_prestate, columns=TEMPORAL_QUOTE_COLUMNS)
     ids = WINDOW_STATE_IDS_V2 if state_ids is None else tuple(state_ids)
     if len(set(ids)) != len(ids) or any(name not in WINDOW_STATE_IDS_V2 for name in ids):
         raise ValueError("selected window-state inventory differs")

@@ -94,6 +94,7 @@ class _PostStateFrame:
         self._frame, self._factory = frame, factory
         self._args, self._kwargs = args, kwargs or {}
         self._projection_factory = projection_factory
+        self._projection_frame = None
         self._transforms = []
         self._lock = threading.RLock()
 
@@ -103,6 +104,8 @@ class _PostStateFrame:
 
     def project(self, columns):
         with self._lock:
+            if self._projection_frame is not None and set(columns).issubset(self._projection_frame.columns):
+                return self._projection_frame.loc[:, list(columns)].copy()
             if (self._factory is not None and self._projection_factory is not None
                     and all(len(row) == 4 and row[3] is not None for row in self._transforms)):
                 required = tuple(dict.fromkeys((*columns,
@@ -110,7 +113,8 @@ class _PostStateFrame:
                 value = self._projection_factory(*self._args, columns=required, **self._kwargs)
                 for function, args, kwargs, _ in self._transforms:
                     value = function(value, *args, **kwargs)
-                return value.loc[:, list(columns)]
+                self._projection_frame = value
+                return value.loc[:, list(columns)].copy()
             return self.frame.loc[:, list(columns)]
 
     @property
@@ -122,11 +126,13 @@ class _PostStateFrame:
                     value = function(value, *args, **kwargs)
                 self._frame, self._factory = value, None
                 self._projection_factory = None
+                self._projection_frame = None
                 self._args, self._kwargs, self._transforms = (), {}, []
             return self._frame
 
     def transform(self, function, *args, projection_columns=None, **kwargs):
         with self._lock:
+            self._projection_frame = None
             if self._factory is not None:
                 self._transforms.append((function, args, kwargs,
                     None if projection_columns is None else tuple(projection_columns)))
@@ -142,6 +148,7 @@ class _PostStateFrame:
         if 'frame' in state and '_factory' not in state:
             state = dict(_frame=state['frame'], _factory=None, _args=(), _kwargs={}, _transforms=[])
         state.setdefault('_projection_factory', None)
+        state.setdefault('_projection_frame', None)
         self.__dict__.update(state)
         self._lock = threading.RLock()
 

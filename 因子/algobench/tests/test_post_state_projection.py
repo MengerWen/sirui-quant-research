@@ -37,6 +37,29 @@ def test_materialized_post_state_projection_survives_pickle():
     assert holder.project(("quote",)).quote.tolist() == [3.]
 
 
+def test_owned_projection_reuses_scalar_columns_and_isolates_consumer_changes():
+    calls = []
+    def materialize(*, columns=None):
+        calls.append(columns)
+        return pd.DataFrame({"event_pos": [1, 2], "quote": [101., 102.]})
+    holder = _PostStateFrame.deferred(materialize, projection_factory=materialize)
+    value = holder.project(("event_pos", "quote"))
+    value.loc[0, "quote"] = -1.
+    assert holder.project(("quote",)).quote.tolist() == [101., 102.]
+    assert calls == [("event_pos", "quote")]
+    holder.transform(lambda value: value.assign(quote=value.quote + 1), projection_columns=("quote",))
+    assert holder.project(("quote",)).quote.tolist() == [102., 103.]
+    assert len(calls) == 2
+
+
+def test_owned_scalar_projection_survives_pickle():
+    holder = _PostStateFrame.deferred(pd.DataFrame, {"event_pos": [1], "quote": [101.]},
+        projection_factory=pd.DataFrame)
+    holder.project(("event_pos", "quote"))
+    restored = pickle.loads(pickle.dumps(holder))
+    assert restored.project(("quote",)).quote.tolist() == [101.]
+
+
 def test_observable_post_projection_builds_identity_columns_without_book_lists():
     from snapshot.replay.visible import project_observable_post_frame
     calls = []
