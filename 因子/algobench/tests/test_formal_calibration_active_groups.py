@@ -173,6 +173,28 @@ def test_full_receipt_compatibility_checks_reuse_one_scope_identity(corrected_ru
         runtime_module.validate_replay_receipts(kernel)
 
 
+def test_raw_bank_cli_accepts_exact_corrected344_scope_before_queries(corrected_runtime, tmp_path, monkeypatch):
+    import run_open5m_raw_bank as runner
+    from algobench.formal_corrected344_manifest import DEFAULT_SCOPE
+    from test_formal_structural_binding import ROOT
+    runtime, _ = corrected_runtime
+    path = tmp_path / "runtime.json"
+    path.write_text(json.dumps(runtime), encoding="utf-8")
+    monkeypatch.setattr(runner.subprocess, "check_output", lambda *a, **k: "test-revision\n")
+    class StartupReached(Exception):
+        pass
+    def startup(cfg, args, runtime, registry, *rest):
+        assert len(registry.formal_factor_ids) == 272
+        assert "z12_time_weighted_two_sided_depth_thinness" not in registry.window_states
+        raise StartupReached
+    monkeypatch.setattr(runner, "startup_record", startup)
+    with pytest.raises(StartupReached):
+        runner.main(["--config", str(ROOT / "因子/algobench/configs/formal_scoring_open5m_model328_v1.yaml"),
+            "--runtime-parameters", str(path), "--feature-manifest", str(DEFAULT_SCOPE),
+            "--expected-revision", "test-revision", "--date", "2026-03-19", "--preflight-only",
+            "--output-root", str(tmp_path / "output"), "--scratch-root", str(tmp_path / "scratch")])
+
+
 @pytest.mark.parametrize("fault", ["missing", "z12", "200_dates", "date_set", "old_replay", "fake_outer_replay", "worker_receipt", "default_value", "grouped_kernels", "r19"])
 def test_corrected_runtime_rejects_resigned_invalid_sources(corrected_runtime, fault):
     from algobench.formal_runtime_v2 import validate_runtime_document

@@ -216,7 +216,8 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
         from .formal_preregister_loader import load_count_proxy_registry
         manifest = load_feature_manifest(args.feature_manifest)
         feature_identity = {**file_identity(args.feature_manifest), "content_sha256": manifest["content_sha256"],
-            "dependencies": dependency_inventory(load_count_proxy_registry(registry_path), manifest)}
+            "dependencies": dependency_inventory(load_count_proxy_registry(registry_path,
+                historical_registration=True), manifest)}
     return {
         "feature_manifest": feature_identity,
         "date_schedule": {"canonical_dates_sha256": list_identity(dates), "priority_dates": list(priority),

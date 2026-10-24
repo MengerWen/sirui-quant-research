@@ -242,7 +242,8 @@ def run(args):
     if runtime.get("structural_benchmark_only", False) and dates != runtime["structural_calibration"]["dates"]:
         raise ValueError("benchmark parameters cannot be used on other dates")
     registry_path = ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml"
-    registry = load_count_proxy_registry(registry_path)
+    registry = load_count_proxy_registry(registry_path,
+        historical_registration=bool(getattr(args, "feature_manifest", None)))
     if registry.schema_version != COUNT_PROXY_RAW_BANK_SCHEMA_VERSION:
         raise ValueError("raw-bank registry is required")
     if getattr(args, "feature_manifest", None):
