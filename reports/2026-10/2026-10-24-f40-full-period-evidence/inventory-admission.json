@@ -1,0 +1,36 @@
+{
+  "admission_sha256": "d0e5ce9f8f3e4cf2a3d43599827713f86159768b9fbd9113b89d73ed3a284684",
+  "admission": {
+    "schema": "f40-known-output-inventory-admission-v1",
+    "passed": true,
+    "root": "/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024/calibration",
+    "bytes": 111481919300,
+    "objects": 12214,
+    "guard_exit_code": 0,
+    "guard_report": "/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024/algobench/reports/guard/f40-direct-inventory-20261024_20261024T022849Z_7752ad21d8dc4ed38524111d0165d58d.json",
+    "guard_report_sha256": "094906bc907995e639038e3c0a88be300e62c9cec8adadccea478b9a66a7290d",
+    "producer_revision": "b14ea530f384d7bde96d2a27651b3b3f2ca37a86",
+    "core_sha256": "86af476daffd7609c89c98b6a8285b2bf012c3bff1b041dfc98ff02867f63a19",
+    "dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+    "prior_identity_sha256": "89e1422d795321346aeca92850fc89540eaeecf7d6f4252d2dea6c3aa4fb9ac0",
+    "scientific_code_sha256": "9c787e3bc78535fed4cfa07e380712224af30ac2b307cf69523d93ea7a4386b5",
+    "verified_at_utc": "2026-10-24T02:44:45.722120+00:00",
+    "inventory_scope": "fixed task production leaves and known resource records",
+    "memory_peak_bytes": 157175808,
+    "command_timing": {
+      "active_wall_seconds": 799.3983164671808,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "python",
+        "-u",
+        "-c",
+        "import json;from pathlib import Path;from complete_open5m_f40_calibration import inventory_run; r=Path(\"/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024/calibration\"); c=Path(\"/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/FROZEN_STRUCTURAL_CORE_BUNDLE.json\"); x=inventory_run(r,json.loads(c.read_text())[\"dates\"]); print(json.dumps(dict(passed=True,objects=len(x),bytes=sum(x.values()))),flush=True)"
+      ],
+      "end_epoch": 1792809745.63922,
+      "exit_code": 0,
+      "raw_wall_seconds": 799.3981958832592,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792808946.2410223
+    }
+  }
+}
