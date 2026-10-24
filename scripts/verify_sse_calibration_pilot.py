@@ -105,7 +105,9 @@ def worker(code):
     finally:
         mark = time.perf_counter()
         GC_TASKS += 1
-        generation = 2 if GC_TASKS % 32 == 0 or a.scope_sample()['memory_bytes'] >= 70*1024**3 else 0
+        pressure = a.scope_sample()['memory_bytes']
+        full = pressure >= 80*1024**3 if RESIDENT_MODE else GC_TASKS % 32 == 0 or pressure >= 70*1024**3
+        generation = 2 if full else 0
         collected = gc.collect(generation)
         gc_seconds = time.perf_counter()-mark
         if enabled:
@@ -222,7 +224,7 @@ def worker_bucket(task):
     try:
         rows = [worker(code) for code in OWNED_CODES]
     finally:
-        gc.collect()
+        gc.collect(0 if RESIDENT_MODE else 2)
         if enabled:
             gc.enable()
     errors = [row for row in rows if row['status'] == 'error']
@@ -553,8 +555,8 @@ def main():
         shared_runtime=freeze_profile,
         worker_gc=args.worker_gc,
         workload_profile=workload_identity,
-        worker_gc_contract=('young_each_stock_full_every_32_or_70GiB_and_bucket_end'
-            if STOCK_GC=='stock_boundary' else 'python_automatic'),
+        worker_gc_contract=(('resident_young_each_stock_full_at_80GiB' if RESIDENT_MODE else
+            'young_each_stock_full_every_32_or_70GiB') if STOCK_GC=='stock_boundary' else 'python_automatic'),
         input_cache=dict(mode='resident_with_bounded_compressed_fallback' if RESIDENT_MODE else 'memory_only_lz4_pickle5',
             stocks=cache_stocks, compressed_bytes=cache_bytes,
             resident_stocks=sum(r.get('input_cache_mode')=='resident' for r in kernels),
