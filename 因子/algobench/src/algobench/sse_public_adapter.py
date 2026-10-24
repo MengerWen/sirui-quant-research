@@ -164,14 +164,19 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     public_events['event_pos'] = np.arange(len(public_events), dtype=np.int64)
     public_events.loc[~public_events.etype.eq('order'), 'side'] = ''
     positions = public_events.set_index('seq').event_pos
+    keep_states = ~(pre.event_leg.eq('order') & pre.action_order_id.isin(residual_ids))
+    mapped_state_sequences = pre.loc[keep_states, 'seq'].map(sequence).to_numpy(np.int64)
+    state_order = np.argsort(np.concatenate((mapped_state_sequences, birth_pre.seq.to_numpy(np.int64))), kind='stable')
+    state_positions = positions.reindex(np.concatenate((mapped_state_sequences,
+        birth_pre.seq.to_numpy(np.int64)))[state_order]).to_numpy(np.int64)
 
     def project_states(frame, added):
         attrs = dict(frame.attrs)
-        result = frame.loc[~(frame.event_leg.eq('order') & frame.action_order_id.isin(residual_ids))].copy()
-        result['seq'] = result.seq.map(sequence).astype('int64')
+        result = frame.loc[keep_states].copy()
+        result['seq'] = mapped_state_sequences
         result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
-        result = result.sort_values('seq', kind='stable').reset_index(drop=True)
-        result['event_pos'] = result.seq.map(positions).astype('int64')
+        result = result.iloc[state_order].reset_index(drop=True)
+        result['event_pos'] = state_positions
         result['ord_type'] = 'L'
         trade = result.event_leg.astype(str).str.startswith('trade')
         result.loc[trade, 'ref_complete_pre'] = True
