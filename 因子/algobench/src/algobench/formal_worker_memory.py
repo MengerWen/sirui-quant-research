@@ -32,6 +32,14 @@ def _trim_allocator():
     return int(trim(0))
 
 
+def freeze_shared_runtime():
+    """派发业务数据前冻结常驻对象；后续股票对象仍由正常 GC 管理。"""
+    started = perf_counter()
+    gc.collect()
+    gc.freeze()
+    return dict(frozen_core_objects=gc.get_freeze_count(), core_freeze_seconds=perf_counter()-started)
+
+
 def reclaim_worker_memory(*, minimum_resident_bytes=0):
     if minimum_resident_bytes < 0:
         raise ValueError("worker reclaim threshold must be nonnegative")

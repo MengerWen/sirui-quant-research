@@ -3,6 +3,7 @@
 import os
 import json
 import gc
+from .formal_worker_memory import freeze_shared_runtime
 from time import perf_counter
 import numpy as np
 
@@ -131,11 +132,10 @@ numeric_hash_seconds = perf_counter() - hash_started
 freeze_started = perf_counter()
 # 此模块只由业务 forkserver 预载，此时尚无股票任务数据。
 # 冻结常驻模块和已编译内核，子进程仍正常回收之后创建的业务对象。
-gc.collect()
-gc.freeze()
+freeze_profile = freeze_shared_runtime()
 startup_profile = dict(prepared_pid=os.getpid(), book_seconds=book_seconds,
     numeric_hash_seconds=numeric_hash_seconds,
-    frozen_core_objects=gc.get_freeze_count(), core_freeze_seconds=perf_counter()-freeze_started,
+    **freeze_profile,
     preparation_seconds=perf_counter()-started, started_monotonic=started,
     finished_monotonic=perf_counter())
 print("[raw-bank][kernel-startup] " + json.dumps(startup_profile), flush=True)

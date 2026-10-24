@@ -277,6 +277,8 @@ def main():
     prepare_event_prestate_kernel()
     prepare_lifecycle_kernel()
     _prepare_structural_numeric_kernels()
+    from algobench.formal_worker_memory import freeze_shared_runtime
+    freeze_profile = freeze_shared_runtime()
     preparation_seconds = time.perf_counter()-mark
     PHASE = 'kernel'
     kernels, kt = checked_pool(worker, codes)
@@ -352,6 +354,7 @@ def main():
         retained_input_consumer='authorized_performance_trials' if args.retain_input else None,
         channel_clock_build_seconds=clock_seconds,kernel_phase=kt,structural_phase=st,f40_stages=stages,
         channel_clock=clock_timing,kernel_preparation_seconds=preparation_seconds,
+        shared_runtime=freeze_profile,
         kernel_records=summary_rows(kernels),structural_records=summary_rows(structural),
         parallel_consistency=consistency,publication_timings=publication_timings,
         bundle_publication=bundle,
