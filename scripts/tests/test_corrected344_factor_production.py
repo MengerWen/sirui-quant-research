@@ -42,7 +42,8 @@ def test_registered_gap_remains_an_explicit_pending_date():
 def test_daily_inventory_counts_all_sources_and_binds_page_prefixes():
     class Client:
         calls=[]
-        def page(self,prefix,token=None):
+        def page(self,prefix,token=None,limit=1000):
+            assert limit==4
             self.calls.append((prefix,token))
             return dict(rows=[dict(bytes=7)],complete=True,next_token=None)
     client=Client()
@@ -55,12 +56,28 @@ def test_daily_inventory_counts_all_sources_and_binds_page_prefixes():
 def test_daily_inventory_fails_before_unbounded_listing():
     class Client:
         calls=0
-        def page(self,prefix,token=None):
+        def page(self,prefix,token=None,limit=1000):
+            assert limit==4
             self.calls+=1
             return dict(rows=[],complete=False,next_token="next")
     client=Client()
     with pytest.raises(ValueError):m.day_inventory(client,Path(m.PRODUCTION_BANK),"2024-01-02","r01")
     assert client.calls==20
+
+
+def test_small_object_pages_preserve_the_final_page_and_byte_total():
+    class Client:
+        calls=[]
+        def page(self,prefix,token=None,limit=1000):
+            assert limit==4
+            self.calls.append((prefix,token))
+            if token is None:
+                return dict(rows=[dict(bytes=7)]*4,complete=False,next_token='page2')
+            assert token=='page2'
+            return dict(rows=[dict(bytes=11)],complete=True,next_token=None)
+    client=Client()
+    assert m.day_inventory(client,Path(m.PRODUCTION_BANK),'2024-01-02','r01')==dict(bytes=390,objects=50)
+    assert len(client.calls)==20
 
 
 def test_resource_counters_distinguish_unavailable_io_from_zero(tmp_path,monkeypatch):
