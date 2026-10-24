@@ -61,7 +61,7 @@ def bind_marketability(scales, *, source_sha256):
 
 def _build(value, *, window_spec, quote, sinks, execution, structural=True, direct_pairs=True):
     from .formal_artifact_graph import Artifact
-    from .formal_engine import build_shared_artifacts
+    from .formal_engine import build_shared_artifacts, COUNT_PROXY_PAIR_BATCH_CONFIG
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
     if not value.options.public_order_behavior or value.options.public_definition != 'v5':
         raise ValueError('SSE calibration requires certified public v5 input')
@@ -87,6 +87,7 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
         required_artifacts=required, pair_candidate_projected_columns=columns,
         build_pair_stock_context_on_return=False,
         pair_lifecycle_projection=direct_pairs, pair_direct_preparation=direct_pairs,
+        pair_candidate_batch_config=COUNT_PROXY_PAIR_BATCH_CONFIG,
         pair_candidate_sinks=tuple(sinks), pair_execution_plan=execution, pair_scoring_mode='stream',
         retain_market_impacts_dataframe=True, capture_exactness_evidence=False,
         compute_pair_logical_fingerprint=False, collect_pair_replacement_order_ids=False,
