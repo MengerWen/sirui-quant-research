@@ -1,0 +1,401 @@
+{
+  "verified_at_utc": "2026-10-24T09:14:26.612188+00:00",
+  "final_acceptance": {
+    "bundle_sha256": "82a5cf2d7171da74bd19d9df3a53879e6bb7c7697304399b707a92195518b4e6",
+    "business_revision": "ca5cb0f8b766348e2cff8efe68fae7a8e847aea7",
+    "calibration_scope": "full_period_601_dates",
+    "completed_date_count": 601,
+    "failures": [],
+    "guard_exit_code": 0,
+    "guard_manifest": "/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024/guard-r05.path",
+    "guard_report": "/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024/algobench/reports/guard/f40-full-period-20261024-r05_20261024T081239Z_2c628212829f4ebca63906bb18a22932.json",
+    "oom": 0,
+    "oom_kill": 0,
+    "parent_oom": 0,
+    "parent_oom_kill": 0,
+    "passed": true,
+    "schema_version": "open5m-structural-calibration-selected-date-acceptance-v1",
+    "scope_memory_peak_bytes": 40951717888,
+    "watchdog_triggered": false
+  },
+  "run_summary": {
+    "business_command_wall_seconds": 2935.5280027128756,
+    "business_exit_code": 0,
+    "business_revision": "ca5cb0f8b766348e2cff8efe68fae7a8e847aea7",
+    "calibration_scope": "full_period_601_dates",
+    "completed_date_count": 601,
+    "completed_stages_reused": true,
+    "cutoff_truncated_blocks": 1,
+    "cutoff_unpublished_quantity": 3400,
+    "data_source_gap_stock_days": 1,
+    "evidence_stock_days": 1714612,
+    "frozen_core_parameter_groups": [
+      "f16_priority_scales",
+      "f31_bottleneck_threshold",
+      "lambda42",
+      "f85_depth_scale",
+      "lambda_RV",
+      "p03_depletion_scale"
+    ],
+    "immutable_source_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01",
+    "no_evidence_stock_days": 4999,
+    "persistent_output_bytes": 124602109378,
+    "resources": {
+      "average_effective_cores": 0.6097159069925837,
+      "cpu_system_seconds": 98.282847,
+      "cpu_throttled_seconds": 0,
+      "cpu_usage_seconds": 1599.71244,
+      "cpu_user_seconds": 1501.429593,
+      "io_read_bytes": null,
+      "io_read_operations": null,
+      "io_write_bytes": null,
+      "io_write_operations": null,
+      "memory_current_end_bytes": 20110458880,
+      "memory_peak_bytes": 40951717888,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 2623.7013363987207
+    },
+    "selected_dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+    "staged_calculation_revision": "6faf0f9b1862a16954d8c6c486c449d4166b3858",
+    "status": "complete",
+    "stock_days": 1719612
+  },
+  "business_correctness": {
+    "all_daily_stages_persistent_reread": true,
+    "bundle_logical_sha256": "8e13b82a033b1ebdc28912e64d2257c75cfaab4724529e31acf8f1a78ce2ded5",
+    "dates_completed": 601,
+    "exact_active_parameter_groups": true,
+    "frozen_core_groups_preserved_exactly": true,
+    "immutable_sources_unchanged": true,
+    "manifest_sha256": "4e634642446e0c8dc4c7ac26965ee0098802e92a8faa1df84b075dfcb9f06327",
+    "passed": true
+  },
+  "parameter_conformance": {
+    "benchmark_only": false,
+    "execution_policy": "score_only_frozen_parameters_no_calibration",
+    "known_stock_scales_checked": 2948,
+    "passed": true,
+    "registered_specifications": 69,
+    "runtime_content_sha256": "e8ef0630316b62fd6da270471228caea6584ef0b5fb0286b8eac232b913c87e5",
+    "unseen_stock_fallback_checked": true
+  },
+  "stage_content_sha256": "69c8d4fb76e8e45f1a82adb697f933a40346366a7a6ab87713b7067eb1193e98",
+  "stage_counts": {
+    "episode": 601,
+    "anchor": 601,
+    "cost": 601,
+    "match_1": 601
+  },
+  "parameters": {
+    "f40_episode_event_gap": 353703,
+    "f40_episode_wall_seconds": 41.45,
+    "f40_price_upper_ticks": 940,
+    "f40_search_event_gap": 229323,
+    "f40_search_wall_seconds": 22.6,
+    "lambda40": 0.034058916889553516,
+    "p": 1,
+    "theta_events": 24778.287327267946,
+    "theta_price_ticks": 5.7707801635558535,
+    "theta_qty": 0.1069152039165119,
+    "theta_wall_seconds": 1.933211354791211
+  },
+  "theta40_L": 1,
+  "rounds": 1,
+  "immutable_sha256s": {
+    "FROZEN_STRUCTURAL_CORE_BUNDLE.json": "86af476daffd7609c89c98b6a8285b2bf012c3bff1b041dfc98ff02867f63a19",
+    "STRUCTURAL_COLLECTION_COMPLETE.json": "44e7b5389846fbcfd00e5b3f7038c02eceff1c54257346eb2d75002bfb9ee601",
+    "PAUSED_BEFORE_F40.json": "eb39a98996ae7c77547d7f744a487850f37c897e8c3137ed9464e991aaee6f97",
+    "daily_supports/manifest.json": "4e634642446e0c8dc4c7ac26965ee0098802e92a8faa1df84b075dfcb9f06327"
+  },
+  "core_groups_preserved": true,
+  "runtime_content_sha256": "e8ef0630316b62fd6da270471228caea6584ef0b5fb0286b8eac232b913c87e5",
+  "runtime_file_sha256": "7e086abb8abf3f33a1e97228c8cc9e6ba115e9a9c5a0de2fcfa6ab604d59dd25",
+  "f40_numerical_scientific_code": "9c787e3bc78535fed4cfa07e380712224af30ac2b307cf69523d93ea7a4386b5",
+  "publication_scientific_code": "d3991ddefea2bdbcd4e3deafe81980e3494dc126a20ff10e6afec81979d7d9bc",
+  "core_scientific_code": "75cd6700734b3fbe884d67ca2b57694b4702bda694cd24a5ca7697b6654cd8b5",
+  "daily_performance": {
+    "episode": {
+      "measured_dates": 601,
+      "wall_seconds": 1238.3608050066978,
+      "median_seconds": 1.9555489011108875,
+      "p75_seconds": 2.629518985748291,
+      "max_seconds": 5.82240747846663,
+      "weighted_effective_cores": 0.06820419433376945
+    },
+    "anchor": {
+      "measured_dates": 601,
+      "wall_seconds": 8847.045085435733,
+      "median_seconds": 12.973632110282779,
+      "p75_seconds": 17.169848615303636,
+      "max_seconds": 401.27225049957633,
+      "weighted_effective_cores": 3.2929984178514142
+    },
+    "cost": {
+      "measured_dates": 601,
+      "wall_seconds": 9786.786066759378,
+      "median_seconds": 16.484677780419588,
+      "p75_seconds": 21.354225089773536,
+      "max_seconds": 42.431563161313534,
+      "weighted_effective_cores": 2.7072227413849137
+    },
+    "match_1": {
+      "measured_dates": 600,
+      "wall_seconds": 16414.734510043636,
+      "median_seconds": 20.972311159595847,
+      "p75_seconds": 28.369006460532546,
+      "max_seconds": 296.50908820703626,
+      "weighted_effective_cores": 5.081864077055868
+    }
+  },
+  "first_guard": {
+    "argv": [
+      "python",
+      "-u",
+      "scripts/complete_open5m_f40_calibration.py",
+      "--source-root",
+      "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01",
+      "--core-sha256",
+      "86af476daffd7609c89c98b6a8285b2bf012c3bff1b041dfc98ff02867f63a19",
+      "--kernel-bundle",
+      "/home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/kernel-3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac.json",
+      "--expected-revision",
+      "502cf998e1bf798e007b9e5f17ed54a2711973db",
+      "--output-root",
+      "/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024/calibration",
+      "--progress-path",
+      "/tmp/wangly-f40-full-period-20261024/progress.json"
+    ],
+    "business_command_timing": {
+      "active_wall_seconds": 27311.76263572648,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "python",
+        "-u",
+        "scripts/complete_open5m_f40_calibration.py",
+        "--source-root",
+        "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01",
+        "--core-sha256",
+        "86af476daffd7609c89c98b6a8285b2bf012c3bff1b041dfc98ff02867f63a19",
+        "--kernel-bundle",
+        "/home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/kernel-3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac.json",
+        "--expected-revision",
+        "502cf998e1bf798e007b9e5f17ed54a2711973db",
+        "--output-root",
+        "/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024/calibration",
+        "--progress-path",
+        "/tmp/wangly-f40-full-period-20261024/progress.json"
+      ],
+      "end_epoch": 1792806865.5066524,
+      "exit_code": 1,
+      "raw_wall_seconds": 27311.7625483647,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792779553.7441025
+    },
+    "cleanup_elapsed_seconds": 0,
+    "cpu_quota": "1600%",
+    "end_ts": "2026-10-24T01:54:55.771241Z",
+    "exit_code": 1,
+    "git_revision": "502cf998e1bf798e007b9e5f17ed54a2711973db",
+    "guard_error": null,
+    "hostname": "dataserver-2",
+    "killed_by_guard": false,
+    "lock_name": "heavy_task",
+    "memory_high": null,
+    "memory_max": "100G",
+    "memory_swap_max": "0",
+    "mode": "systemd",
+    "name": "f40-full-period-20261024",
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+      "peak_bytes": 84833632256
+    },
+    "peak_source": "memory.peak",
+    "psi_memory": {
+      "end": "some avg10=0.00 avg60=0.47 avg300=1.55 total=54818295039\nfull avg10=0.00 avg60=0.45 avg300=1.50 total=54484174967",
+      "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=54724763553\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=54391262071"
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "resource_usage": {
+      "average_effective_cores": 2.553566700536903,
+      "cpu_system_seconds": 6520.098603,
+      "cpu_throttled_seconds": 258.658427,
+      "cpu_usage_seconds": 69760.188617,
+      "cpu_user_seconds": 63240.090014,
+      "io_read_bytes": 91496448,
+      "io_read_operations": 107735664,
+      "io_write_bytes": 4761,
+      "io_write_operations": 272464767,
+      "memory_current_end_bytes": 24965242880,
+      "memory_peak_bytes": 73838612480,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 27318.725844260305
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scope_cleanup_by_guard": false,
+    "scope_empty_after_cleanup": null,
+    "scope_kill_escalated": false,
+    "scope_memory_peak_bytes": 73838612480,
+    "scope_unit": "guard-f40-full-period-20261024-b36b65cf.scope",
+    "sentinel_exit_code": 1,
+    "start_ts": "2026-10-23T18:19:10.366686Z",
+    "termination_reason": "command_nonzero_exit",
+    "trading_window": {
+      "active_wall_seconds": 27318.725844260305,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-24T08:57:00+08:00",
+          "missing_started": "2026-10-24T08:52:00+08:00",
+          "thaw": "2026-10-24T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/run/user/1007/sirui-trading-events/guard-f40-full-period-20261024-b36b65cf.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 0.000037000000000000005,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    },
+    "watchdog": {
+      "check_interval_seconds": 30,
+      "cpu_progress": {
+        "enabled": true,
+        "last_observed_delta_usec": 26520,
+        "marks": 879,
+        "min_delta_usec": 1000000,
+        "usage_baseline_usec": 69755827011
+      },
+      "enabled": true,
+      "idle_seconds": 31.570305544883013,
+      "last_progress_source": "guard_log",
+      "last_progress_ts": "2026-10-24T01:54:23.646847Z",
+      "paths": [
+        "/tmp/wangly-f40-full-period-20261024"
+      ],
+      "termination_reason": null,
+      "timeout_seconds": 600,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  }
+}

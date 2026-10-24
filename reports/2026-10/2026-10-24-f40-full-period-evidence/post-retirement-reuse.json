@@ -1,0 +1,44 @@
+{
+  "passed": true,
+  "verified_at_utc": "2026-10-24T09:49:31.794627+00:00",
+  "retired_archive_absent": true,
+  "computation_entrypoints_blocked": true,
+  "original_day_stage_used": true,
+  "stages": [
+    {
+      "stage": "episode",
+      "date": "2024-10-30",
+      "receipt_sha256": "d579d042e5d1361b0be66022ad4bee9546c23df7912b8839eea60706f1cce607",
+      "support_sha256": "4921d8ee67f35da6602aeb8ee4532a489d086cd950249e2c1d9cf8f92f76045a",
+      "audit_sha256": "e8209953931d9de1c7cb9051093782a58f9c50bda99247a9196f560d80f2130a",
+      "passed": true
+    },
+    {
+      "stage": "anchor",
+      "date": "2024-10-30",
+      "receipt_sha256": "de11dff7ea62f7696f130d48c2d4f1858d417d5beb244b6a76c386398309c53b",
+      "support_sha256": "d96f4318eedeae0dd39dff382eb51c91dda59006bde84bde9d9e2164848459cf",
+      "audit_sha256": "4e0850ea401d548951b524bdea44cb5f1501a9f83a63fc7a47922c690af3644f",
+      "passed": true
+    },
+    {
+      "stage": "cost",
+      "date": "2024-10-30",
+      "receipt_sha256": "4c4b77d38e832281dcf2cdb795107c630851f85ccae8bc0e9252678b45a4fb00",
+      "support_sha256": "27ba5696364ac11bf883aac8da2328a8abbbafbf706a98fb80750e37822cfbcd",
+      "audit_sha256": "8516ce56154daf53cebe9944579b1f321772005c347e47a282ab71f1a9e0ee1d",
+      "passed": true
+    },
+    {
+      "stage": "match_1",
+      "date": "2024-10-30",
+      "receipt_sha256": "d06bc4f63df9fa48dd6d12f431db154b2a60c1af35319db7decfb2112084f551",
+      "support_sha256": "fea6c1c304ea8991dbd8ad7ca9528187dae43b8d5bfc8de0506ef5fa5bd5b336",
+      "audit_sha256": "ad053c706c01775a7c730b69f573aa022faa7522ebf82db4124faec288f5ba3e",
+      "passed": true
+    }
+  ],
+  "runtime_sha256_before": "7e086abb8abf3f33a1e97228c8cc9e6ba115e9a9c5a0de2fcfa6ab604d59dd25",
+  "runtime_sha256_after": "7e086abb8abf3f33a1e97228c8cc9e6ba115e9a9c5a0de2fcfa6ab604d59dd25",
+  "retirement_plan_sha256": "8c8298572462e92fc8356af985ac65c1e11d4396d90e836d2a1fb689a641772b"
+}

@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "archive": "/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024/calibration/resource_measurements.json",
+  "archive_sha256": "70e155ba93826290230d83d59611f70f11aa06bf51ed90b0ea2e3b7f156509aa",
+  "records": 2404,
+  "source_logical_bytes": 4345485,
+  "restored_records": 2404,
+  "restored_capacity_reader_passed": true,
+  "restored_root": "/tmp/wangly-f40-resource-control-restore-20261024",
+  "source_authority_sha256": "c9a736cfe1d3265377c0e1607641a5e3321de05121fc77e01cc83a919263a41a",
+  "local_compatibility_copy_retained": true,
+  "review_date": "2026-11-23",
+  "verified_at_utc": "2026-10-24T09:36:21.636617+00:00"
+}

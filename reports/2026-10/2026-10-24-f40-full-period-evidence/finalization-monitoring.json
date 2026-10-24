@@ -1,0 +1,236 @@
+[
+  {
+    "time_utc": "2026-10-24T08:20:14Z",
+    "guard_alive": true,
+    "progress": {
+      "operation": "completed_stage_persistent_readback",
+      "verified": 896,
+      "total": 2404,
+      "stage": "anchor",
+      "date": "2025-03-25",
+      "updated_unix": 1792830009.7308536
+    },
+    "scope": {
+      "memory.current": "3588349952",
+      "memory.peak": "3588763648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "cpu.stat": "usage_usec 135717739\nuser_usec 132028680\nsystem_usec 3689058\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 3742\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0"
+    }
+  },
+  {
+    "time_utc": "2026-10-24T08:24:23Z",
+    "guard_alive": true,
+    "progress": {
+      "operation": "completed_stage_persistent_readback",
+      "verified": 1312,
+      "total": 2404,
+      "stage": "cost",
+      "date": "2024-06-19",
+      "updated_unix": 1792830256.3138301
+    },
+    "scope": {
+      "memory.current": "7843360768",
+      "memory.peak": "7873974272",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "cpu.stat": "usage_usec 153272132\nuser_usec 144048246\nsystem_usec 9223886\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 5341\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0"
+    }
+  },
+  {
+    "time_utc": "2026-10-24T08:28:12Z",
+    "guard_alive": true,
+    "progress": {
+      "operation": "completed_stage_persistent_readback",
+      "verified": 1536,
+      "total": 2404,
+      "stage": "cost",
+      "date": "2025-05-23",
+      "updated_unix": 1792830483.5714872
+    },
+    "scope": {
+      "memory.current": "16104075264",
+      "memory.peak": "16202276864",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "cpu.stat": "usage_usec 200929071\nuser_usec 158770137\nsystem_usec 42158934\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 6593\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0"
+    }
+  },
+  {
+    "time_utc": "2026-10-24T08:30:43Z",
+    "guard_alive": true,
+    "progress": {
+      "operation": "completed_stage_persistent_readback",
+      "verified": 1760,
+      "total": 2404,
+      "stage": "cost",
+      "date": "2026-04-24",
+      "updated_unix": 1792830636.975294
+    },
+    "scope": {
+      "memory.current": "26401607680",
+      "memory.peak": "26524971008",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "cpu.stat": "usage_usec 243754115\nuser_usec 175697727\nsystem_usec 68056387\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 7614\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0"
+    }
+  },
+  {
+    "time_utc": "2026-10-24T08:34:25Z",
+    "guard_alive": true,
+    "progress": {
+      "operation": "completed_stage_persistent_readback",
+      "verified": 2080,
+      "total": 2404,
+      "stage": "match_1",
+      "date": "2025-02-27",
+      "updated_unix": 1792830858.3145401
+    },
+    "scope": {
+      "memory.current": "30994538496",
+      "memory.peak": "31397076992",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "cpu.stat": "usage_usec 345014680\nuser_usec 262547189\nsystem_usec 82467490\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 9276\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0"
+    }
+  },
+  {
+    "time_utc": "2026-10-24T08:38:45Z",
+    "guard_alive": true,
+    "progress": {
+      "operation": "completed_stage_persistent_readback",
+      "verified": 2404,
+      "total": 2404,
+      "stage": "match_1",
+      "date": "2026-06-30",
+      "updated_unix": 1792831065.1143036
+    },
+    "scope": {
+      "memory.current": "39407046656",
+      "memory.peak": "40951717888",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "cpu.stat": "usage_usec 522388635\nuser_usec 426117081\nsystem_usec 96271554\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 11602\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0"
+    }
+  },
+  {
+    "time_utc": "2026-10-24T08:43:46Z",
+    "guard_alive": true,
+    "progress": {
+      "operation": "completed_stage_persistent_readback",
+      "verified": 2404,
+      "total": 2404,
+      "stage": "match_1",
+      "date": "2026-06-30",
+      "updated_unix": 1792831065.1143036
+    },
+    "scope": {
+      "memory.current": "35050602496",
+      "memory.peak": "40951717888",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "cpu.stat": "usage_usec 822549241\nuser_usec 725639315\nsystem_usec 96909925\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 14608\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0"
+    }
+  },
+  {
+    "time_utc": "2026-10-24T08:47:23Z",
+    "guard_alive": true,
+    "progress": {
+      "operation": "completed_stage_persistent_readback",
+      "verified": 2404,
+      "total": 2404,
+      "stage": "match_1",
+      "date": "2026-06-30",
+      "updated_unix": 1792831065.1143036
+    },
+    "scope": {
+      "memory.current": "35053412352",
+      "memory.peak": "40951717888",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "cpu.stat": "usage_usec 1039731744\nuser_usec 942319778\nsystem_usec 97411965\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 16781\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0"
+    }
+  },
+  {
+    "time_utc": "2026-10-24T08:51:41Z",
+    "guard_alive": true,
+    "progress": {
+      "operation": "completed_stage_persistent_readback",
+      "verified": 2404,
+      "total": 2404,
+      "stage": "match_1",
+      "date": "2026-06-30",
+      "updated_unix": 1792831065.1143036
+    },
+    "scope": {
+      "memory.current": "27789119488",
+      "memory.peak": "40951717888",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "cpu.stat": "usage_usec 1297354855\nuser_usec 1199416379\nsystem_usec 97938475\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 19357\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0"
+    }
+  },
+  {
+    "time_utc": "2026-10-24T08:56:49Z",
+    "guard_alive": true,
+    "progress": {
+      "operation": "completed_stage_persistent_readback",
+      "verified": 2404,
+      "total": 2404,
+      "stage": "match_1",
+      "date": "2026-06-30",
+      "updated_unix": 1792831065.1143036
+    },
+    "scope": {
+      "memory.current": "22904082432",
+      "memory.peak": "40951717888",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "cpu.stat": "usage_usec 1603379415\nuser_usec 1504830721\nsystem_usec 98548693\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 22423\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0"
+    }
+  },
+  {
+    "time_utc": "2026-10-24T09:01:48Z",
+    "guard_alive": true,
+    "progress": {
+      "operation": "completed_stage_persistent_readback",
+      "verified": 2404,
+      "total": 2404,
+      "stage": "match_1",
+      "date": "2026-06-30",
+      "updated_unix": 1792831065.1143036
+    },
+    "scope": {
+      "memory.current": "15314309120",
+      "memory.peak": "40951717888",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "cpu.stat": "usage_usec 1717609404\nuser_usec 1618640243\nsystem_usec 98969160\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 24352\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0"
+    }
+  },
+  {
+    "time_utc": "2026-10-24T09:06:58Z",
+    "guard_alive": false,
+    "progress": {
+      "operation": "completed_stage_persistent_readback",
+      "verified": 2404,
+      "total": 2404,
+      "stage": "match_1",
+      "date": "2026-06-30",
+      "updated_unix": 1792831065.1143036
+    },
+    "scope": {
+      "memory.current": null,
+      "memory.peak": null,
+      "memory.events": null,
+      "cpu.stat": null
+    },
+    "pointer": "/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024/algobench/reports/guard/f40-full-period-20261024-r05_20261024T081239Z_2c628212829f4ebca63906bb18a22932.json\n",
+    "tail": [
+      "{\"inventoried_directories\": 2112, \"total_directories\": 3007}",
+      "{\"inventoried_directories\": 2176, \"total_directories\": 3007}",
+      "{\"inventoried_directories\": 2240, \"total_directories\": 3007}",
+      "{\"inventoried_directories\": 2304, \"total_directories\": 3007}",
+      "{\"inventoried_directories\": 2368, \"total_directories\": 3007}",
+      "{\"inventoried_directories\": 2432, \"total_directories\": 3007}",
+      "{\"inventoried_directories\": 2496, \"total_directories\": 3007}",
+      "{\"inventoried_directories\": 2560, \"total_directories\": 3007}",
+      "{\"inventoried_directories\": 2624, \"total_directories\": 3007}",
+      "{\"inventoried_directories\": 2688, \"total_directories\": 3007}",
+      "{\"inventoried_directories\": 2752, \"total_directories\": 3007}",
+      "{\"inventoried_directories\": 2816, \"total_directories\": 3007}",
+      "{\"inventoried_directories\": 2880, \"total_directories\": 3007}",
+      "{\"inventoried_directories\": 2944, \"total_directories\": 3007}",
+      "{\"status\": \"complete\", \"date_count\": 601, \"runtime\": \"/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024/calibration/runtime_parameters.json\", \"output_bytes\": 124602109378}"
+    ]
+  }
+]

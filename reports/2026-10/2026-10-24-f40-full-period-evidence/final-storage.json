@@ -1,0 +1,23 @@
+{
+  "schema": "f40-retention-summary-v1",
+  "verified_at_utc": "2026-10-24T10:13:25.851644+00:00",
+  "calibration_retained_bytes": 45372706319,
+  "calibration_objects": 13407,
+  "deleted_episode_bytes": 79236306604,
+  "deleted_episode_archives": 601,
+  "remaining_episode_archives": 0,
+  "removed_tmp_logical_bytes": 337870974,
+  "removed_tmp_allocated_bytes": 374816768,
+  "resource_compatibility_copy_bytes": 4345485,
+  "durable_control_root_bytes": 13431931,
+  "review_date": "2026-11-23",
+  "run_root_control_bytes": 9370908,
+  "run_total_bytes": 45382077227,
+  "account_scanned_bytes": 392824332559,
+  "account_scanned_objects": 232495,
+  "account_quota_bytes": 500000000000,
+  "account_scan_scope": "whole own bucket summary; background scan may lag",
+  "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6061200  10000000 10000000          103325       0       0        \n",
+  "completion_marker_sha256": "35518b6fad09c3c47636463c0dcdc98fc3cbea134120eeacf8cd6ae091178ee5",
+  "retention_summary_sha256": "539061dbb63a14993d949834684191144a0e432c84df071f958b770a24cd04ea"
+}

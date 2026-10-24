@@ -1,0 +1,35 @@
+{
+  "windows": {
+    "passed": 58,
+    "deselected": 1,
+    "deselected_reason": "The synthetic full-bank test requires numba, unavailable in the Windows interpreter; Linux executes it.",
+    "evidence": ".artifacts/f40-finalization-tests-20261024-r03.log"
+  },
+  "linux": {
+    "passed": 59,
+    "log": "/home/wangly/.local/state/sirui/f40-full-period-20261024/finalization-tests.log"
+  },
+  "final_inventory_extension": {
+    "windows_passed": 43,
+    "linux_passed": 1
+  },
+  "accepted_numerical_files": {
+    "count": 12,
+    "baseline_revision": "c63c921eedbeebab5113dc791a49c352bec90c09",
+    "current_revision": "f28c6a7a8e65797d968be621a692fe03e13617e8",
+    "git_diff_exit_code": 0
+  },
+  "model": {
+    "turn_contexts_checked": 2,
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh",
+    "all_match": true
+  },
+  "monitoring": "current chat only; no monitoring automation",
+  "wenjie": {
+    "revision": "ca151e453d42900913063c2229b6b2d5482fcfd6",
+    "branch": "main",
+    "dirty": false,
+    "changed_by_this_task": false
+  }
+}
