@@ -49,3 +49,14 @@ def test_closeout_reports_retired_payloads_explicitly(monkeypatch, tmp_path):
     monkeypatch.setattr(pilot, 'ObjectPublication', LocalPublication)
     with pytest.raises(RuntimeError, match='STOP_MATERIALS_RETIRED'):
         pilot.verify_closeout(tmp_path, tmp_path/'hot')
+
+
+def test_resident_partition_balances_both_phase_costs(monkeypatch):
+    import verify_sse_calibration_pilot as pilot
+    codes = [str(i) for i in range(48)]
+    weights = {code:[1.,20. if i in (0,16,32) else 1.] for i,code in enumerate(codes)}
+    monkeypatch.setattr(pilot, 'WORKLOAD_WEIGHTS', weights)
+    buckets = pilot.resident_buckets(codes)
+    assert sorted(code for bucket in buckets for code in bucket) == sorted(codes)
+    assert max(sum(weights[code][0] for code in bucket) for bucket in buckets) <= 5.
+    assert max(sum(weights[code][1] for code in bucket) for bucket in buckets) <= 22.

@@ -47,6 +47,22 @@ RESIDENT_POOL = BARRIER = None
 OWNED_CODES = ()
 RESIDENT_INPUTS = {}
 RESIDENT_COMPRESSED_BYTES = 0
+WORKLOAD_WEIGHTS = {}
+
+
+def resident_buckets(codes):
+    buckets = [[] for _ in range(16)]
+    costs = {code:np.asarray(WORKLOAD_WEIGHTS[code],dtype=float) if WORKLOAD_WEIGHTS else
+        np.asarray([sum(len(GROUPS[name].get(code, [])) for name in GROUPS)],dtype=float)
+        for code in codes}
+    total = sum(costs.values())
+    loads = np.zeros((16,len(total)),dtype=float)
+    for code in sorted(codes,key=lambda c:(-max(costs[c]/total),-sum(costs[c]/total),c)):
+        cost = costs[code]/total
+        bucket = min(range(16),key=lambda i:(max(loads[i]+cost),sum(loads[i]+cost),len(buckets[i]),i))
+        buckets[bucket].append(code)
+        loads[bucket] += cost
+    return buckets
 
 
 def cleaned(value):
@@ -215,13 +231,7 @@ def worker_bucket(task):
 def checked_bucket_pool(phase, codes, scales=None):
     if a.scope_sample()['memory_bytes'] >= 70*1024**3:
         raise MemoryError('resident worker barrier requires admission headroom')
-    buckets = [[] for _ in range(16)]
-    if phase == 'kernel':
-        weights = [0]*16
-        for code in codes:
-            bucket = min(range(16), key=lambda i:weights[i])
-            buckets[bucket].append(code)
-            weights[bucket] += sum(len(GROUPS[name].get(code, [])) for name in GROUPS)
+    buckets = resident_buckets(codes) if phase=='kernel' else [[] for _ in range(16)]
     envelopes, timing = a.pool_run(worker_bucket,
         [(phase,bucket,scales) for bucket in buckets], budget=1200, executor=RESIDENT_POOL)
     rows = sorted([row for envelope in envelopes for row in envelope['records']], key=lambda row:row['code'])
@@ -335,6 +345,7 @@ def main():
     global STOCK_GC
     global REUSE_INPUT, INPUT_CACHE
     global RESIDENT_MODE, RESIDENT_POOL, BARRIER
+    global WORKLOAD_WEIGHTS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode', choices=('small','p75','closeout'), required=True)
     parser.add_argument('--root', type=Path, required=True)
@@ -347,6 +358,7 @@ def main():
     parser.add_argument('--worker-gc', choices=('automatic','stock_boundary'), default='automatic')
     parser.add_argument('--reuse-public-input', action='store_true')
     parser.add_argument('--resident-public-input', action='store_true')
+    parser.add_argument('--workload-profile', type=Path)
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
         raise ValueError('pilot requires wenjie and the published target revision')
@@ -388,6 +400,19 @@ def main():
     PHASES = a.phase_statuses(phases,codes)
     if any(not p.present for p in PHASES.values()):
         raise ValueError('selected stock lacks certified phase status')
+    workload_identity = None
+    if args.workload_profile:
+        if not RESIDENT_MODE or args.workload_profile.stat().st_size > 1024**2:
+            raise ValueError('workload profile requires resident mode and a bounded timing map')
+        raw = args.workload_profile.read_bytes()
+        profile = json.loads(raw)
+        WORKLOAD_WEIGHTS = profile['stock_phase_seconds']
+        if (profile['source_sha256'] != a.digest(source['shards']) or profile['date'] != DAY
+                or set(WORKLOAD_WEIGHTS) != set(codes) or any(len(w)!=2 or any(
+                    not math.isfinite(v) or v<=0 for v in w) for w in WORKLOAD_WEIGHTS.values())):
+            raise ValueError('workload profile does not match the complete certified day')
+        workload_identity = dict(path=str(args.workload_profile),sha256=hashlib.sha256(raw).hexdigest(),
+            source_revision=profile['source_revision'],use='scheduling_only_no_scientific_values')
     mark = time.perf_counter()
     if args.clock_cache is None:
         CLOCKS, clock_timing = a.channel_indices(TABLES,input_sha256=a.digest(source['shards']))
@@ -514,6 +539,7 @@ def main():
         channel_clock=clock_timing,kernel_preparation_seconds=preparation_seconds,
         shared_runtime=freeze_profile,
         worker_gc=args.worker_gc,
+        workload_profile=workload_identity,
         worker_gc_contract=('young_each_stock_full_every_32_or_70GiB_and_bucket_end'
             if STOCK_GC=='stock_boundary' else 'python_automatic'),
         input_cache=dict(mode='resident_with_bounded_compressed_fallback' if RESIDENT_MODE else 'memory_only_lz4_pickle5',
