@@ -1,0 +1,11 @@
+{
+  "plan_sha256": "b3b00f125591f0440b65ddf531a9b196f2ce02038bf56f3e9ea009f35e691319",
+  "removed_objects": 1180,
+  "removed_bytes": 125082660117,
+  "signed_plan_and_receipt_match": true,
+  "real_cached_reads_before_after": true,
+  "expired_materialization_rejected": true,
+  "temporary_worktree_removed": true,
+  "production_guard_and_business_alive": true,
+  "runtime_revision": "5fe63b58b5b1652d4394b97fe504831686657f99"
+}

@@ -1,0 +1,40 @@
+{
+  "day": "2024-01-03",
+  "cached_stages": [
+    {
+      "stage": "episode",
+      "support_sha256": "c51de8d592a98d8db06b05d34da64633de2c230ea15982f49e28c837096139ec",
+      "groups": [
+        "episode_event_gate",
+        "episode_wall_seconds"
+      ]
+    },
+    {
+      "stage": "anchor",
+      "support_sha256": "14a2e01f2f75175ae652cbb93b391797284ef015ac34fc2fdabcd9ddcb73c263",
+      "groups": [
+        "price_upper_ticks",
+        "search_event_gate",
+        "search_wall_seconds"
+      ]
+    },
+    {
+      "stage": "cost",
+      "support_sha256": "bf09c601b68996377f1cd9c321e70a97bc7f1e46e5b19c88938a5da67ab16912",
+      "groups": [
+        "lambda40"
+      ]
+    },
+    {
+      "stage": "match_1",
+      "support_sha256": "1bfa584ad24feb0806a445027a90b068e00c17d8e6441a39d070625c9f1478e5",
+      "groups": [
+        "theta40_L"
+      ]
+    }
+  ],
+  "recomputed": false,
+  "wrote_outputs": false,
+  "retired_payloads_absent": true,
+  "new_materialization_explicitly_rejected": true
+}
