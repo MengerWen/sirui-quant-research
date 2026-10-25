@@ -1390,6 +1390,7 @@ def _scored_local_best_edges(replay: object, parameters: StructuralCalibrationPa
         theta_events=parameters.theta_events,
         theta_qty=parameters.theta_qty,
         theta_price_ticks=parameters.theta_price_ticks,
+        theta_marketability_ticks=parameters.theta_marketability_ticks,
         p=parameters.p,
         include_price=not residual_no_price,
         quantity_component="residual" if residual_no_price else "best_of_cancelled_or_residual",

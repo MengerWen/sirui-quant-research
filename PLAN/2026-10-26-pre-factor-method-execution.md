@@ -1,0 +1,54 @@
+# 预因子方法实施与验收记录
+
+**目标：** 执行 `2026-10-25-pre-factor-method-corrections.md` 的 T1–T4，使用既有认证输入完成零新增 Doris 查询的方法验收。
+
+**实现组织：** 保留候选生成及门控，向现有评分链传递第六核；f26/f27 共用节点提取、统计和评分，通过版本选择连接规则。正式生产和全期定参不在范围内。
+
+**技术环境：** Python、NumPy、pandas、Arrow、现有受保护服务器运行入口。
+
+## 审阅及版本
+
+- 云分支：`df78e773b92dbd34ca07d7ee0459f1325375dc84`；共同祖先：`ef1a07eb95b05c9e997ff520341d4b3c1f7d0391`。
+- 合入前 main：`9adb2308d9934a2dde44366fa2c08a55cb950252`；合入后、T1 修正前：`68d8b8febbba91c28d66c9aff2ca68ddb7bba8ed`。
+- 云分支六文件无冲突合并；相关测试 29 项通过。保留两边已有提交。
+- 规范审阅：需补分阶段范围约束和实际存储准入。任务审阅：3.11 秒闭区间连接与右开输入的等号观察边界存在冲突，已向用户提出选择；不自行改变方法合同。
+- 主会话及两位只读审阅代理的原始 `turn_context` 均核实为 `gpt-6.1-sol / xhigh`。不调用其他模型。
+
+## 编码前函数级复用评核
+
+| 入口 | 覆盖与证据 | 决定及限制 |
+| --- | --- | --- |
+| `formal_candidate_gates.evaluate_price_gate`；`formal_pairing._candidate_gate_arrays` | 已分别产出市场化 gap 与审计 M；候选门控、报价单位和下溢有现有测试 | 原样复用，不把门控改成随尺度变化 |
+| `formal_primitives.positive_exponential_decay[_array]` | 有限非负距离，正尺度；float64 下溢饱和到最小正数 | 直接复用，标量作为已知答案参照 |
+| `formal_pairing.score_candidate_components`、`iter_scored_pair_frames` | 物化与有界 store 打分公共入口；现有 pairing、reducers 测试 | 扩展第六核入参及 gap 投影；保持其余分量 |
+| `PairScoreSignature`、`PairReducerSink._score_view_signature[_arrays]`、`pair_score_key` | 现有流式投影、分量缓存与逐位一致性测试 | 扩展尺度和实现合同身份，不新增平行打分器 |
+| `formal_real_data_calibration._structural_pair_reducer_sink`、`formal_structural_calibration._local_best_pairs` | 定参中的同一配对评分入口 | 同步传递已有第六核，避免生产与定参含义分离 |
+| `formal_chains.build_aggressive_clusters`、`regroup_aggressive_clusters`、`_cluster_aggressive_rows` | 正式主动节点、v1 分段及统计；10/25 有界研究记录沪市 238235、深市 47712 个节点 | 复用节点提取与统计正文；分段按版本选择，v1 显式保留 |
+| `formal_pairing.match_candidate_edges`、`_ordered_edges` | 既有 mutual_best 一对一与确定性排序 | v2 复用匹配器；候选时间窗内枚举须避免全股票日平方扫描 |
+| `formal_aggregation.HorizonSpec`、`factor_observability` | 整数纳秒窗口比较与聚合资格 | 增加固定期限表达；等号合同待用户选择 |
+| `score_aggressive_burst`、`score_child_execution_sequence`、`_cluster_horizon_anchors` | v1 两公式和簇锚点已有测试及真实向量 | 保持统计和评分公式，仅显式选择簇版本 |
+| `research_sse_marketability_f26`、`sse_cluster_diagnostics` | 冻结 cohort、来源哈希、S/Q 轴、查询封锁、并行和持久回读 | 扩展两个阶段，复用输入和公共评分，不另写回放器 |
+| `formal_public_marketability_calibration.collect_public_marketability` | public-entry-v1 独立观测已在当前 main 实现并经 10/25 P75 验收 | 保持已有估计对象，核实登记；不重跑全期定参 |
+
+## 执行顺序与验收
+
+1. T1：接线、投影、缓存及运行身份；已知答案、三路径逐位和门控回归；独立提交推送。
+2. T2：v1 统计拆分等价、v2 连接、固定观察期限、两市场新登记和范围文件；边界及截止不变性；独立提交推送。
+3. T3：服务器检出及引用检查、实际容量预算、精确同步，使用既有认证输入运行；G1–G3 全部执行。
+4. T4：持久回读、清理自有暂存、报告证据及四项分发状态；仅 G1–G3 均通过时登记已实施。
+
+T3b 的两日整市场范围只用于候选及匹配变化统计；完整 344 列评分和 cluster-v2 仍限制为冻结的 16 股日，沪市为 72 股日。阶段分别校验日期、股票范围、查询为零及结果上限。
+
+## 资源与产物
+
+CPU 重阶段总预算 16 核，原生线程每进程 1；guard 100G、swap 0，使用 heavy_task 锁和交易窗口冻结。复用已验收节点和来源，按最重股核对任务粒度及实际有效核数；同一路径只做一次代表样本的进程数一致性。
+
+服务器持久结果上限 1 GiB，诊断上限 128 MiB，热暂存上限 4 GiB，系统盘控制记录上限 32 MiB。消费者为 G1–G3 验收和后续深市补算计划；不保存原始逐笔或可重建订单簿。完整回读后清理本任务热副本，保留输入的既有唯一来源与结果身份，交付后 14 天复查保留材料。
+
+启动前在本记录补齐两账户版本、wenjie 系统盘余量、S3 当前占用和配额、其他活动任务待写量、热暂存挂载及峰值预算；缺少可靠容量证据时仅做有界核验，不启动长期写入。
+
+## T1 本地检查
+
+核心评分、配对及缓存回归 149 项通过。引擎、运行身份及定参入口检查 138 项通过、5 项跳过、21 项失败；在 T1 前的 `68d8b8fe` 隔离检出上，同批测试的通过、跳过数和 21 个失败节点完全相同。失败涉及已有样例的证据窗口、初始撮合要求及本机缺少 numba；不将它们报告为通过。两版完整日志在 `.artifacts/pre-factor-method-checks/`，节点清单在 `reports/2026-10/2026-10-26-pre-factor-method-checks-evidence/t1-local-tests.json`。
+
+为隔离这项对照，临时创建 detached worktree `.artifacts/pre-factor-baseline-68d`，所属任务为本计划；它只运行修正前测试，日志保存于主检出。确认无独有改动后清理。

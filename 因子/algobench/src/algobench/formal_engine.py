@@ -100,6 +100,7 @@ from .historical_baselines import (
 )
 from .formal_pairing import (
     PAIR_CANDIDATE_SCHEMA_VERSION,
+    SPECIAL_LANE_SIMILARITY_CONTRACT,
     CalibrationObservabilitySink,
     PairCandidateBatchConfig,
     PairCandidateBuildTarget,
@@ -1155,6 +1156,7 @@ class EngineConfig:
     def config_hash(self) -> str:
         payload = {
             "schema_version": FORMAL_ENGINE_SCHEMA_VERSION,
+            "scoring_implementation_contract": SPECIAL_LANE_SIMILARITY_CONTRACT,
             "coverage_thresholds": asdict(self.coverage_thresholds),
             "price_tick_scale": self.price_tick_scale,
             "prestate_top_n": self.prestate_top_n,
@@ -2372,6 +2374,7 @@ class FormalFactorEngine:
         _atomic_write_parquet(panel, shard_path)
         manifest = {
             "schema_version": FORMAL_ENGINE_SCHEMA_VERSION,
+            "scoring_implementation_contract": SPECIAL_LANE_SIMILARITY_CONTRACT,
             "date": day,
             "config_hash": self.config.config_hash,
             "pair_candidate_window_seconds": (

@@ -46,6 +46,7 @@ def test_pair_matching_chain_and_cluster_keys_cover_required_dimensions():
         replace(PARAMS, theta_events=9.0),
         replace(PARAMS, theta_qty=9.0),
         replace(PARAMS, theta_price=9.0),
+        replace(PARAMS, theta_marketability_ticks=9.0),
         replace(PARAMS, p=2.0),
         replace(PARAMS, w_t=9.0),
         replace(PARAMS, w_q=9.0),

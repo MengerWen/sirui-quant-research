@@ -125,6 +125,7 @@ def _structural_pair_reducer_sink(parameters: StructuralCalibrationParameters, *
         theta_events=parameters.theta_events,
         theta_qty=parameters.theta_qty,
         theta_price=parameters.theta_price_ticks,
+        theta_marketability_ticks=parameters.theta_marketability_ticks,
         p=parameters.p,
         w_t=1.0,
         w_q=1.0,

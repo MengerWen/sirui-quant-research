@@ -2387,6 +2387,7 @@ def _scored_pair_edges(
     candidates = filter_candidate_sequence(candidates, params.sequence)
     return score_candidate_components(
         candidates,
+        theta_marketability_ticks=params.theta_marketability_ticks,
         theta_wall_seconds=params.theta_wall_seconds,
         theta_events=params.theta_events,
         theta_qty=params.theta_qty,
@@ -2428,6 +2429,7 @@ def _iter_scored_pair_edges(
     if isinstance(source, PairCandidateStore):
         iterator = iter_scored_pair_frames(
             source,
+            theta_marketability_ticks=params.theta_marketability_ticks,
             sequence=params.sequence,
             theta_wall_seconds=params.theta_wall_seconds,
             theta_events=params.theta_events,

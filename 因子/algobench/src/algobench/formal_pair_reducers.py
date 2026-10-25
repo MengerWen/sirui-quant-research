@@ -30,7 +30,9 @@ from .formal_pairing import (
     reduce_local_best,
     score_candidate_components,
     resolve_pair_quantity_contract,
+    SPECIAL_LANE_SIMILARITY_CONTRACT,
 )
+from .formal_primitives import positive_exponential_decay_array
 from .formal_response_engine import (
     ArrayLocalBestPairReducer,
     PairStockContext,
@@ -68,6 +70,7 @@ PAIR_REDUCER_STREAM_COLUMNS = (
     "price_gate_lane",
     "price_gate_distance_ticks",
     "replacement_marketability",
+    "special_marketability_tick_gap",
 )
 
 
@@ -253,6 +256,7 @@ class PairScoreSignature:
     include_price: bool = True
     quantity_gate_fraction: float = -1.0
     display_only: bool = False
+    theta_marketability_ticks: float = 1.0
 
     @classmethod
     def from_parameters(
@@ -283,6 +287,7 @@ class PairScoreSignature:
             include_price=bool(include_price),
             quantity_gate_fraction=quantity_gate,
             display_only=bool(getattr(params, 'display_only', False)),
+            theta_marketability_ticks=float(getattr(params, "theta_marketability_ticks", 1.0)),
         )
 
     @property
@@ -300,6 +305,8 @@ class PairScoreSignature:
             self.quantity_component,
             self.include_price,
             self.quantity_gate_fraction,
+            self.theta_marketability_ticks,
+            SPECIAL_LANE_SIMILARITY_CONTRACT,
             *(("display_only",) if self.display_only else ()),
         )
 
@@ -2814,6 +2821,7 @@ class PairReducerSink:
             theta_events=signature.theta_events,
             theta_qty=signature.theta_qty,
             theta_price_ticks=signature.theta_price,
+            theta_marketability_ticks=signature.theta_marketability_ticks,
             p=signature.p,
             w_t=signature.w_t,
             w_q=signature.w_q,
@@ -2919,6 +2927,8 @@ class PairReducerSink:
                 "price",
                 signature.sequence,
                 signature.theta_price,
+                signature.theta_marketability_ticks,
+                SPECIAL_LANE_SIMILARITY_CONTRACT,
             )
             price_similarity = cache.get(price_key)
             if price_similarity is None:
@@ -2976,7 +2986,10 @@ class PairReducerSink:
                     )
                 mutable_price_similarity[
                     special_mask
-                ] = marketability[special_mask]
+                ] = positive_exponential_decay_array(
+                    np.asarray(columns["special_marketability_tick_gap"], dtype=np.float64)[special_mask],
+                    theta=signature.theta_marketability_ticks,
+                )
                 if np.any(~np.isfinite(mutable_price_similarity)):
                     raise ValueError(
                         "gated pair edge has an unobservable price component"

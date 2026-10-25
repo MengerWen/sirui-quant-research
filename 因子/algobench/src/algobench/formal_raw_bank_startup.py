@@ -8,6 +8,7 @@ import sys
 import shutil
 
 from .formal_reference import load_formal_dates
+from .formal_pairing import SPECIAL_LANE_SIMILARITY_CONTRACT
 from .ml.artifacts import sha256_file
 from .paths import ensure_reuse_paths, rqdata_batch_manifest_path, rqdata_raw_path
 
@@ -238,6 +239,7 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
             "formal_column_count": len(registry.formal_factor_ids),
             "diagnostic_column_count": len(registry.diagnostic_factor_ids)},
         "execution_variant": getattr(args, "execution_variant", "optimized"),
+        "scoring_implementation_contract": SPECIAL_LANE_SIMILARITY_CONTRACT,
         "research_query_policy": "single-day-code-range-v1",
         "quote_tick_validation_root": str(args.quote_tick_validation_root.resolve()) if getattr(args, 'quote_tick_validation_root', None) else None,
         "sse_clock_profiles": file_identity(args.sse_clock_profiles) if getattr(args, "sse_clock_profiles", None) else None,

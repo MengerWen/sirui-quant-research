@@ -47,6 +47,7 @@ from .formal_pair_observability import calibration_observability_mask
 from .formal_pair_counts import complete_enumeration_counts
 from .formal_price_tick_telemetry import PriceTickTelemetry
 from .formal_primitives import positive_exponential_decay_array, _ragged_window_pairs
+
 from .formal_price_units import (
     PRICE_UNIT_SEMANTICS,
     QUOTE_METADATA_SCHEMA_VERSION,
@@ -55,6 +56,7 @@ from .formal_price_units import (
     raw_prices_to_ticks,
 )
 
+SPECIAL_LANE_SIMILARITY_CONTRACT = "special_lane_similarity_theta_mkt_v1"
 PAIR_CANDIDATE_SCHEMA_VERSION_V1 = "pair_candidates_v1"
 PAIR_CANDIDATE_SCHEMA_VERSION_V2 = "pair_candidates_v2"
 PAIR_CANDIDATE_SCHEMA_VERSION_V3 = "pair_candidates_v3"
@@ -2199,6 +2201,7 @@ def score_candidate_components(
     theta_qty: float,
     theta_price: float | None = None,
     theta_price_ticks: float | None = None,
+    theta_marketability_ticks: float = 1.0,
     p: float = 1.0,
     w_t: float = 1.0,
     w_q: float = 1.0,
@@ -2225,6 +2228,7 @@ def score_candidate_components(
         "price_gate_lane",
         "price_gate_distance_ticks",
         "replacement_marketability",
+        "special_marketability_tick_gap",
     }
     has_lane_price = bool(lane_columns.intersection(candidates.columns))
     if include_price:
@@ -2317,7 +2321,11 @@ def score_candidate_components(
             price_similarity[limit_mask] = np.exp(
                 -tick_distance[limit_mask] / price_scale
             )
-        price_similarity[special_mask] = marketability[special_mask]
+        price_similarity[special_mask] = positive_exponential_decay_array(
+            pd.to_numeric(result["special_marketability_tick_gap"], errors="coerce")
+            .to_numpy(dtype=np.float64)[special_mask],
+            theta=theta_marketability_ticks,
+        )
         if np.any(~np.isfinite(price_similarity)):
             raise ValueError(
                 "gated pair edge has an unobservable price component"
@@ -2361,6 +2369,7 @@ def iter_scored_pair_frames(
     theta_qty: float,
     theta_price: float | None = None,
     theta_price_ticks: float | None = None,
+    theta_marketability_ticks: float = 1.0,
     p: float = 1.0,
     w_t: float = 1.0,
     w_q: float = 1.0,
@@ -2402,6 +2411,7 @@ def iter_scored_pair_frames(
             theta_wall_seconds=theta_wall_seconds,
             theta_events=theta_events,
             theta_qty=theta_qty,
+            theta_marketability_ticks=theta_marketability_ticks,
             theta_price=theta_price,
             theta_price_ticks=(
                 theta_price_ticks

@@ -658,6 +658,7 @@ def test_v3_score_uses_selected_quantity_reference_and_price_lane():
             ],
             "price_gate_distance_ticks": [2.0, np.nan],
             "replacement_marketability": [np.nan, 0.65],
+            "special_marketability_tick_gap": [np.nan, -np.log(.65)],
         }
     )
 
@@ -692,6 +693,7 @@ def test_minus_price_score_ignores_unobservable_price_lane():
             "price_gate_lane": ["special_or_marketable"],
             "price_gate_distance_ticks": [np.nan],
             "replacement_marketability": [np.nan],
+            "special_marketability_tick_gap": [np.nan],
         }
     )
 
@@ -741,6 +743,7 @@ def test_gated_price_component_fails_closed_when_unobservable():
             "price_gate_lane": ["special_or_marketable"],
             "price_gate_distance_ticks": [np.nan],
             "replacement_marketability": [np.nan],
+            "special_marketability_tick_gap": [np.nan],
         }
     )
 

@@ -47,7 +47,7 @@ def pair_score_key(
     quantity_component: str,
     include_price: bool,
 ) -> tuple[object, ...]:
-    from .formal_pairing import resolve_pair_quantity_contract
+    from .formal_pairing import resolve_pair_quantity_contract, SPECIAL_LANE_SIMILARITY_CONTRACT
     quantity_component, gate = resolve_pair_quantity_contract(params, quantity_component)
     from .visible_candidate_policy import active_policy
     visibility = active_policy()
@@ -71,6 +71,8 @@ def pair_score_key(
         str(quantity_component),
         bool(include_price),
         gate,
+        float(getattr(params, "theta_marketability_ticks", 1.0)),
+        SPECIAL_LANE_SIMILARITY_CONTRACT,
         *(("display_only",) if getattr(params, 'display_only', False) else ()),
     )
 
