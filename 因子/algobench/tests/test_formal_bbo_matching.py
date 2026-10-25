@@ -40,22 +40,25 @@ PARAMS = ScoreParameters(theta_wall_seconds=2, theta_events=100, contract_versio
 @pytest.mark.parametrize('own',[True,False])
 @pytest.mark.parametrize('score',[.9,np.nextafter(0.,1.)])
 @pytest.mark.parametrize('same_geometry',[True,False])
-def test_shared_zero_penalty_variants_preserve_exact_supports(monkeypatch,own,score,same_geometry):
+@pytest.mark.parametrize('side,shift',[('B',1),('B',-1),('S',1),('S',-1)])
+def test_shared_zero_penalty_variants_preserve_exact_supports(monkeypatch,own,score,same_geometry,side,shift):
     from algobench.formal_bbo_matching import consume_zero_penalty_variants
-    artifacts=_fixture(bid_after=101 if own else 100,ask_after=104 if own else 105)
+    bid_changed=(side=='B')==own
+    artifacts=_fixture(bid_after=100+shift if bid_changed else 100,
+        ask_after=104 if bid_changed else 104+shift,side=side,old_price=99 if side=='B' else 106)
     params=replace(PARAMS,lambda42=0.,registered_logic='best_quote_response_own_bbo' if own
         else 'best_quote_response_opposite_bbo')
     reference=[BboResponseCollector(artifacts,params,support_only=True) for _ in range(2)]
     actual=[BboResponseCollector(artifacts,params,support_only=True) for _ in range(2)]
     traversals=[]
     original=BboResponseCollector._compute_weighted_action_windows
-    def observed(self,*args):
+    def observed(self,*args,**kwargs):
         traversals.append(self)
-        yield from original(self,*args)
+        yield from original(self,*args,**kwargs)
     monkeypatch.setattr(BboResponseCollector,'_compute_weighted_action_windows',observed)
     shared=0
     for value in (score,.5,0.):
-        batches=[_pairs(edge_score=[value]),_pairs(edge_score=[value],
+        batches=[_pairs(edge_score=[value],side=[side]),_pairs(edge_score=[value],side=[side],
             directed_price_change_ticks=[-1.],cancel_remaining_before=[100.],replacement_submit_qty=[50.],
             cancel_ts=[_ts(2 if same_geometry else 1.5)])]
         for collector,batch in zip(reference,batches):

@@ -887,6 +887,8 @@ class BboResponseInputs:
         self.bid_changed = db[single] != 0
         self.changed_axes = {flag: np.flatnonzero(self.bid_changed == flag) for flag in (False, True)}
         self.delta = np.where(self.bid_changed, db[single], da[single])
+        self.direction_axes={(changed,positive):np.flatnonzero((self.bid_changed==changed)&((self.delta>0)==positive))
+            for changed in (False,True) for positive in (False,True)}
         self.strength = -np.expm1(-np.abs(self.delta) / (self.ask - self.bid))
         self.event_count = len(before)
         self._action_prestate = artifacts.event_prestate
@@ -1192,17 +1194,20 @@ class BboResponseInputs:
         self._cached_zero_pairs = p, amplitudes
         return self._cached_zero_pairs
 
-    def support_windows(self, prepared, viable, *, own):
+    def support_windows(self, prepared, viable, *, own,amplitude_viability=None):
         """Enumerate the exact BBO side sub-axis, retaining original event IDs."""
         for buy in (True, False):
-            groups = np.flatnonzero(viable & (prepared["buy"] == buy))
-            axis = self.changed_axes[buy == own]
-            if not len(groups) or not len(axis):
-                continue
-            starts = np.searchsorted(axis, prepared["starts"][groups], side="left")
-            stops = np.searchsorted(axis, prepared["stops"][groups], side="left")
-            for group, event in _ragged_window_pairs(starts, stops):
-                yield groups[group], axis[event]
+            lanes=((viable,self.changed_axes[buy==own]),) if amplitude_viability is None else tuple(
+                (viable & active,self.direction_axes[buy==own,chase==buy])
+                for chase,active in zip((True,False),amplitude_viability))
+            for active,axis in lanes:
+                groups = np.flatnonzero(active & (prepared["buy"] == buy))
+                if not len(groups) or not len(axis):
+                    continue
+                starts = np.searchsorted(axis, prepared["starts"][groups], side="left")
+                stops = np.searchsorted(axis, prepared["stops"][groups], side="left")
+                for group, event in _ragged_window_pairs(starts, stops):
+                    yield groups[group], axis[event]
 
 
 def consume_zero_penalty_variants(collectors, batches):
@@ -1231,8 +1236,10 @@ def consume_zero_penalty_variants(collectors, batches):
     p=prepared[0][0]
     viable=p['is_limit'] & (p['old_price']>0) & (p['submit_ts']!=np.iinfo(np.int64).min)
     viable &= np.logical_or.reduce([(a[0][2]>0)|(a[1][2]>0) for _,a in prepared])
+    amplitude_viability=tuple(np.logical_or.reduce([a[kind][2]>0 for _,a in prepared]) for kind in (0,1))
     pairs=chunks=0
-    for edge,event,chase,weighted in first._compute_weighted_action_windows(p,viable):
+    for edge,event,chase,weighted in first._compute_weighted_action_windows(p,viable,
+            amplitude_viability=amplitude_viability):
         pairs+=len(edge)
         chunks+=1
         for collector,(_,amplitudes) in zip(collectors,prepared):
@@ -1430,15 +1437,15 @@ class BboResponseCollector:
         if chunks is not None:
             cache.store(key,p,viable,chunks,size)
 
-    def _compute_weighted_action_windows(self, p, viable):
-        for edge, event in self.inputs.support_windows(p, viable, own=self.own):
+    def _compute_weighted_action_windows(self, p, viable,*,amplitude_viability=None):
+        for edge, event in self.inputs.support_windows(p, viable, own=self.own,amplitude_viability=amplitude_viability):
             if njit is not None and self.params.p == 1:
                 edge, event, chase, exponent = _linear_response_features(edge, event,
                     self.bid_changed, self.bid, self.ask, self.ts, self.seq, self.own,
                     p["buy"], p["old_price"], p["submit_seq"], p["submit_ts"], p["terminal_ts"],
                     p["terminal_seq"], p["action_seq"], p["action_ts"], self.delta,
                     float(self.params.theta_wall_seconds), float(self.params.theta_events))
-                kernel = np.exp(exponent)
+                kernel = np.exp(exponent,out=exponent)
             else:
                 eligible = _eligible_response_pairs(edge, event, self.bid_changed, self.bid, self.ask,
                     self.ts, self.seq, self.own, p["buy"], p["old_price"], p["submit_seq"], p["submit_ts"],
@@ -1449,7 +1456,7 @@ class BboResponseCollector:
                 gap = np.maximum(p["action_seq"][edge] - self.seq[event] - 1, 0)
                 kernel = np.exp(-.5 * (wall / self.params.theta_wall_seconds) ** self.params.p
                                 -.5 * (gap / self.params.theta_events) ** self.params.p)
-            weighted = self.strength[event] * kernel
+            weighted = np.multiply(self.strength[event],kernel,out=kernel)
             yield edge, event, chase, weighted
 
     def _record_batch_actions(self, p, amplitudes):
