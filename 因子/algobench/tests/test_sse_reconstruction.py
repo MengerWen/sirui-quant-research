@@ -46,6 +46,74 @@ def residual():
     ])
 
 
+@pytest.mark.parametrize('compiled',[False,True])
+@pytest.mark.parametrize('side',['B','S'])
+@pytest.mark.parametrize('offset',[0,2**53+17])
+@pytest.mark.parametrize('shape',['residual','pure','multi','auction'])
+def test_numeric_native_ledger_preserves_every_logical_field_and_public_fact(compiled,side,offset,shape,monkeypatch):
+    from dataclasses import asdict
+    from algobench import event_prestate_accel as accel
+    from algobench.sse_public_adapter import public_order_facts
+    if compiled and accel.njit is None:
+        pytest.skip('Numba is optional on developer machines')
+    if not compiled:
+        monkeypatch.setattr(accel,'njit',True)
+        monkeypatch.setattr(accel,'_compiled_sse_order_ledger',accel._sse_order_ledger)
+    frame=residual()
+    if shape=='pure':
+        frame=frame.loc[frame.seq.le(5)]
+    elif shape=='multi':
+        frame=pd.concat([frame.loc[frame.seq.le(5)],pd.DataFrame([
+            event(6,'trade',bid_id=10,ask_id=3,side='B',qty=2000,price_tick=100100),
+            event(7,'order',order_id=10,side='B',ord_type='L',qty=400,price_tick=100100),
+            event(8,'cancel','09:30:02',order_id=10,side='B',qty=100)])],ignore_index=True)
+    elif shape=='auction':
+        frame=frame.loc[frame.seq.le(3)].copy()
+        frame.loc[frame.order_id.eq(1),'price_tick']=100000
+        frame=pd.concat([frame,pd.DataFrame([event(5,'trade',bid_id=1,ask_id=2,side='N',qty=100,price_tick=100000)])],ignore_index=True)
+    if side=='S':
+        frame['side']=frame.side.map({'B':'S','S':'B','N':'N','':''})
+        frame[['bid_id','ask_id']]=frame[['ask_id','bid_id']].to_numpy()
+        positive=frame.price_tick.gt(0)
+        frame.loc[positive,'price_tick']=200000-frame.loc[positive,'price_tick']
+    frame['seq']=frame.seq+offset
+    for name in ('order_id','bid_id','ask_id'):
+        frame[name]=frame[name].where(frame[name].eq(0),frame[name]+offset)
+    expected=reconstruct_sse_orders(frame,window_spec=WINDOW,capture_book_state=False,accelerated=False)
+    actual=reconstruct_sse_orders(frame,window_spec=WINDOW,capture_book_state=False)
+    assert actual._numeric_order_projection is not None
+    assert list(actual.orders)==list(expected.orders)
+    assert {key:asdict(value) for key,value in actual.orders.items()}=={
+        key:asdict(value) for key,value in expected.orders.items()}
+    assert actual.diagnostics()==expected.diagnostics()
+    for endpoints in (False,True):
+        pd.testing.assert_frame_equal(public_order_facts(actual,include_source_endpoints=endpoints),
+            public_order_facts(expected,include_source_endpoints=endpoints),check_exact=True)
+
+
+@pytest.mark.parametrize('fault',['quantity','price','fifo','side','duplicate','direction','cancel','residual'])
+def test_numeric_native_ledger_retains_source_rejections(fault,monkeypatch):
+    from algobench import event_prestate_accel as accel
+    if accel.njit is None:
+        monkeypatch.setattr(accel,'njit',True)
+        monkeypatch.setattr(accel,'_compiled_sse_order_ledger',accel._sse_order_ledger)
+    frame=residual()
+    if fault=='quantity':frame.loc[frame.seq.eq(5),'qty']=601
+    if fault=='price':frame.loc[frame.seq.eq(5),'price_tick']=100100
+    if fault=='fifo':
+        frame.loc[frame.seq.eq(3),'price_tick']=100000
+        frame.loc[frame.seq.eq(5),'ask_id']=3
+    if fault=='side':frame.loc[frame.seq.eq(2),'side']='B'
+    if fault=='duplicate':frame.loc[frame.seq.eq(3),'order_id']=2
+    if fault=='direction':frame.loc[frame.seq.eq(5),'side']=''
+    if fault=='cancel':frame.loc[frame.seq.eq(7),'qty']=401
+    if fault=='residual':frame.loc[frame.seq.eq(5),'qty']=100
+    with pytest.raises(ValueError) as reference:
+        reconstruct_sse_orders(frame,window_spec=WINDOW,capture_book_state=False,accelerated=False)
+    with pytest.raises(type(reference.value),match=__import__('re').escape(str(reference.value))):
+        reconstruct_sse_orders(frame,window_spec=WINDOW,capture_book_state=False)
+
+
 def test_adjacent_quotes_equal_previous_checkpoints_and_remain_immutable():
     replay = reconstruct_sse_orders(residual(), window_spec=WINDOW)
     for order in replay.orders.values():

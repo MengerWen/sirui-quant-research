@@ -58,6 +58,11 @@ def prepare_event_prestate_kernel() -> None:
     # All replay inputs are read-only numerically; accept contiguous and
     # strided views through this signature instead of specializing per worker.
     _compiled_replay.disable_compile()
+    native_signature=(array(types.int8),)+(array(types.int64),)*7+(array(types.int8),
+        array(types.int64),array(types.int64),array(types.boolean),types.int64,types.boolean)
+    if native_signature not in _compiled_sse_order_ledger.overloads:
+        _compiled_sse_order_ledger.compile(native_signature)
+    _compiled_sse_order_ledger.disable_compile()
 
 # Scalar output matrix columns.
 (
@@ -162,6 +167,183 @@ class NumericOrderPrestate:
 
 def acceleration_available() -> bool:
     return bool(NUMBA_EVENT_PRESTATE_AVAILABLE)
+
+
+SSE_ORDER_PROJECTION_COLUMNS=('first_pos','add_pos','observed_qty','remaining','episode_end_seq',
+    'execution_exhausted','initial_qty','last_initial_pos','initial_extreme',
+    'first_window_initial_pos','window_extreme','last_window_initial_pos')
+
+
+def scan_sse_order_ledger(events,*,window_start,close_initial):
+    """严格原生账本的数组入口；不满足值域或资格时交回源状态机。"""
+    if njit is None:
+        return None
+    kinds=events.etype.map({'order':0,'trade':1,'cancel':2})
+    side=events.side.map({'B':1,'S':-1,'':0,'N':0})
+    if kinds.isna().any() or side.loc[events.etype.isin(('order','trade'))].isna().any():
+        return None
+    kind=kinds.to_numpy(np.int8)
+    sides=side.fillna(0).to_numpy(np.int8)
+    qty=events.qty.to_numpy(np.int64)
+    price=events.price_tick.to_numpy(np.int64)
+    owner=events.order_id.to_numpy(np.int64)
+    bid=events.bid_id.to_numpy(np.int64)
+    ask=events.ask_id.to_numpy(np.int64)
+    if (np.any(qty<=0) or qty.max()>np.iinfo(np.int64).max//(2*len(qty))
+            or np.any(owner[kind==0]<=0) or np.any((bid[kind==1]<=0)|(ask[kind==1]<=0))
+            or np.any(price[kind!=2]<=0) or np.any(sides[kind==0]==0)):
+        return None
+    ids=np.unique(np.concatenate((owner[owner>0],bid[bid>0],ask[ask>0])))
+    prices=np.unique(price[price>0])
+    if not len(ids) or not len(prices):
+        return None
+    seconds=events.ts.dt.hour*3600+events.ts.dt.minute*60+events.ts.dt.second
+    continuous=(((seconds>=34200)&(seconds<=41400))|((seconds>=46800)&(seconds<53820))).to_numpy(bool)
+    data,order_sides,initial_legs,pending,valid=_compiled_sse_order_ledger(kind,
+        events.seq.to_numpy(np.int64),events.ts.to_numpy('datetime64[ns]').view(np.int64),qty,price,
+        _slots(ids,owner),_slots(ids,bid),_slots(ids,ask),sides,ids,prices,continuous,
+        int(pd.Timestamp(window_start).value),bool(close_initial))
+    if not valid:
+        return None
+    born=np.flatnonzero(data[:,0]>=0)
+    born=born[np.argsort(data[born,0],kind='stable')]
+    return ids[born],order_sides[born],data[born],initial_legs,(int(ids[pending]) if pending>=0 else None)
+
+
+def _sse_order_ledger(kind,seq,ts,quantity,event_price,owner,bid,ask,side,ids,prices,continuous,
+        window_start,close_initial):
+    n,m=len(ids),len(prices)
+    data=np.zeros((n,12),dtype=np.int64)
+    for column in (0,1,4,5,7,9,11):
+        data[:,column]=-1
+    order_side=np.zeros(n,dtype=np.int8)
+    initial_legs=np.zeros(len(kind),dtype=np.int8)
+    traded=np.zeros(n,dtype=np.int64)
+    cancelled=np.zeros(n,dtype=np.int64)
+    coordinates=np.full(n,-1,dtype=np.int64)
+    following=np.full(n,-1,dtype=np.int64)
+    heads=np.full((2,m),-1,dtype=np.int64)
+    tails=np.full((2,m),-1,dtype=np.int64)
+    depth=np.zeros((2,m),dtype=np.int64)
+    best_bid,best_ask,pending=-1,m,-1
+    for pos in range(len(kind)):
+        active=-1
+        if kind[pos]==1:
+            a,b=bid[pos],ask[pos]
+            if a==b:
+                return data,order_side,initial_legs,pending,False
+            directed=continuous[pos] and side[pos]!=0
+            if directed:
+                active=a if side[pos]==1 else b
+            for leg in range(2):
+                slot=a if leg==0 else b
+                expected=1 if leg==0 else -1
+                if slot==active:
+                    if data[slot,1]>=0:
+                        return data,order_side,initial_legs,pending,False
+                    continue
+                coordinate=coordinates[slot]
+                if (data[slot,1]<0 or order_side[slot]!=expected or quantity[pos]>data[slot,3]):
+                    return data,order_side,initial_legs,pending,False
+                if directed:
+                    level_best=best_bid if leg==0 else best_ask
+                    if coordinate!=level_best or prices[coordinate]!=event_price[pos] or data[slot,3]<=0:
+                        return data,order_side,initial_legs,pending,False
+                    head=heads[leg,coordinate]
+                    while head>=0 and data[head,3]==0:
+                        head=following[head]
+                    heads[leg,coordinate]=head
+                    if head!=slot:
+                        return data,order_side,initial_legs,pending,False
+                elif ((leg==0 and prices[coordinate]<event_price[pos])
+                        or (leg==1 and prices[coordinate]>event_price[pos])):
+                    return data,order_side,initial_legs,pending,False
+        if pending>=0 and not ((kind[pos]==1 and active==pending) or (kind[pos]==0 and owner[pos]==pending)):
+            data[pending,4]=seq[pos]
+            pending=-1
+        if kind[pos]==0:
+            slot=owner[pos]
+            known=data[slot,0]>=0
+            if (data[slot,1]>=0 or (known and (order_side[slot]!=side[pos] or data[slot,4]>=0))
+                    or (known and data[slot,5]==0)):
+                return data,order_side,initial_legs,pending,False
+            if not known:
+                data[slot,0]=pos
+                order_side[slot]=side[pos]
+            data[slot,1]=pos
+            data[slot,2]+=quantity[pos]
+            data[slot,3]=quantity[pos]
+            data[slot,4]=seq[pos]
+            coordinate=np.searchsorted(prices,event_price[pos])
+            coordinates[slot]=coordinate
+            lane=0 if side[pos]==1 else 1
+            tail=tails[lane,coordinate]
+            if heads[lane,coordinate]<0:
+                heads[lane,coordinate]=slot
+            elif tail>=0:
+                following[tail]=slot
+            tails[lane,coordinate]=slot
+            depth[lane,coordinate]+=quantity[pos]
+            if lane==0 and coordinate>best_bid:
+                best_bid=coordinate
+            if lane==1 and coordinate<best_ask:
+                best_ask=coordinate
+            pending=-1
+        elif kind[pos]==1:
+            if active>=0:
+                if data[active,0]<0:
+                    data[active,0]=pos
+                    order_side[active]=side[pos]
+                elif order_side[active]!=side[pos] or data[active,4]>=0:
+                    return data,order_side,initial_legs,pending,False
+                data[active,2]+=quantity[pos]
+                data[active,6]+=quantity[pos]
+                data[active,7]=pos
+                extreme=data[active,8]
+                data[active,8]=event_price[pos] if extreme==0 else (
+                    max(extreme,event_price[pos]) if side[pos]==1 else min(extreme,event_price[pos]))
+                if ts[pos]>=window_start:
+                    if data[active,9]<0:
+                        data[active,9]=pos
+                    extreme=data[active,10]
+                    data[active,10]=event_price[pos] if extreme==0 else (
+                        max(extreme,event_price[pos]) if side[pos]==1 else min(extreme,event_price[pos]))
+                    data[active,11]=pos
+                initial_legs[pos]=side[pos]
+                pending=active
+            for leg in range(2):
+                slot=bid[pos] if leg==0 else ask[pos]
+                if slot!=active:
+                    data[slot,3]-=quantity[pos]
+                    depth[leg,coordinates[slot]]-=quantity[pos]
+                traded[slot]+=quantity[pos]
+            if active>=0:
+                lane=1 if side[pos]==1 else 0
+                coordinate=np.searchsorted(prices,event_price[pos])
+                data[active,5]=int(depth[lane,coordinate]==0)
+        else:
+            slot=owner[pos]
+            if (slot<0 or data[slot,1]<0 or quantity[pos]>data[slot,3]
+                    or (side[pos]!=0 and side[pos]!=order_side[slot])):
+                return data,order_side,initial_legs,pending,False
+            data[slot,3]-=quantity[pos]
+            lane=0 if order_side[slot]==1 else 1
+            depth[lane,coordinates[slot]]-=quantity[pos]
+            cancelled[slot]+=quantity[pos]
+        while best_bid>=0 and depth[0,best_bid]==0:
+            best_bid-=1
+        while best_ask<m and depth[1,best_ask]==0:
+            best_ask+=1
+    proof=pending if close_initial else -1
+    if pending>=0 and close_initial:
+        data[pending,4]=seq[-1]
+    for slot in range(n):
+        if data[slot,2]!=traded[slot]+cancelled[slot]+data[slot,3]:
+            return data,order_side,initial_legs,proof,False
+    return data,order_side,initial_legs,proof,True
+
+
+_compiled_sse_order_ledger=njit(cache=True,nogil=True)(_sse_order_ledger) if njit else _sse_order_ledger
 
 
 def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_lookback_ms=1000,

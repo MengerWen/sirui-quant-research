@@ -17,6 +17,8 @@ def public_order_facts(replay: SSEReconstruction,*,include_source_endpoints=Fals
     """按深市 public_order_facts 的 schema 投影 r2/r3 已认证的 W5 字段。"""
     if replay.replay_version != 'sse-native-resting-v2':
         raise ValueError('SSE public v5 requires sse-native-resting-v2')
+    if replay._numeric_order_projection is not None:
+        return _numeric_public_order_facts(replay,include_source_endpoints=include_source_endpoints)
     start = replay.day + pd.Timedelta(hours=9, minutes=30)
     rows = []
     for oid, order in replay.orders.items():
@@ -43,6 +45,38 @@ def public_order_facts(replay: SSEReconstruction,*,include_source_endpoints=Fals
     if include_source_endpoints:
         for name in ('first_native_seq','native_add_seq','last_initial_seq'):
             frame[name]=pd.array([row[name] for row in rows],dtype='Int64')
+    return frame.set_index('order_id',drop=False)
+
+
+def _numeric_public_order_facts(replay,*,include_source_endpoints):
+    from .event_prestate_accel import SSE_ORDER_PROJECTION_COLUMNS
+    ids,sides,values=replay._numeric_order_projection
+    data={name:values[:,i] for i,name in enumerate(SSE_ORDER_PROJECTION_COLUMNS)}
+    first,add=data['first_pos'],data['add_pos']
+    has_add=add>=0
+    sequence=replay.events.seq.to_numpy(np.int64)
+    prices=replay.events.price_tick.to_numpy(np.int64)
+    timestamps=replay.events.ts.to_numpy('datetime64[ns]')
+    first_time=timestamps[np.where(data['first_window_initial_pos']>=0,data['first_window_initial_pos'],first)]
+    ends=data['episode_end_seq']
+    if np.any(ends<0):
+        ends=ends.astype(float)
+        ends[ends<0]=np.nan
+    def optional_sequence(positions):
+        return pd.arrays.IntegerArray(sequence[np.maximum(positions,0)].copy(),positions<0)
+    extra=('first_native_seq','first_native_ts','native_add_seq','last_initial_seq','initial_deepest_price')
+    frame=pd.DataFrame(dict(order_id=ids,side=np.where(sides==1,'B','S'),quantity=data['observed_qty'],
+        has_add=has_add,initial_quantity=data['initial_qty'],
+        display_price=np.where(has_add,prices[np.maximum(add,0)],np.nan),
+        execution_price=np.where(data['first_window_initial_pos']>=0,data['window_extreme'],np.nan),
+        first_time=first_time,initial_end_seq=ends,
+        last_initial_time=np.where(data['last_window_initial_pos']>=0,
+            timestamps[np.maximum(data['last_window_initial_pos'],0)],first_time),
+        removed_cancel_seq=[None]*len(ids),complete=data['episode_end_seq']>=0,
+        first_native_seq=pd.array(sequence[first],dtype='Int64'),first_native_ts=timestamps[first],
+        native_add_seq=optional_sequence(add),last_initial_seq=optional_sequence(data['last_initial_pos']),
+        initial_deepest_price=np.where(data['initial_qty']>0,data['initial_extreme'],np.nan)),
+        columns=(*FACT_COLUMNS,*extra) if include_source_endpoints else FACT_COLUMNS)
     return frame.set_index('order_id',drop=False)
 
 
@@ -73,7 +107,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     if phase is not None and phase.excluded:
         raise SSEDayExcluded('停牌（阶段码）')
     replay = reconstruction or reconstruct_eligible(events, window_spec=window_spec,
-        status=phase if phase is not None else PhaseStatus(), capture_book_state=False)
+        status=phase if phase is not None else PhaseStatus(), capture_book_state=False,accelerated=accelerated)
     finish('reconstruction', start)
     if channel_index.clock != EQUITY_CLOCK:
         raise ValueError('SSE public input requires Q_equity')
