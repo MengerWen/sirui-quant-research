@@ -37,3 +37,26 @@ def test_config_rejects_expansion_of_the_authorized_scope(tmp_path,key,value):
     changed=tmp_path/'config.json';changed.write_text(json.dumps(config))
     with pytest.raises(ValueError,match='authorized scope'):
         research.load_config(changed)
+
+
+def test_real_public_builder_ignores_appended_or_changed_post_cutoff_messages(monkeypatch):
+    sys.path.insert(0,str(research.REPO/'因子/algobench/tests'))
+    from test_sse_order_flow import tables,book
+    from algobench.sse_channel_sequence import build_channel_index,EQUITY_CLOCK
+    from algobench.sse_phase import PhaseStatus
+    pd=research.pd
+    monkeypatch.setattr(research,'DAY','2026-06-30')
+    monkeypatch.setattr(research,'PHASES',{'600000':PhaseStatus(True)})
+    values=[]
+    for quantity in (1,100000):
+        raw=tables(book()+[(4,'09:30:00',10,'B',100,9.98),
+                          (999,'09:35:01',999,'B',quantity,1000.)],[],[])
+        source=dict(zip(('order','trade','cancel'),raw))
+        monkeypatch.setattr(research,'TABLES',source)
+        monkeypatch.setattr(research,'GROUPS',{n:f.groupby('code').indices for n,f in source.items()})
+        index=build_channel_index(raw[1],raw[0],raw[2],day='2026-06-30',channel_no=5,clock=EQUITY_CLOCK)
+        monkeypatch.setattr(research,'CLOCKS',{5:index})
+        value,_=research.public_input('600000')
+        values.append(value)
+    for name in ('events','lifecycle','event_prestate'):
+        pd.testing.assert_frame_equal(getattr(values[0],name),getattr(values[1],name),check_exact=True)

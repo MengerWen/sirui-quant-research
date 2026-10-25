@@ -479,6 +479,31 @@ def build_aggressive_clusters(
                 "state_response": response,
             }
         )
+    return _cluster_aggressive_rows(node_rows, wall_scale=wall_scale, event_scale=event_scale,
+        qty_scale=qty_scale, power=power, depth_scale=depth_scale)
+
+
+def regroup_aggressive_clusters(nodes: pd.DataFrame, *, theta_wall_seconds: float,
+        theta_events: float, theta_qty: float, p: float, c_depth_consumption: float,
+        c_state_response_ratio: float) -> AggressiveClusterArtifact:
+    """复用正式节点和同一归组正文；只重算当前参数所需的统计。"""
+    if tuple(nodes.columns) != AGGRESSIVE_NODE_COLUMNS or nodes.order_id.duplicated().any():
+        raise ValueError('aggressive regrouping requires unique certified formal nodes')
+    response_scale=_positive(c_state_response_ratio,'c_state_response_ratio')
+    rows=nodes.to_dict('records')
+    for row in rows:
+        qty=_optional_non_negative(row['submit_qty'])
+        recent=_optional_non_negative(row['recent_trade_qty_pre'])
+        row['state_response']=(sat(recent/qty,c=response_scale)
+            if qty is not None and qty>0 and recent is not None else math.nan)
+    return _cluster_aggressive_rows(rows,
+        wall_scale=_positive(theta_wall_seconds,'theta_wall_seconds'),
+        event_scale=_positive(theta_events,'theta_events'),
+        qty_scale=_positive(theta_qty,'theta_qty'),power=_positive(p,'p'),
+        depth_scale=_positive(c_depth_consumption,'c_depth_consumption'))
+
+
+def _cluster_aggressive_rows(node_rows, *, wall_scale, event_scale, qty_scale, power, depth_scale):
     if not node_rows:
         return AggressiveClusterArtifact(
             nodes=_empty_aggressive_nodes(), clusters=_empty_aggressive_clusters()
