@@ -227,7 +227,7 @@ def test_public_shared_windows_preserve_both_variant_supports_across_batches(mon
     full, _ = adapt_tables(raw)
     quote = resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
     scales = dict.fromkeys(OBSERVED_SCALES,1.)
-    scales['theta_marketability_ticks'] = 1.
+    scales['theta_marketability_ticks'] = 7.
     diagnostics = [{},{}]
     results = [collect_structural(value if shared else full,window_spec=replace(WINDOW,market='XSHG'),quote=quote,
         scales=scales,share_window_features=shared,telemetry_out=diagnostic)

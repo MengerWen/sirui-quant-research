@@ -52,6 +52,8 @@ PAIR_REPLAY_BUDGET = None
 INPUT_ARENA = None
 CONTROL_STAGING_ROOT = Path('/home/wenjie/.local/state/sirui/sse-calibration-speed/control-staging')
 CONTROL_TIMINGS = []
+MARKETABILITY_METHOD = 'public-entry-v1'
+VALIDATE_PUBLIC_ENTRY = False
 
 
 def cleaned(value):
@@ -202,8 +204,17 @@ def collect_stock(code):
                 else:
                     row['input_payload'] = item
                 pack_seconds = time.perf_counter()-packed_at
+            entry = {}
             row['kernel'] = collect_kernels(value, window_spec=SPEC, quote=quote, config=CONFIG,
-                candidate_replay=candidate_replay)
+                candidate_replay=candidate_replay, marketability_out=entry)
+            if entry:
+                row['marketability_support'] = entry['sample'].support
+                if VALIDATE_PUBLIC_ENTRY:
+                    from algobench.formal_public_marketability_calibration import collect_public_marketability
+                    from sse_method_research_reference import verify_public_entry_scalar
+                    sample=collect_public_marketability(value,window_spec=SPEC,quote=quote,retain_observations=True)
+                    row['public_entry_scalar_reference']=verify_public_entry_scalar(value,quote=quote,
+                        window_spec=SPEC,sample=sample)
             if candidate_replay is not None:
                 row['candidate_capture']=dict(retained_bytes=candidate_replay.byte_count,
                     ready=candidate_replay.ready,overflowed=candidate_replay.overflowed)
@@ -324,8 +335,7 @@ def balanced_resident_shards(codes,weights,workers):
 def resident_schedule(reference,*,codes,source,workers):
     publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
     summary,sha=publication.read_json(reference,with_sha256=True)
-    if (summary['date']!=DAY or summary['source']!=source or summary['scope']!=scope_manifest()
-            or summary['kernel_config_sha256']!=CONFIG.config_hash):
+    if summary['date']!=DAY or summary['source']!=source or summary['scope']!=scope_manifest():
         raise ValueError('resident scheduling reference identity differs')
     phases=[]
     for name in ('kernel_records','structural_records'):
@@ -351,7 +361,7 @@ def checked_pool(function, codes, budget=1200, workers=16, executor=None):
 
 
 def summary_rows(rows):
-    return [{k:v for k,v in row.items() if k not in ('supports','variant_supports','input_payload')}
+    return [{k:v for k,v in row.items() if k not in ('supports','variant_supports','input_payload','marketability_support')}
             for row in rows]
 
 
@@ -502,6 +512,8 @@ def main():
     global INPUT_ARENA, CONTROL_STAGING_ROOT
     global RESIDENT_INPUT, RESIDENT_BARRIER
     global PAIR_REPLAY_BUDGET
+    global MARKETABILITY_METHOD
+    global VALIDATE_PUBLIC_ENTRY
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode', choices=('small','p75','closeout'), required=True)
     parser.add_argument('--root', type=Path, required=True)
@@ -521,10 +533,17 @@ def main():
     parser.add_argument('--candidate-replay-memory-gib',type=int,default=0)
     parser.add_argument('--f40-candidate-memory-mib',type=int,default=1024)
     parser.add_argument('--certify-f40-length',action='store_true')
+    parser.add_argument('--marketability-method', choices=('public-entry-v1','bbo-reference-v1'),
+                        default='public-entry-v1')
+    parser.add_argument('--source-hot',type=Path)
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
         raise ValueError('pilot requires wenjie and the published target revision')
     ROOT, HOT = args.root, args.hot
+    MARKETABILITY_METHOD=args.marketability_method
+    VALIDATE_PUBLIC_ENTRY=args.mode=='small'
+    if args.source_hot is not None and not args.retain_input:
+        raise ValueError('a shared certified source requires explicit retention')
     CONTROL_STAGING_ROOT=args.control_staging
     STOCK_GC = args.worker_gc
     INPUT_PROJECTION = args.input_projection
@@ -546,15 +565,16 @@ def main():
     require_empty_result_prefix(ROOT,publication)
     if HOT.exists() and not args.resume_hot:
         raise ValueError('pilot result root must be new; hot reuse must be explicit')
-    if HOT.is_symlink() or not str(HOT).startswith('/tmp/wenjie-sse-calibration-'):
+    if HOT.is_symlink() or not str(HOT).startswith(('/tmp/wenjie-sse-calibration-',
+            '/tmp/wenjie-sse-marketability-f26-research-')):
         raise ValueError('pilot hot root must be an owned task directory')
     HOT.mkdir(parents=True,exist_ok=args.resume_hot)
     if HOT.stat().st_uid != os.getuid():
         raise ValueError('pilot hot directory owner differs')
     before, start = a.scope_sample(), time.perf_counter()
-    CONFIG = kernel_config()
+    CONFIG = kernel_config(marketability_method=MARKETABILITY_METHOD)
     # 仅固定代表日；没有全期启动入口。
-    a.DAY, a.HOT = DAY, HOT
+    a.DAY, a.HOT = DAY, args.source_hot or HOT
     mark = time.perf_counter()
     TABLES, paths, source = a.read_sse_tables()
     GROUPS = {name:frame.groupby('code', sort=False).indices for name,frame in TABLES.items()}
@@ -638,7 +658,8 @@ def main():
         fit = calibrate_hierarchical_kernel_scales([r['kernel'] for r in accepted], config=CONFIG, expected_dates=[DAY])
         scales = {name:estimate.theta for name,estimate in fit.scales.items()}
         kernel_sha = a.digest(cleaned([r['kernel'] for r in accepted]))
-        SCALES, binding = bind_marketability(scales, source_sha256=kernel_sha)
+        SCALES, binding = bind_marketability(scales, source_sha256=kernel_sha,
+                                             marketability_method=MARKETABILITY_METHOD)
         PHASE = 'reference' if args.mode == 'small' else 'structure'
         if RESIDENT_INPUT:
             shards,st=checked_pool(resident_structural_worker,[(PHASE,SCALES)]*stock_workers,
@@ -667,6 +688,14 @@ def main():
             raise ValueError('serial/reversed completion order changed support identity')
         consistency = dict(status='passed',stocks=len(codes),serial_workers=1,
             parallel_workers=min(16,len(codes)),parallel_worker_limit=16)
+    if MARKETABILITY_METHOD=='public-entry-v1':
+        order_supports={row['code']:row['marketability_support'] for row in accepted}
+        if set(order_supports)!={row['code'] for row in good}:
+            raise ValueError('independent order support coverage differs from structural stocks')
+        for row in good:
+            run=order_supports[row['code']]
+            row['supports']['theta_marketability_ticks']=run
+            row['support_identity']['theta_marketability_ticks']=support_identity(run)
     F40_SOURCES = {r['code']:r['f40_source'] for r in good}
     F40_PARAMETERS = StructuralCalibrationParameters(**SCALES)
     context = multiprocessing.get_context('fork')
@@ -737,7 +766,8 @@ def main():
         status_counts={s:sum(r['status']==s for r in structural) for s in ('passed','excluded','error')},
         kernel_config_sha256=CONFIG.config_hash,pilot_scales=SCALES,binding=binding,
         source_load_components=dict(a.SOURCE_TIMINGS),
-        intended_use='engineering_only_not_formal_parameters',formal_601_days_started=False,
+        intended_use='engineering_method_research_only',formal_601_days_started=False,
+        formal_factor_production_started=False,engineering_calibration_runs=1,research_factor_evaluations=0,
         formal_factor_computations=0,doris_queries=0,source_load_seconds=load_seconds,
         retained_input_consumer='authorized_performance_trials' if args.retain_input else None,
         channel_clock_build_seconds=clock_seconds,kernel_phase=kt,structural_phase=st,f40_stages=stages,
@@ -791,7 +821,8 @@ def main():
         restored=verify_closeout(ROOT,HOT,write_receipt=False)
         save(ROOT/'complete-timing.json',dict(persistent_restore_seconds=time.perf_counter()-mark,
             persistent_restore=restored,closeout=closeout,
-            wall_seconds=time.perf_counter()-start,scope=a.scope_sample(),target_seconds=60.,
+            wall_seconds=time.perf_counter()-start,scope=a.scope_sample(),
+            target_seconds=None if MARKETABILITY_METHOD=='public-entry-v1' else 60.,
             control_publication_timings=list(CONTROL_TIMINGS)))
     else:
         save(ROOT/'closeout.json',dict(**closeout,control_publication_timings=list(CONTROL_TIMINGS)))

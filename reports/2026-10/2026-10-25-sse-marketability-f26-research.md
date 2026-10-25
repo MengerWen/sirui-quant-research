@@ -29,3 +29,7 @@ wenjie 常规检出为 `main / 7e75cd6dc38e59723f095b11928228751f7adec1`，工�
 独立采样、互斥分解、宽整数身份、买卖镜像、三种报价单位、截止边界、候选度数不变性、完整/快投影一致、六字段来源及三级精确归约的 Windows 定向测试为 30 项通过、4 项跳过。跳过项需要 Numba/Linux 验收，不计为通过。原始日志在 `.artifacts/sse-marketability-f26-20261025/task1-r01.log`。
 
 目前尚未产生本任务工程尺度、P75 签收或 f26/f27 研究结论。
+
+Linux 在提交 `1917c20e` 上的定向回归为 34 项全部通过，包含 Windows 跳过的候选交接和双变体路径。guard 为 `sse-method-kernels-r01_20261025T073448Z_dbdfb23ec876494780bea7190da95e8e.json`。消费者与 BBO 边界的 Windows 回归为 279 项通过、4 项跳过；报价单位、运行 θ、px/act、编码/参考和缓存切换均有既有用例。
+
+P75 入口显式选择 `public-entry-v1` 或 `bbo-reference-v1`；默认使用独立方法。独立支持加入原 NPZ 库存及逐股 SHA 回读。旧 r14 仅用于同源调度 CPU 权重和兼容对照，不要求新配置 hash 与旧配置相同。原始认证热页可通过独立 `source-hot` 只读复用，新增事实及恢复暂存位于本任务自己的 hot 目录。

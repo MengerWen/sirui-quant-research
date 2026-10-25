@@ -31,6 +31,20 @@ def public_context(tick=100.):
         cancel_prestate=CancelColumnarLookup.from_event_prestate(cancel))
 
 
+@pytest.mark.parametrize('theta',[.25,7.])
+def test_public_entry_marketability_and_passivity_use_distinct_runtime_sentinel(theta):
+    from algobench.formal_factor_input import display_marketability
+    life=pd.DataFrame(dict(order_id=[1,2,3,4],side=['B','S','B','B'],
+        submit_price_tick=[9900.,10300.,9900.,9900.],
+        visible_has_add=[True,True,True,False],visible_initial_quantity=[0,0,20,100]))
+    pre=pd.DataFrame(dict(order_id=[1,2,3,4],best_bid_tick_pre=[9900.,10100.,9900.,9900.],
+        best_ask_tick_pre=[10100.]*4)).set_index('order_id')
+    actual=display_marketability(life,pre,theta,100.,options=FactorInputOptions(public_order_behavior=True))
+    expected=np.asarray([np.exp(-2/theta),np.exp(-2/theta),1.,1.])
+    np.testing.assert_array_equal(actual,expected)
+    np.testing.assert_array_equal(1-actual,1-expected)
+
+
 @pytest.mark.parametrize('tick', [25., 100.])
 def test_public_action_uses_verified_quote_unit_and_runtime_scale(tick):
     context = public_context(tick)
