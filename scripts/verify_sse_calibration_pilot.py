@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 from dataclasses import asdict, replace
 import hashlib
 import gc
@@ -42,6 +43,8 @@ F40_SOURCES = {}
 STOCK_GC = 'automatic'
 GC_TASKS = 0
 REUSE_INPUT = False
+RESIDENT_INPUT = False
+RESIDENT_BARRIER = None
 INPUT_PROJECTION = 'full'
 INPUT_CACHE = {}
 INPUT_ARENA = None
@@ -130,7 +133,9 @@ def collect_stock(code):
         restore_seconds = pack_seconds = 0.
         if cached is not None:
             mark = time.perf_counter()
-            if 'arena_offset' in cached:
+            if 'value' in cached:
+                value=cached.pop('value')
+            elif 'arena_offset' in cached:
                 with INPUT_ARENA.view(cached['arena_offset'],cached['arena_bytes']) as payload:
                     value=unpack_public_input({**cached,'payload':payload})
             else:
@@ -168,7 +173,10 @@ def collect_stock(code):
             adapter_phases=diagnostic['phases'], input_cache_hit=cached is not None,
             input_restore_seconds=restore_seconds, worker_pid=os.getpid())
         if PHASE == 'kernel':
-            if REUSE_INPUT:
+            if RESIDENT_INPUT:
+                INPUT_CACHE[code]=dict(value=value,native_events=event_count)
+                row['input_cache_mode']='resident_worker'
+            elif REUSE_INPUT:
                 packed_at = time.perf_counter()
                 item = pack_public_input(value)
                 item['native_events'] = event_count
@@ -218,6 +226,17 @@ def f40_worker(task):
     result = collect_f40_stage((str(HOT/'f40_sources'/f'{code}.parquet'), F40_SOURCES[code],
         stage, parameters, 1/math.log(2)))
     return dict(code=code, status='passed', supports=result[2], telemetry=result[3])
+
+
+def resident_structural_worker(task):
+    global PHASE,SCALES
+    PHASE,SCALES=task
+    RESIDENT_BARRIER.wait(timeout=1200)
+    codes=sorted(INPUT_CACHE,key=lambda c:(-INPUT_CACHE[c]['native_events'],c))
+    rows=[worker(code) for code in codes]
+    INPUT_CACHE.clear()
+    a.reclaim_worker_memory()
+    return dict(code=str(os.getpid()),status='passed',rows=rows)
 
 
 def checked_pool(function, codes, budget=1200, workers=16, executor=None):
@@ -364,6 +383,7 @@ def main():
     global STOCK_GC
     global REUSE_INPUT, INPUT_CACHE, INPUT_PROJECTION
     global INPUT_ARENA, CONTROL_STAGING_ROOT
+    global RESIDENT_INPUT, RESIDENT_BARRIER
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode', choices=('small','p75','closeout'), required=True)
     parser.add_argument('--root', type=Path, required=True)
@@ -378,6 +398,7 @@ def main():
     parser.add_argument('--control-staging',type=Path,default=CONTROL_STAGING_ROOT)
     parser.add_argument('--reuse-public-input', action='store_true')
     parser.add_argument('--anonymous-public-input', action='store_true')
+    parser.add_argument('--resident-public-input', action='store_true')
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
         raise ValueError('pilot requires wenjie and the published target revision')
@@ -385,7 +406,10 @@ def main():
     CONTROL_STAGING_ROOT=args.control_staging
     STOCK_GC = args.worker_gc
     INPUT_PROJECTION = args.input_projection
-    REUSE_INPUT = args.reuse_public_input or args.anonymous_public_input
+    RESIDENT_INPUT=args.resident_public_input
+    if RESIDENT_INPUT and args.anonymous_public_input:
+        raise ValueError('resident and anonymous input modes are mutually exclusive')
+    REUSE_INPUT = args.reuse_public_input or args.anonymous_public_input or RESIDENT_INPUT
     if args.mode=='closeout':
         print(json.dumps(verify_closeout(ROOT,HOT),ensure_ascii=False),flush=True)
         return
@@ -445,28 +469,44 @@ def main():
         from algobench.formal_worker_memory import AnonymousByteArena
         INPUT_ARENA=AnonymousByteArena(16*1024**3,multiprocessing.get_context('fork'))
     PHASE = 'kernel'
-    kernels, kt = checked_pool(worker, codes)
-    accepted = [r for r in kernels if r['status']=='passed']
-    cache_bytes = 0
-    INPUT_CACHE = {}
-    for row in sorted(accepted, key=lambda r:(-r['public_input_seconds'],r['code'])):
-        item = row.pop('input_payload', None)
-        size=item.get('arena_bytes',len(item.get('payload',b''))) if item is not None else 0
-        if item is not None and cache_bytes+size <= 16*1024**3:
-            INPUT_CACHE[row['code']] = item
-            cache_bytes += size
-    arena_telemetry=None
-    if INPUT_ARENA is not None:
-        INPUT_ARENA.seal()
-        arena_telemetry=dict(maximum_bytes=INPUT_ARENA.maximum_bytes,
-            allocated_bytes=INPUT_ARENA.position.value,sealed=True,persistent_files=0,backing='anonymous_memfd')
-    cache_stocks = len(INPUT_CACHE)
-    fit = calibrate_hierarchical_kernel_scales([r['kernel'] for r in accepted], config=CONFIG, expected_dates=[DAY])
-    scales = {name:estimate.theta for name,estimate in fit.scales.items()}
-    kernel_sha = a.digest(cleaned([r['kernel'] for r in accepted]))
-    SCALES, binding = bind_marketability(scales, source_sha256=kernel_sha)
-    PHASE = 'reference' if args.mode == 'small' else 'structure'
-    structural, st = checked_pool(worker,codes)
+    with ExitStack() as stock_resources:
+        stock_pool=None
+        stock_workers=min(16,len(codes))
+        if RESIDENT_INPUT:
+            context=multiprocessing.get_context('fork')
+            RESIDENT_BARRIER=context.Barrier(stock_workers)
+            stock_pool=stock_resources.enter_context(a.ProcessPoolExecutor(
+                max_workers=stock_workers,mp_context=context))
+        kernels, kt = checked_pool(worker, codes,executor=stock_pool)
+        accepted = [r for r in kernels if r['status']=='passed']
+        cache_bytes = 0
+        INPUT_CACHE = {}
+        for row in sorted(accepted, key=lambda r:(-r['public_input_seconds'],r['code'])):
+            item = row.pop('input_payload', None)
+            size=item.get('arena_bytes',len(item.get('payload',b''))) if item is not None else 0
+            if item is not None and cache_bytes+size <= 16*1024**3:
+                INPUT_CACHE[row['code']] = item
+                cache_bytes += size
+        arena_telemetry=None
+        if INPUT_ARENA is not None:
+            INPUT_ARENA.seal()
+            arena_telemetry=dict(maximum_bytes=INPUT_ARENA.maximum_bytes,
+                allocated_bytes=INPUT_ARENA.position.value,sealed=True,persistent_files=0,backing='anonymous_memfd')
+        cache_stocks = len(accepted) if RESIDENT_INPUT else len(INPUT_CACHE)
+        fit = calibrate_hierarchical_kernel_scales([r['kernel'] for r in accepted], config=CONFIG, expected_dates=[DAY])
+        scales = {name:estimate.theta for name,estimate in fit.scales.items()}
+        kernel_sha = a.digest(cleaned([r['kernel'] for r in accepted]))
+        SCALES, binding = bind_marketability(scales, source_sha256=kernel_sha)
+        PHASE = 'reference' if args.mode == 'small' else 'structure'
+        if RESIDENT_INPUT:
+            shards,st=checked_pool(resident_structural_worker,[(PHASE,SCALES)]*stock_workers,
+                workers=stock_workers,executor=stock_pool)
+            structural=sorted([row for shard in shards for row in shard['rows']]+
+                [row for row in kernels if row['status']=='excluded'],key=lambda r:r['code'])
+            if [r['code'] for r in structural]!=sorted(codes) or any(r['status']=='error' for r in structural):
+                raise ValueError('resident structural coverage or stock status differs')
+        else:
+            structural, st = checked_pool(worker,codes)
     good = [r for r in structural if r['status']=='passed']
     INPUT_CACHE = {}
     if INPUT_ARENA is not None:
@@ -542,7 +582,8 @@ def main():
         worker_gc=args.worker_gc,input_projection=args.input_projection,
         worker_gc_contract=('young_each_stock_full_every_32_or_70GiB'
             if STOCK_GC=='stock_boundary' else 'python_automatic'),
-        input_cache=dict(mode=('sealed_anonymous_memory_lz4' if args.anonymous_public_input else
+        input_cache=dict(mode=('resident_worker' if RESIDENT_INPUT else
+            'sealed_anonymous_memory_lz4' if args.anonymous_public_input else
             'memory_only_lz4_pickle5' if REUSE_INPUT else 'rebuild_from_certified_source'),
             stocks=cache_stocks, compressed_bytes=cache_bytes,
             anonymous_memory=arena_telemetry,
@@ -580,7 +621,7 @@ def main():
         restored=verify_closeout(ROOT,HOT,write_receipt=False)
         save(ROOT/'complete-timing.json',dict(persistent_restore_seconds=time.perf_counter()-mark,
             persistent_restore=restored,closeout=closeout,
-            wall_seconds=time.perf_counter()-start,scope=a.scope_sample(),target_seconds=180.,
+            wall_seconds=time.perf_counter()-start,scope=a.scope_sample(),target_seconds=60.,
             control_publication_timings=list(CONTROL_TIMINGS)))
     else:
         save(ROOT/'closeout.json',dict(**closeout,control_publication_timings=list(CONTROL_TIMINGS)))

@@ -41,3 +41,9 @@
 ## 双变体一次遍历的复用依据
 
 服务器 `projection-profile-r01` 的 600584、600667 已逐项通过旧 r19 的五项 kernel、全部结构与双变体支持身份及 F40 事实 SHA 对照。600584 结构剖析中 `_compute_weighted_action_windows` 自耗 7.99 秒、`_consume_actions` 自耗 7.00 秒；当前两套 reducer 仍各做评分和局部归约，并复制窗口缓存。复用 `PairReducerSink` 的评分及局部归约，仅追加第二变体的 `BboResponseInputs` 和 collector；同一 own/opp 几何只调用一次原窗口生成函数，再分别调用原 `_reduce_zero_penalty_responses`。几何、参数或来源不一致则回退各自 collector。共享计数单列记录，不作为缓存命中。独立双 reducer 继续作为精确测试参考。
+
+## 同进程保留公开输入的复用依据
+
+已有匿名内存路径虽避免持久快照，仍累计花费 110.71 worker 秒编码、91.44 worker 秒恢复。继续复用 `worker`、`checked_pool`、fork executor、内存 guard 和同一 FactorInput；新增可选驻留模式，让第一遍任务在所属工作进程保留只读输入。全局 θ 冻结后，向相同进程传入参数，并通过 16 方屏障确保每个进程只处理一次自己的驻留股票。完成结构采集即释放进程。输入不编码、不跨 IPC、不落盘；完整数值工作仍在同一计时命令内。账户累计内存由既有 100 GiB guard 约束，超限不能降级冒充通过。正确性用同一进程的输入重复消费和全股基线对照验收。
+
+主运行副本因另一个 Python 进程仍引用而暂留 `14e11b548357bd120a63d6a3873baf4aa9249056`。本轮为隔离验证创建 `/home/wenjie/src/sirui-sse60-20261025` detached worktree，起点为已推送 main 的 `1aba141ba914d81e89648d829f6da0c54d83397f`；源码来自 GitHub，未移动或中断原运行。后续完整交付仍须在主副本无引用时快进同步，并清理这个自有 worktree。
