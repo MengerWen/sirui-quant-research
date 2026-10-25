@@ -5,7 +5,7 @@ from algobench.formal_bbo_response_features import _window_tree,_window_counts,_
 
 
 def test_response_upper_covers_original_numpy_exponential_at_step_and_underflow_boundaries():
-    boundary=np.r_[np.arange(1,1024)*.14,np.arange(1,1024)*.133]
+    boundary=np.r_[np.arange(1,1024)*.0010006,np.arange(1,1024)*.0010004]
     values=np.r_[0.,np.nextafter(0.,1.),np.logspace(-18,5,4001),boundary,
         np.nextafter(boundary,0.),np.nextafter(boundary,np.inf),np.inf]
     actual=np.asarray([_response_upper(float(x)) for x in values])

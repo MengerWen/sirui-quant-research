@@ -87,17 +87,17 @@ def _window_counts(starts,stops,prices,buy,quotes,low,high,leaves):
 
 
 def _response_upper(x):
-    # exp(0.14)>8/7；截断步数放宽界，余量覆盖界计算和 best/strength 的舍入。
-    steps=min(int(x/.14),512) if np.isfinite(x) else 0
-    return (.875**max(steps,0))*(1.+1e-12)
+    # exp(0.0010006)>1/0.999；截断步数放宽界，余量覆盖界计算和归一化舍入。
+    steps=int(min(x/.0010006,80_000.)) if np.isfinite(x) else 0
+    return (.999**max(steps,0))*(1.+1e-12)
 
 
 def _response_lower(x):
-    # exp(0.133)<8/7；只保留下界，最终响应仍由原 NumPy 指数与乘法计算。
+    # exp(0.0010004)<1/0.999；最终响应仍由原 NumPy 指数与乘法计算。
     if not np.isfinite(x) or x>80.:
         return 0.
-    steps=int(np.ceil((max(x,0.)*(1.+1e-12)+1e-12)/.133))
-    return (.875**steps)*(1.-1e-12)
+    steps=int(np.ceil((max(x,0.)*(1.+1e-12)+1e-12)/.0010004))
+    return (.999**steps)*(1.-1e-12)
 
 
 def _pruned_ranges(starts,stops,prices,buy,action_ts,action_seq,amplitudes,
