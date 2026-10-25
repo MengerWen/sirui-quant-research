@@ -2228,7 +2228,6 @@ def score_candidate_components(
         "price_gate_lane",
         "price_gate_distance_ticks",
         "replacement_marketability",
-        "special_marketability_tick_gap",
     }
     has_lane_price = bool(lane_columns.intersection(candidates.columns))
     if include_price:
@@ -2321,11 +2320,13 @@ def score_candidate_components(
             price_similarity[limit_mask] = np.exp(
                 -tick_distance[limit_mask] / price_scale
             )
-        price_similarity[special_mask] = positive_exponential_decay_array(
-            pd.to_numeric(result["special_marketability_tick_gap"], errors="coerce")
-            .to_numpy(dtype=np.float64)[special_mask],
-            theta=theta_marketability_ticks,
-        )
+        if special_mask.any():
+            _require_columns(result, {"special_marketability_tick_gap"}, "special-lane candidates")
+            price_similarity[special_mask] = positive_exponential_decay_array(
+                pd.to_numeric(result["special_marketability_tick_gap"], errors="coerce")
+                .to_numpy(dtype=np.float64)[special_mask],
+                theta=theta_marketability_ticks,
+            )
         if np.any(~np.isfinite(price_similarity)):
             raise ValueError(
                 "gated pair edge has an unobservable price component"
