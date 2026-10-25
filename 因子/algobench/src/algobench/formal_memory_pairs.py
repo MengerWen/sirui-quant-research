@@ -22,6 +22,7 @@ class CurrentRunPairReplay:
         self.columns, self.budget = tuple(columns), budget
         self.views, self.byte_count = [], 0
         self.ready, self.overflowed = False, False
+        self.canonical_events = self.prepared_inputs = None
         self.source_frames = (owner.events, owner.lifecycle, owner.event_prestate)
 
     def require_owner(self, owner, *, window, quote):
@@ -67,6 +68,7 @@ class CurrentRunPairReplay:
         self.budget.release(self.byte_count)
         self.byte_count = 0
         self.ready = False
+        self.canonical_events = self.prepared_inputs = None
 
     def replay(self, *, sinks, lifecycle, event_prestate, gate, quote, date, code,
                cancel_shard_index, cancel_shard_count, cancel_shard_mode, projected_columns):

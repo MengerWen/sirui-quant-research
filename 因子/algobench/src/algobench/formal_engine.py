@@ -1306,6 +1306,10 @@ def _produce_pair_candidate_source(
             )
         )
     sinks.extend(pair_candidate_sinks)
+    from .formal_memory_pairs import CurrentRunPairReplay
+    for sink in pair_candidate_sinks:
+        if isinstance(sink, CurrentRunPairReplay):
+            sink.prepared_inputs = prepared_inputs
     resolved_gate_config = candidate_gate_config or CandidateGateConfig(
         pair_horizon_seconds=max_wall_seconds,
         event_horizon=max_event_count,
@@ -3187,6 +3191,11 @@ class _SharedArtifactBuild:
         self.window = self.window_spec or default_factor_window_spec()
         if not isinstance(self.window, FactorWindowSpec):
             raise TypeError("window_spec must be a FactorWindowSpec")
+        if self.pair_candidate_replay is not None:
+            self.pair_candidate_replay.require_owner(self.factor_input,
+                window=self.window,quote=self.quote_tick_metadata)
+            if self.pair_candidate_replay.canonical_events is not None:
+                self.events=self.pair_candidate_replay.canonical_events
         if self.pair_lifecycle_projection and self.event_replay_mode != "legacy":
             raise ValueError("pair lifecycle projection requires legacy replay mode")
         if self.pair_lifecycle_projection and self.build_pair_stock_context_on_return:
@@ -3324,8 +3333,11 @@ class _SharedArtifactBuild:
                 graph.get(Artifact.PRESTATE)
                 value = self.factor_input.lifecycle
                 if self.pair_direct_preparation:
-                    _, self.direct_pair_inputs = _prepare_direct_pair_inputs(
-                        self.windows, self.factor_input.event_prestate,materialize_lifecycle=False)
+                    if self.pair_candidate_replay is not None and self.pair_candidate_replay.prepared_inputs is not None:
+                        self.direct_pair_inputs=self.pair_candidate_replay.prepared_inputs
+                    else:
+                        _, self.direct_pair_inputs = _prepare_direct_pair_inputs(
+                            self.windows, self.factor_input.event_prestate,materialize_lifecycle=False)
             elif self.prepared_pair_lifecycle is not None:
                 graph.get(Artifact.PRESTATE)
                 value = self.prepared_pair_lifecycle

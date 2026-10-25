@@ -132,12 +132,21 @@ def test_current_run_candidates_preserve_fresh_kernels_and_supports(monkeypatch,
     assert replay.ready==(budget_bytes>1)
     assert replay.overflowed==(budget_bytes==1)
     assert budget.used.value==replay.byte_count<=budget_bytes
+    if replay.ready:
+        assert replay.canonical_events is not None and replay.prepared_inputs is not None
     for theta in (1.,3.):
         scales=dict.fromkeys((*OBSERVED_SCALES,'theta_marketability_ticks'),theta)
         diagnostics=[{},{}]
-        results=[collect_structural(value,window_spec=window,quote=quote,scales=scales,
-            telemetry_out=out,candidate_replay=source)
-            for out,source in zip(diagnostics,(None,replay))]
+        results=[]
+        for out,source in zip(diagnostics,(None,replay)):
+            with monkeypatch.context() as scoped:
+                if source is not None and source.ready:
+                    def repeated(*args,**kwargs):
+                        raise AssertionError('prepared current-run inputs were recomputed')
+                    scoped.setattr(formal_engine,'canonicalize_event_block',repeated)
+                    scoped.setattr(formal_engine,'_prepare_direct_pair_inputs',repeated)
+                results.append(collect_structural(value,window_spec=window,quote=quote,scales=scales,
+                    telemetry_out=out,candidate_replay=source))
         assert diagnostics[0]['bbo_positive_candidate_counts']==diagnostics[1]['bbo_positive_candidate_counts']
         for lane in (0,3):
             a,b=(r[0].supports if lane==0 else r[3] for r in results)
