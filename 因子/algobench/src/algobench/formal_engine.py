@@ -1274,6 +1274,7 @@ def _produce_pair_candidate_source(
     cancel_shard_mode: str = "contiguous",
     prepared_inputs: PreparedPairCandidateInputs | None = None,
     projected_columns: Sequence[str] | None = None,
+    pair_candidate_replay: object | None = None,
 ) -> PairCandidateStore | ReducedPairCandidateSource:
     """Produce one pair stream and select a materialized or summary source."""
 
@@ -1312,29 +1313,38 @@ def _produce_pair_candidate_source(
     # A complete logical fingerprint consumes the full canonical candidate row.
     if compute_logical_fingerprint or execution.create_parquet_sink:
         projected_columns = None
-    outcome = produce_pair_candidate_stream(
-        lifecycle,
-        event_prestate,
-        sinks=sinks,
-        source_events=source_events,
-        max_wall_seconds=(
-            resolved_gate_config.pair_horizon_nanoseconds / 1_000_000_000
-        ),
-        max_event_count=max_event_count,
-        candidate_gate_config=resolved_gate_config,
-        date=date,
-        code=code,
-        quote_tick_metadata=quote_tick_metadata,
-        batch_config=batch_config,
-        full_enumeration_audit=full_enumeration_audit,
-        candidate_batch_workers=candidate_batch_workers,
-        candidate_batch_queue_depth=candidate_batch_queue_depth,
-        cancel_shard_index=cancel_shard_index,
-        cancel_shard_count=cancel_shard_count,
-        cancel_shard_mode=cancel_shard_mode,
-        prepared_inputs=prepared_inputs,
-        projected_columns=projected_columns,
-    )
+    if pair_candidate_replay is not None:
+        if execution.create_parquet_sink or compute_logical_fingerprint or collect_replacement_order_ids:
+            raise ValueError('current-run candidate replay requires reduced array consumers')
+        outcome = pair_candidate_replay.replay(sinks=sinks, lifecycle=lifecycle,
+            event_prestate=event_prestate, gate=resolved_gate_config, quote=quote_tick_metadata,
+            date=date, code=code, cancel_shard_index=cancel_shard_index,
+            cancel_shard_count=cancel_shard_count, cancel_shard_mode=cancel_shard_mode,
+            projected_columns=projected_columns)
+    else:
+        outcome = produce_pair_candidate_stream(
+            lifecycle,
+            event_prestate,
+            sinks=sinks,
+            source_events=source_events,
+            max_wall_seconds=(
+                resolved_gate_config.pair_horizon_nanoseconds / 1_000_000_000
+            ),
+            max_event_count=max_event_count,
+            candidate_gate_config=resolved_gate_config,
+            date=date,
+            code=code,
+            quote_tick_metadata=quote_tick_metadata,
+            batch_config=batch_config,
+            full_enumeration_audit=full_enumeration_audit,
+            candidate_batch_workers=candidate_batch_workers,
+            candidate_batch_queue_depth=candidate_batch_queue_depth,
+            cancel_shard_index=cancel_shard_index,
+            cancel_shard_count=cancel_shard_count,
+            cancel_shard_mode=cancel_shard_mode,
+            prepared_inputs=prepared_inputs,
+            projected_columns=projected_columns,
+        )
     summary = next(
         (
             value
@@ -1815,6 +1825,7 @@ def build_shared_artifacts(
     build_pair_stock_context_on_return: bool = True,
     pair_lifecycle_projection: bool = False,
     pair_direct_preparation: bool = False,
+    pair_candidate_replay: object | None = None,
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
     return _SharedArtifactBuild(
@@ -1860,6 +1871,7 @@ def build_shared_artifacts(
         build_pair_stock_context_on_return=build_pair_stock_context_on_return,
         pair_lifecycle_projection=pair_lifecycle_projection,
         pair_direct_preparation=pair_direct_preparation,
+        pair_candidate_replay=pair_candidate_replay,
     ).run()
 
 
@@ -3151,6 +3163,7 @@ class _SharedArtifactBuild:
     build_pair_stock_context_on_return: bool
     pair_lifecycle_projection: bool
     pair_direct_preparation: bool
+    pair_candidate_replay: object | None
 
     def run(self):
         try:
@@ -3478,6 +3491,7 @@ class _SharedArtifactBuild:
                     else None
                 ),
                 projected_columns=self.pair_candidate_projected_columns,
+                pair_candidate_replay=self.pair_candidate_replay,
             )
             if self.pair_cancel_workers > 1:
                 if len(reduction_sinks) != 1 or len(self.pair_candidate_sinks) != 1 or self.pair_cancel_shard_count != 1 or self.execution.create_parquet_sink or self.compute_pair_logical_fingerprint or self.collect_pair_replacement_order_ids:

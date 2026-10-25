@@ -79,7 +79,8 @@ def bind_marketability(scales, *, source_sha256):
         scope_sha256=scope_manifest()['content_sha256'])
 
 
-def _build(value, *, window_spec, quote, sinks, execution, structural=True, direct_pairs=True):
+def _build(value, *, window_spec, quote, sinks, execution, structural=True, direct_pairs=True,
+           candidate_replay=None):
     from .formal_artifact_graph import Artifact
     from .formal_engine import build_shared_artifacts, COUNT_PROXY_PAIR_BATCH_CONFIG
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
@@ -99,6 +100,11 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
         from run_open5m_kernel_calibration_szse_history import CALIBRATION_SUMMARY_STREAM_COLUMNS
         columns=CALIBRATION_SUMMARY_STREAM_COLUMNS
         required={Artifact.PAIRS}
+    if candidate_replay is not None:
+        candidate_replay.require_owner(value,window=window_spec,quote=quote)
+        if not structural:
+            columns=tuple(dict.fromkeys((*columns,*candidate_replay.columns)))
+            sinks=(*sinks,candidate_replay)
     return build_shared_artifacts(value.events, factor_input=value,
         replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True),
         window_spec=window_spec, quote_tick_metadata=quote, prestate_top_n=5,
@@ -109,17 +115,18 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
         pair_lifecycle_projection=direct_pairs, pair_direct_preparation=direct_pairs,
         pair_candidate_batch_config=COUNT_PROXY_PAIR_BATCH_CONFIG,
         pair_candidate_sinks=tuple(sinks), pair_execution_plan=execution, pair_scoring_mode='stream',
+        pair_candidate_replay=candidate_replay if structural and candidate_replay.ready else None,
         retain_market_impacts_dataframe=True, capture_exactness_evidence=False,
         compute_pair_logical_fingerprint=False, collect_pair_replacement_order_ids=False,
         full_pair_enumeration_audit=False)
 
 
-def collect_kernels(value, *, window_spec, quote, config, direct_pairs=True):
+def collect_kernels(value, *, window_spec, quote, config, direct_pairs=True,candidate_replay=None):
     from run_open5m_kernel_calibration_szse_history import _StreamingCalibrationSummarySink, PAIR_EXECUTION
     sink = _StreamingCalibrationSummarySink('.', run_id='sse-public', date=quote.date,
         code=quote.code, config=config)
     artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(sink,),
-        execution=PAIR_EXECUTION, structural=False, direct_pairs=direct_pairs)
+        execution=PAIR_EXECUTION, structural=False, direct_pairs=direct_pairs,candidate_replay=candidate_replay)
     summary = dict(sink.result.summary)
     close = getattr(artifacts.pair_candidates, 'close', None)
     if close:
@@ -185,7 +192,7 @@ class _PublicDualVariantReducer(_PublicVariantReducer):
 
 
 def collect_structural(value, *, window_spec, quote, scales, f40_source_path=None, both_variants=True,
-                       direct_pairs=True, share_window_features=True, telemetry_out=None):
+                       direct_pairs=True, share_window_features=True, telemetry_out=None,candidate_replay=None):
     from .formal_real_data_calibration import _structural_pair_reducer_sink, _structural_pair_execution_plan
     from .formal_f40_stages import write_f40_source
     from .formal_calibration_lineage import observed_replay_lineage
@@ -209,7 +216,12 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
             sink = _PublicVariantReducer(sink.plan,variant='px',window_features=features)
             sinks = [sink,_PublicVariantReducer(sink.plan,variant='act',window_features=features)]
     artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=sinks,
-                       execution=_structural_pair_execution_plan(), direct_pairs=direct_pairs)
+                       execution=_structural_pair_execution_plan(), direct_pairs=direct_pairs,
+                       candidate_replay=candidate_replay)
+    if telemetry_out is not None and candidate_replay is not None:
+        telemetry_out['candidate_replay']=dict(used=candidate_replay.ready,
+            retained_bytes=candidate_replay.byte_count,overflowed=candidate_replay.overflowed,
+            rows=candidate_replay.stats.candidate_row_count)
     result = collect_structural_calibration_observations(value.events, artifacts,
         StockMetadata('XSHG', 'STAR' if quote.code.startswith('688') else 'Main', 'global'),
         parameters=parameters, staged_f40=True, active_groups=CORRECTED344_GROUPS)

@@ -48,6 +48,7 @@ RESIDENT_INPUT = False
 RESIDENT_BARRIER = None
 INPUT_PROJECTION = 'full'
 INPUT_CACHE = {}
+PAIR_REPLAY_BUDGET = None
 INPUT_ARENA = None
 CONTROL_STAGING_ROOT = Path('/home/wenjie/.local/state/sirui/sse-calibration-speed/control-staging')
 CONTROL_TIMINGS = []
@@ -131,6 +132,7 @@ def collect_stock(code):
         if PHASES[code].excluded:
             return dict(code=code, status='excluded', reason='certified_phase')
         cached = INPUT_CACHE.get(code) if PHASE != 'kernel' else None
+        candidate_replay = cached.get('candidate_replay') if cached is not None else None
         restore_seconds = pack_seconds = 0.
         if cached is not None:
             mark = time.perf_counter()
@@ -174,8 +176,13 @@ def collect_stock(code):
             adapter_phases=diagnostic['phases'], input_cache_hit=cached is not None,
             input_restore_seconds=restore_seconds, worker_pid=os.getpid())
         if PHASE == 'kernel':
+            if PAIR_REPLAY_BUDGET is not None:
+                from algobench.formal_memory_pairs import CurrentRunPairReplay
+                from algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
+                candidate_replay=CurrentRunPairReplay(value,window=SPEC,quote=quote,
+                    columns=PAIR_REDUCER_STREAM_COLUMNS,budget=PAIR_REPLAY_BUDGET)
             if RESIDENT_INPUT:
-                INPUT_CACHE[code]=dict(value=value,native_events=event_count)
+                INPUT_CACHE[code]=dict(value=value,native_events=event_count,candidate_replay=candidate_replay)
                 row['input_cache_mode']='resident_worker'
             elif REUSE_INPUT:
                 packed_at = time.perf_counter()
@@ -195,11 +202,16 @@ def collect_stock(code):
                 else:
                     row['input_payload'] = item
                 pack_seconds = time.perf_counter()-packed_at
-            row['kernel'] = collect_kernels(value, window_spec=SPEC, quote=quote, config=CONFIG)
+            row['kernel'] = collect_kernels(value, window_spec=SPEC, quote=quote, config=CONFIG,
+                candidate_replay=candidate_replay)
+            if candidate_replay is not None:
+                row['candidate_capture']=dict(retained_bytes=candidate_replay.byte_count,
+                    ready=candidate_replay.ready,overflowed=candidate_replay.overflowed)
         else:
             execution = {}
             result, source, lineage, variants = collect_structural(value, window_spec=SPEC, quote=quote,
-                scales=SCALES, f40_source_path=HOT/'f40_sources'/f'{code}.parquet',telemetry_out=execution)
+                scales=SCALES, f40_source_path=HOT/'f40_sources'/f'{code}.parquet',telemetry_out=execution,
+                candidate_replay=candidate_replay)
             row.update(supports=dict(result.supports), f40_source=source, lineage=lineage,
                 variant_supports=variants, collector_seconds=dict(result.telemetry.collector_seconds),**execution)
             if PHASE == 'reference':
@@ -211,6 +223,8 @@ def collect_stock(code):
                 row['act_standalone_reference'] = 'passed'
             row['support_identity'] = {name: support_identity(run) for name, run in result.supports.items()}
             row['variant_identity'] = {name: support_identity(run) for name, run in variants.items()}
+            if candidate_replay is not None:
+                candidate_replay.close()
         row.update(consume_seconds=time.perf_counter()-mark,
             worker_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu,
             input_pack_seconds=pack_seconds)
@@ -434,6 +448,7 @@ def main():
     global REUSE_INPUT, INPUT_CACHE, INPUT_PROJECTION
     global INPUT_ARENA, CONTROL_STAGING_ROOT
     global RESIDENT_INPUT, RESIDENT_BARRIER
+    global PAIR_REPLAY_BUDGET
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode', choices=('small','p75','closeout'), required=True)
     parser.add_argument('--root', type=Path, required=True)
@@ -450,6 +465,7 @@ def main():
     parser.add_argument('--anonymous-public-input', action='store_true')
     parser.add_argument('--resident-public-input', action='store_true')
     parser.add_argument('--resident-scheduling-reference',type=Path)
+    parser.add_argument('--candidate-replay-memory-gib',type=int,default=0)
     parser.add_argument('--f40-candidate-memory-mib',type=int,default=1024)
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
@@ -463,6 +479,8 @@ def main():
         raise ValueError('resident scheduling requires resident input ownership')
     if RESIDENT_INPUT and args.anonymous_public_input:
         raise ValueError('resident and anonymous input modes are mutually exclusive')
+    if not 0<=args.candidate_replay_memory_gib<=32 or (args.candidate_replay_memory_gib and not RESIDENT_INPUT):
+        raise ValueError('candidate replay requires resident input and a budget within 32 GiB')
     REUSE_INPUT = args.reuse_public_input or args.anonymous_public_input or RESIDENT_INPUT
     if not 0<=args.f40_candidate_memory_mib<=1024:
         raise ValueError('F40 per-worker candidate memory must be within zero to 1024 MiB')
@@ -532,6 +550,9 @@ def main():
         stock_workers=min(16,len(codes))
         if RESIDENT_INPUT:
             context=multiprocessing.get_context('fork')
+            if args.candidate_replay_memory_gib:
+                from algobench.formal_worker_memory import SharedByteBudget
+                PAIR_REPLAY_BUDGET=SharedByteBudget(args.candidate_replay_memory_gib*1024**3,context)
             RESIDENT_BARRIER=context.Barrier(stock_workers)
             stock_pool=stock_resources.enter_context(a.ProcessPoolExecutor(
                 max_workers=stock_workers,mp_context=context))
@@ -576,6 +597,8 @@ def main():
             structural, st = checked_pool(worker,codes)
     good = [r for r in structural if r['status']=='passed']
     INPUT_CACHE = {}
+    if PAIR_REPLAY_BUDGET is not None and PAIR_REPLAY_BUDGET.used.value:
+        raise ValueError('candidate replay retained bytes after structural completion')
     if INPUT_ARENA is not None:
         INPUT_ARENA.close()
         INPUT_ARENA=None
@@ -647,6 +670,9 @@ def main():
         channel_clock_build_seconds=clock_seconds,kernel_phase=kt,structural_phase=st,f40_stages=stages,
         channel_clock=clock_timing,kernel_preparation_seconds=preparation_seconds,
         f40_candidate_memory_limit_bytes=F40_CANDIDATE_MEMORY_BYTES,
+        candidate_replay_memory=(dict(maximum_bytes=PAIR_REPLAY_BUDGET.maximum_bytes,
+            peak_bytes=PAIR_REPLAY_BUDGET.peak.value,remaining_bytes=PAIR_REPLAY_BUDGET.used.value)
+            if PAIR_REPLAY_BUDGET is not None else None),
         shared_runtime=freeze_profile,
         worker_gc=args.worker_gc,input_projection=args.input_projection,
         worker_gc_contract=('young_each_stock_full_every_32_or_70GiB'

@@ -76,6 +76,66 @@ def test_public_kernel_direct_arrays_match_lifecycle_candidate_summary(monkeypat
             quote=quote, config=kernel_config(), direct_pairs=False)
 
 
+@pytest.mark.parametrize('budget_bytes',[1,1024**2])
+def test_current_run_candidates_preserve_fresh_kernels_and_supports(monkeypatch,budget_bytes):
+    pytest.importorskip('numba')
+    import multiprocessing
+    import numpy as np
+    from dataclasses import replace
+    from test_sse_order_flow import tables,book
+    from test_sse_public_adapter import adapt_tables,WINDOW
+    from algobench.formal_sse_calibration import collect_kernels,collect_structural
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    from algobench.formal_memory_pairs import CurrentRunPairReplay
+    from algobench.formal_worker_memory import SharedByteBudget
+    from algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
+    from algobench import formal_engine
+    monkeypatch.setattr(formal_engine,'COUNT_PROXY_PAIR_BATCH_CONFIG',
+        replace(formal_engine.COUNT_PROXY_PAIR_BATCH_CONFIG,cancel_batch_size=1,max_pairs_per_batch=2))
+    initial=book()
+    initial[0]=(1,'09:29:58',1,'B',500,9.96)
+    raw=tables(initial+[(4,'09:30:00',10,'B',100,9.97),
+        (5,'09:30:00.2',20,'B',100,9.98),(7,'09:30:01',11,'B',100,9.99),
+        (10,'09:30:02',12,'B',100,9.99)],[],
+        [(6,'09:30:00.5',10,'B',50),(9,'09:30:01.5',10,'B',50)])
+    value,_=adapt_tables(raw,calibration_projection=True)
+    window=replace(WINDOW,market='XSHG')
+    quote=resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
+    budget=SharedByteBudget(budget_bytes,multiprocessing.get_context())
+    replay=CurrentRunPairReplay(value,window=window,quote=quote,
+        columns=PAIR_REDUCER_STREAM_COLUMNS,budget=budget)
+    original=collect_kernels(value,window_spec=window,quote=quote,config=kernel_config())
+    captured=collect_kernels(value,window_spec=window,quote=quote,config=kernel_config(),candidate_replay=replay)
+    assert original==captured and original['candidate_edge_count']>0
+    assert replay.ready==(budget_bytes>1)
+    assert replay.overflowed==(budget_bytes==1)
+    assert budget.used.value==replay.byte_count<=budget_bytes
+    for theta in (1.,3.):
+        scales=dict.fromkeys((*OBSERVED_SCALES,'theta_marketability_ticks'),theta)
+        diagnostics=[{},{}]
+        results=[collect_structural(value,window_spec=window,quote=quote,scales=scales,
+            telemetry_out=out,candidate_replay=source)
+            for out,source in zip(diagnostics,(None,replay))]
+        assert diagnostics[0]['bbo_positive_candidate_counts']==diagnostics[1]['bbo_positive_candidate_counts']
+        for lane in (0,3):
+            a,b=(r[0].supports if lane==0 else r[3] for r in results)
+            for name in a:
+                assert a[name].eligible_observations==b[name].eligible_observations
+                np.testing.assert_array_equal(a[name].values.view(np.uint64),b[name].values.view(np.uint64))
+                np.testing.assert_array_equal(a[name].weights.view(np.uint64),b[name].weights.view(np.uint64))
+    with pytest.raises(ValueError,match='original current-run input'):
+        collect_structural(replace(value),window_spec=window,quote=quote,scales=scales,candidate_replay=replay)
+    if replay.ready:
+        from algobench.formal_candidate_gates import CandidateGateConfig
+        with pytest.raises(ValueError,match='contract differs'):
+            replay.replay(sinks=(),lifecycle=value.lifecycle,event_prestate=value.event_prestate,
+                gate=CandidateGateConfig(pair_horizon_seconds=2.),quote=quote,date=quote.date,code=quote.code,
+                cancel_shard_index=0,cancel_shard_count=1,cancel_shard_mode='contiguous',
+                projected_columns=PAIR_REDUCER_STREAM_COLUMNS)
+    replay.close()
+    assert budget.used.value==0 and not replay.ready
+
+
 @pytest.mark.parametrize('side,price,opponent,gap', [
     ('B', 9900, 10100, 2.), ('S', 10300, 10100, 2.),
     ('B', 10100, 10100, 0.), ('S', 10100, 10100, 0.),

@@ -8,6 +8,33 @@ from pathlib import Path
 from time import perf_counter
 
 
+class SharedByteBudget:
+    """同一 fork 工作池内的原子内存准入，只登记实际保留的字节。"""
+
+    def __init__(self, maximum_bytes, context):
+        if type(maximum_bytes) is not int or maximum_bytes <= 0:
+            raise ValueError('shared byte budget requires a positive integer')
+        self.maximum_bytes = maximum_bytes
+        self.used = context.Value('Q', 0)
+        self.peak = context.Value('Q', 0)
+
+    def reserve(self, size):
+        if type(size) is not int or size < 0:
+            raise ValueError('shared byte reservation requires nonnegative bytes')
+        with self.used.get_lock():
+            if self.used.value + size > self.maximum_bytes:
+                return False
+            self.used.value += size
+            self.peak.value = max(self.peak.value, self.used.value)
+            return True
+
+    def release(self, size):
+        with self.used.get_lock():
+            if size < 0 or size > self.used.value:
+                raise ValueError('shared byte release exceeds committed bytes')
+            self.used.value -= size
+
+
 class AnonymousByteArena:
     """fork 工作进程共享的有界匿名内存；封口后只读，没有文件系统路径。"""
 
