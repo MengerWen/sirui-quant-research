@@ -76,6 +76,29 @@ def test_shared_zero_penalty_variants_preserve_exact_supports(monkeypatch,own,sc
     assert bool(shared)==same_geometry
 
 
+@pytest.mark.parametrize('limit',[0,1,4_000_000])
+def test_cross_batch_action_maxima_preserve_exhaustive_values_and_all_positive_counts(monkeypatch,limit):
+    import algobench.formal_bbo_matching as matching
+    monkeypatch.setattr(matching,'_PRUNED_MIN_WINDOW_PAIRS',0)
+    artifacts=_fixture()
+    params=replace(PARAMS,lambda42=0.)
+    expected=[BboResponseCollector(artifacts,params,support_only=True) for _ in range(2)]
+    actual=[BboResponseCollector(artifacts,params,support_only=True,maximum_day_actions=limit) for _ in range(2)]
+    reused=0
+    for score in (.2,.2,.1,.6):
+        batches=[_pairs(edge_score=[score]),_pairs(edge_score=[score/2])]
+        for collector,batch in zip(expected,batches):
+            collector.consume(batch)
+        telemetry=matching.consume_zero_penalty_variants(actual,batches)
+        reused+=telemetry.get('reused_action_groups',0)
+        for a,b in zip(actual,expected):
+            np.testing.assert_array_equal(a.best.view(np.uint64),b.best.view(np.uint64))
+            assert a.positive_count==b.positive_count
+    if matching.njit:
+        assert bool(reused)==bool(limit)
+        assert len(actual[0]._action_maxima)<=limit
+
+
 def test_streaming_edge_accumulator_preserves_sort_oracle_across_growth_and_ties():
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     rng = np.random.default_rng(911195)
