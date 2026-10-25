@@ -79,7 +79,8 @@ def compare_vectors(left,right,left_mask,right_mask,ids):
         transition_labels=['zero','positive','NaN'],transitions=transitions.tolist())
 
 
-def analyze_input(value,*,kernels,constants,window_spec,initial_complete,source,evaluation_counter=None):
+def analyze_input(value,*,kernels,constants,window_spec,initial_complete,source,evaluation_counter=None,
+        include_sensitivity=True,retain_context=False):
     """完整输入仅提取一次节点，扰动复用节点和正式分组/评分原语。"""
     lifecycle=value.lifecycle
     if lifecycle.empty:
@@ -161,7 +162,7 @@ def analyze_input(value,*,kernels,constants,window_spec,initial_complete,source,
             group['raw_f26_contribution']=[float(lookup.reindex(members).sum(min_count=1)) for members in group.order_ids]
         groups[name]=group
 
-    for name,(wall,event) in VARIANTS.items():
+    for name,(wall,event) in (VARIANTS if include_sensitivity else {'baseline':(1.,1.)}).items():
         params=replace(parameters,theta_wall_seconds=parameters.theta_wall_seconds*wall,
                        theta_events=parameters.theta_events*event)
         cluster=baseline if name=='baseline' else regroup_aggressive_clusters(baseline.nodes,**cluster_arguments(params))
@@ -170,6 +171,8 @@ def analyze_input(value,*,kernels,constants,window_spec,initial_complete,source,
     base_edges=edges['baseline'].connected.to_numpy(bool)
     for name,factor,wall_name,event_name in (
             ('joint_minus',.95,'wall_minus','event_minus'),('joint_plus',1.05,'wall_plus','event_plus')):
+        if not include_sensitivity:
+            continue
         params=replace(parameters,theta_wall_seconds=parameters.theta_wall_seconds*factor,
                        theta_events=parameters.theta_events*factor)
         cluster=regroup_aggressive_clusters(baseline.nodes,**cluster_arguments(params))
@@ -203,12 +206,15 @@ def analyze_input(value,*,kernels,constants,window_spec,initial_complete,source,
     semantic=baseline.nodes.sort_values('order_id').drop(columns=['cluster_id','submit_seq','aggressive_first_seq','aggressive_last_seq'])
     import hashlib
     semantic_sha=hashlib.sha256(pd.util.hash_pandas_object(semantic,index=False).to_numpy(np.uint64).tobytes()).hexdigest()
-    return dict(report=dict(date=day,code=code,orders=len(lifecycle),parameter_source=dict(kernels=kernels,constants=constants),
+    result=dict(report=dict(date=day,code=code,orders=len(lifecycle),parameter_source=dict(kernels=kernels,constants=constants),
         variants=variants,comparisons=comparisons,tail=tail,joint_corners=corners,
         node_semantic_sha256=semantic_sha,
         research_factor_evaluations=evaluations,lifecycle_quality_errors=int((~context.lifecycle_quality_mask).sum()),
         nodes_extracted_once=True),vectors=vectors,certificates=retained_cert,
         edges=edges['baseline'],groups=groups['baseline'].drop(columns=['order_ids','interval_seconds']))
+    if retain_context:
+        result['scoring_context']=(artifacts,context,coverage,baseline,parameters)
+    return result
 
 
 def aggregate_observed_prefix(value,*,cached_vectors,cached_report,initial_complete,constants,source_proven):

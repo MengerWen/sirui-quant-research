@@ -34,7 +34,7 @@ PREFIX_CACHED = {}
 def load_config(path):
     raw=Path(path).read_bytes()
     config=json.loads(raw)
-    if (config['schema_version']!='sse-marketability-f26-bounded-research-v1'
+    if (config['schema_version'] not in ('sse-marketability-f26-bounded-research-v1','pre-factor-method-checks-v2')
             or tuple(config['sse_dates'])!=SSE_DATES or tuple(config['szse_dates'])!=SZSE_DATES
             or config['sse_max_stock_days']!=72 or config['szse_max_stock_days']!=16
             or config['sse_per_board']!=12 or config['szse_per_day']!=8
@@ -42,6 +42,19 @@ def load_config(path):
             or config['formal_factor_production_started']
             or config['intended_use']!='engineering_method_research_only'):
         raise ValueError('bounded research configuration differs from the authorized scope')
+    if config['schema_version']=='pre-factor-method-checks-v2':
+        if (config.get('cohort_sha256')!='1f8e798bf0cbb1ed0e3274787925642ca832f5b5ade2f61615fc1ad5cd4492a5'
+                or config.get('cohort_config_sha256')!='b93fca07449219a7f92c252baf2e19a476b69a861ccf731673a3d145820cf25f'
+                or config.get('cluster_observation')!='strict_lt_fixed_3.11_seconds'
+                or config.get('null_permutations')!=20
+                or config['persistent_max_bytes']>1024**3 or config['diagnostics_max_bytes']>128*1024**2
+                or config['hot_max_bytes']>4*1024**3):
+            raise ValueError('method checks differ from the frozen method or storage bounds')
+        baseline=json.loads((REPO/'因子/algobench/configs/sse_marketability_f26_research_v1.json').read_text(encoding='utf-8'))
+        for key in ('sse_reference','szse_reference','definition_constants','source_audit_sha256',
+                    'sse_hot_reference','sse_clock_reference','szse_raw_root'):
+            if config[key]!=baseline[key]:
+                raise ValueError('method checks alter a frozen input or parameter: '+key)
     return config,hashlib.sha256(raw).hexdigest()
 
 
@@ -200,8 +213,12 @@ def inventory():
 
 def frozen_cohort():
     publication=pilot.ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
-    cohort,sha=publication.read_json(ROOT/'cohort.json',with_sha256=True)
-    if (cohort['config_sha256']!=CONFIG_SHA or cohort['sse_stock_days']>72 or cohort['szse_stock_days']>16):
+    current=CONFIG['schema_version']=='pre-factor-method-checks-v2'
+    path=Path(CONFIG['cohort_reference']) if current else ROOT/'cohort.json'
+    cohort,sha=publication.read_json(path,with_sha256=True)
+    expected_config=CONFIG['cohort_config_sha256'] if current else CONFIG_SHA
+    if (cohort['config_sha256']!=expected_config or cohort['sse_stock_days']>72 or cohort['szse_stock_days']>16
+            or current and sha!=CONFIG['cohort_sha256']):
         raise ValueError('frozen cohort identity or authorized bounds differ')
     return cohort,sha
 
@@ -670,7 +687,7 @@ def observed_prefix():
 def main():
     global CONFIG,CONFIG_SHA,ROOT,HOT,STAGE
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--stage',required=True,choices=('inventory','marketability','cluster','diagnose','prefix'))
+    parser.add_argument('--stage',required=True,choices=('inventory','marketability','cluster','diagnose','prefix','cluster-v2'))
     parser.add_argument('--config',type=Path,required=True)
     parser.add_argument('--root',type=Path,required=True)
     parser.add_argument('--hot',type=Path,required=True)
@@ -680,22 +697,33 @@ def main():
         raise ValueError('research requires wenjie and the exact published revision')
     CONFIG,CONFIG_SHA=load_config(args.config)
     ROOT,HOT,STAGE=args.root,args.hot,args.stage
-    if (not str(ROOT).startswith('/home/wenjie/hdd-store/outputs/sirui/sse-marketability-f26-research-20261025/')
-            or not str(HOT).startswith('/tmp/wenjie-sse-marketability-f26-research-20261025-') or HOT.is_symlink()):
+    method=CONFIG['schema_version']=='pre-factor-method-checks-v2'
+    root_prefix=('/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/' if method else
+        '/home/wenjie/hdd-store/outputs/sirui/sse-marketability-f26-research-20261025/')
+    hot_prefix=('/tmp/wenjie-pre-factor-method-checks-20261026-' if method else '/tmp/wenjie-sse-marketability-f26-research-20261025-')
+    if (not str(ROOT).startswith(root_prefix) or not str(HOT).startswith(hot_prefix) or HOT.is_symlink()
+            or method and STAGE!='cluster-v2'):
         raise ValueError('research paths differ from the task namespace')
     HOT.mkdir(parents=True,exist_ok=True)
     if HOT.stat().st_uid!=os.getuid(): raise ValueError('research hot directory owner differs')
     pilot.ROOT=ROOT
-    pilot.CONTROL_STAGING_ROOT=Path('/home/wenjie/.local/state/sirui/sse-marketability-f26-research-20261025/control-staging')
+    pilot.CONTROL_STAGING_ROOT=Path('/home/wenjie/.local/state/sirui/pre-factor-method-20261026/control-staging' if method else
+        '/home/wenjie/.local/state/sirui/sse-marketability-f26-research-20261025/control-staging')
     prohibit_queries()
     publication=pilot.ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
     marker=ROOT/({'inventory':'cohort.json','marketability':'marketability-summary.json',
-                  'cluster':'cluster-summary.json','diagnose':'diagnose-summary.json','prefix':'prefix-summary.json'}[STAGE])
+                  'cluster':'cluster-summary.json','diagnose':'diagnose-summary.json','prefix':'prefix-summary.json',
+                  'cluster-v2':'cluster-v2-summary.json'}[STAGE])
     if publication.read_json(marker,optional=True) is not None:
         raise ValueError('research stage is already committed; use its immutable result')
     before=a.scope_sample()
-    result={'inventory':inventory,'marketability':marketability,'cluster':cluster,'diagnose':diagnose,
-            'prefix':observed_prefix}[STAGE]()
+    if STAGE=='cluster-v2':
+        import sys
+        from pre_factor_cluster_checks import run_cluster_v2
+        result=run_cluster_v2(sys.modules[__name__])
+    else:
+        result={'inventory':inventory,'marketability':marketability,'cluster':cluster,'diagnose':diagnose,
+                'prefix':observed_prefix}[STAGE]()
     after=a.scope_sample()
     pilot.save(ROOT/(STAGE+'-execution.json'),dict(stage=STAGE,result=result,revision=a.revision(),
         config_sha256=CONFIG_SHA,scope_before=before,scope_after=after,
