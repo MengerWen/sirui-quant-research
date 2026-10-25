@@ -1151,11 +1151,12 @@ class BboResponseInputs:
         positions = np.flatnonzero(np.isfinite(scores) & (scores > 0))
         if not len(positions) or not len(self.orders):
             return None
-        old = np.asarray(a("cancel_order_id"), dtype=np.int64)[positions]
-        buy = np.asarray(a("side"))[positions] == "B"
-        action_ts = np.minimum(_ns(a("cancel_ts"))[positions], _ns(a("replacement_submit_ts"))[positions])
-        action_seq = np.minimum(np.asarray(a("cancel_seq"), dtype=np.int64)[positions],
-                                np.asarray(a("replacement_submit_seq"), dtype=np.int64)[positions])
+        selected=slice(None) if len(positions)==len(scores) else positions
+        old = np.asarray(a("cancel_order_id"), dtype=np.int64)[selected]
+        buy = np.asarray(a("side"))[selected] == "B"
+        action_ts = np.minimum(_ns(a("cancel_ts"))[selected], _ns(a("replacement_submit_ts"))[selected])
+        action_seq = np.minimum(np.asarray(a("cancel_seq"), dtype=np.int64)[selected],
+                                np.asarray(a("replacement_submit_seq"), dtype=np.int64)[selected])
         cache=self.window_features
         keys=(positions,old,buy,action_ts,action_seq,np.asarray([canonical_order],dtype=bool))
         cached=cache.lookup_projection(self,keys) if cache is not None else None
@@ -1188,17 +1189,17 @@ class BboResponseInputs:
             p.update(starts=starts, stops=np.maximum(starts, stops))
             if cache is not None:
                 cache.store_projection(self,keys,representatives,groups,p)
-        directed = np.asarray(a("directed_price_change_ticks"), dtype=float)[positions]
+        directed = np.asarray(a("directed_price_change_ticks"), dtype=float)[selected]
         aggressive = -np.expm1(-np.maximum(directed, 0) / params.c_price)
         from .formal_response_engine import response_retreat_profile_array
         retreat = response_retreat_profile_array(directed_price_change=directed,
-            cancel_remaining_before=np.asarray(a("cancel_remaining_before"))[positions],
-            replacement_submit_qty=np.asarray(a("replacement_submit_qty"))[positions],
+            cancel_remaining_before=np.asarray(a("cancel_remaining_before"))[selected],
+            replacement_submit_qty=np.asarray(a("replacement_submit_qty"))[selected],
             c_price=params.c_price, c_quantity_reduction=params.c_quantity_reduction)
-        aggressive, retreat, _ = self.public_profiles(arrays, params, positions,
+        aggressive, retreat, _ = self.public_profiles(arrays, params, selected,
             (aggressive, retreat, np.zeros(len(positions))))
         amplitude_kernel=_zero_penalty_amplitude_summary if compact_amplitudes else _zero_penalty_amplitudes
-        amplitudes = tuple(amplitude_kernel(np.clip(scores[positions] * action, 0, 1),
+        amplitudes = tuple(amplitude_kernel(np.clip(scores[selected] * action, 0, 1),
             groups, len(representatives)) for action in (aggressive, retreat))
         if self.record_action_diagnostics or self.whole_day_actions:
             self._prepare_action_axis()
@@ -1228,8 +1229,8 @@ class BboResponseInputs:
                 p["duplicate_window"] = duplicate_window
             p["repeatable"] = np.ones(len(known), dtype=bool)
             if self.cancel_counts is not None:
-                new_ts = _ns(a("replacement_submit_ts"))[positions][representatives]
-                new_seq = np.asarray(a("replacement_submit_seq"), dtype=np.int64)[positions][representatives]
+                new_ts = _ns(a("replacement_submit_ts"))[selected][representatives]
+                new_seq = np.asarray(a("replacement_submit_seq"), dtype=np.int64)[selected][representatives]
                 singleton = known & (self.cancel_counts[locations] == 1) & (ranks >= 0)
                 singleton &= (p["action_ts"] == new_ts) & (p["action_seq"] == new_seq)
                 singleton &= ~self.duplicate_order_action_axis[np.maximum(ranks, 0)]
@@ -1275,11 +1276,11 @@ def _positive_window_products(collectors,p,prepared,viable):
     return True
 
 
-def _counted_response_windows(collectors,p,prepared,viable,amplitude_viability):
+def _counted_response_windows(collectors,p,prepared,viable,amplitude_viability,*,positive_products):
     from .formal_bbo_response_features import _window_tree,_window_counts,_pruned_ranges
     first=collectors[0]
     inputs=first.inputs
-    if njit is None or not _positive_window_products(collectors,p,prepared,viable):
+    if njit is None or not positive_products:
         return None
     lanes=[]
     window_pairs=0
@@ -1357,12 +1358,14 @@ def consume_zero_penalty_variants(collectors, batches):
     p=prepared[0][0]
     viable=p['is_limit'] & (p['old_price']>0) & (p['submit_ts']!=np.iinfo(np.int64).min)
     viable &= np.logical_or.reduce([(a[0][2]>0)|(a[1][2]>0) for _,a in prepared])
-    if not _positive_window_products(collectors,p,prepared,viable):
+    positive_products=_positive_window_products(collectors,p,prepared,viable)
+    if not positive_products:
         prepared=[c.inputs.prepare_zero_penalty_actions(a,c.params,canonical_order=False)
             for c,a in zip(collectors,batches)]
     amplitude_viability=tuple(np.logical_or.reduce([a[kind][2]>0 for _,a in prepared]) for kind in (0,1))
     pairs=chunks=0
-    counted=_counted_response_windows(collectors,p,prepared,viable,amplitude_viability)
+    counted=_counted_response_windows(collectors,p,prepared,viable,amplitude_viability,
+        positive_products=positive_products)
     telemetry={}
     reductions=[amplitudes for _,amplitudes in prepared]
     if counted is None:
