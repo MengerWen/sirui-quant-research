@@ -51,7 +51,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
                        calibration_projection=False):
     """复用原生盘口前后态；逻辑入场仅供公共整数账本和因子层消费。"""
     from types import SimpleNamespace
-    from .event_windows import canonicalize_event_block, split_event_windows
+    from .event_windows import canonicalize_event_block, split_event_windows,attach_numeric_events
     from .event_prestate import build_event_prestate, _PostStateFrame
     from .formal_lifecycle import FormalLifecycleReplay, _LIFECYCLE_PRESTATE_COLUMNS
     from .formal_lifecycle_accel import clean_lifecycle
@@ -84,7 +84,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     facts = public_order_facts(replay,include_source_endpoints=True)
     finish('facts', start)
     start = begin()
-    block = canonicalize_event_block(replay.events, window_spec=window_spec)
+    block = attach_numeric_events(canonicalize_event_block(replay.events, window_spec=window_spec))
     windows = split_event_windows(block)
     columns = None
     if kernel_projection:

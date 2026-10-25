@@ -97,3 +97,7 @@
 ## 公开投影直接交付的复用依据
 
 `build_public_input(kernel_projection=True)` 已直接交付原生资格下的公开规范事件与标量生命周期，避免重复调用通用 `substitute_public_input`。结构路径在同一原生资格下复用该分支，并一次对齐公开事实；补齐通用入口的 visible_has_add、initial_quantity、side_sign、入场末端盘口以及前态价格/数量/时间替换。全部公开事件和寿命标量仍由同一事实覆盖，复用原 `assert_public_input` 和 `summarize_public_input` 验收。完整通用入口继续由原替换函数处理，结构路径的前态子集、事件、生命周期及后态子集逐列精确对照该通用入口。
+
+## 规范事件数值列的复用依据
+
+深市 `StructuralCalibrationConsumer` 和核尺度 consumer 在标准化后调用 `attach_numeric_events`，直接交付只读 kind/side/ord_type 与整数数组；沪市原生认证后的适配器仍只传 DataFrame，使同一 `_prepare_inputs` 再逐行做字符串规范化。沪市接入原函数的值域检查和失败回退，数值内核、源帧、资格及事件顺序保持原样。前态和公开完整输入的既有精确对照覆盖该调用链。
