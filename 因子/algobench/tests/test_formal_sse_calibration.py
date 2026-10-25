@@ -243,3 +243,31 @@ def test_public_shared_windows_preserve_both_variant_supports_across_batches(mon
             assert a[name].eligible_observations==b[name].eligible_observations
             np.testing.assert_array_equal(a[name].values.view(np.uint64),b[name].values.view(np.uint64))
             np.testing.assert_array_equal(a[name].weights.view(np.uint64),b[name].weights.view(np.uint64))
+
+
+def test_nonmarketability_structural_supports_are_exact_with_a_distinct_sixth_kernel():
+    pytest.importorskip('numba')
+    from dataclasses import replace
+    import numpy as np
+    from test_sse_order_flow import tables,book
+    from test_sse_public_adapter import adapt_tables,WINDOW
+    from algobench.formal_sse_calibration import collect_structural
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    initial=book();initial[0]=(1,'09:29:58',1,'B',500,9.96)
+    raw=tables(initial+[(4,'09:30:00',10,'B',100,9.97),
+        (5,'09:30:00.2',20,'B',100,9.98),(7,'09:30:01',11,'B',100,9.99),
+        (10,'09:30:02',12,'B',100,9.99)],[],
+        [(6,'09:30:00.5',10,'B',50),(9,'09:30:01.5',10,'B',50)])
+    value,_=adapt_tables(raw,calibration_projection=True)
+    quote=resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
+    supports=[]
+    for marketability in (.25,7.):
+        scales={**dict.fromkeys(OBSERVED_SCALES,1.),'theta_marketability_ticks':marketability}
+        result,*_=collect_structural(value,window_spec=replace(WINDOW,market='XSHG'),quote=quote,scales=scales)
+        supports.append(result.supports)
+    for name in ('f16.price_priority_ticks','f16.queue_improvement_ratio','f31.bottleneck_quality',
+                 'f85.two_sided_best_depth','lambda_RV.v32','p03.depletion'):
+        a,b=(runs[name] for runs in supports)
+        assert a.eligible_observations==b.eligible_observations
+        np.testing.assert_array_equal(a.values.view(np.uint64),b.values.view(np.uint64))
+        np.testing.assert_array_equal(a.weights.view(np.uint64),b.weights.view(np.uint64))
