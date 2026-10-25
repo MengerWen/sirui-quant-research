@@ -429,7 +429,8 @@ def publish_cluster_day(records,market,day,timing):
             restore.unlink()
             inventory.append(dict(path=str(target),sha256=sha,bytes=path.stat().st_size,
                 full_readback=True,semantic_restore=True))
-    result=dict(market=market,date=day,records=[{k:v for k,v in row.items() if k not in
+    result=dict(market=market,date=day,config_sha256=CONFIG_SHA,source_sha256=a.digest(SOURCE_IDENTITY),
+        records=[{k:v for k,v in row.items() if k not in
         ('vectors','certificates','edges','groups')} for row in records],timing=timing,artifacts=inventory,
         research_factor_evaluations=sum(r['research_factor_evaluations'] for r in records))
     pilot.save(ROOT/(name+'.json'),result)
@@ -439,9 +440,18 @@ def publish_cluster_day(records,market,day,timing):
 def cluster():
     global MARKET,SOURCE_IDENTITY
     cohort,cohort_sha=frozen_cohort()
+    publication=pilot.ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
     days=[];evaluations=0
     for row in cohort['cohorts']:
         MARKET=row['market']
+        existing=publication.read_json(ROOT/f'cluster-{MARKET}-{row["date"]}.json',optional=True)
+        if existing is not None:
+            if (existing.get('config_sha256')!=CONFIG_SHA or existing.get('source_sha256')!=a.digest(row['source'])
+                    or {r['code'] for r in existing['records']}!=set(row['codes'])
+                    or any(r['status']!='passed' for r in existing['records'])):
+                raise ValueError('retained cluster day has another source, configuration or cohort')
+            days.append(existing);evaluations+=existing['research_factor_evaluations']
+            continue
         pilot.PHASE='cluster-'+MARKET+'-'+row['date']
         if MARKET=='XSHG':
             counts,source,paths,shared=read_sse_day(row['date'],clocks=True)
@@ -453,7 +463,16 @@ def cluster():
             prep=prepare_szse_cluster_day(row['date'],tables,source)
         if source!=row['source']: raise ValueError('cluster source differs from the frozen cohort')
         SOURCE_IDENTITY=source
-        records,timing=pilot.checked_pool(cluster_worker,row['codes'],workers=16)
+        records,timing=a.pool_run(cluster_worker,row['codes'],budget=1200,max_workers=16)
+        records=sorted(records,key=lambda r:r['code'])
+        if {r['code'] for r in records}!=set(row['codes']) or timing['budget_incomplete']:
+            raise ValueError('cluster stage did not complete the frozen stock inventory')
+        if any(r['status']=='error' for r in records):
+            pilot.save(ROOT/f'cluster-failure-{MARKET}-{row["date"]}-{a.revision()[:8]}.json',dict(
+                records=[{k:v for k,v in r.items() if k not in ('vectors','certificates','edges','groups')} for r in records],
+                timing=timing,research_factor_evaluations=sum(r['research_factor_evaluations'] for r in records),
+                config_sha256=CONFIG_SHA,revision=a.revision()))
+            raise ValueError('cluster source or scoring errors: '+str([r.get('error') for r in records if r['status']=='error']))
         result=publish_cluster_day(records,MARKET,row['date'],timing)
         result['preparation']=prep
         days.append(result);evaluations+=result['research_factor_evaluations']
