@@ -15,7 +15,7 @@ def test_closeout_reports_retired_payloads_explicitly(monkeypatch, tmp_path):
     class LocalPublication:
         def __init__(self, *args):
             pass
-        def read_json(self, path):
+        def read_json(self, path,**kwargs):
             return json.loads(path.read_text())
     monkeypatch.setattr(pilot, 'ObjectPublication', LocalPublication)
     with pytest.raises(RuntimeError, match='STOP_MATERIALS_RETIRED'):

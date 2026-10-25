@@ -32,7 +32,8 @@ def test_resident_phase_uses_every_original_owner_after_global_binding(monkeypat
     codes=[str(i) for i in range(1,31)]
     scales={'theta_wall_seconds':1.234}
     with ProcessPoolExecutor(max_workers=3,mp_context=context) as pool:
-        original=list(pool.map(pilot.worker,codes))
+        balanced,_=pilot.balanced_resident_shards(codes,{code:(float(code),31.-float(code)) for code in codes},3)
+        original=[row for part in pool.map(pilot.resident_kernel_worker,balanced) for row in part['rows']]
         shards=list(pool.map(pilot.resident_structural_worker,[('structure',scales)]*3))
     rows=[r for shard in shards for r in shard['rows']]
     assert sorted(r['code'] for r in rows)==sorted(codes)
@@ -40,6 +41,22 @@ def test_resident_phase_uses_every_original_owner_after_global_binding(monkeypat
     assert len({shard['code'] for shard in shards})==3
     assert all(row['pid']==owners[row['code']] and row['value_retained'] and row['scales']==scales
         for row in rows)
+
+
+def test_resident_schedule_balances_both_phase_costs_independently_of_input_order():
+    import numpy as np
+    costs={str(i):(10.,1.) if i%2 else (1.,10.) for i in range(36)}
+    first,evidence=pilot.balanced_resident_shards(list(costs),costs,3)
+    reverse,other=pilot.balanced_resident_shards(list(reversed(costs)),costs,3)
+    assert first==reverse and evidence==other
+    assert sorted(code for shard in first for code in shard)==sorted(costs)
+    assert np.max(evidence['normalized_phase_loads'])<1.2
+
+
+@pytest.mark.parametrize('weights',[{'1':(0.,1.)},{'1':(float('nan'),1.)},{'2':(1.,1.)}])
+def test_resident_schedule_rejects_invalid_phase_costs_and_coverage(weights):
+    with pytest.raises(ValueError,match='resident scheduling'):
+        pilot.balanced_resident_shards(['1'],weights,1)
 
 
 @pytest.mark.parametrize('status,output,error',[(0,b'',None),(0,b'{"key":"summary.json"}',ValueError),

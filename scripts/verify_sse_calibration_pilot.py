@@ -242,6 +242,53 @@ def resident_structural_worker(task):
     return dict(code=str(os.getpid()),status='passed',rows=rows)
 
 
+def resident_kernel_worker(codes):
+    RESIDENT_BARRIER.wait(timeout=1200)
+    rows=[worker(code) for code in codes]
+    errors=[row for row in rows if row['status']=='error']
+    return dict(code=str(os.getpid()),status='error' if errors else 'passed',rows=rows,
+        error=str(errors[:1]) if errors else None)
+
+
+def balanced_resident_shards(codes,weights,workers):
+    if set(codes)!=set(weights) or len(codes)!=len(set(codes)) or not 1<=workers<=len(codes):
+        raise ValueError('resident scheduling coverage differs')
+    costs=np.asarray([weights[code] for code in codes],dtype=float)
+    if costs.shape!=(len(codes),2) or not np.isfinite(costs).all() or np.any(costs<=0):
+        raise ValueError('resident scheduling requires positive finite phase costs')
+    unit=costs.sum(axis=0)/workers
+    normalized={code:costs[i]/unit for i,code in enumerate(codes)}
+    order=sorted(codes,key=lambda code:(-float(np.max(normalized[code])),
+        -float(np.sum(normalized[code])),code))
+    loads=np.zeros((workers,2));shards=[[] for _ in range(workers)]
+    for code in order:
+        slot=min(range(workers),key=lambda i:(float(np.max(loads[i]+normalized[code])),
+            float(np.sum(loads[i]+normalized[code])),i))
+        shards[slot].append(code);loads[slot]+=normalized[code]
+    return shards,dict(normalized_phase_loads=loads.tolist(),shards=shards,
+        reference_cpu_seconds_per_phase=costs.sum(axis=0).tolist(),workers=workers)
+
+
+def resident_schedule(reference,*,codes,source,workers):
+    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    summary,sha=publication.read_json(reference,with_sha256=True)
+    if (summary['date']!=DAY or summary['source']!=source or summary['scope']!=scope_manifest()
+            or summary['kernel_config_sha256']!=CONFIG.config_hash):
+        raise ValueError('resident scheduling reference identity differs')
+    phases=[]
+    for name in ('kernel_records','structural_records'):
+        records=summary[name]
+        if any(row['status'] not in ('passed','excluded') for row in records):
+            raise ValueError('resident scheduling reference has failed stocks')
+        costs={row['code']:float(row['cpu_seconds']) if row['status']=='passed' else 1e-6 for row in records}
+        if len(costs)!=len(records) or set(costs)!=set(codes):
+            raise ValueError('resident scheduling reference stocks differ')
+        phases.append(costs)
+    shards,evidence=balanced_resident_shards(codes,{code:(phases[0][code],phases[1][code]) for code in codes},workers)
+    return shards,{**evidence,'reference_summary_sha256':sha,'reference_path':str(reference),
+        'reference_fields_used':['kernel_records.cpu_seconds','structural_records.cpu_seconds']}
+
+
 def checked_pool(function, codes, budget=1200, workers=16, executor=None):
     rows, timing = a.pool_run(function, codes, budget=budget, max_workers=workers,executor=executor)
     errors = [r for r in rows if r['status'] == 'error']
@@ -402,6 +449,7 @@ def main():
     parser.add_argument('--reuse-public-input', action='store_true')
     parser.add_argument('--anonymous-public-input', action='store_true')
     parser.add_argument('--resident-public-input', action='store_true')
+    parser.add_argument('--resident-scheduling-reference',type=Path)
     parser.add_argument('--f40-candidate-memory-mib',type=int,default=1024)
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
@@ -411,6 +459,8 @@ def main():
     STOCK_GC = args.worker_gc
     INPUT_PROJECTION = args.input_projection
     RESIDENT_INPUT=args.resident_public_input
+    if args.resident_scheduling_reference is not None and not RESIDENT_INPUT:
+        raise ValueError('resident scheduling requires resident input ownership')
     if RESIDENT_INPUT and args.anonymous_public_input:
         raise ValueError('resident and anonymous input modes are mutually exclusive')
     REUSE_INPUT = args.reuse_public_input or args.anonymous_public_input or RESIDENT_INPUT
@@ -476,6 +526,7 @@ def main():
         from algobench.formal_worker_memory import AnonymousByteArena
         INPUT_ARENA=AnonymousByteArena(16*1024**3,multiprocessing.get_context('fork'))
     PHASE = 'kernel'
+    scheduling=None
     with ExitStack() as stock_resources:
         stock_pool=None
         stock_workers=min(16,len(codes))
@@ -484,7 +535,16 @@ def main():
             RESIDENT_BARRIER=context.Barrier(stock_workers)
             stock_pool=stock_resources.enter_context(a.ProcessPoolExecutor(
                 max_workers=stock_workers,mp_context=context))
-        kernels, kt = checked_pool(worker, codes,executor=stock_pool)
+        if RESIDENT_INPUT and args.resident_scheduling_reference is not None:
+            shards,scheduling=resident_schedule(args.resident_scheduling_reference,
+                codes=codes,source=source,workers=stock_workers)
+            batches,kt=checked_pool(resident_kernel_worker,shards,workers=stock_workers,executor=stock_pool)
+            kernels=sorted([row for batch in batches for row in batch['rows']],key=lambda row:row['code'])
+            if [row['code'] for row in kernels]!=sorted(codes):
+                raise ValueError('resident kernel coverage differs')
+            kt.update(stocks=len(codes),stocks_per_second=len(codes)/kt['wall_seconds'])
+        else:
+            kernels, kt = checked_pool(worker, codes,executor=stock_pool)
         accepted = [r for r in kernels if r['status']=='passed']
         cache_bytes = 0
         INPUT_CACHE = {}
@@ -595,7 +655,9 @@ def main():
             'memory_only_lz4_pickle5' if REUSE_INPUT else 'rebuild_from_certified_source'),
             stocks=cache_stocks, compressed_bytes=cache_bytes,
             anonymous_memory=arena_telemetry,
-            limit_bytes=16*1024**3, restored_stocks=sum(r.get('input_cache_hit',False) for r in structural)),
+            limit_bytes=None if RESIDENT_INPUT else 16*1024**3,
+            memory_admission='whole_guard_scope' if RESIDENT_INPUT else 'bounded_input_arena',
+            scheduling=scheduling,restored_stocks=sum(r.get('input_cache_hit',False) for r in structural)),
         kernel_records=summary_rows(kernels),structural_records=summary_rows(structural),
         parallel_consistency=consistency,publication_timings=publication_timings,
         bundle_publication=bundle,
