@@ -558,6 +558,14 @@ def test_action_group_keys_preserve_int64_extremes_and_canonical_first_rows():
         representatives, groups = _canonical_action_groups(old, buy, ts, seq)
         np.testing.assert_array_equal(representatives, order[changed])
         np.testing.assert_array_equal(groups, expected_groups)
+        representatives,groups=_canonical_action_groups(old,buy,ts,seq,canonical_order=False)
+        first={};expected_first=[];expected_codes=[]
+        for i,key in enumerate(zip(old,buy,ts,seq)):
+            if key not in first:
+                first[key]=len(first);expected_first.append(i)
+            expected_codes.append(first[key])
+        np.testing.assert_array_equal(representatives,expected_first)
+        np.testing.assert_array_equal(groups,expected_codes)
 
 
 @pytest.mark.parametrize("logic", ["best_quote_response_own_bbo", "best_quote_response_opposite_bbo"])
@@ -896,3 +904,19 @@ def test_shared_action_geometry_keeps_variant_amplitudes_independent(budget):
     assert cache.projection_hits == int(bool(budget))
     cache.begin(object())
     assert cache.action_projection is None
+
+
+def test_shared_action_projection_keeps_group_order_modes_distinct():
+    from algobench.formal_bbo_matching import BboResponseInputs,BboWindowFeatureCache
+    artifacts=_fixture();cache=BboWindowFeatureCache(maximum_bytes=64*1024**2)
+    first,second=BboResponseInputs(artifacts),BboResponseInputs(artifacts)
+    cache.bind(first);cache.bind(second)
+    batch=_pairs(edge_score=[.9,.5],cancel_order_id=[3,1],replacement_order_id=[2,2],side=['B','B'],
+        cancel_ts=[_ts(2),_ts(2)],replacement_submit_ts=[_ts(2.01),_ts(2.01)],cancel_seq=[30,30],
+        replacement_submit_seq=[31,31],directed_price_change_ticks=[1.,1.],
+        cancel_remaining_before=[100.,100.],replacement_submit_qty=[100.,100.])
+    canonical=first.prepare_zero_penalty_actions(batch,PARAMS)
+    stable=second.prepare_zero_penalty_actions(batch,PARAMS,canonical_order=False)
+    np.testing.assert_array_equal(canonical[0]['old_id'],[1,3])
+    np.testing.assert_array_equal(stable[0]['old_id'],[3,1])
+    assert cache.projection_hits==0

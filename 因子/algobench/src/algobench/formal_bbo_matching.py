@@ -773,9 +773,11 @@ def prepare_bbo_calibration_kernels():
         kernel.disable_compile()
 
 
-def _canonical_action_groups(old, buy, action_ts, action_seq):
+def _canonical_action_groups(old, buy, action_ts, action_seq,*,canonical_order=True):
     lookup = Dict.empty(key_type=_ACTION_GROUP_KEY_TYPE, value_type=types.int64) if njit else {}
     representatives, groups = _action_group_codes(old, buy, action_ts, action_seq, lookup)
+    if not canonical_order:
+        return representatives,groups
     order = np.lexsort((action_seq[representatives], action_ts[representatives],
                        buy[representatives], old[representatives]))
     rank = np.empty(len(order), dtype=np.int64)
@@ -818,7 +820,7 @@ class BboWindowFeatureCache:
 
     def lookup_projection(self, inputs, keys):
         entry=self.action_projection
-        if (entry is not None and entry[0] is inputs._lifecycle_source
+        if (entry is not None and entry[0] is inputs._lifecycle_source and len(keys)==len(entry[1])
                 and all(np.array_equal(a,b) for a,b in zip(keys,entry[1]))):
             self.projection_hits += 1
             return entry[2],entry[3],dict(entry[4])
@@ -1101,8 +1103,8 @@ class BboResponseInputs:
         self._cached_group_priority = None
         return projection
 
-    def prepare_zero_penalty_actions(self, arrays, params):
-        profile = self.action_profile_key(params)
+    def prepare_zero_penalty_actions(self, arrays, params,*,canonical_order=True):
+        profile = self.action_profile_key(params),bool(canonical_order)
         if arrays is self._cached_zero_pair_batch and profile == self._cached_zero_pair_profile:
             return self._cached_zero_pairs
         a = arrays.array
@@ -1116,14 +1118,15 @@ class BboResponseInputs:
         action_seq = np.minimum(np.asarray(a("cancel_seq"), dtype=np.int64)[positions],
                                 np.asarray(a("replacement_submit_seq"), dtype=np.int64)[positions])
         cache=self.window_features
-        keys=(positions,old,buy,action_ts,action_seq)
+        keys=(positions,old,buy,action_ts,action_seq,np.asarray([canonical_order],dtype=bool))
         cached=cache.lookup_projection(self,keys) if cache is not None else None
         if cached is not None:
             representatives,groups,p=cached
             known=p['old_index']>=0
             locations=np.maximum(p['old_index'],0)
         else:
-            representatives, groups = _canonical_action_groups(old, buy, action_ts, action_seq)
+            representatives, groups = _canonical_action_groups(old, buy, action_ts, action_seq,
+                canonical_order=canonical_order)
             locations = self.orders.index.get_indexer(old[representatives])
             known = locations >= 0
             locations = np.maximum(locations, 0)
@@ -1292,7 +1295,7 @@ def consume_zero_penalty_variants(collectors, batches):
             (first.params.theta_wall_seconds,first.params.theta_events,first.params.p)
         for c in collectors)
     started=time.perf_counter()
-    prepared=[c.inputs.prepare_zero_penalty_actions(a,c.params)
+    prepared=[c.inputs.prepare_zero_penalty_actions(a,c.params,canonical_order=False)
         for c,a in zip(collectors,batches)] if compatible else []
     if prepared and all(p is not None for p in prepared):
         geometry=prepared[0][0]

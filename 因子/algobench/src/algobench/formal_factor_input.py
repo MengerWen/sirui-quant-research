@@ -75,8 +75,6 @@ def public_response_profiles(context, signature, *, cancel_ids, cancel_sequences
     if not pure.any():
         return profiles
     aggressive, retreat, queue = (value.copy() for value in profiles)
-    cancel_positions = context.cancel_prestate.positions(cancel_ids, cancel_sequences)
-    quantity = lookup_column(context.cancel_prestate, 'qty', cancel_positions)
     remaining = np.asarray(cancel_remaining, dtype=float)
     if context.input_options.public_definition != 'v3':
         from .formal_response_engine import response_retreat_profile_array
@@ -87,6 +85,8 @@ def public_response_profiles(context, signature, *, cancel_ids, cancel_sequences
             cancel_remaining_before=remaining[pure], replacement_submit_qty=qv[pure],
             c_price=signature.c_price, c_quantity_reduction=signature.c_quantity_reduction)
     else:
+        cancel_positions = context.cancel_prestate.positions(cancel_ids, cancel_sequences)
+        quantity = lookup_column(context.cancel_prestate, 'qty', cancel_positions)
         retreat[pure] = np.clip(np.divide(quantity, remaining,
             out=np.zeros(len(quantity)), where=remaining > 0)[pure], 0., 1.)
     if context.input_options.response_variant == 'act':
