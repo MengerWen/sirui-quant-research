@@ -2819,6 +2819,26 @@ class _CandidateGateArrays:
     price_tick_telemetry: Mapping[str, object]
 
 
+def _prepare_pair_tick_projection(orders, cancel_spreads, quote):
+    from .formal_price_units import QuoteTickContractError
+    projection={'raw_units_per_tick':quote.raw_units_per_tick}
+    sources={name:getattr(orders,name) for name in ('submit_price_tick',
+        'pre_best_bid_tick','pre_best_ask_tick','effective_price_tick_pre')}
+    sources['cancel_spreads']=cancel_spreads
+    try:
+        for name,raw in sources.items():
+            raw=np.asarray(raw)
+            applicable=(np.isfinite(raw)&(raw>=0)) if name=='cancel_spreads' else raw>0
+            converted=np.full(len(raw),np.nan)
+            converted[applicable]=(raw_gaps_to_ticks(raw[applicable],quote.raw_units_per_tick)
+                if name=='cancel_spreads' else raw_prices_to_ticks(raw[applicable],quote.raw_units_per_tick))
+            converted.setflags(write=False)
+            projection[name]=converted
+    except (QuoteTickContractError,ValueError,TypeError,OverflowError):
+        return None
+    return projection
+
+
 def _evaluate_candidate_gates_vectorized(
     orders: _OrderColumns,
     cancels: _CancelColumns,
@@ -2828,6 +2848,7 @@ def _evaluate_candidate_gates_vectorized(
     replacement: np.ndarray,
     config: CandidateGateConfig,
     quote_tick_metadata: QuoteTickMetadata,
+    tick_projection=None,
 ) -> _CandidateGateArrays:
     """Evaluate the causal quantity/price lanes without per-edge objects."""
 
@@ -2917,7 +2938,17 @@ def _evaluate_candidate_gates_vectorized(
     old_price = np.full(old_price_raw.shape, np.nan, dtype=np.float64)
     opponent = np.full(opponent_raw.shape, np.nan, dtype=np.float64)
     effective = np.full(effective_raw.shape, np.nan, dtype=np.float64)
-    for raw, output, applicable in (
+    if tick_projection is not None and tick_projection['raw_units_per_tick']!=raw_units_per_tick:
+        raise ValueError('pair tick projection differs from quote units')
+    projected_sources=(
+        tick_projection['submit_price_tick'][replacement],tick_projection['submit_price_tick'][old],
+        np.where(side_code==1,tick_projection['pre_best_ask_tick'][replacement],
+            tick_projection['pre_best_bid_tick'][replacement]),
+        np.where(new_kind==1,tick_projection['submit_price_tick'][replacement],
+            tick_projection['effective_price_tick_pre'][replacement])) if tick_projection is not None else ()
+    if tick_projection is not None:
+        replacement_price,old_price,opponent,effective=projected_sources
+    for position,(raw, output, applicable) in enumerate((
         (replacement_price_raw, replacement_price, new_kind == 1),
         (
             old_price_raw,
@@ -2926,9 +2957,11 @@ def _evaluate_candidate_gates_vectorized(
         ),
         (opponent_raw, opponent, ~market_order),
         (effective_raw, effective, ~market_order),
-    ):
+    )):
         positive = applicable & (np.asarray(raw) > 0)
-        if np.any(positive):
+        if tick_projection is not None:
+            output[~positive]=np.nan
+        elif np.any(positive):
             output[positive] = raw_prices_to_ticks(
                 np.asarray(raw)[positive],
                 raw_units_per_tick,
@@ -3250,6 +3283,7 @@ def _candidate_record_batch(
     indices_prefiltered: bool = False,
     projected_columns: Sequence[str] | None = None,
     encode_arrow: bool = True,
+    tick_projection=None,
 ) -> _CandidateBatchResult:
     output_columns = (
         tuple(PAIR_CANDIDATE_ARROW_SCHEMA_V5.names)
@@ -3366,6 +3400,7 @@ def _candidate_record_batch(
         replacement=replacement,
         config=candidate_gate_config,
         quote_tick_metadata=quote_tick_metadata,
+        tick_projection=tick_projection,
     )
     gate_seconds = time.perf_counter() - gate_started
     gate_positions = np.flatnonzero(gates.accepted)
@@ -3525,14 +3560,16 @@ def _candidate_record_batch(
             & np.isfinite(new_price_raw)
             & (new_price_raw > 0)
         )
-        old_price[valid_old_limit_price] = raw_prices_to_ticks(
+        old_price[valid_old_limit_price] = (tick_projection['submit_price_tick'][old[valid_old_limit_price]]
+            if tick_projection is not None else raw_prices_to_ticks(
             old_price_raw[valid_old_limit_price],
             raw_units_per_tick,
-        )
-        new_price[valid_new_limit_price] = raw_prices_to_ticks(
+        ))
+        new_price[valid_new_limit_price] = (tick_projection['submit_price_tick'][replacement[valid_new_limit_price]]
+            if tick_projection is not None else raw_prices_to_ticks(
             new_price_raw[valid_new_limit_price],
             raw_units_per_tick,
-        )
+        ))
         valid_prices = valid_old_limit_price & valid_new_limit_price
         change = new_price - old_price
         directed = np.where(orders.side_code[old] == 1, change, -change)
@@ -3546,11 +3583,12 @@ def _candidate_record_batch(
             selected_cancel_spreads >= 0
         )
         if np.any(observable_spread):
-            normalised_cancel_spreads[observable_spread] = raw_gaps_to_ticks(
+            normalised_cancel_spreads[observable_spread] = (tick_projection['cancel_spreads'][cancel_index[observable_spread]]
+                if tick_projection is not None else raw_gaps_to_ticks(
                 selected_cancel_spreads[observable_spread],
                 raw_units_per_tick,
                 absolute=True,
-            )
+            ))
         directed = directed.astype(np.float64, copy=False)
         directed[~valid_prices] = np.nan
     if "side" in requested:

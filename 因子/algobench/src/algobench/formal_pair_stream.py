@@ -894,6 +894,7 @@ def produce_pair_candidate_stream(
         cancels.cancel_seq,
         orders.order_id[cancels.cancel_old_position],
     )
+    tick_projection=pairing._prepare_pair_tick_projection(orders,cancel_spreads,quote_metadata)
     metadata = {
         "schema_version": pairing.PAIR_CANDIDATE_SCHEMA_VERSION,
         "date": artifact_date,
@@ -1060,6 +1061,7 @@ def produce_pair_candidate_stream(
             indices_prefiltered=True,
             projected_columns=stream_columns,
             encode_arrow=not dispatcher.accepts_array_views,
+            tick_projection=tick_projection,
         )
 
     def consume_candidate_batch(candidate: pairing._CandidateBatchResult) -> None:
