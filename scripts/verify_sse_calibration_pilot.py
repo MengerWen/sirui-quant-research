@@ -234,6 +234,16 @@ def summary_rows(rows):
             for row in rows]
 
 
+def require_empty_result_prefix(root,publication):
+    target=publication.target(root).rstrip('/')+'/'
+    probe=subprocess.run([publication.executable,'ls','--json','--recursive',target],
+        stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+    if probe.returncode:
+        raise RuntimeError('pilot result prefix could not be checked')
+    if probe.stdout.strip():
+        raise ValueError('pilot result prefix must be empty')
+
+
 def publish_bundle(rows, source_bytes, connection):
     """F40 定标读取事实时，并行编码、核验和发布只读派生材料。"""
     try:
@@ -379,16 +389,16 @@ def main():
     if args.mode=='closeout':
         print(json.dumps(verify_closeout(ROOT,HOT),ensure_ascii=False),flush=True)
         return
-    if ROOT.exists() or (HOT.exists() and not args.resume_hot):
+    publication = ObjectPublication('/home/wenjie/hdd-store', 'quota/wenjie')
+    require_empty_result_prefix(ROOT,publication)
+    if HOT.exists() and not args.resume_hot:
         raise ValueError('pilot result root must be new; hot reuse must be explicit')
     if HOT.is_symlink() or not str(HOT).startswith('/tmp/wenjie-sse-calibration-'):
         raise ValueError('pilot hot root must be an owned task directory')
-    ROOT.mkdir(parents=True)
     HOT.mkdir(parents=True,exist_ok=args.resume_hot)
     if HOT.stat().st_uid != os.getuid():
         raise ValueError('pilot hot directory owner differs')
     before, start = a.scope_sample(), time.perf_counter()
-    publication = ObjectPublication('/home/wenjie/hdd-store', 'quota/wenjie')
     CONFIG = kernel_config()
     # 仅固定代表日；没有全期启动入口。
     a.DAY, a.HOT = DAY, HOT
