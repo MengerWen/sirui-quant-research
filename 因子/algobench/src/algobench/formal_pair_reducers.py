@@ -2886,21 +2886,18 @@ class PairReducerSink:
         time_similarity = cache.get(time_key)
         if time_similarity is None:
             with np.errstate(over="ignore", invalid="ignore"):
-                wall = np.exp(
-                    -np.power(
-                        wall_distance / signature.theta_wall_seconds,
-                        signature.p,
-                    )
-                )
-                event = np.exp(
-                    -np.power(
-                        event_distance / signature.theta_events,
-                        signature.p,
-                    )
-                )
-                time_similarity = _readonly_array(
-                    np.sqrt(wall * event)
-                )
+                wall=wall_distance/signature.theta_wall_seconds
+                event=event_distance/signature.theta_events
+                if signature.p!=1.:
+                    np.power(wall,signature.p,out=wall)
+                    np.power(event,signature.p,out=event)
+                np.negative(wall,out=wall)
+                np.negative(event,out=event)
+                np.exp(wall,out=wall)
+                np.exp(event,out=event)
+                np.multiply(wall,event,out=wall)
+                np.sqrt(wall,out=wall)
+                time_similarity = _readonly_array(wall)
             cache[time_key] = time_similarity
         quantity_key = (
             "quantity",
@@ -3003,21 +3000,25 @@ class PairReducerSink:
         if signature.include_price:
             valid &= np.isfinite(price_similarity)
         with np.errstate(invalid="ignore"):
-            edge_score[valid] = (
-                np.power(
-                    time_similarity[valid],
-                    signature.w_t,
-                )
-                * np.power(
-                    quantity_similarity[valid],
-                    signature.w_q,
-                )
-            )
-            if signature.include_price:
-                edge_score[valid] *= np.power(
-                    price_similarity[valid],
-                    signature.w_p,
-                )
+            selected=slice(None) if valid.all() else valid
+            time_component=time_similarity[selected]
+            quantity_component=quantity_similarity[selected]
+            if signature.w_t!=1.:
+                time_component=np.power(time_component,signature.w_t)
+            if signature.w_q!=1.:
+                quantity_component=np.power(quantity_component,signature.w_q)
+            if isinstance(selected,slice):
+                np.multiply(time_component,quantity_component,out=edge_score)
+                if signature.include_price:
+                    price_component=price_similarity if signature.w_p==1. else np.power(price_similarity,signature.w_p)
+                    np.multiply(edge_score,price_component,out=edge_score)
+            else:
+                edge_score[valid]=time_component*quantity_component
+                if signature.include_price:
+                    price_component=price_similarity[valid]
+                    if signature.w_p!=1.:
+                        price_component=np.power(price_component,signature.w_p)
+                    edge_score[valid]*=price_component
         columns = _ScoredPairColumns(columns, {
                 "time_similarity": _readonly_array(time_similarity),
                 "quantity_similarity": _readonly_array(

@@ -589,7 +589,9 @@ def test_response_plan_keeps_rule_and_kernel_semantics_distinct():
 
 @pytest.mark.parametrize("quantity_gate", [-1., .1])
 @pytest.mark.parametrize("quantity_component", ["cancelled", "residual", "best_of_cancelled_or_residual"])
-def test_response_pair_scoring_arrays_match_dataframe_projection(tmp_path, quantity_gate, quantity_component):
+@pytest.mark.parametrize('power,weights,include_price',[(1.,(1.,1.,1.),False),(1.,(1.,1.,1.),True),
+    (2.,(.5,1.,1.5),True),(.5,(1.1,0.,0.),False)])
+def test_response_pair_scoring_arrays_match_dataframe_projection(tmp_path, quantity_gate, quantity_component,power,weights,include_price):
     _, _, store, _ = _store(
         tmp_path,
         replacements=5,
@@ -597,9 +599,10 @@ def test_response_pair_scoring_arrays_match_dataframe_projection(tmp_path, quant
     )
     signature = PairScoreSignature.from_parameters(
         PARAMS,
-        include_price=False,
+        include_price=include_price,
     )
-    signature = replace(signature, quantity_component=quantity_component, quantity_gate_fraction=quantity_gate)
+    signature = replace(signature, quantity_component=quantity_component, quantity_gate_fraction=quantity_gate,
+        p=power,w_t=weights[0],w_q=weights[1],w_p=weights[2])
     sink = PairReducerSink(
         PairReductionPlan(signatures=(signature,)),
         response_execution_mode="optimized",
@@ -634,6 +637,9 @@ def test_response_pair_scoring_arrays_match_dataframe_projection(tmp_path, quant
             actual.array(column),
             expected[column].to_numpy(),
         )
+        if actual.array(column).dtype==np.dtype('float64'):
+            np.testing.assert_array_equal(actual.array(column).view(np.uint64),
+                expected[column].to_numpy(dtype=np.float64).view(np.uint64))
         assert not actual.array(column).flags.writeable
 
 

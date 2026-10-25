@@ -170,6 +170,8 @@ r11 的发布进程累计 21.21 秒，超过 F40 阶段约 13 秒；其中支持
 
 ## 标量生命周期物化的复用依据
 
+重股 `_score_view_signature_arrays` 自耗约 0.47–0.75 CPU 秒；定参签名的 p、w_t、w_q、w_p 均为 1，原实现仍逐项 power、全有效掩码复制及分配指数中间数组。复用同一 NumPy 评分公式和共享分量缓存：单位幂直接取原有限分量，全部有效时用原乘法顺序写入输出数组；指数各步仍按原顺序执行，只复用本地可写缓冲，其他幂保留原计算。测试将数组评分与独立 DataFrame 评分逐位比较，覆盖非单位幂/权重、价格分支、数量门及非有限边界。
+
 `clean_lifecycle(materialize_children=False)` 已停用逐笔字典，但仍把全部事件的序列、ID、价格和时间转为 Python 列表，并逐条规范化未消费的 vendor_trade；这些值只在子事件物化时读取。标量入口改用原只读时间数组及向量索引，未被消费的子事件列表转换留在 materialize_children 分支。`inferred_optional` 在无缺失时直接交付 int64，有缺失时按原 schema 交付含 pd.NA 的 object 数组；全空 vendor_cancel 复用原 None 结果。完整生命周期列、资格和所有标量 dtype 保持不变，用原公开适配的完整标量差分及生命周期测试验收。
 
 `_BuildSharedArtifacts.build_lifecycle` 在显式 FactorInput 或 prepared_pair_lifecycle 存在时，只消费 `_prepare_direct_pair_inputs` 的第二个返回值，却仍重建并丢弃一份 pair lifecycle DataFrame。该函数增加独立物化选择，在已有生命周期的两个调用点直接返回原 orders/cancels/CSR，跳过未被消费的表、可空列、终态和文本数组构造；默认入口仍返回原表。PreparedPairCandidateInputs 的全部字段与原入口逐数组比较，两阶段均沿用同一直接配对逻辑。
