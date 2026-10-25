@@ -641,7 +641,9 @@ def main():
                 quantiles[name] = right_continuous_quantiles([run],[probability])[probability]
             stages.append(dict(stage=stage,quantiles=quantiles,timing=timing,
                 scheduling='previous_stage_candidate_count_or_episode_order_product_descending',
-                largest_workers=[{k:row[k] for k in ('code','worker_seconds','cpu_seconds','telemetry')}
+                largest_workers=[{**{k:row[k] for k in ('code','worker_seconds','cpu_seconds')},
+                    'telemetry':{k:v for k,v in row['telemetry'].items()
+                        if isinstance(v,(str,int,float,np.integer,np.floating))}}
                     for row in sorted(rows,key=lambda row:(-row['worker_seconds'],row['code']))[:16]]))
             f40_weights={row['code']:row['telemetry'].get('candidates',
                 row['telemetry']['episodes']*F40_SOURCES[row['code']]['orders']) for row in rows}
