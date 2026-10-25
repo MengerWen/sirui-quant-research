@@ -136,8 +136,9 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
     types = events.ord_type.to_numpy()[order_pos]
     if not np.isin(types, ("L", "M", "U", "")).all():
         return None
-    vendor_cancel = ([reference._optional_vendor_side(value) for value in events.vendor_cancel_side_raw.iloc[cancel_pos]]
-        if "vendor_cancel_side_raw" in events else [None] * len(cancel_pos))
+    cancel_vendor=events.vendor_cancel_side_raw.iloc[cancel_pos] if 'vendor_cancel_side_raw' in events else None
+    vendor_cancel = ([reference._optional_vendor_side(value) for value in cancel_vendor]
+        if cancel_vendor is not None and not cancel_vendor.isna().all() else [None] * len(cancel_pos))
     if any(vendor in ("B", "S") and side[owner[pos]] in ("B", "S") and vendor != side[owner[pos]]
         for pos, vendor in zip(cancel_pos, vendor_cancel)):
         return None
@@ -179,11 +180,12 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
     target = np.full(len(ids), -1, dtype=np.int64)
     target[selected] = np.arange(len(selected))
     trades, cancels = ([[] for _ in selected] for _ in range(2))
-    timestamps = events.ts.tolist()
-    seq_values, quantity_values, ids_values = seq.tolist(), quantities.tolist(), ids.tolist()
-    price_values = events.price_tick.tolist()
+    timestamps = events.ts.tolist() if materialize_children else events.ts.to_numpy('datetime64[ns]')
+    if materialize_children:
+        seq_values, quantity_values, ids_values = seq.tolist(), quantities.tolist(), ids.tolist()
+        price_values = events.price_tick.tolist()
     vendor_trade = ([reference._optional_vendor_side(value) for value in events.vendor_aggressor_side_raw.iloc[trade_pos]]
-        if "vendor_aggressor_side_raw" in events else [None] * len(trade_pos))
+        if materialize_children and "vendor_aggressor_side_raw" in events else [None] * len(trade_pos))
     for pos, vendor in (zip(trade_pos, vendor_trade) if materialize_children else ()):
         a, b = bid[pos], ask[pos]
         if target[a] < 0 and target[b] < 0:
@@ -211,13 +213,21 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
         values = values[selected]
         return pd.arrays.IntegerArray(values.copy(), values == _NA)
     def inferred_optional(values):
-        return [pd.NA if value == _NA else int(value) for value in values[selected]]
+        result=values[selected]
+        missing=result==_NA
+        if missing.any():
+            result=result.astype(object)
+            result[missing]=pd.NA
+        return result
     def child_sequence(positions):
         result = np.full(len(ids), _NA, dtype=np.int64)
         valid = positions >= 0
         result[valid] = seq[positions[valid]]
         return nullable(result)
     def child_timestamp(positions):
+        if not materialize_children:
+            positions=positions[selected]
+            return np.where(positions>=0,timestamps[np.maximum(positions,0)],np.datetime64('NaT','ns'))
         return [timestamps[pos] if pos >= 0 else pd.NaT for pos in positions[selected]]
     def boolean_column(name):
         result = np.zeros(len(ids), dtype=bool)
@@ -231,9 +241,13 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
     observation_end = day + reference._time_offset(window_spec.evidence_end_exclusive)
     final_positions = last_child.copy()
     final_positions[selected[live]] = -1
+    submit_times=([timestamps[pos] for pos in order_pos[selected]] if materialize_children else timestamps[order_pos[selected]])
+    terminal_times=([timestamps[pos] if pos>=0 else observation_end for pos in final_positions[selected]]
+        if materialize_children else np.where(final_positions[selected]>=0,
+            timestamps[np.maximum(final_positions[selected],0)],observation_end.to_datetime64()))
     result = pd.DataFrame(dict(date=[day.date().isoformat()] * len(selected), code=[code] * len(selected),
         channel_no=np.full(len(selected), channel, dtype=np.int64), order_id=ids[selected],
-        submit_seq=seq[order_pos[selected]], submit_ts=[timestamps[pos] for pos in order_pos[selected]],
+        submit_seq=seq[order_pos[selected]], submit_ts=submit_times,
         side=side[selected].tolist(), ord_type=types[selected].tolist(), submit_price_tick=price[selected],
         submit_qty=quantities[order_pos[selected]], pre_best_bid_tick=inferred_optional(pre_bid),
         pre_best_ask_tick=inferred_optional(pre_ask), effective_price_tick_pre=inferred_optional(amount),
@@ -246,7 +260,7 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
         last_cancel_ts=child_timestamp(last_cancel), last_cancel_seq=child_sequence(last_cancel),
         traded_qty=traded[selected], cancelled_qty=cancelled[selected], live_qty=remaining[selected],
         fill_ratio=traded[selected] / quantities[order_pos[selected]], cancel_ratio=cancelled[selected] / quantities[order_pos[selected]],
-        terminal_seq=child_sequence(final_positions), terminal_ts=[timestamps[pos] if pos >= 0 else observation_end for pos in final_positions[selected]],
+        terminal_seq=child_sequence(final_positions), terminal_ts=terminal_times,
         terminal_reason=["last_trade" if pos >= 0 and kind[pos] == 1 else "last_cancel" if pos >= 0 else observation_reason for pos in final_positions[selected]],
         end_state=np.where(live, "live_at_" + observation_token, np.where(cancelled[selected] > 0,
             np.where(traded[selected] > 0, "partial_cancelled", "unfilled_cancelled"), "filled")).tolist(),

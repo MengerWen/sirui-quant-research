@@ -107,3 +107,7 @@
 重股 `reconstruct_sse_orders` 单股约 2.6 CPU 秒，`public_order_facts` 约 0.8 秒。现有 `_compiled_replay` 已有整数 ID、价格坐标和 FIFO 队列表示，但它的缺失引用及资格合同属于公共前态，不能替代 `SSEOrderBook.apply_source_event` 的严格原生资格。因此在既有 `event_prestate_accel` 内增加原生源账本数值循环，复用 `_slots`、只读数值列、价格坐标和预编译入口，逐条执行原 native A、连续/集合竞价 T、D、FIFO、最优价、主动方未有 A、初始撮合延续与闭合、余量耗尽及整数守恒检查。仅在不捕获盘口、不带回调或外部提交证据的路径使用；无法证明的值域及异常一律回到原 Python 入口取得原错误。
 
 输出仍构建同一 `LogicalOrder`、初始/被动成交和撤单列表，默认完整盘口入口不变。数值循环同时保留公开事实需要的首条、A、初始末端、数量及执行极值数组，供 `public_order_facts` 复用，避免再次逐订单扫描。公开事实默认 schema、dtype、宽整数及全部诊断必须与原生入口精确一致；先做构造和非法转移差分测试，再验收重股与全 P75。
+
+## 标量生命周期物化的复用依据
+
+`clean_lifecycle(materialize_children=False)` 已停用逐笔字典，但仍把全部事件的序列、ID、价格和时间转为 Python 列表，并逐条规范化未消费的 vendor_trade；这些值只在子事件物化时读取。标量入口改用原只读时间数组及向量索引，未被消费的子事件列表转换留在 materialize_children 分支。`inferred_optional` 在无缺失时直接交付 int64，有缺失时按原 schema 交付含 pd.NA 的 object 数组；全空 vendor_cancel 复用原 None 结果。完整生命周期列、资格和所有标量 dtype 保持不变，用原公开适配的完整标量差分及生命周期测试验收。
