@@ -127,8 +127,6 @@ def collect_kernels(value, *, window_spec, quote, config, direct_pairs=True,cand
         code=quote.code, config=config)
     artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(sink,),
         execution=PAIR_EXECUTION, structural=False, direct_pairs=direct_pairs,candidate_replay=candidate_replay)
-    if candidate_replay is not None and candidate_replay.ready:
-        candidate_replay.canonical_events=artifacts.canonical_events
     summary = dict(sink.result.summary)
     close = getattr(artifacts.pair_candidates, 'close', None)
     if close:

@@ -3516,6 +3516,10 @@ class _SharedArtifactBuild:
                 value = _produce_pair_candidate_source(lifecycle, event_prestate, pair_candidate_sinks=self.pair_candidate_sinks,
                     cancel_shard_index=self.pair_cancel_shard_index, cancel_shard_count=self.pair_cancel_shard_count,
                     cancel_shard_mode=self.pair_cancel_shard_mode, **producer_arguments)
+            from .formal_memory_pairs import CurrentRunPairReplay
+            for sink in self.pair_candidate_sinks:
+                if isinstance(sink, CurrentRunPairReplay) and sink.ready:
+                    sink.canonical_events=self.canonical_events
             stats = value.stats
             stream_telemetry = dict(value.stream_telemetry)
             stream_phases = dict(stream_telemetry.get("phase_seconds", {}))

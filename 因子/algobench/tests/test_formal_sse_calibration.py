@@ -133,7 +133,8 @@ def test_current_run_candidates_preserve_fresh_kernels_and_supports(monkeypatch,
     assert replay.overflowed==(budget_bytes==1)
     assert budget.used.value==replay.byte_count<=budget_bytes
     if replay.ready:
-        assert replay.canonical_events is not None and replay.prepared_inputs is not None
+        from algobench.event_windows import CanonicalEventBlock
+        assert isinstance(replay.canonical_events,CanonicalEventBlock) and replay.prepared_inputs is not None
     for theta in (1.,3.):
         scales=dict.fromkeys((*OBSERVED_SCALES,'theta_marketability_ticks'),theta)
         diagnostics=[{},{}]
