@@ -144,7 +144,9 @@ def test_public_batch_profiles_define_bounds_before_event_search(variant):
         qty_ahead_pre=[500.,0.])),key_column='order_id')
     cancels = CancelColumnarLookup.from_event_prestate(pd.DataFrame(dict(event_leg=['cancel'],
         action_order_id=[1],seq=[8],qty=[100.],qty_ahead_pre=[500.])))
-    context = SimpleNamespace(input_options=options,lifecycle=lifecycle,order_prestate=orders,cancel_prestate=cancels)
+    # act 由报价单位换算可成交距离：100 原始单位为 1 档。
+    context = SimpleNamespace(input_options=options,lifecycle=lifecycle,order_prestate=orders,cancel_prestate=cancels,
+        quote_tick_metadata=SimpleNamespace(raw_units_per_tick=100))
     signature = ResponseActionProfileSignature('replacement_action_profile_v1',2.,1.,2.,theta_marketability_ticks=2.)
     result = ResponseBatchEvaluator._batch_action_profiles(SimpleNamespace(context=context),
         signatures=(signature,),cancel_ids=np.array([1]),cancel_sequences=np.array([8]),
@@ -177,8 +179,11 @@ def test_act_pruning_preserves_zero_price_move_with_positive_activity():
     strength = MARKET_IMPACT_STRENGTH_COLUMNS[0]
     impacts[strength] = .8
     options = FactorInputOptions(public_order_behavior=True,response_variant='act')
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    quote = resolve_quote_tick_metadata(date=artifacts.date,code=artifacts.code,exchange='XSHE')
     context = build_pair_stock_context(replace(artifacts,lifecycle=lifecycle,
-        order_prestate=order,event_prestate=cancel,market_impacts=impacts,input_options=options))
+        order_prestate=order,event_prestate=cancel,market_impacts=impacts,input_options=options,
+        quote_tick_metadata=quote))
     pair_key = ('public-pruning',)
     kernel = ResponseKernelSignature(theta_wall_seconds=1.,theta_events=100.,p=1.)
     rule = ResponseRuleSpec(strength,'aggressive','best_quote')

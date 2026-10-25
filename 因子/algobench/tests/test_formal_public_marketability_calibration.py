@@ -13,7 +13,7 @@ from algobench.formal_public_marketability_calibration import (
     collect_public_marketability, PublicMarketabilityError, SCALE,
 )
 from algobench.formal_sse_calibration import kernel_config
-from algobench.formal_price_units import resolve_quote_tick_metadata
+from algobench.formal_price_units import raw_prices_to_ticks, resolve_quote_tick_metadata
 from algobench.cancel_phase_panel import WINDOW
 from calibrate_kernel_scales import calibrate_hierarchical_kernel_scales
 
@@ -155,8 +155,9 @@ def test_candidate_diagnostic_preserves_counts_and_uses_old_price_at_new_opponen
                         (2,'S',True,0,10300,10100,'09:30:01')])
     quote=resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
     sink=CandidateMarketabilityDiagnostics(value,quote)
+    # 候选流的 old_price_tick 已由 formal_pairing 换算为档，前态盘口仍是原始单位。
     columns=dict(replacement_order_id=np.asarray([1,1,2]),side=np.asarray(['B','B','S']),
-                 old_price_tick=np.asarray([9900.,10100.,10300.]))
+                 old_price_tick=raw_prices_to_ticks(np.asarray([9900,10100,10300]),quote.raw_units_per_tick))
     sink.consume_view(SimpleNamespace(array=lambda name:columns[name]))
     result=sink.finish()
     assert result['candidate_edges']==3
@@ -181,3 +182,5 @@ def test_diagnostic_sink_observes_the_same_candidates_without_changing_five_kern
     diagnostic=collect_kernels(value,**kwargs,diagnostic_sinks=(sink,))
     assert diagnostic==original
     assert sink.result['candidate_edges']==original['candidate_edge_count']>0
+    # 旧买单 9.98，替换单入场前对手最优价 10.00：真实候选流上为 2 档。
+    assert sink.result['old_at_new']['positive_max']==2.

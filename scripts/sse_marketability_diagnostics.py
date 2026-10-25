@@ -15,9 +15,10 @@ class CandidateMarketabilityDiagnostics:
         self.ids=pd.Index(value.lifecycle.order_id.to_numpy(np.int64))
         self.degrees=np.zeros(len(self.ids),dtype=np.int64)
         pre=value.event_prestate.loc[value.event_prestate.event_leg.eq('order')].set_index('action_order_id')
-        self.bid=pre.best_bid_tick_pre.reindex(self.ids).to_numpy(float,na_value=np.nan)
-        self.ask=pre.best_ask_tick_pre.reindex(self.ids).to_numpy(float,na_value=np.nan)
-        self.tick=quote.raw_units_per_tick
+        # 前态盘口是原始价格单位；候选流的 old_price_tick 已由 formal_pairing 换算为档。
+        tick=float(quote.raw_units_per_tick)
+        self.bid=pre.best_bid_tick_pre.reindex(self.ids).to_numpy(float,na_value=np.nan)/tick
+        self.ask=pre.best_ask_tick_pre.reindex(self.ids).to_numpy(float,na_value=np.nan)/tick
         self.hist=Counter()
         self.zero=self.missing=self.edges=0
         self.result=None
@@ -35,7 +36,7 @@ class CandidateMarketabilityDiagnostics:
         side=_view_numpy(view,'side')
         opponent=np.where(side=='B',self.ask[positions],self.bid[positions])
         old=_view_numpy(view,'old_price_tick').astype(float)
-        distance=np.maximum(np.where(side=='B',1.,-1.)*(opponent-old)/self.tick,0.)
+        distance=np.maximum(np.where(side=='B',1.,-1.)*(opponent-old),0.)
         finite=np.isfinite(distance)
         positive=distance[finite & (distance>0)]
         values,counts=np.unique(positive,return_counts=True)
