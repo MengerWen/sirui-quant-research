@@ -25,6 +25,21 @@ from algobench.event_windows import canonicalize_event_block, split_event_window
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 
 
+@pytest.mark.parametrize('code',['600000','000001'])
+def test_selected_execution_source_preserves_position_lookup_with_repeats_and_wide_prices(code):
+    from algobench.replay_options import execution_event_fields,_execution_fields_from_source
+    events=pd.DataFrame(dict(code=[code]*4,event_pos=np.arange(4,dtype=np.int64),
+        etype=['order','order','trade','trade'],order_id=[1,2,0,0],bid_id=[0,0,1,1],
+        ask_id=[0,0,2,2],seq=[10,11,12,13],side=['B','S','B','S'],
+        price_tick=np.asarray([2**53+1,2**53+3,2**53+1,2**53+3],dtype=np.int64)))
+    selected=events.iloc[[3,2,0,2]]
+    expected=execution_event_fields(events,selected.event_pos)
+    actual=_execution_fields_from_source(events,selected)
+    for a,b in zip(actual,expected):
+        assert a.dtype==b.dtype
+        np.testing.assert_array_equal(a,b)
+
+
 @pytest.mark.skipif(
     not acceleration_available(),
     reason="Numba event-prestate accelerator is not installed",

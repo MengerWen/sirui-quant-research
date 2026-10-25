@@ -2072,8 +2072,8 @@ def _materialize(
         ),
     }
     if 'trade_price_tick' in columns or 'trade_direction' in columns:
-        from .replay_options import execution_event_fields
-        execution_price, execution_direction = execution_event_fields(events, selected.event_pos)
+        from .replay_options import _execution_fields_from_source
+        execution_price, execution_direction = _execution_fields_from_source(events,selected)
         factories['trade_price_tick'] = lambda: execution_price
         factories['trade_direction'] = lambda: execution_direction
     result = pd.DataFrame(

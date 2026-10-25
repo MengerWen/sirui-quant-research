@@ -167,8 +167,13 @@ def validate_replay_plan(options, plan, *, events=None):
 
 def execution_event_fields(events, event_positions):
     """按原生事件身份取成交价和主动方向，买卖动作腿共用一笔成交。"""
-    import numpy as np
     source = events.set_index('event_pos').loc[event_positions]
+    return _execution_fields_from_source(events,source)
+
+
+def _execution_fields_from_source(events,source):
+    """从调用方已按源位置选择的行复用成交价和方向定义。"""
+    import numpy as np
     trade = source.etype.eq('trade').to_numpy()
     prices = np.where(trade, source.price_tick.to_numpy(np.int64), 0)
     from ..order_semantics import is_native_sse_frame as is_sse_frame
