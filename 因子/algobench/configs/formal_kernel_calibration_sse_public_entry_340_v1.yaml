@@ -1,0 +1,72 @@
+schema_version: formal_kernel_calibration_sse_public_entry_340_v1
+study_id: sse_public_340_independent_entry_kernels
+period:
+  start: '2024-01-02'
+  end: '2026-06-30'
+  expected_trading_days: 601
+  expected_year_counts:
+    '2024': 242
+    '2025': 243
+    '2026': 116
+market:
+  name: sse
+  source_universe: point_in_time_xshg_ordinary_a_share
+  code_pattern: (?:600|601|603|605|688)\d{3}
+evidence_window:
+  start: 09:30:00
+  end_exclusive: 09:35:00
+candidate_policy:
+  sequence: seq_both
+  sequence_pooling: shared
+  pair_candidate_window_seconds: 3.11
+  pair_candidate_window_events: null
+  wall_boundary: inclusive
+  quantity_gate_fraction: 0.1
+  ordinary_price_hard_gate: false
+estimator:
+  levels:
+  - stock_day
+  - date
+  - full_period
+  positive_distance_only: true
+  kernel: exp(-d/theta)
+  p: 1
+  anchor_weight: 0.5
+  empty_positive_policy: fail
+scales:
+  theta_wall_seconds:
+    source_column: abs_delta_t_seconds
+    lane: all_accepted
+  theta_events:
+    source_column: abs_delta_event_count
+    lane: all_accepted
+  theta_qty:
+    source_column: log1p(quantity_distance_fraction)
+    lane: all_accepted
+  theta_price_ticks:
+    source_column: ordinary_price_distance_ticks
+    lane: ordinary_limit_only
+  theta_bbo_ticks:
+    source_column: bbo_distance_ticks
+    lane: ordinary_limit_only
+  theta_marketability_ticks:
+    source_column: public_entry_gap_ticks
+    lane: public_soft_entry_once
+input_policy:
+  labels_and_returns: forbidden
+  prior_calibration_results: forbidden
+provenance:
+  feature_scope_sha256: 7334e92bcc67e44df2a7a081347e4241fbbb96211c1a1fd7611f247018d73c8c
+  public_definition: v5
+  evaluation_kind: full_period_observational
+  return_labels_read: false
+  candidate_retention_policy: none
+  marketability_method: sse-public-entry-marketability-v1
+  independently_estimated: true
+  scale_sources:
+    theta_wall_seconds: accepted_candidate
+    theta_events: accepted_candidate
+    theta_qty: accepted_candidate
+    theta_price_ticks: accepted_candidate
+    theta_bbo_ticks: accepted_candidate
+    theta_marketability_ticks: public_order

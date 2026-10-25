@@ -18,21 +18,40 @@ def test_sse_scope_has_340_sources_518_identities_and_eight_groups():
     assert scope['excluded_groups'] == {'z12_depth_scales': 'excluded/no_active_consumer'}
     config = kernel_config()
     assert config.market == 'sse'
-    assert config.scale_names == OBSERVED_SCALES
+    assert config.scale_names == (*OBSERVED_SCALES, 'theta_marketability_ticks')
+    assert config.source_kind('theta_marketability_ticks') == 'public_order'
+    assert all(config.source_kind(name) == 'accepted_candidate' for name in OBSERVED_SCALES)
     assert config.p == 1 and config.quantity_gate_fraction == .1
     assert config.pair_candidate_window_nanoseconds == 3_110_000_000
 
 
 def test_sse_sixth_kernel_is_a_source_bound_derived_field():
     observed = dict(zip(OBSERVED_SCALES, [1., 2., 3., 4., 7.]))
-    actual, source = bind_marketability(observed, source_sha256='a'*64)
+    actual, source = bind_marketability(observed, source_sha256='a'*64,
+                                       marketability_method='bbo-reference-v1')
     assert actual['theta_marketability_ticks'] == actual['theta_bbo_ticks'] == 7.
     assert source['independently_estimated'] is False
     assert source['derived_from'] == 'theta_bbo_ticks'
     assert 'theta_marketability_ticks' not in observed
     observed['theta_bbo_ticks'] = 0.
     with pytest.raises(ValueError, match='positive support'):
+        bind_marketability(observed, source_sha256='a'*64, marketability_method='bbo-reference-v1')
+
+
+def test_sse_independent_entry_requires_six_observed_fields_and_allows_distinct_scale():
+    observed = dict.fromkeys(OBSERVED_SCALES, 2.)
+    with pytest.raises(ValueError, match='explicit observed scales'):
         bind_marketability(observed, source_sha256='a'*64)
+    observed['theta_marketability_ticks'] = 13.
+    scales, source = bind_marketability(observed, source_sha256='a'*64)
+    assert scales['theta_marketability_ticks'] == 13.
+    assert scales['theta_bbo_ticks'] == 2.
+    assert source['independently_estimated'] is True
+    assert source['version'] == 'sse-public-entry-marketability-v1'
+    assert 'derived_from' not in source
+    for bad in (0., -1., float('nan'), float('inf')):
+        with pytest.raises(ValueError, match='positive support'):
+            bind_marketability({**observed, 'theta_marketability_ticks': bad}, source_sha256='a'*64)
 
 
 def test_observed_lineage_resolves_the_actual_sse_replay():

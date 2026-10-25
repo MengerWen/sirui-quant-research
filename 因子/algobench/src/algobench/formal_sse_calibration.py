@@ -62,17 +62,33 @@ def scope_manifest():
     return {**result, 'content_sha256': content_hash(result)}
 
 
-def kernel_config():
+def kernel_config(*, marketability_method='public-entry-v1'):
     from calibrate_kernel_scales import load_full_period_calibration_config
-    return load_full_period_calibration_config(REPO/'因子/algobench/configs/formal_kernel_calibration_sse_public_340_v1.yaml')
+    files = {'public-entry-v1': 'formal_kernel_calibration_sse_public_entry_340_v1.yaml',
+             'bbo-reference-v1': 'formal_kernel_calibration_sse_public_340_v1.yaml'}
+    if marketability_method not in files:
+        raise ValueError('unknown SSE marketability method')
+    return load_full_period_calibration_config(REPO/'因子/algobench/configs'/files[marketability_method])
 
 
-def bind_marketability(scales, *, source_sha256):
-    if set(scales) != set(OBSERVED_SCALES) or len(source_sha256) != 64:
-        raise ValueError('SSE kernel binding requires five observed scales and source SHA256')
-    values = {name: float(scales[name]) for name in OBSERVED_SCALES}
+def bind_marketability(scales, *, source_sha256, marketability_method='public-entry-v1'):
+    from .formal_public_marketability_calibration import METHOD, SOURCE_CONTRACT
+    if marketability_method not in ('public-entry-v1', 'bbo-reference-v1'):
+        raise ValueError('unknown SSE marketability method')
+    expected = set(OBSERVED_SCALES)
+    if marketability_method == 'public-entry-v1':
+        expected.add('theta_marketability_ticks')
+    if (set(scales) != expected or len(source_sha256) != 64
+            or any(c not in '0123456789abcdef' for c in source_sha256)):
+        raise ValueError('SSE kernel method requires its explicit observed scales and source SHA256')
+    values = {name: float(scales[name]) for name in scales}
     if any(not math.isfinite(value) or value <= 0 for value in values.values()):
         raise ValueError('SSE observed kernels require positive support; defaults are forbidden')
+    if marketability_method == 'public-entry-v1':
+        return values, dict(version=METHOD, independently_estimated=True,
+            source_sha256=source_sha256, units='quote_tick', source_kind='public_order',
+            source_column=SOURCE_CONTRACT[0], lane=SOURCE_CONTRACT[1],
+            scope_sha256=scope_manifest()['content_sha256'])
     values['theta_marketability_ticks'] = values['theta_bbo_ticks']
     return values, dict(version=BINDING_VERSION, derived_from='theta_bbo_ticks',
         independently_estimated=False, source_sha256=source_sha256, units='quote_tick',
@@ -121,13 +137,25 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
         full_pair_enumeration_audit=False)
 
 
-def collect_kernels(value, *, window_spec, quote, config, direct_pairs=True,candidate_replay=None):
+def collect_kernels(value, *, window_spec, quote, config, direct_pairs=True,candidate_replay=None,
+                    marketability_out=None):
     from run_open5m_kernel_calibration_szse_history import _StreamingCalibrationSummarySink, PAIR_EXECUTION
+    entry = config.source_kind('theta_marketability_ticks') == 'public_order' if 'theta_marketability_ticks' in config.scale_names else False
+    candidate_config = replace(config, scale_contract={name: spec for name, spec in config.scale_contract.items()
+        if config.source_kind(name) == 'accepted_candidate'})
     sink = _StreamingCalibrationSummarySink('.', run_id='sse-public', date=quote.date,
-        code=quote.code, config=config)
+        code=quote.code, config=candidate_config)
     artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(sink,),
         execution=PAIR_EXECUTION, structural=False, direct_pairs=direct_pairs,candidate_replay=candidate_replay)
     summary = dict(sink.result.summary)
+    if entry:
+        from .formal_public_marketability_calibration import collect_public_marketability
+        sample = collect_public_marketability(value, window_spec=window_spec, quote=quote)
+        summary.update({k:v for k,v in sample.summary.items() if k.startswith('theta_marketability_ticks__')})
+        summary['marketability_source'] = {k:v for k,v in sample.summary.items()
+            if not k.startswith('theta_marketability_ticks__')}
+        if marketability_out is not None:
+            marketability_out.update(sample=sample)
     close = getattr(artifacts.pair_candidates, 'close', None)
     if close:
         close(remove_owned_staging=True)
@@ -199,8 +227,8 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
     if set(scales) != {*OBSERVED_SCALES, 'theta_marketability_ticks'}:
         raise ValueError('SSE structure requires all six explicit runtime fields')
-    if scales['theta_marketability_ticks'] != scales['theta_bbo_ticks']:
-        raise ValueError('SSE marketability must equal this bundle BBO scale')
+    if any(not math.isfinite(float(v)) or float(v) <= 0 for v in scales.values()):
+        raise ValueError('SSE structure requires six positive finite runtime scales')
     parameters = StructuralCalibrationParameters(**scales)
     sink = _structural_pair_reducer_sink(parameters)
     sinks = [sink]

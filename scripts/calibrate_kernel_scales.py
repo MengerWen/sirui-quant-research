@@ -147,6 +147,10 @@ class FullPeriodCalibrationConfig:
     def scale_names(self) -> tuple[str, ...]:
         return tuple(self.scale_contract)
 
+    def source_kind(self, name: str) -> str:
+        return ('public_order' if self.scale_contract[name][1] == 'public_soft_entry_once'
+                else 'accepted_candidate')
+
 
 def load_full_period_calibration_config(
     path: str | Path,
@@ -156,7 +160,9 @@ def load_full_period_calibration_config(
     corrected_schema = "formal_kernel_calibration_open5m_corrected_344_v1"
     corrected = isinstance(raw, dict) and raw.get("schema_version") == corrected_schema
     sse_schema = 'formal_kernel_calibration_sse_public_340_v1'
-    sse = isinstance(raw, dict) and raw.get('schema_version') == sse_schema
+    entry_schema = 'formal_kernel_calibration_sse_public_entry_340_v1'
+    entry = isinstance(raw, dict) and raw.get('schema_version') == entry_schema
+    sse = isinstance(raw, dict) and raw.get('schema_version') in (sse_schema, entry_schema)
     root = _strict_mapping(
         raw,
         expected={
@@ -174,7 +180,7 @@ def load_full_period_calibration_config(
     )
     _require_equal(
         root["schema_version"],
-        sse_schema if sse else corrected_schema if corrected else FULL_PERIOD_CALIBRATION_SCHEMA_VERSION,
+        entry_schema if entry else sse_schema if sse else corrected_schema if corrected else FULL_PERIOD_CALIBRATION_SCHEMA_VERSION,
         "schema_version",
     )
 
@@ -292,7 +298,7 @@ def load_full_period_calibration_config(
     )
 
     scale_names = tuple(name for name in _FIXED_SCALE_SOURCE_CONTRACT
-                        if not sse or name != 'theta_marketability_ticks')
+                        if entry or not sse or name != 'theta_marketability_ticks')
     scales = _strict_mapping(
         root["scales"],
         expected=set(scale_names),
@@ -306,7 +312,11 @@ def load_full_period_calibration_config(
             context=f"scales.{name}",
         )
         actual = (str(item["source_column"]), str(item["lane"]))
-        _require_equal(actual, _FIXED_SCALE_SOURCE_CONTRACT[name], f"scales.{name}")
+        expected_source = _FIXED_SCALE_SOURCE_CONTRACT[name]
+        if entry and name == 'theta_marketability_ticks':
+            from algobench.formal_public_marketability_calibration import SOURCE_CONTRACT
+            expected_source = SOURCE_CONTRACT
+        _require_equal(actual, expected_source, f"scales.{name}")
         scale_contract[name] = actual
 
     input_policy = _strict_mapping(
@@ -331,6 +341,12 @@ def load_full_period_calibration_config(
             public_definition='v5', marketability_binding=BINDING_VERSION,
             evaluation_kind='full_period_observational', return_labels_read=False,
             candidate_retention_policy='none')
+        if entry:
+            from algobench.formal_public_marketability_calibration import METHOD
+            provenance.pop('marketability_binding')
+            provenance.update(marketability_method=METHOD, independently_estimated=True,
+                scale_sources={name: ('public_order' if name == 'theta_marketability_ticks'
+                                      else 'accepted_candidate') for name in scale_names})
         if root.get('provenance') != provenance:
             raise ValueError('SSE kernel calibration provenance differs')
     if corrected:
