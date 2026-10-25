@@ -101,5 +101,6 @@ def test_f40_worker_applies_registered_memory_budget_without_leaking_context(mon
         return 'day','600000',{'support':'value'},{'matches':3}
     monkeypatch.setattr(pilot,'collect_f40_stage',collect)
     row=pilot.f40_worker(('600000','match_1',{}))
+    assert row.pop('worker_seconds')>=0 and row.pop('cpu_seconds')>=0
     assert row==dict(code='600000',status='passed',supports={'support':'value'},telemetry={'matches':3})
     assert current_f40_execution()==original
