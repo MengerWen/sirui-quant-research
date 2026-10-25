@@ -107,7 +107,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     if phase is not None and phase.excluded:
         raise SSEDayExcluded('停牌（阶段码）')
     replay = reconstruction or reconstruct_eligible(events, window_spec=window_spec,
-        status=phase if phase is not None else PhaseStatus(), capture_book_state=False,accelerated=accelerated)
+        status=phase if phase is not None else PhaseStatus(), capture_book_state=False,accelerated=accelerated,
+        materialize_orders=not (kernel_projection or calibration_projection))
     finish('reconstruction', start)
     if channel_index.clock != EQUITY_CLOCK:
         raise ValueError('SSE public input requires Q_equity')

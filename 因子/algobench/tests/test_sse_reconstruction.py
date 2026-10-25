@@ -49,7 +49,7 @@ def residual():
 @pytest.mark.parametrize('compiled',[False,True])
 @pytest.mark.parametrize('side',['B','S'])
 @pytest.mark.parametrize('offset',[0,2**53+17])
-@pytest.mark.parametrize('shape',['residual','pure','multi','auction'])
+@pytest.mark.parametrize('shape',['residual','pure','partial','multi','beyond','delayed','auction'])
 def test_numeric_native_ledger_preserves_every_logical_field_and_public_fact(compiled,side,offset,shape,monkeypatch):
     from dataclasses import asdict
     from algobench import event_prestate_accel as accel
@@ -60,8 +60,14 @@ def test_numeric_native_ledger_preserves_every_logical_field_and_public_fact(com
         monkeypatch.setattr(accel,'njit',True)
         monkeypatch.setattr(accel,'_compiled_sse_order_ledger',accel._sse_order_ledger)
     frame=residual()
-    if shape=='pure':
+    if shape in ('pure','partial'):
         frame=frame.loc[frame.seq.le(5)]
+        if shape=='partial':
+            frame=frame.copy();frame.loc[frame.seq.eq(5),'qty']=100
+    elif shape=='beyond':
+        frame.loc[frame.seq.eq(6),'price_tick']=100100
+    elif shape=='delayed':
+        frame.loc[frame.seq.eq(6),'ts']+=pd.Timedelta(milliseconds=1)
     elif shape=='multi':
         frame=pd.concat([frame.loc[frame.seq.le(5)],pd.DataFrame([
             event(6,'trade',bid_id=10,ask_id=3,side='B',qty=2000,price_tick=100100),
@@ -86,8 +92,15 @@ def test_numeric_native_ledger_preserves_every_logical_field_and_public_fact(com
     assert {key:asdict(value) for key,value in actual.orders.items()}=={
         key:asdict(value) for key,value in expected.orders.items()}
     assert actual.diagnostics()==expected.diagnostics()
+    compact=reconstruct_sse_orders(frame,window_spec=WINDOW,capture_book_state=False,materialize_orders=False)
+    assert compact.orders is None
+    assert compact.diagnostics()==expected.diagnostics()
+    with pytest.raises(ValueError,match='logical order objects were not materialized'):
+        compact.evidence_orders()
     for endpoints in (False,True):
         pd.testing.assert_frame_equal(public_order_facts(actual,include_source_endpoints=endpoints),
+            public_order_facts(expected,include_source_endpoints=endpoints),check_exact=True)
+        pd.testing.assert_frame_equal(public_order_facts(compact,include_source_endpoints=endpoints),
             public_order_facts(expected,include_source_endpoints=endpoints),check_exact=True)
 
 

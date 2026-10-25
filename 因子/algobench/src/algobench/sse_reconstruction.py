@@ -120,7 +120,7 @@ class LogicalOrder:
 @dataclass
 class SSEReconstruction:
     events: pd.DataFrame
-    orders: dict[int, LogicalOrder]
+    orders: dict[int, LogicalOrder] | None
     checkpoints: np.ndarray
     window_spec: FactorWindowSpec
     day: pd.Timestamp
@@ -131,8 +131,11 @@ class SSEReconstruction:
     cutoff_truncation_diagnostics: dict = field(default_factory=dict)
     book_state_captured: bool = True
     _numeric_order_projection: tuple | None = field(default=None,repr=False)
+    _legal_unrested_trade_legs: int | None = field(default=None,repr=False)
 
     def evidence_orders(self) -> list[LogicalOrder]:
+        if self.orders is None:
+            raise ValueError('native logical order objects were not materialized')
         start = self.day + pd.Timedelta(hours=self.window_spec.evidence_start.hour,
                                        minutes=self.window_spec.evidence_start.minute,
                                        seconds=self.window_spec.evidence_start.second)
@@ -157,6 +160,8 @@ class SSEReconstruction:
         return result
 
     def diagnostics(self) -> dict:
+        if self.orders is None:
+            return _numeric_reconstruction_diagnostics(self)
         orders = self.evidence_orders()
         execution_only = [o for o in orders if o.native_add_seq is None]
         return dict(replay_contract=self.replay_version,
@@ -185,7 +190,8 @@ def is_sse_frame(events: pd.DataFrame) -> bool:
 def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpec,
                            submissions: Mapping[int, SubmissionEvidence] | None = None,
                            source_checkpoint: Callable | None = None,
-                           replay_options=None, capture_book_state=True,accelerated=True) -> SSEReconstruction:
+                           replay_options=None, capture_book_state=True,accelerated=True,
+                           materialize_orders=True) -> SSEReconstruction:
     """Reconstruct one source channel; never inspect post-cutoff event payloads."""
     ensure_reuse_paths()
     from lowlat.events import _normalize_string_dictionary
@@ -244,8 +250,11 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
 
     if type(capture_book_state) is not bool:
         raise TypeError('capture_book_state must be a boolean')
+    if type(materialize_orders) is not bool:
+        raise TypeError('materialize_orders must be a boolean')
     if accelerated and not capture_book_state and source_checkpoint is None and not submissions:
-        projected=_numeric_reconstruction(frame,window_spec,day,cutoff,replay_options)
+        projected=_numeric_reconstruction(frame,window_spec,day,cutoff,replay_options,
+            materialize_orders=materialize_orders)
         if projected is not None:
             return projected
     book = SSEOrderBook()
@@ -352,7 +361,7 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
                              book_state_captured=capture_book_state)
 
 
-def _numeric_reconstruction(frame,window_spec,day,cutoff,replay_options):
+def _numeric_reconstruction(frame,window_spec,day,cutoff,replay_options,*,materialize_orders):
     from .event_prestate_accel import scan_sse_order_ledger
     from snapshot.replay.options import SSE_CUTOFF_CLOSURE_CONTRACT
     if replay_options.sse_cutoff_closure not in (None,SSE_CUTOFF_CLOSURE_CONTRACT):
@@ -362,6 +371,18 @@ def _numeric_reconstruction(frame,window_spec,day,cutoff,replay_options):
     if projection is None:
         return None
     ids,sides,data,initial_legs,proof=projection
+    orders=_materialize_numeric_orders(frame,ids,sides,data,initial_legs) if materialize_orders else None
+    for values in (ids,sides,data):
+        values.setflags(write=False)
+    return SSEReconstruction(frame,orders,np.zeros((0,8),dtype=np.int64),window_spec,day,
+        str(frame.code.iloc[0]),int(frame.channel_no.iloc[0]),cutoff,replay_options.version,
+        dict(contract=replay_options.sse_cutoff_closure,blocks=int(proof is not None),
+            observed_quantity=int(data[ids==proof,6][0]) if proof is not None else 0),
+        book_state_captured=False,_numeric_order_projection=(ids,sides,data),
+        _legal_unrested_trade_legs=int(np.count_nonzero(initial_legs)))
+
+
+def _materialize_numeric_orders(frame,ids,sides,data,initial_legs):
     timestamps=frame.ts.tolist()
     sequence,quantities,prices=frame.seq.tolist(),frame.qty.tolist(),frame.price_tick.tolist()
     orders={}
@@ -383,13 +404,30 @@ def _numeric_reconstruction(frame,window_spec,day,cutoff,replay_options):
         (orders[asks[pos]].initial_trades if initial_legs[pos]==-1 else orders[asks[pos]].passive_trades).append(record)
     for pos in np.flatnonzero(kind=='cancel'):
         orders[owners[pos]].cancels.append((sequence[pos],timestamps[pos],quantities[pos]))
-    for values in (ids,sides,data):
-        values.setflags(write=False)
-    return SSEReconstruction(frame,orders,np.zeros((0,8),dtype=np.int64),window_spec,day,
-        str(frame.code.iloc[0]),int(frame.channel_no.iloc[0]),cutoff,replay_options.version,
-        dict(contract=replay_options.sse_cutoff_closure,blocks=int(proof is not None),
-            observed_quantity=sum(t[2] for t in orders[proof].initial_trades) if proof is not None else 0),
-        book_state_captured=False,_numeric_order_projection=(ids,sides,data))
+    return orders
+
+
+def _numeric_reconstruction_diagnostics(replay):
+    _,sides,data=replay._numeric_order_projection
+    first,add=data[:,0],data[:,1]
+    times=replay.events.ts.to_numpy('datetime64[ns]')
+    start=replay.window_spec.evidence_start
+    begin=replay.day+pd.Timedelta(hours=start.hour,minutes=start.minute,seconds=start.second)
+    observed=(times[first]>=begin.to_datetime64())&(times[first]<replay.cutoff.to_datetime64())
+    has_add=add>=0;initial=data[:,6]>0;pure=~has_add
+    price=replay.events.price_tick.to_numpy(np.int64)[np.maximum(add,0)]
+    beyond=has_add & initial & np.where(sides==1,price>data[:,8],price<data[:,8])
+    def count(values):return int(np.count_nonzero(observed & values))
+    return dict(replay_contract=replay.replay_version,
+        cutoff_truncation_diagnostics=dict(replay.cutoff_truncation_diagnostics),
+        source_rows=len(replay.events),logical_orders=len(data),observed_window_orders=int(observed.sum()),
+        execution_born_orders=count(initial),execution_only_orders=count(pure),
+        execution_only_quantity_identified=count(pure & (data[:,5]==0)),
+        execution_only_level_exhausted=count(pure & (data[:,5]==1)),
+        residual_limit_identified=count(beyond),incomplete_episodes=count(data[:,4]<0),
+        submission_time_unknown=count(initial & has_add & (times[np.maximum(add,0)]!=times[first])),
+        submission_qty_unknown=count(pure & (data[:,5]!=0)),submission_price_unknown=count(~beyond),
+        source_received_time_present='received_ts' in replay.events,native_conservation=True)
 
 
 def phase_lifecycle(replay: SSEReconstruction, *, require_identified=True) -> pd.DataFrame:

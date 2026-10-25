@@ -419,7 +419,9 @@ def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_look
     options = ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True)
     attach_replay_metadata(result, options, accelerated=True)
     result.attrs.update(order_event_semantics='native_resting_add', original_submissions_established=False,
-        legal_unrested_trade_legs=sum(len(order.initial_trades) for order in reconstruction.orders.values()))
+        legal_unrested_trade_legs=(reconstruction._legal_unrested_trade_legs
+            if reconstruction._legal_unrested_trade_legs is not None else
+            sum(len(order.initial_trades) for order in reconstruction.orders.values())))
     return result
 
 
