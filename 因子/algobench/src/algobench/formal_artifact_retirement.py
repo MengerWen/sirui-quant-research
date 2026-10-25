@@ -28,7 +28,9 @@ SOURCE_REFERENCE_DATES = frozenset((
     "2024-01-02", "2024-10-08", "2024-10-30", "2024-12-30", "2025-08-12", "2025-09-02",
     "2026-01-07", "2026-01-13", "2026-03-19", "2026-04-22", "2026-06-30",
 ))
-RETIREMENT_ROOTS = ROOTS + BENCHMARK_ROOTS + (COMPLETED_SOURCE_ROOT,)
+WENJIE_MATCHING_ROOT = "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/f40_matches/"
+MATCHING_REFERENCE_DATES = SOURCE_REFERENCE_DATES | {"2024-07-08", "2025-06-30"}
+RETIREMENT_ROOTS = ROOTS + BENCHMARK_ROOTS + (COMPLETED_SOURCE_ROOT, WENJIE_MATCHING_ROOT)
 PATTERNS = (
     ("f40_facts", re.compile(re.escape(ROOTS[0]) + r"daily_supports/date=\d{4}-\d{2}-\d{2}/f40_sources\.tar")),
     ("f40_episode", re.compile(re.escape(ROOTS[0]) + r"f40_episode_cache/date=\d{4}-\d{2}-\d{2}/[0-9a-f]{64}/episodes\.tar")),
@@ -45,7 +47,7 @@ PATTERNS = (
         + r"daily_supports/date=\d{4}-\d{2}-\d{2}/" + re.escape(filename)))
     for name, filename in (("completed_day_pack", "day_pack.arrow"),
                            ("completed_f40_facts", "f40_sources.tar"))
-)
+) + (("legacy_matching_edges", re.compile(re.escape(WENJIE_MATCHING_ROOT) + r"[0-9a-f]{2}/[0-9a-f]{64}\.parquet")),)
 
 
 class HistoricalArtifactRetiredError(RuntimeError):
@@ -79,7 +81,11 @@ def registry_root():
 def record_path(prefix):
     if prefix not in RETIREMENT_ROOTS:
         raise ValueError("未知到期根")
-    return registry_root() / (hashlib.sha256((MOUNT + prefix).encode()).hexdigest() + ".json")
+    return registry_root() / (hashlib.sha256((mount_for(prefix) + prefix).encode()).hexdigest() + ".json")
+
+
+def mount_for(prefix):
+    return "/home/wenjie/hdd-store/" if prefix == WENJIE_MATCHING_ROOT else MOUNT
 
 
 def validate_record(record):
@@ -94,6 +100,10 @@ def validate_record(record):
         if (not row["key"].startswith(record["prefix"]) or category(row["key"]) != row["category"]
                 or not re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) or row["bytes"] < 0):
             raise ValueError("历史到期目标越界")
+        if row["category"] == "legacy_matching_edges":
+            day = row.get("date", "")
+            if date.fromisoformat(day).isoformat() != day or day in MATCHING_REFERENCE_DATES:
+                raise ValueError("匹配基准日期继续保留")
     return record
 
 
@@ -127,11 +137,10 @@ def _load_record(path, modified_ns, size):
 def retired_identity(path):
     raw = os.fspath(path).replace("\\", "/")
     value = posixpath.normpath(raw) if raw.startswith("/") else os.path.abspath(raw).replace("\\", "/")
-    if not value.startswith(MOUNT):
-        return None
-    key = value[len(MOUNT):]
     for prefix in RETIREMENT_ROOTS:
-        if key.startswith(prefix):
+        mount = mount_for(prefix)
+        if value.startswith(mount + prefix):
+            key = value[len(mount):]
             control = record_path(prefix)
             try:
                 info = control.lstat()

@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-10-25T03:26:05.900256+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_completed_matching_retirement.py",
+    "scripts/tests/test_completed_source_retirement.py",
+    "scripts/tests/test_historical_artifact_retirement.py",
+    "scripts/tests/test_cleanup_wangly_s3.py",
+    "-q"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 120.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 8064,
+  "exit_code": 0,
+  "wall_seconds": 5.514999999999418
+}

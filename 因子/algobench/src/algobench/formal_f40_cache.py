@@ -102,6 +102,8 @@ def _load(receipt_path, identity):
     if record.get("identity") != identity or record.get("key") != key:
         raise ValueError("F40 matching cache identity mismatch")
     data_path = receipt_path.with_suffix(".parquet")
+    from .formal_artifact_retirement import require_historical_artifact
+    require_historical_artifact(data_path)
     if not data_path.is_file() or file_sha256(data_path) != record["edges_sha256"]:
         raise ValueError("F40 matching cache edges hash mismatch")
     frame = pq.ParquetFile(data_path).read().to_pandas()
