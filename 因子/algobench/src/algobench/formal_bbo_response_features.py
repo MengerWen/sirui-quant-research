@@ -35,6 +35,112 @@ def _linear_features(edge, event, bid_changed, bid, ask, ts, seq, own,
 _linear_features = njit(cache=True, nogil=True, error_model="numpy")(_linear_features) if njit else _linear_features
 
 
+def _window_tree(quotes,normalized):
+    leaves=1
+    while leaves*16<len(quotes):
+        leaves*=2
+    low=np.full(2*leaves,np.inf)
+    high=np.full(2*leaves,-np.inf)
+    minimum=np.full((normalized.shape[0],2*leaves),np.inf)
+    for i in range(len(quotes)):
+        node=leaves+i//16
+        low[node]=min(low[node],quotes[i])
+        high[node]=max(high[node],quotes[i])
+        for variant in range(normalized.shape[0]):
+            minimum[variant,node]=min(minimum[variant,node],normalized[variant,i])
+    for node in range(leaves-1,0,-1):
+        low[node]=min(low[2*node],low[2*node+1])
+        high[node]=max(high[2*node],high[2*node+1])
+        for variant in range(normalized.shape[0]):
+            minimum[variant,node]=min(minimum[variant,2*node],minimum[variant,2*node+1])
+    return low,high,minimum,leaves
+
+
+def _window_counts(starts,stops,prices,buy,quotes,low,high,leaves):
+    counts=np.zeros(len(starts),dtype=np.int64)
+    nodes=np.empty(64,dtype=np.int64)
+    lefts=np.empty(64,dtype=np.int64)
+    rights=np.empty(64,dtype=np.int64)
+    for group in range(len(starts)):
+        size=1
+        nodes[0],lefts[0],rights[0]=1,0,leaves*16
+        while size:
+            size-=1
+            node,left,right=nodes[size],lefts[size],rights[size]
+            if right<=starts[group] or left>=stops[group]:
+                continue
+            if (prices[group]>=high[node] if buy else prices[group]<=low[node]):
+                continue
+            if left>=starts[group] and right<=stops[group] and (
+                    prices[group]<low[node] if buy else prices[group]>high[node]):
+                counts[group]+=right-left
+            elif node>=leaves:
+                for event in range(max(left,starts[group]),min(right,stops[group])):
+                    if (prices[group]<quotes[event] if buy else prices[group]>quotes[event]):
+                        counts[group]+=1
+            else:
+                middle=(left+right)//2
+                nodes[size],lefts[size],rights[size]=2*node+1,middle,right
+                nodes[size+1],lefts[size+1],rights[size+1]=2*node,left,middle
+                size+=2
+    return counts
+
+
+def _response_upper(x):
+    # exp(0.14)>8/7；截断步数放宽界，余量覆盖界计算和 best/strength 的舍入。
+    steps=min(int(x/.14),512) if np.isfinite(x) else 0
+    return (.875**max(steps,0))*(1.+1e-12)
+
+
+def _pruned_ranges(starts,stops,prices,buy,action_ts,action_seq,amplitudes,
+        ts,seq,quotes,low,high,minimum,leaves,theta_wall,theta_events):
+    capacity=int(np.sum((stops-starts+15)//16+2))
+    groups=np.empty(capacity,dtype=np.int64)
+    first=np.empty(capacity,dtype=np.int64)
+    last=np.empty(capacity,dtype=np.int64)
+    nodes=np.empty(64,dtype=np.int64)
+    lefts=np.empty(64,dtype=np.int64)
+    rights=np.empty(64,dtype=np.int64)
+    count=0
+    for group in range(len(starts)):
+        size=1
+        nodes[0],lefts[0],rights[0]=1,0,leaves*16
+        while size:
+            size-=1
+            node,left,right=nodes[size],lefts[size],rights[size]
+            if right<=starts[group] or left>=stops[group]:
+                continue
+            if (prices[group]>=high[node] if buy else prices[group]<=low[node]):
+                continue
+            end=min(right,len(ts))-1
+            wall=max(action_ts[group]-ts[end],0)/1e9
+            gap=max(action_seq[group]-seq[end]-1,0)
+            upper=_response_upper(.5*(wall/theta_wall)+.5*(gap/theta_events))
+            discard=True
+            for variant in range(amplitudes.shape[0]):
+                if amplitudes[variant,group]>0. and amplitudes[variant,group]*upper>=minimum[variant,node]:
+                    discard=False
+                    break
+            if discard:
+                continue
+            if node>=leaves:
+                groups[count],first[count],last[count]=group,max(left,starts[group]),min(right,stops[group])
+                count+=1
+            else:
+                middle=(left+right)//2
+                nodes[size],lefts[size],rights[size]=2*node+1,middle,right
+                nodes[size+1],lefts[size+1],rights[size+1]=2*node,left,middle
+                size+=2
+    return groups[:count],first[:count],last[:count]
+
+
+if njit:
+    _window_tree=njit(cache=True,nogil=True)(_window_tree)
+    _window_counts=njit(cache=True,nogil=True)(_window_counts)
+    _response_upper=njit(cache=True,nogil=True)(_response_upper)
+    _pruned_ranges=njit(cache=True,nogil=True)(_pruned_ranges)
+
+
 @lru_cache(maxsize=1)
 def prepare_bbo_response_kernel():
     if njit is None:
@@ -47,3 +153,13 @@ def prepare_bbo_response_kernel():
         types.boolean, boolean, floating, floating, integer, integer, floating, integer,
         integer, floating, types.float64, types.float64))
     _linear_features.disable_compile()
+    matrix=types.Array(types.float64,2,'A',readonly=True)
+    signatures=(
+        (_window_tree,(floating,matrix)),
+        (_window_counts,(integer,integer,floating,types.boolean,floating,floating,floating,types.int64)),
+        (_pruned_ranges,(integer,integer,floating,types.boolean,integer,integer,matrix,
+            integer,integer,floating,floating,floating,matrix,types.int64,types.float64,types.float64)),
+    )
+    for kernel,signature in signatures:
+        kernel.compile(signature)
+        kernel.disable_compile()

@@ -172,7 +172,7 @@ class _PublicDualVariantReducer(_PublicVariantReducer):
                 arrays=scored_arrays[spec.signature]
                 telemetry=consume_zero_penalty_variants((collector,self.act_collectors[spec]),(arrays,arrays))
                 for name,value in telemetry.items():
-                    self.shared_windows[name]+=value
+                    self.shared_windows[name]=self.shared_windows.get(name,0)+value
             return {}
         finally:
             self._bbo_inputs.clear_batch()

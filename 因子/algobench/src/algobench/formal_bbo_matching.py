@@ -23,6 +23,7 @@ from .formal_bbo_response_features import _linear_features as _linear_response_f
 _EVENT_GROUP_MIN_CANDIDATES = 65536
 _INDEXED_MIN_CANDIDATES = 1000000
 _INDEXED_MIN_DENSITY = 16
+_PRUNED_MIN_WINDOW_PAIRS = 100000
 
 
 def _first_action_per_order(data, positions, codes, count):
@@ -1210,6 +1211,74 @@ class BboResponseInputs:
                     yield groups[group], axis[event]
 
 
+def _counted_response_windows(collectors,p,prepared,viable,amplitude_viability):
+    from .formal_bbo_response_features import _window_tree,_window_counts,_pruned_ranges
+    first=collectors[0]
+    inputs=first.inputs
+    if (njit is None or first.params.p!=1 or not inputs.seq_monotonic or not len(inputs.ts)
+            or np.any(inputs.ts[1:]<inputs.ts[:-1])
+            or np.any((inputs.seq < -2**52)|(inputs.seq > 2**52))
+            or np.any((p['action_seq'] < -2**52)|(p['action_seq'] > 2**52))):
+        return None
+    start=np.minimum(p['starts'],len(inputs.ts)-1)
+    with np.errstate(over='ignore',under='ignore',invalid='ignore'):
+        cost=np.ceil(np.maximum((p['action_ts']-inputs.ts[start])/1e9,0)/first.params.theta_wall_seconds)
+        cost+=np.ceil(np.maximum(p['action_seq']-inputs.seq[start]-1,0)/first.params.theta_events)+2
+        lower=np.exp(-cost)*float(np.min(inputs.strength))
+        for _,amplitudes in prepared:
+            for values,offsets,maximum,minimum in amplitudes:
+                needed=viable & (p['stops']>p['starts']) & (offsets[1:]>offsets[:-1])
+                if np.any(~((lower[needed]*minimum[needed])>0)):
+                    return None
+    lanes=[]
+    window_pairs=0
+    for buy in (True,False):
+        for kind,chase in enumerate((True,False)):
+            groups=np.flatnonzero(viable & (p['buy']==buy) & amplitude_viability[kind])
+            axis=inputs.direction_axes[buy==first.own,chase==buy]
+            if not len(groups) or not len(axis):
+                continue
+            starts=np.searchsorted(axis,p['starts'][groups],side='left')
+            stops=np.searchsorted(axis,p['stops'][groups],side='left')
+            window_pairs+=int(np.sum(stops-starts))
+            lanes.append((buy,kind,groups,axis,starts,stops))
+    if window_pairs<_PRUNED_MIN_WINDOW_PAIRS:
+        return None
+    counts=np.zeros(len(collectors),dtype=np.int64)
+    eligible=0
+    for buy,kind,groups,axis,starts,stops in lanes:
+        quotes=inputs.ask[axis] if buy else inputs.bid[axis]
+        low,high,_,leaves=_window_tree(quotes,np.empty((0,len(axis))))
+        events=_window_counts(starts,stops,p['old_price'][groups],buy,quotes,low,high,leaves)
+        eligible+=int(events.sum())
+        for variant,(_,amplitudes) in enumerate(prepared):
+            offsets=amplitudes[kind][1]
+            counts[variant]+=np.sum(events*(offsets[groups+1]-offsets[groups]))
+
+    def pairs():
+        for buy,kind,groups,axis,starts,stops in lanes:
+            maxima=np.vstack([amplitudes[kind][2][groups] for _,amplitudes in prepared])
+            order=np.lexsort((-np.max(maxima,axis=0),p['action_ts'][groups]//250_000_000))
+            for offset in range(0,len(order),128):
+                positions=order[offset:offset+128]
+                selected=groups[positions]
+                left,right=int(starts[positions].min()),int(stops[positions].max())
+                if right<=left:
+                    continue
+                events=axis[left:right]
+                quotes=inputs.ask[events] if buy else inputs.bid[events]
+                normalized=np.vstack([collector.best[0 if buy else 1,events]/inputs.strength[events]
+                    for collector in collectors])
+                low,high,minimum,leaves=_window_tree(quotes,normalized)
+                group,begin,end=_pruned_ranges(starts[positions]-left,stops[positions]-left,
+                    p['old_price'][selected],buy,p['action_ts'][selected],p['action_seq'][selected],
+                    maxima[:,positions],inputs.ts[events],inputs.seq[events],quotes,low,high,minimum,leaves,
+                    float(first.params.theta_wall_seconds),float(first.params.theta_events))
+                for slot,event in _ragged_window_pairs(begin,end):
+                    yield selected[group[slot]],events[event]
+    return counts,pairs(),dict(counted_eligible_pairs=eligible,queried_window_pairs=window_pairs)
+
+
 def consume_zero_penalty_variants(collectors, batches):
     """同源变体共享窗口和时间核，幅度、最大值及严格正计数独立归约。"""
     first=collectors[0]
@@ -1238,11 +1307,22 @@ def consume_zero_penalty_variants(collectors, batches):
     viable &= np.logical_or.reduce([(a[0][2]>0)|(a[1][2]>0) for _,a in prepared])
     amplitude_viability=tuple(np.logical_or.reduce([a[kind][2]>0 for _,a in prepared]) for kind in (0,1))
     pairs=chunks=0
-    for edge,event,chase,weighted in first._compute_weighted_action_windows(p,viable,
-            amplitude_viability=amplitude_viability):
+    counted=_counted_response_windows(collectors,p,prepared,viable,amplitude_viability)
+    telemetry={}
+    reductions=[amplitudes for _,amplitudes in prepared]
+    if counted is None:
+        windows=first._compute_weighted_action_windows(p,viable,amplitude_viability=amplitude_viability)
+    else:
+        counts,raw,telemetry=counted
+        for collector,count in zip(collectors,counts):
+            collector.positive_count+=int(count)
+        zero_offsets=np.zeros(len(p['buy'])+1,dtype=np.int64)
+        reductions=[tuple((a[0],zero_offsets,a[2],a[3]) for a in amplitudes) for _,amplitudes in prepared]
+        windows=first._weight_action_windows(p,raw)
+    for edge,event,chase,weighted in windows:
         pairs+=len(edge)
         chunks+=1
-        for collector,(_,amplitudes) in zip(collectors,prepared):
+        for collector,amplitudes in zip(collectors,reductions):
             collector.positive_count+=int(_reduce_zero_penalty_responses(
                 collector.best,p['buy'],edge,event,chase,weighted,*amplitudes))
     elapsed=(time.perf_counter()-started)/len(collectors)
@@ -1250,7 +1330,9 @@ def consume_zero_penalty_variants(collectors, batches):
         collector.elapsed+=elapsed
         if collector._owns_inputs:
             collector.inputs.clear_batch()
-    return dict(shared_window_pairs=pairs,shared_window_chunks=chunks)
+    if counted is not None:
+        telemetry['pruned_window_pairs']=telemetry['counted_eligible_pairs']-pairs
+    return dict(shared_window_pairs=pairs,shared_window_chunks=chunks,**telemetry)
 
 
 class BboResponseCollector:
@@ -1438,7 +1520,11 @@ class BboResponseCollector:
             cache.store(key,p,viable,chunks,size)
 
     def _compute_weighted_action_windows(self, p, viable,*,amplitude_viability=None):
-        for edge, event in self.inputs.support_windows(p, viable, own=self.own,amplitude_viability=amplitude_viability):
+        yield from self._weight_action_windows(p,self.inputs.support_windows(p,viable,
+            own=self.own,amplitude_viability=amplitude_viability))
+
+    def _weight_action_windows(self,p,windows):
+        for edge,event in windows:
             if njit is not None and self.params.p == 1:
                 edge, event, chase, exponent = _linear_response_features(edge, event,
                     self.bid_changed, self.bid, self.ask, self.ts, self.seq, self.own,

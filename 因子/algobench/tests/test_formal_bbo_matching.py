@@ -42,6 +42,8 @@ PARAMS = ScoreParameters(theta_wall_seconds=2, theta_events=100, contract_versio
 @pytest.mark.parametrize('same_geometry',[True,False])
 @pytest.mark.parametrize('side,shift',[('B',1),('B',-1),('S',1),('S',-1)])
 def test_shared_zero_penalty_variants_preserve_exact_supports(monkeypatch,own,score,same_geometry,side,shift):
+    import algobench.formal_bbo_matching as matching
+    monkeypatch.setattr(matching,'_PRUNED_MIN_WINDOW_PAIRS',0)
     from algobench.formal_bbo_matching import consume_zero_penalty_variants
     bid_changed=(side=='B')==own
     artifacts=_fixture(bid_after=100+shift if bid_changed else 100,
@@ -67,7 +69,7 @@ def test_shared_zero_penalty_variants_preserve_exact_supports(monkeypatch,own,sc
         telemetry=consume_zero_penalty_variants(actual,batches)
         shared+=telemetry['shared_window_pairs']
         if same_geometry and value>0:
-            assert len(traversals)==1
+            assert len(traversals)==(0 if 'counted_eligible_pairs' in telemetry else 1)
         for a,b in zip(actual,reference):
             np.testing.assert_array_equal(a.best.view(np.uint64),b.best.view(np.uint64))
             assert a.positive_count==b.positive_count
