@@ -100,9 +100,23 @@ def _response_lower(x):
     return (.999**steps)*(1.-1e-12)
 
 
+def _append_window_run(groups,first,last,count,group,start,stop):
+    if count==len(groups):
+        size=max(16,2*len(groups))
+        grown_groups=np.empty(size,dtype=np.int64)
+        grown_first=np.empty(size,dtype=np.int64)
+        grown_last=np.empty(size,dtype=np.int64)
+        grown_groups[:count]=groups
+        grown_first[:count]=first
+        grown_last[:count]=last
+        groups,first,last=grown_groups,grown_first,grown_last
+    groups[count],first[count],last[count]=group,start,stop
+    return groups,first,last,count+1
+
+
 def _pruned_ranges(starts,stops,prices,buy,action_ts,action_seq,amplitudes,
         ts,seq,quotes,low,high,minimum,leaves,theta_wall,theta_events,normalized,strength):
-    capacity=int(np.sum((stops-starts+15)//16+2))
+    capacity=max(16,min(65536,int(np.sum((stops-starts+15)//16+2))))
     groups=np.empty(capacity,dtype=np.int64)
     first=np.empty(capacity,dtype=np.int64)
     last=np.empty(capacity,dtype=np.int64)
@@ -132,19 +146,34 @@ def _pruned_ranges(starts,stops,prices,buy,action_ts,action_seq,amplitudes,
             if discard:
                 continue
             if node>=leaves:
-                groups[count],first[count],last[count]=group,max(left,starts[group]),min(right,stops[group])
-                count+=1
-                for event in range(max(left,starts[group]),min(right,stops[group])):
-                    if not (prices[group]<quotes[event] if buy else prices[group]>quotes[event]):
-                        continue
-                    wall=(action_ts[group]-ts[event])/1e9
-                    gap=max(action_seq[group]-seq[event]-1,0)
-                    lower=_response_lower(.5*(wall/theta_wall)+.5*(gap/theta_events))
-                    weighted=np.nextafter(strength[event]*lower,0.)
-                    for variant in range(amplitudes.shape[0]):
-                        value=np.nextafter(weighted*amplitudes[variant,group],0.)
-                        value=np.nextafter(value/strength[event],0.)
-                        normalized[variant,event]=max(normalized[variant,event],value)
+                begin,end=max(left,starts[group]),min(right,stops[group])
+                run=-1
+                for event in range(begin,end):
+                    keep=False
+                    if (prices[group]<quotes[event] if buy else prices[group]>quotes[event]):
+                        wall=(action_ts[group]-ts[event])/1e9
+                        gap=max(action_seq[group]-seq[event]-1,0)
+                        cost=.5*(wall/theta_wall)+.5*(gap/theta_events)
+                        upper=_response_upper(cost)
+                        for variant in range(amplitudes.shape[0]):
+                            if amplitudes[variant,group]>0. and amplitudes[variant,group]*upper>=normalized[variant,event]:
+                                keep=True
+                                break
+                        if keep:
+                            lower=_response_lower(cost)
+                            weighted=np.nextafter(strength[event]*lower,0.)
+                            for variant in range(amplitudes.shape[0]):
+                                value=np.nextafter(weighted*amplitudes[variant,group],0.)
+                                value=np.nextafter(value/strength[event],0.)
+                                normalized[variant,event]=max(normalized[variant,event],value)
+                    if keep:
+                        if run<0:
+                            run=event
+                    elif run>=0:
+                        groups,first,last,count=_append_window_run(groups,first,last,count,group,run,event)
+                        run=-1
+                if run>=0:
+                    groups,first,last,count=_append_window_run(groups,first,last,count,group,run,end)
                 for variant in range(amplitudes.shape[0]):
                     value=np.inf
                     for event in range(left,min(right,len(ts))):
@@ -170,6 +199,7 @@ if njit:
     _window_counts=njit(cache=True,nogil=True)(_window_counts)
     _response_upper=njit(cache=True,nogil=True)(_response_upper)
     _response_lower=njit(cache=True,nogil=True)(_response_lower)
+    _append_window_run=njit(cache=True,nogil=True)(_append_window_run)
     _pruned_ranges=njit(cache=True,nogil=True)(_pruned_ranges)
 
 

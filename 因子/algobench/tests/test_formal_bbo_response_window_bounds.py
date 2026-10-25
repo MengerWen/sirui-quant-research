@@ -4,6 +4,32 @@ import pytest
 from algobench.formal_bbo_response_features import _window_tree,_window_counts,_pruned_ranges,_response_upper,_response_lower
 
 
+def test_fragmented_leaf_runs_grow_without_reintroducing_ineligible_or_dominated_events():
+    n,g=1024,3
+    ts=np.arange(n,dtype=np.int64)*1_000_000
+    seq=np.arange(n,dtype=np.int64)+100
+    quotes=np.full(n,101.)
+    quotes[1::4]=99.
+    strength=np.ones(n)
+    normalized=np.zeros((2,n))
+    normalized[:,2::4]=2.
+    low,high,minimum,leaves=_window_tree(quotes,normalized)
+    first=np.zeros(g,dtype=np.int64)
+    last=np.full(g,n,dtype=np.int64)
+    action_ts=np.full(g,ts[-1]+1_000_000,dtype=np.int64)
+    action_seq=np.full(g,seq[-1]+2,dtype=np.int64)
+    group,start,stop=_pruned_ranges(first,last,np.full(g,100.),True,
+        action_ts,action_seq,np.ones((2,g)),ts,seq,quotes,low,high,minimum,leaves,
+        2.5,30_000.,normalized,strength)
+    assert len(group)>256
+    retained=np.zeros((g,n),dtype=bool)
+    for key,a,b in zip(group,start,stop):
+        assert b>a and not retained[key,a:b].any()
+        retained[key,a:b]=True
+    assert not retained[:,1::4].any() and not retained[:,2::4].any()
+    assert retained[0,0::4].all() and retained[0,3::4].all()
+
+
 def test_response_upper_covers_original_numpy_exponential_at_step_and_underflow_boundaries():
     boundary=np.r_[np.arange(1,1024)*.0010006,np.arange(1,1024)*.0010004]
     values=np.r_[0.,np.nextafter(0.,1.),np.logspace(-18,5,4001),boundary,
