@@ -318,6 +318,49 @@ def merge_equal_stock_days(runs: Sequence[WeightedSupportRun]) -> WeightedSuppor
     return _merge_equal(runs, sorted_merge=False)
 
 
+def minimum_quantile_certificate(counts, *, population_size, maximum_observations,
+                                  probability, lower_bound):
+    """由等权股票在共同最小值上的整数频数证明分位数；未观察分布取最坏界。"""
+    from fractions import Fraction
+    if (type(population_size) is not int or population_size<=0 or
+            type(maximum_observations) is not int or maximum_observations<=0 or
+            not math.isfinite(lower_bound) or not math.isfinite(probability) or
+            not 0<probability<1 or len(counts)>population_size):
+        raise ValueError('minimum quantile certificate requires bounded positive population and probability')
+    mass_units=0
+    mass_denominator=2**64
+    empty=observations=0
+    for at_minimum,total in counts:
+        if (type(at_minimum) is not int or type(total) is not int or
+                not 0<=at_minimum<=total):
+            raise ValueError('minimum quantile certificate requires exact integer frequencies')
+        if total:
+            mass_units+=(at_minimum*mass_denominator)//total
+        else:
+            empty+=1
+        observations+=total
+    if observations>maximum_observations:
+        raise ValueError('observed supports exceed their complete population bound')
+    possible_nonempty=population_size-empty
+    if not possible_nonempty or not mass_units:
+        return None
+    # 正权重 RLE、两次归一化、fsum 和累计比较均计入；使用双精度 epsilon 放宽单位舍入。
+    operations=64*(maximum_observations+population_size+1)
+    if operations>=2**52:
+        return None
+    error=4*Fraction(operations,2**52-operations)
+    lower_cdf=Fraction(mass_units,mass_denominator*possible_nonempty)
+    if lower_cdf<=Fraction.from_float(float(probability))+error:
+        return None
+    return dict(value=float(lower_bound),probability=float(probability),
+        population_size=population_size,completed_stock_days=len(counts),
+        known_empty_stock_days=empty,remaining_stock_days=population_size-len(counts),
+        maximum_observations=maximum_observations,observed_observations=observations,
+        mass_quantization_denominator=mass_denominator,
+        lower_cdf_numerator=lower_cdf.numerator,lower_cdf_denominator=lower_cdf.denominator,
+        floating_guard_numerator=error.numerator,floating_guard_denominator=error.denominator)
+
+
 def merge_equal_dates(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
     return _merge_equal(runs)
 

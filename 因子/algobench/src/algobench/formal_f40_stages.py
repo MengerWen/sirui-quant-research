@@ -912,6 +912,7 @@ def _collect_f40_frames(receipt, stage, parameters, theta_length, orders, episod
         paths = f40_path_components(matches, episodes)
         raw = {"theta40_L": np.asarray([len(path[0]) for path in paths], dtype=float)}
         telemetry = {"episodes": len(episodes), **counts, "matches": len(matches),
+            "path_count": len(paths),"single_edge_paths": sum(len(path[0])==1 for path in paths),
             "simple_path_edges": sum(len(path[0]) for path in paths),
             "nonzero_orders": sum(len(path[1]) for path in paths),
             "matching_sha256": hashlib.sha256(matches.to_json(orient="split", double_precision=15).encode()).hexdigest()}

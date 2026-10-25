@@ -247,6 +247,42 @@ def f40_worker(task):
         worker_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu)
 
 
+def certified_f40_length_stage(tasks, *, executor, workers, sources):
+    from algobench.formal_calibration_quantiles import minimum_quantile_certificate
+    if len(tasks)!=len(sources) or {task[0] for task in tasks}!=set(sources):
+        raise ValueError('F40 quantile proof requires unique complete source coverage')
+    before=a.scope_sample()
+    rows=[]
+    proof=None
+    maximum_observations=sum(source['orders'] for source in sources.values())
+    for offset in range(0,len(tasks),256):
+        batch,_=checked_pool(f40_worker,tasks[offset:offset+256],workers=workers,executor=executor)
+        rows.extend(batch)
+        counts=[]
+        for row in rows:
+            total=row['telemetry']['path_count']
+            at_minimum=row['telemetry']['single_edge_paths']
+            run=row['supports']['theta40_L']
+            if total!=run.eligible_observations or np.any(run.values<1) or np.any(run.values!=np.floor(run.values)):
+                raise ValueError('F40 length support violates its integer path bound')
+            counts.append((at_minimum,total))
+        proof=minimum_quantile_certificate(counts,population_size=len(tasks),
+            maximum_observations=maximum_observations,probability=.5,lower_bound=1.)
+        if proof is not None:
+            proof.update(schema_version='f40-minimum-length-quantile-certificate-v1',
+                source_inventory_sha256=a.digest(sources),
+                parameters_sha256=a.digest(tasks[0][2]),
+                stock_counts=[dict(code=row['code'],at_minimum=pair[0],total=pair[1])
+                    for row,pair in zip(rows,counts)])
+            break
+    after=a.scope_sample()
+    wall,cpu=after['wall']-before['wall'],after['cpu_seconds']-before['cpu_seconds']
+    return sorted(rows,key=lambda row:row['code']),dict(wall_seconds=wall,cpu_seconds=cpu,
+        average_effective_cores=cpu/wall,memory_peak_bytes=after['memory_peak_bytes'],
+        tasks=len(tasks),completed_tasks=len(rows),budget_incomplete=0,
+        certified_remaining_tasks=len(tasks)-len(rows),throughput=len(rows)/wall),proof
+
+
 def resident_structural_worker(task):
     global PHASE,SCALES
     PHASE,SCALES=task
@@ -469,6 +505,7 @@ def main():
     parser.add_argument('--resident-scheduling-reference',type=Path)
     parser.add_argument('--candidate-replay-memory-gib',type=int,default=0)
     parser.add_argument('--f40-candidate-memory-mib',type=int,default=1024)
+    parser.add_argument('--certify-f40-length',action='store_true')
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
         raise ValueError('pilot requires wenjie and the published target revision')
@@ -629,17 +666,27 @@ def main():
             parameters = asdict(F40_PARAMETERS)
             tasks = [(code,stage,parameters) for code in sorted(F40_SOURCES,
                 key=lambda code:(-f40_weights[code],code))]
-            rows, timing = checked_pool(f40_worker,tasks,workers=15 if bundle_process.is_alive() else 16,
-                executor=f40_pool)
+            length_proof=None
+            workers=15 if bundle_process.is_alive() else 16
+            if stage=='match_1' and args.certify_f40_length:
+                tasks.sort(key=lambda task:(f40_weights[task[0]],task[0]))
+                rows,timing,length_proof=certified_f40_length_stage(tasks,executor=f40_pool,
+                    workers=workers,sources=F40_SOURCES)
+            else:
+                rows,timing=checked_pool(f40_worker,tasks,workers=workers,executor=f40_pool)
             timing['includes_parallel_publication'] = True
             names = rows[0]['supports'] if rows else ()
             quantiles = {}
             for name in names:
+                if name=='theta40_L' and length_proof is not None:
+                    quantiles[name]=length_proof['value']
+                    continue
                 run = merge_equal_stock_days([r['supports'][name] for r in rows])
                 if run.eligible_observations == 0:
                     raise ValueError(f'pilot F40 {stage}/{name} has no positive support')
                 quantiles[name] = right_continuous_quantiles([run],[probability])[probability]
             stages.append(dict(stage=stage,quantiles=quantiles,timing=timing,
+                quantile_certificate=length_proof,
                 scheduling='previous_stage_candidate_count_or_episode_order_product_descending',
                 largest_workers=[{**{k:row[k] for k in ('code','worker_seconds','cpu_seconds')},
                     'telemetry':{k:v for k,v in row['telemetry'].items()

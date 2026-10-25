@@ -104,3 +104,28 @@ def test_f40_worker_applies_registered_memory_budget_without_leaking_context(mon
     assert row.pop('worker_seconds')>=0 and row.pop('cpu_seconds')>=0
     assert row==dict(code='600000',status='passed',supports={'support':'value'},telemetry={'matches':3})
     assert current_f40_execution()==original
+
+
+@pytest.mark.parametrize('length,completed',[(1.,512),(2.,600)])
+def test_f40_length_stage_stops_only_with_a_population_quantile_proof(monkeypatch,length,completed):
+    import numpy as np
+    from algobench.formal_calibration_quantiles import reduce_stock_day
+    tasks=[(str(i),'match_1',{}) for i in range(600)]
+    sources={task[0]:{'orders':1} for task in tasks}
+    calls=[]
+    def checked(function,batch,**kwargs):
+        calls.extend(task[0] for task in batch)
+        return [dict(code=task[0],status='passed',telemetry={'path_count':1,'single_edge_paths':int(length==1.)},
+            supports={'theta40_L':reduce_stock_day(np.asarray([length]))}) for task in batch],{}
+    monkeypatch.setattr(pilot,'checked_pool',checked)
+    samples=iter([dict(wall=1.,cpu_seconds=2.,memory_peak_bytes=10),
+        dict(wall=2.,cpu_seconds=4.,memory_peak_bytes=20)])
+    monkeypatch.setattr(pilot.a,'scope_sample',lambda:next(samples))
+    rows,timing,proof=pilot.certified_f40_length_stage(tasks,executor=object(),workers=16,sources=sources)
+    assert len(calls)==len(rows)==timing['completed_tasks']==completed
+    assert timing['tasks']==600 and timing['certified_remaining_tasks']==600-completed
+    assert timing['budget_incomplete']==0 and timing['average_effective_cores']==2.
+    if length==1.:
+        assert proof['value']==1. and len(proof['stock_counts'])==completed
+    else:
+        assert proof is None
