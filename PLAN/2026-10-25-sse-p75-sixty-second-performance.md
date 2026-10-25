@@ -37,3 +37,7 @@
 完整回读 r19 的原 summary 与 guard，SHA 分别为 `11e1e70aaf8627372459b1fd4e99d6905f64a6ac543e91e76cf21b937ef96b9a`、`7c531ccd344a3ac468b0f5f9a31ad30aee93cc870536bc436b8752db118ff6d2`。第一遍累计股票 CPU 1126.60 秒，公开构建 worker 墙钟 786.65 秒，其中重建、事实、前态和公开投影分别累计 155.54、42.73、167.89、390.28 CPU 秒；输入编码 110.71 worker 秒。第二遍恢复 91.44 worker 秒，采集 747.14 worker 秒。已重放完整命令的 60 秒判定，172.326 秒明确未通过，无需重跑旧整日。
 
 `StructuralCalibrationConsumer._consume` 已使用 `STRUCTURAL_EVENT_PRESTATE_COLUMNS` 和精确 Top5 档数/边界投影；`formal_recovery._visible_submitted_depth` 在该表示上保持原入档判定，公共 `_compiled_replay` 的负 TopN 模式仍扫描五档，仅不生成列表缓冲。`price_level_qty_pre` 只由完整公开输入构建和替换消费，不被本次 formal 定参原语读取。首项扩展复用这份结构投影，加入原生完整性与执行字段，保留所有原始验证；默认完整公开输入入口保持兼容。验证逐字段、dtype、全股支持和双变体，不能仅凭列减少认定提速。
+
+## 双变体一次遍历的复用依据
+
+服务器 `projection-profile-r01` 的 600584、600667 已逐项通过旧 r19 的五项 kernel、全部结构与双变体支持身份及 F40 事实 SHA 对照。600584 结构剖析中 `_compute_weighted_action_windows` 自耗 7.99 秒、`_consume_actions` 自耗 7.00 秒；当前两套 reducer 仍各做评分和局部归约，并复制窗口缓存。复用 `PairReducerSink` 的评分及局部归约，仅追加第二变体的 `BboResponseInputs` 和 collector；同一 own/opp 几何只调用一次原窗口生成函数，再分别调用原 `_reduce_zero_penalty_responses`。几何、参数或来源不一致则回退各自 collector。共享计数单列记录，不作为缓存命中。独立双 reducer 继续作为精确测试参考。

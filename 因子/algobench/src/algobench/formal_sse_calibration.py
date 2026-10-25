@@ -149,6 +149,41 @@ class _PublicVariantReducer(PairReducerSink):
             self.window_features.clear()
 
 
+class _PublicDualVariantReducer(_PublicVariantReducer):
+    def __init__(self,plan,*,window_features):
+        super().__init__(plan,variant='px',window_features=window_features)
+        self.shared_windows=dict(shared_window_pairs=0,shared_window_chunks=0)
+
+    def bind_context(self,artifacts):
+        from .formal_bbo_matching import BboResponseInputs,BboResponseCollector
+        super().bind_context(artifacts)
+        options=replace(artifacts.input_options,response_variant='act')
+        context=replace(artifacts.pair_stock_context,input_options=options)
+        act=replace(artifacts,input_options=options,pair_stock_context=context)
+        self.act_inputs=BboResponseInputs(act)
+        self.window_features.bind(self.act_inputs)
+        self.act_collectors={spec:BboResponseCollector(act,c.params,support_only=True,inputs=self.act_inputs)
+            for spec,c in self._bbo_collectors.items()}
+
+    def _consume_response_sources(self,view,scored_arrays,response_arrays):
+        from .formal_bbo_matching import consume_zero_penalty_variants
+        try:
+            for spec,collector in self._bbo_collectors.items():
+                arrays=scored_arrays[spec.signature]
+                telemetry=consume_zero_penalty_variants((collector,self.act_collectors[spec]),(arrays,arrays))
+                for name,value in telemetry.items():
+                    self.shared_windows[name]+=value
+            return {}
+        finally:
+            self._bbo_inputs.clear_batch()
+            self.act_inputs.clear_batch()
+
+    def finish(self,**kwargs):
+        result=super().finish(**kwargs)
+        self.act_bbo_results={spec.identity:c.finish() for spec,c in self.act_collectors.items()}
+        return result
+
+
 def collect_structural(value, *, window_spec, quote, scales, f40_source_path=None, both_variants=True,
                        direct_pairs=True, share_window_features=True, telemetry_out=None):
     from .formal_real_data_calibration import _structural_pair_reducer_sink, _structural_pair_execution_plan
@@ -166,9 +201,13 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
         if value.options.response_variant != 'px':
             raise ValueError('shared SSE structure collection starts with px input')
         from .formal_bbo_matching import BboWindowFeatureCache
-        features = BboWindowFeatureCache(maximum_bytes=512*1024**2 if share_window_features else 0)
-        sink = _PublicVariantReducer(sink.plan,variant='px',window_features=features)
-        sinks = [sink,_PublicVariantReducer(sink.plan,variant='act',window_features=features)]
+        features = BboWindowFeatureCache(maximum_bytes=64*1024**2 if share_window_features else 0)
+        if share_window_features:
+            sink=_PublicDualVariantReducer(sink.plan,window_features=features)
+            sinks=[sink]
+        else:
+            sink = _PublicVariantReducer(sink.plan,variant='px',window_features=features)
+            sinks = [sink,_PublicVariantReducer(sink.plan,variant='act',window_features=features)]
     artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=sinks,
                        execution=_structural_pair_execution_plan(), direct_pairs=direct_pairs)
     result = collect_structural_calibration_observations(value.events, artifacts,
@@ -176,6 +215,8 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
         parameters=parameters, staged_f40=True, active_groups=CORRECTED344_GROUPS)
     if telemetry_out is not None and both_variants:
         telemetry_out.update(bbo_window_features=features.telemetry())
+        if share_window_features:
+            telemetry_out['bbo_window_features'].update(sink.shared_windows)
     source = None
     if f40_source_path is not None:
         source = write_f40_source(Path(f40_source_path), artifacts, date=quote.date, code=quote.code)
@@ -187,6 +228,7 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
     from .formal_calibration_quantiles import reduce_stock_day
     variant_supports = {value.options.response_variant: result.supports['lambda42.best_R']}
     if both_variants:
+        act_results=sink.act_bbo_results if share_window_features else sinks[1].result.bbo_results
         variant_supports['act'] = reduce_stock_day(np.concatenate([
-            item.best_positive for item in sinks[1].result.bbo_results.values()]))
+            item.best_positive for item in act_results.values()]))
     return result, source, lineage, variant_supports

@@ -122,8 +122,8 @@ def test_public_shared_windows_preserve_both_variant_supports_across_batches(mon
         scales=scales,share_window_features=shared,telemetry_out=diagnostic)
         for shared,diagnostic in zip((False,True),diagnostics)]
     assert all(run.eligible_observations>0 for run in results[0][3].values())
-    assert diagnostics[1]['bbo_window_features']['hits']>0
-    assert diagnostics[1]['bbo_window_features']['reused_window_pairs']>0
+    assert diagnostics[1]['bbo_window_features']['shared_window_chunks']>0
+    assert diagnostics[1]['bbo_window_features']['shared_window_pairs']>0
     for lane in (0,3):
         a,b = (r[0].supports if lane==0 else r[3] for r in results)
         assert set(a)==set(b)

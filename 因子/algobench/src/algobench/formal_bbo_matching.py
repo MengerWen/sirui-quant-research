@@ -1205,6 +1205,47 @@ class BboResponseInputs:
                 yield groups[group], axis[event]
 
 
+def consume_zero_penalty_variants(collectors, batches):
+    """同源变体共享窗口和时间核，幅度、最大值及严格正计数独立归约。"""
+    first=collectors[0]
+    compatible=all(c.support_only and c.penalty==0. and not c.whole_day_actions
+        and not c.record_action_diagnostics and c._finished is None
+        and c.own==first.own and c.inputs._action_prestate is first.inputs._action_prestate
+        and c.inputs._lifecycle_source is first.inputs._lifecycle_source
+        and (c.params.theta_wall_seconds,c.params.theta_events,c.params.p)==
+            (first.params.theta_wall_seconds,first.params.theta_events,first.params.p)
+        for c in collectors)
+    started=time.perf_counter()
+    prepared=[c.inputs.prepare_zero_penalty_actions(a,c.params)
+        for c,a in zip(collectors,batches)] if compatible else []
+    if prepared and all(p is not None for p in prepared):
+        geometry=prepared[0][0]
+        compatible=all(all(np.array_equal(geometry[name],p[0][name],equal_nan=True)
+            for name in BboWindowFeatureCache._geometry) for p in prepared[1:])
+    else:
+        compatible=False
+    if not compatible:
+        for collector,batch in zip(collectors,batches):
+            collector.consume(batch)
+        return dict(shared_window_pairs=0,shared_window_chunks=0)
+    p=prepared[0][0]
+    viable=p['is_limit'] & (p['old_price']>0) & (p['submit_ts']!=np.iinfo(np.int64).min)
+    viable &= np.logical_or.reduce([(a[0][2]>0)|(a[1][2]>0) for _,a in prepared])
+    pairs=chunks=0
+    for edge,event,chase,weighted in first._compute_weighted_action_windows(p,viable):
+        pairs+=len(edge)
+        chunks+=1
+        for collector,(_,amplitudes) in zip(collectors,prepared):
+            collector.positive_count+=int(_reduce_zero_penalty_responses(
+                collector.best,p['buy'],edge,event,chase,weighted,*amplitudes))
+    elapsed=(time.perf_counter()-started)/len(collectors)
+    for collector in collectors:
+        collector.elapsed+=elapsed
+        if collector._owns_inputs:
+            collector.inputs.clear_batch()
+    return dict(shared_window_pairs=pairs,shared_window_chunks=chunks)
+
+
 class BboResponseCollector:
     """Consume every eligible residual/no-price pair before local-best pruning.
 

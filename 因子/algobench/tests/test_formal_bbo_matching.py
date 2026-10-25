@@ -37,6 +37,40 @@ PARAMS = ScoreParameters(theta_wall_seconds=2, theta_events=100, contract_versio
     sequence="seq_both", matching="match_global1to1", registered_logic="best_quote_response_own_bbo", lambda42=.001)
 
 
+@pytest.mark.parametrize('own',[True,False])
+@pytest.mark.parametrize('score',[.9,np.nextafter(0.,1.)])
+@pytest.mark.parametrize('same_geometry',[True,False])
+def test_shared_zero_penalty_variants_preserve_exact_supports(monkeypatch,own,score,same_geometry):
+    from algobench.formal_bbo_matching import consume_zero_penalty_variants
+    artifacts=_fixture(bid_after=101 if own else 100,ask_after=104 if own else 105)
+    params=replace(PARAMS,lambda42=0.,registered_logic='best_quote_response_own_bbo' if own
+        else 'best_quote_response_opposite_bbo')
+    reference=[BboResponseCollector(artifacts,params,support_only=True) for _ in range(2)]
+    actual=[BboResponseCollector(artifacts,params,support_only=True) for _ in range(2)]
+    traversals=[]
+    original=BboResponseCollector._compute_weighted_action_windows
+    def observed(self,*args):
+        traversals.append(self)
+        yield from original(self,*args)
+    monkeypatch.setattr(BboResponseCollector,'_compute_weighted_action_windows',observed)
+    shared=0
+    for value in (score,.5,0.):
+        batches=[_pairs(edge_score=[value]),_pairs(edge_score=[value],
+            directed_price_change_ticks=[-1.],cancel_remaining_before=[100.],replacement_submit_qty=[50.],
+            cancel_ts=[_ts(2 if same_geometry else 1.5)])]
+        for collector,batch in zip(reference,batches):
+            collector.consume(batch)
+        traversals.clear()
+        telemetry=consume_zero_penalty_variants(actual,batches)
+        shared+=telemetry['shared_window_pairs']
+        if same_geometry and value>0:
+            assert len(traversals)==1
+        for a,b in zip(actual,reference):
+            np.testing.assert_array_equal(a.best.view(np.uint64),b.best.view(np.uint64))
+            assert a.positive_count==b.positive_count
+    assert bool(shared)==same_geometry
+
+
 def test_streaming_edge_accumulator_preserves_sort_oracle_across_growth_and_ties():
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     rng = np.random.default_rng(911195)

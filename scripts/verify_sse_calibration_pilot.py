@@ -353,7 +353,7 @@ def main():
     global F40_PARAMETERS, F40_SOURCES
     global STOCK_GC
     global REUSE_INPUT, INPUT_CACHE, INPUT_PROJECTION
-    global INPUT_ARENA
+    global INPUT_ARENA, CONTROL_STAGING_ROOT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode', choices=('small','p75','closeout'), required=True)
     parser.add_argument('--root', type=Path, required=True)
@@ -365,12 +365,14 @@ def main():
     parser.add_argument('--retain-input', action='store_true')
     parser.add_argument('--worker-gc', choices=('automatic','stock_boundary'), default='automatic')
     parser.add_argument('--input-projection',choices=('full','structural'),default='structural')
+    parser.add_argument('--control-staging',type=Path,default=CONTROL_STAGING_ROOT)
     parser.add_argument('--reuse-public-input', action='store_true')
     parser.add_argument('--anonymous-public-input', action='store_true')
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
         raise ValueError('pilot requires wenjie and the published target revision')
     ROOT, HOT = args.root, args.hot
+    CONTROL_STAGING_ROOT=args.control_staging
     STOCK_GC = args.worker_gc
     INPUT_PROJECTION = args.input_projection
     REUSE_INPUT = args.reuse_public_input or args.anonymous_public_input
