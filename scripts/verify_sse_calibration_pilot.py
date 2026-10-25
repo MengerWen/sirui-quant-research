@@ -327,8 +327,8 @@ def verify_f40_bucket(task):
 
 def verify_closeout(root,hot, *, write_receipt=True):
     publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
-    if (root/'retirement.json').is_file():
-        retirement=publication.read_json(root/'retirement.json')
+    retirement=publication.read_json(root/'retirement.json',optional=True)
+    if retirement is not None:
         if retirement.get('schema_version')!='sse-p75-performance-retirement-v1' or retirement.get('state')!='retired':
             raise ValueError('invalid pilot retirement receipt')
         raise RuntimeError('STOP_MATERIALS_RETIRED: trial payloads retired; audit receipt: '+str(root/'retirement.json'))

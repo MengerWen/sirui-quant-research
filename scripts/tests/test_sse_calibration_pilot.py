@@ -57,3 +57,16 @@ def test_result_prefix_checks_object_namespace_before_writing(monkeypatch,status
     else:
         pilot.require_empty_result_prefix(Path('/not-mounted/pilot'),publication)
     assert calls==[['mc','ls','--json','--recursive','quota/wenjie/outputs/pilot/']]
+
+
+def test_retired_pilot_is_detected_from_object_record_before_payload_read(monkeypatch):
+    reads=[]
+    class Publication:
+        def read_json(self,path,**kwargs):
+            reads.append((path,kwargs))
+            assert path.name=='retirement.json' and kwargs=={'optional':True}
+            return dict(schema_version='sse-p75-performance-retirement-v1',state='retired')
+    monkeypatch.setattr(pilot,'ObjectPublication',lambda *args:Publication())
+    with pytest.raises(RuntimeError,match='STOP_MATERIALS_RETIRED'):
+        pilot.verify_closeout(Path('/not-mounted/p75'),Path('/not-used'))
+    assert len(reads)==1
