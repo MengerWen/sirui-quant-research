@@ -190,13 +190,18 @@ def test_structural_projection_preserves_consumed_public_states(kind,numeric,mon
     trades=[(5,'09:30:00',10,2,'B',600,10.)] if kind!='resting' else []
     raw=tables(orders,trades)
     reference,_=adapt_tables(raw,accelerated=False)
-    value,_=adapt_tables(raw,accelerated=numeric,calibration_projection=True)
+    value,diagnostic=adapt_tables(raw,accelerated=numeric,calibration_projection=True)
     assert 'price_level_qty_pre' not in value.event_prestate
     assert not any(name.endswith('_topn_pre') and name.split('_')[1] in ('prices','qty')
         for name in value.event_prestate)
     assert value.event_prestate.attrs['sse_calibration_projection']=='structural_v1'
-    for name in ('events','lifecycle'):
-        assert_frame_equal(getattr(reference,name),getattr(value,name))
+    assert_frame_equal(reference.events,value.events)
+    children=['trade_events','cancel_events']
+    assert_frame_equal(reference.lifecycle.drop(columns=children),value.lifecycle.drop(columns=children))
+    if diagnostic['lifecycle_child_mode']=='canonical_event_arrays':
+        assert all(not row for name in children for row in value.lifecycle[name])
+    else:
+        assert_frame_equal(reference.lifecycle,value.lifecycle)
     for full,actual in ((reference.event_prestate,value.event_prestate),
             (reference.event_prestate.attrs['szse_post_state_frame'].frame,
              value.event_prestate.attrs['szse_post_state_frame'].frame)):

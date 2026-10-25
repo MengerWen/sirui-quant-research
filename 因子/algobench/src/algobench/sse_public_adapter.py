@@ -220,7 +220,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     mapped_facts['initial_end_seq'] = [int(sequence[o.initial_trades[-1][0] if o.initial_trades else o.native_add_seq])
         for o in replay.orders.values() if o.observed_qty > 0]
     lifecycle = clean_lifecycle(public_events, public_pre, window_spec,
-        materialize_children=not kernel_projection)
+        materialize_children=not (kernel_projection or calibration_projection))
+    numeric_lifecycle=lifecycle is not None
     if lifecycle is None:
         ledger = FormalLifecycleReplay(day=replay.day, code=replay.code, channel_no=replay.channel_no, window_spec=window_spec)
         ledger._measure_individual_events = False
@@ -268,4 +269,6 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     finish('input_construction', start)
     return result, dict(contract='sse-native-v2-public-v5', replay=replay.diagnostics(),
         clock=channel_index.identity, phases=phases, synthetic_births=len(births),
-        merged_residuals=len(residual_ids), input_handoff=handoff, numeric_prestate=numeric_prestate)
+        merged_residuals=len(residual_ids), input_handoff=handoff, numeric_prestate=numeric_prestate,
+        lifecycle_child_mode=('canonical_event_arrays' if numeric_lifecycle and
+            (kernel_projection or calibration_projection) else 'materialized'))

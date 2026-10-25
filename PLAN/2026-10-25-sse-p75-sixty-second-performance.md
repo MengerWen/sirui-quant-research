@@ -47,3 +47,7 @@
 已有匿名内存路径虽避免持久快照，仍累计花费 110.71 worker 秒编码、91.44 worker 秒恢复。继续复用 `worker`、`checked_pool`、fork executor、内存 guard 和同一 FactorInput；新增可选驻留模式，让第一遍任务在所属工作进程保留只读输入。全局 θ 冻结后，向相同进程传入参数，并通过 16 方屏障确保每个进程只处理一次自己的驻留股票。完成结构采集即释放进程。输入不编码、不跨 IPC、不落盘；完整数值工作仍在同一计时命令内。账户累计内存由既有 100 GiB guard 约束，超限不能降级冒充通过。正确性用同一进程的输入重复消费和全股基线对照验收。
 
 主运行副本因另一个 Python 进程仍引用而暂留 `14e11b548357bd120a63d6a3873baf4aa9249056`。本轮为隔离验证创建 `/home/wenjie/src/sirui-sse60-20261025` detached worktree，起点为已推送 main 的 `1aba141ba914d81e89648d829f6da0c54d83397f`；源码来自 GitHub，未移动或中断原运行。后续完整交付仍须在主副本无引用时快进同步，并清理这个自有 worktree。
+
+## 生命周期子事件的复用依据
+
+`formal_engine.build_lifecycle` 在显式 FactorInput 下复用该生命周期标量列，但 `pair_direct_preparation=True` 另从规范事件构造 `PreparedPairCandidateInputs` 的整数 CSR；`write_f40_source` 在 `canonical_events` 存在时也直接投影被动成交。八组结构参数的分阶段路径不读取生命周期中的逐笔字典。既有 `clean_lifecycle(materialize_children=False)` 已在核尺度投影上验收，可直接扩展到要求 direct pairs 的结构投影，保留完整标量寿命、守恒、资格与事件输入。默认完整 FactorInput 仍保留逐笔字典；数值快速路径不适用时沿用完整回放。逐标量列、支持、双变体、F40 字节身份及宽整数继续对照。
