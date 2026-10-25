@@ -1,15 +1,17 @@
 import numpy as np
 import pytest
 
-from algobench.formal_bbo_response_features import _window_tree,_window_counts,_pruned_ranges,_response_upper
+from algobench.formal_bbo_response_features import _window_tree,_window_counts,_pruned_ranges,_response_upper,_response_lower
 
 
 def test_response_upper_covers_original_numpy_exponential_at_step_and_underflow_boundaries():
-    boundary=np.arange(1,1024)*.14
+    boundary=np.r_[np.arange(1,1024)*.14,np.arange(1,1024)*.133]
     values=np.r_[0.,np.nextafter(0.,1.),np.logspace(-18,5,4001),boundary,
         np.nextafter(boundary,0.),np.nextafter(boundary,np.inf),np.inf]
     actual=np.asarray([_response_upper(float(x)) for x in values])
     assert np.all(actual>=np.exp(-values))
+    lower=np.asarray([_response_lower(float(x)) for x in values])
+    assert np.all(lower<=np.exp(-values))
 
 
 @pytest.mark.parametrize('buy',[False,True])
@@ -28,33 +30,40 @@ def test_window_tree_counts_match_independent_price_and_range_predicates(buy,len
 
 
 @pytest.mark.parametrize('buy',[False,True])
-def test_pruned_ranges_keep_every_response_that_can_improve_either_variant(buy):
+@pytest.mark.parametrize('strength_scale',[1.,1e-290,1e-310])
+@pytest.mark.parametrize('initial_best',[0.,1.])
+def test_pruned_ranges_preserve_complete_numpy_maxima_for_both_variants(buy,strength_scale,initial_best):
     rng=np.random.default_rng(9451)
     n,g=403,97
     ts=np.arange(n,dtype=np.int64)*1_000_000
     seq=np.arange(n,dtype=np.int64)*2+100
     quotes=rng.integers(100,110,n).astype(float)
-    strength=rng.uniform(.001,1,n)
-    best=rng.uniform(.1,.9,(2,n))*strength
+    strength=rng.uniform(.001,1,n)*strength_scale
+    best=rng.uniform(.1,.9,(2,n))*strength*initial_best
     first=rng.integers(0,n,g,dtype=np.int64)
     last=np.maximum(first,rng.integers(0,n+1,g,dtype=np.int64))
     price=rng.integers(99,111,g).astype(float)
     action_ts=np.full(g,ts[-1]+10_000_000,dtype=np.int64)
     action_seq=np.full(g,seq[-1]+20,dtype=np.int64)
     amplitudes=rng.uniform(0,1,(2,g))
-    low,high,minimum,leaves=_window_tree(quotes,best/strength)
+    normalized=best/strength
+    low,high,minimum,leaves=_window_tree(quotes,normalized)
     group,start,stop=_pruned_ranges(first,last,price,buy,action_ts,action_seq,amplitudes,
-        ts,seq,quotes,low,high,minimum,leaves,2.5,30_000.)
+        ts,seq,quotes,low,high,minimum,leaves,2.5,30_000.,normalized,strength)
     retained=np.zeros((g,n),dtype=bool)
     for key,a,b in zip(group,start,stop):
         retained[key,a:b]=True
-    possible=np.zeros((g,n),dtype=bool)
+    expected=best.copy();actual=best.copy()
     for key in range(g):
         events=np.arange(first[key],last[key])
         passive=price[key]<quotes[events] if buy else price[key]>quotes[events]
         exponent=-.5*((action_ts[key]-ts[events])/1e9/2.5)-.5*((action_seq[key]-seq[events]-1)/30_000.)
         weighted=strength[events]*np.exp(exponent)
-        improves=np.any(weighted*amplitudes[:,key,None]>best[:,events],axis=0)
-        possible[key,events]=passive & improves
-    assert not np.any(possible & ~retained)
+        for variant in range(2):
+            response=weighted*amplitudes[variant,key]
+            selected=events[passive]
+            expected[variant,selected]=np.maximum(expected[variant,selected],response[passive])
+            selected=events[passive & retained[key,events]]
+            actual[variant,selected]=np.maximum(actual[variant,selected],response[passive & retained[key,events]])
+    np.testing.assert_array_equal(actual.view(np.uint64),expected.view(np.uint64))
     assert retained.sum()<sum(last-first)

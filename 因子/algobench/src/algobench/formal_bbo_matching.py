@@ -24,7 +24,7 @@ _EVENT_GROUP_MIN_CANDIDATES = 65536
 _INDEXED_MIN_CANDIDATES = 1000000
 _INDEXED_MIN_DENSITY = 16
 _PRUNED_MIN_WINDOW_PAIRS = 100000
-_PRUNED_ACTION_BLOCK = 2048
+_PRUNED_ACTION_BLOCK = 65536
 
 
 def _first_action_per_order(data, positions, codes, count):
@@ -751,22 +751,6 @@ def _action_group_codes(old, buy, action_ts, action_seq, lookup):
 _action_group_codes = njit(cache=True, nogil=True)(_action_group_codes) if njit else _action_group_codes
 
 
-def _action_maximum_updates(old,buy,action_ts,action_seq,maxima,lookup,limit):
-    improved=np.zeros((2,len(old)),dtype=np.bool_)
-    for i in range(len(old)):
-        key=(old[i],np.int64(buy[i]),action_ts[i],action_seq[i])
-        previous=lookup[key] if key in lookup else (0.,0.,0.,0.)
-        improved[0,i]=maxima[0,i]>previous[0] or maxima[2,i]>previous[2]
-        improved[1,i]=maxima[1,i]>previous[1] or maxima[3,i]>previous[3]
-        if key in lookup or len(lookup)<limit:
-            lookup[key]=(max(previous[0],maxima[0,i]),max(previous[1],maxima[1,i]),
-                max(previous[2],maxima[2,i]),max(previous[3],maxima[3,i]))
-    return improved
-
-
-_action_maximum_updates=njit(cache=True,nogil=True)(_action_maximum_updates) if njit else _action_maximum_updates
-
-
 def prepare_bbo_calibration_kernels():
     if njit is None:
         return
@@ -779,9 +763,6 @@ def prepare_bbo_calibration_kernels():
     signatures = (
         (_action_group_codes, (integer, boolean, integer, integer,
             types.DictType(_ACTION_GROUP_KEY_TYPE, types.int64))),
-        (_action_maximum_updates,(integer,boolean,integer,integer,
-            types.Array(types.float64,2,'A',readonly=True),
-            types.DictType(_ACTION_GROUP_KEY_TYPE,types.UniTuple(types.float64,4)),types.int64)),
         (_zero_penalty_amplitudes, (floating, integer, types.int64)),
         (_reduce_zero_penalty_responses, (types.Array(types.float64, 2, "A"),
             boolean, integer, integer, boolean, floating, amplitudes, amplitudes)),
@@ -1275,20 +1256,8 @@ def _counted_response_windows(collectors,p,prepared,viable,amplitude_viability):
             offsets=amplitudes[kind][1]
             counts[variant]+=np.sum(events*(offsets[groups+1]-offsets[groups]))
 
-    improved=np.ones((2,len(p['buy'])),dtype=bool)
-    if len(collectors)==2:
-        if first._action_maxima is None:
-            first._action_maxima=Dict.empty(_ACTION_GROUP_KEY_TYPE,types.UniTuple(types.float64,4))
-        improved=_action_maximum_updates(p['old_id'],p['buy'],p['action_ts'],p['action_seq'],
-            np.vstack([amplitudes[kind][2] for _,amplitudes in prepared for kind in (0,1)]),
-            first._action_maxima,first.maximum_day_actions)
-
     def pairs():
         for buy,kind,groups,axis,starts,stops in lanes:
-            selected=improved[kind,groups]
-            groups,starts,stops=groups[selected],starts[selected],stops[selected]
-            if not len(groups):
-                continue
             maxima=np.vstack([amplitudes[kind][2][groups] for _,amplitudes in prepared])
             order=np.lexsort((-np.max(maxima,axis=0),p['action_ts'][groups]//250_000_000))
             for offset in range(0,len(order),_PRUNED_ACTION_BLOCK):
@@ -1305,12 +1274,11 @@ def _counted_response_windows(collectors,p,prepared,viable,amplitude_viability):
                 group,begin,end=_pruned_ranges(starts[positions]-left,stops[positions]-left,
                     p['old_price'][selected],buy,p['action_ts'][selected],p['action_seq'][selected],
                     maxima[:,positions],inputs.ts[events],inputs.seq[events],quotes,low,high,minimum,leaves,
-                    float(first.params.theta_wall_seconds),float(first.params.theta_events))
+                    float(first.params.theta_wall_seconds),float(first.params.theta_events),
+                    normalized,inputs.strength[events])
                 for slot,event in _ragged_window_pairs(begin,end):
                     yield selected[group[slot]],events[event]
-    return counts,pairs(),dict(counted_eligible_pairs=eligible,queried_window_pairs=window_pairs,
-        reused_action_groups=sum(int(np.count_nonzero(~improved[kind,groups]))
-            for _,kind,groups,_,_,_ in lanes))
+    return counts,pairs(),dict(counted_eligible_pairs=eligible,queried_window_pairs=window_pairs)
 
 
 def consume_zero_penalty_variants(collectors, batches):
@@ -1394,7 +1362,6 @@ class BboResponseCollector:
         self.action_cache_max_bytes = int(action_cache_max_bytes)
         self.maximum_day_actions = int(maximum_day_actions)
         self._day_actions = {}
-        self._action_maxima = None
         self._action_cache_bytes = 0
         self.action_diagnostics = dict(batch_action_groups=0, unique_actions=0,
             cross_batch_duplicate_actions=0, window_traversals=0,

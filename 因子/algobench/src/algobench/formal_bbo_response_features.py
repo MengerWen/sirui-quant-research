@@ -92,8 +92,16 @@ def _response_upper(x):
     return (.875**max(steps,0))*(1.+1e-12)
 
 
+def _response_lower(x):
+    # exp(0.133)<8/7；只保留下界，最终响应仍由原 NumPy 指数与乘法计算。
+    if not np.isfinite(x) or x>80.:
+        return 0.
+    steps=int(np.ceil((max(x,0.)*(1.+1e-12)+1e-12)/.133))
+    return (.875**steps)*(1.-1e-12)
+
+
 def _pruned_ranges(starts,stops,prices,buy,action_ts,action_seq,amplitudes,
-        ts,seq,quotes,low,high,minimum,leaves,theta_wall,theta_events):
+        ts,seq,quotes,low,high,minimum,leaves,theta_wall,theta_events,normalized,strength):
     capacity=int(np.sum((stops-starts+15)//16+2))
     groups=np.empty(capacity,dtype=np.int64)
     first=np.empty(capacity,dtype=np.int64)
@@ -126,6 +134,29 @@ def _pruned_ranges(starts,stops,prices,buy,action_ts,action_seq,amplitudes,
             if node>=leaves:
                 groups[count],first[count],last[count]=group,max(left,starts[group]),min(right,stops[group])
                 count+=1
+                for event in range(max(left,starts[group]),min(right,stops[group])):
+                    if not (prices[group]<quotes[event] if buy else prices[group]>quotes[event]):
+                        continue
+                    wall=(action_ts[group]-ts[event])/1e9
+                    gap=max(action_seq[group]-seq[event]-1,0)
+                    lower=_response_lower(.5*(wall/theta_wall)+.5*(gap/theta_events))
+                    weighted=np.nextafter(strength[event]*lower,0.)
+                    for variant in range(amplitudes.shape[0]):
+                        value=np.nextafter(weighted*amplitudes[variant,group],0.)
+                        value=np.nextafter(value/strength[event],0.)
+                        normalized[variant,event]=max(normalized[variant,event],value)
+                for variant in range(amplitudes.shape[0]):
+                    value=np.inf
+                    for event in range(left,min(right,len(ts))):
+                        value=min(value,normalized[variant,event])
+                    minimum[variant,node]=value
+                    ancestor=node//2
+                    while ancestor:
+                        value=min(minimum[variant,2*ancestor],minimum[variant,2*ancestor+1])
+                        if value==minimum[variant,ancestor]:
+                            break
+                        minimum[variant,ancestor]=value
+                        ancestor//=2
             else:
                 middle=(left+right)//2
                 nodes[size],lefts[size],rights[size]=2*node+1,middle,right
@@ -138,6 +169,7 @@ if njit:
     _window_tree=njit(cache=True,nogil=True)(_window_tree)
     _window_counts=njit(cache=True,nogil=True)(_window_counts)
     _response_upper=njit(cache=True,nogil=True)(_response_upper)
+    _response_lower=njit(cache=True,nogil=True)(_response_lower)
     _pruned_ranges=njit(cache=True,nogil=True)(_pruned_ranges)
 
 
@@ -158,7 +190,8 @@ def prepare_bbo_response_kernel():
         (_window_tree,(floating,matrix)),
         (_window_counts,(integer,integer,floating,types.boolean,floating,floating,floating,types.int64)),
         (_pruned_ranges,(integer,integer,floating,types.boolean,integer,integer,matrix,
-            integer,integer,floating,floating,floating,matrix,types.int64,types.float64,types.float64)),
+            integer,integer,floating,floating,floating,types.Array(types.float64,2,'A'),types.int64,
+            types.float64,types.float64,types.Array(types.float64,2,'A'),floating)),
     )
     for kernel,signature in signatures:
         kernel.compile(signature)
