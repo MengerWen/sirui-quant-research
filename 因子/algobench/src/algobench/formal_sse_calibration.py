@@ -231,4 +231,11 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
         act_results=sink.act_bbo_results if share_window_features else sinks[1].result.bbo_results
         variant_supports['act'] = reduce_stock_day(np.concatenate([
             item.best_positive for item in act_results.values()]))
+    if telemetry_out is not None:
+        by_variant={value.options.response_variant:sink.result.bbo_results}
+        if both_variants:
+            by_variant['act']=act_results
+        telemetry_out['bbo_positive_candidate_counts']={variant:{
+            item.telemetry['registered_logic']:item.telemetry['positive_response_candidates']
+            for item in results.values()} for variant,results in by_variant.items()}
     return result, source, lineage, variant_supports
