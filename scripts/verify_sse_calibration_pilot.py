@@ -40,6 +40,7 @@ PHASE = 'kernel'
 F40_PARAMETERS = None
 ROOT = None
 F40_SOURCES = {}
+F40_CANDIDATE_MEMORY_BYTES=16*1024**2
 STOCK_GC = 'automatic'
 GC_TASKS = 0
 REUSE_INPUT = False
@@ -221,10 +222,12 @@ def collect_stock(code):
 
 
 def f40_worker(task):
+    from algobench.formal_f40_execution import current_f40_execution,f40_execution
     code,stage,parameters = task
     stage = 'match' if stage == 'match_1' else stage
-    result = collect_f40_stage((str(HOT/'f40_sources'/f'{code}.parquet'), F40_SOURCES[code],
-        stage, parameters, 1/math.log(2)))
+    with f40_execution(replace(current_f40_execution(),candidate_memory_bytes=F40_CANDIDATE_MEMORY_BYTES)):
+        result = collect_f40_stage((str(HOT/'f40_sources'/f'{code}.parquet'), F40_SOURCES[code],
+            stage, parameters, 1/math.log(2)))
     return dict(code=code, status='passed', supports=result[2], telemetry=result[3])
 
 
@@ -379,7 +382,7 @@ def verify_closeout(root,hot, *, write_receipt=True):
 
 def main():
     global TABLES, GROUPS, CLOCKS, PHASES, CONFIG, SCALES, HOT, ROOT, PHASE
-    global F40_PARAMETERS, F40_SOURCES
+    global F40_PARAMETERS, F40_SOURCES, F40_CANDIDATE_MEMORY_BYTES
     global STOCK_GC
     global REUSE_INPUT, INPUT_CACHE, INPUT_PROJECTION
     global INPUT_ARENA, CONTROL_STAGING_ROOT
@@ -399,6 +402,7 @@ def main():
     parser.add_argument('--reuse-public-input', action='store_true')
     parser.add_argument('--anonymous-public-input', action='store_true')
     parser.add_argument('--resident-public-input', action='store_true')
+    parser.add_argument('--f40-candidate-memory-mib',type=int,default=1024)
     args = parser.parse_args()
     if os.getuid() != 1005 or a.revision() != args.expected_revision:
         raise ValueError('pilot requires wenjie and the published target revision')
@@ -410,6 +414,9 @@ def main():
     if RESIDENT_INPUT and args.anonymous_public_input:
         raise ValueError('resident and anonymous input modes are mutually exclusive')
     REUSE_INPUT = args.reuse_public_input or args.anonymous_public_input or RESIDENT_INPUT
+    if not 0<=args.f40_candidate_memory_mib<=1024:
+        raise ValueError('F40 per-worker candidate memory must be within zero to 1024 MiB')
+    F40_CANDIDATE_MEMORY_BYTES=args.f40_candidate_memory_mib*1024**2
     if args.mode=='closeout':
         print(json.dumps(verify_closeout(ROOT,HOT),ensure_ascii=False),flush=True)
         return
@@ -578,6 +585,7 @@ def main():
         retained_input_consumer='authorized_performance_trials' if args.retain_input else None,
         channel_clock_build_seconds=clock_seconds,kernel_phase=kt,structural_phase=st,f40_stages=stages,
         channel_clock=clock_timing,kernel_preparation_seconds=preparation_seconds,
+        f40_candidate_memory_limit_bytes=F40_CANDIDATE_MEMORY_BYTES,
         shared_runtime=freeze_profile,
         worker_gc=args.worker_gc,input_projection=args.input_projection,
         worker_gc_contract=('young_each_stock_full_every_32_or_70GiB'

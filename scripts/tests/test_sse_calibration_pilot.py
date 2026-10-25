@@ -70,3 +70,19 @@ def test_retired_pilot_is_detected_from_object_record_before_payload_read(monkey
     with pytest.raises(RuntimeError,match='STOP_MATERIALS_RETIRED'):
         pilot.verify_closeout(Path('/not-mounted/p75'),Path('/not-used'))
     assert len(reads)==1
+
+
+def test_f40_worker_applies_registered_memory_budget_without_leaking_context(monkeypatch):
+    from algobench.formal_f40_execution import current_f40_execution
+    original=current_f40_execution()
+    monkeypatch.setattr(pilot,'F40_CANDIDATE_MEMORY_BYTES',1024**3)
+    monkeypatch.setattr(pilot,'F40_SOURCES',{'600000':{'sha256':'receipt'}})
+    monkeypatch.setattr(pilot,'HOT',Path('/tmp/test-f40-context'))
+    def collect(task):
+        assert current_f40_execution().candidate_memory_bytes==1024**3
+        assert task[1]=={'sha256':'receipt'} and task[2]=='match'
+        return 'day','600000',{'support':'value'},{'matches':3}
+    monkeypatch.setattr(pilot,'collect_f40_stage',collect)
+    row=pilot.f40_worker(('600000','match_1',{}))
+    assert row==dict(code='600000',status='passed',supports={'support':'value'},telemetry={'matches':3})
+    assert current_f40_execution()==original
