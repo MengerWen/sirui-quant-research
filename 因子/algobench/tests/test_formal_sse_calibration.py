@@ -94,7 +94,8 @@ def test_public_limit_candidates_positive_adverse_gap_is_in_bbo_observation_lane
         assert result.marketability_tick_gap==0
 
 
-def test_public_shared_windows_preserve_both_variant_supports_across_batches(monkeypatch):
+@pytest.mark.parametrize('projection',[False,True])
+def test_public_shared_windows_preserve_both_variant_supports_across_batches(monkeypatch,projection):
     pytest.importorskip('numba')
     import numpy as np
     from dataclasses import replace
@@ -111,12 +112,13 @@ def test_public_shared_windows_preserve_both_variant_supports_across_batches(mon
         (5,'09:30:00.2',20,'B',100,9.98),(7,'09:30:01',11,'B',100,9.99),
         (10,'09:30:02',12,'B',100,9.99)],[],
         [(6,'09:30:00.5',10,'B',50),(9,'09:30:01.5',10,'B',50)])
-    value, _ = adapt_tables(raw)
+    value, _ = adapt_tables(raw,calibration_projection=projection)
+    full, _ = adapt_tables(raw)
     quote = resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
     scales = dict.fromkeys(OBSERVED_SCALES,1.)
     scales['theta_marketability_ticks'] = 1.
     diagnostics = [{},{}]
-    results = [collect_structural(value,window_spec=replace(WINDOW,market='XSHG'),quote=quote,
+    results = [collect_structural(value if shared else full,window_spec=replace(WINDOW,market='XSHG'),quote=quote,
         scales=scales,share_window_features=shared,telemetry_out=diagnostic)
         for shared,diagnostic in zip((False,True),diagnostics)]
     assert all(run.eligible_observations>0 for run in results[0][3].values())

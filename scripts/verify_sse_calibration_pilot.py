@@ -42,6 +42,7 @@ F40_SOURCES = {}
 STOCK_GC = 'automatic'
 GC_TASKS = 0
 REUSE_INPUT = False
+INPUT_PROJECTION = 'full'
 INPUT_CACHE = {}
 INPUT_ARENA = None
 CONTROL_STAGING_ROOT = Path('/home/wenjie/.local/state/sirui/sse-calibration-speed/control-staging')
@@ -156,7 +157,8 @@ def collect_stock(code):
             mark = time.perf_counter()
             value, diagnostic = a.build_public_input(events, window_spec=SPEC,
                 channel_index=CLOCKS[int(events.channel_no.iloc[0])], phase=PHASES[code],
-                kernel_projection=PHASE == 'kernel' and not REUSE_INPUT)
+                kernel_projection=PHASE == 'kernel' and not REUSE_INPUT and INPUT_PROJECTION=='full',
+                calibration_projection=INPUT_PROJECTION=='structural')
             build_seconds = time.perf_counter()-mark
             event_count = len(events)
         quote = resolve_quote_tick_metadata(date=DAY, code=code, exchange='XSHG')
@@ -350,7 +352,7 @@ def main():
     global TABLES, GROUPS, CLOCKS, PHASES, CONFIG, SCALES, HOT, ROOT, PHASE
     global F40_PARAMETERS, F40_SOURCES
     global STOCK_GC
-    global REUSE_INPUT, INPUT_CACHE
+    global REUSE_INPUT, INPUT_CACHE, INPUT_PROJECTION
     global INPUT_ARENA
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode', choices=('small','p75','closeout'), required=True)
@@ -362,6 +364,7 @@ def main():
     parser.add_argument('--verify-persistent', action='store_true')
     parser.add_argument('--retain-input', action='store_true')
     parser.add_argument('--worker-gc', choices=('automatic','stock_boundary'), default='automatic')
+    parser.add_argument('--input-projection',choices=('full','structural'),default='structural')
     parser.add_argument('--reuse-public-input', action='store_true')
     parser.add_argument('--anonymous-public-input', action='store_true')
     args = parser.parse_args()
@@ -369,6 +372,7 @@ def main():
         raise ValueError('pilot requires wenjie and the published target revision')
     ROOT, HOT = args.root, args.hot
     STOCK_GC = args.worker_gc
+    INPUT_PROJECTION = args.input_projection
     REUSE_INPUT = args.reuse_public_input or args.anonymous_public_input
     if args.mode=='closeout':
         print(json.dumps(verify_closeout(ROOT,HOT),ensure_ascii=False),flush=True)
@@ -523,7 +527,7 @@ def main():
         channel_clock_build_seconds=clock_seconds,kernel_phase=kt,structural_phase=st,f40_stages=stages,
         channel_clock=clock_timing,kernel_preparation_seconds=preparation_seconds,
         shared_runtime=freeze_profile,
-        worker_gc=args.worker_gc,
+        worker_gc=args.worker_gc,input_projection=args.input_projection,
         worker_gc_contract=('young_each_stock_full_every_32_or_70GiB'
             if STOCK_GC=='stock_boundary' else 'python_automatic'),
         input_cache=dict(mode=('sealed_anonymous_memory_lz4' if args.anonymous_public_input else

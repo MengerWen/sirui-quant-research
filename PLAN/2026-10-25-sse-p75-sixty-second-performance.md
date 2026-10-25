@@ -31,3 +31,9 @@
 热根 `/tmp/wenjie-sse-calibration-60s-20261025`，认证原始页约 322 MiB，Q 索引约 32 MiB；派生支持、事实及归档同时存在的额外热峰值沿用 4 GiB，上述热文件和全部工作进程一起计入 100 GiB。系统盘控制根 `/home/wenjie/.local/state/sirui/sse-p75-60s-20261025/` 上限 32 MiB，沿用个人 ext4 至少 3 GiB 余量；实际启动前重新核对。编译缓存绑定本轮代码和标准运行环境，有界保留供复测。
 
 每次完整验收后立即退役被替代的自有试跑载荷，保留原 SHA、配置、计时、比较和缺失验收；失败写入保留恢复副本并停止后续业务。S3 可靠剩余配额仍须当次权限证据，未知时只执行本轮有界任务。最终报告记录实际增量、保留能力、清理凭证和 2026-10-31 用途复查。
+
+## 首项实现依据
+
+完整回读 r19 的原 summary 与 guard，SHA 分别为 `11e1e70aaf8627372459b1fd4e99d6905f64a6ac543e91e76cf21b937ef96b9a`、`7c531ccd344a3ac468b0f5f9a31ad30aee93cc870536bc436b8752db118ff6d2`。第一遍累计股票 CPU 1126.60 秒，公开构建 worker 墙钟 786.65 秒，其中重建、事实、前态和公开投影分别累计 155.54、42.73、167.89、390.28 CPU 秒；输入编码 110.71 worker 秒。第二遍恢复 91.44 worker 秒，采集 747.14 worker 秒。已重放完整命令的 60 秒判定，172.326 秒明确未通过，无需重跑旧整日。
+
+`StructuralCalibrationConsumer._consume` 已使用 `STRUCTURAL_EVENT_PRESTATE_COLUMNS` 和精确 Top5 档数/边界投影；`formal_recovery._visible_submitted_depth` 在该表示上保持原入档判定，公共 `_compiled_replay` 的负 TopN 模式仍扫描五档，仅不生成列表缓冲。`price_level_qty_pre` 只由完整公开输入构建和替换消费，不被本次 formal 定参原语读取。首项扩展复用这份结构投影，加入原生完整性与执行字段，保留所有原始验证；默认完整公开输入入口保持兼容。验证逐字段、dtype、全股支持和双变体，不能仅凭列减少认定提速。

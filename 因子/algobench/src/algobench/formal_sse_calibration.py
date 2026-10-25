@@ -90,7 +90,7 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
     if value.event_prestate.attrs.get('sse_calibration_projection') and not direct_pairs:
         raise ValueError('SSE kernel projection requires direct event arrays')
     if structural:
-        if value.event_prestate.attrs.get('sse_calibration_projection'):
+        if value.event_prestate.attrs.get('sse_calibration_projection') not in (None,'structural_v1'):
             raise ValueError('SSE structural collection requires complete public input')
         from .formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
         columns=PAIR_REDUCER_STREAM_COLUMNS

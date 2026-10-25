@@ -172,7 +172,7 @@ def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_look
     if int(top_n) <= 0 or int(trade_lookback_ms) <= 0:
         raise ValueError('top_n and trade_lookback_ms must be positive')
     from .sse_reconstruction import SSEReconstruction
-    from .event_prestate import EVENT_PRESTATE_COLUMNS, _PostStateFrame
+    from .event_prestate import EVENT_PRESTATE_COLUMNS, TOPN_BOUNDARY_COLUMNS, _PostStateFrame
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
     if not isinstance(reconstruction, SSEReconstruction) or reconstruction.replay_version != NATIVE_SSE_CUTOFF_REPLAY:
         raise ValueError('numeric SSE prestate requires certified cutoff reconstruction')
@@ -190,9 +190,13 @@ def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_look
         return None
     columns = tuple(dict.fromkeys((*(EVENT_PRESTATE_COLUMNS if projected_columns is None else projected_columns),
         'trade_price_tick', 'trade_direction')))
-    numeric_top_n = int(top_n) if capture_post or set(columns) & (_TOPN_LIST_COLUMNS | {
-        'bid_depth_topn_pre', 'ask_depth_topn_pre', 'same_depth_topn_pre',
-        'opponent_depth_topn_pre', 'book_imbalance_pre'}) else 0
+    post_columns = (EVENT_PRESTATE_COLUMNS if projected_columns is None else
+        tuple(name for name in columns if name not in ('trade_price_tick','trade_direction')))
+    needs_top_n = capture_post or bool(set(columns) & (_TOPN_LIST_COLUMNS | {
+        'bid_depth_topn_pre','ask_depth_topn_pre','same_depth_topn_pre',
+        'opponent_depth_topn_pre','book_imbalance_pre',*TOPN_BOUNDARY_COLUMNS}))
+    compact_topn = not bool((set(columns) | (set(post_columns) if capture_post else set())) & _TOPN_LIST_COLUMNS)
+    numeric_top_n = (-int(top_n) if compact_topn else int(top_n)) if needs_top_n else 0
     output = _compiled_replay(kind, evidence, np.ones(len(kind), dtype=np.bool_),
         seq, event_pos, ts_ns, qty, price, owner, bid, ask, side, ord_type, ids, prices,
         numeric_top_n, int(trade_lookback_ms)*1_000_000, 15, 0, False,
@@ -220,7 +224,7 @@ def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_look
         trade_lookback_ms=trade_lookback_ms, columns=columns)
     if capture_post:
         post = _materialize_post_state(windows, events, output, top_n=top_n,
-            trade_lookback_ms=trade_lookback_ms, columns=EVENT_PRESTATE_COLUMNS)
+            trade_lookback_ms=trade_lookback_ms, columns=post_columns)
         result.attrs['szse_post_state_frame'] = _PostStateFrame(post)
     options = ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True)
     attach_replay_metadata(result, options, accelerated=True)

@@ -37,7 +37,8 @@ def public_order_facts(replay: SSEReconstruction) -> pd.DataFrame:
 
 
 def build_public_input(events, *, window_spec, channel_index, variant='px', top_n=5,
-                       reconstruction=None, phase=None, accelerated=True, kernel_projection=False):
+                       reconstruction=None, phase=None, accelerated=True, kernel_projection=False,
+                       calibration_projection=False):
     """复用原生盘口前后态；逻辑入场仅供公共整数账本和因子层消费。"""
     from types import SimpleNamespace
     from .event_windows import canonicalize_event_block, split_event_windows
@@ -49,6 +50,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     from .sse_visible_input import substitute_public_input, summarize_public_input
     from .sse_channel_sequence import EQUITY_CLOCK
 
+    if kernel_projection and calibration_projection:
+        raise ValueError("SSE input projections must be selected independently")
     phases = {}
     def begin():
         return time.perf_counter(), time.process_time()
@@ -78,6 +81,10 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         from .event_prestate import EVENT_IDENTITY_COLUMNS, PAIR_CANDIDATE_PRESTATE_COLUMNS
         columns = tuple(dict.fromkeys((*EVENT_IDENTITY_COLUMNS, *PAIR_CANDIDATE_PRESTATE_COLUMNS,
             'qty_ahead_pre', 'pre_state_complete_pre', 'ref_complete_pre')))
+    if calibration_projection:
+        from .formal_real_data_calibration import STRUCTURAL_EVENT_PRESTATE_COLUMNS
+        columns = tuple(dict.fromkeys((*STRUCTURAL_EVENT_PRESTATE_COLUMNS,
+            'pre_state_complete_pre','ref_complete_pre')))
     pre = None
     if accelerated:
         from .event_prestate_accel import build_certified_sse_prestate
@@ -90,6 +97,12 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             projected_columns=columns)
     holder = pre.attrs.get('szse_post_state_frame')
     native_post = holder.frame if holder is not None and not kernel_projection else pre.copy()
+    if calibration_projection and not numeric_prestate:
+        for side,reduce in (('bid',np.min),('ask',np.max)):
+            books=native_post[side+'_prices_topn_pre']
+            native_post[side+'_topn_count_pre']=np.fromiter((len(book) for book in books),dtype=np.int64,count=len(books))
+            native_post[side+'_topn_boundary_pre']=[float(reduce(book)) if len(book) else np.nan for book in books]
+        native_post=native_post.loc[:,[name for name in columns if name in native_post]]
     finish('prestate', start)
     start = begin()
     native = block.frame
@@ -102,7 +115,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     book_columns = ('best_bid_tick_pre', 'best_ask_tick_pre', 'best_bid_qty_pre', 'best_ask_qty_pre',
         'bid_prices_topn_pre', 'bid_qty_topn_pre', 'ask_prices_topn_pre', 'ask_qty_topn_pre',
         'bid_depth_topn_pre', 'ask_depth_topn_pre', 'bid_depth_total_pre', 'ask_depth_total_pre',
-        'spread_ticks_pre', 'book_imbalance_pre', 'microprice_tick_pre', 'pre_state_complete_pre')
+        'spread_ticks_pre', 'book_imbalance_pre', 'microprice_tick_pre', 'pre_state_complete_pre',
+        'bid_topn_count_pre','ask_topn_count_pre','bid_topn_boundary_pre','ask_topn_boundary_pre')
     projected_post = native_post
     residual_post_sequences = {}
     pre_lookup = pre.loc[pre.event_leg.isin(('trade_bid', 'trade_ask'))].set_index(['seq', 'action_order_id'])
@@ -185,6 +199,12 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             result[name] = pd.array(result[name], dtype='Int64')
         for name in ('pre_state_complete_pre', 'ref_complete_pre', 'count_eligible_pre', 'qty_eligible_pre', 'amount_eligible_pre'):
             result[name] = pd.array(result[name], dtype='boolean')
+        for side in ('bid','ask'):
+            count,boundary=side+'_topn_count_pre',side+'_topn_boundary_pre'
+            if count in result:
+                result[count]=result[count].to_numpy(np.int64)
+            if boundary in result:
+                result[boundary]=result[boundary].to_numpy(float)
         result.attrs = attrs
         return result
 
@@ -242,6 +262,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         result = substitute_public_input(public_events,
             SimpleNamespace(lifecycle=lifecycle, event_prestate=public_pre), mapped_facts,
             variant=variant, take_ownership=True)
+    if calibration_projection:
+        result.event_prestate.attrs['sse_calibration_projection']='structural_v1'
     handoff = summarize_public_input(result, mapped_facts, clock=channel_index.identity)
     finish('input_construction', start)
     return result, dict(contract='sse-native-v2-public-v5', replay=replay.diagnostics(),
