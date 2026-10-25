@@ -3388,9 +3388,10 @@ def _candidate_record_batch(
             ),
         )
 
-    cancel_index = cancel_index[eligible_positions]
-    replacement = replacement[eligible_positions]
-    old = old[eligible_positions]
+    if not indices_prefiltered:
+        cancel_index = cancel_index[eligible_positions]
+        replacement = replacement[eligible_positions]
+        old = old[eligible_positions]
     gate_started = time.perf_counter()
     gates = _evaluate_candidate_gates_vectorized(
         orders,
@@ -3439,6 +3440,8 @@ def _candidate_record_batch(
             price_tick_telemetry=gates.price_tick_telemetry,
         )
 
+    if gate_accepted_count==len(cancel_index):
+        gate_positions=slice(None)
     cancel_index = cancel_index[gate_positions]
     replacement = replacement[gate_positions]
     old = old[gate_positions]
@@ -3516,6 +3519,8 @@ def _candidate_record_batch(
             price_tick_telemetry=gates.price_tick_telemetry,
         )
     encode_started = time.perf_counter()
+    if len(accepted_positions)==len(cancel_index):
+        accepted_positions=slice(None)
     cancel_index = cancel_index[accepted_positions]
     replacement = replacement[accepted_positions]
     old = old[accepted_positions]
