@@ -330,8 +330,9 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             mapped_facts.execution_price), index=mapped_facts.index)
         if not np.isfinite(prices.to_numpy(float)).all() or (prices<=0).any():
             raise ValueError('public orders require a positive visible price')
+        aligned_prices=np.asarray(np.where(aligned.has_add,aligned.display_price,aligned.execution_price),dtype=float)
         for name in ('submit_price_tick', 'effective_price_tick_pre', 'amount_reference_price_tick_pre'):
-            lifecycle[name] = lifecycle.order_id.map(prices).to_numpy(float)
+            lifecycle[name] = aligned_prices
         lifecycle['amount_reference_reason_pre'] = 'submit_price'
         lifecycle['submit_qty']=aligned.quantity.to_numpy(np.int64)
         lifecycle['submit_ts']=pd.to_datetime(aligned.first_time.to_numpy())
@@ -346,33 +347,38 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         pre_prices=prices.to_numpy(float)[locations]
         public_pre['amount_reference_price_tick_pre'] = pre_prices
         if calibration_projection:
-            pre_facts=mapped_facts.iloc[locations]
             order=public_pre.event_leg.eq('order').to_numpy()
             trade=public_pre.event_leg.isin(('trade_bid','trade_ask')).to_numpy()
-            initial_qty=pre_facts.initial_quantity.to_numpy(np.int64)
-            public_pre['visible_has_add']=pre_facts.has_add.to_numpy(bool)
+            initial_qty=mapped_facts.initial_quantity.to_numpy(np.int64)[locations]
+            fact_quantity=mapped_facts.quantity.to_numpy(np.int64)
+            fact_time=pd.to_datetime(mapped_facts.first_time).to_numpy()
+            public_pre['visible_has_add']=mapped_facts.has_add.to_numpy(bool)[locations]
             public_pre['visible_initial_quantity']=initial_qty
-            public_pre['visible_side_sign']=np.where(pre_facts.side.to_numpy()=='B',1.,-1.)
-            ends=pre_facts.initial_end_seq.to_numpy(np.int64)
+            public_pre['visible_side_sign']=np.where(mapped_facts.side.to_numpy()[locations]=='B',1.,-1.)
+            candidates=np.flatnonzero(order & (initial_qty>0))
+            ends=mapped_facts.initial_end_seq.to_numpy(np.int64)[locations[candidates]]
             display_positions=np.searchsorted(public_pre.seq.to_numpy(np.int64),ends,side='right')
-            targets=np.flatnonzero(order & (initial_qty>0) & (display_positions<len(public_pre)))
+            displayed=display_positions<len(public_pre)
+            targets=candidates[displayed]
             for name in ('best_bid_tick_pre','best_ask_tick_pre'):
                 values=public_pre[name].to_numpy(copy=True)
-                values[targets]=public_pre[name].to_numpy()[display_positions[targets]]
+                values[targets]=public_pre[name].to_numpy()[display_positions[displayed]]
                 public_pre['visible_display_'+name]=values
             public_pre.loc[order,'amount_reference_reason_pre']='submit_price'
             public_pre.loc[~trade,'price_tick']=pre_prices[~trade]
             if 'effective_price_tick_pre' in public_pre:
                 public_pre['effective_price_tick_pre']=pre_prices
             public_pre.loc[trade,'price_tick']=public_pre.loc[trade,'trade_price_tick']
-            public_pre.loc[order,'qty']=pre_facts.quantity.to_numpy(np.int64)[order]
-            public_pre.loc[order,'ts']=pd.to_datetime(pre_facts.first_time.to_numpy())[order].to_numpy()
+            public_pre.loc[order,'qty']=fact_quantity[locations[order]]
+            public_pre.loc[order,'ts']=fact_time[locations[order]]
             public_pre.loc[order & (initial_qty>0),'qty_ahead_pre']=0.
             selected=canonical.etype.eq('order')
-            canonical_facts=mapped_facts.reindex(canonical.loc[selected,'order_id'])
-            canonical.loc[selected,'price_tick']=prices.reindex(canonical_facts.index).to_numpy(float)
-            canonical.loc[selected,'qty']=canonical_facts.quantity.to_numpy(np.int64)
-            canonical.loc[selected,'ts']=pd.to_datetime(canonical_facts.first_time.to_numpy()).to_numpy()
+            canonical_locations=mapped_facts.index.get_indexer(canonical.loc[selected,'order_id'])
+            if np.any(canonical_locations<0):
+                raise ValueError('public events reference an unknown logical order')
+            canonical.loc[selected,'price_tick']=prices.to_numpy(float)[canonical_locations]
+            canonical.loc[selected,'qty']=fact_quantity[canonical_locations]
+            canonical.loc[selected,'ts']=fact_time[canonical_locations]
         for frame in (canonical, lifecycle, public_pre):
             frame.drop(columns=[name for name in frame if name.startswith(
                 ('original_', 'raw_', 'native_', 'source_ord_type', 'source_price'))], inplace=True)

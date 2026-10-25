@@ -183,11 +183,12 @@ def assert_public_input(value, facts):
         known = frame[identity].isin(facts.index)
         if 'ord_type' in frame and not frame.loc[known,'ord_type'].eq('L').all():
             raise ValueError('factor input contains a nonpublic order type')
-        for name in price_columns:
-            if name in frame:
-                selected = known & mask
-                if not np.array_equal(frame.loc[selected,name].to_numpy(float),
-                        frame.loc[selected,identity].map(prices).to_numpy(float),equal_nan=True):
+        present=tuple(name for name in price_columns if name in frame)
+        if present:
+            selected=known & mask
+            expected=frame.loc[selected,identity].map(prices).to_numpy(float)
+            for name in present:
+                if not np.array_equal(frame.loc[selected,name].to_numpy(float),expected,equal_nan=True):
                     raise ValueError('factor input contains a nonpublic order price: '+name)
         if any(c.startswith(('original_','raw_','native_')) for c in frame):
             raise ValueError('factor input retains a hidden-field alias')
