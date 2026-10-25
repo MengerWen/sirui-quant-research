@@ -696,6 +696,14 @@ def main():
             run=order_supports[row['code']]
             row['supports']['theta_marketability_ticks']=run
             row['support_identity']['theta_marketability_ticks']=support_identity(run)
+    from verify_sse_research_supports import response_quantiles
+    response_started=time.perf_counter()
+    response_arrays={row['code']+'__lambda42_'+variant+'__'+column:getattr(run,column)
+        for row in good for variant,run in row['variant_supports'].items()
+        for column in ('values','weights')}
+    response_parameters=response_quantiles(dict(structural_records=good),response_arrays)
+    response_seconds=time.perf_counter()-response_started
+    del response_arrays
     F40_SOURCES = {r['code']:r['f40_source'] for r in good}
     F40_PARAMETERS = StructuralCalibrationParameters(**SCALES)
     context = multiprocessing.get_context('fork')
@@ -765,6 +773,7 @@ def main():
         revision=args.expected_revision,scope=scope_manifest(),source=source,stocks=len(codes),
         status_counts={s:sum(r['status']==s for r in structural) for s in ('passed','excluded','error')},
         kernel_config_sha256=CONFIG.config_hash,pilot_scales=SCALES,binding=binding,
+        response_quantiles=response_parameters,response_quantile_seconds=response_seconds,
         source_load_components=dict(a.SOURCE_TIMINGS),
         intended_use='engineering_method_research_only',formal_601_days_started=False,
         formal_factor_production_started=False,engineering_calibration_runs=1,research_factor_evaluations=0,
