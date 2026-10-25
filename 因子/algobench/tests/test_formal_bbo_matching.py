@@ -38,12 +38,13 @@ PARAMS = ScoreParameters(theta_wall_seconds=2, theta_events=100, contract_versio
 
 
 @pytest.mark.parametrize('own',[True,False])
+@pytest.mark.parametrize('minimum_window_pairs',[0,100_000])
 @pytest.mark.parametrize('score',[.9,np.nextafter(0.,1.)])
 @pytest.mark.parametrize('same_geometry',[True,False])
 @pytest.mark.parametrize('side,shift',[('B',1),('B',-1),('S',1),('S',-1)])
-def test_shared_zero_penalty_variants_preserve_exact_supports(monkeypatch,own,score,same_geometry,side,shift):
+def test_shared_zero_penalty_variants_preserve_exact_supports(monkeypatch,own,score,same_geometry,side,shift,minimum_window_pairs):
     import algobench.formal_bbo_matching as matching
-    monkeypatch.setattr(matching,'_PRUNED_MIN_WINDOW_PAIRS',0)
+    monkeypatch.setattr(matching,'_PRUNED_MIN_WINDOW_PAIRS',minimum_window_pairs)
     from algobench.formal_bbo_matching import consume_zero_penalty_variants
     bid_changed=(side=='B')==own
     artifacts=_fixture(bid_after=100+shift if bid_changed else 100,
@@ -371,6 +372,48 @@ def test_zero_penalty_group_counts_preserve_underflow_and_group_maxima():
     expected_count = sum(int(np.count_nonzero(kernel * packed[offsets[group]:offsets[group + 1]] > 0))
         for group, kernel in zip(queries, kernels) if np.isfinite(kernel) and kernel > 0)
     assert _zero_penalty_product_count(packed, offsets, minimum, queries, kernels) == expected_count
+
+
+def test_compact_amplitudes_preserve_group_statistics_and_full_value_order():
+    from algobench.formal_bbo_matching import _zero_penalty_amplitudes, _zero_penalty_amplitude_summary
+    rng=np.random.default_rng(112091)
+    values=rng.choice([np.nan,-np.inf,np.inf,-1.,0.,np.nextafter(0.,1.),1e-300,.5,1.],3001)
+    groups=rng.integers(0,31,len(values),dtype=np.int64)
+    compact=_zero_penalty_amplitude_summary(values,groups,33)
+    full=_zero_penalty_amplitudes(values,groups,33)
+    assert len(compact[0])==0
+    for actual,expected in zip(compact[1:],full[1:]):
+        np.testing.assert_array_equal(actual.view(np.uint64),expected.view(np.uint64))
+    for group in range(33):
+        expected=values[(groups==group)&np.isfinite(values)&(values>0)]
+        np.testing.assert_array_equal(full[0][full[1][group]:full[1][group+1]],expected)
+
+
+@pytest.mark.parametrize('power',[1.,2.])
+@pytest.mark.parametrize('score',[.9,np.nextafter(0.,1.)])
+def test_shared_amplitude_storage_follows_strict_product_proof(monkeypatch,power,score):
+    import algobench.formal_bbo_matching as matching
+    artifacts=_fixture(bid_after=101)
+    params=replace(PARAMS,lambda42=0.,p=power)
+    reference=[BboResponseCollector(artifacts,params,support_only=True) for _ in range(2)]
+    actual=[BboResponseCollector(artifacts,params,support_only=True) for _ in range(2)]
+    batches=[_pairs(edge_score=[score]),_pairs(edge_score=[score],directed_price_change_ticks=[-1.],
+        replacement_submit_qty=[50.])]
+    for collector,batch in zip(reference,batches):
+        collector.consume(batch)
+    modes=[]
+    original=matching.BboResponseInputs.prepare_zero_penalty_actions
+    def observed(self,*args,**kwargs):
+        modes.append(bool(kwargs.get('compact_amplitudes',False)))
+        return original(self,*args,**kwargs)
+    monkeypatch.setattr(matching.BboResponseInputs,'prepare_zero_penalty_actions',observed)
+    monkeypatch.setattr(matching,'_PRUNED_MIN_WINDOW_PAIRS',100_000)
+    matching.consume_zero_penalty_variants(actual,batches)
+    assert modes[:2]==[True,True]
+    assert (False in modes)==(power!=1. or score<1e-300)
+    for a,b in zip(actual,reference):
+        np.testing.assert_array_equal(a.best.view(np.uint64),b.best.view(np.uint64))
+        assert a.positive_count==b.positive_count
 
 
 def test_product_threshold_histogram_preserves_float64_underflow_boundaries():

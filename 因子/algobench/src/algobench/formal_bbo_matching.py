@@ -603,7 +603,7 @@ def _group_amplitudes(values, group, count):
     return values, offsets, maximum, sources[order]
 
 
-def _zero_penalty_amplitudes(values, group, count):
+def _zero_penalty_amplitude_summary(values, group, count):
     counts = np.zeros(count, dtype=np.int64)
     maximum, minimum = np.zeros(count), np.full(count, np.inf)
     for i in range(len(values)):
@@ -616,6 +616,11 @@ def _zero_penalty_amplitudes(values, group, count):
     offsets[0] = 0
     for i in range(count):
         offsets[i + 1] = offsets[i] + counts[i]
+    return np.empty(0), offsets, maximum, minimum
+
+
+def _zero_penalty_amplitudes(values, group, count):
+    _, offsets, maximum, minimum = _zero_penalty_amplitude_summary(values, group, count)
     grouped = np.empty(offsets[-1])
     cursors = offsets[:-1].copy()
     for i in range(len(values)):
@@ -724,6 +729,7 @@ def _register_action_bitmap(old, buy, ranks, lookup):
 
 
 if njit:
+    _zero_penalty_amplitude_summary = njit(cache=True, nogil=True)(_zero_penalty_amplitude_summary)
     _zero_penalty_amplitudes = njit(cache=True, nogil=True)(_zero_penalty_amplitudes)
     _zero_penalty_product_count = njit(cache=True, nogil=True)(_zero_penalty_product_count)
     _reduce_zero_penalty_responses = njit(cache=True, nogil=True)(_reduce_zero_penalty_responses)
@@ -764,6 +770,7 @@ def prepare_bbo_calibration_kernels():
         (_action_group_codes, (integer, boolean, integer, integer,
             types.DictType(_ACTION_GROUP_KEY_TYPE, types.int64))),
         (_zero_penalty_amplitudes, (floating, integer, types.int64)),
+        (_zero_penalty_amplitude_summary, (floating, integer, types.int64)),
         (_reduce_zero_penalty_responses, (types.Array(types.float64, 2, "A"),
             boolean, integer, integer, boolean, floating, amplitudes, amplitudes)),
     )
@@ -1103,8 +1110,8 @@ class BboResponseInputs:
         self._cached_group_priority = None
         return projection
 
-    def prepare_zero_penalty_actions(self, arrays, params,*,canonical_order=True):
-        profile = self.action_profile_key(params),bool(canonical_order)
+    def prepare_zero_penalty_actions(self, arrays, params,*,canonical_order=True,compact_amplitudes=False):
+        profile = self.action_profile_key(params),bool(canonical_order),bool(compact_amplitudes)
         if arrays is self._cached_zero_pair_batch and profile == self._cached_zero_pair_profile:
             return self._cached_zero_pairs
         a = arrays.array
@@ -1158,8 +1165,8 @@ class BboResponseInputs:
             c_price=params.c_price, c_quantity_reduction=params.c_quantity_reduction)
         aggressive, retreat, _ = self.public_profiles(arrays, params, positions,
             (aggressive, retreat, np.zeros(len(positions))))
-        # 每个动作只查一次寿命和事件窗；全部候选幅度仍进入原乘法及精确计数。
-        amplitudes = tuple(_zero_penalty_amplitudes(np.clip(scores[positions] * action, 0, 1),
+        amplitude_kernel=_zero_penalty_amplitude_summary if compact_amplitudes else _zero_penalty_amplitudes
+        amplitudes = tuple(amplitude_kernel(np.clip(scores[positions] * action, 0, 1),
             groups, len(representatives)) for action in (aggressive, retreat))
         if self.record_action_diagnostics or self.whole_day_actions:
             self._prepare_action_axis()
@@ -1215,15 +1222,14 @@ class BboResponseInputs:
                     yield groups[group], axis[event]
 
 
-def _counted_response_windows(collectors,p,prepared,viable,amplitude_viability):
-    from .formal_bbo_response_features import _window_tree,_window_counts,_pruned_ranges
+def _positive_window_products(collectors,p,prepared,viable):
     first=collectors[0]
     inputs=first.inputs
-    if (njit is None or first.params.p!=1 or not inputs.seq_monotonic or not len(inputs.ts)
+    if (first.params.p!=1 or not inputs.seq_monotonic or not len(inputs.ts)
             or np.any(inputs.ts[1:]<inputs.ts[:-1])
             or np.any((inputs.seq < -2**52)|(inputs.seq > 2**52))
             or np.any((p['action_seq'] < -2**52)|(p['action_seq'] > 2**52))):
-        return None
+        return False
     start=np.minimum(p['starts'],len(inputs.ts)-1)
     with np.errstate(over='ignore',under='ignore',invalid='ignore'):
         cost=np.ceil(np.maximum((p['action_ts']-inputs.ts[start])/1e9,0)/first.params.theta_wall_seconds)
@@ -1233,7 +1239,16 @@ def _counted_response_windows(collectors,p,prepared,viable,amplitude_viability):
             for values,offsets,maximum,minimum in amplitudes:
                 needed=viable & (p['stops']>p['starts']) & (offsets[1:]>offsets[:-1])
                 if np.any(~((lower[needed]*minimum[needed])>0)):
-                    return None
+                    return False
+    return True
+
+
+def _counted_response_windows(collectors,p,prepared,viable,amplitude_viability):
+    from .formal_bbo_response_features import _window_tree,_window_counts,_pruned_ranges
+    first=collectors[0]
+    inputs=first.inputs
+    if njit is None or not _positive_window_products(collectors,p,prepared,viable):
+        return None
     lanes=[]
     window_pairs=0
     for buy in (True,False):
@@ -1295,7 +1310,7 @@ def consume_zero_penalty_variants(collectors, batches):
             (first.params.theta_wall_seconds,first.params.theta_events,first.params.p)
         for c in collectors)
     started=time.perf_counter()
-    prepared=[c.inputs.prepare_zero_penalty_actions(a,c.params,canonical_order=False)
+    prepared=[c.inputs.prepare_zero_penalty_actions(a,c.params,canonical_order=False,compact_amplitudes=True)
         for c,a in zip(collectors,batches)] if compatible else []
     if prepared and all(p is not None for p in prepared):
         geometry=prepared[0][0]
@@ -1310,6 +1325,9 @@ def consume_zero_penalty_variants(collectors, batches):
     p=prepared[0][0]
     viable=p['is_limit'] & (p['old_price']>0) & (p['submit_ts']!=np.iinfo(np.int64).min)
     viable &= np.logical_or.reduce([(a[0][2]>0)|(a[1][2]>0) for _,a in prepared])
+    if not _positive_window_products(collectors,p,prepared,viable):
+        prepared=[c.inputs.prepare_zero_penalty_actions(a,c.params,canonical_order=False)
+            for c,a in zip(collectors,batches)]
     amplitude_viability=tuple(np.logical_or.reduce([a[kind][2]>0 for _,a in prepared]) for kind in (0,1))
     pairs=chunks=0
     counted=_counted_response_windows(collectors,p,prepared,viable,amplitude_viability)
