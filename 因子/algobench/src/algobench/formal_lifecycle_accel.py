@@ -10,6 +10,20 @@ except ImportError:
 
 
 _NA = np.iinfo(np.int64).min
+
+
+def inferred_optional_int64(values, missing=None):
+    """沿用整数列表的推断合同，无缺失交付 int64，有缺失交付 pd.NA object。"""
+    result=np.asarray(values,dtype=np.int64)
+    missing=result==_NA if missing is None else np.asarray(missing,dtype=bool)
+    if missing.shape!=result.shape:
+        raise ValueError('optional integer mask differs from source shape')
+    if missing.any():
+        result=result.astype(object)
+        result[missing]=pd.NA
+    return result
+
+
 _REASONS = (
     "consistent_submit_bbo_ord_type_seq", "equal_submit_seq", "conflict_reference_side",
     "conflict_non_adjacent_seq", "pre_state_unavailable", "invalid_limit_price",
@@ -213,12 +227,7 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
         values = values[selected]
         return pd.arrays.IntegerArray(values.copy(), values == _NA)
     def inferred_optional(values):
-        result=values[selected]
-        missing=result==_NA
-        if missing.any():
-            result=result.astype(object)
-            result[missing]=pd.NA
-        return result
+        return inferred_optional_int64(values[selected])
     def child_sequence(positions):
         result = np.full(len(ids), _NA, dtype=np.int64)
         valid = positions >= 0

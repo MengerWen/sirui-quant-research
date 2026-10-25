@@ -10,6 +10,15 @@ from algobench.sse_public_adapter import FACT_COLUMNS, public_order_facts, build
 from test_sse_reconstruction import residual, partial_level, event
 
 
+@pytest.mark.parametrize('values',[[1,2],[pd.NA,1],[pd.NA,pd.NA],
+    [2**53+17,2**63-1],[2**63-1,pd.NA]])
+def test_projected_integer_arrays_keep_the_original_list_inference(values):
+    from algobench.formal_lifecycle_accel import inferred_optional_int64
+    integers=pd.array(values,dtype='Int64')
+    actual=inferred_optional_int64(integers.to_numpy(dtype=np.int64,na_value=0),integers.isna())
+    pd.testing.assert_series_equal(pd.Series(actual),pd.Series(list(integers)),check_exact=True)
+
+
 @pytest.mark.parametrize('source', [residual, partial_level])
 def test_public_facts_follow_certified_logical_orders(source):
     replay = reconstruct_sse_orders(source(), window_spec=WINDOW)

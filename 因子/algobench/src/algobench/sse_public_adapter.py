@@ -88,7 +88,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     from .event_windows import canonicalize_event_block, split_event_windows,attach_numeric_events
     from .event_prestate import build_event_prestate, _PostStateFrame
     from .formal_lifecycle import FormalLifecycleReplay, _LIFECYCLE_PRESTATE_COLUMNS
-    from .formal_lifecycle_accel import clean_lifecycle
+    from .formal_lifecycle_accel import clean_lifecycle,inferred_optional_int64
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
     from .sse_phase import reconstruct_eligible, PhaseStatus, SSEDayExcluded
     from .sse_visible_input import substitute_public_input, summarize_public_input
@@ -161,6 +161,14 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         native_post=native_post.loc[:,[*quote_columns,'seq','event_leg']]
     finish('prestate', start)
     start = begin()
+    component_start=begin()
+    construction_components={}
+    def component(name):
+        nonlocal component_start
+        current=begin()
+        construction_components[name]=dict(wall_seconds=current[0]-component_start[0],
+            cpu_seconds=current[1]-component_start[1])
+        component_start=current
     native = block.frame
     native_sequences = native.seq.to_numpy(np.int64)
     sequence = pd.Series(channel_index.map_sequence(native_sequences), index=native_sequences)
@@ -207,6 +215,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     birth_pre['amount_reference_reason_pre'] = 'submit_price'
     for name in ('ref_complete_pre', 'count_eligible_pre', 'qty_eligible_pre', 'amount_eligible_pre'):
         birth_pre[name] = True
+    component('source_and_births')
     if initial.empty:
         births = pd.DataFrame(columns=mapped.columns)
     if birth_pre.empty:
@@ -239,6 +248,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     state_order = np.argsort(np.concatenate((mapped_state_sequences, birth_pre.seq.to_numpy(np.int64))), kind='stable')
     state_positions = positions.reindex(np.concatenate((mapped_state_sequences,
         birth_pre.seq.to_numpy(np.int64)))[state_order]).to_numpy(np.int64)
+    component('public_events')
 
     def project_states(frame, added):
         attrs = dict(frame.attrs)
@@ -271,13 +281,16 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
                 birth_post.loc[:,list(quote_columns)]],ignore_index=True).iloc[state_order].reset_index(drop=True)
             public_post['event_pos']=state_positions
             for name in ('best_bid_tick_pre','best_ask_tick_pre'):
-                public_post[name]=list(pd.array(public_post[name],dtype='Int64'))
+                integers=pd.array(public_post[name],dtype='Int64')
+                public_post[name]=(inferred_optional_int64(integers.to_numpy(dtype=np.int64,na_value=0),integers.isna())
+                    if len(integers) else [])
         else:
             public_post = project_states(projected_post, birth_post)
             for name in ('best_bid_tick_pre', 'best_ask_tick_pre', 'spread_ticks_pre', 'pre_state_complete_pre'):
                 public_post[name] = list(public_post[name])
         public_post.attrs = {}
         public_pre.attrs['szse_post_state_frame'] = _PostStateFrame(public_post)
+    component('public_states')
     mapped_facts = facts.copy()
     # 公开匹配末端是最后一笔执行；原生 episode_closed_seq 是后继闭合凭证。
     endpoints=facts.last_initial_seq.where(facts.initial_quantity.gt(0),facts.native_add_seq).to_numpy(np.int64)
@@ -293,6 +306,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         for row in public_events.itertuples(index=False):
             ledger.consume(row, submit_pre=order_pre.get(int(row.seq), {}))
         lifecycle = ledger.finish()
+    component('lifecycle')
     public_events.drop(columns='formal_view', errors='ignore', inplace=True)
     if kernel_projection or calibration_projection:
         from .formal_factor_input import FactorInput, FactorInputOptions
@@ -366,13 +380,16 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         result = substitute_public_input(public_events,
             SimpleNamespace(lifecycle=lifecycle, event_prestate=public_pre), mapped_facts,
             variant=variant, take_ownership=True)
+    component('public_fields')
     if calibration_projection:
         public_post['ts']=pd.to_datetime(result.events.set_index('seq').ts.reindex(
             positions.index[state_positions]).to_numpy())
         result.event_prestate.attrs['szse_post_state_frame']=_PostStateFrame(public_post)
         result.event_prestate.attrs['sse_calibration_projection']='structural_v1'
     handoff = summarize_public_input(result, mapped_facts, clock=channel_index.identity)
+    component('qualification')
     finish('input_construction', start)
+    phases['input_construction']['components']=construction_components
     return result, dict(contract='sse-native-v2-public-v5', replay=replay.diagnostics(),
         clock=channel_index.identity, phases=phases, synthetic_births=len(births),
         merged_residuals=len(residual_ids), input_handoff=handoff, numeric_prestate=numeric_prestate,
