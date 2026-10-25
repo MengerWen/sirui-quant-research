@@ -81,3 +81,25 @@ def test_observation_proof_binds_the_full_channel_watermark_and_exact_cutoff(mon
     clock.completeness['cutoff_exclusive']=day+' 09:35:01'
     with pytest.raises(ValueError,match='another cutoff'):
         research.observation_source(value,axis='Q',channel=5,diagnostic={'input_handoff':{'input_qualified':True}})
+
+
+def test_response_audit_uses_equal_stock_mass_and_checks_signed_supports():
+    import hashlib
+    import numpy as np
+    from verify_sse_research_supports import response_quantiles
+    arrays={};records=[]
+    for code,values,weights in [('600000',[.01,.9],[1.,99.]),('600001',[.4],[1.])]:
+        values=np.asarray(values);weights=np.asarray(weights)
+        identity=dict(observations=int(weights.sum()),
+            sha256=hashlib.sha256(values.tobytes()+weights.tobytes()).hexdigest())
+        records.append(dict(code=code,status='passed',variant_identity={v:dict(identity) for v in ('px','act')}))
+        for variant in ('px','act'):
+            arrays[code+'__lambda42_'+variant+'__values']=values
+            arrays[code+'__lambda42_'+variant+'__weights']=weights
+    summary=dict(structural_records=records)
+    result=response_quantiles(summary,arrays)
+    assert result['px']['lambda42']==result['act']['lambda42']==.4
+    assert result['px']['observations']==101
+    arrays['600000__lambda42_act__weights']=np.asarray([2.,98.])
+    with pytest.raises(ValueError,match='signed inventory'):
+        response_quantiles(summary,arrays)
