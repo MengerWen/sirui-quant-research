@@ -367,8 +367,15 @@ def require_empty_result_prefix(root,publication):
 
 def publish_bundle(rows, source_bytes, connection):
     """F40 定标读取事实时，并行编码、核验和发布只读派生材料。"""
+    writer=None
+    finished=False
     try:
         started = time.perf_counter()
+        sources = list(F40_SOURCES.values())
+        archive_path = HOT/'f40-facts.tar.zst'
+        publication = ObjectPublication('/home/wenjie/hdd-store', 'quota/wenjie')
+        writer = StreamingF40Archive(HOT/'f40_sources', archive_path,
+            publication=publication,target=ROOT/archive_path.name)
         arrays = {}
         for row in rows:
             for name, run in {**row['supports'], **{'lambda42_'+k:v for k,v in row['variant_supports'].items()}}.items():
@@ -380,25 +387,33 @@ def publish_bundle(rows, source_bytes, connection):
             if set(stored.files) != set(arrays) or any(not np.array_equal(stored[k],v) for k,v in arrays.items()):
                 raise ValueError('compressed support restore differs')
         support_seconds = time.perf_counter()-started
-        sources = list(F40_SOURCES.values())
-        archive_path = HOT/'f40-facts.tar.zst'
-        writer = StreamingF40Archive(HOT/'f40_sources', archive_path)
+        timings={}
+        support_sha=publish_file(support_path,ROOT/support_path.name,object_publication=publication,
+            prepare_parent=False,timings=timings)
         archive = writer.finish(sources)
+        finished=True
         peak_bytes = support_path.stat().st_size+sum(s['bytes'] for s in sources)+2*archive['bytes']
         if peak_bytes+source_bytes > 4*1024**3 or support_path.stat().st_size+archive['bytes'] > 2*1024**3:
             raise ValueError('pilot hot or persistent byte budget exceeded')
-        timings = {}
-        published = {}
-        publication = ObjectPublication('/home/wenjie/hdd-store', 'quota/wenjie')
-        for path in (support_path, archive_path):
-            published[path.name] = publish_file(path, ROOT/path.name, object_publication=publication,
-                prepare_parent=False,timings=timings)
+        mark=time.perf_counter()
+        target=ROOT/archive_path.name
+        if publication.object_size(target)!=archive['bytes'] or publication.readback_sha256(target)!=archive['sha256']:
+            raise ValueError('streamed F40 archive persistent bytes differ')
+        archive_readback_seconds=time.perf_counter()-mark
+        timings['readback_hash_seconds']=timings.get('readback_hash_seconds',0.)+archive_readback_seconds
         connection.send(dict(support_bytes=support_path.stat().st_size, archive=archive,
-            support_sha256=published[support_path.name],
+            support_sha256=support_sha,archive_publication_mode='encode_and_upload_once',
+            archive_persistent_readback_seconds=archive_readback_seconds,
             publication_timings=timings, support_seconds=support_seconds,
             wall_seconds=time.perf_counter()-started, archive_telemetry=writer.telemetry))
     except BaseException:
-        connection.send(dict(error=traceback.format_exc()))
+        error=traceback.format_exc()
+        if writer is not None and not finished:
+            try:
+                writer.finish(sources)
+            except BaseException:
+                pass
+        connection.send(dict(error=error))
         raise
     finally:
         connection.close()
@@ -667,7 +682,7 @@ def main():
             tasks = [(code,stage,parameters) for code in sorted(F40_SOURCES,
                 key=lambda code:(-f40_weights[code],code))]
             length_proof=None
-            workers=15 if bundle_process.is_alive() else 16
+            workers=14 if bundle_process.is_alive() else 16
             if stage=='match_1' and args.certify_f40_length:
                 tasks.sort(key=lambda task:(f40_weights[task[0]],task[0]))
                 rows,timing,length_proof=certified_f40_length_stage(tasks,executor=f40_pool,

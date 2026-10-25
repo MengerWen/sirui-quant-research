@@ -129,3 +129,59 @@ def test_f40_length_stage_stops_only_with_a_population_quantile_proof(monkeypatc
         assert proof['value']==1. and len(proof['stock_counts'])==completed
     else:
         assert proof is None
+
+
+@pytest.mark.parametrize('failure',[None,'corrupt_archive','support_failure'])
+def test_bundle_streams_archive_once_and_checks_persistent_bytes(monkeypatch,tmp_path,failure):
+    import hashlib
+    import numpy as np
+    from algobench.formal_calibration_quantiles import reduce_stock_day
+    hot,root=tmp_path/'hot',tmp_path/'result'
+    hot.mkdir();root.mkdir()
+    monkeypatch.setattr(pilot,'HOT',hot)
+    monkeypatch.setattr(pilot,'ROOT',root)
+    monkeypatch.setattr(pilot,'F40_SOURCES',{'600000':{'bytes':10}})
+    calls=[]
+    class Publication:
+        def object_size(self,path):
+            return path.stat().st_size
+        def readback_sha256(self,path):
+            calls.append('archive_readback')
+            return '0'*64 if failure=='corrupt_archive' else hashlib.sha256(path.read_bytes()).hexdigest()
+    monkeypatch.setattr(pilot,'ObjectPublication',lambda *args:Publication())
+    class Archive:
+        telemetry={'f40_stream_upload_finished_seconds':.1}
+        def __init__(self,source,path,*,publication,target):
+            calls.append('archive_started')
+            self.path=path
+            path.write_bytes(b'complete archive')
+            target.write_bytes(path.read_bytes())
+        def finish(self,sources):
+            calls.append('archive_finished')
+            if failure!='support_failure':
+                assert 'support_published' in calls
+            return dict(file=self.path.name,bytes=self.path.stat().st_size,
+                sha256=hashlib.sha256(self.path.read_bytes()).hexdigest(),compression='zstd')
+    monkeypatch.setattr(pilot,'StreamingF40Archive',Archive)
+    def publish(source,target,**kwargs):
+        assert calls[0]=='archive_started' and source.name=='supports.npz'
+        if failure=='support_failure':
+            raise IOError('support publication failed')
+        calls.append('support_published')
+        target.write_bytes(source.read_bytes())
+        return hashlib.sha256(target.read_bytes()).hexdigest()
+    monkeypatch.setattr(pilot,'publish_file',publish)
+    received=[]
+    connection=SimpleNamespace(send=received.append,close=lambda:calls.append('connection_closed'))
+    run=reduce_stock_day(np.asarray([1.,2.,2.]))
+    rows=[dict(code='600000',supports={'support':run},variant_supports={'px':run,'act':run})]
+    if failure:
+        with pytest.raises((ValueError,IOError)):
+            pilot.publish_bundle(rows,100,connection)
+        assert 'error' in received[0]
+    else:
+        pilot.publish_bundle(rows,100,connection)
+        assert received[0]['archive_publication_mode']=='encode_and_upload_once'
+        assert calls.count('support_published')==calls.count('archive_readback')==1
+    assert calls.count('archive_finished')==1 and calls[-1]=='connection_closed'
+    assert (hot/'supports.npz').is_file()
