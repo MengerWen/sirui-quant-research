@@ -40,6 +40,10 @@
 
 第一遍 `SharedArtifacts.canonical_events` 和 `_produce_pair_candidate_source(prepared_inputs=...)` 已持有本次精确标准化块及 orders/cancels/CSR。候选交接对象同时保留这两个既有表示；第二遍在同一 FactorInput、窗口、报价及门合同下复用它们。避免重复标准化、索引和子事件 CSR 构造，不新增字段推断或另一套配对定义。
 
+## 共享响应上下文的复用依据
+
+沪市结构计划消费两个本地最佳和 BBO，`response_plan.outputs` 为空；`PairReducerSink.bind_context` 仍构建通用响应 evaluator 的逐事件触发字典和时间树。沿用计划中明确的 outputs，空计划不建立 evaluator。仅在调用方明确不要求返回完整股票上下文且所有 sink 都没有通用响应输出时，`build_pair_stock_context` 复用原空响应表示，保留生命周期、订单和撤单查找。标记 response_complete，带响应输出的 evaluator 拒绝不完整上下文。p03 等结构观测继续消费原完整 market_impacts，BBO 使用原公开前态；不改变任一支持来源。
+
 ## F40 调度的复用依据
 
 既有 `collect_f40_stage` 已返回每股 episodes 和全候选计数，pilot 却按代码顺序派发，r09 匹配阶段只用到平均 9.86 核。沿用同一阶段 consumer 和 16 进程池，初始按源字节降序，后续按上阶段实际候选数或 episodes×orders 降序派发。权重只用于派发顺序，不参与支持或参数；返回结果仍按代码排序。补充每阶段最慢 16 股的 CPU、墙钟与原计数，给出有界调度证据。

@@ -282,6 +282,30 @@ def _response_boundary_artifacts() -> SharedArtifacts:
     )
 
 
+def test_order_context_projection_keeps_lookups_and_requires_complete_response_inputs(monkeypatch):
+    from dataclasses import replace
+    from algobench import formal_pair_reducers
+    artifacts=_response_boundary_artifacts()
+    full=build_pair_stock_context(artifacts)
+    projected=build_pair_stock_context(artifacts,include_responses=False)
+    assert full.response_complete and full.response.event_count>0
+    assert not projected.response_complete and projected.response.event_count==0
+    for name in ('lifecycle','order_prestate','cancel_prestate'):
+        a,b=(getattr(context,name) for context in (full,projected))
+        assert set(a.columns)==set(b.columns)
+        for column in a.columns:
+            np.testing.assert_array_equal(a.columns[column],b.columns[column])
+    def unnecessary(*args,**kwargs):
+        raise AssertionError('empty response plan created an evaluator')
+    monkeypatch.setattr(formal_pair_reducers,'ResponseBatchEvaluator',unnecessary)
+    sink=PairReducerSink(PairReductionPlan(signatures=()),response_execution_mode='optimized')
+    sink.bind_context(replace(artifacts,pair_stock_context=projected))
+    assert sink.pair_stock_context is projected and sink._response_evaluator is None
+    plan=ResponseReductionPlan(outputs=(object(),))
+    with pytest.raises(ValueError,match='complete impact context'):
+        ResponseBatchEvaluator(context=projected,plan=plan)
+
+
 def test_pair_context_uses_readonly_columnar_lookups_with_scalar_indexes():
     artifacts = _empty_artifacts()
 

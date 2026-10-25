@@ -2815,6 +2815,7 @@ class PairStockContext:
     response: ResponseStockContext
     input_options: object = None
     quote_tick_metadata: object = None
+    response_complete: bool = True
 
     def retained_bytes(self) -> int:
         return int(
@@ -2832,6 +2833,7 @@ def build_pair_stock_context(
     response_index_budget_bytes: int = (
         DEFAULT_RESPONSE_INDEX_BUDGET_BYTES
     ),
+    include_responses: bool = True,
 ) -> PairStockContext:
     """Build exactly one immutable lookup/response context for a stock-day."""
 
@@ -2872,7 +2874,7 @@ def build_pair_stock_context(
         artifacts.event_prestate
     )
     response = _build_response_stock_context(
-        artifacts.market_impacts,
+        artifacts.market_impacts if include_responses else artifacts.market_impacts.iloc[:0],
         code=str(artifacts.code),
         date=str(artifacts.date),
         block_size=response_block_size,
@@ -2891,6 +2893,7 @@ def build_pair_stock_context(
         response=response,
         input_options=getattr(artifacts, 'input_options', None),
         quote_tick_metadata=getattr(artifacts, 'quote_tick_metadata', None),
+        response_complete=include_responses,
     )
 
 
@@ -3076,6 +3079,8 @@ class ResponseBatchEvaluator:
         adaptive_prelookup_min_edges: int = 128,
         adaptive_pilot_edges_per_anchor: int = 4,
     ) -> None:
+        if plan.outputs and not context.response_complete:
+            raise ValueError('response outputs require a complete impact context')
         mode = str(execution_mode).strip().lower()
         if mode not in RESPONSE_EXECUTION_MODES:
             raise ValueError(

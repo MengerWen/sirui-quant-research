@@ -2016,7 +2016,7 @@ class PairReducerSink:
                 artifacts,
                 pair_stock_context=context,
             )
-            if self.response_execution_mode != "legacy":
+            if self.response_execution_mode != "legacy" and self.plan.response_plan.outputs:
                 self._response_evaluator = ResponseBatchEvaluator(
                     context=context,
                     plan=self.plan.response_plan,

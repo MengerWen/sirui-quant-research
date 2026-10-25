@@ -3469,7 +3469,9 @@ class _SharedArtifactBuild:
                 )
                 from .formal_response_engine import build_pair_stock_context
 
-                self.pair_stock_context = build_pair_stock_context(transform_context)
+                self.pair_stock_context = build_pair_stock_context(transform_context,
+                    include_responses=(self.build_pair_stock_context_on_return or
+                        any(sink.plan.response_plan.outputs for sink in reduction_sinks)))
                 released_market_impacts = market_impacts.iloc[0:0].copy()
                 released_market_impacts.attrs.update(market_impacts.attrs)
                 transform_context = replace(
