@@ -116,6 +116,8 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
         from run_open5m_kernel_calibration_szse_history import CALIBRATION_SUMMARY_STREAM_COLUMNS
         columns=CALIBRATION_SUMMARY_STREAM_COLUMNS
         required={Artifact.PAIRS}
+    for sink in sinks:
+        columns=tuple(dict.fromkeys((*columns,*getattr(sink,'required_columns',()))))
     if candidate_replay is not None:
         candidate_replay.require_owner(value,window=window_spec,quote=quote)
         if not structural:
@@ -138,14 +140,14 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
 
 
 def collect_kernels(value, *, window_spec, quote, config, direct_pairs=True,candidate_replay=None,
-                    marketability_out=None):
+                    marketability_out=None,diagnostic_sinks=()):
     from run_open5m_kernel_calibration_szse_history import _StreamingCalibrationSummarySink, PAIR_EXECUTION
     entry = config.source_kind('theta_marketability_ticks') == 'public_order' if 'theta_marketability_ticks' in config.scale_names else False
     candidate_config = replace(config, scale_contract={name: spec for name, spec in config.scale_contract.items()
         if config.source_kind(name) == 'accepted_candidate'})
     sink = _StreamingCalibrationSummarySink('.', run_id='sse-public', date=quote.date,
         code=quote.code, config=candidate_config)
-    artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(sink,),
+    artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(sink,*diagnostic_sinks),
         execution=PAIR_EXECUTION, structural=False, direct_pairs=direct_pairs,candidate_replay=candidate_replay)
     summary = dict(sink.result.summary)
     if entry:

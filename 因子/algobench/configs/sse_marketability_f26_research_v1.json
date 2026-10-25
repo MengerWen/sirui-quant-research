@@ -1,0 +1,56 @@
+{
+  "schema_version": "sse-marketability-f26-bounded-research-v1",
+  "intended_use": "engineering_method_research_only",
+  "marketability_method": "public-entry-v1",
+  "sse_dates": ["2024-10-08", "2025-07-01", "2026-06-30"],
+  "szse_dates": ["2024-07-01", "2024-10-08"],
+  "sse_max_stock_days": 72,
+  "szse_max_stock_days": 16,
+  "sse_per_board": 12,
+  "szse_per_day": 8,
+  "source_audit_sha256": "1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a",
+  "sse_reference": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-p75-60s-20261025/p75-r14/summary.json",
+    "sha256": "1a512eae586a478714a445591b39381a22ef0a4cc3b914f5beb9c8a898894269",
+    "parameters": {
+      "theta_bbo_ticks": 5.7707801635558535,
+      "theta_events": 31804.933523917643,
+      "theta_marketability_ticks": 5.7707801635558535,
+      "theta_price_ticks": 5.7707801635558535,
+      "theta_qty": 0.09953567355091437,
+      "theta_wall_seconds": 2.5102893711467966
+    }
+  },
+  "szse_reference": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024/calibration/runtime_parameters.json",
+    "sha256": "7e086abb8abf3f33a1e97228c8cc9e6ba115e9a9c5a0de2fcfa6ab604d59dd25",
+    "kernel_sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac",
+    "parameters": {
+      "theta_bbo_ticks": 2.8853900817779268,
+      "theta_events": 24778.287327267946,
+      "theta_marketability_ticks": 2.8853900817779268,
+      "theta_price_ticks": 5.7707801635558535,
+      "theta_qty": 0.1069152039165119,
+      "theta_wall_seconds": 1.933211354791211
+    }
+  },
+  "definition_constants": {
+    "p": 1.0,
+    "theta_chain_length": 1.0,
+    "c_depth_consumption": 1.0,
+    "c_state_response_ratio": 1.0,
+    "kernel_floor": 0.01,
+    "coverage_thresholds": {"count": 0.0, "qty": 0.0, "amount": 0.0}
+  },
+  "definition_source": "formal_engine.ScoreParameters / formal_aggregation.HorizonSpec; explicit registered constants, not calibrated groups",
+  "sse_hot_reference": "/tmp/wenjie-sse-calibration-60s-20261025",
+  "sse_clock_reference": "/tmp/wenjie-sse-calibration-speed-profile/clocks",
+  "szse_raw_root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHE",
+  "persistent_max_bytes": 1073741824,
+  "diagnostics_max_bytes": 268435456,
+  "hot_max_bytes": 4294967296,
+  "review_by": "2026-10-31",
+  "formal_601_days_started": false,
+  "formal_factor_production_started": false,
+  "doris_queries": 0
+}

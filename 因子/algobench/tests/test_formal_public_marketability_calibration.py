@@ -134,3 +134,50 @@ def test_full_kernel_and_structural_projections_have_identical_order_supports():
     for result in results:
         np.testing.assert_array_equal(result.support.values,results[0].support.values)
         np.testing.assert_array_equal(result.support.weights,results[0].support.weights)
+
+
+def test_scalar_reference_matches_each_order_before_releasing_realistic_input():
+    from sse_method_research_reference import verify_public_entry_scalar
+    value=sample_input([(1,'B',True,0,10000,10100,'09:30:00'),
+                        (2,'S',True,0,10300,10100,'09:30:01')])
+    quote=resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
+    result=collect(value,retain_observations=True)
+    check=verify_public_entry_scalar(value,quote=quote,window_spec=replace(WINDOW,market='XSHG'),sample=result)
+    assert check['status']=='passed' and check['orders']==2
+    result.observations.loc[0,'gap_ticks']=19.
+    with pytest.raises(AssertionError):
+        verify_public_entry_scalar(value,quote=quote,window_spec=replace(WINDOW,market='XSHG'),sample=result)
+
+
+def test_candidate_diagnostic_preserves_counts_and_uses_old_price_at_new_opponent():
+    from sse_marketability_diagnostics import CandidateMarketabilityDiagnostics
+    value=sample_input([(1,'B',True,0,10000,10100,'09:30:00'),
+                        (2,'S',True,0,10300,10100,'09:30:01')])
+    quote=resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
+    sink=CandidateMarketabilityDiagnostics(value,quote)
+    columns=dict(replacement_order_id=np.asarray([1,1,2]),side=np.asarray(['B','B','S']),
+                 old_price_tick=np.asarray([9900.,10100.,10300.]))
+    sink.consume_view(SimpleNamespace(array=lambda name:columns[name]))
+    result=sink.finish()
+    assert result['candidate_edges']==3
+    assert result['candidate_degree_histogram']=={'1':1,'2':1}
+    assert result['old_at_new']['positive']==2 and result['old_at_new']['zero']==1
+    assert result['old_at_new']['positive_max']==2.
+    assert result['old_at_new']['scale_estimated'] is False
+
+
+def test_diagnostic_sink_observes_the_same_candidates_without_changing_five_kernels():
+    from test_sse_order_flow import tables,book
+    from test_sse_public_adapter import adapt_tables
+    from algobench.formal_sse_calibration import collect_kernels
+    from sse_marketability_diagnostics import CandidateMarketabilityDiagnostics
+    value,_=adapt_tables(tables(book()+[(4,'09:30:00',10,'B',100,9.98),
+        (6,'09:30:02',11,'B',100,9.98)],[],[(5,'09:30:01',10,'B',100)]))
+    quote=resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
+    sink=CandidateMarketabilityDiagnostics(value,quote)
+    kwargs=dict(window_spec=replace(WINDOW,market='XSHG'),quote=quote,
+                config=kernel_config(marketability_method='bbo-reference-v1'))
+    original=collect_kernels(value,**kwargs)
+    diagnostic=collect_kernels(value,**kwargs,diagnostic_sinks=(sink,))
+    assert diagnostic==original
+    assert sink.result['candidate_edges']==original['candidate_edge_count']>0

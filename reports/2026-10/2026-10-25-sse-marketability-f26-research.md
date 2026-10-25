@@ -33,3 +33,11 @@ wenjie 常规检出为 `main / 7e75cd6dc38e59723f095b11928228751f7adec1`，工�
 Linux 在提交 `1917c20e` 上的定向回归为 34 项全部通过，包含 Windows 跳过的候选交接和双变体路径。guard 为 `sse-method-kernels-r01_20261025T073448Z_dbdfb23ec876494780bea7190da95e8e.json`。消费者与 BBO 边界的 Windows 回归为 279 项通过、4 项跳过；报价单位、运行 θ、px/act、编码/参考和缓存切换均有既有用例。
 
 P75 入口显式选择 `public-entry-v1` 或 `bbo-reference-v1`；默认使用独立方法。独立支持加入原 NPZ 库存及逐股 SHA 回读。旧 r14 仅用于同源调度 CPU 权重和兼容对照，不要求新配置 hash 与旧配置相同。原始认证热页可通过独立 `source-hot` 只读复用，新增事实及恢复暂存位于本任务自己的 hot 目录。
+
+## 有界研究的公共能力
+
+样本编排复用 `read_sse_tables / stage_day / read_projection`、`load_raw` 和完整频道构造；固定每板块十个事件量分层位置及最重两股，先按认证阶段排除，再补同层股票。深市每日期最多八股，覆盖两板块、重股和 300187。冻结 manifest 后才能采样或评分；不调用带 R19 初始化及完整因子评分的旧 `prepare_cached_day / diagnose_sse_clock_tail` 主程序。
+
+f26/f27 复用 `build_aggressive_clusters` 的正式节点与统计、两个正式 scorer、`factor_observability` 及 `AggregationContext.reduce_aligned`。完整输入一次构造后在内存复用；定参投影缺少的子事件不能当作空主动簇。新版研究证书独立于默认 mask，证明失败保持 unknown。对应实现和原语测试分别位于 `test_formal_chains.py / test_formal_chain_scorers.py / test_formal_aggregation.py`。
+
+两个市场的核来源及全部被 f26/f27 消费的定义常数在 `sse_marketability_f26_research_v1.json` 中显式列出；每次运行同时签源码与配置 SHA。深市最新运行包通过 wangly 对象接口完整读取，文件 SHA 与计划的 `7e086abb…` 一致；没有沿用旧 R19 数值。
