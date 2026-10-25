@@ -140,6 +140,8 @@ def retire(objects, plan_path, receipt_path, expected_sha):
     publish(objects,"retirement.json",certificate.read_bytes())
     prior=json.loads(receipt_path.read_text()) if receipt_path.exists() else dict(removed=[],prepared=None)
     removed={r["key"] for r in prior["removed"]};prepared=prior.get("prepared")
+    prior_bytes=sum(r["bytes"] for r in prior["removed"])
+    if prepared and objects.absent(prepared["key"]):prior_bytes+=prepared["bytes"]
     pending=[r for r in plan["entries"] if r["target"]["key"] not in removed and not
              (prepared and prepared["key"]==r["target"]["key"] and objects.absent(prepared["key"]))]
     import resource
@@ -164,7 +166,8 @@ def retire(objects, plan_path, receipt_path, expected_sha):
     cpu=usage.ru_utime+usage.ru_stime-cpu_started.ru_utime-cpu_started.ru_stime
     result.update(retained_verified=True,kept_reference_dates=len(plan["kept_reference_dates"]),
                   elapsed_seconds=seconds,cpu_seconds=cpu,average_cores=cpu/seconds,
-                  payload_bytes_per_second=result['removed_bytes']/seconds,
+                  attempt_removed_bytes=result['removed_bytes']-prior_bytes,
+                  payload_bytes_per_second=(result['removed_bytes']-prior_bytes)/seconds,
                   peak_rss_bytes=usage.ru_maxrss*1024,retirement_certificate=str(certificate))
     save(receipt_path,result)
     emit("retirement_complete",bytes=result["removed_bytes"],objects=len(result["removed"]),seconds=result["elapsed_seconds"])

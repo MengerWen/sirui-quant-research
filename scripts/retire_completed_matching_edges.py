@@ -146,6 +146,8 @@ def retire(objects, plan_path, receipt_path, expected):
     publish(objects,"retirement.json",certificate.read_bytes())
     prior=json.loads(receipt_path.read_text()) if receipt_path.exists() else dict(removed=[],prepared=None)
     removed={r["key"] for r in prior["removed"]};prepared=prior.get("prepared")
+    prior_bytes=sum(r["bytes"] for r in prior["removed"])
+    if prepared and objects.absent(prepared["key"]):prior_bytes+=prepared["bytes"]
     pending=[r for r in plan["entries"] if r["target"]["key"] not in removed and not
         (prepared and prepared["key"]==r["target"]["key"] and objects.absent(prepared["key"]))]
     import resource
@@ -160,8 +162,10 @@ def retire(objects, plan_path, receipt_path, expected):
     with ThreadPoolExecutor(4) as pool:list(pool.map(lambda row:preserved(objects,row),plan["preserved"]))
     usage=resource.getrusage(resource.RUSAGE_SELF);wall=time.monotonic()-start
     cpu=usage.ru_utime+usage.ru_stime-cpu_start.ru_utime-cpu_start.ru_stime
+    attempt_bytes=result["removed_bytes"]-prior_bytes
     result.update(retained_verified=True,elapsed_seconds=wall,cpu_seconds=cpu,average_cores=cpu/wall,
-        payload_bytes_per_second=result["removed_bytes"]/wall,peak_rss_bytes=usage.ru_maxrss*1024)
+        attempt_removed_bytes=attempt_bytes,payload_bytes_per_second=attempt_bytes/wall,
+        peak_rss_bytes=usage.ru_maxrss*1024)
     save(receipt_path,result)
     storage.emit("retirement_complete",objects=len(result["removed"]),bytes=result["removed_bytes"],seconds=wall)
 

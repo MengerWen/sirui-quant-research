@@ -4,8 +4,9 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"因子/algobench/src"))
@@ -58,6 +59,28 @@ class CompletedMatchingTests(unittest.TestCase):
                 return json.dumps(receipt) if target==path else original(target,*args,**kwargs)
             with patch.object(type(path),"read_text",selective_read):
                 with self.assertRaises(retention.HistoricalArtifactRetiredError):cache._load(path,identity)
+
+    def test_resumed_throughput_excludes_completed_and_recovered_deletions(self):
+        for prepared_bytes in (0,2):
+            with self.subTest(prepared_bytes=prepared_bytes),tempfile.TemporaryDirectory() as folder:
+                root=Path(folder);plan=root/'plan.json';receipt=root/'receipt.json';certificate=root/'retirement.json'
+                plan.write_text(json.dumps(dict(entries=[self.row()],preserved=[])))
+                prior=dict(removed=[dict(key='done',bytes=3)],prepared=dict(key='prepared',bytes=prepared_bytes) if prepared_bytes else None)
+                receipt.write_text(json.dumps(prior));certificate.write_text('{}')
+                objects=Mock();objects.absent.return_value=True
+                resources=Mock(RUSAGE_SELF=0)
+                resources.getrusage.return_value=SimpleNamespace(ru_utime=1.,ru_stime=0.,ru_maxrss=1)
+                result=dict(complete=True,removed_bytes=10,removed=[],prepared=None)
+                with patch.object(tool,'references'),patch.object(tool,'publish_record',return_value=certificate),\
+                     patch.object(tool,'publish'),patch.object(tool,'PrefetchedHashes'),\
+                     patch.object(tool.subprocess,'check_output',return_value='revision'),\
+                     patch.object(tool.storage,'apply',return_value=result),\
+                     patch.object(tool.time,'monotonic',side_effect=[10.,12.]),\
+                     patch.dict(sys.modules,resource=resources):
+                    tool.retire(objects,plan,receipt,tool.digest(plan))
+                actual=json.loads(receipt.read_text())
+                self.assertEqual(actual['attempt_removed_bytes'],7-prepared_bytes)
+                self.assertEqual(actual['payload_bytes_per_second'],(7-prepared_bytes)/2.)
 
 
 if __name__=="__main__":unittest.main()
