@@ -23,7 +23,12 @@ BENCHMARK_ROOTS = tuple(
     f"outputs/sirui/corrected-replay-344-recalibration-20261020/structural-p75-opt-r{run:02d}/"
     for run in (*range(1, 13), *range(15, 23))
 )
-RETIREMENT_ROOTS = ROOTS + BENCHMARK_ROOTS
+COMPLETED_SOURCE_ROOT = "outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/"
+SOURCE_REFERENCE_DATES = frozenset((
+    "2024-01-02", "2024-10-08", "2024-10-30", "2024-12-30", "2025-08-12", "2025-09-02",
+    "2026-01-07", "2026-01-13", "2026-03-19", "2026-04-22", "2026-06-30",
+))
+RETIREMENT_ROOTS = ROOTS + BENCHMARK_ROOTS + (COMPLETED_SOURCE_ROOT,)
 PATTERNS = (
     ("f40_facts", re.compile(re.escape(ROOTS[0]) + r"daily_supports/date=\d{4}-\d{2}-\d{2}/f40_sources\.tar")),
     ("f40_episode", re.compile(re.escape(ROOTS[0]) + r"f40_episode_cache/date=\d{4}-\d{2}-\d{2}/[0-9a-f]{64}/episodes\.tar")),
@@ -35,6 +40,11 @@ PATTERNS = (
     (name, re.compile("(?:" + "|".join(re.escape(root) for root in BENCHMARK_ROOTS)
                      + r")daily_supports/date=2026-04-22/" + re.escape(filename)))
     for name, filename in (("benchmark_day_pack", "day_pack.arrow"), ("benchmark_f40_facts", "f40_sources.tar"))
+) + tuple(
+    (name, re.compile(re.escape(COMPLETED_SOURCE_ROOT)
+        + r"daily_supports/date=\d{4}-\d{2}-\d{2}/" + re.escape(filename)))
+    for name, filename in (("completed_day_pack", "day_pack.arrow"),
+                           ("completed_f40_facts", "f40_sources.tar"))
 )
 
 
@@ -54,6 +64,8 @@ def category(key):
         if pattern.fullmatch(key):
             dates = re.findall(r"(?:date=|day=|reused_days/|runs/)(\d{4}-\d{2}-\d{2})", key)
             for day in dates:date.fromisoformat(day)
+            if name.startswith("completed_") and set(dates) & SOURCE_REFERENCE_DATES:
+                raise ValueError("基准及异常日期的完整来源继续保留")
             if len(set(dates)) > 1:
                 raise ValueError("到期对象日期不一致")
             return name

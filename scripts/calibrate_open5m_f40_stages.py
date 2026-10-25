@@ -271,7 +271,6 @@ def _collect_day_results(results, *, day, stage, total, progress_path):
 
 def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None):
     from algobench.formal_artifact_retirement import require_historical_artifact
-    require_historical_artifact(Path(source_path).parent / "f40_sources.tar")
     stage_root = root / "f40_stages" / stage / f"date={day}"
     stage_root.mkdir(parents=True, exist_ok=True)
     dependencies = stage_parameters(stage, parameters)
@@ -301,6 +300,7 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
         if receipt.get("identity_sha256") == identity_sha and receipt.get("support_sha256") == file_sha256(support_path) and receipt.get("audit_sha256") == file_sha256(stage_root / "stock_audit.jsonl"):
             with _archive_reader(support_path) as handle, np.load(handle, allow_pickle=False) as arrays:
                 return {name: WeightedSupportRun(arrays[name+"_values"], arrays[name+"_weights"], receipt["eligible"][name]) for name in receipt["eligible"]}, receipt
+    require_historical_artifact(Path(source_path).parent / "f40_sources.tar")
     if stage == "episode" and (source_path.parent / "day_pack.arrow").is_file():
         from build_open5m_selected_date_calibration_result import _selected_runs
         pack_path = source_path.parent / "day_pack.arrow"
