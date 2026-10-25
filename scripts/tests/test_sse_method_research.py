@@ -60,3 +60,24 @@ def test_real_public_builder_ignores_appended_or_changed_post_cutoff_messages(mo
         values.append(value)
     for name in ('events','lifecycle','event_prestate'):
         pd.testing.assert_frame_equal(getattr(values[0],name),getattr(values[1],name),check_exact=True)
+
+
+def test_observation_proof_binds_the_full_channel_watermark_and_exact_cutoff(monkeypatch):
+    from types import SimpleNamespace
+    pd,np=research.pd,research.np
+    day='2026-06-30'
+    clock=SimpleNamespace(observed=np.asarray([100]),identity={'scope':'full-certified-channel'},
+        completeness={'cutoff_exclusive':day+' 09:35:00'},map_sequence=lambda seq:np.asarray([999]))
+    monkeypatch.setattr(research,'DAY',day)
+    monkeypatch.setattr(research,'MARKET','XSHG')
+    monkeypatch.setattr(research,'CLOCKS',{5:clock})
+    watermark=pd.Timestamp(day+' 09:34:59.999')
+    monkeypatch.setattr(research,'CHANNEL_ENDS',{5:{'last_ts':watermark}})
+    monkeypatch.setattr(research,'SOURCE_IDENTITY',{'certified':'source'})
+    pre=pd.DataFrame();pre.attrs['source_event_order_proven']=True
+    value=SimpleNamespace(events=pd.DataFrame({'seq':[1],'ts':[pd.Timestamp(day+' 09:30:01')]}),event_prestate=pre)
+    source=research.observation_source(value,axis='Q',channel=5,diagnostic={'input_handoff':{'input_qualified':True}})
+    assert source.last_channel_seq==999 and source.last_observed_ts==watermark
+    clock.completeness['cutoff_exclusive']=day+' 09:35:01'
+    with pytest.raises(ValueError,match='another cutoff'):
+        research.observation_source(value,axis='Q',channel=5,diagnostic={'input_handoff':{'input_qualified':True}})

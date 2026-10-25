@@ -95,7 +95,7 @@ def prohibit_queries():
 
 
 def read_sse_day(day, *, clocks=False):
-    global DAY,TABLES,GROUPS,CLOCKS,PHASES
+    global DAY,TABLES,GROUPS,CLOCKS,PHASES,CHANNEL_ENDS
     DAY=day
     a.DAY=day
     shared=day=='2026-06-30'
@@ -117,10 +117,18 @@ def read_sse_day(day, *, clocks=False):
             CLOCKS={c:ChannelSequenceIndex.load(Path(CONFIG['sse_clock_reference'])/f'equity-{day}-channel-{c}.npz',
                 expected_clock=EQUITY_CLOCK) for c in range(1,7)}
             for index in CLOCKS.values():
-                if index.day!=day or index.input_sha256!=a.digest(source['shards']):
+                if (index.day!=day or index.input_sha256!=a.digest(source['shards'])
+                        or index.completeness['cutoff_exclusive']!=day+' 09:35:00'):
                     raise ValueError('cached channel axis has another source')
         else:
             CLOCKS,_=a.channel_indices(TABLES,input_sha256=a.digest(source['shards']))
+        timestamps=[]
+        for frame in TABLES.values():
+            stamps=pd.to_datetime(frame.data_time,format='mixed')
+            selected=stamps.lt(day+' 09:35:00')
+            timestamps.append(stamps.loc[selected].groupby(frame.loc[selected,'channel_no']).max())
+        last_ts=pd.concat(timestamps).groupby(level=0).max()
+        CHANNEL_ENDS={int(channel):dict(last_ts=pd.Timestamp(stamp)) for channel,stamp in last_ts.items()}
     return counts,source,paths,shared
 
 
@@ -335,7 +343,7 @@ def observation_source(value,*,axis,channel,diagnostic=None):
         index=CLOCKS[channel]
         last=int(index.map_sequence(np.asarray([index.observed[-1]],dtype=np.int64))[0])
         clock_identity=a.digest(index.identity)
-        last_ts=pd.Timestamp(pd.to_datetime(ordered.ts).max())
+        last_ts=CHANNEL_ENDS[channel]['last_ts']
         initial_proven=bool(diagnostic['input_handoff']['input_qualified'])
     else:
         index=a.Q[channel]
@@ -345,6 +353,8 @@ def observation_source(value,*,axis,channel,diagnostic=None):
                         if axis=='S' else a.digest(index.identity))
         last_ts=CHANNEL_ENDS[channel]['last_ts']
         initial_proven=a.source.REPLAY.version=='szse-matching-episodes-v7'
+    if index.completeness['cutoff_exclusive']!=DAY+' 09:35:00':
+        raise ValueError('observation clock completeness ends at another cutoff')
     return ClusterObservationSource(a.digest(SOURCE_IDENTITY),clock_identity,True,
         bool(value.event_prestate.attrs.get('source_event_order_proven',False)),bool(time_proven),
         bool(initial_proven),last,last_ts,'materialized')
