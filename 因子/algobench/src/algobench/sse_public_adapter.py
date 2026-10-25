@@ -97,13 +97,16 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             'pre_state_complete_pre','ref_complete_pre')))
     pre = None
     emitted_legs=None
+    quote_columns=('ts','event_pos','best_bid_tick_pre','best_ask_tick_pre',
+        'best_bid_qty_pre','best_ask_qty_pre')
     if calibration_projection:
         from .formal_real_data_calibration import STRUCTURAL_EVENT_PRESTATE_LEGS
         emitted_legs=STRUCTURAL_EVENT_PRESTATE_LEGS
     if accelerated:
         from .event_prestate_accel import build_certified_sse_prestate
         pre = build_certified_sse_prestate(windows, replay, top_n=top_n,
-            projected_columns=columns, capture_post=not kernel_projection,emitted_event_legs=emitted_legs)
+            projected_columns=columns, capture_post=not kernel_projection,emitted_event_legs=emitted_legs,
+            post_projected_columns=(*quote_columns,'seq','event_leg') if calibration_projection else None)
     numeric_prestate = pre is not None
     if pre is None:
         pre = build_event_prestate(windows, top_n=top_n,
@@ -119,6 +122,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             native_post[side+'_topn_count_pre']=np.fromiter((len(book) for book in books),dtype=np.int64,count=len(books))
             native_post[side+'_topn_boundary_pre']=[float(reduce(book)) if len(book) else np.nan for book in books]
         native_post=native_post.loc[:,[name for name in columns if name in native_post]]
+    if calibration_projection:
+        native_post=native_post.loc[:,[*quote_columns,'seq','event_leg']]
     finish('prestate', start)
     start = begin()
     native = block.frame
@@ -226,9 +231,16 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
 
     public_pre = project_states(pre, birth_pre)
     if not kernel_projection:
-        public_post = project_states(projected_post, birth_post)
-        for name in ('best_bid_tick_pre', 'best_ask_tick_pre', 'spread_ticks_pre', 'pre_state_complete_pre'):
-            public_post[name] = list(public_post[name])
+        if calibration_projection:
+            public_post=pd.concat([projected_post.loc[keep_states,list(quote_columns)],
+                birth_post.loc[:,list(quote_columns)]],ignore_index=True).iloc[state_order].reset_index(drop=True)
+            public_post['event_pos']=state_positions
+            for name in ('best_bid_tick_pre','best_ask_tick_pre'):
+                public_post[name]=list(pd.array(public_post[name],dtype='Int64'))
+        else:
+            public_post = project_states(projected_post, birth_post)
+            for name in ('best_bid_tick_pre', 'best_ask_tick_pre', 'spread_ticks_pre', 'pre_state_complete_pre'):
+                public_post[name] = list(public_post[name])
         public_post.attrs = {}
         public_pre.attrs['szse_post_state_frame'] = _PostStateFrame(public_post)
     mapped_facts = facts.copy()
@@ -276,10 +288,15 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             public_order_behavior=True, response_variant=variant, union_a=True, trade_price_concentration=True))
         assert_public_input(result, mapped_facts)
     else:
+        if calibration_projection:
+            public_pre.attrs.pop('szse_post_state_frame',None)
         result = substitute_public_input(public_events,
             SimpleNamespace(lifecycle=lifecycle, event_prestate=public_pre), mapped_facts,
             variant=variant, take_ownership=True)
     if calibration_projection:
+        public_post['ts']=pd.to_datetime(result.events.set_index('seq').ts.reindex(
+            positions.index[state_positions]).to_numpy())
+        result.event_prestate.attrs['szse_post_state_frame']=_PostStateFrame(public_post)
         result.event_prestate.attrs['sse_calibration_projection']='structural_v1'
     handoff = summarize_public_input(result, mapped_facts, clock=channel_index.identity)
     finish('input_construction', start)

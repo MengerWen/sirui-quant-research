@@ -165,7 +165,8 @@ def acceleration_available() -> bool:
 
 
 def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_lookback_ms=1000,
-                               projected_columns=None, capture_post=True,emitted_event_legs=None):
+                               projected_columns=None, capture_post=True,emitted_event_legs=None,
+                               post_projected_columns=None):
     """在原生状态机已认证的沪市流上复用公共盘口数值内核。"""
     if not NUMBA_EVENT_PRESTATE_AVAILABLE:
         return None
@@ -192,6 +193,8 @@ def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_look
         'trade_price_tick', 'trade_direction')))
     post_columns = (EVENT_PRESTATE_COLUMNS if projected_columns is None else
         tuple(name for name in columns if name not in ('trade_price_tick','trade_direction')))
+    if post_projected_columns is not None:
+        post_columns=tuple(post_projected_columns)
     needs_top_n = capture_post or bool(set(columns) & (_TOPN_LIST_COLUMNS | {
         'bid_depth_topn_pre','ask_depth_topn_pre','same_depth_topn_pre',
         'opponent_depth_topn_pre','book_imbalance_pre',*TOPN_BOUNDARY_COLUMNS}))
