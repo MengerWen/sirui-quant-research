@@ -640,6 +640,7 @@ def main():
         revision=args.expected_revision,scope=scope_manifest(),source=source,stocks=len(codes),
         status_counts={s:sum(r['status']==s for r in structural) for s in ('passed','excluded','error')},
         kernel_config_sha256=CONFIG.config_hash,pilot_scales=SCALES,binding=binding,
+        source_load_components=dict(a.SOURCE_TIMINGS),
         intended_use='engineering_only_not_formal_parameters',formal_601_days_started=False,
         formal_factor_computations=0,doris_queries=0,source_load_seconds=load_seconds,
         retained_input_consumer='authorized_performance_trials' if args.retain_input else None,

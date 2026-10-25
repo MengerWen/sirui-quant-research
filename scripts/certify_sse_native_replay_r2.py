@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import ast
 from collections import Counter, defaultdict, deque
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from dataclasses import asdict
 from datetime import time as clock_time
 import gzip
@@ -348,15 +348,32 @@ def certify_stock(code, *, replay_options=None):
     return result
 
 
-def stage_day(day, audit, hot):
+def stage_day(day, audit, hot,*,verify_workers=1):
+    if type(verify_workers) is not int or not 1<=verify_workers<=16:
+        raise ValueError('hot-page verification workers must be within one to sixteen')
     directory = hot / day
     directory.mkdir(exist_ok=True)
     selected = [item for item in audit['pages'] if item['date']==day]
     if sum(i['bytes'] for i in selected) > 4*1024**3:
         raise ValueError('daily hot input budget exceeds 4 GiB')
     paths = defaultdict(list)
+    verified=set()
+    if verify_workers>1:
+        def verify(item):
+            index,entry=item
+            target=directory/f"{entry['table']}-{index:04}.parquet"
+            if not target.exists():
+                return None
+            if target.stat().st_size!=entry['bytes'] or sha(target)!=entry['sha256']:
+                raise CacheIntegrityError('hot source differs: '+str(target))
+            return index
+        with ThreadPoolExecutor(max_workers=verify_workers) as pool:
+            verified={index for index in pool.map(verify,enumerate(selected)) if index is not None}
     for index, item in enumerate(selected):
         target = directory / f"{item['table']}-{index:04}.parquet"
+        if index in verified:
+            paths[item['table']].append(target)
+            continue
         if target.exists():
             if target.stat().st_size != item['bytes'] or sha(target)!=item['sha256']:
                 raise CacheIntegrityError('hot source differs: '+str(target))

@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import sys
 import numpy as np
 import pandas as pd
+import pytest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from run_sse_adapter_acceptance import compare_input
@@ -30,6 +31,33 @@ def test_parallel_certified_page_decoding_keeps_order_schema_and_values(tmp_path
         frame.to_parquet(path,index=False)
     expected=pd.concat([pd.read_parquet(p) for p in paths],ignore_index=True)
     pd.testing.assert_frame_equal(read_certified_pages(paths),expected,check_exact=True)
+
+
+def test_parallel_hot_validation_keeps_audit_order_and_sequential_missing_restore(monkeypatch,tmp_path):
+    pytest.importorskip('resource')
+    import hashlib
+    import certify_sse_native_replay_r2 as certification
+    day='2026-06-30';folder=tmp_path/day;folder.mkdir()
+    pages=[];expected={};missing=3
+    for i in range(9):
+        table=('order','trade','cancel')[i%3]
+        body=('certified-page-'+str(i)).encode()
+        path=folder/f'{table}-{i:04}.parquet'
+        if i!=missing:path.write_bytes(body)
+        pages.append(dict(date=day,table=table,bytes=len(body),sha256=hashlib.sha256(body).hexdigest()))
+        expected.setdefault(table,[]).append(path)
+    restored=tmp_path/'restored.parquet';restored.write_bytes(b'certified-page-3')
+    calls=[]
+    def read(entry,hot):
+        calls.append(entry)
+        return restored,'verified_test_source'
+    monkeypatch.setattr(certification,'read_verified',read)
+    assert dict(certification.stage_day(day,{'pages':pages},tmp_path,verify_workers=4))==expected
+    assert calls==[pages[missing]]
+    pages[7]={**pages[7],'sha256':'0'*64}
+    with pytest.raises(certification.CacheIntegrityError,match='hot source differs'):
+        certification.stage_day(day,{'pages':pages},tmp_path,verify_workers=4)
+    assert len(calls)==1
 
 
 def value():

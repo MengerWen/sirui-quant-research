@@ -62,6 +62,8 @@
 
 `read_sse_tables` 沿用 `stage_day` 的逐页大小/SHA 核验，但现有 279 个 Parquet 解码依次执行，且逐行调用 Python 规范化股票代码。深市范围页已有 `group_code_page` 的 distinct-code factorize 模式；它的补零与空值拒绝不等于此认证入口的 decode/split 规则，因此只复用 factorize 的执行方式，标签继续执行原变换，含空值时回退原映射。使用 16 个线程并行调用原 `pd.read_parquet`，按原路径次序拼接；比较混合 bytes/字符串/空值及源列 dtype、页次序，不改变任何资格或来源 SHA。
 
+热页 SHA 核验同样按最多 16 个线程调用原 `sha`，按审计顺序归集路径。仅并行读取已存在的认证热页，缺失页仍按原入口有序恢复，保留全部字节和 SHA 检查，不扩大服务器出口并发。来源身份不加入计时字段；核验、解码及分组耗时另列在 summary，便于区分 IO 波动与计算开销。
+
 ## BBO 零幅度方向的复用依据
 
 `resident-profile-r01` 的 600584 结构剖析仍枚举 962,536,850 个共享窗口对，原窗口生成与共享归约累计 25.52 秒。`_zero_penalty_amplitudes` 已给出每个动作组的严格正幅度最大值，追价与退让方向分别有原生定义。若两个变体该方向的最大值均为零，则该方向每条候选的原乘积均不为正，对最大值和严格正计数均无贡献。复用 `support_windows` 的 own/opp 子轴和 `_linear_response_features` 的全部资格及原 NumPy exp，仅在枚举前按非零幅度拆分方向轴；零幅度和下溢边界仍用独立原 collector 对照。

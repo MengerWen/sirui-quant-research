@@ -167,17 +167,24 @@ def read_certified_pages(paths):
 
 
 def read_sse_tables():
+    global SOURCE_TIMINGS
+    SOURCE_TIMINGS={}
     from certify_sse_native_replay_r2 import stage_day
     audit_path = REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json'
     checked_path(audit_path, '1504ea32f14444066c7c06ad3af1079c5877fb19b24fd0b3fc95af0cc982ee6a')
     audit = json.loads(audit_path.read_text())
     audit['pages'] = [p for p in audit['pages'] if p['date'] == DAY and p['table'] in ('order', 'trade', 'cancel')]
     HOT.mkdir(exist_ok=True)
-    paths = stage_day(DAY, audit, HOT)
+    started=time.perf_counter()
+    paths = stage_day(DAY, audit, HOT,verify_workers=16)
+    SOURCE_TIMINGS['stage_verified_hot_pages_seconds']=time.perf_counter()-started
+    SOURCE_TIMINGS['hot_page_verification_workers']=16
     tables = {}
     for name in ('order', 'trade', 'cancel'):
+        started=time.perf_counter()
         tables[name] = read_certified_pages(paths[name])
         tables[name]['code'] = normalized_native_codes(tables[name].code)
+        SOURCE_TIMINGS[name+'_decode_and_codes_seconds']=time.perf_counter()-started
     return tables, paths, dict(audit_sha256=sha(audit_path), pages=len(audit['pages']),
         bytes=sum(p['bytes'] for p in audit['pages']), shards=[dict(path=p['path'], sha256=p['sha256']) for p in audit['pages']])
 
