@@ -755,7 +755,7 @@ def _action_maximum_updates(old,buy,action_ts,action_seq,maxima,lookup,limit):
     improved=np.zeros((2,len(old)),dtype=np.bool_)
     for i in range(len(old)):
         key=(old[i],np.int64(buy[i]),action_ts[i],action_seq[i])
-        previous=lookup.get(key,(0.,0.,0.,0.))
+        previous=lookup[key] if key in lookup else (0.,0.,0.,0.)
         improved[0,i]=maxima[0,i]>previous[0] or maxima[2,i]>previous[2]
         improved[1,i]=maxima[1,i]>previous[1] or maxima[3,i]>previous[3]
         if key in lookup or len(lookup)<limit:
