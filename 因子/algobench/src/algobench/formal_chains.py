@@ -30,6 +30,16 @@ def aggressive_cluster_schema(params: object) -> str:
     return (AGGRESSIVE_CLUSTER_SCHEMA_VERSION if getattr(params, "matching", None) == "match_mutual_best"
             else AGGRESSIVE_CLUSTER_SCHEMA_VERSION_V1)
 
+
+def aggressive_observation_spec(logic, params, *, kernel_floor=.01):
+    """v2 使用固定、严格的观察期限；历史登记沿用核派生期限。"""
+    from .formal_aggregation import HorizonSpec
+    current = aggressive_cluster_schema(params) == AGGRESSIVE_CLUSTER_SCHEMA_VERSION
+    return HorizonSpec(logic=logic,anchor_column='cluster_end_ts',
+        theta_wall_seconds=params.theta_wall_seconds,p=params.p,kernel_floor=kernel_floor,
+        fixed_horizon_seconds=AGGRESSIVE_LINK_NANOSECONDS/1e9 if current else None,
+        right_boundary_inclusive=not current)
+
 CHAIN_COLUMNS = (
     "schema_version",
     "chain_id",

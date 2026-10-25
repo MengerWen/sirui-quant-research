@@ -11,7 +11,7 @@
 - 云分支：`df78e773b92dbd34ca07d7ee0459f1325375dc84`；共同祖先：`ef1a07eb95b05c9e997ff520341d4b3c1f7d0391`。
 - 合入前 main：`9adb2308d9934a2dde44366fa2c08a55cb950252`；合入后、T1 修正前：`68d8b8febbba91c28d66c9aff2ca68ddb7bba8ed`。
 - 云分支六文件无冲突合并；相关测试 29 项通过。保留两边已有提交。
-- 规范审阅：需补分阶段范围约束和实际存储准入。任务审阅：3.11 秒闭区间连接与右开输入的等号观察边界存在冲突，已向用户提出选择；不自行改变方法合同。
+- 规范审阅：分阶段范围约束和实际存储准入已补齐。f26/f27 v2 采用用户确认的严格观察边界：`cluster_end_ts < cutoff - 3.11秒`。
 - 主会话及两位只读审阅代理的原始 `turn_context` 均核实为 `gpt-6.1-sol / xhigh`。不调用其他模型。
 
 ## 编码前函数级复用评核
@@ -25,7 +25,7 @@
 | `formal_real_data_calibration._structural_pair_reducer_sink`、`formal_structural_calibration._local_best_pairs` | 定参中的同一配对评分入口 | 同步传递已有第六核，避免生产与定参含义分离 |
 | `formal_chains.build_aggressive_clusters`、`regroup_aggressive_clusters`、`_cluster_aggressive_rows` | 正式主动节点、v1 分段及统计；10/25 有界研究记录沪市 238235、深市 47712 个节点 | 复用节点提取与统计正文；分段按版本选择，v1 显式保留 |
 | `formal_pairing.match_candidate_edges`、`_ordered_edges` | 既有 mutual_best 一对一与确定性排序 | v2 复用匹配器；候选时间窗内枚举须避免全股票日平方扫描 |
-| `formal_aggregation.HorizonSpec`、`factor_observability` | 整数纳秒窗口比较与聚合资格 | 增加固定期限表达；等号合同待用户选择 |
+| `formal_aggregation.HorizonSpec`、`factor_observability` | 整数纳秒窗口比较与聚合资格 | v2 固定 3.11 秒并使用严格边界；其他因子沿原规则 |
 | `score_aggressive_burst`、`score_child_execution_sequence`、`_cluster_horizon_anchors` | v1 两公式和簇锚点已有测试及真实向量 | 保持统计和评分公式，仅显式选择簇版本 |
 | `research_sse_marketability_f26`、`sse_cluster_diagnostics` | 冻结 cohort、来源哈希、S/Q 轴、查询封锁、并行和持久回读 | 扩展两个阶段，复用输入和公共评分，不另写回放器 |
 | `formal_public_marketability_calibration.collect_public_marketability` | public-entry-v1 独立观测已在当前 main 实现并经 10/25 P75 验收 | 保持已有估计对象，核实登记；不重跑全期定参 |
@@ -59,7 +59,7 @@ CPU 重阶段总预算 16 核，原生线程每进程 1；guard 100G、swap 0，
 
 v2 连接复用 `_ragged_window_pairs`，每批最多 250000 条时间候选；用 `_ordered_edges` 分别保留两端最优边，再将其并集交给 `match_candidate_edges(mode='mutual_best')`。两端全局最佳均在并集中，其他边的删去不会改变 mutual_best 结果。每股内存为批大小加节点数的量级，不保存全部候选。
 
-v2 连接、原链评分、v1 观察证书和缓存回归 53 项通过，覆盖与完整枚举匹配器的独立对照、7/3 条候选的小批次、输入倒序及精确边界。固定观察期限的公共表达支持显式的闭/开右边界；当前只提供能力，尚未替待确认的 f26/f27 选择边界。
+v2 连接、原链评分、v1 观察证书和缓存回归 53 项通过，覆盖与完整枚举匹配器的独立对照、7/3 条候选的小批次、输入倒序及精确边界。
 
 固定期限及原聚合回归 13 项通过。测试日志保留在主检出的 `.artifacts/pre-factor-method-checks/`；服务器测试日志为本地证据目录中的 `t1-server-tests.log`（按既有规则被 Git 忽略），guard 的对象来源 SHA 和完整内容已登记为 JSON。
 
@@ -67,4 +67,6 @@ wenjie 本次账户摘要：S3 144012920893 字节，配额 644245094400 字节�
 
 当前分发状态：本地 main 和 GitHub 已包含 T1 与 v2 连接；wenjie 已同步并测试 T1 的 `f2af82a8`，尚未同步 v2 连接；wangly 现场核实仍在 `5fe63b58b5b1652d4394b97fe504831686657f99/main` 执行 corrected344，未同步或中断。没有启动 T3 的真实数据验收、全期定参或正式生产。
 
-待完成：用户确认 3.11 秒观察边界；随后完成 v2 正式登记、两市场新范围、研究入口与配置、T3a–T3c、G1–G3 和最终交付。当前不登记“已实施”。
+T2 正式登记：`factor_preregister_intraday_open5m_raw_bank_v6.yaml` 使用 set26b/set27b、mutual_best、score_v2；深市 scope v2 为 344 列，沪市 scope v2 为 340 列、518 个响应变体登记。历史 v5 登记和两市场旧范围保持原样。新增范围通过既有 loader/validator 读取，旧运行包仍须按原历史范围复现；新范围须有匹配身份的冻结参数后才能用于正式生产。
+
+登记、严格观察、v2 及 v1 链、沪市定参公共入口回归 48 项通过、5 项因本机编译能力跳过；真实公开 builder 上追加及改写 09:35:00 后消息的 v2 簇结果逐位不变。待完成研究入口与配置、T3a–T3c、G1–G3 和最终交付；当前不登记“已实施”。

@@ -411,6 +411,8 @@ def load_count_proxy_registry(path: str | Path, *, historical_registration=False
         source_factor_id = _annotated_source_factor_id(
             scorer, str(source_record["base_factor_id"])
         )
+        if source_record['base_factor_id'] in ('f26','f27') and source_record.get('score_version') == 'score_v2':
+            source_factor_id += '__score_v2'
         for projection in source_projections[scorer]:
             manifest.append(
                 {

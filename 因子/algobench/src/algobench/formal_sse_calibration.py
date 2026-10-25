@@ -39,7 +39,17 @@ def unpack_public_input(item):
     return pickle.loads(pa.decompress(payload, item['raw_bytes'], codec='lz4_frame'))
 
 
-def scope_manifest():
+def scope_manifest(*, method_version=1):
+    if method_version == 2:
+        import json
+        value=json.loads((REPO/'因子/algobench/configs/sse_public_340_scope_v2.json').read_text(encoding='utf-8'))
+        if (value.get('schema_version')!='sse-public-340-calibration-scope-v2'
+                or len(value['columns'])!=340 or len(value['registrations'])!=518
+                or value['content_sha256']!=content_hash({k:v for k,v in value.items() if k!='content_sha256'})):
+            raise ValueError('SSE method v2 scope identity differs')
+        return value
+    if method_version != 1:
+        raise ValueError('unknown SSE factor method version')
     from .formal_corrected344_manifest import load_corrected344_manifest
     from .sse_visible_v3 import registration_rows
     scope = load_corrected344_manifest()

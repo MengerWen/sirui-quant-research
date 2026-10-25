@@ -14,9 +14,15 @@ SCHEMA = "open5m-corrected-344-scope-v1"
 RESTORED_FACTORS = (87, 88, 89, 90, 93, 94, 95, 135)
 SOURCE_COUNTS = dict(old=272, cancel_buy=24, cancel_sell=24, depth=24)
 DEFAULT_SCOPE = REPO / "因子/algobench/configs/open5m_corrected_344_scope_v1.json"
+CURRENT_METHOD_SCOPE = REPO / "因子/algobench/configs/open5m_corrected_344_scope_v2.json"
+CURRENT_METHOD_REGISTRY = REPO / "PLAN/factor_preregister_intraday_open5m_raw_bank_v6.yaml"
 
 
-def build_corrected344_manifest(*, registry=None):
+def build_corrected344_manifest(*, registry=None, method_version=1):
+    if method_version == 2:
+        return _build_method_v2_manifest(registry=registry)
+    if method_version != 1:
+        raise ValueError('unsupported corrected344 method version')
     registry = registry or load_count_proxy_registry(OLD_REGISTRY, historical_registration=True)
     base = load_feature_manifest(REPO / "因子/algobench/configs/szse_model328_feature_manifest_v1.json")
     features = deepcopy(base["features"])
@@ -54,10 +60,38 @@ def build_corrected344_manifest(*, registry=None):
 
 
 def validate_corrected344_manifest(document, *, registry=None):
-    if document != build_corrected344_manifest(registry=registry):
+    version = {'open5m-corrected-344-scope-v1':1,'open5m-corrected-344-scope-v2':2}.get(document.get('schema_version'))
+    if document != build_corrected344_manifest(registry=registry,method_version=version):
         raise ValueError("candidate scope differs from frozen 344 registry contract")
     return deepcopy(document)
 
 
 def load_corrected344_manifest(path=DEFAULT_SCOPE):
     return validate_corrected344_manifest(json.loads(Path(path).read_text(encoding="utf-8")))
+
+
+def _build_method_v2_manifest(*, registry=None):
+    registry = registry or load_count_proxy_registry(CURRENT_METHOD_REGISTRY,historical_registration=True)
+    result = build_corrected344_manifest()
+    for feature in result['features']:
+        if feature['source']=='old' and feature['original_column'].startswith(('f26_','f27_')):
+            factor = feature['original_column'].split('_',1)[0]
+            matches = [dict(row) for row in registry.manifest
+                       if row['logical_factor_id']==factor and row['projection']==feature['direction']]
+            if len(matches)!=1 or '__score_v2__' not in matches[0]['factor_id']:
+                raise ValueError('v2 scope requires unique score_v2 cluster registrations')
+            feature['original_column']=matches[0]['factor_id']
+            feature['model_column']='old__'+feature['original_column']
+    result.update(schema_version='open5m-corrected-344-scope-v2',
+        parent_content_sha256=result.pop('content_sha256'),method_contract='pre_factor_method_v2_strict_3110ms',
+        registry_hashes={**result['registry_hashes'],'old':registry.registry_hash})
+    selected={row['original_column'] for row in result['features'] if row['source']=='old'}
+    result['excluded_old_columns']=[row['factor_id'] for row in registry.manifest if row['factor_id'] not in selected]
+    for feature in result['features']:
+        validate_source_column(feature,registry,excluded=result['excluded_old_columns'])
+    result['feature_manifest_sha256']=content_hash(result['features'])
+    from .formal_feature_scope import dependency_inventory
+    result['dependency_inventory']=dependency_inventory(registry,{**result,'content_sha256':result['feature_manifest_sha256']})
+    result['dependency_inventory_sha256']=content_hash(result['dependency_inventory'])
+    result['content_sha256']=content_hash(result)
+    return result

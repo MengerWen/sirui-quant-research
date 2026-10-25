@@ -99,3 +99,21 @@ def test_v2_input_order_and_batch_size_do_not_change_any_bits(monkeypatch):
 
 def test_cluster_cache_separates_registered_v1_and_v2():
     assert cluster_cache_key(PARAMS)!=cluster_cache_key(replace(PARAMS,matching='match_mutual_best'))
+
+
+def test_public_builder_v2_result_is_invariant_to_appended_and_rewritten_future():
+    from test_sse_public_adapter import adapt_tables
+    from test_sse_order_flow import tables,book
+    from algobench.formal_chains import build_aggressive_clusters
+    kwargs=dict(theta_wall_seconds=1.,theta_events=20.,theta_qty=1.,p=1.,
+        c_depth_consumption=1.,c_state_response_ratio=1.)
+    trades=[(5,'09:30:00',10,2,'B',100,10.),(6,'09:30:01',11,2,'B',100,10.)]
+    value,_=adapt_tables(tables(book(),trades))
+    expected=build_aggressive_clusters(value.lifecycle,value.event_prestate,**kwargs)
+    assert expected.clusters.node_count.tolist()==[2]
+    for qty in (100,999):
+        future=book()+[(20,'09:35:00',30,'B',qty,9.98)]
+        changed,_=adapt_tables(tables(future,trades))
+        actual=build_aggressive_clusters(changed.lifecycle,changed.event_prestate,**kwargs)
+        pd.testing.assert_frame_equal(expected.nodes,actual.nodes,check_exact=True)
+        pd.testing.assert_frame_equal(expected.clusters,actual.clusters,check_exact=True)

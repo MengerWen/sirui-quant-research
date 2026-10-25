@@ -690,7 +690,7 @@ class PreregisterCatalog:
             from .formal_feature_scope import dependency_inventory, scoped_registry
             from .formal_model328_manifest import load_feature_manifest
             manifest = load_feature_manifest(feature_manifest_path)
-            if manifest.get('schema_version') in ('open5m-corrected-344-scope-v1', 'szse-model328-feature-manifest-v1'):
+            if manifest.get('schema_version') in ('open5m-corrected-344-scope-v1', 'open5m-corrected-344-scope-v2', 'szse-model328-feature-manifest-v1'):
                 count_proxy_registry = load_count_proxy_registry(path, historical_registration=True)
             document["feature_scope"] = dependency_inventory(count_proxy_registry, manifest)
             count_proxy_registry = scoped_registry(count_proxy_registry, manifest)
@@ -4072,6 +4072,10 @@ class _StockDayExecution:
                 p=self.params.p,
                 kernel_floor=self.engine.config.kernel_floor,
             )
+            if self.specification.base_logic in {'aggressive_burst','child_execution_sequence'}:
+                from .formal_chains import aggressive_observation_spec
+                self.horizon = aggressive_observation_spec(self.specification.specification_id,self.params,
+                    kernel_floor=self.engine.config.kernel_floor)
             self.planned_scorers[self.specification.specification_id] = (
                 _PlannedScorerRun(
                     params=self.params,

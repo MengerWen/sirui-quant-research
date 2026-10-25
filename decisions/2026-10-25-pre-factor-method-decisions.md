@@ -50,7 +50,7 @@ v2 定义：
 6. **统计与评分：** 与 v1 共用统计正文，以及 `score_aggressive_burst`、`score_child_execution_sequence` 的公式。
    - `edge_time_quality_mean` 取各匹配边上 sqrt(K_wall·K_event) 的均值；
    - θ_chain_length=1、c_depth_consumption=1、c_state_response_ratio=1 不变。
-7. **观察：** 锚点为 `cluster_end_ts`，与 v1 相同；期限固定为 3.11 秒；可观察性用 `factor_observability` 的同一比较规则（锚点 ≤ 窗口结束 − 期限）。
+7. **观察：** 锚点为 `cluster_end_ts`，与 v1 相同；期限固定为 3.11 秒；复用 `factor_observability`，采用严格边界：锚点 < 窗口结束 − 期限。输入窗口右开，而候选连接包含 Δt=3.11 秒，因此等号处不能证明完整链已闭合。此严格边界仅适用于 f26/f27 v2，其余因子保持原比较规则。
 8. **不新增需要定参的参数。**
 
 **判定理由：**

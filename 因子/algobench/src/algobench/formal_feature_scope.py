@@ -51,7 +51,7 @@ def dependency_inventory(registry, manifest):
             "f12": "both frozen input directions and mechanism consensus",
             "diagnostic_scores": "order contexts and required order audit"},
         structural_parameter_group_count=9)
-    if manifest.get("schema_version") == "open5m-corrected-344-scope-v1":
+    if manifest.get("schema_version") in ("open5m-corrected-344-scope-v1", "open5m-corrected-344-scope-v2"):
         from .formal_calibration_scope import CORRECTED344_GROUPS, PARAMETER_SUPPORTS
         consumers = []
         for row in rows:
