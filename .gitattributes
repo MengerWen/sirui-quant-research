@@ -38,3 +38,6 @@ reports/2026-10/2026-10-21-limit-terminal-closure-evidence/* text eol=lf
 reports/2026-10/2026-10-22-sse-native-replay-certification-r2-evidence/** -text
 reports/2026-10/2026-10-24-sse-input-handoff-evidence/** -text whitespace=cr-at-eol,-blank-at-eof
 reports/2026-10/2026-10-25-sse-p75-performance-evidence/*.txt -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
+reports/2026-10/2026-10-26-pre-factor-method-checks-evidence/cluster-v2-gates.json -text
+reports/2026-10/2026-10-26-pre-factor-method-checks-evidence/cluster-v2-guard.json -text
+reports/2026-10/2026-10-26-pre-factor-method-checks-evidence/v2-server-tests-guard.json -text

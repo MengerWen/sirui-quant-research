@@ -1,0 +1,72 @@
+{
+  "result_files": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/bounded-r01/cleanup/cluster-v2-2024-10-08/cleanup/2024-10-08-plan.json",
+      "bytes": 7131,
+      "sha256": "e44ac72c048ceac5f5cc362475841520fb07cc9271f9d3de0bf87bc2f1c44983"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/bounded-r01/cleanup/cluster-v2-2024-10-08/cleanup/2024-10-08.json",
+      "bytes": 143,
+      "sha256": "77cfe3861750a931cb9bb84b2445c6dc0a72f932c97cc000ebbe652feea907a9"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/bounded-r01/cleanup/cluster-v2-2025-07-01/cleanup/2025-07-01-plan.json",
+      "bytes": 5117,
+      "sha256": "0236c0459fc17d360f17a5eae12542d383d68e897ab18f6545e259dbfd8760af"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/bounded-r01/cleanup/cluster-v2-2025-07-01/cleanup/2025-07-01.json",
+      "bytes": 143,
+      "sha256": "15d632da80d5fdf97490cb2358be288500b6095f9a628b2e53060958c5641b15"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/bounded-r01/cluster-v2-XSHE-2024-07-01.json",
+      "bytes": 74699,
+      "sha256": "5ccf3ac654581fa968484a86e25f64f34a30c3bcbdd90b3f66cc9e74ae9d7742"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/bounded-r01/cluster-v2-XSHE-2024-10-08.json",
+      "bytes": 75157,
+      "sha256": "4014b576a7023e81f137eee83ac79f4acb178532ba2ddf34e324f4dd364fa27e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/bounded-r01/cluster-v2-XSHG-2024-10-08.json",
+      "bytes": 112496,
+      "sha256": "3927048aabbc49b083f9ca5552308e452c167ea3eec618e1d5c56e769ea43d4f"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/bounded-r01/cluster-v2-XSHG-2025-07-01.json",
+      "bytes": 113941,
+      "sha256": "8bee8c2c7a7e070c8444258777fa0228ad6051848fc8247d2a42c63e97a00af9"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/bounded-r01/cluster-v2-XSHG-2026-06-30.json",
+      "bytes": 113229,
+      "sha256": "f4508970ce5b3787c256a40a73df0636cac3dc548fccedbe27e66763f155b9b2"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/bounded-r01/cluster-v2-gates.json",
+      "bytes": 491568,
+      "sha256": "2e85d4d62bfb4c8bc597da32a6399d4197f121f65817bb6d502dcfd7a820816e"
+    }
+  ],
+  "result_bytes": 993624,
+  "hot_absent": true,
+  "control_staging_absent": true,
+  "control_bytes": 14845,
+  "revision": "b235a5e75eb42ebdd6f89dfa105fd0960468a733",
+  "query_count": 0,
+  "removed": [
+    {
+      "path": "/tmp/wenjie-pre-factor-method-checks-20261026-bounded-r01",
+      "kind": "empty tmpfs directory",
+      "logical_bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/pre-factor-method-20261026/control-staging",
+      "kind": "empty ext4 directory",
+      "logical_bytes": 0
+    }
+  ]
+}
