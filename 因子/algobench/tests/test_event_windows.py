@@ -3,6 +3,21 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
+
+@pytest.mark.parametrize('values',[[None,pd.NA,float('nan')],[' b ','',None,b's'],[1,True,None,'B']])
+def test_vendor_dictionary_normalization_preserves_scalar_values_and_masks(values):
+    import numpy as np
+    from lowlat.events import _normalize_vendor_side_columns,_normalize_vendor_side_value,VENDOR_SIDE_COLUMNS
+    size=3073
+    frame=pd.DataFrame(dict(etype=np.resize(['order','trade','cancel'],size)),index=np.arange(size)*2)
+    for name in VENDOR_SIDE_COLUMNS:
+        frame[name]=pd.Series([values[i%len(values)] for i in range(size)],index=frame.index,dtype=object)
+    expected=frame.copy()
+    for name,kind in zip(VENDOR_SIDE_COLUMNS,('trade','cancel')):
+        expected[name]=expected[name].map(_normalize_vendor_side_value).where(expected.etype.eq(kind),pd.NA)
+    _normalize_vendor_side_columns(frame)
+    pd.testing.assert_frame_equal(frame,expected,check_exact=True)
+
 from algobench.event_windows import (
     canonicalize_event_block,
     split_event_windows,

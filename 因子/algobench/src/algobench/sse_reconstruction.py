@@ -187,6 +187,7 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
                            replay_options=None, capture_book_state=True) -> SSEReconstruction:
     """Reconstruct one source channel; never inspect post-cutoff event payloads."""
     ensure_reuse_paths()
+    from lowlat.events import _normalize_string_dictionary
     from snapshot.sse_orderbook import SSEOrderBook, source_event_rows
     from snapshot.replay.options import DEFAULT_REPLAY_OPTIONS, ReplayOptions
     replay_options = DEFAULT_REPLAY_OPTIONS if replay_options is None else replay_options
@@ -194,7 +195,7 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
         raise TypeError('replay_options must be ReplayOptions')
     replay_options = replay_options.resolve(is_sse=True)
 
-    frame = events.rename(columns={"evtype": "etype", "price_i": "price_tick"}).copy()
+    frame = events.rename(columns={"evtype": "etype", "price_i": "price_tick"},copy=False).copy()
     if frame.empty:
         raise ValueError("SSE reconstruction requires source context")
     timestamps = pd.to_datetime(frame.ts, errors="raise")
@@ -210,25 +211,35 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
     if frame.empty:
         raise ValueError("SSE reconstruction has no pre-cutoff context")
     for name in ("seq", "channel_no", "order_id", "bid_id", "ask_id", "qty", "price_tick"):
+        if frame[name].dtype==np.dtype('int64'):
+            continue
         numeric = pd.to_numeric(frame[name], errors="raise")
         if numeric.isna().any() or not (numeric == numeric.astype("int64")).all():
             raise ValueError(f"invalid SSE integer {name}")
         frame[name] = numeric.astype("int64")
-    frame["code"] = frame.code.astype(str).str.split('.').str[0]
+    frame['code']=_normalize_string_dictionary(frame.code,lambda values:values.astype(str).str.split('.').str[0])
     if frame.code.nunique() != 1 or not frame.code.iloc[0].startswith('6') or frame.channel_no.nunique() != 1:
         raise ValueError("SSE reconstruction requires one stock and channel")
     if "received_ts" in frame:
         frame["received_ts"] = pd.to_datetime(frame.received_ts, errors="raise")
         # Repeated receipt of the same native message is not a source conflict.
-        frame = frame.sort_values("received_ts", kind="stable")
     source_columns = [c for c in frame if c not in ("event_pos", "formal_view", "phase", "received_ts")]
-    frame = frame.drop_duplicates(source_columns).sort_values("seq", kind="stable").reset_index(drop=True)
-    if frame.seq.duplicated().any() or (frame.seq <= 0).any():
+    unique=frame.seq.is_unique
+    if unique:
+        if not frame.seq.is_monotonic_increasing:
+            frame=frame.sort_values('seq',kind='stable',ignore_index=True)
+        elif not frame.index.equals(pd.RangeIndex(len(frame))):
+            frame=frame.reset_index(drop=True)
+    else:
+        if 'received_ts' in frame:
+            frame=frame.sort_values('received_ts',kind='stable')
+        frame=frame.drop_duplicates(source_columns).sort_values('seq',kind='stable',ignore_index=True)
+    if (not unique and frame.seq.duplicated().any()) or (frame.seq <= 0).any():
         raise ValueError("SSE source sequence conflict")
     if not frame.ts.is_monotonic_increasing:
         raise ValueError("SSE event time reverses channel sequence")
     for col in ("side", "ord_type"):
-        frame[col] = frame[col].fillna("").astype(str).str.upper()
+        frame[col]=_normalize_string_dictionary(frame[col],lambda values:values.fillna('').astype(str).str.upper())
 
     book = SSEOrderBook()
     orders: dict[int, LogicalOrder] = {}

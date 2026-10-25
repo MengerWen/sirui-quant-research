@@ -229,6 +229,14 @@ def _normalize_vendor_side_columns(events: pd.DataFrame) -> None:
     for column, event_kind in kinds.items():
         if column not in events.columns:
             events[column] = pd.Series(pd.NA, index=events.index, dtype="object")
+        elif events[column].dtype==object and len(events)>=1024:
+            present=events[column].notna()
+            normalized=pd.Series(pd.NA,index=events.index,dtype=object)
+            if present.any():
+                values=_normalize_string_dictionary(events.loc[present,column],
+                    lambda values:values.map(_normalize_vendor_side_value))
+                normalized.loc[present]=values.to_numpy()
+            events[column]=normalized
         else:
             events[column] = events[column].map(_normalize_vendor_side_value)
         events[column] = events[column].where(events["etype"].eq(event_kind), pd.NA)

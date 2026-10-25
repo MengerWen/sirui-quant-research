@@ -19,6 +19,22 @@ def event(seq, kind, time="09:30:00", **fields):
                 **(dict(order_id=0,bid_id=0,ask_id=0,side="",ord_type="",qty=0,price_tick=0)|fields))
 
 
+def test_native_dictionary_projection_matches_scalar_normalization(monkeypatch):
+    from lowlat import events as lowlat_events
+    from dataclasses import asdict
+    frame=pd.DataFrame([event(i+1,'order',order_id=2**53+i+1,side='b' if i%2 else 'B',
+        ord_type='l' if i%3 else 'L',qty=100,price_tick=99900) for i in range(1101)])
+    frame['code']=['600000.XSHG' if i%2 else '600000' for i in range(len(frame))]
+    frame['received_ts']=frame.ts.iloc[::-1].to_numpy()
+    with monkeypatch.context() as patch:
+        patch.setattr(lowlat_events,'_normalize_string_dictionary',lambda values,normalize:normalize(values))
+        expected=reconstruct_sse_orders(frame,window_spec=WINDOW,capture_book_state=False)
+    actual=reconstruct_sse_orders(frame,window_spec=WINDOW,capture_book_state=False)
+    pd.testing.assert_frame_equal(actual.events,expected.events,check_exact=True)
+    assert {key:asdict(value) for key,value in actual.orders.items()}=={
+        key:asdict(value) for key,value in expected.orders.items()}
+
+
 def residual():
     return pd.DataFrame([
         event(1,"order","09:29:58",order_id=1,side="B",ord_type="L",qty=500,price_tick=99900),
