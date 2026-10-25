@@ -10,6 +10,28 @@ from run_sse_adapter_acceptance import public_sequence_mapping
 from algobench.event_prestate import _PostStateFrame
 
 
+def test_native_codes_keep_original_decode_split_and_missing_semantics():
+    from run_sse_adapter_acceptance import normalized_native_codes
+    samples=[[b'600001.XSHG','600001.XSHG',600001,'688001',b'688001'],
+        [None,np.nan,pd.NA,'600001'],[],['600001']*100]
+    for values in samples:
+        source=pd.Series(values,index=np.arange(len(values))*3,name='code',dtype=object)
+        expected=source.map(lambda x:(x.decode() if isinstance(x,bytes) else str(x)).split('.')[0])
+        actual=normalized_native_codes(source)
+        pd.testing.assert_series_equal(actual,expected,check_names=False)
+
+
+def test_parallel_certified_page_decoding_keeps_order_schema_and_values(tmp_path):
+    from run_sse_adapter_acceptance import read_certified_pages
+    frames=[pd.DataFrame(dict(code=[b'600001',b'688001'],seq=np.array([i*2,i*2+1],dtype=np.int64),
+        qty=np.array([2**53+1,7],dtype=np.int64))) for i in range(19)]
+    paths=[tmp_path/f'{i}.parquet' for i in range(len(frames))]
+    for frame,path in zip(frames,paths):
+        frame.to_parquet(path,index=False)
+    expected=pd.concat([pd.read_parquet(p) for p in paths],ignore_index=True)
+    pd.testing.assert_frame_equal(read_certified_pages(paths),expected,check_exact=True)
+
+
 def value():
     frame = pd.DataFrame(dict(order_id=[1,2], scalar=[0.,np.nan], depth=[[1,2],[]],
         children=[[dict(seq=3,qty=4)],[]], missing=pd.array([1,None],dtype='Int64')))

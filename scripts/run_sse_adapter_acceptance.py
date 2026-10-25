@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, wait, FIRST_COMPLETED
 from contextlib import nullcontext
 from dataclasses import replace
 import gzip
@@ -151,6 +151,21 @@ def require_cache_integrity(error):
         raise CacheIntegrityError('STOP_CACHE_SHA256: '+str(error)) from error
 
 
+def normalized_native_codes(values):
+    def normalize(value):
+        return (value.decode() if isinstance(value,bytes) else str(value)).split('.')[0]
+    if values.empty or values.isna().any():
+        return values.map(normalize)
+    positions,labels=pd.factorize(values,sort=False)
+    codes=np.asarray([normalize(value) for value in labels],dtype=object)
+    return pd.Series(codes[positions],index=values.index)
+
+
+def read_certified_pages(paths):
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        return pd.concat(list(pool.map(pd.read_parquet,paths)),ignore_index=True)
+
+
 def read_sse_tables():
     from certify_sse_native_replay_r2 import stage_day
     audit_path = REPO/'reports/2026-10/2026-10-22-sse-native-replay-certification-evidence/input-audit.json'
@@ -161,8 +176,8 @@ def read_sse_tables():
     paths = stage_day(DAY, audit, HOT)
     tables = {}
     for name in ('order', 'trade', 'cancel'):
-        tables[name] = pd.concat([pd.read_parquet(p) for p in paths[name]], ignore_index=True)
-        tables[name]['code'] = tables[name].code.map(lambda x: (x.decode() if isinstance(x, bytes) else str(x)).split('.')[0])
+        tables[name] = read_certified_pages(paths[name])
+        tables[name]['code'] = normalized_native_codes(tables[name].code)
     return tables, paths, dict(audit_sha256=sha(audit_path), pages=len(audit['pages']),
         bytes=sum(p['bytes'] for p in audit['pages']), shards=[dict(path=p['path'], sha256=p['sha256']) for p in audit['pages']])
 
