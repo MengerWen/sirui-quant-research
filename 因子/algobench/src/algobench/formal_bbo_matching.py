@@ -757,6 +757,35 @@ def _action_group_codes(old, buy, action_ts, action_seq, lookup):
 _action_group_codes = njit(cache=True, nogil=True)(_action_group_codes) if njit else _action_group_codes
 
 
+def _array_action_group_codes(old,buy,action_ts,action_seq):
+    capacity=1
+    while capacity<2*len(old):
+        capacity*=2
+    slots=np.full(capacity,-1,dtype=np.int64)
+    representatives=np.empty(len(old),dtype=np.int64)
+    groups=np.empty(len(old),dtype=np.int64)
+    count=0
+    mask=capacity-1
+    for i in range(len(old)):
+        slot=_edge_slot(action_seq[i],np.int64(buy[i]),old[i]^action_ts[i],mask)
+        previous=slots[slot]
+        while previous>=0 and (old[previous]!=old[i] or buy[previous]!=buy[i]
+                or action_ts[previous]!=action_ts[i] or action_seq[previous]!=action_seq[i]):
+            slot=(slot+1)&mask
+            previous=slots[slot]
+        if previous<0:
+            slots[slot]=i
+            representatives[count]=i
+            groups[i]=count
+            count+=1
+        else:
+            groups[i]=groups[previous]
+    return representatives[:count],groups
+
+
+_array_action_group_codes=njit(cache=True,nogil=True)(_array_action_group_codes) if njit else _array_action_group_codes
+
+
 def prepare_bbo_calibration_kernels():
     if njit is None:
         return
@@ -769,6 +798,7 @@ def prepare_bbo_calibration_kernels():
     signatures = (
         (_action_group_codes, (integer, boolean, integer, integer,
             types.DictType(_ACTION_GROUP_KEY_TYPE, types.int64))),
+        (_array_action_group_codes,(integer,boolean,integer,integer)),
         (_zero_penalty_amplitudes, (floating, integer, types.int64)),
         (_zero_penalty_amplitude_summary, (floating, integer, types.int64)),
         (_reduce_zero_penalty_responses, (types.Array(types.float64, 2, "A"),
@@ -781,8 +811,10 @@ def prepare_bbo_calibration_kernels():
 
 
 def _canonical_action_groups(old, buy, action_ts, action_seq,*,canonical_order=True):
-    lookup = Dict.empty(key_type=_ACTION_GROUP_KEY_TYPE, value_type=types.int64) if njit else {}
-    representatives, groups = _action_group_codes(old, buy, action_ts, action_seq, lookup)
+    if njit:
+        representatives,groups=_array_action_group_codes(old,buy,action_ts,action_seq)
+    else:
+        representatives,groups=_action_group_codes(old,buy,action_ts,action_seq,{})
     if not canonical_order:
         return representatives,groups
     order = np.lexsort((action_seq[representatives], action_ts[representatives],

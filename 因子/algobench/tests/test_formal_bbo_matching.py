@@ -389,6 +389,23 @@ def test_compact_amplitudes_preserve_group_statistics_and_full_value_order():
         np.testing.assert_array_equal(full[0][full[1][group]:full[1][group+1]],expected)
 
 
+@pytest.mark.parametrize('size',[0,1,31,3001])
+def test_array_action_groups_preserve_first_occurrence_and_int64_keys(size):
+    from algobench.formal_bbo_matching import _array_action_group_codes
+    rng=np.random.default_rng(770121)
+    bounds=np.array([-(2**63),-(2**53)-1,-1,0,1,2**53+1,2**63-1],dtype=np.int64)
+    old,timestamps,sequences=(rng.choice(bounds,size) for _ in range(3))
+    buy=rng.choice([False,True],size)
+    expected_groups=[];expected_representatives=[];lookup={}
+    for i,key in enumerate(zip(old,buy,timestamps,sequences)):
+        if key not in lookup:
+            lookup[key]=len(lookup);expected_representatives.append(i)
+        expected_groups.append(lookup[key])
+    representatives,groups=_array_action_group_codes(old,buy,timestamps,sequences)
+    np.testing.assert_array_equal(representatives,expected_representatives)
+    np.testing.assert_array_equal(groups,expected_groups)
+
+
 @pytest.mark.parametrize('power',[1.,2.])
 @pytest.mark.parametrize('score',[.9,np.nextafter(0.,1.)])
 def test_shared_amplitude_storage_follows_strict_product_proof(monkeypatch,power,score):
