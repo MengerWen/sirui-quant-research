@@ -13,7 +13,7 @@ FACT_COLUMNS = ('order_id', 'side', 'quantity', 'has_add', 'initial_quantity',
     'last_initial_time', 'removed_cancel_seq', 'complete')
 
 
-def public_order_facts(replay: SSEReconstruction) -> pd.DataFrame:
+def public_order_facts(replay: SSEReconstruction,*,include_source_endpoints=False) -> pd.DataFrame:
     """按深市 public_order_facts 的 schema 投影 r2/r3 已认证的 W5 字段。"""
     if replay.replay_version != 'sse-native-resting-v2':
         raise ValueError('SSE public v5 requires sse-native-resting-v2')
@@ -32,8 +32,18 @@ def public_order_facts(replay: SSEReconstruction) -> pd.DataFrame:
             display_price=float(order.resting_price) if order.native_add_seq is not None else np.nan,
             execution_price=price, first_time=first, initial_end_seq=order.episode_closed_seq,
             last_initial_time=pd.Timestamp(fills[-1][1]) if fills else first,
-            removed_cancel_seq=None, complete=order.episode_closed_seq is not None))
-    return pd.DataFrame(rows, columns=FACT_COLUMNS).set_index('order_id', drop=False)
+            removed_cancel_seq=None, complete=order.episode_closed_seq is not None,
+            first_native_seq=order.first_seq,first_native_ts=order.first_ts,native_add_seq=order.native_add_seq,
+            last_initial_seq=order.initial_trades[-1][0] if order.initial_trades else None,
+            initial_deepest_price=(price if len(fills)==len(order.initial_trades) else
+                float((max if order.side=='B' else min)(t[3] for t in order.initial_trades)))
+                if order.initial_trades else np.nan))
+    extra=('first_native_seq','first_native_ts','native_add_seq','last_initial_seq','initial_deepest_price')
+    frame=pd.DataFrame(rows,columns=(*FACT_COLUMNS,*extra) if include_source_endpoints else FACT_COLUMNS)
+    if include_source_endpoints:
+        for name in ('first_native_seq','native_add_seq','last_initial_seq'):
+            frame[name]=pd.array([row[name] for row in rows],dtype='Int64')
+    return frame.set_index('order_id',drop=False)
 
 
 def build_public_input(events, *, window_spec, channel_index, variant='px', top_n=5,
@@ -71,7 +81,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             or channel_index.completeness['cutoff_exclusive'] != str(replay.cutoff)):
         raise ValueError('SSE public clock date/channel/cutoff differs')
     start = begin()
-    facts = public_order_facts(replay)
+    facts = public_order_facts(replay,include_source_endpoints=True)
     finish('facts', start)
     start = begin()
     block = canonicalize_event_block(replay.events, window_spec=window_spec)
@@ -128,19 +138,17 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     pre_lookup = pre.loc[pre.event_leg.isin(('trade_bid', 'trade_ask'))].set_index(
         'seq' if calibration_projection else ['seq', 'action_order_id'])
     source_lookup = native.set_index('seq', drop=False)
-    initial = [(oid, order) for oid, order in replay.orders.items() if order.initial_trades]
-    first_sequences = np.asarray([order.initial_trades[0][0] for _, order in initial], dtype=np.int64)
+    initial = facts.loc[facts.initial_quantity.gt(0)]
+    first_sequences = initial.first_native_seq.to_numpy(np.int64)
     births = source_lookup.reindex(first_sequences).reset_index(drop=True)
     births['seq'] = sequence.reindex(first_sequences).to_numpy(np.int64)-1
     births['etype'], births['ord_type'] = 'order', 'L'
-    births['order_id'] = np.asarray([oid for oid, _ in initial], dtype=np.int64)
+    births['order_id'] = initial.order_id.to_numpy(np.int64)
     births['bid_id'], births['ask_id'] = 0, 0
-    births['side'] = [order.side for _, order in initial]
-    births['qty'] = np.asarray([order.observed_qty for _, order in initial], dtype=np.int64)
-    births['price_tick'] = np.asarray([order.resting_price if order.native_add_seq is not None else
-        (max if order.side == 'B' else min)(t[3] for t in order.initial_trades)
-        for _, order in initial], dtype=np.int64)
-    births['ts'] = pd.to_datetime([order.first_ts for _, order in initial])
+    births['side'] = initial.side.to_numpy()
+    births['qty'] = initial.quantity.to_numpy(np.int64)
+    births['price_tick'] = np.where(initial.has_add,initial.display_price,initial.initial_deepest_price).astype(np.int64)
+    births['ts'] = pd.to_datetime(initial.first_native_ts.to_numpy())
     keys = (first_sequences if calibration_projection else
         pd.MultiIndex.from_arrays([first_sequences, births.order_id.to_numpy(np.int64)],
             names=pre_lookup.index.names))
@@ -159,15 +167,15 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     birth_pre['amount_reference_reason_pre'] = 'submit_price'
     for name in ('ref_complete_pre', 'count_eligible_pre', 'qty_eligible_pre', 'amount_eligible_pre'):
         birth_pre[name] = True
-    if not initial:
+    if initial.empty:
         births = pd.DataFrame(columns=mapped.columns)
     if birth_pre.empty:
         birth_pre = pd.DataFrame(columns=pre.columns)
     birth_post = birth_pre.copy()
-    for oid, order in initial:
-        if order.native_add_seq is not None:
-            residual_ids.add(oid)
-            residual_post_sequences[order.initial_trades[-1][0]] = order.native_add_seq
+    residual=initial.loc[initial.has_add]
+    residual_ids=set(residual.order_id.to_numpy(np.int64))
+    residual_post_sequences=dict(zip(residual.last_initial_seq.to_numpy(np.int64),
+        residual.native_add_seq.to_numpy(np.int64)))
     if residual_post_sequences:
         order_positions = {int(s): i for i, (s, leg) in enumerate(zip(native_post.seq, native_post.event_leg)) if leg == 'order'}
         mapped_sources = projected_post.seq.map(residual_post_sequences)
@@ -225,8 +233,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         public_pre.attrs['szse_post_state_frame'] = _PostStateFrame(public_post)
     mapped_facts = facts.copy()
     # 公开匹配末端是最后一笔执行；原生 episode_closed_seq 是后继闭合凭证。
-    mapped_facts['initial_end_seq'] = [int(sequence[o.initial_trades[-1][0] if o.initial_trades else o.native_add_seq])
-        for o in replay.orders.values() if o.observed_qty > 0]
+    endpoints=facts.last_initial_seq.where(facts.initial_quantity.gt(0),facts.native_add_seq).to_numpy(np.int64)
+    mapped_facts['initial_end_seq'] = sequence.reindex(endpoints).to_numpy(np.int64)
     lifecycle = clean_lifecycle(public_events, public_pre, window_spec,
         materialize_children=not (kernel_projection or calibration_projection))
     numeric_lifecycle=lifecycle is not None
