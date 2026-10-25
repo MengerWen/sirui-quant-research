@@ -1,0 +1,125 @@
+{
+  "schema_version": "corrected344-production-timing-snapshot-v1",
+  "checked_at": "2026-10-25T14:26:20.985008+00:00",
+  "revision": "5fe63b58b5b1652d4394b97fe504831686657f99",
+  "attempt": "production-r05",
+  "fresh_dates": 208,
+  "first_date": "2024-01-24",
+  "last_date": "2024-12-05",
+  "wall_seconds_sum": 70098.03692699037,
+  "cpu_seconds_sum": 644747.6500570005,
+  "weighted_effective_cores": 9.197798944477265,
+  "median_seconds": 306.4549104254693,
+  "p75_seconds": 348.2593846800737,
+  "p95_seconds": 445.9147089514878,
+  "maximum_seconds": 1906.3165644407272,
+  "within_300_seconds": 91,
+  "special_dates": [
+    {
+      "date": "2024-10-09",
+      "active_wall_seconds": 1017.7743693236262,
+      "cpu_seconds": 5870.915796999994,
+      "average_effective_cores": 5.768386367306125,
+      "accepted_day_wall_seconds": 1014.2081539072096,
+      "performance_passed": false,
+      "fresh_sources": true,
+      "complete_business_timing": true,
+      "resources": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corrected344-production-48471488.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 66991218688,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    },
+    {
+      "date": "2024-10-10",
+      "active_wall_seconds": 1906.3165644407272,
+      "cpu_seconds": 6578.034102000005,
+      "average_effective_cores": 3.450651494459348,
+      "accepted_day_wall_seconds": 1904.8387450017035,
+      "performance_passed": false,
+      "fresh_sources": true,
+      "complete_business_timing": true,
+      "resources": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corrected344-production-48471488.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 73877843968,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    }
+  ],
+  "recent_dates": [
+    {
+      "date": "2024-12-04",
+      "active_wall_seconds": 352.60105842910707,
+      "cpu_seconds": 3900.1153540000087,
+      "average_effective_cores": 11.060985952156903,
+      "accepted_day_wall_seconds": 352.060962729156,
+      "performance_passed": false,
+      "fresh_sources": true,
+      "complete_business_timing": true,
+      "resources": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corrected344-production-48471488.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 94156345344,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    },
+    {
+      "date": "2024-12-05",
+      "active_wall_seconds": 343.88449738919735,
+      "cpu_seconds": 3695.749109000084,
+      "average_effective_cores": 10.747065183393117,
+      "accepted_day_wall_seconds": 342.4155026227236,
+      "performance_passed": false,
+      "fresh_sources": true,
+      "complete_business_timing": true,
+      "resources": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corrected344-production-48471488.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 94156345344,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    }
+  ]
+}
