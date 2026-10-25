@@ -1365,6 +1365,29 @@ def _encode_segments(source_events: pd.DataFrame | None) -> _SegmentLookup:
         )
     if "seq" not in source_events.columns:
         raise ValueError("source_events with explicit segments must contain seq")
+    raw_sequence=source_events['seq'].to_numpy()
+    if (raw_sequence.dtype.kind in 'iu' and
+            np.all(raw_sequence>=-2**53) and np.all(raw_sequence<=2**53)):
+        sequence=raw_sequence.astype(np.int64,copy=False)
+        positions,distinct=pd.factorize(source_events[segment_column],sort=False)
+        normalized=[str(value).strip() for value in distinct]
+        labels=tuple(sorted({name for name in normalized if name}))
+        label_codes={label:index for index,label in enumerate(labels)}
+        codes=np.asarray([label_codes.get(name,-1) for name in normalized],dtype=np.int32)
+        retained=np.flatnonzero(positions>=0)
+        if len(retained):
+            retained=retained[codes[positions[retained]]>=0]
+            order=np.argsort(sequence[retained],kind='stable')
+            seq=sequence[retained[order]]
+            code=codes[positions[retained[order]]]
+            repeated=seq[1:]==seq[:-1]
+            conflict=repeated & (code[1:]!=code[:-1])
+            if conflict.any():
+                raise ValueError(f'conflicting trading segment for seq={seq[1:][conflict][0]}')
+            keep=np.r_[True,~repeated]
+            return _SegmentLookup(seq=seq[keep],code=code[keep],labels=labels,explicit=True,suspended=False)
+        return _SegmentLookup(seq=np.empty(0,dtype=np.int64),code=np.empty(0,dtype=np.int32),
+            labels=labels,explicit=True,suspended=False)
     pairs: list[tuple[int, str]] = []
     for raw_seq, raw_segment in source_events[["seq", segment_column]].itertuples(
         index=False, name=None

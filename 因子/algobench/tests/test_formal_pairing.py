@@ -7,6 +7,28 @@ from pandas.testing import assert_frame_equal
 import pyarrow as pa
 import pytest
 
+
+@pytest.mark.parametrize('sequences,segments',[
+    ([3,1,2,2,4,-1],[' 午后 ','早盘','早盘',' 早盘 ','',None]),
+    ([2**53,1,-2**53],['边界',pd.NA,' 边界 ']),
+    ([],[]),([3,1,3],['连续',' 连续 ','连续']),
+    ([1,2,3],[None,np.nan,pd.NA]),
+    ([1,1],['甲','乙']),
+])
+def test_integer_segment_sources_preserve_scalar_normalization(sequences,segments):
+    from algobench.formal_pairing import _encode_segments
+    numeric=pd.DataFrame(dict(seq=pd.Series(sequences,dtype=np.int64),phase=pd.Series(segments,dtype=object)))
+    scalar=numeric.assign(seq=numeric.seq.map(str).astype(object))
+    if sequences==[1,1]:
+        for frame in (numeric,scalar):
+            with pytest.raises(ValueError,match='conflicting trading segment for seq=1'):
+                _encode_segments(frame)
+    else:
+        a,b=_encode_segments(numeric),_encode_segments(scalar)
+        assert a.labels==b.labels and a.explicit==b.explicit and a.suspended==b.suspended
+        np.testing.assert_array_equal(a.seq,b.seq)
+        np.testing.assert_array_equal(a.code,b.code)
+
 from algobench.formal_pairing import (
     CalibrationObservabilitySink,
     PairCandidateBatchView,
