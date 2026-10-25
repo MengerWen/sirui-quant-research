@@ -259,31 +259,69 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             ledger.consume(row, submit_pre=order_pre.get(int(row.seq), {}))
         lifecycle = ledger.finish()
     public_events.drop(columns='formal_view', errors='ignore', inplace=True)
-    if kernel_projection:
+    if kernel_projection or calibration_projection:
         from .formal_factor_input import FactorInput, FactorInputOptions
-        from .sse_visible_input import assert_public_input
+        from .sse_visible_input import assert_public_input,PUBLIC_PRESTATE_ATTRIBUTES
         canonical = public_events
         canonical['ord_type'] = 'L'
         canonical['price_tick'] = canonical.price_tick.astype(float)
         aligned = mapped_facts.reindex(lifecycle.order_id)
         lifecycle['visible_has_add'] = aligned.has_add.to_numpy(bool)
         lifecycle['visible_initial_quantity'] = aligned.initial_quantity.to_numpy(np.int64)
-        for name in ('submit_price_tick', 'effective_price_tick_pre', 'amount_reference_price_tick_pre'):
-            lifecycle[name] = lifecycle[name].astype(float)
-        lifecycle['amount_reference_reason_pre'] = 'submit_price'
-        lifecycle['fill_ratio'] = lifecycle.traded_qty/lifecycle.submit_qty
-        lifecycle['cancel_ratio'] = lifecycle.cancelled_qty/lifecycle.submit_qty
-        public_pre = public_pre.loc[public_pre.event_leg.isin(('order', 'cancel'))].reset_index(drop=True)
-        public_pre['price_tick'] = public_pre.price_tick.astype(float)
         prices = pd.Series(np.where(mapped_facts.has_add, mapped_facts.display_price,
             mapped_facts.execution_price), index=mapped_facts.index)
-        public_pre['amount_reference_price_tick_pre'] = public_pre.action_order_id.map(prices).to_numpy(float)
+        if not np.isfinite(prices.to_numpy(float)).all() or (prices<=0).any():
+            raise ValueError('public orders require a positive visible price')
+        for name in ('submit_price_tick', 'effective_price_tick_pre', 'amount_reference_price_tick_pre'):
+            lifecycle[name] = lifecycle.order_id.map(prices).to_numpy(float)
+        lifecycle['amount_reference_reason_pre'] = 'submit_price'
+        lifecycle['submit_qty']=aligned.quantity.to_numpy(np.int64)
+        lifecycle['submit_ts']=pd.to_datetime(aligned.first_time.to_numpy())
+        lifecycle['fill_ratio'] = lifecycle.traded_qty/lifecycle.submit_qty
+        lifecycle['cancel_ratio'] = lifecycle.cancelled_qty/lifecycle.submit_qty
+        if kernel_projection:
+            public_pre = public_pre.loc[public_pre.event_leg.isin(('order', 'cancel'))].reset_index(drop=True)
+        public_pre['price_tick'] = public_pre.price_tick.astype(float)
+        locations=mapped_facts.index.get_indexer(public_pre.action_order_id)
+        if np.any(locations<0):
+            raise ValueError('native public projection references an unknown logical order')
+        pre_prices=prices.to_numpy(float)[locations]
+        public_pre['amount_reference_price_tick_pre'] = pre_prices
+        if calibration_projection:
+            pre_facts=mapped_facts.iloc[locations]
+            order=public_pre.event_leg.eq('order').to_numpy()
+            trade=public_pre.event_leg.isin(('trade_bid','trade_ask')).to_numpy()
+            initial_qty=pre_facts.initial_quantity.to_numpy(np.int64)
+            public_pre['visible_has_add']=pre_facts.has_add.to_numpy(bool)
+            public_pre['visible_initial_quantity']=initial_qty
+            public_pre['visible_side_sign']=np.where(pre_facts.side.to_numpy()=='B',1.,-1.)
+            ends=pre_facts.initial_end_seq.to_numpy(np.int64)
+            display_positions=np.searchsorted(public_pre.seq.to_numpy(np.int64),ends,side='right')
+            targets=np.flatnonzero(order & (initial_qty>0) & (display_positions<len(public_pre)))
+            for name in ('best_bid_tick_pre','best_ask_tick_pre'):
+                values=public_pre[name].to_numpy(copy=True)
+                values[targets]=public_pre[name].to_numpy()[display_positions[targets]]
+                public_pre['visible_display_'+name]=values
+            public_pre.loc[order,'amount_reference_reason_pre']='submit_price'
+            public_pre.loc[~trade,'price_tick']=pre_prices[~trade]
+            if 'effective_price_tick_pre' in public_pre:
+                public_pre['effective_price_tick_pre']=pre_prices
+            public_pre.loc[trade,'price_tick']=public_pre.loc[trade,'trade_price_tick']
+            public_pre.loc[order,'qty']=pre_facts.quantity.to_numpy(np.int64)[order]
+            public_pre.loc[order,'ts']=pd.to_datetime(pre_facts.first_time.to_numpy())[order].to_numpy()
+            public_pre.loc[order & (initial_qty>0),'qty_ahead_pre']=0.
+            selected=canonical.etype.eq('order')
+            canonical_facts=mapped_facts.reindex(canonical.loc[selected,'order_id'])
+            canonical.loc[selected,'price_tick']=prices.reindex(canonical_facts.index).to_numpy(float)
+            canonical.loc[selected,'qty']=canonical_facts.quantity.to_numpy(np.int64)
+            canonical.loc[selected,'ts']=pd.to_datetime(canonical_facts.first_time.to_numpy()).to_numpy()
         for frame in (canonical, lifecycle, public_pre):
             frame.drop(columns=[name for name in frame if name.startswith(
                 ('original_', 'raw_', 'native_', 'source_ord_type', 'source_price'))], inplace=True)
         canonical.attrs, lifecycle.attrs = {}, {}
         public_pre.attrs.pop('szse_post_state_frame', None)
-        public_pre.attrs['sse_calibration_projection'] = 'pair_kernel_v1'
+        public_pre.attrs={k:v for k,v in public_pre.attrs.items() if k in PUBLIC_PRESTATE_ATTRIBUTES}
+        public_pre.attrs['sse_calibration_projection'] = 'structural_v1' if calibration_projection else 'pair_kernel_v1'
         result = FactorInput(canonical, lifecycle, public_pre, FactorInputOptions(
             public_order_behavior=True, response_variant=variant, union_a=True, trade_price_concentration=True))
         assert_public_input(result, mapped_facts)

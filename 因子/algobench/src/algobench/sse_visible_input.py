@@ -7,6 +7,14 @@ import pandas as pd
 from .formal_factor_input import FactorInput, FactorInputOptions
 
 
+PUBLIC_PRESTATE_ATTRIBUTES=frozenset(('szse_post_event_hold','szse_post_state_frame','replay_options','trade_price_source',
+    'szse_replay_version','szse_replay_fix_a','szse_replay_fix_c',
+    'event_prestate_schema_version','source_event_order_proven','window',
+    'factor_window_id','factor_window_spec_hash','top_n','trade_lookback_ms',
+    'fifo_queue_schema_version','order_event_semantics',
+    'original_submissions_established','legal_unrested_trade_legs'))
+
+
 def public_price_level_quantities(events, facts, rows):
     """仅用公开挂出、成交和撤单的整数增量，查询动作前的同侧价位量。"""
     resting = facts.loc[facts.has_add].copy()
@@ -160,12 +168,7 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
         post = reset(post)
         prestate.attrs['szse_post_state_frame'] = type(holder)(post)
     prestate.attrs = {k:v for k,v in prestate.attrs.items()
-        if k in ('szse_post_event_hold','szse_post_state_frame','replay_options','trade_price_source',
-                 'szse_replay_version','szse_replay_fix_a','szse_replay_fix_c',
-                 'event_prestate_schema_version','source_event_order_proven','window',
-                 'factor_window_id','factor_window_spec_hash','top_n','trade_lookback_ms',
-                 'fifo_queue_schema_version','order_event_semantics',
-                 'original_submissions_established','legal_unrested_trade_legs')}
+        if k in PUBLIC_PRESTATE_ATTRIBUTES}
     result = FactorInput(reset(canonical), reset(lifecycle), reset(prestate), options)
     assert_public_input(result, facts)
     return result
