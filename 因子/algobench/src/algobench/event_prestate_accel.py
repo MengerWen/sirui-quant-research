@@ -165,7 +165,7 @@ def acceleration_available() -> bool:
 
 
 def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_lookback_ms=1000,
-                               projected_columns=None, capture_post=True):
+                               projected_columns=None, capture_post=True,emitted_event_legs=None):
     """在原生状态机已认证的沪市流上复用公共盘口数值内核。"""
     if not NUMBA_EVENT_PRESTATE_AVAILABLE:
         return None
@@ -197,9 +197,14 @@ def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_look
         'opponent_depth_topn_pre','book_imbalance_pre',*TOPN_BOUNDARY_COLUMNS}))
     compact_topn = not bool((set(columns) | (set(post_columns) if capture_post else set())) & _TOPN_LIST_COLUMNS)
     numeric_top_n = (-int(top_n) if compact_topn else int(top_n)) if needs_top_n else 0
+    leg_bits={'order':1,'trade_bid':2,'cancel':4,'trade_ask':8}
+    emitted=set(leg_bits if emitted_event_legs is None else emitted_event_legs)
+    if emitted-set(leg_bits):
+        raise ValueError('unknown SSE event prestate leg')
+    emit_mask=sum(leg_bits[name] for name in emitted)
     output = _compiled_replay(kind, evidence, np.ones(len(kind), dtype=np.bool_),
         seq, event_pos, ts_ns, qty, price, owner, bid, ask, side, ord_type, ids, prices,
-        numeric_top_n, int(trade_lookback_ms)*1_000_000, 15, 0, False,
+        numeric_top_n, int(trade_lookback_ms)*1_000_000, emit_mask, 0, False,
         np.zeros(len(ids), dtype=np.bool_), np.full(len(kind), -1, dtype=np.int64),
         np.zeros(len(ids), dtype=np.int64), 'qty_ahead_pre' in columns, bool(capture_post))
     source, legs, actions = output[:3]

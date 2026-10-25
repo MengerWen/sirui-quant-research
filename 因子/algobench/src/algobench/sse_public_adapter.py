@@ -86,18 +86,24 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         columns = tuple(dict.fromkeys((*STRUCTURAL_EVENT_PRESTATE_COLUMNS,
             'pre_state_complete_pre','ref_complete_pre')))
     pre = None
+    emitted_legs=None
+    if calibration_projection:
+        from .formal_real_data_calibration import STRUCTURAL_EVENT_PRESTATE_LEGS
+        emitted_legs=STRUCTURAL_EVENT_PRESTATE_LEGS
     if accelerated:
         from .event_prestate_accel import build_certified_sse_prestate
         pre = build_certified_sse_prestate(windows, replay, top_n=top_n,
-            projected_columns=columns, capture_post=not kernel_projection)
+            projected_columns=columns, capture_post=not kernel_projection,emitted_event_legs=emitted_legs)
     numeric_prestate = pre is not None
     if pre is None:
         pre = build_event_prestate(windows, top_n=top_n,
             replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True), capture_post=not kernel_projection,
-            projected_columns=columns)
+            projected_columns=columns,emitted_event_legs=emitted_legs)
     holder = pre.attrs.get('szse_post_state_frame')
     native_post = holder.frame if holder is not None and not kernel_projection else pre.copy()
     if calibration_projection and not numeric_prestate:
+        native_post=native_post.loc[native_post.event_leg.isin(emitted_legs)].reset_index(drop=True)
+        pre=pre.reset_index(drop=True)
         for side,reduce in (('bid',np.min),('ask',np.max)):
             books=native_post[side+'_prices_topn_pre']
             native_post[side+'_topn_count_pre']=np.fromiter((len(book) for book in books),dtype=np.int64,count=len(books))
@@ -119,7 +125,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         'bid_topn_count_pre','ask_topn_count_pre','bid_topn_boundary_pre','ask_topn_boundary_pre')
     projected_post = native_post
     residual_post_sequences = {}
-    pre_lookup = pre.loc[pre.event_leg.isin(('trade_bid', 'trade_ask'))].set_index(['seq', 'action_order_id'])
+    pre_lookup = pre.loc[pre.event_leg.isin(('trade_bid', 'trade_ask'))].set_index(
+        'seq' if calibration_projection else ['seq', 'action_order_id'])
     source_lookup = native.set_index('seq', drop=False)
     initial = [(oid, order) for oid, order in replay.orders.items() if order.initial_trades]
     first_sequences = np.asarray([order.initial_trades[0][0] for _, order in initial], dtype=np.int64)
@@ -134,8 +141,9 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         (max if order.side == 'B' else min)(t[3] for t in order.initial_trades)
         for _, order in initial], dtype=np.int64)
     births['ts'] = pd.to_datetime([order.first_ts for _, order in initial])
-    keys = pd.MultiIndex.from_arrays([first_sequences, births.order_id.to_numpy(np.int64)],
-        names=pre_lookup.index.names)
+    keys = (first_sequences if calibration_projection else
+        pd.MultiIndex.from_arrays([first_sequences, births.order_id.to_numpy(np.int64)],
+            names=pre_lookup.index.names))
     locations = pre_lookup.index.get_indexer(keys)
     valid = locations >= 0
     birth_pre = pre_lookup.iloc[locations[valid]].reset_index()

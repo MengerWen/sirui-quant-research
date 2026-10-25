@@ -51,3 +51,11 @@
 ## 生命周期子事件的复用依据
 
 `formal_engine.build_lifecycle` 在显式 FactorInput 下复用该生命周期标量列，但 `pair_direct_preparation=True` 另从规范事件构造 `PreparedPairCandidateInputs` 的整数 CSR；`write_f40_source` 在 `canonical_events` 存在时也直接投影被动成交。八组结构参数的分阶段路径不读取生命周期中的逐笔字典。既有 `clean_lifecycle(materialize_children=False)` 已在核尺度投影上验收，可直接扩展到要求 direct pairs 的结构投影，保留完整标量寿命、守恒、资格与事件输入。默认完整 FactorInput 仍保留逐笔字典；数值快速路径不适用时沿用完整回放。逐标量列、支持、双变体、F40 字节身份及宽整数继续对照。
+
+## 结构前态单成交腿的复用依据
+
+深市 `StructuralCalibrationConsumer` 已明确使用 `STRUCTURAL_EVENT_PRESTATE_LEGS=(order,trade_bid,cancel)`；市场冲击、BBO、P03 和 V32 按事件去重，F16/F85 读取委托或撤单。沪市结构投影复用相同输出腿，底层盘口仍逐原生事件完整更新。公开逻辑入场使用首笔成交的共同盘口；买卖方向、数量、价格、入场时间、队列与金额资格再按公开事实覆盖，因此卖方入场也能从该共同盘口构造。须同时验证买卖、纯成交、余量与静态挂单、原生/数值和宽整数，并以整日支持及 F40 原 SHA 验收。
+
+## 认证页读取的复用依据
+
+`read_sse_tables` 沿用 `stage_day` 的逐页大小/SHA 核验，但现有 279 个 Parquet 解码依次执行，且逐行调用 Python 规范化股票代码。深市范围页已有 `group_code_page` 的 distinct-code factorize 模式；它的补零与空值拒绝不等于此认证入口的 decode/split 规则，因此只复用 factorize 的执行方式，标签继续执行原变换，含空值时回退原映射。使用 16 个线程并行调用原 `pd.read_parquet`，按原路径次序拼接；比较混合 bytes/字符串/空值及源列 dtype、页次序，不改变任何资格或来源 SHA。
