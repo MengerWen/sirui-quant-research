@@ -183,12 +183,13 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         'bid_topn_count_pre','ask_topn_count_pre','bid_topn_boundary_pre','ask_topn_boundary_pre')
     projected_post = native_post
     residual_post_sequences = {}
-    pre_lookup = pre.loc[pre.event_leg.isin(('trade_bid', 'trade_ask'))].set_index(
-        'seq' if calibration_projection else ['seq', 'action_order_id'])
-    source_lookup = native.set_index('seq', drop=False)
     initial = facts.loc[facts.initial_quantity.gt(0)]
     first_sequences = initial.first_native_seq.to_numpy(np.int64)
-    births = source_lookup.reindex(first_sequences).reset_index(drop=True)
+    source_positions=np.searchsorted(native_sequences,first_sequences)
+    if (np.any(source_positions>=len(native_sequences)) or
+            not np.array_equal(native_sequences[source_positions],first_sequences)):
+        raise ValueError('logical births require their original native source row')
+    births = native.iloc[source_positions].reset_index(drop=True)
     births['seq'] = sequence.reindex(first_sequences).to_numpy(np.int64)-1
     births['etype'], births['ord_type'] = 'order', 'L'
     births['order_id'] = initial.order_id.to_numpy(np.int64)
@@ -197,12 +198,20 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     births['qty'] = initial.quantity.to_numpy(np.int64)
     births['price_tick'] = np.where(initial.has_add,initial.display_price,initial.initial_deepest_price).astype(np.int64)
     births['ts'] = pd.to_datetime(initial.first_native_ts.to_numpy())
-    keys = (first_sequences if calibration_projection else
-        pd.MultiIndex.from_arrays([first_sequences, births.order_id.to_numpy(np.int64)],
-            names=pre_lookup.index.names))
-    locations = pre_lookup.index.get_indexer(keys)
-    valid = locations >= 0
-    birth_pre = pre_lookup.iloc[locations[valid]].reset_index()
+    if calibration_projection:
+        trade_positions=np.flatnonzero(pre.event_leg.isin(('trade_bid','trade_ask')).to_numpy())
+        pre_sequences=pre.seq.to_numpy(np.int64)[trade_positions]
+        locations=np.searchsorted(pre_sequences,first_sequences)
+        valid=locations<len(pre_sequences)
+        valid[valid]&=pre_sequences[locations[valid]]==first_sequences[valid]
+        birth_pre=pre.iloc[trade_positions[locations[valid]]].reset_index(drop=True)
+    else:
+        pre_lookup=pre.loc[pre.event_leg.isin(('trade_bid','trade_ask'))].set_index(['seq','action_order_id'])
+        keys=pd.MultiIndex.from_arrays([first_sequences,births.order_id.to_numpy(np.int64)],
+            names=pre_lookup.index.names)
+        locations=pre_lookup.index.get_indexer(keys)
+        valid=locations>=0
+        birth_pre=pre_lookup.iloc[locations[valid]].reset_index()
     entries = births.loc[valid]
     for name in ('seq', 'etype', 'ord_type', 'price_tick', 'qty', 'ts'):
         birth_pre[name] = entries[name].to_numpy()
@@ -382,8 +391,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             variant=variant, take_ownership=True)
     component('public_fields')
     if calibration_projection:
-        public_post['ts']=pd.to_datetime(result.events.set_index('seq').ts.reindex(
-            positions.index[state_positions]).to_numpy())
+        public_post['ts']=result.events.ts.to_numpy('datetime64[ns]')[state_positions]
         result.event_prestate.attrs['szse_post_state_frame']=_PostStateFrame(public_post)
         result.event_prestate.attrs['sse_calibration_projection']='structural_v1'
     handoff = summarize_public_input(result, mapped_facts, clock=channel_index.identity)
