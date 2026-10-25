@@ -13,7 +13,7 @@
 - 服务器运行只在 wenjie 进行，新增 Doris 查询为 0。
 - wangly 正在运行的 corrected344 生产不同步、不中断。
 
-开始前，先把分支 `claude/hopeful-brown-h58ro7` 上已推送的提交快进合入 main：`50d61e1`、`fd1af40`、`0b5556d`，以及本计划和方法判定的提交。
+开始前，先把分支 `claude/hopeful-brown-h58ro7` 上已推送的提交合入 main，保留 main 的独立提交：`50d61e1`、`fd1af40`、`0b5556d`，以及本计划和方法判定的提交。
 
 ## T1 特殊通道价格相似度（代码）
 
@@ -66,7 +66,7 @@
   - 沪市取 `sse_marketability_f26_research_v1.json` 的 r14 工程尺度，只用于方法验收；
   - 深市取 601 日冻结六核（文件 SHA `3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac`）及 corrected344 运行包（`7e086abb8abf3f33a1e97228c8cc9e6ba115e9a9c5a0de2fcfa6ab604d59dd25`）；
   - 定义常数沿用配置 SHA `b93fca07449219a7f92c252baf2e19a476b69a861ccf731673a3d145820cf25f`。
-- **入口：** 复用 `scripts/research_sse_marketability_f26.py` 及其输入路径，新增 `cluster-v2` 和 `special-lane` 两个阶段，并新建配置版本 `sse_marketability_f26_research_v2.json`。cohort、来源、零查询和范围上限与 v1 相同，测试拒绝任何扩大。
+- **入口：** 复用 `scripts/research_sse_marketability_f26.py` 及其输入路径，新增 `cluster-v2` 和 `special-lane` 两个阶段，并新建配置版本 `sse_marketability_f26_research_v2.json`。来源、零查询和冻结 cohort 不变。cluster-v2 与完整 344 列评分限沪市 72 股日、深市 16 股日；T3b 的候选及匹配影响统计另限所列两个深市日期的整市场。各阶段分别测试拒绝越出自身范围。
 
 ### T3a 沪市回归（T1）
 
@@ -102,6 +102,7 @@
 - guard 设为 16 核、100G、swap 0，开启交易时段冻结（交易日 08:50–09:35），使用 `heavy_task` 锁。
 - 结果根目录为 `/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-<YYYYMMDD>/`，上限：持久 1 GiB、诊断 128 MiB、热暂存 4 GiB（计入 scope 内存）、系统盘控制记录 32 MiB。
 - 启动前读取 `quota -w`：低于 2 GiB 时停止，并先处理占用来源。
+- 启动前核对 wenjie 的 S3 当前占用和配额、其他活动任务待写量、系统盘余量，以及热暂存文件系统。预算包含新旧结果共存、待验收分片、发布回读和失败恢复峰值；实际读数与准入结论记入实施记录。
 - 自有热暂存在完整回读后按 `docs/agents/storage-lifecycle.md` 清理；保留材料的最迟复查日为交付后 14 天。
 
 ## T4 交付

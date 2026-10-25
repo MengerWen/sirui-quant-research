@@ -95,6 +95,8 @@ class HorizonSpec:
     theta_wall_seconds: float
     p: float = 1.0
     kernel_floor: float = DEFAULT_KERNEL_FLOOR
+    fixed_horizon_seconds: float | None = None
+    right_boundary_inclusive: bool = True
 
     def __post_init__(self) -> None:
         logic = str(self.logic).strip()
@@ -115,9 +117,18 @@ class HorizonSpec:
         if not 0.0 < floor < 1.0:
             raise ValueError("kernel_floor must be inside (0, 1)")
         object.__setattr__(self, "kernel_floor", floor)
+        if self.fixed_horizon_seconds is not None:
+            fixed = _positive(self.fixed_horizon_seconds, "fixed_horizon_seconds")
+            from .formal_candidate_gates import seconds_to_nanoseconds
+            seconds_to_nanoseconds(fixed)
+            object.__setattr__(self, "fixed_horizon_seconds", fixed)
+        if not isinstance(self.right_boundary_inclusive, bool):
+            raise TypeError('right_boundary_inclusive must be bool')
 
     @property
     def horizon_seconds(self) -> float:
+        if self.fixed_horizon_seconds is not None:
+            return self.fixed_horizon_seconds
         return kernel_horizon_seconds(
             theta_wall_seconds=self.theta_wall_seconds,
             p=self.p,
@@ -668,7 +679,8 @@ def factor_observability(
         valid
         & (timestamp_ns >= window_start_ns)
         & (timestamp_ns < window_end_ns)
-        & (timestamp_ns <= window_end_ns - horizon_ns)
+        & ((timestamp_ns <= window_end_ns - horizon_ns) if spec.right_boundary_inclusive
+           else (timestamp_ns < window_end_ns - horizon_ns))
     )
     return pd.Series(
         pd.array(values, dtype="boolean"),
