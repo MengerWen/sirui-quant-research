@@ -1,0 +1,19 @@
+{
+  "plan_sha256": "9006f6d44401bd8b9d05c239b22c57512781aa4f8facca31fad3199053aff1aa",
+  "checkpoints": [
+    {
+      "removed_objects": 506,
+      "removed_bytes": 393422835,
+      "guard": "active matching reader",
+      "prepared_target_deleted": false
+    },
+    {
+      "removed_objects": 2092,
+      "removed_bytes": 1586145749,
+      "guard": "unreadable process references",
+      "prepared_target": false
+    }
+  ],
+  "resume_revision": "7e75cd6dc38e59723f095b11928228751f7adec1",
+  "permission_or_approval_policy_changed": false
+}

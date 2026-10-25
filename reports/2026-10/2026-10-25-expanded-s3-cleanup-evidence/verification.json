@@ -1,0 +1,33 @@
+{
+  "accounts": {
+    "wenjie": {
+      "objects": 4459,
+      "deleted_bytes": 3372055893,
+      "new_s3_certificate_bytes": 15264915,
+      "net_s3_logical_reduction_bytes": 3356790978,
+      "retained_verified": true,
+      "probe_passed": true,
+      "plan_sha256": "9006f6d44401bd8b9d05c239b22c57512781aa4f8facca31fad3199053aff1aa"
+    },
+    "wangly": {
+      "objects": 1180,
+      "deleted_bytes": 125082660117,
+      "new_s3_certificate_bytes": 3500135,
+      "net_s3_logical_reduction_bytes": 125079159982,
+      "retained_verified": true,
+      "probe_passed": true,
+      "plan_sha256": "b3b00f125591f0440b65ddf531a9b196f2ce02038bf56f3e9ea009f35e691319"
+    }
+  },
+  "deleted_objects": 5639,
+  "deleted_bytes": 128454716010,
+  "new_s3_certificate_bytes": 18765050,
+  "net_s3_logical_reduction_bytes": 128435950960,
+  "cached_reads_before_after": true,
+  "retired_inputs_explicit": true,
+  "windows_tests": 42,
+  "linux_tests": 42,
+  "owned_temporary_worktrees_removed": true,
+  "system_disk_cleanup": false,
+  "physical_free_capacity_not_measured": true
+}

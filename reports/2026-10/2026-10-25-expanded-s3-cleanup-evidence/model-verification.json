@@ -1,0 +1,23 @@
+{
+  "config_model": "gpt-6.1-sol",
+  "config_effort": "xhigh",
+  "turn_contexts": [
+    {
+      "timestamp": "2026-10-24T15:33:30.969Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "timestamp": "2026-10-25T02:49:45.399Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "timestamp": "2026-10-25T03:14:33.300Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ],
+  "subagents": false,
+  "auxiliary_model_calls": false
+}

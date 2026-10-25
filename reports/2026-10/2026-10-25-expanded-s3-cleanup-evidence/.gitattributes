@@ -1,2 +1,1 @@
-*-plan.json -text
-*-receipt.json -text
+*.json -text

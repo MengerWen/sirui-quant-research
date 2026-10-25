@@ -1,0 +1,98 @@
+{
+  "cache-after.json": {
+    "bytes": 1038,
+    "sha256": "70d0a51011bd7a1b0dea5793dfffa8b0fc8de1f05f500572cac6bd481f69d52e"
+  },
+  "cache-before.json": {
+    "bytes": 699,
+    "sha256": "ea149299cf2966bd1ce7f811aa41c2d37433fe0c230a65fff63a5b97fc369e1a"
+  },
+  "model-verification.json": {
+    "bytes": 510,
+    "sha256": "e915167d857495f23fe19eb2acd34fd9cdf9c6c7c416ad67672aad9c72abfa33"
+  },
+  "verification.json": {
+    "bytes": 1101,
+    "sha256": "af8f5979c9ae8af1307ba5d4271bad39e4fc9358872dbedf45ad9819468b4718"
+  },
+  "wangly-final-state.json": {
+    "bytes": 3178,
+    "sha256": "d159076a1e6cfc44326cd4aab49a0de9a5a08e468659b2fe9a60ed36a09eb118"
+  },
+  "wangly-linux-tests.txt": {
+    "bytes": 7332,
+    "sha256": "57c8d190a6ad1b7976f9aeee0bb5091367c0095bae6e504a9eb03afdd5c07f7e"
+  },
+  "wangly-plan.json": {
+    "bytes": 1987247,
+    "sha256": "b3b00f125591f0440b65ddf531a9b196f2ce02038bf56f3e9ea009f35e691319"
+  },
+  "wangly-receipt.json": {
+    "bytes": 1152929,
+    "sha256": "6b5294974f529eeec36addda5efdf485223664e1b5a4af6457baf5a9f1e4da04"
+  },
+  "wangly-retirement.json": {
+    "bytes": 359959,
+    "sha256": "9d02d0ec9943cd28f0d2d401b3506913eef2be1e4da3c0034b0f34ea523a46dc"
+  },
+  "wangly-verification.json": {
+    "bytes": 437,
+    "sha256": "f6c3e698335e99b309a90ff6cf66160f9fdd934bca0e1c08edbea9b15dbf59d9"
+  },
+  "wenjie-cache-after.json": {
+    "bytes": 369,
+    "sha256": "103da9b079792c704553a741000b391e2f7e91e15a0a693f372d00933367509d"
+  },
+  "wenjie-cache-before.json": {
+    "bytes": 229,
+    "sha256": "4fb4d4112fca578565bb31750a8eab73002129aa6c8d88e753a351f743426832"
+  },
+  "wenjie-final-attempt-resources.txt": {
+    "bytes": 1069,
+    "sha256": "9dab01d79b6d6d88144d22a850f02d0c81ab5619416a9105dd29623914413fdb"
+  },
+  "wenjie-final-linux-tests.txt": {
+    "bytes": 7570,
+    "sha256": "4ad592755eba2f269b070221093343c3d506a9c716b5c365f576897e49308a07"
+  },
+  "wenjie-final-state.json": {
+    "bytes": 3425,
+    "sha256": "b7c92013f50e19f9d74932c3a0caa26f8961ac38bdb502e80534555d686b1ae9"
+  },
+  "wenjie-first-attempt-resources.txt": {
+    "bytes": 1098,
+    "sha256": "b8e17f222ea3fcabe4c1bae685e7e3dd025d3c3412f6478e5f5e360cc318edbb"
+  },
+  "wenjie-linux-tests.txt": {
+    "bytes": 7332,
+    "sha256": "672069bd06be9bfc100eb6a4fb18b976f9de372b6fb73cabe8530ac769d47faf"
+  },
+  "wenjie-plan.json": {
+    "bytes": 8657292,
+    "sha256": "9006f6d44401bd8b9d05c239b22c57512781aa4f8facca31fad3199053aff1aa"
+  },
+  "wenjie-policy-tests.txt": {
+    "bytes": 98,
+    "sha256": "b267ff3cae693e205fd0b68870b0e76a8ea563a56b5b0860dc60e50a7e894fcd"
+  },
+  "wenjie-receipt.json": {
+    "bytes": 4880633,
+    "sha256": "14d18760a6846f6e82581c27a867cc903957c6d5d1f2bad60eb0b0f2b580dda5"
+  },
+  "wenjie-resume-checkpoints.json": {
+    "bytes": 560,
+    "sha256": "761dfd27ed6f3536f2cf3c68351a26b6165adb8564763cb96b92c21fb31413fe"
+  },
+  "wenjie-retirement.json": {
+    "bytes": 1726990,
+    "sha256": "b95cf32b9664b908e3bc9f8661c4576c45b157d3d21068a04bb506ed2eb3bdea"
+  },
+  "wenjie-second-attempt-resources.txt": {
+    "bytes": 1105,
+    "sha256": "dd669f09d5a95a3d98ab22ecb8b0899e919ea903c9b2351ec3cda664700cd3aa"
+  },
+  "wenjie-validation-worktree.json": {
+    "bytes": 284,
+    "sha256": "8b23c43c587c572800014536f6bd9deb2e58f49f5e42dc4b3079619ef8ac05b9"
+  }
+}

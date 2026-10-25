@@ -1,0 +1,1 @@
+{"cases": [{"stock": "2026-06-30/002202", "matches": 34475, "sha256": "5f4c1861d9f334f1d5a12e25025774ea2e22dacc604e74c7da10648d40742b87", "cache_read_passed": true}, {"stock": "2025-06-04/002366", "expired_edges_absent": true, "retirement_explicit": true, "receipt_retained": true}], "recomputed": false, "wrote_business_outputs": false, "after_batch_completed": true}
