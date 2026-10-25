@@ -115,7 +115,7 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
         pair_lifecycle_projection=direct_pairs, pair_direct_preparation=direct_pairs,
         pair_candidate_batch_config=COUNT_PROXY_PAIR_BATCH_CONFIG,
         pair_candidate_sinks=tuple(sinks), pair_execution_plan=execution, pair_scoring_mode='stream',
-        pair_candidate_replay=candidate_replay if structural and candidate_replay.ready else None,
+        pair_candidate_replay=candidate_replay if structural and candidate_replay is not None and candidate_replay.ready else None,
         retain_market_impacts_dataframe=True, capture_exactness_evidence=False,
         compute_pair_logical_fingerprint=False, collect_pair_replacement_order_ids=False,
         full_pair_enumeration_audit=False)

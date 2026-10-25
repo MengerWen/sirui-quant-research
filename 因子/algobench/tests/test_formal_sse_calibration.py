@@ -76,6 +76,28 @@ def test_public_kernel_direct_arrays_match_lifecycle_candidate_summary(monkeypat
             quote=quote, config=kernel_config(), direct_pairs=False)
 
 
+def test_structural_build_accepts_the_default_candidate_producer(monkeypatch):
+    from types import SimpleNamespace
+    import pandas as pd
+    from dataclasses import replace
+    from test_sse_public_adapter import WINDOW
+    from algobench import formal_engine
+    from algobench.formal_factor_input import FactorInputOptions
+    from algobench.formal_sse_calibration import _build
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    received={}
+    def build(events,**kwargs):
+        received.update(kwargs)
+        return 'built'
+    monkeypatch.setattr(formal_engine,'build_shared_artifacts',build)
+    value=SimpleNamespace(events=pd.DataFrame(),event_prestate=pd.DataFrame(),
+        options=FactorInputOptions(public_order_behavior=True,response_variant='px'))
+    quote=resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
+    assert _build(value,window_spec=replace(WINDOW,market='XSHG'),quote=quote,
+        sinks=(),execution=None)=='built'
+    assert received['pair_candidate_replay'] is None
+
+
 @pytest.mark.parametrize('budget_bytes',[1,1024**2])
 def test_current_run_candidates_preserve_fresh_kernels_and_supports(monkeypatch,budget_bytes):
     pytest.importorskip('numba')
