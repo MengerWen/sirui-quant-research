@@ -110,7 +110,9 @@ def validate_record(record):
 def publish_record(prefix, rows, *, plan_sha256, revision, reason):
     record = dict(schema=SCHEMA, status="retired", prefix=prefix, plan_sha256=plan_sha256,
                   revision=revision, reason=reason, targets=sorted(rows, key=lambda v: v["key"]),
-                  recovery_policy="Historical calibration intermediates and per-stock uncertainty are retired; no full replay guarantee")
+                  recovery_policy=("Listed legacy matching edges are retired; final factor panels, daily statistics and reference dates remain; no edge byte replay guarantee"
+                      if prefix == WENJIE_MATCHING_ROOT else
+                      "Historical calibration intermediates and per-stock uncertainty are retired; no full replay guarantee"))
     record["content_sha256"] = content_hash(record)
     validate_record(record)
     path = record_path(prefix)
