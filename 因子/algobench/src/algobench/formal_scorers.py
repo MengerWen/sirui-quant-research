@@ -2796,6 +2796,7 @@ def _aggressive_cluster_artifact(
     key = cluster_cache_key(params)
 
     def build() -> AggressiveClusterArtifact:
+        from .formal_chains import aggressive_cluster_schema
         return build_aggressive_clusters(
             artifacts.lifecycle,
             artifacts.event_prestate,
@@ -2806,6 +2807,7 @@ def _aggressive_cluster_artifact(
             c_depth_consumption=params.c_depth_consumption,
             c_state_response_ratio=params.c_state_response_ratio,
             order_prestate_by_id=_shared_order_prestate(artifacts),
+            schema_version=aggressive_cluster_schema(params),
         )
 
     if workspace is None:

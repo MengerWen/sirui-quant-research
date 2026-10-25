@@ -52,3 +52,11 @@ CPU 重阶段总预算 16 核，原生线程每进程 1；guard 100G、swap 0，
 核心评分、配对及缓存回归 149 项通过。引擎、运行身份及定参入口检查 138 项通过、5 项跳过、21 项失败；在 T1 前的 `68d8b8fe` 隔离检出上，同批测试的通过、跳过数和 21 个失败节点完全相同。失败涉及已有样例的证据窗口、初始撮合要求及本机缺少 numba；不将它们报告为通过。两版完整日志在 `.artifacts/pre-factor-method-checks/`，节点清单在 `reports/2026-10/2026-10-26-pre-factor-method-checks-evidence/t1-local-tests.json`。
 
 为隔离这项对照，临时创建 detached worktree `.artifacts/pre-factor-baseline-68d`，所属任务为本计划；它只运行修正前测试，日志保存于主检出。确认无独有改动后清理。
+
+## 服务器与 T2 公共能力检查
+
+临时对照检出已通过 `git worktree remove` 清理，原位置确认不存在。T1 在 `wenjie/main` 的 `f2af82a8a2ecb9aa78fc120a618170cca0624766` 上通过 213 项测试；实际环境为 `/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python`。同步前已核对清洁状态、ignored 材料、worktree 及当前进程的 cwd、fd、maps 引用；ignored 材料保留。
+
+v2 连接复用 `_ragged_window_pairs`，每批最多 250000 条时间候选；用 `_ordered_edges` 分别保留两端最优边，再将其并集交给 `match_candidate_edges(mode='mutual_best')`。两端全局最佳均在并集中，其他边的删去不会改变 mutual_best 结果。每股内存为批大小加节点数的量级，不保存全部候选。
+
+v2 连接、原链评分、v1 观察证书和缓存回归 53 项通过，覆盖与完整枚举匹配器的独立对照、7/3 条候选的小批次、输入倒序及精确边界。固定观察期限的公共表达支持显式的闭/开右边界；当前只提供能力，尚未替待确认的 f26/f27 选择边界。

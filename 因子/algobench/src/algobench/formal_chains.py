@@ -15,12 +15,20 @@ from typing import Mapping
 import numpy as np
 import pandas as pd
 
-from .formal_pairing import match_candidate_edges
-from .formal_primitives import sat, stretched_exponential_kernel
+from .formal_pairing import match_candidate_edges, _ordered_edges
+from .formal_primitives import sat, stretched_exponential_kernel, _ragged_window_pairs
 
 
 CHAIN_SCHEMA_VERSION = "chain_v1"
-AGGRESSIVE_CLUSTER_SCHEMA_VERSION = "aggressive_cluster_v1"
+AGGRESSIVE_CLUSTER_SCHEMA_VERSION_V1 = "aggressive_cluster_v1"
+AGGRESSIVE_CLUSTER_SCHEMA_VERSION = "aggressive_cluster_v2"
+AGGRESSIVE_LINK_NANOSECONDS = 3_110_000_000
+
+
+def aggressive_cluster_schema(params: object) -> str:
+    """历史登记显式使用旧匹配维度；v2 登记使用 mutual_best。"""
+    return (AGGRESSIVE_CLUSTER_SCHEMA_VERSION if getattr(params, "matching", None) == "match_mutual_best"
+            else AGGRESSIVE_CLUSTER_SCHEMA_VERSION_V1)
 
 CHAIN_COLUMNS = (
     "schema_version",
@@ -394,6 +402,7 @@ def build_aggressive_clusters(
     c_depth_consumption: float,
     c_state_response_ratio: float,
     order_prestate_by_id: Mapping[int, object] | None = None,
+    schema_version: str = AGGRESSIVE_CLUSTER_SCHEMA_VERSION,
 ) -> AggressiveClusterArtifact:
     """Cluster consecutive same-side orders with formally aggressive trades."""
 
@@ -466,7 +475,7 @@ def build_aggressive_clusters(
                 "order_id": order_id,
                 "submit_seq": int(row.submit_seq),
                 "submit_ts": pd.Timestamp(row.submit_ts),
-                "submit_qty": float(row.submit_qty),
+                "submit_qty": row.submit_qty,
                 "aggressive_traded_qty": sum(
                     float(event["qty"]) for event in active_trades
                 ),
@@ -480,12 +489,12 @@ def build_aggressive_clusters(
             }
         )
     return _cluster_aggressive_rows(node_rows, wall_scale=wall_scale, event_scale=event_scale,
-        qty_scale=qty_scale, power=power, depth_scale=depth_scale)
+        qty_scale=qty_scale, power=power, depth_scale=depth_scale, schema_version=schema_version)
 
 
 def regroup_aggressive_clusters(nodes: pd.DataFrame, *, theta_wall_seconds: float,
         theta_events: float, theta_qty: float, p: float, c_depth_consumption: float,
-        c_state_response_ratio: float) -> AggressiveClusterArtifact:
+        c_state_response_ratio: float, schema_version: str = AGGRESSIVE_CLUSTER_SCHEMA_VERSION) -> AggressiveClusterArtifact:
     """复用正式节点和同一归组正文；只重算当前参数所需的统计。"""
     if tuple(nodes.columns) != AGGRESSIVE_NODE_COLUMNS or nodes.order_id.duplicated().any():
         raise ValueError('aggressive regrouping requires unique certified formal nodes')
@@ -500,14 +509,32 @@ def regroup_aggressive_clusters(nodes: pd.DataFrame, *, theta_wall_seconds: floa
         wall_scale=_positive(theta_wall_seconds,'theta_wall_seconds'),
         event_scale=_positive(theta_events,'theta_events'),
         qty_scale=_positive(theta_qty,'theta_qty'),power=_positive(p,'p'),
-        depth_scale=_positive(c_depth_consumption,'c_depth_consumption'))
+        depth_scale=_positive(c_depth_consumption,'c_depth_consumption'),schema_version=schema_version)
 
 
-def _cluster_aggressive_rows(node_rows, *, wall_scale, event_scale, qty_scale, power, depth_scale):
+def _cluster_aggressive_rows(node_rows, *, wall_scale, event_scale, qty_scale, power, depth_scale,
+        schema_version=AGGRESSIVE_CLUSTER_SCHEMA_VERSION):
+    if schema_version not in (AGGRESSIVE_CLUSTER_SCHEMA_VERSION_V1, AGGRESSIVE_CLUSTER_SCHEMA_VERSION):
+        raise ValueError('unsupported aggressive cluster schema version')
+    if schema_version == AGGRESSIVE_CLUSTER_SCHEMA_VERSION and power != 1.:
+        raise ValueError('aggressive cluster v2 requires p=1')
     if not node_rows:
+        nodes, clusters = _empty_aggressive_nodes(), _empty_aggressive_clusters()
+        for frame in (nodes, clusters):
+            frame.attrs['aggressive_cluster_schema_version'] = schema_version
         return AggressiveClusterArtifact(
-            nodes=_empty_aggressive_nodes(), clusters=_empty_aggressive_clusters()
+            nodes=nodes, clusters=clusters, schema_version=schema_version
         )
+
+    if schema_version == AGGRESSIVE_CLUSTER_SCHEMA_VERSION:
+        clusters, link_quality = _mutual_aggressive_groups(node_rows, wall_scale, event_scale, qty_scale)
+    else:
+        clusters, link_quality = _adjacent_aggressive_groups(node_rows, wall_scale, event_scale, power)
+    return _aggressive_cluster_statistics(node_rows, clusters, link_quality,
+        qty_scale=qty_scale,depth_scale=depth_scale,schema_version=schema_version)
+
+
+def _adjacent_aggressive_groups(node_rows, wall_scale, event_scale, power):
 
     clusters: list[list[int]] = []
     link_quality: dict[tuple[int, int], float] = {}
@@ -561,14 +588,87 @@ def _cluster_aggressive_rows(node_rows, *, wall_scale, event_scale, qty_scale, p
         if current:
             clusters.append(current)
 
+    return clusters, link_quality
+
+
+def _mutual_aggressive_groups(node_rows, wall_scale, event_scale, qty_scale):
+    """分批保留两端最优边，再由公共 mutual_best 匹配；内存不随候选边总数增长。"""
+    nodes = pd.DataFrame(node_rows).reset_index(names='_index')
+    best_left = best_right = None
+    edge_key = ['cancel_order_id', 'cancel_seq', 'replacement_order_id']
+    for _, side in nodes.groupby('side', sort=True):
+        side = side.sort_values(['aggressive_first_ts','aggressive_first_seq','order_id'],kind='stable')
+        indices = side['_index'].to_numpy(np.int64)
+        seq = side.aggressive_first_seq.to_numpy(np.int64)
+        stamps = pd.to_datetime(side.aggressive_first_ts).to_numpy(dtype='datetime64[ns]').view(np.int64)
+        quantities = np.asarray([_positive_integer_quantity(q) for q in side.submit_qty],dtype=np.int64)
+        ids = side.order_id.to_numpy(np.int64)
+        starts = np.searchsorted(stamps,stamps,side='left')
+        stops = np.searchsorted(stamps,stamps+AGGRESSIVE_LINK_NANOSECONDS,side='right')
+        for left,right in _ragged_window_pairs(starts,stops):
+            # 差值除以 10 的整数比较等价于 10*|Δq|<=min(q)，避免乘法溢出。
+            eligible = ((seq[right]>seq[left]) & (quantities[left]>0) & (quantities[right]>0)
+                & (np.abs(quantities[right]-quantities[left])<=np.minimum(quantities[left],quantities[right])//10))
+            left,right = left[eligible],right[eligible]
+            if not len(left):
+                continue
+            wall = (stamps[right]-stamps[left])/1e9
+            events = np.maximum(seq[right]-seq[left]-1,0)
+            quality = np.sqrt(np.exp(-wall/wall_scale)*np.exp(-events/event_scale))
+            score = quality*np.exp(-np.abs(np.log(quantities[right]/quantities[left]))/qty_scale)
+            # 前驱映射为 cancel，后继映射为 replacement；同分沿用公共排序。
+            frame = pd.DataFrame(dict(cancel_order_id=ids[left],cancel_seq=seq[left],
+                replacement_order_id=ids[right],replacement_submit_seq=seq[right],
+                abs_delta_t_seconds=wall,edge_score=score,time_similarity=quality,
+                _left_index=indices[left],_right_index=indices[right]))
+            ordered = _ordered_edges(frame,'edge_score')
+            local_left = ordered.drop_duplicates(['cancel_order_id','cancel_seq'])
+            local_right = ordered.drop_duplicates('replacement_order_id')
+            best_left = (local_left if best_left is None else _ordered_edges(
+                pd.concat([best_left,local_left],ignore_index=True),'edge_score').drop_duplicates(['cancel_order_id','cancel_seq']))
+            best_right = (local_right if best_right is None else _ordered_edges(
+                pd.concat([best_right,local_right],ignore_index=True),'edge_score').drop_duplicates('replacement_order_id'))
+    if best_left is None:
+        return [[i] for i in range(len(node_rows))], {}
+    # 每端的全局最佳边均保留在并集中；删去其他候选不改变 mutual_best。
+    selected = match_candidate_edges(pd.concat([best_left,best_right],ignore_index=True).drop_duplicates(edge_key),mode='mutual_best')
+    # to_dict 保持带下划线列名，避免 namedtuple 重命名索引字段。
+    successors = {int(row['_left_index']):int(row['_right_index']) for row in selected.to_dict('records')}
+    predecessors = set(successors.values())
+    quality = {(int(row['_left_index']),int(row['_right_index'])):float(row['time_similarity'])
+               for row in selected.to_dict('records')}
+    groups = []
+    for root in range(len(node_rows)):
+        if root in predecessors:
+            continue
+        path = [root]
+        while path[-1] in successors:
+            path.append(successors[path[-1]])
+        groups.append(path)
+    return groups, quality
+
+
+def _positive_integer_quantity(value):
+    if isinstance(value,(bool,np.bool_)):
+        return 0
+    try:
+        integer = int(value)
+        return integer if integer>0 and integer<=np.iinfo(np.int64).max and integer==value else 0
+    except (TypeError,ValueError,OverflowError):
+        return 0
+
+
+def _aggressive_cluster_statistics(node_rows, clusters, link_quality, *, qty_scale, depth_scale, schema_version):
+    def group_key(values):
+        first = min(int(node_rows[index]['aggressive_first_seq']) for index in values)
+        return ((first,min(int(node_rows[index]['order_id']) for index in values))
+                if schema_version == AGGRESSIVE_CLUSTER_SCHEMA_VERSION else first)
+
     cluster_rows: list[dict[str, object]] = []
     for number, indices in enumerate(
         sorted(
             clusters,
-            key=lambda values: min(
-                int(node_rows[index]["aggressive_first_seq"])
-                for index in values
-            ),
+            key=group_key,
         ),
         start=1,
     ):
@@ -583,6 +683,8 @@ def _cluster_aggressive_rows(node_rows, *, wall_scale, event_scale, qty_scale, p
         group = [node_rows[index] for index in group_indices]
         for node in group:
             node["cluster_id"] = cluster_id
+            node["schema_version"] = schema_version
+            node["submit_qty"] = float(node["submit_qty"])
         intervals = [
             max(
                 (
@@ -644,7 +746,7 @@ def _cluster_aggressive_rows(node_rows, *, wall_scale, event_scale, qty_scale, p
         )
         cluster_rows.append(
             {
-                "schema_version": AGGRESSIVE_CLUSTER_SCHEMA_VERSION,
+                "schema_version": schema_version,
                 "cluster_id": cluster_id,
                 "date": str(group[0]["date"]),
                 "code": str(group[0]["code"]),
@@ -675,9 +777,9 @@ def _cluster_aggressive_rows(node_rows, *, wall_scale, event_scale, qty_scale, p
     nodes = nodes.sort_values(["aggressive_first_seq", "order_id"], kind="mergesort")
     nodes = nodes.reset_index(drop=True).loc[:, AGGRESSIVE_NODE_COLUMNS]
     result = pd.DataFrame(cluster_rows, columns=AGGRESSIVE_CLUSTER_COLUMNS)
-    nodes.attrs["aggressive_cluster_schema_version"] = AGGRESSIVE_CLUSTER_SCHEMA_VERSION
-    result.attrs["aggressive_cluster_schema_version"] = AGGRESSIVE_CLUSTER_SCHEMA_VERSION
-    return AggressiveClusterArtifact(nodes=nodes, clusters=result)
+    nodes.attrs["aggressive_cluster_schema_version"] = schema_version
+    result.attrs["aggressive_cluster_schema_version"] = schema_version
+    return AggressiveClusterArtifact(nodes=nodes, clusters=result, schema_version=schema_version)
 
 
 def _order_prestate_map(event_prestate: pd.DataFrame) -> Mapping[int, Mapping[str, object]]:

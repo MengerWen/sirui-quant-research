@@ -19,8 +19,8 @@ SCORERS={'f26':score_aggressive_burst,'f27':score_child_execution_sequence}
 
 
 def cluster_arguments(params):
-    return {key:getattr(params,key) for key in ('theta_wall_seconds','theta_events','theta_qty','p',
-        'c_depth_consumption','c_state_response_ratio')}
+    return dict(schema_version='aggressive_cluster_v1',**{key:getattr(params,key) for key in (
+        'theta_wall_seconds','theta_events','theta_qty','p','c_depth_consumption','c_state_response_ratio')})
 
 
 def explicit_parameters(kernels,constants):

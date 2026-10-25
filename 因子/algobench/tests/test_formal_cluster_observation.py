@@ -11,7 +11,7 @@ from test_formal_chain_scorers import _active_artifacts,_ts
 
 
 def parameters(wall=10.,events=1000.):
-    return dict(theta_wall_seconds=wall/math.log(100),theta_events=events/math.log(100),
+    return dict(schema_version='aggressive_cluster_v1',theta_wall_seconds=wall/math.log(100),theta_events=events/math.log(100),
         theta_qty=1.,p=1.,c_depth_consumption=1.,c_state_response_ratio=1.)
 
 
