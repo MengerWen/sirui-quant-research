@@ -43,6 +43,27 @@ def test_resident_phase_uses_every_original_owner_after_global_binding(monkeypat
         for row in rows)
 
 
+def test_structural_stock_releases_consumed_owner_after_complete_collection(monkeypatch,tmp_path):
+    value=SimpleNamespace(lifecycle=[1,2])
+    closed=[]
+    replay=SimpleNamespace(close=lambda:closed.append(True))
+    monkeypatch.setattr(pilot,'PHASE','structure')
+    monkeypatch.setattr(pilot,'PHASES',{'600000':SimpleNamespace(excluded=False)})
+    monkeypatch.setattr(pilot,'INPUT_CACHE',{'600000':dict(value=value,native_events=3,candidate_replay=replay),
+        '600001':dict(value=object())})
+    monkeypatch.setattr(pilot,'HOT',tmp_path)
+    monkeypatch.setattr(pilot,'resolve_quote_tick_metadata',lambda **kwargs:object())
+    def collect(actual,**kwargs):
+        assert actual is value and kwargs['candidate_replay'] is replay
+        assert '600000' not in pilot.INPUT_CACHE and '600001' in pilot.INPUT_CACHE
+        return SimpleNamespace(supports={},telemetry=SimpleNamespace(collector_seconds={})),{}, {},{}
+    monkeypatch.setattr(pilot,'collect_structural',collect)
+    row=pilot.collect_stock('600000')
+    assert row['status']=='passed' and row['events']==3 and row['orders']==2
+    assert row['input_cache_hit'] and closed==[True]
+    assert set(pilot.INPUT_CACHE)=={'600001'}
+
+
 def test_resident_schedule_balances_both_phase_costs_independently_of_input_order():
     import numpy as np
     costs={str(i):(10.,1.) if i%2 else (1.,10.) for i in range(36)}

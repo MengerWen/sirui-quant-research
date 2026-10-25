@@ -131,7 +131,7 @@ def collect_stock(code):
     try:
         if PHASES[code].excluded:
             return dict(code=code, status='excluded', reason='certified_phase')
-        cached = INPUT_CACHE.get(code) if PHASE != 'kernel' else None
+        cached = INPUT_CACHE.pop(code,None) if PHASE != 'kernel' else None
         candidate_replay = cached.get('candidate_replay') if cached is not None else None
         restore_seconds = pack_seconds = 0.
         if cached is not None:
