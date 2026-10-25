@@ -641,9 +641,21 @@ def test_direct_pair_preparation_aligns_canonical_and_permuted_prestate_by_order
     from algobench.event_windows import split_event_windows
     windows = split_event_windows(canonicalize_event_block(_synthetic_events()))
     prestate = build_event_prestate(windows)
-    expected, _ = _prepare_direct_pair_inputs(windows, prestate)
+    expected, prepared = _prepare_direct_pair_inputs(windows, prestate)
     actual, _ = _prepare_direct_pair_inputs(windows, prestate.sample(frac=1., random_state=17))
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+    frame,compact=_prepare_direct_pair_inputs(windows,prestate,materialize_lifecycle=False)
+    assert frame is None
+    from dataclasses import fields
+    for name in ('orders','cancels','child_csr'):
+        left,right=getattr(prepared,name),getattr(compact,name)
+        for field in fields(left):
+            a,b=getattr(left,field.name),getattr(right,field.name)
+            if isinstance(a,np.ndarray):
+                assert a.dtype==b.dtype
+                np.testing.assert_equal(a,b)
+            else:
+                assert a==b
 
 
 def test_direct_pair_preparation_supports_structural_reducer():

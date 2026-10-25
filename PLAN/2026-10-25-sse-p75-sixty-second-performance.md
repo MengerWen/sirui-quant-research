@@ -118,4 +118,6 @@
 
 `clean_lifecycle(materialize_children=False)` 已停用逐笔字典，但仍把全部事件的序列、ID、价格和时间转为 Python 列表，并逐条规范化未消费的 vendor_trade；这些值只在子事件物化时读取。标量入口改用原只读时间数组及向量索引，未被消费的子事件列表转换留在 materialize_children 分支。`inferred_optional` 在无缺失时直接交付 int64，有缺失时按原 schema 交付含 pd.NA 的 object 数组；全空 vendor_cancel 复用原 None 结果。完整生命周期列、资格和所有标量 dtype 保持不变，用原公开适配的完整标量差分及生命周期测试验收。
 
+`_BuildSharedArtifacts.build_lifecycle` 在显式 FactorInput 或 prepared_pair_lifecycle 存在时，只消费 `_prepare_direct_pair_inputs` 的第二个返回值，却仍重建并丢弃一份 pair lifecycle DataFrame。该函数增加独立物化选择，在已有生命周期的两个调用点直接返回原 orders/cancels/CSR，跳过未被消费的表、可空列、终态和文本数组构造；默认入口仍返回原表。PreparedPairCandidateInputs 的全部字段与原入口逐数组比较，两阶段均沿用同一直接配对逻辑。
+
 上下界的常数以二阶泰勒下界和三阶余项上界校核：`1+t+t²/2` 在 t=0.0010006 时已大于 1/0.999；`1+t+t²/2+(t³/6)/(1-t/4)` 在 t=0.0010004 时小于 1/0.999。较密的指数步长只收紧查询界，输出仍逐条使用原指数、强度和幅度。边界测试覆盖两种步长的相邻浮点、正常和下溢区域。

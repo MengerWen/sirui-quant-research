@@ -1425,7 +1425,8 @@ def make_open5m_kernel_calibration_sink(
 def _prepare_direct_pair_inputs(
     windows: EventWindows,
     event_prestate: pd.DataFrame,
-) -> tuple[pd.DataFrame, PreparedPairCandidateInputs]:
+    *,materialize_lifecycle: bool=True,
+) -> tuple[pd.DataFrame | None, PreparedPairCandidateInputs]:
     from .szse_replay import observable_factor_windows
     windows = observable_factor_windows(windows, event_prestate)
     if windows.canonical_block is None:
@@ -1679,6 +1680,9 @@ def _prepare_direct_pair_inputs(
         remaining_before=remaining_before[valid_cancel],
         cancel_event_qty=cancel_qty[valid_cancel],
     )
+    prepared=PreparedPairCandidateInputs(orders=orders,cancels=cancels,child_csr=csr)
+    if not materialize_lifecycle:
+        return None,prepared
     side_values = np.where(
         orders.side_code == 1,
         "B",
@@ -1763,11 +1767,6 @@ def _prepare_direct_pair_inputs(
             "child_event_window_spec_hash": windows.window_spec.spec_hash,
             "window": windows.window_spec.output_token,
         }
-    )
-    prepared = PreparedPairCandidateInputs(
-        orders=orders,
-        cancels=cancels,
-        child_csr=csr,
     )
     return lifecycle, prepared
 
@@ -3313,13 +3312,13 @@ class _SharedArtifactBuild:
                 value = self.factor_input.lifecycle
                 if self.pair_direct_preparation:
                     _, self.direct_pair_inputs = _prepare_direct_pair_inputs(
-                        self.windows, self.factor_input.event_prestate)
+                        self.windows, self.factor_input.event_prestate,materialize_lifecycle=False)
             elif self.prepared_pair_lifecycle is not None:
                 graph.get(Artifact.PRESTATE)
                 value = self.prepared_pair_lifecycle
                 if self.pair_direct_preparation:
                     _, self.direct_pair_inputs = _prepare_direct_pair_inputs(
-                        self.windows, self.prepared_event_prestate)
+                        self.windows, self.prepared_event_prestate,materialize_lifecycle=False)
             elif self.pair_direct_preparation:
                 started = time.perf_counter()
                 value, self.direct_pair_inputs = _prepare_direct_pair_inputs(
