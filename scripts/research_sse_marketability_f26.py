@@ -28,6 +28,7 @@ MARKET = None
 SOURCE_IDENTITY = None
 CHANNEL_ENDS = {}
 SZSE_COMPLETE = None
+PREFIX_CACHED = {}
 
 
 def load_config(path):
@@ -290,6 +291,8 @@ def stock_inputs_without_baselines(code):
     """旧回环只复用取数/回放接线，不初始化历史引擎或读取因子基线。"""
     common=a.common
     raw=[common.TABLES[name].iloc[common.INDICES[name].get(code,[])] for name in ('order','trade','cancel')]
+    raw=[frame.loc[pd.to_datetime(frame.data_time,format='mixed').lt(DAY+' 09:35:00')]
+         for frame in raw]
     from algobench.szse_replay import ReplayPlan
     from algobench.sse_visible_v3 import public_order_facts
     events=common.events_from_tables(*raw,common.CONFIG,continuous_only=False,passthrough_vendor_side=True)
@@ -299,8 +302,8 @@ def stock_inputs_without_baselines(code):
     return raw,events,plan,facts,{}
 
 
-def prepare_szse_cluster_day(day,tables,source):
-    global DAY,CHANNEL_ENDS
+def prepare_szse_native_day(day,tables):
+    global DAY
     DAY=day;a.DAY=day;a.HOT=HOT
     common=a.common
     from algobench.config import load_config as bench_config
@@ -313,6 +316,12 @@ def prepare_szse_cluster_day(day,tables,source):
     a.source.REPLAY=ReplayOptions(CUTOFF_REPLAY,True)
     a.source.stock_inputs=stock_inputs_without_baselines
     codes=sorted(code for code in common.INDICES['order'] if code.startswith(('00','30')))
+    return codes
+
+
+def prepare_szse_cluster_day(day,tables,source):
+    global CHANNEL_ENDS
+    codes=prepare_szse_native_day(day,tables)
     bases=(600000,601000,603000,605000)
     if len(codes)>4000: raise ValueError('public channel mapping exceeds its certified code space')
     a.FAKE={code:str(bases[i//1000]+i%1000) for i,code in enumerate(codes)}
@@ -533,10 +542,135 @@ def diagnose():
     return dict(cohorts=list(comparisons),research_factor_evaluations=0)
 
 
+def prefix_worker(code):
+    started,cpu=time.perf_counter(),time.process_time()
+    try:
+        from sse_cluster_diagnostics import aggregate_observed_prefix
+        if MARKET=='XSHG':
+            value,diagnostic=public_input(code,projection=False)
+            complete=pd.Series(True,index=pd.Index(value.lifecycle.order_id,name='order_id'))
+        else:
+            from algobench.event_windows import canonicalize_event_block,split_event_windows
+            from algobench.formal_event_replay import build_formal_event_replay
+            from algobench.sse_visible_input import substitute_public_input
+            _,events,plan,facts,_=stock_inputs_without_baselines(code)
+            replay=build_formal_event_replay(split_event_windows(canonicalize_event_block(events,
+                window_spec=a.common.WINDOW)),mode='fused',replay_options=a.source.REPLAY,replay_plan=plan)
+            value=substitute_public_input(events,replay,facts,variant='px')
+            complete=facts.complete
+        reports={};masks={};aggregations=0
+        for axis,cached in PREFIX_CACHED[code].items():
+            evidence=cached['report']['source_evidence']
+            proven=all(evidence[k] for k in ('stream_complete','sequence_order_proven','initial_mechanism_proven'))
+            item=aggregate_observed_prefix(value,cached_vectors=cached['vectors'],cached_report=cached['report'],
+                initial_complete=complete,constants=CONFIG['definition_constants'],source_proven=proven)
+            masks.update({axis+'__'+k:v for k,v in item.pop('masks').items()})
+            reports[axis]=item;aggregations+=item['research_definition_aggregations']
+        result=dict(code=code,status='passed',date=DAY,market=MARKET,reports=reports,masks=masks,
+            research_definition_aggregations=aggregations,research_factor_evaluations=0)
+    except Exception as error:
+        result=dict(code=code,status='error',error=str(error),traceback=traceback.format_exc(limit=10),
+                    research_factor_evaluations=0)
+    result.update(worker_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu)
+    return result
+
+
+def observed_prefix():
+    global MARKET,SOURCE_IDENTITY,PREFIX_CACHED
+    from sse_cluster_diagnostics import compare_vectors,VARIANTS
+    cohort,cohort_sha=frozen_cohort()
+    publication=pilot.ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    original=publication.read_json(ROOT/'cluster-summary.json')
+    if not any(r['reports']['Q']['variants']['baseline']['factors']['f26']['lost_positive_orders']>
+               r['reports']['Q']['variants']['baseline']['factors']['f26']['restored_positive_orders']
+               for day in original['days'] for r in day['records']):
+        raise ValueError('prefix research requires unresolved positive evidence loss')
+    days=[];collections={};total=0
+    for row,old in zip(cohort['cohorts'],original['days']):
+        MARKET=row['market'];SOURCE_IDENTITY=row['source']
+        if old['market']!=MARKET or old['date']!=row['date'] or old['config_sha256']!=CONFIG_SHA:
+            raise ValueError('prefix cached cohort or parameter identity differs')
+        inventory=next(item for item in old['artifacts'] if item['path'].endswith('.npz'))
+        with tempfile.TemporaryDirectory(prefix='prefix-source-',dir=HOT) as temporary:
+            path=Path(temporary)/'vectors.npz'
+            publication.stage_verified(inventory['path'],path,expected_sha256=inventory['sha256'],maximum_bytes=inventory['bytes'])
+            PREFIX_CACHED={}
+            with np.load(path,allow_pickle=False) as archive:
+                for record in old['records']:
+                    code=record['code'];PREFIX_CACHED[code]={}
+                    for axis,report in record['reports'].items():
+                        prefix=code+'__'+axis+'__'
+                        PREFIX_CACHED[code][axis]=dict(report=report,vectors={k[len(prefix):]:archive[k]
+                            for k in archive.files if k.startswith(prefix)})
+        if MARKET=='XSHG':
+            counts,source,paths,shared=read_sse_day(row['date'],clocks=True)
+        else:
+            tables,counts,source=read_szse_day(row['date'])
+            prepare_szse_native_day(row['date'],tables)
+        if source!=row['source']: raise ValueError('prefix input source differs from frozen cohort')
+        records,timing=a.pool_run(prefix_worker,row['codes'],budget=1200,max_workers=16)
+        if len(records)!=len(row['codes']) or any(r['status']=='error' for r in records):
+            pilot.save(ROOT/f'prefix-failure-{MARKET}-{row["date"]}-{a.revision()[:8]}.json',dict(
+                records=[{k:v for k,v in r.items() if k!='masks'} for r in records],timing=timing))
+            raise ValueError('observed-prefix proof or context errors: '+str([r.get('error') for r in records if r['status']=='error']))
+        masks={r['code']+'__'+k:v for r in records for k,v in r['masks'].items()}
+        local=HOT/f'prefix-{MARKET}-{row["date"]}-masks.npz'
+        np.savez_compressed(local,**masks)
+        target=ROOT/local.name
+        sha=pilot.publish_file(local,target,object_publication=publication,prepare_parent=False)
+        with tempfile.TemporaryDirectory(prefix='prefix-mask-restore-',dir=HOT) as temporary:
+            restored=Path(temporary)/local.name
+            publication.stage_verified(target,restored,expected_sha256=sha,maximum_bytes=local.stat().st_size)
+            with np.load(restored,allow_pickle=False) as archive:
+                if set(archive.files)!=set(masks) or any(not np.array_equal(archive[k],v) for k,v in masks.items()):
+                    raise ValueError('prefix observation inventory or values do not restore')
+        result=dict(market=MARKET,date=row['date'],config_sha256=CONFIG_SHA,revision=a.revision(),
+            original_vector_source=inventory,original_cluster_revision=original['revision'],
+            records=[{k:v for k,v in r.items() if k!='masks'} for r in records],timing=timing,
+            observation_masks=dict(path=str(target),sha256=sha,bytes=local.stat().st_size,full_readback=True),
+            research_factor_evaluations=0,research_definition_aggregations=sum(r['research_definition_aggregations'] for r in records))
+        pilot.save(ROOT/f'prefix-{MARKET}-{row["date"]}.json',result)
+        local.unlink();days.append(result);total+=result['research_definition_aggregations']
+        for record in sorted(records,key=lambda r:r['code']):
+            for axis,cached in sorted(PREFIX_CACHED[record['code']].items()):
+                vectors=dict(cached['vectors'])
+                vectors.update({k[len(axis)+2:]:v for k,v in record['masks'].items() if k.startswith(axis+'__')})
+                order=np.argsort(vectors['order_id'],kind='stable')
+                collections.setdefault((MARKET,axis),[]).append({k:v[order] for k,v in vectors.items()})
+        PREFIX_CACHED={};del records
+        if MARKET=='XSHG': release_sse_day(paths,shared)
+        else:
+            a.common.TABLES={};a.common.INDICES={};a.common.CLOSURES=None
+            del tables
+            a.reclaim_worker_memory()
+    comparisons={}
+    for (market,axis),cases in collections.items():
+        output={};ids=np.arange(sum(len(c['order_id']) for c in cases),dtype=np.int64)
+        for factor in ('f26','f27'):
+            output[factor]={}
+            base=np.concatenate([c['baseline__'+factor+'__score'] for c in cases])
+            mask=np.concatenate([c['baseline__'+factor+'__prefix'] for c in cases])
+            for name in VARIANTS:
+                if name=='baseline': continue
+                score=np.concatenate([c[name+'__'+factor+'__score'] for c in cases])
+                observed=np.concatenate([c[name+'__'+factor+'__prefix'] for c in cases])
+                output[factor][name]=compare_vectors(base,score,mask,observed,ids)
+        comparisons[market+'_'+axis]=output
+    result=dict(schema_version='f26-f27-observed-prefix-0935-research-v1',methods=[
+        'f26_observed_prefix_0935_v1','f27_observed_prefix_0935_v1'],config_sha256=CONFIG_SHA,
+        cohort_sha256=cohort_sha,revision=a.revision(),days=days,comparisons=comparisons,
+        original_raw_score_evaluations=original['research_factor_evaluations'],research_factor_evaluations=0,
+        research_definition_aggregations=total,formal_601_days_started=False,
+        formal_factor_production_started=False,engineering_calibration_runs=0,doris_queries=0)
+    pilot.save(ROOT/'prefix-summary.json',result)
+    return dict(research_factor_evaluations=0,research_definition_aggregations=total,
+                original_raw_score_evaluations=original['research_factor_evaluations'])
+
+
 def main():
     global CONFIG,CONFIG_SHA,ROOT,HOT,STAGE
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--stage',required=True,choices=('inventory','marketability','cluster','diagnose'))
+    parser.add_argument('--stage',required=True,choices=('inventory','marketability','cluster','diagnose','prefix'))
     parser.add_argument('--config',type=Path,required=True)
     parser.add_argument('--root',type=Path,required=True)
     parser.add_argument('--hot',type=Path,required=True)
@@ -556,11 +690,12 @@ def main():
     prohibit_queries()
     publication=pilot.ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
     marker=ROOT/({'inventory':'cohort.json','marketability':'marketability-summary.json',
-                  'cluster':'cluster-summary.json','diagnose':'diagnose-summary.json'}[STAGE])
+                  'cluster':'cluster-summary.json','diagnose':'diagnose-summary.json','prefix':'prefix-summary.json'}[STAGE])
     if publication.read_json(marker,optional=True) is not None:
         raise ValueError('research stage is already committed; use its immutable result')
     before=a.scope_sample()
-    result={'inventory':inventory,'marketability':marketability,'cluster':cluster,'diagnose':diagnose}[STAGE]()
+    result={'inventory':inventory,'marketability':marketability,'cluster':cluster,'diagnose':diagnose,
+            'prefix':observed_prefix}[STAGE]()
     after=a.scope_sample()
     pilot.save(ROOT/(STAGE+'-execution.json'),dict(stage=STAGE,result=result,revision=a.revision(),
         config_sha256=CONFIG_SHA,scope_before=before,scope_after=after,

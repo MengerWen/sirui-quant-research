@@ -209,3 +209,58 @@ def analyze_input(value,*,kernels,constants,window_spec,initial_complete,source,
         research_factor_evaluations=evaluations,lifecycle_quality_errors=int((~context.lifecycle_quality_mask).sum()),
         nodes_extracted_once=True),vectors=vectors,certificates=retained_cert,
         edges=edges['baseline'],groups=groups['baseline'].drop(columns=['order_ids','interval_seconds']))
+
+
+def aggregate_observed_prefix(value,*,cached_vectors,cached_report,initial_complete,constants,source_proven):
+    """有界前缀原型：复用原始分数，先精确复核旧归约，再应用新资格。"""
+    if not source_proven:
+        raise ValueError('observed prefix requires certified ordering and initial-execution mechanism')
+    ids=np.asarray(cached_vectors['order_id'])
+    if not np.issubdtype(ids.dtype,np.integer) or len(np.unique(ids))!=len(ids):
+        raise ValueError('prefix cached identities must be unique exact integers')
+    life=value.lifecycle.set_index('order_id',drop=False).reindex(ids).reset_index(drop=True)
+    if len(life)!=len(value.lifecycle) or life.order_id.isna().any():
+        raise ValueError('prefix lifecycle differs from the certified cached order population')
+    complete=initial_complete.reindex(ids)
+    if complete.isna().any() or not complete.to_numpy(bool).all():
+        raise ValueError('prefix prototype scope requires complete initial execution for every order')
+    context=AggregationContext.from_lifecycle(life)
+    if not context.count_base_mask.all():
+        raise ValueError('prefix prototype scope requires certified public count eligibility')
+    coverage=CoverageThresholds(**constants['coverage_thresholds'])
+    cutoff=pd.Timestamp(str(life.date.iloc[0])+' 09:35:00')
+    if not pd.to_datetime(life.submit_ts).lt(cutoff).all():
+        raise ValueError('prefix input contains a public arrival at or beyond the cutoff')
+    output={};masks={};evaluations=0
+    for variant,record in cached_report['variants'].items():
+        if not record['scored']: continue
+        output[variant]={}
+        for factor in SCORERS:
+            prefix=variant+'__'+factor+'__'
+            score=cached_vectors[prefix+'score']
+            native=cached_vectors[prefix+'native']
+            extended=cached_vectors[prefix+'extended']
+            for mode,mask in (('native',native),('extended',extended)):
+                restored=context.reduce_aligned(score,horizon_observable_mask=mask,coverage_thresholds=coverage).as_dict()
+                expected=record['factors'][factor][mode]
+                for key,actual in restored.items():
+                    reference=expected[key]
+                    reference=math.nan if reference is None else float(reference)
+                    if actual!=reference and not (math.isnan(actual) and math.isnan(reference)):
+                        raise ValueError('prefix context differs from certified '+mode+' aggregate: '+key)
+            aggregate=context.reduce_aligned(score,horizon_observable_mask=np.ones(len(ids),bool),
+                                              coverage_thresholds=coverage).as_dict()
+            mask=context.lifecycle_quality_mask&context.count_base_mask&np.isfinite(score)
+            early=(pd.to_datetime(life.submit_ts).lt(cutoff-pd.Timedelta(seconds=30)).to_numpy()
+                   &mask&~extended&(score>0))
+            output[variant][factor]=dict(aggregate=aggregate,old_aggregations_exact=True,
+                observation_comparison=compare_vectors(score,score,native,mask,ids),
+                extension_comparison=compare_vectors(score,score,extended,mask,ids),
+                restored_early_positive_orders=int(early.sum()),
+                restored_early_raw_contribution=float(np.asarray(score)[early].sum()))
+            masks[prefix+'prefix']=mask
+            evaluations+=1
+    return dict(methods=['f26_observed_prefix_0935_v1','f27_observed_prefix_0935_v1'],
+        variants=output,masks=masks,research_factor_evaluations=0,research_definition_aggregations=evaluations,
+        original_scorer_values_reused=True,all_initial_episodes_complete=True,
+        estimand='behavior_observed_before_0935_not_the_final_future_cluster')

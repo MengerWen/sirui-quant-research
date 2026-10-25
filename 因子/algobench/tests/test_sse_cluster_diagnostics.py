@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'scripts'))
-from sse_cluster_diagnostics import analyze_input,compare_vectors
+from sse_cluster_diagnostics import analyze_input,compare_vectors,aggregate_observed_prefix
 from algobench.formal_factor_input import FactorInput,FactorInputOptions
 from algobench.formal_cluster_observation import ClusterObservationSource
 from algobench.cancel_phase_panel import WINDOW
@@ -61,3 +61,30 @@ def test_top_decile_ties_use_integer_identity_and_do_not_fill_missing_scores():
     assert result['entered']==1
     assert result['transitions'][2][0]==1
     assert result['common_top_decile_overlap']==1.
+
+
+def test_observed_prefix_reuses_scores_and_recovers_a_censored_early_member_without_future_facts():
+    value,kernels,constants,complete,source=input_case((1.,299.))
+    kernels['theta_wall_seconds']=100.
+    cached=analyze_input(value,kernels=kernels,constants=constants,window_spec=replace(WINDOW,market='XSHE'),
+                         initial_complete=complete,source=source)
+    result=aggregate_observed_prefix(value,cached_vectors=cached['vectors'],cached_report=cached['report'],
+        initial_complete=complete,constants=constants,source_proven=True)
+    assert result['research_factor_evaluations']==0 and result['original_scorer_values_reused']
+    assert result['variants']['baseline']['f26']['aggregate']['determinable_total_count']==2
+    assert result['variants']['baseline']['f26']['restored_early_positive_orders']==1
+    assert result['variants']['baseline']['f26']['old_aggregations_exact']
+    complete.iloc[0]=False
+    with pytest.raises(ValueError,match='complete initial execution'):
+        aggregate_observed_prefix(value,cached_vectors=cached['vectors'],cached_report=cached['report'],
+            initial_complete=complete,constants=constants,source_proven=True)
+
+
+def test_observed_prefix_rejects_changed_aggregation_weights_before_emitting_new_values():
+    value,kernels,constants,complete,source=input_case()
+    cached=analyze_input(value,kernels=kernels,constants=constants,window_spec=replace(WINDOW,market='XSHE'),
+                         initial_complete=complete,source=source)
+    changed=replace(value,lifecycle=value.lifecycle.assign(submit_qty=[200,100,100]))
+    with pytest.raises(ValueError,match='aggregate'):
+        aggregate_observed_prefix(changed,cached_vectors=cached['vectors'],cached_report=cached['report'],
+            initial_complete=complete,constants=constants,source_proven=True)
