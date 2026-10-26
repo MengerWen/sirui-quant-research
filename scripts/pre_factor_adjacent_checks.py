@@ -27,7 +27,7 @@ def adjacent_diagnostics(artifact):
                 probabilities[value] = 0.
                 continue
             # Integer inversion of 10*abs(q-value)<=min(q,value).
-            low, high = (10*value+10)//11, value+value//10
+            low, high = (10*value+10)//11, min(value+value//10,int(np.iinfo(np.int64).max))
             assert aggressive_quantity_gate(value,low) and aggressive_quantity_gate(value,high)
             assert not aggressive_quantity_gate(value,low-1) and not aggressive_quantity_gate(value,high+1)
             probabilities[value] = (bisect_right(valid,high)-bisect_left(valid,low)-1)/(len(q)-1)

@@ -12,7 +12,8 @@ from test_aggressive_clusters_v2 import node
 from pre_factor_adjacent_checks import adjacent_diagnostics
 
 
-@pytest.mark.parametrize('quantities', [[100,90,91,100,110,111],[10,11,12,10,0,-1],[100,100,100],[100,200,100]])
+@pytest.mark.parametrize('quantities', [[100,90,91,100,110,111],[10,11,12,10,0,-1],[100,100,100],[100,200,100],
+    [int(np.iinfo(np.int64).max)-1,int(np.iinfo(np.int64).max)]])
 def test_independent_size_expectation_equals_exhaustive_formal_integer_gate(quantities):
     rows=[node(i+1,i,qty) for i,qty in enumerate(quantities)]
     result=adjacent_diagnostics(adjacent(rows))
