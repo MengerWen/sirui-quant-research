@@ -24,8 +24,7 @@ def frame_bit_comparison(left, right):
         if pd.api.types.is_float_dtype(a.dtype) and pd.api.types.is_float_dtype(b.dtype):
             x, y = a.to_numpy(), b.to_numpy()
             unsigned = np.dtype('u' + str(x.dtype.itemsize))
-            equal = np.ones(len(a), dtype=bool)
-            equal[valid] = x[valid].view(unsigned) == y[valid].view(unsigned)
+            equal = x.view(unsigned) == y.view(unsigned)
         else:
             equal = np.ones(len(a), dtype=bool)
             equal[valid] = a.to_numpy()[valid] == b.to_numpy()[valid]
@@ -51,7 +50,7 @@ def table_bit_comparison(left, right):
             x, y = (value.to_numpy(zero_copy_only=False) for value in (a, b))
             missing_a, missing_b = np.isnan(x), np.isnan(y)
             unsigned = np.dtype('u'+str(x.dtype.itemsize))
-            valid = ~null_a & ~missing_a & ~missing_b
+            valid = ~null_a
             if (not np.array_equal(missing_a, missing_b)
                     or not np.array_equal(x[valid].view(unsigned), y[valid].view(unsigned))):
                 differences.append(dict(column=field.name, reason='float_bits_or_missing'))

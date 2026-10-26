@@ -239,6 +239,9 @@ def test_output_comparison_detects_one_bit_signed_zero_missing_and_dtype():
         candidate.loc[row, 'value'] = value
         assert not frame_bit_comparison(frame, candidate)['passed']
     assert not frame_bit_comparison(frame, frame.astype('float32'))['passed']
+    nan_payloads = np.array([0x7ff8000000000001, 0x7ff8000000000002], dtype=np.uint64).view(np.float64)
+    assert not frame_bit_comparison(pd.DataFrame({'value':nan_payloads[:1]}),
+        pd.DataFrame({'value':nan_payloads[1:]}))['passed']
 
 
 def test_stock_comparison_checks_all_auxiliary_audits_and_input_identity(tmp_path):
@@ -277,6 +280,9 @@ def test_arrow_output_comparison_preserves_integer_lists_nulls_and_float_bits():
         assert not table_bit_comparison(table, candidate)['passed']
     candidate = table.set_column(1, 'ids', pa.array([[2**60+1], [], None, [1, 2]]))
     assert not table_bit_comparison(table, candidate)['passed']
+    nan_payloads = np.array([0x7ff8000000000001, 0x7ff8000000000002], dtype=np.uint64).view(np.float64)
+    assert not table_bit_comparison(pa.table({'value':pa.array(nan_payloads[:1])}),
+        pa.table({'value':pa.array(nan_payloads[1:])}))['passed']
 
 
 def test_stock_comparison_reads_derived_columns_beyond_declared_hashes(tmp_path):
