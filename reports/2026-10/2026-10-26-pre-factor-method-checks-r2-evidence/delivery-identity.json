@@ -1,0 +1,47 @@
+{
+  "repository": "https://github.com/MengerWen/sirui-quant-research.git",
+  "implementation_revision": "8e48569f6c69632b41d8ba831cd2c9700b2edcb7",
+  "final_code_revision": "e24a821e3876bf2cdbcb4734f3185d6682846918",
+  "adjacent_execution_revision": "78b1eec82277900124f896c337dd7b48eda236b4",
+  "special_lane_execution_revision": "861b44125363389f5be2f0d587411a834768f1ef",
+  "before_revision": "68d8b8febbba91c28d66c9aff2ca68ddb7bba8ed",
+  "wangly": {
+    "account": "wangly",
+    "branch": "main",
+    "head": "5fe63b58b5b1652d4394b97fe504831686657f99",
+    "origin": "git@github.com:MengerWen/sirui-quant-research.git",
+    "production_processes": [
+      720420,
+      720666,
+      720672,
+      4026331,
+      4026351,
+      4026354,
+      4026355,
+      4026356,
+      4026357,
+      4026358,
+      4026359,
+      4026360,
+      4026361,
+      4026362,
+      4026363,
+      4026364,
+      4027795,
+      4027796,
+      4027797,
+      4027798
+    ],
+    "production_running": true,
+    "synchronized": false,
+    "interrupted": false
+  },
+  "worktrees_created": 0,
+  "new_doris_queries": 0,
+  "registration_files": {
+    "PLAN/factor_preregister_intraday_open5m_raw_bank_v7.yaml": "8178072d1757479e496fb82534ec915cdf8a237284d02e3fee8acceaa5891520",
+    "因子/algobench/configs/open5m_corrected_344_scope_v3.json": "38c48b6622141cabc50789062b1c2a5fbe2ae8e97419e9402021a7e79fa3edaa",
+    "因子/algobench/configs/sse_public_340_scope_v3.json": "ccad3d9868155c36dbe6f07ed8e5e9e3967e1c61a6ae675353ad1429c6f28c2d",
+    "因子/algobench/configs/sse_marketability_f26_research_v3.json": "b7651943630f6179994bf2fd9be06b98073a143666fe4ba2b1e2ded71dde4923"
+  }
+}

@@ -6,7 +6,7 @@
 
 **技术环境：** Python、NumPy、pandas、Arrow、现有受保护服务器运行入口。
 
-**当前状态：** T1、T2 代码与登记已进入 main；`cluster-v2` 完成冻结 cohort 的 G1 及部分 G2 检查，但 G3 三组均未通过，已按原计划停止。T3a、T3b、其余 G2 和诊断未完成，不登记“已实施”。详见[验收报告](../reports/2026-10/2026-10-26-pre-factor-method-checks.md)。
+**当前状态：** [r2 计划](2026-10-26-pre-factor-method-corrections-r2.md)的 R1–R4 已完成。相邻 v2 的 G1、G2、G3 均通过；特殊通道、tiny 五股和深市 344 列影响已验收，最终 wenjie 回归 221 项通过。当前结论及版本见 [r2 验收报告](../reports/2026-10/2026-10-26-pre-factor-method-checks-r2.md)。下文 T1–T4 记录对应原计划的分阶段运行，历史数值及原停止状态保留用于追溯。
 
 ## 审阅及版本
 

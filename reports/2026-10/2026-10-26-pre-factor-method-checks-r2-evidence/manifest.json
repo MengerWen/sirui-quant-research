@@ -1,0 +1,81 @@
+{
+  "report": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2.md",
+  "report_sha256": "e3e26177c573c90674be80c154b18e9ad66e9a1a461d99eb1c6f148a8fa5d45b",
+  "files": [
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/cluster-adjacent-execution.json",
+      "bytes": 3889,
+      "sha256": "b96ecb7b6637f2909a985132ba1ed9b150c932094e6f8460bccb3794d3b4b719"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/cluster-adjacent-guard.json",
+      "bytes": 6786,
+      "sha256": "2bddcde4b9bb0ec2883a84d4abdcab91642eeb6b7aaaa74fc21da45c448ef691"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/cluster-adjacent-summary.json",
+      "bytes": 634718,
+      "sha256": "30e6ef704f265f585f4b20cd555dc0074f87af3e39dc2b75bcd1f87faefed62a"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/delivery-identity.json",
+      "bytes": 1664,
+      "sha256": "3c07e63e9ea8fbdafa8a75b09aa79e065706a4f8d6f0324c3de229cb11737eb2"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/execution-attempts.json",
+      "bytes": 25326,
+      "sha256": "2fb7bc888cd437f4d6891120d9437e9193148de6c48c6b46382b75778fa571e5"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/final-server-tests-guard.json",
+      "bytes": 8042,
+      "sha256": "147cba90de966d6a90475a6cf21ede8a8a8138f410f553afaf9914b564c0213b"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/model-audit.json",
+      "bytes": 347,
+      "sha256": "9d90dba2955806013c946805020ebab8706c128e6356d6dcb163f3433844ad9a"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/r2-server-tests-guard.json",
+      "bytes": 7231,
+      "sha256": "9ae21d11500eb4f8f2b72ff06df964cae9166a51e3c20662ce4b7715c1954f55"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/r3-server-tests-guard.json",
+      "bytes": 6390,
+      "sha256": "96b670e9e1d2f60354f67869e2ef3b683e2f81708c9b7e9f25953bf34906f9d0"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/special-lane-execution.json",
+      "bytes": 2840,
+      "sha256": "2760c9c29765d63c39cc0dedaacab0730e80e78904288d61d46c0b648af8cc6f"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/special-lane-guard.json",
+      "bytes": 7013,
+      "sha256": "7296b07e2ddaf6c9f53326b28d69083603ab8dc1974285705d01807ab294d620"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/special-lane-summary.json",
+      "bytes": 12972,
+      "sha256": "78d2e800535163701798acdc6c750fec1e234816154e1e6af400798a48055a1d"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/storage-closeout-publication.json",
+      "bytes": 452,
+      "sha256": "b3960ac1f0dcea58bf66f6a07562135a6ce26c09695596ec97dabfaf352aaa5b"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/storage-closeout.json",
+      "bytes": 28530,
+      "sha256": "4f221d46119d39862b333268159332857cd623aed54db2f899875d938f1e9234"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-r2-evidence/storage-readback.json",
+      "bytes": 27800,
+      "sha256": "6bf89ed36356bbe4ac90861d27db1fef5174ed0a95c1528e18be619e47eb2339"
+    }
+  ]
+}

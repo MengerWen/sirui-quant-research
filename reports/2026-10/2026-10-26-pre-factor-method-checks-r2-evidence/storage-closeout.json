@@ -1,0 +1,716 @@
+{
+  "timestamp": "2026-10-26T02:50:05.292976+00:00",
+  "result_objects": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/adjacent-r01/cleanup/cluster-adjacent-2024-10-08/cleanup/2024-10-08-plan.json",
+      "bytes": 7167,
+      "sha256": "5f08f43634e41d5433fcf3bb94d39b8b6e5c2411255b31ab253e2dff1bc84558"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/adjacent-r01/cleanup/cluster-adjacent-2024-10-08/cleanup/2024-10-08.json",
+      "bytes": 144,
+      "sha256": "08138e083f1e4d14ea870b14440ff53d48e9304b10f891d681169aed218e5493"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/adjacent-r01/cleanup/cluster-adjacent-2025-07-01/cleanup/2025-07-01-plan.json",
+      "bytes": 5143,
+      "sha256": "6e664b100db56759ed1bffab6d923cf750bfa7e22b1e18903a5f5751e70b4421"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/adjacent-r01/cleanup/cluster-adjacent-2025-07-01/cleanup/2025-07-01.json",
+      "bytes": 144,
+      "sha256": "c654c100fa9206630d62545ef5945fbd567c570424a00fbee92e3df918297cfd"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/adjacent-r01/cluster-adjacent-XSHE-2024-07-01.json",
+      "bytes": 78354,
+      "sha256": "54c64cea33eb470af86e48af84c05baf5014f6b3657ddb9a8587afa961b2e635"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/adjacent-r01/cluster-adjacent-XSHE-2024-10-08.json",
+      "bytes": 78819,
+      "sha256": "dd44fdd83182f4d0cfffac20979571ed85aa2cd9bba2045a58d883bbab07c7fc"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/adjacent-r01/cluster-adjacent-XSHG-2024-10-08.json",
+      "bytes": 117219,
+      "sha256": "603b455725cca64473ad52cf6ddf474b898b6db8e7b8d21ebab08047fa902e42"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/adjacent-r01/cluster-adjacent-XSHG-2025-07-01.json",
+      "bytes": 118311,
+      "sha256": "0827243483f202504096d27e4f9f4abf899623bbf2b9b816f40490a8ff3ab45a"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/adjacent-r01/cluster-adjacent-XSHG-2026-06-30.json",
+      "bytes": 117992,
+      "sha256": "4a96c1b2b05f9fdad66712a46cb50f6eb265dc094f0d417fa54c6080e7f8fbc6"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/adjacent-r01/cluster-adjacent-execution.json",
+      "bytes": 3889,
+      "sha256": "b96ecb7b6637f2909a985132ba1ed9b150c932094e6f8460bccb3794d3b4b719"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/adjacent-r01/cluster-adjacent-summary.json",
+      "bytes": 634718,
+      "sha256": "30e6ef704f265f585f4b20cd555dc0074f87af3e39dc2b75bcd1f87faefed62a"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r01/failure-special-lane-XSHG-2024-10-08.json",
+      "bytes": 38550,
+      "sha256": "0c95a4c97ed30b9d1088242879f3223d1a805f5285614e7a581a2fcee7ce08ab"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r02/cleanup/special-lane-2024-10-08/cleanup/2024-10-08-plan.json",
+      "bytes": 7131,
+      "sha256": "0547893a5c9d62a9b54d392daa99ffb6b3da60d9d3042da1f7ab84fa23130d04"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r02/cleanup/special-lane-2024-10-08/cleanup/2024-10-08.json",
+      "bytes": 143,
+      "sha256": "536ffdd7e3286e50cabdba5f28d946af3120b8877163c5e7511fa2bcdca0c81e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r02/cleanup/special-lane-2025-07-01/cleanup/2025-07-01-plan.json",
+      "bytes": 5117,
+      "sha256": "c8a8840d5e136df3af060e67c9e766b3d83a4058ef7a52119121fe2977460bb5"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r02/cleanup/special-lane-2025-07-01/cleanup/2025-07-01.json",
+      "bytes": 143,
+      "sha256": "acaadb8670f989a35405d71a3b6214b98d37a895a4194316ec1872bd7bd45a8a"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r02/failure-special-lane-XSHG-2026-06-30.json",
+      "bytes": 15511,
+      "sha256": "92eb68738649c5d8d454faf7f5a8d048581bc0a71c49bf46ea0cbbc9c76b208c"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r02/special-lane-XSHG-2024-10-08.json",
+      "bytes": 21351,
+      "sha256": "36835ecc34635eead8b9751f6d79a8632693804f6aeb43c0360e7b4cd134d563"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r02/special-lane-XSHG-2025-07-01.json",
+      "bytes": 19441,
+      "sha256": "649d085b8fd51ecf8dbb78b512c1c1b731ed68a79116befc862dd9bb94f52a2d"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r03/special-lane-XSHG-2024-10-08.json",
+      "bytes": 21567,
+      "sha256": "d57ce65cf991f696cbfc8cfc479fcf3a44f856ea60a7fde3522f9de65bc481e8"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r03/special-lane-XSHG-2025-07-01.json",
+      "bytes": 19657,
+      "sha256": "7a2305c67dc33fa7b808b3d5fa4ffe0c01b2f8eae31f490b8e4d2258da8826eb"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r03/special-lane-XSHG-2026-06-30.json",
+      "bytes": 70772,
+      "sha256": "7b322a8b28ca64d0916203e4b7217c7eaac91032c88cb4ee201adb8e8aee1dc8"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r04/special-lane-XSHG-2024-10-08.json",
+      "bytes": 21567,
+      "sha256": "3f3892e6a5c8dee0b0b4d63e6eca0eaa55792ee47916206934be1d76c3e9ce44"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r04/special-lane-XSHG-2025-07-01.json",
+      "bytes": 19657,
+      "sha256": "581d3d4efacde3c310982bf54277ea49fcf47624a2c5cb36f3ddf59447dc88a0"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r05/failure-special-lane-XSHE-2024-10-08.json",
+      "bytes": 3788,
+      "sha256": "82d56aa0d427c541165108975350e30dfb03d10c55de71efc921b99b4ebbeaa8"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r05/special-lane-XSHE-2024-07-01.json",
+      "bytes": 2105503,
+      "sha256": "f7b2939ae01fd63afa1a5461f49644eb5d44874afc2c100b25003f1b9ab8b55b"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r05/special-lane-XSHG-2024-10-08.json",
+      "bytes": 21567,
+      "sha256": "3f3892e6a5c8dee0b0b4d63e6eca0eaa55792ee47916206934be1d76c3e9ce44"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r05/special-lane-XSHG-2025-07-01.json",
+      "bytes": 19657,
+      "sha256": "581d3d4efacde3c310982bf54277ea49fcf47624a2c5cb36f3ddf59447dc88a0"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r05/special-lane-XSHG-2026-06-30.json",
+      "bytes": 70988,
+      "sha256": "325c4371d2dfa8520c0f5d585702cfe72f46825c5e60392724f34f20c6e97e8c"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r06/special-lane-XSHE-2024-07-01.json",
+      "bytes": 2105719,
+      "sha256": "751b922426f66ef66cbd3007414ee220f3395710fd765911377524e4a6ab18ee"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r06/special-lane-XSHE-2024-10-08.json",
+      "bytes": 2085111,
+      "sha256": "ff50cf25191e837d2e2e9d05dd7be22127a6308110f741b3b13d780d731c4cbe"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r06/special-lane-XSHG-2024-10-08.json",
+      "bytes": 21567,
+      "sha256": "70b3e0477524e222c96f678b6bf3a4fe2b11e423d6228754746f82e53495653c"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r06/special-lane-XSHG-2025-07-01.json",
+      "bytes": 19657,
+      "sha256": "c71435c1d171811b567ec8b5766092617b406208d3feb87a82d9b835efa82f07"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r06/special-lane-XSHG-2026-06-30.json",
+      "bytes": 70988,
+      "sha256": "d0b0a909c93fdfafe0dbe0949c0e6e9f61ddb257a2ac63f417902a08111227e1"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r06/special-lane-execution.json",
+      "bytes": 2840,
+      "sha256": "2760c9c29765d63c39cc0dedaacab0730e80e78904288d61d46c0b648af8cc6f"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r06/special-lane-summary.json",
+      "bytes": 12972,
+      "sha256": "78d2e800535163701798acdc6c750fec1e234816154e1e6af400798a48055a1d"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r06/tiny-additional-supports.json",
+      "bytes": 4832,
+      "sha256": "a2164759859df9948311217f8197ed277328956d600c41da1255d34c27232656"
+    }
+  ],
+  "retained_result_bytes_before_closeout": 7967696,
+  "readback": {
+    "wall_seconds": 0.8283901121467352,
+    "cpu_seconds": 0.24193676700000002,
+    "complete_objects": 37,
+    "complete_payload_bytes": 15935392
+  },
+  "removed": {
+    "files": 38,
+    "roots": [
+      "/tmp/wenjie-pre-factor-method-checks-20261026-adjacent-r01",
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-inputs",
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01",
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-r02",
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-r03",
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-r04",
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-r05",
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-r06",
+      "/home/wenjie/.local/state/sirui/pre-factor-method-20261026/control-staging"
+    ],
+    "logical_bytes": 184318556,
+    "all_absent": true
+  },
+  "cleanup_plan": {
+    "timestamp": "2026-10-26T02:46:50.605541+00:00",
+    "roots": [
+      "/tmp/wenjie-pre-factor-method-checks-20261026-adjacent-r01",
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-inputs",
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01",
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-r02",
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-r03",
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-r04",
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-r05",
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-r06",
+      "/home/wenjie/.local/state/sirui/pre-factor-method-20261026/control-staging"
+    ],
+    "files": [
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-inputs/structural.json",
+        "bytes": 2050086,
+        "sha256": "82a5cf2d7171da74bd19d9df3a53879e6bb7c7697304399b707a92195518b4e6",
+        "inode": 63494944
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-inputs/kernel.json",
+        "bytes": 1356244,
+        "sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac",
+        "inode": 63494936
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-inputs/runtime_parameters.json",
+        "bytes": 3133605,
+        "sha256": "7e086abb8abf3f33a1e97228c8cc9e6ba115e9a9c5a0de2fcfa6ab604d59dd25",
+        "inode": 63489856
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/trade-0034.parquet",
+        "bytes": 5847041,
+        "sha256": "1da22702d9093d9a705ed3336e8204268170b1a9a3612eb027920453eff37a87",
+        "inode": 63490410
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/trade-0033.parquet",
+        "bytes": 1458472,
+        "sha256": "bb51641bee2ecf04540a63e17cd8814ad19c71010bf507c4bea3fffd1f64a323",
+        "inode": 63490407
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/trade-0032.parquet",
+        "bytes": 1102850,
+        "sha256": "d5c0acae9c6fc66d6dd54dc2e258298f66f1f26295e1223290c2ca1b953766e4",
+        "inode": 63490404
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/trade-0031.parquet",
+        "bytes": 6887534,
+        "sha256": "90dcfab4e353a57b82f4f9f95971a63694b1e2d4e8b0ce0e111a2867ea9bb1d8",
+        "inode": 63490401
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/trade-0030.parquet",
+        "bytes": 3990827,
+        "sha256": "3fd9fff5ce2f9c768f24d0590b4104982314b7708ca70ddf1cb1eb4dd0b69793",
+        "inode": 63490398
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/trade-0029.parquet",
+        "bytes": 3793180,
+        "sha256": "a4bdfed72857812cc461a03e9646ed96a6133ab5d4a2c4528953e4d47db771dd",
+        "inode": 63490388
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/trade-0028.parquet",
+        "bytes": 4264467,
+        "sha256": "00267c405025e9578cffb34db8902d7494d76ac3b3b6f1b3d2d1a34b789a7bca",
+        "inode": 63490385
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/trade-0027.parquet",
+        "bytes": 8009933,
+        "sha256": "11454c258c35e947e17169c45146c24a3fff981f17fb1e6468bc386fbac15e53",
+        "inode": 63490382
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/trade-0026.parquet",
+        "bytes": 6294000,
+        "sha256": "47c24656325fa82df547aea3badf6866e497f3144364e9e6f359dc470ff8c9c9",
+        "inode": 63490379
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/trade-0025.parquet",
+        "bytes": 7278589,
+        "sha256": "a383854cec9b7a9871936c34c8d6375cf686122768511cfc430f3b3932cad158",
+        "inode": 63490376
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/trade-0024.parquet",
+        "bytes": 5583814,
+        "sha256": "5b04e3338ab66e083cde9d9b736dc49334ea3424029c2ef990c9ce09d1fb4e12",
+        "inode": 63490373
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/trade-0023.parquet",
+        "bytes": 4715492,
+        "sha256": "812344a7b5b16ca58b2d258cda0b140ff09f2293498b376875151fe24d33a6c0",
+        "inode": 63490370
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/trade-0022.parquet",
+        "bytes": 4767885,
+        "sha256": "40f47c300685b91173e9ae438262b70179da3555b82e57ca859c2c448b85f8b6",
+        "inode": 63490367
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0021.parquet",
+        "bytes": 7653457,
+        "sha256": "acabefd76fc02dab1fd331f5ccdf8f373f48e80f9b66247f8b1b42284a7baa28",
+        "inode": 63490364
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0020.parquet",
+        "bytes": 1884683,
+        "sha256": "2c7d8d3210b8fd2b69a3ea5c6fe3a12798564b49ae7f4f09beb8c058d31f2d29",
+        "inode": 63490361
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0019.parquet",
+        "bytes": 5638078,
+        "sha256": "17ceec53e7a0b01e77a9cb14e57f636ee1e76c975f339f333402e20b3e5351ae",
+        "inode": 63490358
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0018.parquet",
+        "bytes": 8261065,
+        "sha256": "053cf41362c49175292e0096a5fa081180bfd21307b88995c63cbb36137d92f1",
+        "inode": 63490355
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0017.parquet",
+        "bytes": 2195329,
+        "sha256": "f8b245e86d8ea28a4df73ac55953a29e6e4833e3f99abe2ed197275d98965e04",
+        "inode": 63490352
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0016.parquet",
+        "bytes": 6713504,
+        "sha256": "613f232d76c977a6f922abfa298afd3d8c557e7b854c4c2056c1ef8b7775c898",
+        "inode": 63490349
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0015.parquet",
+        "bytes": 5014696,
+        "sha256": "cafa960397c567f49f4182b3f3c1d8b16939d822a82609bba3fe094b81f388fd",
+        "inode": 63490346
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0014.parquet",
+        "bytes": 5156466,
+        "sha256": "8ce48c0d3fda5642c480ca6af6726115aab2423fce53ce902483d051812dc922",
+        "inode": 63490343
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0013.parquet",
+        "bytes": 10735929,
+        "sha256": "ae644e8041ce7676b8857a91508270cf30368785ec04e612e50d6434b0f6ca13",
+        "inode": 63490340
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0012.parquet",
+        "bytes": 6847982,
+        "sha256": "64a9f38f3b5150785a12025cdd3c127f0fc0c5542e070e49a61b3df69b2643e5",
+        "inode": 63490337
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0011.parquet",
+        "bytes": 3278641,
+        "sha256": "b6f95cfa7119a94bdfca42579f3812d657425f7d9019d896858b05aa3613a4e5",
+        "inode": 63490334
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0010.parquet",
+        "bytes": 9414727,
+        "sha256": "3ea13260578655ad0cdc2c981656a91cebcaab14b8af48a335f85d41637089d4",
+        "inode": 63490331
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0009.parquet",
+        "bytes": 4879992,
+        "sha256": "2747388297b19f6d9f8631d0138dd9b86a2e656b48e435c86e477981cda8a3c8",
+        "inode": 63490328
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0008.parquet",
+        "bytes": 4779592,
+        "sha256": "b06622d9c75d1c1f14fe57d7872c1e19a3ee026f969cd9bec45c37deb48940b6",
+        "inode": 63490325
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/order-0007.parquet",
+        "bytes": 6446794,
+        "sha256": "adec7fbf01a8f840fd7670fb525e0e0256bd21268b24d49f597771b3cade0dd2",
+        "inode": 63490322
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/cancel-0006.parquet",
+        "bytes": 2525502,
+        "sha256": "ca19e735fac2a092ba3c67eb61e8661e1d05b7df99405859c821a314a0c8b519",
+        "inode": 63490319
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/cancel-0005.parquet",
+        "bytes": 512891,
+        "sha256": "e19fd3bce8aa86d2fa61a816761a87ede5f091b43a5ba6fadcffa59a334f7e5c",
+        "inode": 63490316
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/cancel-0004.parquet",
+        "bytes": 2274598,
+        "sha256": "f71bd65e0e1eec66cd216c4a1960a49a41a16c928f35032ed5711c8c2179f7e9",
+        "inode": 63490313
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/cancel-0003.parquet",
+        "bytes": 4542071,
+        "sha256": "769d56af9895514a9f4bdb19901df27cea7b58c0060ea28ba21985a7d3c25da4",
+        "inode": 63490310
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/cancel-0002.parquet",
+        "bytes": 8199677,
+        "sha256": "c349f48a41fbbbe992cf57a1fe0ffddb1b0ebe09212d314a94d3935378b8840e",
+        "inode": 63490307
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/cancel-0001.parquet",
+        "bytes": 4566428,
+        "sha256": "1361d3d72ebfd0861392f1c8fb67a69f3e50b43b4270f6e716bfbbaef8e23858",
+        "inode": 63490304
+      },
+      {
+        "path": "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08/cancel-0000.parquet",
+        "bytes": 2262435,
+        "sha256": "9a1d46fe670103a535fe60542cf54ae0ad562619477828d1704d644a86d7d12c",
+        "inode": 63490301
+      }
+    ],
+    "directories": [
+      "/tmp/wenjie-pre-factor-method-checks-20261026-special-r01/2024-10-08"
+    ],
+    "logical_bytes": 184318556,
+    "complete_result_readback": true,
+    "recovery_sources_verified": true,
+    "protected": [
+      "/tmp/wenjie-sse-calibration-60s-20261025",
+      "/tmp/wenjie-sse-calibration-speed-profile/clocks",
+      "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0"
+    ]
+  },
+  "protected_paths": [
+    "/tmp/wenjie-sse-calibration-60s-20261025",
+    "/tmp/wenjie-sse-calibration-speed-profile/clocks",
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0"
+  ],
+  "protected_paths_present": true,
+  "quota_stdout": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7183128  10000000 10000000          129733       0       0        \n",
+  "quota_stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n",
+  "s3_account": {
+    "name": "wenjie",
+    "size": 141856490182,
+    "objects": 213250,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 112513,
+      "BETWEEN_1024_B_AND_64_KB": 84360,
+      "BETWEEN_10_MB_AND_64_MB": 2908,
+      "BETWEEN_128_MB_AND_512_MB": 62,
+      "BETWEEN_1_MB_AND_10_MB": 13198,
+      "BETWEEN_256_KB_AND_512_KB": 3765,
+      "BETWEEN_512_KB_AND_1_MB": 6059,
+      "BETWEEN_64_KB_AND_256_KB": 18329,
+      "BETWEEN_64_MB_AND_128_MB": 78,
+      "GREATER_THAN_512_MB": 5,
+      "LESS_THAN_1024_B": 84486
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 213250
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 644245094400,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".cache": 0,
+      ".cache/": 0,
+      ".venvs": 5702372844,
+      ".venvs/": 0,
+      "bin": 66144008,
+      "bin/": 0,
+      "data/": 0,
+      "outputs": 135592855806,
+      "outputs/": 0,
+      "python-envs": 163568796,
+      "python-envs/": 0,
+      "scratch": 59134966,
+      "scratch/": 0,
+      "sirui-quant-research": 190880428,
+      "sirui-quant-research-a4f9d35": 32379764,
+      "sirui-quant-research-a4f9d35/": 0,
+      "sirui-quant-research-zero-pair": 29054485,
+      "sirui-quant-research-zero-pair/": 0,
+      "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+      "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+      "sirui-quant-research/": 0,
+      "tmp/": 0
+    },
+    "created": "2026-07-13T07:29:58.833312257Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  },
+  "control_root": "/home/wenjie/.local/state/sirui/pre-factor-method-r2-20261026",
+  "control_bytes_before_closeout": 87631,
+  "full_scoring_coverage": [
+    {
+      "date": "2024-07-01",
+      "code": "002069",
+      "columns": 344,
+      "finite_before": 328,
+      "finite_after": 328,
+      "nonzero_after": 280,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2024-07-01",
+      "code": "002600",
+      "columns": 344,
+      "finite_before": 344,
+      "finite_after": 344,
+      "nonzero_after": 339,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 94
+    },
+    {
+      "date": "2024-07-01",
+      "code": "002830",
+      "columns": 344,
+      "finite_before": 328,
+      "finite_after": 328,
+      "nonzero_after": 317,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2024-07-01",
+      "code": "300059",
+      "columns": 344,
+      "finite_before": 344,
+      "finite_after": 344,
+      "nonzero_after": 338,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 1
+    },
+    {
+      "date": "2024-07-01",
+      "code": "300187",
+      "columns": 344,
+      "finite_before": 328,
+      "finite_after": 328,
+      "nonzero_after": 296,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2024-07-01",
+      "code": "300397",
+      "columns": 344,
+      "finite_before": 342,
+      "finite_after": 342,
+      "nonzero_after": 331,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2024-07-01",
+      "code": "300511",
+      "columns": 344,
+      "finite_before": 328,
+      "finite_after": 328,
+      "nonzero_after": 314,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2024-07-01",
+      "code": "300680",
+      "columns": 344,
+      "finite_before": 344,
+      "finite_after": 344,
+      "nonzero_after": 335,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2024-10-08",
+      "code": "000158",
+      "columns": 344,
+      "finite_before": 300,
+      "finite_after": 300,
+      "nonzero_after": 42,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2024-10-08",
+      "code": "000509",
+      "columns": 344,
+      "finite_before": 344,
+      "finite_after": 344,
+      "nonzero_after": 333,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2024-10-08",
+      "code": "001234",
+      "columns": 344,
+      "finite_before": 342,
+      "finite_after": 342,
+      "nonzero_after": 332,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2024-10-08",
+      "code": "300059",
+      "columns": 344,
+      "finite_before": 300,
+      "finite_after": 300,
+      "nonzero_after": 42,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2024-10-08",
+      "code": "300187",
+      "columns": 344,
+      "finite_before": 342,
+      "finite_after": 342,
+      "nonzero_after": 330,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2024-10-08",
+      "code": "300296",
+      "columns": 344,
+      "finite_before": 344,
+      "finite_after": 344,
+      "nonzero_after": 338,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2024-10-08",
+      "code": "300898",
+      "columns": 344,
+      "finite_before": 344,
+      "finite_after": 344,
+      "nonzero_after": 335,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2024-10-08",
+      "code": "301230",
+      "columns": 344,
+      "finite_before": 344,
+      "finite_after": 344,
+      "nonzero_after": 337,
+      "changed_columns": 0,
+      "special_positive_gap_edges": 0
+    }
+  ],
+  "review_by": "2026-11-09",
+  "consumer": "R4 method review and later SZSE recalculation planning",
+  "doris_queries": 0,
+  "cleanup_call_wall_seconds": 1.5020314,
+  "cleanup_call_boundary": "exec_command includes SSH, Python startup, exact prechecks, deletion and absence verification",
+  "cleanup_cpu_individually_sampled": false
+}

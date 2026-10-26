@@ -1,0 +1,12 @@
+{
+  "path": "/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/special-r06/storage-closeout.json",
+  "sha256": "4f221d46119d39862b333268159332857cd623aed54db2f899875d938f1e9234",
+  "bytes": 28530,
+  "timing": {
+    "source_hash_seconds": 3.501772880554199e-07,
+    "copy_seconds": 2.012117488309741,
+    "readback_hash_seconds": 0.5323432721197605
+  },
+  "retained_own_result_bytes": 7996226,
+  "retained_own_result_objects": 38
+}
