@@ -1,0 +1,143 @@
+{
+  "schema_version": "corrected344-production-stop-snapshot-v1",
+  "observed_at": "2026-10-26T04:20:10.808436+00:00",
+  "status": "stopped_by_authorized_replacement_plan",
+  "authority": "PLAN/2026-10-26-factor-computation.md D1/Z0",
+  "source_execution_revision": "5fe63b58b5b1652d4394b97fe504831686657f99",
+  "current_checkout_revision": "5c804ada8b7bd8c01e6446d6414bd421d9bdb4ac",
+  "accepted_dates": 323,
+  "first_accepted_date": "2024-01-02",
+  "last_accepted_date": "2025-05-08",
+  "incomplete_date": "2025-05-09",
+  "retained_day_bytes": 20122985327,
+  "original_progress_status": "running",
+  "original_progress_preserved": true,
+  "stop_time": "2026-10-26T12:03:32.721551+08:00",
+  "original_run_identity_sha256": "30d0b81a63428702e66d40cd50c272c9d1ad012aa55b4fcc636bb2440c840ef8",
+  "last_inventory_sha256": "3b6b129239eccafcc2f5e88f8762f4d4517c29827f6a74c29ae84a34db715d05",
+  "stop_receipt_sha256": "9e2ef675a41f9c3c48fa271d58bc7f28b99b71dae71217d1f5b44831df8f4997",
+  "final_receipt_sha256": "1a73750eb432d1afe67fa07552c30cd4dc2c31462396bd5254baeef23b04f97d",
+  "guard_sha256": "9757512bd8fc802eac53412a1c59e4079f0d101db5c8b07d620d148904a8a1bc",
+  "guard_terminal": {
+    "start_ts": "2026-10-24T18:38:27.688920Z",
+    "end_ts": "2026-10-26T04:03:32.798175Z",
+    "exit_code": 4,
+    "termination_reason": "guard_infrastructure_error",
+    "guard_error": "systemd-run exited before sentinel recorded the command status",
+    "killed_by_guard": false,
+    "resource_usage": {
+      "average_effective_cores": null,
+      "cpu_system_seconds": null,
+      "cpu_throttled_seconds": null,
+      "cpu_usage_seconds": null,
+      "cpu_user_seconds": null,
+      "io_read_bytes": null,
+      "io_read_operations": null,
+      "io_write_bytes": null,
+      "io_write_operations": null,
+      "memory_current_end_bytes": null,
+      "memory_peak_bytes": null,
+      "swap_peak_bytes": null,
+      "wall_seconds": null
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": null,
+        "status": "unavailable"
+      },
+      "cpu_system_seconds": {
+        "source": null,
+        "status": "unavailable"
+      },
+      "cpu_throttled_seconds": {
+        "source": null,
+        "status": "unavailable"
+      },
+      "cpu_usage_seconds": {
+        "source": null,
+        "status": "unavailable"
+      },
+      "cpu_user_seconds": {
+        "source": null,
+        "status": "unavailable"
+      },
+      "io_read_bytes": {
+        "source": null,
+        "status": "unavailable"
+      },
+      "io_read_operations": {
+        "source": null,
+        "status": "unavailable"
+      },
+      "io_write_bytes": {
+        "source": null,
+        "status": "unavailable"
+      },
+      "io_write_operations": {
+        "source": null,
+        "status": "unavailable"
+      },
+      "memory_current_end_bytes": {
+        "source": null,
+        "status": "unavailable"
+      },
+      "memory_peak_bytes": {
+        "source": null,
+        "status": "unavailable"
+      },
+      "swap_peak_bytes": {
+        "source": null,
+        "status": "unavailable"
+      },
+      "wall_seconds": {
+        "source": null,
+        "status": "unavailable"
+      }
+    }
+  },
+  "deleted_by_this_closeout": 0,
+  "fresh_dates": 307,
+  "first_fresh_date": "2024-01-24",
+  "last_fresh_date": "2025-05-08",
+  "wall_seconds_sum": 116375.21748148277,
+  "cpu_seconds_sum": 1012017.0713030002,
+  "weighted_effective_cores": 8.696156219549312,
+  "median_seconds": 312.93939293175936,
+  "p75_seconds": 352.8178804535419,
+  "p95_seconds": 449.9195633631199,
+  "maximum_seconds": 13494.077896006405,
+  "within_300_seconds": 124,
+  "max_recorded_day_scope_memory_peak_bytes": 94156345344,
+  "last_day_metrics": {
+    "event": "day_accepted",
+    "date": "2025-05-08",
+    "active_wall_seconds": 355.6117358226329,
+    "cpu_seconds": 3313.442853000015,
+    "average_effective_cores": 9.317585780275396,
+    "read_bytes": null,
+    "written_bytes": null,
+    "io_status": "unavailable",
+    "resources": {
+      "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corrected344-production-48471488.scope",
+      "memory_max_bytes": 107374182400,
+      "memory_peak_bytes": 94156345344,
+      "swap_current_bytes": 0,
+      "cpu_cores": 16,
+      "events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "accepted_day_wall_seconds": 353.94528168067336,
+    "performance_passed": false,
+    "fresh_sources": true,
+    "complete_business_timing": true
+  },
+  "active_old_scope": false,
+  "scope_state": "LoadState=not-found\nActiveState=inactive\nSubState=dead"
+}
