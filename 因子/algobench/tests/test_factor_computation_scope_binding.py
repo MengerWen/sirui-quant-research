@@ -95,6 +95,7 @@ def test_explicit_contrast_reaches_catalog_and_rejects_other_dates(corrected_run
     engine = FormalFactorEngine(catalog=catalog, scorer_registry=build_formal_scorer_registry(),
                                 config=EngineConfig(window_spec=window))
     assert "f27_adjacent_v2" in {s.specification_id for s in engine.specifications}
+    assert engine.pair_execution_plan(pair_scoring_mode="stream").is_valid
     with pytest.raises(ValueError, match="restricted"):
         engine.run_stock_day(pd.DataFrame(), code="000001", date="2026-03-20")
     contracts.validate_contrast_dates(contracts.Z3_CONTRAST, [contracts.Z3_DATE])

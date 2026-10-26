@@ -20,11 +20,15 @@
 
 ## 范围与运行包入口的复用评核
 
+f27 的共享依赖核对：`score_child_execution_sequence` 两个版本均通过 `_aggressive_cluster_artifact` 读取生命周期、事件前态及订单前态，未读取撤挂候选。评分器依赖据此去除 `Artifact.PAIRS`；否则 v2 的 `match_na` 会被误判为缺少流式撤挂归约。其余评分器的流式覆盖拒绝门保留，回归同时检查当前范围的执行计划及实际评分。
+
 `load_feature_manifest` 已按冻结登记重建并校验 328、344 v1 和 344 v3 的完整定义；`scoped_registry` 已负责裁剪旧来源的输出和依赖。生产取数入口与离线验收共用这两项能力，根据已验证范围选择 v5 或 v7，避免两个入口各自固定登记。历史 328 与 344 v1 的调用保留原登记。
 
 `benchmark_corrected344_factors` 已包含 601 日工作量收据核对、P75 选择、四来源计算、合并、发布、回读和完整 guard 验收。Z3 继续使用该入口，增加范围身份核对。正常运行要求范围与运行包一致；仅 Z3-C 允许显式使用冻结的旧运行包和 v3 范围，并把该模式写入预检、运行身份、计算配置及验收。参数通过 `FormalRunSpec`、可序列化 `FormalPanelConsumer` 和 `_cached_engine` 显式传递；引擎校验旧包原字节 SHA，且只允许 2026-03-19。该例外不授权正式全期生产。资源、候选遍历和四来源调度保持现有实现；完整绑定校验在启动和工作进程缓存初始化时执行，逐股票仅检查日期。
 
 ## 验证与边界
+
+f27 共享依赖检查的 Windows 67 项回归通过（23.46 秒，完整命令 25.890 秒），见 `f27-artifacts-unit-r01.log`。Linux r02 的 96 项通过、1 项流式依赖检查失败已保留在 `daily-audit-linux-r02-result.json`，修正后另做完整评分验收。
 
 f27 登记修复的 Windows 定向回归 26 项通过、1 项缺少 numba 跳过，pytest 23.85 秒、完整命令 26.218 秒，见 `f27-registration-unit-r02.log`。包含较广引擎测试的 r01 为 46 项通过、1 项跳过、1 项因本地缺少 numba 失败；完整引擎由 Linux 正式环境验证。日/月审计首次 Linux 检查为 66 项通过、1 项因 f27 未进入评分器而失败，原始现场见 `daily-audit-linux-r01-result.json`；此记录不作为通过凭证。
 

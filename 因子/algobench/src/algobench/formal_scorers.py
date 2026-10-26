@@ -2317,7 +2317,6 @@ _PAIR_ARTIFACT_LOGICS = frozenset(
         "cancel_repost_burst",
         "queue_optimizing_run",
         "queue_dilution_response",
-        "child_execution_sequence",
         "liquidity_switching_cycle",
         "soft_run_membership",
         "long_run_saturation",
