@@ -172,6 +172,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
     local, transformed, errors, records, shard_stats = {}, {}, {}, [], []
     children_details = []
     phases = {}
+    wait_seconds = merge_seconds = 0.0
     try:
         with lease, ProcessPoolExecutor(max_workers=lease.slots, mp_context=mp.get_context('fork'),
                 initializer=_initialize_structural_shard) as pool:
@@ -181,7 +182,10 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
                 pair_candidate_sinks=(serial_sink,), **dict(kwargs, prepared_inputs=prepared))
             serial_seconds = time.perf_counter()-serial_started
             for index in range(lease.slots):
+                wait_started = time.perf_counter()
                 row = futures[index].result()
+                wait_seconds += time.perf_counter()-wait_started
+                merge_started = time.perf_counter()
                 futures[index] = None
                 if row['index'] != index:
                     raise ValueError('production shard inventory differs from canonical order')
@@ -197,6 +201,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
                     phases[name] = phases.get(name, 0.)+seconds
                 records.append({name:row[name] for name in ('index', 'pid', 'wall_seconds', 'cpu_seconds')})
                 del row
+                merge_seconds += time.perf_counter()-merge_started
     finally:
         _FORK_INPUT = None
     # Original serial summary remains authoritative; the independent partitions
@@ -207,14 +212,19 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
         if sum(getattr(stats, name) for stats in shard_stats) != getattr(value.stats, name):
             raise ValueError(f'production pair shards changed {name}')
     serial_result = value._pair_reduction_result
+    matching_started = time.perf_counter()
     bbo = dict(serial_result.bbo_results)
     bbo.update({spec.identity:sink._bbo_collectors[spec].finish() for spec in parallel_plan.bbo_specs})
+    matching_seconds = time.perf_counter()-matching_started
     details = dict(serial_result.telemetry_details)
     details['production_pair_admission'] = dict(sink._production_shard_admission)
     details['response_plan'] = dict(original_plan.response_plan.manifest)
     details.update(production_pair_shards=lease.slots, production_pair_estimated_candidates=estimated,
         production_pair_serial_seconds=serial_seconds, production_pair_wall_seconds=time.perf_counter()-started,
         production_pair_reserved_bytes=lease.memory_bytes, production_pair_requested_shards=requested,
+        production_pair_wait_seconds=wait_seconds, production_pair_merge_seconds=merge_seconds,
+        production_pair_matching_seconds=matching_seconds,
+        production_pair_child_cpu_seconds=sum(row['cpu_seconds'] for row in records),
         production_pair_shard_records=records, production_pair_serial_bbo_specs=len(serial_plan.bbo_specs))
     for name in ('special_gap_audited_rows', 'special_positive_gap_edges'):
         values = [row.get(name) for row in children_details]
@@ -232,6 +242,6 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
     value._pair_reduction_result = sink.result = merged
     telemetry = dict(value.stream_telemetry)
     telemetry['production_pair_shards'] = {name:value for name, value in details.items() if name.startswith('production_pair_')}
-    telemetry['parallel_phase_cpu_seconds'] = phases
+    telemetry['parallel_phase_worker_seconds'] = phases
     value._stream_telemetry = telemetry
     return value
