@@ -1,0 +1,297 @@
+{
+  "schema_version": "production-pair-input-identity-exception-v1",
+  "accepted": false,
+  "used_in_speed_estimate": false,
+  "observed_difference": "ordered_raw_trade_table_identity",
+  "raw_trade_order_cause_proven": false,
+  "result_sha256": {
+    "baseline": "28ea6b2e8bb2f99d175cfac05316113543b928f10a826040d99b14abca5f41ef",
+    "candidate": "11d5e3d0b6234a1c766c6839dbe1c76a4ad268afa44000d8dabea6e1bcdd03e4"
+  },
+  "comparison_sha256": "942f1a7dbecfffeaf2144c9c51fd996615b2a464293617c2c979663458a92f0b",
+  "comparison": {
+    "schema_version": "production-pair-stock-comparison-v1",
+    "date": "2024-12-30",
+    "code": "001391",
+    "passed": false,
+    "outputs": {
+      "factors.parquet": {
+        "passed": true,
+        "rows": 1,
+        "columns": 346,
+        "differences": []
+      },
+      "old-output.parquet": {
+        "passed": true,
+        "rows": 1,
+        "columns": 278,
+        "differences": []
+      },
+      "cancel_buy_audit": {
+        "passed": true,
+        "rows": 1,
+        "columns": 16,
+        "differences": []
+      },
+      "cancel_sell_audit": {
+        "passed": true,
+        "rows": 1,
+        "columns": 16,
+        "differences": []
+      },
+      "depth_audit": {
+        "passed": true,
+        "rows": 1,
+        "columns": 103,
+        "differences": []
+      },
+      "derived:f40_matching_edges": {
+        "passed": true,
+        "rows": 115843,
+        "columns": 8,
+        "differences": []
+      },
+      "derived:f63_scale_comparison": {
+        "passed": true,
+        "rows": 548153,
+        "columns": 17,
+        "differences": []
+      },
+      "derived:raw_consensus_orders": {
+        "passed": true,
+        "rows": 2740765,
+        "columns": 9,
+        "differences": []
+      },
+      "derived:response_template_winners": {
+        "passed": true,
+        "rows": 3671949,
+        "columns": 38,
+        "differences": []
+      }
+    },
+    "scientific": {
+      "date": true,
+      "code": true,
+      "scientific_identity": true,
+      "cancel_input": true,
+      "old_exactness_evidence": false,
+      "factor_statuses": true,
+      "reduction_inventory": true,
+      "derived_receipts": true,
+      "burst_evidence": true
+    },
+    "counts": {
+      "pair_raw_time_window_count": {
+        "baseline": 2387654560,
+        "candidate": 2387654560,
+        "equal": true
+      },
+      "pair_qty_gate_rejected_count": {
+        "baseline": 1074961907,
+        "candidate": 1074961907,
+        "equal": true
+      },
+      "pair_limit_price_gate_rejected_count": {
+        "baseline": 0,
+        "candidate": 0,
+        "equal": true
+      },
+      "pair_quantity_unobservable_rejected_count": {
+        "baseline": 0,
+        "candidate": 0,
+        "equal": true
+      },
+      "pair_quantity_distance_rejected_count": {
+        "baseline": 1074961907,
+        "candidate": 1074961907,
+        "equal": true
+      },
+      "pair_ordinary_price_unobservable_rejected_count": {
+        "baseline": 0,
+        "candidate": 0,
+        "equal": true
+      },
+      "pair_ordinary_price_distance_rejected_count": {
+        "baseline": 0,
+        "candidate": 0,
+        "equal": true
+      },
+      "pair_special_price_unobservable_rejected_count": {
+        "baseline": 0,
+        "candidate": 0,
+        "equal": true
+      },
+      "pair_gate_accepted_count": {
+        "baseline": 694214003,
+        "candidate": 694214003,
+        "equal": true
+      },
+      "pair_candidate_raw_pair_count": {
+        "baseline": 2387654560,
+        "candidate": 2387654560,
+        "equal": true
+      },
+      "pair_candidate_basic_rejected_count": {
+        "baseline": 618478650,
+        "candidate": 618478650,
+        "equal": true
+      },
+      "pair_candidate_overlap_checked_count": {
+        "baseline": 694214003,
+        "candidate": 694214003,
+        "equal": true
+      },
+      "pair_candidate_accepted_pair_count": {
+        "baseline": 692866228,
+        "candidate": 692866228,
+        "equal": true
+      },
+      "pair_candidate_rows": {
+        "baseline": 692866228,
+        "candidate": 692866228,
+        "equal": true
+      },
+      "pair_candidate_max_raw_pairs": {
+        "baseline": 1000000,
+        "candidate": 1000000,
+        "equal": true
+      },
+      "pair_candidate_max_output_batch_rows": {
+        "baseline": 999936,
+        "candidate": 999936,
+        "equal": true
+      },
+      "pair_candidate_replacement_order_id_count": {
+        "baseline": 541419,
+        "candidate": 541419,
+        "equal": true
+      },
+      "pair_candidate_persisted_column_count": {
+        "baseline": 38,
+        "candidate": 38,
+        "equal": true
+      },
+      "pair_candidate_derived_column_count": {
+        "baseline": 6,
+        "candidate": 6,
+        "equal": true
+      },
+      "pair_candidate_segment_rejected_count": {
+        "baseline": 0,
+        "candidate": 0,
+        "equal": true
+      },
+      "pair_candidate_missing_segment_rejected_count": {
+        "baseline": 0,
+        "candidate": 0,
+        "equal": true
+      },
+      "pair_candidate_replace_first_live_count": {
+        "baseline": 263252647,
+        "candidate": 263252647,
+        "equal": true
+      },
+      "pair_candidate_replace_first_traded_count": {
+        "baseline": 84060743,
+        "candidate": 84060743,
+        "equal": true
+      },
+      "special_gap_audited_rows": {
+        "baseline": 692866228,
+        "candidate": 692866228,
+        "equal": true
+      },
+      "special_positive_gap_edges": {
+        "baseline": 0,
+        "candidate": 0,
+        "equal": true
+      }
+    },
+    "baseline": {
+      "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-r02",
+      "revision": "886f2a14def231e6e235b5362235da8335f56b01",
+      "measurements": {
+        "read": {
+          "wall_seconds": 0.4475085139274597,
+          "cpu_seconds": 0.9077449999999999,
+          "effective_cores": 2.028441854733391,
+          "memory_peak_bytes": 677212160
+        },
+        "old": {
+          "wall_seconds": 13529.9682614021,
+          "cpu_seconds": 13527.567026,
+          "effective_cores": 0.9998225246833025,
+          "memory_peak_bytes": 42388029440
+        },
+        "auxiliary": {
+          "wall_seconds": 22.595639070495963,
+          "cpu_seconds": 22.592357999999876,
+          "effective_cores": 0.9998547918699776,
+          "memory_peak_bytes": 42388029440
+        },
+        "through_scores": {
+          "wall_seconds": 13553.710367869586,
+          "cpu_seconds": 13551.763006000001,
+          "effective_cores": 0.9998563225997361,
+          "memory_peak_bytes": 42388029440
+        }
+      }
+    },
+    "candidate": {
+      "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-001391-auto-r01",
+      "revision": "0504333aa6f285758cbf86d23c39fb1404fd4c5e",
+      "measurements": {
+        "read": {
+          "wall_seconds": 1.4725373089313507,
+          "cpu_seconds": 0.8467480000000001,
+          "effective_cores": 0.5750265170629203,
+          "memory_peak_bytes": 679292928
+        },
+        "old": {
+          "wall_seconds": 5777.300909252837,
+          "cpu_seconds": 12338.341327999999,
+          "effective_cores": 2.135658419356191,
+          "memory_peak_bytes": 76866703360
+        },
+        "auxiliary": {
+          "wall_seconds": 10.22021709010005,
+          "cpu_seconds": 10.218414000000848,
+          "effective_cores": 0.9998235761448797,
+          "memory_peak_bytes": 76866703360
+        },
+        "through_scores": {
+          "wall_seconds": 5789.68885024637,
+          "cpu_seconds": 12350.099975000001,
+          "effective_cores": 2.1331198091024297,
+          "memory_peak_bytes": 76866703360
+        }
+      }
+    },
+    "result_sha256": {
+      "baseline": "28ea6b2e8bb2f99d175cfac05316113543b928f10a826040d99b14abca5f41ef",
+      "candidate": "11d5e3d0b6234a1c766c6839dbe1c76a4ad268afa44000d8dabea6e1bcdd03e4"
+    }
+  },
+  "exactness_differences": [
+    {
+      "path": "old.exactness_evidence.input_tables.trade.values_sha256",
+      "baseline": "7a35f981d617362e3d30a877f6e66ab4334f2241364f532fe84866e66114ddf3",
+      "candidate": "fa478b274009a0df107eca797482032e0bb9349d29b755f33beddb1384c856b4"
+    },
+    {
+      "path": "old.exactness_evidence.input_tables_sha256",
+      "baseline": "c0ae79e640d6edb5e09032bacb6ecc7b0d835a4047b599f4534937aefaea3d5e",
+      "candidate": "8867344d1549f9d0c548039d48bf48e34cdc0e29177fbba2d04490e0851276da"
+    },
+    {
+      "path": "old.exactness_evidence.stock_day_sha256",
+      "baseline": "faa8063c552adebd9fd3a9bd75b923f0b5ccf65bb21412b6625794f10090176f",
+      "candidate": "adcb5adb5a3021271e4cafdaa8781dba4f57b51389115505eb3ee41b6d732434"
+    }
+  ],
+  "source_file": {
+    "path": ".artifacts\\pair-shards\\continuation-r12\\heavy-001391-comparison-r01-stdout.json",
+    "sha256": "00838637ac37eb27470f2c03fa8201cb1c7d823233f465c9497e2476d0bcc20d"
+  }
+}
