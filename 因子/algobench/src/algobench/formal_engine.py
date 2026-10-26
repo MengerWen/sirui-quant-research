@@ -250,7 +250,7 @@ class ScoreParameters:
     theta_qty: float = 1.0
     theta_price: float = 1.0
     theta_bbo_ticks: float = 1.0
-    theta_marketability_ticks: float = 1.0
+    theta_marketability_ticks: float | None = None
     c_price: float = 1.0
     display_only: bool = False
     c_depth_consumption: float = 1.0
@@ -288,7 +288,6 @@ class ScoreParameters:
             "theta_qty",
             "theta_price",
             "theta_bbo_ticks",
-            "theta_marketability_ticks",
             "c_price",
             "c_depth_consumption",
             "c_quantity_reduction",
@@ -304,6 +303,9 @@ class ScoreParameters:
         for name in positive:
             value = _positive(getattr(self, name), name)
             object.__setattr__(self, name, value)
+        if self.theta_marketability_ticks is not None:
+            object.__setattr__(self, "theta_marketability_ticks", _positive(
+                self.theta_marketability_ticks, "theta_marketability_ticks"))
         for name in ("w_t", "w_q", "w_p"):
             value = _non_negative(getattr(self, name), name)
             object.__setattr__(self, name, value)
@@ -377,11 +379,8 @@ class ScoreParameters:
                 "theta_bbo_ticks",
                 default=_mapping_number(values, "theta_price", default=1.0),
             ),
-            theta_marketability_ticks=_mapping_number(
-                values,
-                "theta_marketability_ticks",
-                default=_mapping_number(values, "theta_price", default=1.0),
-            ),
+            theta_marketability_ticks=(None if values.get("theta_marketability_ticks") is None
+                else _mapping_number(values, "theta_marketability_ticks", default=math.nan)),
             c_price=_mapping_number(
                 values,
                 "c_price",

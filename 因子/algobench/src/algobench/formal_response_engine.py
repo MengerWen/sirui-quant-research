@@ -503,7 +503,7 @@ class ResponseActionProfileSignature:
     c_quantity_reduction: float = 0.0
     c_queue_improvement: float = 0.0
     calibration: str = ""
-    theta_marketability_ticks: float = 1.0
+    theta_marketability_ticks: float | None = None
 
 
 @dataclass(frozen=True, order=True)
@@ -1717,7 +1717,7 @@ def response_reduction_semantics(
             c_queue_improvement=float(
                 getattr(params, "c_queue_improvement")
             ),
-            theta_marketability_ticks=float(getattr(params, "theta_marketability_ticks", 1.0)),
+            theta_marketability_ticks=getattr(params, "theta_marketability_ticks", None),
             calibration=(
                 str(getattr(params, "calibration"))
                 if evaluator == RESPONSE_EVALUATOR_UNEXPECTED
@@ -1775,7 +1775,7 @@ def response_query_cache_key(
             c_queue_improvement=float(
                 getattr(params, "c_queue_improvement")
             ),
-            theta_marketability_ticks=float(getattr(params, "theta_marketability_ticks", 1.0)),
+            theta_marketability_ticks=getattr(params, "theta_marketability_ticks", None),
         ),
         rule_specs=tuple(ResponseRuleSpec(*rule) for rule in rules),
     )

@@ -18,6 +18,18 @@
 
 ## 编码前函数级复用评核
 
+### r2 实施评核
+
+| 入口 | 已核对的契约与证据 | r2 决定 |
+| --- | --- | --- |
+| `ScoreParameters`、`PairScoreSignature.from_parameters`、`pair_score_key` | 参数对象同时服务消费和不消费第六核的因子；现有默认值会掩盖漏传 | 用 `None` 保留缺值身份；在特殊通道价格消费处要求有限正值；复用全部公共评分路径 |
+| `_adjacent_aggressive_groups`、`_mutual_aggressive_groups`、`_aggressive_cluster_statistics` | 前两者分别承担 v1 和历史 v2 的拓扑；公共统计已通过 10/26 G1，沪市 238235、深市 47712 个节点 | 新增线性相邻数量门分段，复用公共统计，不改历史分段；用整数纳秒和 Python 整数核对边界 |
+| `aggressive_cluster_schema`、`_aggressive_cluster_artifact`、`aggressive_observation_spec`、`cluster_cache_key` | matching 无法区分两个 `match_na` 版本，现有缓存已含 schema | 改由登记 specification 显式映射；schema 和观察口径共同隔离缓存 |
+| `build_pre_factor_method_registrations`、范围 loader 与 corrected344 manifest | v5 是历史复现基准，v6/v2 已因 G3 否决 | 扩展既有生成器产生 v7/v3，正式用途拒绝已否决身份，历史复现必须显式选择 |
+| `pre_factor_cluster_checks`、`research_sse_marketability_f26`、`sse_cluster_diagnostics` | 10/26 全 cohort 307.99 秒，公开轴使用 14.99–15.46 核；小样本簇阶段受股间不均衡影响 | 复用输入认证、全市场 Q 轴、16 worker、持久发布回读与资源证据；新增相邻诊断及特殊通道对照消费函数 |
+
+本轮验收沿用 r2 计划的零新增查询、分阶段 72/16 股日及两日整市场上限。wenjie 启动前系统盘使用 7173276 KiB、限额 10000000 KiB，余量约 2.70 GiB；控制记录上限 32 MiB，仅进行有界验收。S3 与热暂存准入在业务启动前重新核对。
+
 | 入口 | 覆盖与证据 | 决定及限制 |
 | --- | --- | --- |
 | `formal_candidate_gates.evaluate_price_gate`；`formal_pairing._candidate_gate_arrays` | 已分别产出市场化 gap 与审计 M；候选门控、报价单位和下溢有现有测试 | 原样复用，不把门控改成随尺度变化 |

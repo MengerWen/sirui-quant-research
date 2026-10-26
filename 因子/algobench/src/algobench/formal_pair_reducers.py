@@ -256,7 +256,7 @@ class PairScoreSignature:
     include_price: bool = True
     quantity_gate_fraction: float = -1.0
     display_only: bool = False
-    theta_marketability_ticks: float = 1.0
+    theta_marketability_ticks: float | None = None
 
     @classmethod
     def from_parameters(
@@ -287,7 +287,7 @@ class PairScoreSignature:
             include_price=bool(include_price),
             quantity_gate_fraction=quantity_gate,
             display_only=bool(getattr(params, 'display_only', False)),
-            theta_marketability_ticks=float(getattr(params, "theta_marketability_ticks", 1.0)),
+            theta_marketability_ticks=getattr(params, "theta_marketability_ticks", None),
         )
 
     @property
@@ -469,7 +469,8 @@ class PairReductionPlan:
             outputs=response_outputs_tuple,
         )
         return cls(
-            signatures=tuple(sorted(signatures)),
+            signatures=tuple(sorted(signatures, key=lambda signature: replace(
+                signature, theta_marketability_ticks=(signature.theta_marketability_ticks or 0.0)))),
             group_specs=tuple(sorted(groups)),
             burst_specs=tuple(sorted(bursts)),
             transform_specs=ordered_transforms,
@@ -2984,12 +2985,12 @@ class PairReducerSink:
                         -tick_distance[limit_mask]
                         / signature.theta_price
                     )
-                mutable_price_similarity[
-                    special_mask
-                ] = positive_exponential_decay_array(
-                    np.asarray(columns["special_marketability_tick_gap"], dtype=np.float64)[special_mask],
-                    theta=signature.theta_marketability_ticks,
-                )
+                if special_mask.any():
+                    from .formal_pairing import require_marketability_scale
+                    mutable_price_similarity[special_mask] = positive_exponential_decay_array(
+                        np.asarray(columns["special_marketability_tick_gap"], dtype=np.float64)[special_mask],
+                        theta=require_marketability_scale(signature.theta_marketability_ticks),
+                    )
                 if np.any(~np.isfinite(mutable_price_similarity)):
                     raise ValueError(
                         "gated pair edge has an unobservable price component"

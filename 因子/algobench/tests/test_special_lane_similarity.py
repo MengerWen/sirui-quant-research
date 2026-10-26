@@ -13,6 +13,7 @@ from algobench.formal_pairing import (
 from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan, PairScoreSignature
 from algobench.formal_primitives import positive_exponential_decay
 from algobench.formal_scoring_workspace import pair_score_key
+from algobench.formal_engine import ScoreParameters
 from test_formal_pair_reducers import _store, PARAMS
 
 
@@ -74,3 +75,51 @@ def test_zero_special_gap_retains_audit_one_exactly():
         scored = score_candidate_components(frame, theta_wall_seconds=1., theta_events=1., theta_qty=1.,
             theta_price_ticks=1., theta_marketability_ticks=theta)
         assert scored.edge_score.iloc[0] == 1.
+
+
+@pytest.mark.parametrize("source", ["direct", "constructor", "mapping"])
+@pytest.mark.parametrize("include_price", [False, True])
+def test_special_lane_requires_explicit_scale_only_when_price_is_consumed(source, include_price):
+    frame = pd.DataFrame(dict(abs_delta_t_seconds=[0.], abs_delta_event_count=[0.],
+        qty_log_distance_best=[0.], price_gate_lane=["special_or_marketable"],
+        price_gate_distance_ticks=[np.nan], replacement_marketability=[1.],
+        special_marketability_tick_gap=[2.]))
+    supplied = {}
+    if source != "direct":
+        params = (ScoreParameters(theta_wall_seconds=1., theta_events=1.)
+            if source == "constructor" else ScoreParameters.from_mapping({"theta_price": 9.}))
+        assert params.theta_marketability_ticks is None
+        signature = PairScoreSignature.from_parameters(params, include_price=include_price)
+        assert signature.cache_key == pair_score_key(params,
+            quantity_component=signature.quantity_component, include_price=include_price)
+        supplied["theta_marketability_ticks"] = signature.theta_marketability_ticks
+    def score():
+        return score_candidate_components(frame, theta_wall_seconds=1., theta_events=1.,
+            theta_qty=1., theta_price_ticks=1., include_price=include_price, **supplied)
+    if include_price:
+        with pytest.raises(ValueError, match="theta_marketability_ticks"):
+            score()
+    else:
+        assert score().edge_score.iloc[0] == 1.
+    explicit = score_candidate_components(frame, theta_wall_seconds=1., theta_events=1.,
+        theta_qty=1., theta_price_ticks=1., theta_marketability_ticks=1.)
+    assert explicit.price_similarity.iloc[0] == math.exp(-2.)
+
+
+@pytest.mark.parametrize("include_price", [False, True])
+def test_streaming_special_lane_preserves_missing_scale_until_consumption(tmp_path, include_price):
+    _, _, store, _ = _store(tmp_path, replacements=3, include_groups=False)
+    batch = next(store.iter_record_batches())
+    for name, values in {"price_gate_lane": ["special_or_marketable"] * batch.num_rows,
+                         "special_marketability_tick_gap": [2.] * batch.num_rows,
+                         "replacement_marketability": [1.] * batch.num_rows}.items():
+        batch = batch.set_column(batch.schema.get_field_index(name), name, pa.array(values))
+    view = PairCandidateBatchView.create(batch, metadata={})
+    signature = PairScoreSignature.from_parameters(replace(PARAMS, theta_marketability_ticks=None),
+        include_price=include_price)
+    sink = PairReducerSink(PairReductionPlan(signatures=(signature,)))
+    if include_price:
+        with pytest.raises(ValueError, match="theta_marketability_ticks"):
+            sink._score_view_signature_arrays(view, signature)
+    else:
+        assert np.isfinite(sink._score_view_signature_arrays(view, signature).array("edge_score")).all()

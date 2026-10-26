@@ -2193,6 +2193,11 @@ def resolve_pair_quantity_contract(params, requested):
     return requested, -1.0
 
 
+def require_marketability_scale(value: object) -> float:
+    """Validate the explicitly supplied scale when special-lane prices are consumed."""
+    return _positive(value, "theta_marketability_ticks (explicit finite positive value required)")
+
+
 def score_candidate_components(
     candidates: pd.DataFrame,
     *,
@@ -2201,7 +2206,7 @@ def score_candidate_components(
     theta_qty: float,
     theta_price: float | None = None,
     theta_price_ticks: float | None = None,
-    theta_marketability_ticks: float = 1.0,
+    theta_marketability_ticks: float | None = None,
     p: float = 1.0,
     w_t: float = 1.0,
     w_q: float = 1.0,
@@ -2325,7 +2330,7 @@ def score_candidate_components(
             price_similarity[special_mask] = positive_exponential_decay_array(
                 pd.to_numeric(result["special_marketability_tick_gap"], errors="coerce")
                 .to_numpy(dtype=np.float64)[special_mask],
-                theta=theta_marketability_ticks,
+                theta=require_marketability_scale(theta_marketability_ticks),
             )
         if np.any(~np.isfinite(price_similarity)):
             raise ValueError(
@@ -2370,7 +2375,7 @@ def iter_scored_pair_frames(
     theta_qty: float,
     theta_price: float | None = None,
     theta_price_ticks: float | None = None,
-    theta_marketability_ticks: float = 1.0,
+    theta_marketability_ticks: float | None = None,
     p: float = 1.0,
     w_t: float = 1.0,
     w_q: float = 1.0,

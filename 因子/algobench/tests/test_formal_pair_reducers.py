@@ -668,6 +668,7 @@ def test_v3_score_uses_selected_quantity_reference_and_price_lane():
         theta_events=1.0,
         theta_qty=2.0,
         theta_price_ticks=4.0,
+        theta_marketability_ticks=1.0,
     )
 
     np.testing.assert_allclose(

@@ -71,7 +71,7 @@ def pair_score_key(
         str(quantity_component),
         bool(include_price),
         gate,
-        float(getattr(params, "theta_marketability_ticks", 1.0)),
+        getattr(params, "theta_marketability_ticks", None),
         SPECIAL_LANE_SIMILARITY_CONTRACT,
         *(("display_only",) if getattr(params, 'display_only', False) else ()),
     )
