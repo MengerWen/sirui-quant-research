@@ -42,7 +42,14 @@ def compare_stock(code):
     return dict(code=code, equal=left==right, reference=left, current=right)
 
 
-def compare_table(raw, paths, table):
+def compare_stock_frames(payload):
+    code, reference, current, fields, dtypes = payload
+    left = stock_row_identity(reference, fields, dtypes)
+    right = stock_row_identity(current, fields, dtypes)
+    return dict(code=code, equal=left==right, reference=left, current=right)
+
+
+def compare_table(raw, paths, table, *, executor=None, executor_workers=12):
     global NEW, OLD, GROUPS, DTYPES, TABLE
     from run_sse_adapter_acceptance import read_certified_pages, scope_sample
     TABLE = table; NEW = raw.table_frames[table]
@@ -62,8 +69,22 @@ def compare_table(raw, paths, table):
     if not workers:
         raise ValueError('SSE exactness worker memory admission failed')
     sequential = [compare_stock(code) for code in ordered[:7]]
-    with ProcessPoolExecutor(max_workers=workers,mp_context=multiprocessing.get_context('fork')) as pool:
-        rows = list(pool.map(compare_stock,ordered,chunksize=1))
+    if executor is None:
+        with ProcessPoolExecutor(max_workers=workers,mp_context=multiprocessing.get_context('fork')) as pool:
+            rows = list(pool.map(compare_stock,ordered,chunksize=1))
+    else:
+        workers = min(workers, executor_workers)
+        from collections import deque
+        pending, rows = deque(), []
+        def submit(code):
+            reference = OLD.iloc[GROUPS[code]] if code in GROUPS else OLD.iloc[:0]
+            return executor.submit(compare_stock_frames,
+                (code,reference,NEW.get(code,reference.iloc[:0]),FIELDS[table],DTYPES))
+        for code in ordered:
+            if len(pending) >= workers*2:
+                rows.append(pending.popleft().result())
+            pending.append(submit(code))
+        rows.extend(future.result() for future in pending)
     after = scope_sample()
     by_code = {row['code']:row for row in rows}
     if any(row != by_code[row['code']] for row in sequential):
@@ -105,7 +126,7 @@ def release_reference_day(publication, day, audit):
         write_receipt=lambda path,value:persist(publication,path.relative_to(CONTROL),value))
 
 
-def run(expected_revision):
+def run(expected_revision, *, day_loader=None, table_comparer=None, reference_workers=16):
     revision = subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()
     resources = observe_scope_resources()
     if (os.name!='posix' or os.getuid()!=1005 or revision!=expected_revision or resources['cpu_cores']!=16
@@ -144,11 +165,11 @@ def run(expected_revision):
         if set(row['table'] for row in entries)!=set(TABLES) or sum(row['bytes'] for row in entries)+max(row['bytes'] for row in entries)>4*1024**3:
             raise ValueError('SSE certified reference hot admission failed')
         before=scope_sample()
-        paths=stage_day(day,audit,HOT,verify_workers=16)
+        paths=stage_day(day,audit,HOT,verify_workers=reference_workers)
         staged=scope_sample()
-        raw, telemetry=load_memory_day(day)
+        raw, telemetry=(day_loader or load_memory_day)(day)
         loaded=scope_sample()
-        comparisons=[compare_table(raw,paths[name],name) for name in TABLES]
+        comparisons=[(table_comparer or compare_table)(raw,paths[name],name) for name in TABLES]
         result=dict(date=day,revision=revision,audit_sha256=AUDIT_SHA,resources=resources,
             input_contract_sha256=contract_sha,
             phase_catalog_sha256=complete['catalog_sha256'],passed=all(row['equal'] for row in comparisons),

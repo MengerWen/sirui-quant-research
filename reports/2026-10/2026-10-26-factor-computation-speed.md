@@ -55,3 +55,5 @@ D7 停止新日期。收尾记录已派发、已交付和未签收日；签收�
 Numba worker 在进入日线程和取数线程前启动，避免从新日线程触发 fork；内核编译仍在各 worker 的初始化线程内，与取数重叠。公共资源和调度模块不包含 wangly、SZSE 或 344 列假设；市场适配、存储签收规则仍由各自调用者提供。
 
 Windows 生产及共享调度回归 194 项通过、7 项 Linux 专用检查跳过；随后发布互斥和收尾定向回归 15 项通过、2 项跳过。日志分别为 `production-overlap-r02.log`、`production-overlap-r03.log`。此前公共取数/定参/v3 批次在 wenjie 的 `f49961d2b2f35809d68980f91f73b3cf73f3c0ee` 上通过 Linux 238 项，guard 退出 0，见 `pipeline-linux-r01.json`。这些是功能回归，不替代生产配置下的 344 列真实对照。
+
+跨日预取验收复用 H1 的范围、原始九表身份、认证参考恢复和清理。`verify_factor_computation_sse_inputs.compare_table` 支持外部进程池，单股比较仍调用同一个 `stock_row_identity`；对照脚本固定 12 个比较 worker，留 4 核给解析，避免在预取线程启动后再 fork。顺序与预取两档使用同一比较器，分别记录完整墙钟/CPU/峰值、适配器历时、调用者等输入时间、逐表比较和参考恢复时间。并行阶段 CPU 不相加计算总耗时。新增验收入口为 `benchmark_factor_day_prefetch.py`，只有固定 H1 三日，原始行不落盘。
