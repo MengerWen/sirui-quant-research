@@ -294,13 +294,12 @@ class QueryPlan:
     def code_range_blocks(self) -> tuple[tuple[str, ...], ...]:
         """完整优先股票区间与其余区间互不重叠。"""
         priority = set(self.range_priority_codes)
-        blocks, current, hot = [], [], []
+        blocks, current = [], []
         for code in sorted(self.codes or ()):
             if code in priority:
                 if current:
                     blocks.append(tuple(current))
                     current = []
-                hot.append((code,))
             else:
                 if current and int(code) - int(current[-1]) > CODE_RANGE_MAX_GAP:
                     blocks.append(tuple(current))
@@ -308,7 +307,7 @@ class QueryPlan:
                 current.append(code)
         if current:
             blocks.append(tuple(current))
-        return tuple(hot + blocks)
+        return tuple([(code,) for code in self.range_priority_codes] + blocks)
 
     def code_range_pages(self) -> tuple[tuple[str, ...], ...]:
         """Return the fixed-width starting layout; research reads adapt at runtime."""

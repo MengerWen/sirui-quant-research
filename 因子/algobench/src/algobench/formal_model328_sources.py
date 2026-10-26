@@ -54,6 +54,8 @@ def resource_settings(resources):
         validate_codes(codes)
     pair_workers = resources.get("pair_batch_workers", 1)
     from .formal_pair_shard_execution import PairShardExecution
+    from .formal_workload_priority import HeavyStockPriority
+    HeavyStockPriority(**resources.get('heavy_stock_priority', {}))
     shards = PairShardExecution(**resources.get('production_pair_sharding', {}))
     if shards.enabled and pair_workers != 1:
         raise ValueError('production pair sharding and pair batch threads cannot share the same CPU reservation')
@@ -230,7 +232,14 @@ class ModelSources:
         if not self.resources.get("persist_f40_matching_cache", True):
             argv.append("--no-persist-f40-matching-cache")
         argv.extend(["--pair-batch-workers", str(self.resources.get("pair_batch_workers", 1))])
-        for code in self.resources.get("measured_range_priority_codes_by_date", {}).get(day, ()):
+        from .formal_workload_priority import HeavyStockPriority, automatic_stock_priority
+        priority_settings = HeavyStockPriority(**self.resources.get('heavy_stock_priority', {}))
+        priority_codes = self.resources.get("measured_range_priority_codes_by_date", {}).get(day, ())
+        if priority_settings.enabled:
+            priority = automatic_stock_priority(self.cfg, day, self.codes(day), priority_settings)
+            store.write_json(Path('production_days')/day/'workload_priority.json', priority)
+            priority_codes = priority['priority_codes']
+        for code in priority_codes:
             argv.extend(["--range-priority-code", code])
         for argument, key in (("extract-workers", "extract_workers"), ("compute-workers", "compute_workers"),
                               ("compute-queue-depth", "compute_queue_depth"), ("parser-threads", "parser_threads_per_stream"),

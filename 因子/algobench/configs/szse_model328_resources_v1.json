@@ -6,6 +6,11 @@
   "mimalloc_allow_thp": false,
   "measured_range_priority_codes_by_date": {"2025-11-18": ["301638"]},
   "pair_batch_workers": 1,
+  "heavy_stock_priority": {
+    "enabled": false,
+    "maximum_codes": 16,
+    "minimum_daily_trades": 100000
+  },
   "production_pair_sharding": {
     "enabled": false,
     "max_shards": 15,
