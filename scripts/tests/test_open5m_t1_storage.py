@@ -41,7 +41,8 @@ def test_checkpoint_retries_same_page_and_accounts_each_object_once(tmp_path, mo
     from cleanup_wangly_s3 import StorageError
     tokens = []
     account_calls = []
-    def page(prefix, *, token):
+    def page(prefix, *, token, limit):
+        assert limit == 200
         tokens.append(token)
         if len(tokens) == 2:
             raise StorageError(0, 'TimeoutError')
@@ -79,7 +80,7 @@ def inventory_fixture():
                production + 'daily_supports/date=2024-01-02/day_pack.arrow': 100,
                production + 'daily_evidence/date=2024-01-02/trace.gz': 20}
     calls = []
-    def page(key, *, token=None):
+    def page(key, *, token=None, limit=200):
         calls.append(key)
         return dict(rows=[dict(key=k, bytes=v) for k, v in sorted(objects.items()) if k.startswith(key)],
                     complete=True, next_token=None)
@@ -104,6 +105,29 @@ def test_accepted_day_updates_only_its_objects_and_shared_manifest():
     assert calls.count(prefix) == 1
     inventory.reconcile()
     assert inventory.sizes == objects
+
+
+def test_inventory_uses_dedicated_listing_client_and_original_head_client():
+    from types import SimpleNamespace
+    inventory, objects, calls, _, _ = inventory_fixture()
+    page = inventory.client.page
+    listing_calls = []
+    head_calls = []
+    head = inventory.client.head
+    def list_page(prefix, **kwargs):
+        listing_calls.append(prefix)
+        return page(prefix, **kwargs)
+    def read_head(key):
+        head_calls.append(key)
+        return head(key)
+    inventory = type(inventory)(SimpleNamespace(head=read_head), inventory.prefix,
+        inventory.production_prefix, listing_client=SimpleNamespace(page=list_page))
+    inventory.refresh()
+    inventory.update('2024-01-02')
+    inventory.reconcile()
+    assert inventory.sizes == objects
+    assert len(listing_calls) == 6
+    assert len(head_calls) == 6
 
 
 @pytest.mark.parametrize('change', ['new', 'removed', 'resized'])

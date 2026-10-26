@@ -1,6 +1,7 @@
 """Capacity checks at accepted date boundaries for the T1 structural campaign."""
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
+import json
 import os
 from pathlib import Path
 import re
@@ -59,22 +60,27 @@ def local_bytes(root):
 class T1RetainedInventory:
     """累计单一写入方的已签收对象，定期核对整个任务前缀。"""
 
-    def __init__(self, client, prefix, production_prefix):
+    def __init__(self, client, prefix, production_prefix, *, listing_client=None):
         if not prefix.endswith('/') or not production_prefix.startswith(prefix):
             raise ValueError('T1 inventory prefixes differ')
         self.client, self.prefix, self.production_prefix = client, prefix, production_prefix
+        self.listing_client = client if listing_client is None else listing_client
         self.sizes = None
 
     def _list(self, prefix):
         token, tokens, sizes = None, set(), {}
-        for _ in range(64):
-            page = storage_read(self.client.page, prefix, token=token)
+        for index in range(64):
+            started = time.perf_counter()
+            page = storage_read(self.listing_client.page, prefix, token=token, limit=200)
             for row in page['rows']:
                 key, size = row['key'], row['bytes']
                 if (not key.startswith(prefix) or key in sizes
                         or type(size) is not int or size < 0):
                     raise ValueError('T1 storage inventory has duplicate or invalid objects')
                 sizes[key] = size
+            if prefix == self.prefix:
+                print(json.dumps(dict(storage_inventory_page=index + 1, objects=len(sizes),
+                    complete=page['complete'], seconds=time.perf_counter() - started)), flush=True)
             if page['complete']:
                 return sizes
             next_token = page['next_token']
@@ -153,7 +159,8 @@ class T1StorageBudget:
         self.prefix = self.task.relative_to('/home/wangly/hdd-store').as_posix() + '/'
         self.production_prefix = self.output.relative_to('/home/wangly/hdd-store').as_posix() + '/'
         self.daily = daily
-        self.inventory = T1RetainedInventory(self.client, self.prefix, self.production_prefix)
+        self.inventory = T1RetainedInventory(self.client, self.prefix, self.production_prefix,
+                                             listing_client=Objects(timeout=90))
 
     def checkpoint(self, rows_by_date, *, day=None, day_seconds=None):
         started = time.perf_counter()

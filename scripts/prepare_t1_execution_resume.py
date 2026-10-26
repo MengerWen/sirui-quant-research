@@ -22,8 +22,9 @@ CONFIG = ROOT / '因子/algobench/configs/formal_real_data_calibration_open5m_co
 KERNEL_SHA = '3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac'
 COMPUTE_REVIEW_REVISION = '6edbc3b02b6d96391370048f7214016746ff3109'
 INACTIVE_PRODUCTION_REVISIONS = {
-    '因子/algobench/src/algobench/formal_parallel_production_pairs.py': 'c093ebc6d9bb0bbc5776ef34095bbf4b5479ddd6',
+    '因子/algobench/src/algobench/formal_parallel_production_pairs.py': 'c8fd23560d7f873daec7d920997aaa1ae6769911',
     '因子/algobench/src/algobench/formal_factor_day_pipeline.py': '597422e295157fd3fa994781b09654511de059eb',
+    '因子/algobench/src/algobench/formal_model328_sources.py': '0360fe8567ad030639fb47b2d476769d476ba7ed',
 }
 CORE_FILES = ('scripts/run_open5m_real_data_calibration.py',
               'scripts/run_open5m_selected_date_calibration.py',
