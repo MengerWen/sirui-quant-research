@@ -1,0 +1,24 @@
+{"console_isolated": true, "console_pids": [66344], "pid": 66344, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 14 items
+
+scripts/tests/test_factor_computation_h0_archive.py::test_complete_archive_round_trip_preserves_contents_links_and_modes SKIPPED [  7%]
+scripts/tests/test_factor_computation_h0_archive.py::test_archive_rejects_corruption_and_member_contract_changes[content] PASSED [ 14%]
+scripts/tests/test_factor_computation_h0_archive.py::test_archive_rejects_corruption_and_member_contract_changes[missing] PASSED [ 21%]
+scripts/tests/test_factor_computation_h0_archive.py::test_archive_rejects_corruption_and_member_contract_changes[duplicate] PASSED [ 28%]
+scripts/tests/test_factor_computation_h0_archive.py::test_archive_rejects_corruption_and_member_contract_changes[mode] PASSED [ 35%]
+scripts/tests/test_factor_computation_h0_archive.py::test_archive_rejects_corruption_and_member_contract_changes[link] PASSED [ 42%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_archive_checks_actual_member_hash PASSED [ 50%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_changed_target_is_preserved PASSED [ 57%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_cli_version_preserves_existing_user_state SKIPPED [ 64%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_content_change_detected_with_size_and_mtime_preserved PASSED [ 71%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_symlink_target_and_neighbor_survive_native_removal SKIPPED [ 78%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_unapproved_plan_stops_before_deletion PASSED [ 85%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_vsix_allows_only_installer_package_metadata PASSED [ 92%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_vsix_rejects_traversal PASSED [100%]
+
+======================== 11 passed, 3 skipped in 0.68s ========================
