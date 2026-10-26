@@ -17,6 +17,7 @@
 | `_publish_child_day`、`commit_day_artifacts` | 单日完成后发布支持、输入、日总结、压缩轨迹和调度清单；共享 manifest 在 checkpoint 前重写 | 原样复用；以当日三个前缀读取实际对象，不猜包大小或忽略附加文件 |
 | `atomic_write_json` | 规范 JSON 字节、原子发布及完整回读 | 原样复用；容量收据发布成功后登记其精确序列化字节，覆盖同名收据时替换旧值 |
 | `local_bytes` | 检查属主、设备、链接和实际控制/热目录占用 | 逐日执行；历史计时首次读取采用有界并发，后续复用 |
+| `prepare_t1_progress_archives.prepare_compatibility`、`load_compatibility_declaration`、`_validate_completed_day` | 原准备器限于五日、单个发布文件差异；声明读取器和正式续跑入口支持完整来源身份 | 新增 `prepare_t1_execution_resume.py` 编排现有三日实测、原声明和新旧代码清单，声明覆盖实际已签收的两个来源身份；仍由原续跑入口完整验读日包，不建立跳过验收的凭证 |
 
 累计清单仅在当前进程内保存，重启重新完整盘点，不信任旧内存或外部缓存。每日日包及输入的 SHA 验收仍由原入口完成。完整对账发现未登记增长、缺失或大小变化即停止。当前任务前缀在该 attempt 内由单一 Z2 运行写入；其他任务不得修改同一前缀。
 
