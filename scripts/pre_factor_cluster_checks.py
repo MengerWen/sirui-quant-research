@@ -22,8 +22,13 @@ NODE_INPUTS={}
 SCORERS={'f26':score_aggressive_burst,'f27':score_child_execution_sequence}
 
 
+def specification(factor='f26'):
+    return factor + ('_adjacent_v2' if R is not None and getattr(R,'STAGE',None) == 'cluster-adjacent' else '_default_v2')
+
+
 def arguments(params):
-    return {**cluster_arguments(params),'schema_version':'aggressive_cluster_v2'}
+    from algobench.formal_chains import aggressive_cluster_schema
+    return {**cluster_arguments(params),'schema_version':aggressive_cluster_schema(specification())}
 
 
 def edges(artifact):
@@ -41,14 +46,14 @@ def score_nodes(nodes,params,window,*,only_f26=False):
     life=nodes[['order_id','submit_ts']].copy()
     shared=SharedArtifacts(code=str(nodes.code.iloc[0]),date=str(nodes.date.iloc[0]),lifecycle=life,
         event_prestate=pd.DataFrame(),order_prestate=pd.DataFrame(),pair_candidates=None)
-    horizon=aggressive_observation_spec('f26_default_v2',params)
+    horizon=aggressive_observation_spec(specification(),params)
     output={}
     with ScoringWorkspace().activate() as workspace:
-        workspace.store('cluster',cluster_cache_key(params, specification_id='f26_default_v2'),artifact)
+        workspace.store('cluster',cluster_cache_key(params, specification_id=specification()),artifact)
         for name,scorer in SCORERS.items():
             if only_f26 and name!='f26':
                 continue
-            value=scorer(shared,params,specification_id=name+'_default_v2')
+            value=scorer(shared,params,specification_id=specification(name))
             values=value.scores.reindex(life.order_id).to_numpy(float)
             observed=factor_observability(value.horizon_anchors.reindex(life.order_id),horizon,window_spec=window).to_numpy(bool)
             output[name]=(values,observed)
@@ -73,7 +78,7 @@ def summarize_value(value,source,complete,window,kernels,constants,expected):
         if R.pilot.cleaned(baseline['factors'][factor]['native'])!=expected['variants']['baseline']['factors'][factor]['native']:
             raise ValueError('G1 v1 aggregate differs: '+factor)
     shared,context,coverage,old_artifact,params=old.pop('scoring_context')
-    params=replace(params,matching='match_mutual_best')
+    params=replace(params,matching='match_na' if getattr(R,'STAGE',None)=='cluster-adjacent' else 'match_mutual_best')
     current=regroup_aggressive_clusters(old_artifact.nodes,**arguments(params))
     reversed_artifact=regroup_aggressive_clusters(old_artifact.nodes.iloc[::-1],**arguments(params))
     pd.testing.assert_frame_equal(current.nodes,reversed_artifact.nodes,check_exact=True)
@@ -82,9 +87,9 @@ def summarize_value(value,source,complete,window,kernels,constants,expected):
     if len({a for a,b in pairs})!=len(pairs) or len({b for a,b in pairs})!=len(pairs):
         raise ValueError('G2 duplicate incoming or outgoing cluster edge')
     first=current.nodes.set_index('order_id').aggressive_first_seq
-    if any(first[b]<=first[a] for a,b in pairs):
+    if any((int(first[b]),b)<=(int(first[a]),a) for a,b in pairs):
         raise ValueError('G2 path is not strictly ordered')
-    horizon=aggressive_observation_spec('f26_default_v2',params)
+    horizon=aggressive_observation_spec(specification(),params)
     anchors=_cluster_horizon_anchors(shared,current).reindex(context.order_id)
     observed=factor_observability(anchors,horizon,window_spec=window).to_numpy(bool)
     base=context.lifecycle_quality_mask&context.count_base_mask
@@ -93,9 +98,9 @@ def summarize_value(value,source,complete,window,kernels,constants,expected):
         raise ValueError('cluster node outside formal order population')
     vectors={};aggregates={};g3={}
     with ScoringWorkspace().activate() as workspace:
-        workspace.store('cluster',cluster_cache_key(params, specification_id='f26_default_v2'),current)
+        workspace.store('cluster',cluster_cache_key(params, specification_id=specification()),current)
         for factor,scorer in SCORERS.items():
-            output=scorer(shared,params,specification_id=factor+'_default_v2')
+            output=scorer(shared,params,specification_id=specification(factor))
             score=output.scores.reindex(context.order_id).to_numpy(float)
             aggregates[factor]=context.reduce_aligned(score,horizon_observable_mask=observed,coverage_thresholds=coverage).as_dict()
             vectors[factor]=score[node_positions]
@@ -118,10 +123,15 @@ def summarize_value(value,source,complete,window,kernels,constants,expected):
         node_ids=current.nodes.order_id.to_numpy(np.int64),real=real,
         expected_nodes_hash=frame_hash(current.nodes),expected_clusters_hash=frame_hash(current.clusters),
         expected_f26=vectors['f26'],expected_f27=vectors['f27'],expected_edges=pairs)
-    report=dict(v1={k:baseline[k] for k in ('nodes','clusters','native_qualification','extended_qualification')},
+    v1_score=old['vectors']['baseline__f26__score']
+    v1_positive=base & np.isfinite(v1_score) & (v1_score>0)
+    report=dict(v1_positive_count_numerator=float(v1_score[v1_positive].sum()),v1={k:baseline[k] for k in ('nodes','clusters','native_qualification','extended_qualification')},
         v1_aggregates={k:baseline['factors'][k]['native'] for k in SCORERS},v2_aggregates=aggregates,g3=g3,
         v2_clusters=len(current.clusters),v2_edges=len(pairs),reverse_order_exact=True,
         base_identity=dict(nodes_sha256=frame_hash(current.nodes),clusters_sha256=frame_hash(current.clusters)),real=real)
+    if getattr(R,'STAGE',None)=='cluster-adjacent':
+        from pre_factor_adjacent_checks import adjacent_diagnostics
+        report['adjacent_diagnostics']=adjacent_diagnostics(current)
     distributions=dict(length=current.clusters.node_count.to_numpy(np.int32),span_ns=span,log_qty_std=logstd)
     return report,node_input,distributions
 

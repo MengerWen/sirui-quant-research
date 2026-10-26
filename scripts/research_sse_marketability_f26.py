@@ -34,7 +34,12 @@ PREFIX_CACHED = {}
 def load_config(path):
     raw=Path(path).read_bytes()
     config=json.loads(raw)
-    if (config['schema_version'] not in ('sse-marketability-f26-bounded-research-v1','pre-factor-method-checks-v2')
+    if config.get('schema_version')=='pre-factor-method-checks-v3' and (
+            config.get('stages')!=['cluster-adjacent','special-lane']
+            or config.get('special_lane_full_market_dates')!=list(SZSE_DATES)
+            or config.get('full_scoring_max_stock_days')!=16):
+        raise ValueError('method checks v3 exceed the authorized stage or scoring inventory')
+    if (config['schema_version'] not in ('sse-marketability-f26-bounded-research-v1','pre-factor-method-checks-v2','pre-factor-method-checks-v3')
             or tuple(config['sse_dates'])!=SSE_DATES or tuple(config['szse_dates'])!=SZSE_DATES
             or config['sse_max_stock_days']!=72 or config['szse_max_stock_days']!=16
             or config['sse_per_board']!=12 or config['szse_per_day']!=8
@@ -42,11 +47,11 @@ def load_config(path):
             or config['formal_factor_production_started']
             or config['intended_use']!='engineering_method_research_only'):
         raise ValueError('bounded research configuration differs from the authorized scope')
-    if config['schema_version']=='pre-factor-method-checks-v2':
+    if config['schema_version'] in ('pre-factor-method-checks-v2','pre-factor-method-checks-v3'):
         if (config.get('cohort_sha256')!='1f8e798bf0cbb1ed0e3274787925642ca832f5b5ade2f61615fc1ad5cd4492a5'
                 or config.get('cohort_config_sha256')!='b93fca07449219a7f92c252baf2e19a476b69a861ccf731673a3d145820cf25f'
                 or config.get('cluster_observation')!='strict_lt_fixed_3.11_seconds'
-                or config.get('null_permutations')!=20
+                or config.get('null_permutations')!=(0 if config['schema_version'].endswith('v3') else 20)
                 or config['persistent_max_bytes']>1024**3 or config['diagnostics_max_bytes']>128*1024**2
                 or config['hot_max_bytes']>4*1024**3):
             raise ValueError('method checks differ from the frozen method or storage bounds')
@@ -213,7 +218,7 @@ def inventory():
 
 def frozen_cohort():
     publication=pilot.ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
-    current=CONFIG['schema_version']=='pre-factor-method-checks-v2'
+    current=CONFIG['schema_version'] in ('pre-factor-method-checks-v2','pre-factor-method-checks-v3')
     path=Path(CONFIG['cohort_reference']) if current else ROOT/'cohort.json'
     cohort,sha=publication.read_json(path,with_sha256=True)
     expected_config=CONFIG['cohort_config_sha256'] if current else CONFIG_SHA
@@ -687,7 +692,7 @@ def observed_prefix():
 def main():
     global CONFIG,CONFIG_SHA,ROOT,HOT,STAGE
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--stage',required=True,choices=('inventory','marketability','cluster','diagnose','prefix','cluster-v2'))
+    parser.add_argument('--stage',required=True,choices=('inventory','marketability','cluster','diagnose','prefix','cluster-v2','cluster-adjacent'))
     parser.add_argument('--config',type=Path,required=True)
     parser.add_argument('--root',type=Path,required=True)
     parser.add_argument('--hot',type=Path,required=True)
@@ -697,12 +702,12 @@ def main():
         raise ValueError('research requires wenjie and the exact published revision')
     CONFIG,CONFIG_SHA=load_config(args.config)
     ROOT,HOT,STAGE=args.root,args.hot,args.stage
-    method=CONFIG['schema_version']=='pre-factor-method-checks-v2'
+    method=CONFIG['schema_version'] in ('pre-factor-method-checks-v2','pre-factor-method-checks-v3')
     root_prefix=('/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/' if method else
         '/home/wenjie/hdd-store/outputs/sirui/sse-marketability-f26-research-20261025/')
     hot_prefix=('/tmp/wenjie-pre-factor-method-checks-20261026-' if method else '/tmp/wenjie-sse-marketability-f26-research-20261025-')
     if (not str(ROOT).startswith(root_prefix) or not str(HOT).startswith(hot_prefix) or HOT.is_symlink()
-            or method and STAGE!='cluster-v2'):
+            or method and STAGE not in (('cluster-adjacent','special-lane') if CONFIG['schema_version'].endswith('v3') else ('cluster-v2',))):
         raise ValueError('research paths differ from the task namespace')
     HOT.mkdir(parents=True,exist_ok=True)
     if HOT.stat().st_uid!=os.getuid(): raise ValueError('research hot directory owner differs')
@@ -713,11 +718,15 @@ def main():
     publication=pilot.ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
     marker=ROOT/({'inventory':'cohort.json','marketability':'marketability-summary.json',
                   'cluster':'cluster-summary.json','diagnose':'diagnose-summary.json','prefix':'prefix-summary.json',
-                  'cluster-v2':'cluster-v2-summary.json'}[STAGE])
+                  'cluster-v2':'cluster-v2-summary.json','cluster-adjacent':'cluster-adjacent-summary.json','special-lane':'special-lane-summary.json'}[STAGE])
     if publication.read_json(marker,optional=True) is not None:
         raise ValueError('research stage is already committed; use its immutable result')
     before=a.scope_sample()
-    if STAGE=='cluster-v2':
+    if STAGE=='cluster-adjacent':
+        import sys
+        from pre_factor_adjacent_checks import run
+        result=run(sys.modules[__name__])
+    elif STAGE=='cluster-v2':
         import sys
         from pre_factor_cluster_checks import run_cluster_v2
         result=run_cluster_v2(sys.modules[__name__])
@@ -726,7 +735,7 @@ def main():
                 'prefix':observed_prefix}[STAGE]()
     after=a.scope_sample()
     pilot.save(ROOT/(STAGE+'-execution.json'),dict(stage=STAGE,result=result,revision=a.revision(),
-        config_sha256=CONFIG_SHA,scope_before=before,scope_after=after,
+        config_sha256=CONFIG_SHA,scope_before=before,scope_after=after,control_publications=list(pilot.CONTROL_TIMINGS),
         intended_use=CONFIG['intended_use'],formal_601_days_started=False,
         formal_factor_production_started=False,engineering_calibration_runs=1 if STAGE=='marketability' else 0,
         research_factor_evaluations=result.get('research_factor_evaluations',0),doris_queries=0))

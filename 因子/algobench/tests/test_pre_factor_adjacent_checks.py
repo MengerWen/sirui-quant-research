@@ -1,0 +1,30 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from algobench.formal_chains import aggressive_quantity_gate, AGGRESSIVE_LINK_NANOSECONDS
+from test_aggressive_clusters_adjacent import adjacent
+from test_aggressive_clusters_v2 import node
+from pre_factor_adjacent_checks import adjacent_diagnostics
+
+
+@pytest.mark.parametrize('quantities', [[100,90,91,100,110,111],[10,11,12,10,0,-1],[100,100,100],[100,200,100]])
+def test_independent_size_expectation_equals_exhaustive_formal_integer_gate(quantities):
+    rows=[node(i+1,i,qty) for i,qty in enumerate(quantities)]
+    result=adjacent_diagnostics(adjacent(rows))
+    expected=sum(sum(aggressive_quantity_gate(q,r) for j,r in enumerate(quantities) if j!=i)/(len(quantities)-1)
+        for i,q in enumerate(quantities[:-1]))
+    assert result['expected_edges']==pytest.approx(expected,abs=1e-15)
+    assert result['time_eligible_positions']==len(quantities)-1
+
+
+def test_expected_positions_use_time_gate_and_include_other_nodes_in_size_population():
+    rows=[node(1),node(2,AGGRESSIVE_LINK_NANOSECONDS+1,100),node(3,AGGRESSIVE_LINK_NANOSECONDS+2,110)]
+    result=adjacent_diagnostics(adjacent(rows))
+    assert result['time_eligible_positions']==1
+    assert result['expected_edges']==1.
+
+
+def test_empty_and_singleton_sides_have_no_expected_positions():
+    result=adjacent_diagnostics(adjacent([node(1),node(2,side='S')]))
+    assert result['expected_edges']==result['time_eligible_positions']==0
