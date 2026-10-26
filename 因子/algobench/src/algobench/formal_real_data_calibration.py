@@ -800,7 +800,14 @@ class StructuralCalibrationConsumer:
             if self.skip_r19_only_supports or self.reuse_depth_supports or self.kernel_parameter_table is not None:
                 raise ValueError("active groups require current global kernels and fresh supports")
             from .formal_runtime_corrected344 import scope_identity
-            object.__setattr__(self, "scope_identity_items", tuple(scope_identity().items()))
+            from .formal_calibration_scope import corrected344_scope_identity, configured_parameter_groups, T1_STRUCTURAL_GROUPS
+            raw = getattr(self.cfg, "raw", {})
+            if raw.get("structural_calibration") and configured_parameter_groups(raw) != tuple(self.active_groups):
+                raise ValueError("structural consumer active groups differ from its configuration")
+            configured = corrected344_scope_identity(raw) if raw.get("structural_calibration") else None
+            if tuple(self.active_groups) == T1_STRUCTURAL_GROUPS and configured is None:
+                raise ValueError("T1 structural consumer requires an explicit v8 configuration")
+            object.__setattr__(self, "scope_identity_items", tuple((configured or scope_identity()).items()))
         if (not 1 <= self.pair_cancel_workers <= 16 or self.pair_parallel_min_rows < 0
                 or self.pair_overlap_min_rows < 0):
             raise ValueError("structural pair worker budget or long-stock threshold is invalid")

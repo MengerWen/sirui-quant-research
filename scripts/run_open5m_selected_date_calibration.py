@@ -1138,7 +1138,7 @@ def run(args: argparse.Namespace) -> int:
         reused_dates=reused_dates,
     )
     f40_started = time.perf_counter()
-    if raw_config["structural_calibration"].get("f40_staged_calibration"):
+    if day_runner.uses_f40_sources(raw_config):
         from calibrate_open5m_f40_stages import calibrate_f40_stages
         stage_admission = None
         admission_root = getattr(args, 'f40_stage_admission_root', None)

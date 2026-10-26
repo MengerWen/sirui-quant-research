@@ -1,0 +1,135 @@
+{"console_isolated": true, "console_pids": [67032], "pid": 67032, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 92 items
+
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_v8_changes_only_the_authorized_groups_scope_schema_and_t1_binding PASSED [  1%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_configuration_rejects_inconsistent_scientific_identity[groups] PASSED [  2%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_configuration_rejects_inconsistent_scientific_identity[schema] PASSED [  3%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_configuration_rejects_inconsistent_scientific_identity[scope] PASSED [  4%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_configuration_rejects_inconsistent_scientific_identity[contract] PASSED [  5%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_two_group_collection_preserves_supports_and_skips_inactive_computation PASSED [  6%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_consumer_requires_v8_config_and_binds_actual_scope PASSED [  7%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_two_group_bundle_reuses_exact_quantile_factories PASSED [  8%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_eight_group_collection_retains_rv_without_calling_z12 PASSED [  9%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_eight_group_selection_rejects_legacy_reuse_flags_before_collection PASSED [ 10%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_current_eight_group_runtime_resolves_only_consumed_scales PASSED [ 11%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_corrected_engine_binds_frozen_replay_before_stock_work PASSED [ 13%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_full_receipt_compatibility_checks_reuse_one_scope_identity PASSED [ 14%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_raw_bank_cli_accepts_exact_corrected344_scope_before_queries PASSED [ 15%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_corrected_runtime_rejects_resigned_invalid_sources[missing] PASSED [ 16%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_corrected_runtime_rejects_resigned_invalid_sources[z12] PASSED [ 17%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_corrected_runtime_rejects_resigned_invalid_sources[200_dates] PASSED [ 18%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_corrected_runtime_rejects_resigned_invalid_sources[date_set] PASSED [ 19%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_corrected_runtime_rejects_resigned_invalid_sources[old_replay] PASSED [ 20%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_corrected_runtime_rejects_resigned_invalid_sources[fake_outer_replay] PASSED [ 21%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_corrected_runtime_rejects_resigned_invalid_sources[worker_receipt] PASSED [ 22%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_corrected_runtime_rejects_resigned_invalid_sources[default_value] PASSED [ 23%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_corrected_runtime_rejects_resigned_invalid_sources[grouped_kernels] PASSED [ 25%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_corrected_runtime_rejects_resigned_invalid_sources[r19] PASSED [ 26%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_selected_window_states_accept_absent_unused_scales PASSED [ 27%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_eight_group_reducer_keeps_rv_and_original_estimators PASSED [ 28%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_actual_engine_computes_restored_columns_with_selected_states FAILED [ 29%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_corrected_configuration_freezes_scope_and_unified_resource_budget PASSED [ 30%]
+因子\algobench\tests\test_formal_calibration_active_groups.py::test_daily_pack_checks_actual_worker_provenance_and_stable_completion_order PASSED [ 31%]
+因子\algobench\tests\test_formal_calibration_scope_344.py::test_exact_candidate_order_and_preserved_model_authority PASSED [ 32%]
+因子\algobench\tests\test_formal_calibration_scope_344.py::test_candidate_contract_rejects_resigned_tampering[duplicate] PASSED [ 33%]
+因子\algobench\tests\test_formal_calibration_scope_344.py::test_candidate_contract_rejects_resigned_tampering[unknown] PASSED [ 34%]
+因子\algobench\tests\test_formal_calibration_scope_344.py::test_candidate_contract_rejects_resigned_tampering[direction] PASSED [ 35%]
+因子\algobench\tests\test_formal_calibration_scope_344.py::test_candidate_contract_rejects_resigned_tampering[namespace] PASSED [ 36%]
+因子\algobench\tests\test_formal_calibration_scope_344.py::test_candidate_contract_rejects_resigned_tampering[diagnostic] PASSED [ 38%]
+因子\algobench\tests\test_formal_calibration_scope_344.py::test_candidate_contract_rejects_resigned_tampering[excluded] PASSED [ 39%]
+因子\algobench\tests\test_formal_calibration_scope_344.py::test_candidate_contract_rejects_resigned_tampering[order] PASSED [ 40%]
+因子\algobench\tests\test_formal_calibration_scope_344.py::test_candidate_contract_rejects_resigned_tampering[groups] PASSED [ 41%]
+因子\algobench\tests\test_formal_calibration_scope_344.py::test_candidate_contract_rejects_resigned_tampering[model] PASSED [ 42%]
+因子\algobench\tests\test_formal_calibration_scope_344.py::test_dependency_closure_retains_rv_and_exactly_eight_groups FAILED [ 43%]
+因子\algobench\tests\test_formal_calibration_scope_344.py::test_candidate_scope_does_not_read_model_split_counts PASSED [ 44%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_f85_reuses_equal_group_membership_reductions PASSED [ 45%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_publication_checks_complete_pack_hash_once PASSED [ 46%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_depth_aggregation_releases_stock_supports_before_group_quantiles PASSED [ 47%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_resume_validates_pack_once_and_preserves_corruption_rejection[False] PASSED [ 48%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_resume_validates_pack_once_and_preserves_corruption_rejection[True] PASSED [ 50%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_f85_groups_each_stock_day_by_its_point_in_time_board PASSED [ 51%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_single_day_bundle_preserves_benchmark_scope PASSED [ 52%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_selected_date_file_requires_exact_hash_count_uniqueness_and_order PASSED [ 53%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_f85_is_estimated_and_r19_z12_and_volatility_are_preserved PASSED [ 54%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_r19_reuse_rejects_changed_runtime_and_non_full_inventory PASSED [ 55%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_one_pass_global_supports_match_individual_exact_merge_and_bound_source_arrays PASSED [ 56%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_selected_bundle_accepts_per_date_universe_hashes_and_is_deterministic PASSED [ 57%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_post_guard_acceptance_requires_the_frozen_guard_contract PASSED [ 58%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_v2_config_contains_exactly_nine_parameter_groups PASSED [ 59%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_run_contract_rejects_invalid_period[2024-01-01-2024-01-02-outside] PASSED [ 60%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_run_contract_rejects_invalid_period[2026-06-30-2026-07-01-outside] PASSED [ 61%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_run_contract_rejects_invalid_period[2026-01-03-2026-01-02-reversed] PASSED [ 63%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_run_contract_fails_closed_on_revision_paths_and_input_policy PASSED [ 64%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_partition_conserves_success_and_no_evidence PASSED [ 65%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_partition_treats_scheduler_empty_stock_day_as_no_evidence PASSED [ 66%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_worker_payload_merge_is_compact_exact_and_equal_stock_day PASSED [ 67%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_day_pack_atomic_receipt_and_resume_identity[False] PASSED [ 68%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_day_pack_atomic_receipt_and_resume_identity[True] PASSED [ 69%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_cross_device_publication_verifies_staged_bytes_before_replacing PASSED [ 70%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_concurrent_day_publication_binds_only_verified_f40_facts[none] PASSED [ 71%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_concurrent_day_publication_binds_only_verified_f40_facts[fact] PASSED [ 72%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_concurrent_day_publication_binds_only_verified_f40_facts[transport] PASSED [ 73%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_scratch_orphans_are_reported_not_silently_accepted PASSED [ 75%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_f40_transport_overlaps_independent_day_pack_publication PASSED [ 76%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_complete_day_receipt_is_written_once_after_fact_publication[False] PASSED [ 77%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_complete_day_receipt_is_written_once_after_fact_publication[True] PASSED [ 78%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_native_structural_publication_verifies_objects_before_binding_facts[False] PASSED [ 79%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_native_structural_publication_verifies_objects_before_binding_facts[True] PASSED [ 80%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_selected_child_directory_is_bound_to_owner_and_date[False] PASSED [ 81%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_selected_child_directory_is_bound_to_owner_and_date[True] PASSED [ 82%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_day_collection_checks_cpu_capacity_before_loading_data PASSED [ 83%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_completed_scheduler_checkpoint_is_removed_without_touching_other_files PASSED [ 84%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_cli_matches_guarded_launcher_contract PASSED [ 85%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_child_control_placement_uses_explicit_execution_override PASSED [ 86%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_structural_priorities_reuse_complete_disjoint_range_pages PASSED [ 88%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_structural_loader_releases_parser_capacity_only_after_complete_source SKIPPED [ 89%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_hot_progress_is_isolated_by_run_roots PASSED [ 90%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_independent_control_records_publish_concurrently_and_propagate_failure PASSED [ 91%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_streamed_f40_persistence_requires_full_readback_and_uploads_only_controls[False] PASSED [ 92%]
+因子\algobench\tests\test_run_open5m_real_data_calibration.py::test_streamed_f40_persistence_requires_full_readback_and_uploads_only_controls[True] PASSED [ 93%]
+因子\algobench\tests\test_structural_calibration_worker.py::test_worker_requires_initialized_consumer PASSED [ 94%]
+因子\algobench\tests\test_structural_calibration_worker.py::test_worker_reuses_initialized_state_for_multiple_stock_tasks[spawn] PASSED [ 95%]
+因子\algobench\tests\test_structural_calibration_worker.py::test_worker_reuses_initialized_state_for_multiple_stock_tasks[fork] SKIPPED [ 96%]
+因子\algobench\tests\test_structural_calibration_worker.py::test_each_task_transfers_compact_worker_descriptor PASSED [ 97%]
+因子\algobench\tests\test_structural_calibration_worker.py::test_structural_consumer_binds_validated_scope_once_for_all_stock_lineages PASSED [ 98%]
+因子\algobench\tests\test_structural_calibration_worker.py::test_structural_worker_prepares_shared_kernels_during_input_and_waits_before_consuming PASSED [100%]
+
+================================== FAILURES ===================================
+______ test_actual_engine_computes_restored_columns_with_selected_states ______
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_calibration_active_groups.py:311: in test_actual_engine_computes_restored_columns_with_selected_states
+    result = engine.run_stock_day(_synthetic_events(), historical_baselines={})
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2103: in run_stock_day
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3725: in run
+    result = self._reduce_outputs()
+             ^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:4323: in _reduce_outputs
+    from .formal_recovery import build_recovery_primitives
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_recovery.py:10: in <module>
+    from numba import njit
+E   ModuleNotFoundError: No module named 'numba'
+_________ test_dependency_closure_retains_rv_and_exactly_eight_groups _________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_calibration_scope_344.py:61: in test_dependency_closure_retains_rv_and_exactly_eight_groups
+    assert dependency == scope["dependency_inventory"]
+E   AssertionError: assert {'active_para...weep_c'], ...} == {'active_para...weep_c'], ...}
+E     
+E     Omitting 14 identical items, use -vv to show
+E     Differing items:
+E     {'output_dependencies': [{'denominator': 'all_valid_deduplicated_new_orders', 'factor_id': 'f03_curg_hybrid_c__side_bu...: 'f05_fleet_c__side_sell__den_all_orders__win_0930_0935', 'kind': 'base_scorer_projection', 'layer': 'L1', ...}, ...]} != {'output_dependencies': [{'denominator': 'all_valid_deduplicated_new_orders', 'factor_id': 'f03_curg_hybrid_c__side_bu...: 'f05_fleet_c__side_sell__den_all_orders__win_0930_0935', 'kind': 'base_scorer_projection', 'layer': 'L1', ...}, ...]}
+E     
+E     Full diff:
+E       {...
+E     
+E     ...Full output truncated (8502 lines hidden), use '-vv' to show
+=========================== short test summary info ===========================
+FAILED 因子\algobench\tests\test_formal_calibration_active_groups.py::test_actual_engine_computes_restored_columns_with_selected_states
+FAILED 因子\algobench\tests\test_formal_calibration_scope_344.py::test_dependency_closure_retains_rv_and_exactly_eight_groups
+============= 2 failed, 88 passed, 2 skipped in 70.47s (0:01:10) ==============

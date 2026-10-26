@@ -1857,12 +1857,13 @@ def collect_structural_calibration_observations(
 ) -> StockDayCalibrationObservations:
     """Collect and reduce all nine groups from one causal replay."""
 
-    from .formal_calibration_scope import validated_parameter_groups
+    from .formal_calibration_scope import validated_parameter_groups, PARAMETER_SUPPORTS
     groups = validated_parameter_groups(active_groups)
     if active_groups is not None and (reuse_depth or skip_r19_only_supports):
         raise ValueError("active groups cannot use legacy support reuse flags")
     collect_z12 = "z12_depth_scales" in groups and not (reuse_depth or skip_r19_only_supports)
     collect_rv = "lambda_RV" in groups and not skip_r19_only_supports
+    collect_f40 = bool({"f40_matching_gates", "lambda40"}.intersection(groups))
     started = time.perf_counter()
     phase: dict[str, float] = {}
     lifecycle = getattr(replay, "lifecycle")
@@ -1870,14 +1871,16 @@ def collect_structural_calibration_observations(
     order_prestate = getattr(replay, "order_prestate")
     mark = time.perf_counter()
     edges = _scored_local_best_edges(replay, parameters)
-    priority_edges = _scored_local_best_edges(replay, parameters, residual_no_price=True)
+    priority_edges = (_scored_local_best_edges(replay, parameters, residual_no_price=True)
+                      if "f16_priority_scales" in groups else None)
     phase["edge_reduction"] = time.perf_counter() - mark
     cancel_prestate = event_prestate[event_prestate["event_leg"].astype(str).eq("cancel")]
     mark = time.perf_counter()
-    queue, price, _ = f16_priority_raw_observations(priority_edges, cancel_prestate, order_prestate)
+    queue, price, _ = (f16_priority_raw_observations(priority_edges, cancel_prestate, order_prestate)
+                       if "f16_priority_scales" in groups else (np.empty(0), np.empty(0), None))
     phase["f16"] = time.perf_counter() - mark
     mark = time.perf_counter()
-    if not staged_f40:
+    if collect_f40 and not staged_f40:
         episodes, episode_wall, episode_events = build_f40_trade_episodes(
             lifecycle,
             episode_wall_seconds=parameters.f40_episode_wall_seconds,
@@ -1931,7 +1934,8 @@ def collect_structural_calibration_observations(
         f42 = np.concatenate(supports)
     phase["f42"] = time.perf_counter() - mark
     mark = time.perf_counter()
-    depletion = p03_depletions(event_prestate, market_impacts=getattr(replay, "market_impacts", None), theta_wall=parameters.theta_wall_seconds, theta_events=parameters.theta_events)
+    depletion = (p03_depletions(event_prestate, market_impacts=getattr(replay, "market_impacts", None), theta_wall=parameters.theta_wall_seconds, theta_events=parameters.theta_events)
+                 if "p03_depletion_scale" in groups else np.empty(0))
     phase["p03"] = time.perf_counter() - mark
     mark = time.perf_counter()
     bottlenecks = simple_path_bottlenecks(edges)
@@ -1942,7 +1946,8 @@ def collect_structural_calibration_observations(
         "f31.bottleneck_quality": bottlenecks,
         "lambda42.best_R": f42,
         "p03.depletion": depletion,
-        "f85.two_sided_best_depth": two_sided_best_depth(order_prestate),
+        "f85.two_sided_best_depth": (two_sided_best_depth(order_prestate)
+                                     if "f85_depth_scale" in groups else np.empty(0)),
     }
     if collect_rv:
         raw["lambda_RV.v32"] = complete_v32(
@@ -1954,7 +1959,7 @@ def collect_structural_calibration_observations(
             "z12.bid_top5_depth": bid_depth,
             "z12.ask_top5_depth": ask_depth,
         })
-    if not staged_f40:
+    if collect_f40 and not staged_f40:
         raw.update({
             "f40.episode_gap_seconds": episode_wall,
             "f40.episode_gap_events": episode_events,
@@ -1965,7 +1970,8 @@ def collect_structural_calibration_observations(
             "lambda40.best_W": best_w,
         })
     mark = time.perf_counter()
-    supports = {name: reduce_stock_day(values) for name, values in raw.items()}
+    active_supports = {name for group in groups for name in PARAMETER_SUPPORTS[group]}
+    supports = {name: reduce_stock_day(values) for name, values in raw.items() if name in active_supports}
     phase["support_reduction"] = time.perf_counter() - mark
     group = metadata.full_group
     grouped = {

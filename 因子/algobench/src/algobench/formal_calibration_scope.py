@@ -17,20 +17,23 @@ PARAMETER_SUPPORTS = {
 }
 
 CORRECTED344_RUN_SCHEMA = "open5m-structural-calibration-corrected-344-run-v1"
+T1_STRUCTURAL_GROUPS = ("f31_bottleneck_threshold", "lambda42")
+T1_STRUCTURAL_RUN_SCHEMA = "open5m-structural-calibration-corrected-344-run-v2"
 
 
 def validated_parameter_groups(groups=None):
     historical = tuple(PARAMETER_SUPPORTS)
     result = historical if groups is None else tuple(groups)
-    if result not in (historical, CORRECTED344_GROUPS):
-        raise ValueError("active groups require the exact historical nine or corrected 344 eight groups")
+    if result not in (historical, CORRECTED344_GROUPS, T1_STRUCTURAL_GROUPS):
+        raise ValueError("active groups require an exact registered historical, corrected 344 or T1 group inventory")
     return result
 
 
 def configured_parameter_groups(config):
     section = config["structural_calibration"]
     groups = validated_parameter_groups(section.get("parameter_groups", ()))
-    expected = CORRECTED344_GROUPS if section.get("schema_version") == CORRECTED344_RUN_SCHEMA else tuple(PARAMETER_SUPPORTS)
+    expected = {CORRECTED344_RUN_SCHEMA: CORRECTED344_GROUPS,
+                T1_STRUCTURAL_RUN_SCHEMA: T1_STRUCTURAL_GROUPS}.get(section.get("schema_version"), tuple(PARAMETER_SUPPORTS))
     if groups != expected:
         raise ValueError("active groups differ from the structural run schema")
     return groups
@@ -38,10 +41,16 @@ def configured_parameter_groups(config):
 
 def corrected344_scope_identity(config):
     section = config["structural_calibration"]
-    if section.get("schema_version") != CORRECTED344_RUN_SCHEMA:
+    if section.get("schema_version") not in (CORRECTED344_RUN_SCHEMA, T1_STRUCTURAL_RUN_SCHEMA):
         return None
-    from .formal_corrected344_manifest import load_corrected344_manifest
-    scope = load_corrected344_manifest()
+    from .formal_corrected344_manifest import load_corrected344_manifest, CURRENT_METHOD_SCOPE
+    if section["schema_version"] == T1_STRUCTURAL_RUN_SCHEMA:
+        from .formal_pairing import SPECIAL_LANE_SIMILARITY_CONTRACT
+        if section.get("special_lane_similarity_contract") != SPECIAL_LANE_SIMILARITY_CONTRACT:
+            raise ValueError("T1 structural calibration requires the registered special-lane similarity contract")
+        scope = load_corrected344_manifest(CURRENT_METHOD_SCOPE)
+    else:
+        scope = load_corrected344_manifest()
     keys = ("content_sha256", "feature_manifest_sha256", "dependency_inventory_sha256")
     identity = {key: scope[key] for key in keys}
     if section.get("feature_scope_identity") != identity:

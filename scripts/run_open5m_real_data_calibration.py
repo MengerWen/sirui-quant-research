@@ -177,8 +177,8 @@ def validate_run_contract(
     section = config.get("structural_calibration")
     if not isinstance(section, Mapping):
         raise ValueError("structural_calibration config is required")
-    from algobench.formal_calibration_scope import CORRECTED344_RUN_SCHEMA, configured_parameter_groups, corrected344_scope_identity
-    if section.get("schema_version") not in (RUN_SCHEMA_VERSION, CORRECTED344_RUN_SCHEMA):
+    from algobench.formal_calibration_scope import CORRECTED344_RUN_SCHEMA, T1_STRUCTURAL_RUN_SCHEMA, configured_parameter_groups, corrected344_scope_identity
+    if section.get("schema_version") not in (RUN_SCHEMA_VERSION, CORRECTED344_RUN_SCHEMA, T1_STRUCTURAL_RUN_SCHEMA):
         raise ValueError("structural calibration schema mismatch")
     configured_parameter_groups(config)
     corrected344_scope_identity(config)
@@ -688,6 +688,13 @@ def calibration_config_identity(path):
     return _sha256_json({**raw, 'structural_calibration': section})
 
 
+def uses_f40_sources(config):
+    section = config["structural_calibration"]
+    groups = section.get("parameter_groups")
+    return bool(section.get("f40_staged_calibration") and
+                (groups is None or {"f40_matching_gates", "lambda40"}.intersection(groups)))
+
+
 def collection_scheduler_settings(resources):
     from snapshot.scheduler import SchedulerSettings
     memory_budget = int(os.environ.get('SIRUI_STRUCTURAL_DAY_MEMORY_BUDGET_BYTES',
@@ -1132,6 +1139,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     _write_progress(args.progress_path, phase="scheduler_start", stock_days=len(codes))
 
     section = raw_config["structural_calibration"]
+    capture_f40 = uses_f40_sources(raw_config)
     from algobench.formal_calibration_source_gaps import calibration_replay_context
     replay_options, source_gap_registry = calibration_replay_context(json.dumps(raw_config, sort_keys=True))
     resources = section["resource"]
@@ -1170,7 +1178,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         pair_parallel_min_rows=int(os.environ.get('SIRUI_STRUCTURAL_PAIR_MIN_ROWS',
             section.get("pair_parallel_min_rows", 1_000_000))),
         pair_cpu_slot_root=(Path(os.environ["SIRUI_STRUCTURAL_CPU_SLOT_ROOT"]) if os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_ROOT") else None),
-        f40_source_root=(hot_progress_root(args.output_root, args.scratch_root) / "f40_sources") if section.get("f40_staged_calibration") else None,
+        f40_source_root=(hot_progress_root(args.output_root, args.scratch_root) / "f40_sources") if capture_f40 else None,
     )
     if os.name == "posix":
         kwargs["compute_executor_factory"] = partial(
@@ -1192,7 +1200,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     hot_root = hot_progress_root(args.output_root, args.scratch_root)
     hot_root.mkdir(parents=True, exist_ok=False)
     streaming_archive = None
-    if os.environ.get('SIRUI_STRUCTURAL_STREAM_F40') == '1':
+    if capture_f40 and os.environ.get('SIRUI_STRUCTURAL_STREAM_F40') == '1':
         from algobench.formal_f40_stages import StreamingF40Archive
         target = daily_artifact_paths(daily_output_root, args.date).pack_path.with_name('f40_sources.tar')
         publication = _object_publication_for(target)
@@ -1222,7 +1230,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         raise ValueError("scheduler returned an invalid compact payload")
 
     f40_manifest = None
-    if section.get("f40_staged_calibration"):
+    if capture_f40:
         sources = [row["f40_source"] for row in payloads if row.get('status') != 'data_source_gap_unavailable']
         if any(source is None for source in sources):
             raise RuntimeError("F40 compact facts are missing for an evidence stock-day")
@@ -1291,7 +1299,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         "passed": not empty and not scratch["orphan_files"],
         "checks": {
             "collected_support_inventory": list(pack["supports"]),
-            "f40_source_capture": bool(section.get("f40_staged_calibration")),
+            "f40_source_capture": capture_f40,
             "all_stock_days_accounted": len(payloads) + len(absent[args.date]) == len(codes),
             "all_required_supports_nonempty": not empty,
             "day_pack_verified": True,

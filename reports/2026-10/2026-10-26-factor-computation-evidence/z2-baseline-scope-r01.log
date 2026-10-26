@@ -1,0 +1,28 @@
+{"console_isolated": true, "console_pids": [37748], "pid": 37748, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\.artifacts\factor-computation-z2-20261026\baseline-808b54bb\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 1 item
+
+因子\algobench\tests\test_formal_calibration_scope_344.py::test_dependency_closure_retains_rv_and_exactly_eight_groups FAILED [100%]
+
+================================== FAILURES ===================================
+_________ test_dependency_closure_retains_rv_and_exactly_eight_groups _________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\.artifacts\factor-computation-z2-20261026\baseline-808b54bb\因子\algobench\tests\test_formal_calibration_scope_344.py:61: in test_dependency_closure_retains_rv_and_exactly_eight_groups
+    assert dependency == scope["dependency_inventory"]
+E   AssertionError: assert {'active_para...weep_c'], ...} == {'active_para...weep_c'], ...}
+E     
+E     Omitting 14 identical items, use -vv to show
+E     Differing items:
+E     {'output_dependencies': [{'denominator': 'all_valid_deduplicated_new_orders', 'factor_id': 'f03_curg_hybrid_c__side_bu...: 'f05_fleet_c__side_sell__den_all_orders__win_0930_0935', 'kind': 'base_scorer_projection', 'layer': 'L1', ...}, ...]} != {'output_dependencies': [{'denominator': 'all_valid_deduplicated_new_orders', 'factor_id': 'f03_curg_hybrid_c__side_bu...: 'f05_fleet_c__side_sell__den_all_orders__win_0930_0935', 'kind': 'base_scorer_projection', 'layer': 'L1', ...}, ...]}
+E     
+E     Full diff:
+E       {...
+E     
+E     ...Full output truncated (8502 lines hidden), use '-vv' to show
+=========================== short test summary info ===========================
+FAILED 因子\algobench\tests\test_formal_calibration_scope_344.py::test_dependency_closure_retains_rv_and_exactly_eight_groups
+============================== 1 failed in 1.62s ==============================

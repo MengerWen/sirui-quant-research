@@ -520,18 +520,21 @@ def build_selected_date_bundle(
     compatibility_declaration=None,
     target_calculation_contract_hash=None,
 ) -> tuple[dict[str, object], dict[str, object]]:
-    from algobench.formal_calibration_scope import validated_parameter_groups, PARAMETER_SUPPORTS, CORRECTED344_GROUPS, FULL_DATES_SHA256
+    from algobench.formal_calibration_scope import validated_parameter_groups, PARAMETER_SUPPORTS, CORRECTED344_GROUPS, FULL_DATES_SHA256, T1_STRUCTURAL_GROUPS
     group_ids = validated_parameter_groups(active_groups)
     support_ids = tuple(name for name in SUPPORT_IDS if any(name in PARAMETER_SUPPORTS[group] for group in group_ids))
-    corrected = active_groups is not None and group_ids == CORRECTED344_GROUPS
+    t1_only = active_groups is not None and group_ids == T1_STRUCTURAL_GROUPS
+    corrected = active_groups is not None and group_ids in (CORRECTED344_GROUPS, T1_STRUCTURAL_GROUPS)
+    if t1_only and not structural_only:
+        raise ValueError("T1 two-group bundles require the explicit structural-only freeze")
     if structural_only:
         if not corrected:
             raise ValueError('core structural freeze requires corrected 344 provenance')
         support_ids = tuple(name for name in support_ids if not name.startswith(('f40.', 'lambda40.')))
     expected_scope = None
     if corrected:
-        from algobench.formal_corrected344_manifest import load_corrected344_manifest
-        scope = load_corrected344_manifest()
+        from algobench.formal_corrected344_manifest import load_corrected344_manifest, CURRENT_METHOD_SCOPE
+        scope = load_corrected344_manifest(CURRENT_METHOD_SCOPE) if t1_only else load_corrected344_manifest()
         expected_scope = {key: scope[key] for key in ("content_sha256", "feature_manifest_sha256", "dependency_inventory_sha256")}
         if r19_runtime is not None:
             raise ValueError("corrected 344 active groups cannot reuse R19")
@@ -638,16 +641,17 @@ def build_selected_date_bundle(
 
     q = lambda name, p: quantiles[name][p]
     groups: dict[str, dict[str, object]] = {}
-    groups["f16_priority_scales"] = _group_result(
-        "f16_priority_scales",
-        "positive_weighted_median_div_ln2_v1",
-        {
-            "q0": 0.0,
-            "c_queue": q("f16.queue_improvement_ratio", 0.5) / math.log(2.0),
-            "c_priceprio": q("f16.price_priority_ticks", 0.5) / math.log(2.0),
-        },
-        {name: quality[name] for name in ("f16.queue_improvement_ratio", "f16.price_priority_ticks")},
-    )
+    if "f16_priority_scales" in group_ids:
+        groups["f16_priority_scales"] = _group_result(
+            "f16_priority_scales",
+            "positive_weighted_median_div_ln2_v1",
+            {
+                "q0": 0.0,
+                "c_queue": q("f16.queue_improvement_ratio", 0.5) / math.log(2.0),
+                "c_priceprio": q("f16.price_priority_ticks", 0.5) / math.log(2.0),
+            },
+            {name: quality[name] for name in ("f16.queue_improvement_ratio", "f16.price_priority_ticks")},
+        )
     groups["f31_bottleneck_threshold"] = _group_result(
         "f31_bottleneck_threshold",
         "positive_weighted_quantile_p75_v1",
@@ -688,7 +692,7 @@ def build_selected_date_bundle(
         ("lambda40", "lambda40.best_W", "candidate_episode_positive_weighted_p05_v1", "lambda40"),
         ("lambda42", "lambda42.best_R", "combined_own_opp_positive_weighted_p05_v1", "lambda42"),
     ):
-        if (staged is not None or structural_only) and group_id == "lambda40":
+        if group_id not in group_ids or ((staged is not None or structural_only) and group_id == "lambda40"):
             continue
         groups[group_id] = _group_result(
             group_id,
@@ -702,37 +706,38 @@ def build_selected_date_bundle(
 
     if reused_source is not None:
         groups.update(reused_groups)
-    f85 = _depth_statistics(rows, F85_SUPPORT, include_stock_scales=False)
-    f85_assignments: dict[str, dict[str, object]] = {}
-    f85_fallbacks: Counter[str] = Counter()
-    representative = f85["metadata_by_group"]
-    full_groups = sorted(representative)
-    for key in full_groups:
-        level, source_key, scale = _resolve_group_fallback(representative[key], f85)
-        f85_fallbacks[level] += 1
-        f85_assignments[key] = {
-            "theta_D_f85": scale,
-            "source_level": level,
-            "source_key": source_key,
-        }
-    groups["f85_depth_scale"] = _group_result(
-        "f85_depth_scale",
-        "positive_weighted_median_preregistered_fallback_v1",
-        {
-            "theta_D_f85_by_exchange_board_liquidity": f85_assignments,
-            "group_depth_scales": f85["group_scales"],
-            "stock_metadata": f85["metadata_by_stock"],
-            "minimum_group_stock_days": MIN_GROUP_STOCK_DAYS,
-        },
-        {
-            "global": quality[F85_SUPPORT],
-            "groups": f85["group_quality"],
-        },
-        fallback_counts=f85_fallbacks,
-    )
-    if f85["metadata_history"]:
-        groups["f85_depth_scale"]["values"]["stock_metadata_history"] = f85["metadata_history"]
-    if reused_source is None:
+    if "f85_depth_scale" in group_ids:
+        f85 = _depth_statistics(rows, F85_SUPPORT, include_stock_scales=False)
+        f85_assignments: dict[str, dict[str, object]] = {}
+        f85_fallbacks: Counter[str] = Counter()
+        representative = f85["metadata_by_group"]
+        full_groups = sorted(representative)
+        for key in full_groups:
+            level, source_key, scale = _resolve_group_fallback(representative[key], f85)
+            f85_fallbacks[level] += 1
+            f85_assignments[key] = {
+                "theta_D_f85": scale,
+                "source_level": level,
+                "source_key": source_key,
+            }
+        groups["f85_depth_scale"] = _group_result(
+            "f85_depth_scale",
+            "positive_weighted_median_preregistered_fallback_v1",
+            {
+                "theta_D_f85_by_exchange_board_liquidity": f85_assignments,
+                "group_depth_scales": f85["group_scales"],
+                "stock_metadata": f85["metadata_by_stock"],
+                "minimum_group_stock_days": MIN_GROUP_STOCK_DAYS,
+            },
+            {
+                "global": quality[F85_SUPPORT],
+                "groups": f85["group_quality"],
+            },
+            fallback_counts=f85_fallbacks,
+        )
+        if f85["metadata_history"]:
+            groups["f85_depth_scale"]["values"]["stock_metadata_history"] = f85["metadata_history"]
+    if reused_source is None and "lambda_RV" in group_ids:
         groups["lambda_RV"] = _group_result(
             "lambda_RV",
             "spread_normalized_contiguous_32s_positive_weighted_p10_v1",
@@ -793,12 +798,13 @@ def build_selected_date_bundle(
             },
             fallback_counts=z12_fallbacks,
         )
-    groups["p03_depletion_scale"] = _group_result(
-        "p03_depletion_scale",
-        "positive_real_depletion_weighted_median_v1",
-        {"theta_D_p03": q("p03.depletion", 0.5)},
-        {"p03.depletion": quality["p03.depletion"]},
-    )
+    if "p03_depletion_scale" in group_ids:
+        groups["p03_depletion_scale"] = _group_result(
+            "p03_depletion_scale",
+            "positive_real_depletion_weighted_median_v1",
+            {"theta_D_p03": q("p03.depletion", 0.5)},
+            {"p03.depletion": quality["p03.depletion"]},
+        )
 
     if staged is not None:
         p = staged["parameters"]
@@ -991,6 +997,11 @@ def build_selected_date_bundle(
         if structural_only:
             bundle.update(schema_version='open5m-structural-calibration-corrected-344-core-bundle-v1',
                 parameter_validation_scope='six_core_structural_groups_f40_pending')
+        if t1_only:
+            from algobench.formal_pairing import SPECIAL_LANE_SIMILARITY_CONTRACT
+            bundle.update(schema_version='open5m-structural-calibration-t1-bundle-v1',
+                parameter_validation_scope='two_t1_structural_groups',
+                special_lane_similarity_contract=SPECIAL_LANE_SIMILARITY_CONTRACT)
         acceptance["bundle_logical_sha256"] = hashlib.sha256(canonical_bytes(bundle)).hexdigest()
     return bundle, acceptance
 
