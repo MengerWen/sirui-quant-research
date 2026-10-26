@@ -49,7 +49,7 @@ def run(args):
     hot = Path('/tmp/wenjie-factor-speed-20261026')/run_id
     if control.exists() or hot.exists():
         raise ValueError('SQL grade requires fresh control and reference roots')
-    publication = ObjectPublication.for_path(output)
+    publication = ObjectPublication('/home/wenjie/hdd-store', 'quota/wenjie')
     if publication.read_json(output/'grade.json', optional=True) is not None:
         raise ValueError('SQL grade already has a retained result')
     reference_path = verify.REPO/'reports/2026-10/2026-10-26-factor-computation-evidence/h1-inputs-complete.json'
