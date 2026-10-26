@@ -1,0 +1,28 @@
+{
+  "schema_version": "production-pair-linux-regression-v1",
+  "revision": "0504333aa6f285758cbf86d23c39fb1404fd4c5e",
+  "summary": "57 passed, 12 warnings in 3.02s",
+  "source_files": [
+    {
+      "name": "guard.json",
+      "source_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/pair-shards-linux-unit-r03_20261026T194135Z_b227b5404e644f1a8afe34dc4cb0b60e.json",
+      "bytes": 7315,
+      "sha256": "a0bfc3006f20f2db7b21b85018f7937493a71b8f5d6d52dc30019871fab2be2a",
+      "observed_unix": 1793043793.692798
+    },
+    {
+      "name": "launch.json",
+      "source_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/linux-unit-r03/launch.json",
+      "bytes": 1829,
+      "sha256": "10df37ac9d424f0c0d40238a9bd33cb9a89d4f86fc0ff109bfe46ade30624f96",
+      "observed_unix": 1793043793.6928837
+    },
+    {
+      "name": "business.log",
+      "source_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/linux-unit-r03/business.log",
+      "bytes": 627,
+      "sha256": "a176ec94853f3d30ac048211fa48ac1ad413e166419254e36cdc117f1b75e63e",
+      "observed_unix": 1793043793.6929102
+    }
+  ]
+}
