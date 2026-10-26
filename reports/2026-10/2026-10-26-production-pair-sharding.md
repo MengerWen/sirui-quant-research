@@ -78,6 +78,8 @@
 
 `heavy_stock_priority.enabled` 也默认关闭。开启后从已有 L1 日行情读取同日 `num_trades`，按成交笔数降序、代码升序选最多 16 只候选重股，保留该顺序到查询区间。它是开盘消息量的代理变量，不是精确候选量；取到股票后，既有调度器继续按实际原始行数优先派发。缺失活动数据、输入摘要和选中的股票写入日级执行收据。
 
+`scripts/benchmark_production_stock_priority.py` 用同日 2–4 股检查实际到达顺序。它复用 `automatic_stock_priority`、正式 `QueryPlan`、`iter_raw_day_by_code` 和 `frame_exactness_identity`；已有 Doris 页处理基准比较解析后端，不能直接衡量正式优先区间的派发时刻，因此单独封装这一有界入口。普通顺序和自动优先顺序分别在新 guard 中运行，记录准备、取数、输入身份核对的耗时及股票到达时间。输入完整保留在内存，全部到达后才计算哈希，避免把核对耗时计入后续股票的到达等待；产物只含计数、哈希和资源记录。该入口不计算因子，不代替股票级或日级逐位验收。
+
 ## Z3 后的日级四组合对照
 
 入口为 `scripts/benchmark_production_pair_days.py`，复用以下既有函数：
