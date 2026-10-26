@@ -1,0 +1,153 @@
+{
+  "schema_version": "factor-speed-delivery-v1",
+  "observed_at": "2026-10-26T11:44:56.318368+00:00",
+  "snapshot_boundary": "implementation complete; final report/evidence commit follows",
+  "local": {
+    "branch": "main",
+    "implementation_commit": "831531529f167a0b687645cd0ec27d84e2587aef",
+    "unrelated_worktree_changes_preserved": true
+  },
+  "github": {
+    "main": "831531529f167a0b687645cd0ec27d84e2587aef",
+    "verified": true
+  },
+  "servers": {
+    "wenjie": {
+      "account": "wenjie",
+      "observed_at": "2026-10-26T11:41:51.386843+00:00",
+      "head": "831531529f167a0b687645cd0ec27d84e2587aef",
+      "branch": "main",
+      "status": "",
+      "github_main": "831531529f167a0b687645cd0ec27d84e2587aef",
+      "no_running_references": true,
+      "running_scopes": "UNIT       LOAD   ACTIVE SUB     DESCRIPTION\ninit.scope loaded active running System and Service Manager\n\nLegend: LOAD   → Reflects whether the unit definition was properly loaded.\n        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.\n        SUB    → The low-level unit activation state, values depend on unit type.\n\n1 loaded units listed.\n",
+      "task_timers": "NEXT LEFT LAST PASSED UNIT ACTIVATES\n\n0 timers listed.\n",
+      "shared_sql_configuration": {
+        "configured_at_unix": 1793014847.802286,
+        "limit": 2,
+        "previous_limit": 2,
+        "schema": "sirui-account-sql-v1",
+        "uid": 1005
+      },
+      "instruction_bytes_match_head": true
+    },
+    "wangly": {
+      "account": "wangly",
+      "observed_at": "2026-10-26T11:42:06.438663+00:00",
+      "head": "a97302885873fc96730357799e04dec3a279f3bb",
+      "branch": "main",
+      "status": "",
+      "github_main": "831531529f167a0b687645cd0ec27d84e2587aef",
+      "no_running_references": false,
+      "reference_error": "unverified process references: matches=['2342952', '2342956', '2342962'], unreadable=[]",
+      "running_scopes": "UNIT                               LOAD   ACTIVE SUB     DESCRIPTION\nguard-z2-t1-601-r05-2f854e35.scope loaded active running [systemd-run] /usr/bin/python3.14 /home/wangly/src/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-z2-t1-601-r05-2f854e35.scope-6fhkh2ux/exit-code --ready-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-z2-t1-601-r05-2f854e35.scope-6fhkh2ux/ready --start-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-z2-t1-601-r05-2f854e35.scope-6fhkh2ux/start --release-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-z2-t1-601-r05-2f854e35.scope-6fhkh2ux/release --command-timing-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-z2-t1-601-r05-2f854e35.scope-6fhkh2ux/command-timing.json --timeout 600 --guard-pid 2342952 -- /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python -u scripts/run_open5m_selected_date_calibration.py --config 因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v8.yaml --kernel-bundle /home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/kernel-3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac.json --dates-file /home/wangly/src/sirui-quant-research/因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt --expected-dates-sha256 1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1 --expected-date-count 601 --output-root /home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8-r01 --scratch-root /tmp/wangly-szse-t1-structural-20261026/z2-r01 --expected-revision a97302885873fc96730357799e04dec3a279f3bb --progress-path /home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-r05/progress.json --max-day-attempts 1 --stop-after-collection --mode selected-date-calibration --compatibility-declaration /home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-progress-archive-r01/bound-kernel-resume/compatibility.json --expected-compatibility-sha256 a4c372120a10f0985524b62187b6d5eeb598d381633cd5b6089dae9db3295ae2\ninit.scope                         loaded active running System and Service Manager\n\nLegend: LOAD   → Reflects whether the unit definition was properly loaded.\n        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.\n        SUB    → The low-level unit activation state, values depend on unit type.\n\n2 loaded units listed.\n",
+      "task_timers": "NEXT LEFT LAST PASSED UNIT ACTIVATES\n\n0 timers listed.\n",
+      "shared_sql_configuration": null,
+      "instruction_bytes_match_head": true
+    }
+  },
+  "z2_observation": {
+    "uid": 1007,
+    "head": "a97302885873fc96730357799e04dec3a279f3bb",
+    "status": "",
+    "scopes": "UNIT                               LOAD   ACTIVE SUB     DESCRIPTION\nguard-z2-t1-601-r05-2f854e35.scope loaded active running [systemd-run] /usr/bin/python3.14 /home/wangly/src/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-z2-t1-601-r05-2f854e35.scope-6fhkh2ux/exit-code --ready-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-z2-t1-601-r05-2f854e35.scope-6fhkh2ux/ready --start-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-z2-t1-601-r05-2f854e35.scope-6fhkh2ux/start --release-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-z2-t1-601-r05-2f854e35.scope-6fhkh2ux/release --command-timing-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-z2-t1-601-r05-2f854e35.scope-6fhkh2ux/command-timing.json --timeout 600 --guard-pid 2342952 -- /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python -u scripts/run_open5m_selected_date_calibration.py --config 因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v8.yaml --kernel-bundle /home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/kernel-3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac.json --dates-file /home/wangly/src/sirui-quant-research/因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt --expected-dates-sha256 1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1 --expected-date-count 601 --output-root /home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8-r01 --scratch-root /tmp/wangly-szse-t1-structural-20261026/z2-r01 --expected-revision a97302885873fc96730357799e04dec3a279f3bb --progress-path /home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-r05/progress.json --max-day-attempts 1 --stop-after-collection --mode selected-date-calibration --compatibility-declaration /home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-progress-archive-r01/bound-kernel-resume/compatibility.json --expected-compatibility-sha256 a4c372120a10f0985524b62187b6d5eeb598d381633cd5b6089dae9db3295ae2\ninit.scope                         loaded active running System and Service Manager\n\nLegend: LOAD   → Reflects whether the unit definition was properly loaded.\n        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.\n        SUB    → The low-level unit activation state, values depend on unit type.\n\n2 loaded units listed.\n",
+    "z2": {
+      "z2-r03": {
+        "control": "/home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-r03",
+        "progress": {
+          "status": null,
+          "phase": "date_published",
+          "completed_dates": [
+            "2025-02-10",
+            "2025-02-11",
+            "2025-02-12"
+          ],
+          "completed_date_count": 266,
+          "last_completed_date": null,
+          "current_date": null,
+          "error": null
+        },
+        "guard": {
+          "exit_code": 1,
+          "git_revision": "8fef5cad8105686ffdc02f7dd115d626cabb4962",
+          "termination_reason": "command_nonzero_exit"
+        }
+      },
+      "z2-r04": {
+        "control": "/home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-r04",
+        "progress": {
+          "status": null,
+          "phase": "computing_dates",
+          "completed_dates": [
+            "2025-02-10",
+            "2025-02-11",
+            "2025-02-12"
+          ],
+          "completed_date_count": 266,
+          "last_completed_date": null,
+          "current_date": null,
+          "error": null
+        },
+        "guard": {
+          "exit_code": 1,
+          "git_revision": "a97302885873fc96730357799e04dec3a279f3bb",
+          "termination_reason": "command_nonzero_exit"
+        }
+      },
+      "z2-r05": {
+        "control": "/home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-r05",
+        "progress": {
+          "status": null,
+          "phase": "date_published",
+          "completed_dates": [
+            "2025-04-21",
+            "2025-04-22",
+            "2025-04-23"
+          ],
+          "completed_date_count": 315,
+          "last_completed_date": null,
+          "current_date": null,
+          "error": null
+        }
+      }
+    }
+  },
+  "runtime": {
+    "account": "wenjie",
+    "final_regression_revision": "831531529f167a0b687645cd0ec27d84e2587aef",
+    "final_regression_passed": 355,
+    "final_regression_guard_exit_code": 0,
+    "sql_default": 2,
+    "raw_input_persisted": false,
+    "production_overlap_default": 1,
+    "kernel_overlap_default": 1,
+    "full_period_started": false,
+    "wangly_synchronized": false,
+    "unfinished": [
+      {
+        "item": "production 2-3 consecutive days including 2024-12-30; 344-column bitwise comparison",
+        "reason": "wangly checkout has active Z2 r05 references; final T1 runtime and matching Z3-D sample are pending"
+      }
+    ]
+  },
+  "validation": {
+    "evidence_json_valid": true,
+    "sensitive_field_count": 0,
+    "capacity_ast_unchanged_from_handoff_worktree": true,
+    "report_links_valid": true
+  },
+  "evidence": {
+    "sql-grades.json": {
+      "bytes": 74397,
+      "sha256": "cb2e03400dace2c59b808aa5debc0241b61f94bd5a001c5d035da187b548cd9c"
+    },
+    "prefetch-measurements.json": {
+      "bytes": 43733,
+      "sha256": "b2673a2f0e76eccfd7404a1833089a9fde69cdc36c22fd27566ce2b46edda56f"
+    },
+    "final-measurements.json": {
+      "bytes": 182235,
+      "sha256": "473905e2e1e63583d8a27571a62dbaa77b492992e61f1921c1ae0839786f4fb3"
+    }
+  }
+}
