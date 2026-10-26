@@ -147,3 +147,5 @@ Windows 定向检查 40 项通过，完整隔离入口 5.219 秒；证据见同�
 执行 main 为 6d7d5078ae034fe38c42c6a498bab8c121517f57，科学身份 f205d6fc0f89c4c07706929329bcc080bd66b648ff93865ea9de7bd76fb11908，与兼容声明 4e990caba43503067cd645e95c69160397ead356ed94b350a67ebc9e06357b83 相符。r09 于 01:06 启动，按完整历史回读、剩余 50 日、精确归约、成功 guard 后生成参数包的顺序执行。
 
 本机五个已完成测试夹具目录已逐项核对退出凭证、路径、链接、运行命令引用和文件 SHA 后删除，共 122 文件、342,107 逻辑字节；原测试日志保留。清理计划和结果分别见 z2-local-unit-cleanup-plan.json、z2-local-unit-cleanup-result.json。
+
+服务器上本轮两组测试夹具及有界串行盘点的临时页也已按独立清单核验并删除：241 文件、21 个指向各自夹具内部的 pytest 链接、1,396,320 逻辑字节。原生 guard、业务日志和逐层探测完整摘要保留且 SHA 未变；没有删除 S3 对象，也未触碰当前 r09 的热目录。凭证为 z2-native-unit-cleanup-plan.json 与 z2-native-unit-cleanup-result.json。
