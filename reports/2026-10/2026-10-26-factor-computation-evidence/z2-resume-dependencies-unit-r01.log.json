@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-10-26T06:17:08.142461+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_t1_resume_dependencies.py",
+    "因子/algobench/tests/test_open5m_selected_date_calibration.py",
+    "-q",
+    "--tb=short",
+    "--basetemp=D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/.artifacts/z2-resume-dependencies/pytest-r01"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 180.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 67152,
+  "exit_code": 0,
+  "wall_seconds": 11.75
+}
