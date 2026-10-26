@@ -66,7 +66,7 @@ def create_archive(source, rows, target):
 
 def verify_archive(path, prefix, rows):
     expected = {prefix + ('/' + row['path'] if row['path'] else ''): row for row in rows}
-    with tarfile.open(path, 'r:') as archive:
+    with tarfile.open(path, 'r:*') as archive:
         seen = set()
         for member in archive:
             if member.name not in expected or member.name in seen:
