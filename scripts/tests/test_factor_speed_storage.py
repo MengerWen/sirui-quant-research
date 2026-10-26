@@ -23,3 +23,27 @@ def test_bounded_task_reserves_its_own_control_and_keeps_the_system_and_failure_
     assert not storage.benchmark_storage(storage.HOT_ROOT/'case')['admitted']
     with pytest.raises(ValueError,match='namespace'):
         storage.benchmark_storage('/unregistered')
+
+
+def test_transient_inventory_read_retries_without_changing_the_accounting(monkeypatch):
+    from cleanup_wangly_s3 import StorageError
+    import _storage_reads
+    monkeypatch.setattr(_storage_reads.time,'sleep',lambda _:None)
+    base=dict(conservative_peak_bytes=220_000_000_000,admitted=True,
+        account={'details':{'quota':{'quota':644_245_094_400}}},
+        system_quota={'available_bytes':4*1024**3},hot_bytes=100)
+    calls=[]
+    def inventory(*a,**k):
+        calls.append('inventory')
+        if calls.count('inventory')==1:raise StorageError(0,'TimeoutError')
+        return base
+    def page(*a,**k):
+        calls.append('page')
+        if calls.count('page')==1:raise StorageError(503,'Unavailable')
+        return dict(rows=[dict(key='proof.json',bytes=100)],complete=True)
+    monkeypatch.setattr(storage,'storage_inventory',inventory)
+    monkeypatch.setattr(storage,'local_bytes',lambda _:1000)
+    monkeypatch.setattr(storage,'client',lambda _:SimpleNamespace(page=page))
+    result=storage.benchmark_storage(storage.HOT_ROOT/'case')
+    assert result['admitted'] and result['persistent_bytes']==100
+    assert calls==['inventory','inventory','page','page']

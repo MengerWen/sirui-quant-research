@@ -4,6 +4,7 @@ from pathlib import Path
 from _open5m_t1_storage import local_bytes
 from cleanup_s3_retired_trials import client
 from inspect_factor_computation_sse_inputs import storage_inventory
+from _storage_reads import storage_read
 
 CONTROL = Path('/home/wenjie/.local/state/sirui/factor-speed-20261026')
 PREFIX = 'outputs/sirui/factor-speed-20261026/'
@@ -17,11 +18,11 @@ def benchmark_storage(hot):
     if not Path(hot).is_relative_to(HOT_ROOT):
         raise ValueError('benchmark hot root lies outside its registered namespace')
     objects=client('wenjie')
-    base=storage_inventory(objects,task_budget=PERSISTENT_LIMIT,hot_path=HOT_ROOT,
+    base=storage_read(storage_inventory,objects,task_budget=PERSISTENT_LIMIT,hot_path=HOT_ROOT,
         hot_budget=HOT_LIMIT,control_budget=100*1024**2,control_within_h2=True)
     token=None;tokens=set();seen=set();total=0
     for _ in range(8):
-        page=objects.page(PREFIX,token=token)
+        page=storage_read(objects.page,PREFIX,token=token)
         for row in page['rows']:
             if row['key'] in seen or row['bytes']<0:
                 raise ValueError('benchmark inventory contains duplicate or invalid objects')
