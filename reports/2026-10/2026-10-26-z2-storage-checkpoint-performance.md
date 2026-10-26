@@ -14,7 +14,7 @@
 | `T1StorageBudget.checkpoint` | selected runner 在启动和每个已签收日调用；原实现每次列出整个任务前缀 | 只在本模块增加累计清单；启动完整盘点，日间更新当日命名空间与共享 manifest，每 50 日和第 601 日完整对账 |
 | `Objects.page/head/account`、`storage_read` | 原生有界分页、精确 HEAD、账户摘要；最多三次暂时性读取重试 | 直接复用，不改变认证、查询额度或重试上限 |
 | `registered_day_inventory`、`reconcile_inventories` | Z4 已按日累计、定期核对；其路径和消费者绑定正式因子库 | 复用累计和对账方式；T1 的支持包、压缩轨迹、失败保留及目录标记不同，清单适配留在 T1 模块 |
-| `_publish_child_day`、`commit_day_artifacts` | 单日完成后发布支持、输入、日总结、压缩轨迹和调度清单；共享 manifest 在 checkpoint 前重写 | 原样复用；以当日三个前缀读取实际对象，不猜包大小或忽略附加文件 |
+| `_publish_child_day`、`commit_day_artifacts` | 单日完成后发布支持、输入、日总结、压缩轨迹和调度清单；共享 manifest 在 checkpoint 前重写 | 原样复用；以当日支持、证据、日志、重试四个前缀读取实际对象，不猜包大小或忽略附加文件 |
 | `atomic_write_json` | 规范 JSON 字节、原子发布及完整回读 | 原样复用；容量收据发布成功后登记其精确序列化字节，覆盖同名收据时替换旧值 |
 | `local_bytes` | 检查属主、设备、链接和实际控制/热目录占用 | 逐日执行；历史计时首次读取采用有界并发，后续复用 |
 | `prepare_t1_progress_archives.prepare_compatibility`、`load_compatibility_declaration`、`_validate_completed_day` | 原准备器限于五日、单个发布文件差异；声明读取器和正式续跑入口支持完整来源身份 | 新增 `prepare_t1_execution_resume.py` 编排现有三日实测、原声明和新旧代码清单，声明覆盖实际已签收的两个来源身份；仍由原续跑入口完整验读日包，不建立跳过验收的凭证 |
@@ -27,8 +27,36 @@
 
 新增材料为小型性能和兼容证明、容量收据中的分段计时，预计低于 20 MiB，纳入原 Z1+Z2 的 20 GB 包络及 50 MiB 控制预算；验收样本使用原有有界两组检查，三日派生支持和核验材料另设 256 MiB 上限，热暂存不超过 2 GiB，均在原任务包络内。消费者为本次续跑验收、Z2 收尾和后续复核，复查日期 2026-11-09。原始日包、运行记录及已有停止现场继续保留。
 
-## 验收状态
+## 正确性与性能验收
 
 Windows 隔离定向回归 29 项通过，pytest 8.30 秒、完整入口 10.625 秒，覆盖累计账目、容量拒绝、原读取重试、第五十日对账、原兼容声明及六核依赖绑定。日志为 `.artifacts/z2-storage-performance-unit-r02.log`，使用本任务独立测试暂存目录。实现与只读基准入口的语法检查通过。
 
-待完成：相同现场的新旧盘点对照、目标代码兼容证明、已签收日恢复核验、实际续跑与收尾。
+wangly 原生验收使用 `11cc4297914e4b1088d91e7ad01d45f3d31aa518`，相同 29 项定向回归通过，pytest 0.95 秒。新增执行版本准备器的 Windows 定向回归 4 项通过，pytest 2.37 秒、隔离入口 4.672 秒，日志为 `.artifacts/z2-execution-resume-unit-r01.log`。
+
+在仍为 355 日的同一只读现场，全量清单 41.217589 秒，三次增量清单分别为 0.282230、0.230954、0.353357 秒，末次完整对账 46.841659 秒。三次增量结果和末次全量结果逐 key、逐字节数一致，共 4,717 对象、5,658,508,363 字节；清单 SHA 为 `ed8f4bbcd8cef7e065c8dbbbce31f8b0111b70eb29a9f96eaaf2b9892c9bb89e`。原公式的计划峰值仍为 475,304,072,022 字节，采集留存外推为 9,793,422,049.57 字节。这些时间仅衡量元数据读取，不是单日完整计算时间；每 50 日及第 601 日仍执行全量对账。
+
+三认证日沿用 `run_open5m_t1_subset_check.py`，与原 Z1 材料逐股票日比较支持值、权重、计数及日级锚点：
+
+| 日期 | 股票日 | 本次采集秒数 | 对照 |
+| --- | ---: | ---: | --- |
+| 2024-10-08 | 2,827 | 48.330450 | 全部一致 |
+| 2024-10-30 | 2,833 | 41.424659 | 全部一致 |
+| 2026-03-19 | 2,878 | 46.103789 | 全部一致 |
+
+合计 8,538 股票日全部通过，采集合计 135.858898 秒。原三日计时合计 155.064 秒，本次少 12.4%；两次运行时间不同，这一数值仅作现场对照，不当作受控的算法加速比。完整验证含两轮全量对象盘点、测试和三日采集，guard 墙钟 246.658456 秒、CPU 1,667.526610 秒，平均 6.760468 核，峰值内存 14,535,127,040 字节，swap 为零，无 OOM。平均核数包含元数据等待，不能代表 CPU 计算段利用率。guard 与 sentinel 均退出 0。
+
+完整证据见 [服务器验收结果](2026-10-26-factor-computation-evidence/z2-storage-speed-validation-result.json)。guard 为 `/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z2-speed-validation-r01_20261026T124903Z_63e28182c2c24e50b7b7cddd7d3a945f.json`，SHA `f8bbd3981e727a0de9bb81627c955b3a14b1faa99a78f53e35b6961f320f2630`。
+
+## 版本绑定与正式续跑
+
+`prepare_t1_execution_resume.py` 核对原声明、355 日 manifest 与 receipt、三日实测和成功 guard，将实际存在的两个来源科学身份绑定至当前科学清单 `c472e7cddc6f5fb6f74b4f10bcc73321a149743786f8a2e06ab02d5d9f8c68bd`。原配对、支持采集、精确分位归约、日运行和结果构造八个核心文件与暂停版本逐字节相同；取数行序、调度及共享模块的执行差异由源清单和三日实测共同约束。正式续跑仍须完整回读 355 日日包与输入。
+
+兼容声明为 `/home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-speed-resume-preparation-r01/proofs/compatibility.json`，SHA `5de55f2e58efb998f7ae2621f065b9e2a4d11b0ea88cd4455058103203801acb`。准备器 guard 与 sentinel 均退出 0；声明未改写历史来源身份。
+
+本地 `main` 已提交、GitHub 已核对包含、wangly 清洁 `main` 已同步至 `ecd0fba55f7113407d59fe3e40616e2eb2c79f3d`。Z2 r06 于 2026-10-26 20:55:19（北京时间）启动，控制根为 `/home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-r06`，scope 为 `guard-z2-t1-601-r06-e972eaa0.scope`。沿用 16 核、100 GiB、swap 0、账户共享双路 SQL、原输出根和热目录，明确设置 `SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH=1`。启动凭证见 [r06 launch](2026-10-26-factor-computation-evidence/z2-601-r06-launch.json)。
+
+20:59:25 全部 355 日恢复核验通过；21:00:07 启动容量准入通过，当前任务 5,713,850,452 字节，外推 9.849419 GB，计划峰值 475.304072 GB。该次完整盘点耗时 41.729454 秒，计时材料首次有界读取 0.464075 秒。
+
+21:00:54 首个新增日 2025-06-25 签收，累计 356/601 日。采集、发布与 manifest 合计 46.121671 秒，随后容量检查在发布自身收据前耗时 0.143833 秒，其中增量盘点 0.138049 秒；对象 4,765 个、任务 5,729,290,054 字节、热边界为零。启动准入出现过一次暂时性存储超时，原有有界重试成功；未跳过容量检查。现场见 [r06 启动验收](2026-10-26-factor-computation-evidence/z2-601-r06-startup-status.json)。
+
+第 4、5 步的旧核心、F40、六核及旧运行包均已从实际来源重新核对完整 SHA，见 [来源预检](2026-10-26-factor-computation-evidence/z2-finalizer-source-preflight.json)。待完成：正式续跑的稳定吞吐、601 日终态和 Z2 第 4、5 步。Z3、Z4 不在本轮运行范围。运行中的 wangly 检出保持固定版本；后续报告提交不等于服务器同步。

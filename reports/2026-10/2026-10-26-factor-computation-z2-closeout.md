@@ -1,6 +1,6 @@
 # 2026-10-26 深市 Z2 参数收尾
 
-本轮范围为监看 Z2、执行总 PLAN 的 Z2 第 4、5 步，并单独核算 Z4 存储；Z3、Z4 不启动。**Z2 r05 已按用户要求于 2026-10-26 20:32:17 暂停，已签收 355/601 日；全期归约及第 4、5 步尚未运行。** wangly 保持 `a97302885873fc96730357799e04dec3a279f3bb`，等待用户在另一个会话完成提速后明确恢复。本会话的监看已停止，无自动续跑或定时监控。存储账目已完成并推送。
+本轮范围为接续 Z2 提效、监看并执行总 PLAN 的 Z2 第 4、5 步，以及核算 Z4 存储；Z3、Z4 不启动。**截至 2026-10-26 21:01，北京时间，Z2 r06 已签收 356/601 日，其中完整核验并复用 355 日；全期归约及第 4、5 步尚未运行。** wangly 固定运行 `ecd0fba55f7113407d59fe3e40616e2eb2c79f3d`。日边界存储提效、三认证日逐股对照及执行版本兼容证明均通过，见 [提效验收](2026-10-26-z2-storage-checkpoint-performance.md)。存储账目已完成并推送，未创建定时监控。
 
 ## 函数级复用评核
 
@@ -41,4 +41,10 @@ r04 的启动环境漏带原 `SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH=1`，于 18
 - 原完整六核绑定兼容声明：`z2-progress-archive-r01/bound-kernel-resume/compatibility.json`，SHA `a4c372120a10f0985524b62187b6d5eeb598d381633cd5b6089dae9db3295ae2`。提速改动若改变科学清单，须按原规约重新建立兼容证明并重验，不能直接复用旧声明假定通过。
 - 完整停止动作、原 guard、最后日收据、manifest SHA、容量记录及无引用核验见 [暂停证据](2026-10-26-factor-computation-evidence/z2-r05-user-stop.json)。两份全期终态文件尚不存在，f31/λ42 新冻结值与新运行包 SHA 尚未生成；原包保留要求继续有效。
 
-本机收尾入口与存储账目已经提交并推送；服务器仅含兼容修复版本，参数收尾入口未同步、未执行。恢复后的顺序仍为：原身份复用核验与容量准入 → 剩余采集和自动全期归约 → 两份终态、bundle SHA、acceptance 与成功 guard 核验 → 无引用同步 → Z2 第 4、5 步。Z3、Z4 等提速完成后另行接续。
+## r06 恢复与收尾准备
+
+`ecd0fba5…` 已在本地提交、核对 GitHub 包含并同步至 wangly 清洁 `main`，包括参数收尾入口。r06 于 20:55:19 启动；20:59:25 全部 355 日恢复核验完成，21:00:07 容量准入通过。兼容声明 SHA 为 `5de55f2e58efb998f7ae2621f065b9e2a4d11b0ea88cd4455058103203801acb`，绑定本次三日 8,538 股票日实测、原 manifest 和两个历史来源身份，历史 receipt 保持原值。原 r05 停止凭证继续保留。
+
+2025-06-25 是 r06 首个新增签收日，21:00:54 发布；采集至 manifest 为 46.121671 秒，日边界容量检查在收据发布前为 0.143833 秒。控制根 `/home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-r06`，scope `guard-z2-t1-601-r06-e972eaa0.scope`，输出根与热目录沿用原位置。证据为 [启动凭证](2026-10-26-factor-computation-evidence/z2-601-r06-launch.json) 和 [恢复验收](2026-10-26-factor-computation-evidence/z2-601-r06-startup-status.json)。
+
+21:01 已重新从实际来源核对旧核心、F40、六核及旧运行包完整 SHA，见 [收尾来源预检](2026-10-26-factor-computation-evidence/z2-finalizer-source-preflight.json)。后续顺序为：剩余采集和自动全期归约 → 两份终态、bundle SHA、acceptance 与成功 guard 核验 → Z2 第 4、5 步。运行检出不随报告提交更新。Z3、Z4 另行接续。
