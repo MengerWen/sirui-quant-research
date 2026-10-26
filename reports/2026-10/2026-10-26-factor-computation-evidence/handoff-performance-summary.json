@@ -1,0 +1,98 @@
+{
+  "date_count": 202,
+  "fresh_dates": 197,
+  "last": "2024-11-05",
+  "last_capacity": {
+    "completed_dates": 202,
+    "conservative_bytes": 430555244169,
+    "control_bytes": 3481630,
+    "date": "2024-11-05",
+    "envelope_bytes": 20000000000,
+    "hot_boundary_bytes": 0,
+    "measured_collection_seconds": 7855.792249031365,
+    "measured_date_count": 202,
+    "objects": 2726,
+    "pending_peak_bytes": 8000000000,
+    "planned_peak_bytes": 475304072022,
+    "production_bytes": 2366303975,
+    "projected_collection_seconds": 23372.92644390025,
+    "projected_retained_bytes": 9093717233.788366,
+    "projection_boundary": "collection, daily publication, validation and manifest; excludes final full-period reduction",
+    "quota_bytes": 500000000000,
+    "reserve_bytes": 20000000000,
+    "system_available_bytes": 3685208064,
+    "task_bytes": 3251172147,
+    "time": "2026-10-26T09:04:06.870672+00:00"
+  },
+  "business_seconds": {
+    "count": 197,
+    "sum": 6765.747198361903,
+    "mean": 34.343894407928445,
+    "median": 31.03678634762764,
+    "max": 155.95143095590174
+  },
+  "child_seconds": {
+    "count": 197,
+    "sum": 6968.967143401504,
+    "mean": 35.37546773300256,
+    "median": 32.09030981734395,
+    "max": 156.9452539458871
+  },
+  "collection_publish_seconds": {
+    "count": 197,
+    "sum": 7585.208883954212,
+    "mean": 38.50359839570666,
+    "median": 35.11929150484502,
+    "max": 161.75770531594753
+  },
+  "publication_validation_manifest_delta": {
+    "count": 197,
+    "sum": 616.2417405527085,
+    "mean": 3.128130662704104,
+    "median": 2.5206324011087418,
+    "max": 9.253935385495424
+  },
+  "capacity_receipt_to_child_start": {
+    "count": 196,
+    "sum": 57.136854,
+    "mean": 0.2915145612244898,
+    "median": 0.2189145,
+    "max": 2.302135
+  },
+  "query_total_elapsed": {
+    "count": 197,
+    "sum": 3633.4724258966744,
+    "mean": 18.44402246648058,
+    "median": 17.05449315533042,
+    "max": 48.879020512104034
+  },
+  "query_sql_lock_wait": {
+    "count": 197,
+    "sum": 11.420600164681673,
+    "mean": 0.05797258966843489,
+    "median": 0.05591454356908798,
+    "max": 0.09968050010502338
+  },
+  "longest": [
+    {
+      "date": "2024-10-10",
+      "business_seconds": 155.95143095590174
+    },
+    {
+      "date": "2024-11-01",
+      "business_seconds": 142.5977621972561
+    },
+    {
+      "date": "2024-10-09",
+      "business_seconds": 85.83620304986835
+    },
+    {
+      "date": "2024-10-28",
+      "business_seconds": 69.25903056561947
+    },
+    {
+      "date": "2024-02-01",
+      "business_seconds": 62.05867955647409
+    }
+  ]
+}

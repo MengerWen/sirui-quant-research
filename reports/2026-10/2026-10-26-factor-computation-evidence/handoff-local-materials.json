@@ -1,0 +1,284 @@
+{
+  "time": "2026-10-26T09:12:22.705577+00:00",
+  "untracked_task_evidence": [
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/h0-hot-unit-r01.log.json",
+      "bytes": 912,
+      "sha256": "d3f0f975cb31d0e370db9cf396030fdafed3e7add4b56a2f816664c8f7ae96fd",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/h0-release-status.json",
+      "bytes": 1927,
+      "sha256": "ad51333e6b292105949d84a18bad71e6139943ac5210e025ec8e474631dd62a5",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/h0-release-unit-r01.log.json",
+      "bytes": 907,
+      "sha256": "29645a9ed37c2b643e6b7d120f2a1537f76ae2494364654487a80a1fbc2e5b71",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/h0-release-unit-r02.log.json",
+      "bytes": 908,
+      "sha256": "b34efb08db5eeb56d42792819c43768a6c7e97dfbcb54725753bd5544c3d40b9",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/h1-inventory-status.json",
+      "bytes": 166,
+      "sha256": "c56fb2a4f89fbc8816c090aee30449fda348d5c259526f856acae2c421680a94",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/production-audit-unit-r01.log.json",
+      "bytes": 993,
+      "sha256": "7a1e6f25a6962ca9be20b67706f2181d6409d9799bd109fc194ebcae0f8d42ad",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/scope-binding-unit-r01.log.json",
+      "bytes": 798,
+      "sha256": "e377f8af0627ac09e7c357f96e95dfc9d7484ce9b70cb0eedcca35601fdc23e8",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/scope-binding-unit-r02.log.json",
+      "bytes": 889,
+      "sha256": "fad8f5b5f615190d1bbc1b028dbc658983836e5f36d0586678fdaae7212fb093",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/scope-binding-unit-r03.log.json",
+      "bytes": 1016,
+      "sha256": "9daf3f333640468522675271dc6f859d4aae13b2bc0f16c4cb70194a869fa96d",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/scope-binding-unit-r04.log.json",
+      "bytes": 1105,
+      "sha256": "780577f07e1e1cf3939f3287b77fb06e87cfb8ba5f33e2b88499d85e30f96f74",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/source-gap-unit-r01.log.json",
+      "bytes": 887,
+      "sha256": "c345d780dfb4f01088def4c044e323db20897282dc7a149c10e5369837893a59",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/source-gap-unit-r02.log.json",
+      "bytes": 1190,
+      "sha256": "09687b270f210f3326d5ac0aa072f74f8e590706e310185c933449a59e77579d",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/sse-memory-inputs-unit-r01.log.json",
+      "bytes": 823,
+      "sha256": "e68c962dcf4aaf37e6c75371961281808d22462d8dac0a838f642159d2639edc",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/sse-memory-inputs-unit-r02.log.json",
+      "bytes": 883,
+      "sha256": "58340b6215fae337437ba5fff1793247ec1bf5e2d4c98ca2c76760959f7fcff4",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-601-r01-capacity-first5.json",
+      "bytes": 720,
+      "sha256": "c5007bb82ebb8e74740a404cb741699c3f896c00ef0bf7c88c2fb109655089cc",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-601-r01-capacity-progress.json",
+      "bytes": 1781,
+      "sha256": "16291921c3fe7d1e41f5d671aac47c9b851e1e4bf1dc6dc394ce40cb9cd980b2",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-601-r01-status.json",
+      "bytes": 11158,
+      "sha256": "b7e7407167b09dba2501caccd63a7bb235c32570a85602552ccddabff332345d",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-601-r03-status.json",
+      "bytes": 1268,
+      "sha256": "9f0d6065492564cd47e840dc133114b42ce5a0445e965f975becbaf36294055b",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-progress-archive-launch.json",
+      "bytes": 1604,
+      "sha256": "6bdda2c1d809626a2341d002c111a6158c65cd4637bcf2161031a564ee48fb16",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-progress-archive-prepared.json",
+      "bytes": 8879,
+      "sha256": "eb905c2322e3b59e08ac27c5f2c83c29f1573e0aee25d7dc8ac12a7ea13642cb",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-progress-archive-status.json",
+      "bytes": 21807,
+      "sha256": "cd044f6cc658e4737d3ed8223db5a1e76e8af167a632b003a72262e3aa439b33",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-progress-archive-unit-r01.log.json",
+      "bytes": 1080,
+      "sha256": "a9af8b6914f03f5a1104dcedf75a96554e4618360132db6bc18bacaf6d894667",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-source-bundle-inventory.json",
+      "bytes": 562415,
+      "sha256": "41bb4695f72b8892785f8530914307df1da3214e9880795e6ce21e6f7b4ad569",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-subset-20241008-r01-guard.json",
+      "bytes": 8174,
+      "sha256": "5773c8f5b4383d144e0760bb683abf909f638017c6c0749f98b383707a339dba",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-subset-20241008-r01-status.json",
+      "bytes": 1486,
+      "sha256": "c6d11758e00a8baf7b93651951f3170a32e9adcfacff18cacf476b6612143324",
+      "status": "retained_local_diagnostic_not_staged"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-subset-20241030-r01-guard.json",
+      "bytes": 8044,
+      "sha256": "dc8aad47d97e6f73f7dc930869fde5b67499285ce2bc57dd67b0b6d8bf785069",
+      "status": "retained_local_diagnostic_not_staged"
+    }
+  ],
+  "local_task_directories": [
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\daily-audit-r01",
+      "bytes": 68943914,
+      "files": 619,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\factor-computation-h0-20261026",
+      "bytes": 83297,
+      "files": 9,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\factor-computation-z1-20261026",
+      "bytes": 12223,
+      "files": 6,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\factor-computation-z2-20261026",
+      "bytes": 51057,
+      "files": 12,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\h0-archive-check",
+      "bytes": 51200,
+      "files": 5,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\h0-release",
+      "bytes": 206235,
+      "files": 35,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\production-audit",
+      "bytes": 3201679,
+      "files": 68,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\scope-binding-r01",
+      "bytes": 76802704,
+      "files": 138,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\source-gap-r01",
+      "bytes": 29539155,
+      "files": 1649,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\t1-runtime",
+      "bytes": 204744796,
+      "files": 225,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\test-evidence",
+      "bytes": 103332,
+      "files": 16,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\z2-progress-archive",
+      "bytes": 3803163,
+      "files": 698,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\z2-progress-release",
+      "bytes": 80609,
+      "files": 26,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\z2-resume-dependencies",
+      "bytes": 3703037,
+      "files": 649,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\z3-gates",
+      "bytes": 0,
+      "files": 0,
+      "links": [],
+      "consumer": "local implementation verification and failure evidence; review after handoff",
+      "disposition": "preserved"
+    }
+  ],
+  "other_artifact_directories": "not claimed by this task; untouched"
+}

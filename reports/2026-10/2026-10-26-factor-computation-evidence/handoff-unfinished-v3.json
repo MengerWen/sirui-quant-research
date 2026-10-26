@@ -1,0 +1,42 @@
+{
+  "base_head": "daff35ccaea893dac3e7a471ff9d9ae75418bbee",
+  "files": [
+    {
+      "path": "scripts/run_corrected344_factor_production.py",
+      "absolute_path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_corrected344_factor_production.py",
+      "bytes": 29403,
+      "sha256": "c3970bb054d19a402e3718248f620428678882a7169a042bf074611c69e60aaa",
+      "status": "uncommitted_unverified_do_not_run"
+    },
+    {
+      "path": "scripts/compact_accepted_day_details.py",
+      "absolute_path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\compact_accepted_day_details.py",
+      "bytes": 9401,
+      "sha256": "16d08c165143564e5bfdfd9c6d6704ba62aefa3a58406692c9a5de26ff3df8aa",
+      "status": "uncommitted_unverified_do_not_run"
+    },
+    {
+      "path": "scripts/release_model328_order_audits.py",
+      "absolute_path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\release_model328_order_audits.py",
+      "bytes": 31145,
+      "sha256": "9a78d8a788f8973dd286f6dc45b773bea6bc7d6c14c60a6fc697bf26e290a79c",
+      "status": "uncommitted_unverified_do_not_run"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_accepted_detail_retention.py",
+      "absolute_path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\formal_accepted_detail_retention.py",
+      "bytes": 8594,
+      "sha256": "d98949b4ea0ac5b464e66eb0195ee127d36ec828ca609ab3e32abbfa4a8278b5",
+      "status": "uncommitted_unverified_do_not_run"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-factor-computation-production-audit.md",
+      "absolute_path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-26-factor-computation-production-audit.md",
+      "bytes": 9884,
+      "sha256": "14204b5fbcf06c2837d4cd34d3bcebe589869521fcd50cebb0ea229e52dedcf2",
+      "status": "uncommitted_unverified_do_not_run"
+    }
+  ],
+  "patch": "handoff-unfinished-v3.patch",
+  "other_task_files_untouched": true
+}

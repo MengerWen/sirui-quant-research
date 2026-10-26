@@ -1,0 +1,193 @@
+{
+  "schema_version": "factor-computation-handoff-v1",
+  "time": "2026-10-26T09:36:29.783385+00:00",
+  "plan": "PLAN/2026-10-26-factor-computation.md",
+  "stages": {
+    "Z0": {
+      "status": "accepted",
+      "account": "wangly",
+      "report": "2026-10-26-factor-computation-z0.md",
+      "revision": "5fe63b58b5b1652d4394b97fe504831686657f99",
+      "accepted_dates": 323,
+      "last": "2025-05-08"
+    },
+    "Z1": {
+      "status": "accepted",
+      "account": "wangly",
+      "report": "2026-10-26-factor-computation-z1-implementation.md",
+      "revision": "5a388b9392642116e6c9793d49dbb062b9fbf9f3",
+      "dates": [
+        "2024-10-08",
+        "2024-10-30",
+        "2026-03-19"
+      ]
+    },
+    "Z2": {
+      "status": "running_collection_and_automatic_reduction",
+      "account": "wangly",
+      "report": "2026-10-26-factor-computation-z2-implementation.md",
+      "revision": "8fef5cad8105686ffdc02f7dd115d626cabb4962",
+      "scope": "guard-z2-t1-601-r03-e289cd99.scope",
+      "assembly_and_runtime_started": false,
+      "observed_at": "2026-10-26T09:38:38.771575+00:00",
+      "accepted_dates": 240,
+      "last_accepted_date": "2024-12-27",
+      "final_snapshot": "handoff-wangly-final.json",
+      "collection_eta_shanghai": "2026-10-26T22:45:00+08:00",
+      "final_reduction_elapsed": "unmeasured",
+      "automatic_outputs": [
+        "FROZEN_STRUCTURAL_CORE_BUNDLE.json",
+        "STRUCTURAL_COLLECTION_COMPLETE.json"
+      ],
+      "single_date_argument_present": false,
+      "last_check": "handoff-z2-last-check.json",
+      "projected_retained_bytes": 9529276357.328125
+    },
+    "Z3": {
+      "status": "not_started_retained_A_verified",
+      "account": "wangly",
+      "entry": "scripts/benchmark_corrected344_factors.py",
+      "depends_on": [
+        "Z2"
+      ]
+    },
+    "Z4": {
+      "status": "not_started_launcher_unfinished_storage_not_admitted",
+      "account": "wangly",
+      "entry": "scripts/run_corrected344_factor_production.py",
+      "depends_on": [
+        "Z3",
+        "storage_admission"
+      ]
+    },
+    "Z5": {
+      "status": "not_started",
+      "account": "wangly",
+      "entry": "scripts/compare_factor_computation_panels.py",
+      "depends_on": [
+        "Z4"
+      ]
+    },
+    "H0": {
+      "status": "accepted_recheck_before_future_stages",
+      "account": "wenjie",
+      "report": "2026-10-26-factor-computation-h0.md",
+      "revision": "8832e10ff8385db51d8b7391b71b5edf0d41ae0e"
+    },
+    "H1": {
+      "status": "accepted",
+      "account": "wenjie",
+      "report": "2026-10-26-factor-computation-h1.md",
+      "entry": "scripts/verify_factor_computation_sse_inputs.py",
+      "phase_evidence": "h1-phases-complete.json",
+      "input_evidence": "h1-inputs-complete.json",
+      "phase_dates": 601,
+      "q1_dates": 13,
+      "equivalent_tables": 9,
+      "equivalent_rows": 48360281,
+      "missing_phase_stock_days": 2525,
+      "phase_excluded_stock_days": 798,
+      "input_revision": "daff35ccaea893dac3e7a471ff9d9ae75418bbee"
+    },
+    "H2": {
+      "status": "not_started_coordinator_not_implemented",
+      "account": "wenjie",
+      "depends_on": [
+        "H1",
+        "storage_admission"
+      ]
+    },
+    "H3": {
+      "status": "not_started_coordinator_not_implemented",
+      "account": "wenjie",
+      "depends_on": [
+        "H2",
+        "storage_admission"
+      ]
+    },
+    "H4": {
+      "status": "not_started_entry_not_implemented",
+      "account": "wenjie",
+      "planned_entry": "scripts/run_sse_public340_factor_production.py",
+      "depends_on": [
+        "H3"
+      ]
+    },
+    "H5": {
+      "status": "not_started",
+      "account": "wenjie",
+      "planned_entry": "scripts/run_sse_public340_factor_production.py",
+      "depends_on": [
+        "H4",
+        "storage_admission"
+      ]
+    }
+  },
+  "unfinished_code": "handoff-unfinished-v3.json",
+  "local_materials": "handoff-local-materials.json",
+  "new_handoff_tests_or_replays_or_queries": false,
+  "new_conversations_created": false,
+  "next_actions_authorized_in_this_session": [
+    "finish_H1",
+    "preserve_Z2",
+    "publish_handoff_and_plan_then_stop"
+  ],
+  "distribution": {
+    "local_main_and_verified_github_before_handoff_commit": "48572f9c561332d4567c11fd05c4e514a0ad8a49",
+    "wangly": "8fef5cad8105686ffdc02f7dd115d626cabb4962",
+    "wenjie": "daff35ccaea893dac3e7a471ff9d9ae75418bbee",
+    "docs_synced_to_servers": false,
+    "final_document_commit": "Resolve from Git history of handoff document; verified after push in delivery message"
+  },
+  "authorizations": [
+    {
+      "scope": "this PLAN only",
+      "kind": "Z1_date_replacement",
+      "source_question_ids": [
+        "call_48e14916a5ef40a3aa7af774fcb045da",
+        "call_0b5dba15d91e44278b0e5a5462326333"
+      ],
+      "actual_replacement": "2024-10-30",
+      "rules_record": "handoff section 5 and PLAN Z1"
+    },
+    {
+      "scope": "this PLAN only; lossless logs or evidence; byte SHA readback; unchanged science; original envelope",
+      "kind": "lossless_capacity_recovery",
+      "source_question_id": "call_3dde92fa1a104b83a032a307b2f5a031",
+      "rules_record": "PLAN section 6 and Z2 implementation report"
+    },
+    {
+      "scope": "archived IDE 1.143.0 and 1.142.0 only; preserve full archives and current 1.143.1",
+      "kind": "H0_old_IDE_release",
+      "source_question_id": "call_8e6e62108ac947de90f59dadf15b41a8",
+      "rules_record": "H0 report and h0-release-result.json"
+    },
+    {
+      "scope": "this PLAN; SSE phase projection only; other official snapshots l2.snapshot",
+      "kind": "phase_source_exception",
+      "source_question_id": "call_b47e05594b3048839406d8492cae786f",
+      "rules_record": "H1 report and PLAN H1"
+    }
+  ],
+  "storage": {
+    "wangly_summary_bytes": 247979761888,
+    "wenjie_summary_bytes": 141856490182,
+    "wangly_conservative_boundary_bytes": 431119249385,
+    "z4_admission_projection_bytes": 519119249385,
+    "z4_admitted": false,
+    "wenjie_known_H0_H1_bytes": 1410755705,
+    "H2_scenario_bytes": 220267245887,
+    "H3_scenario_bytes": 540267245887,
+    "H5_scenario_bytes": 600267245887,
+    "future_scenarios_are_not_admissions": true,
+    "scenarios_include_conservative_phase_double_reserve": true,
+    "full_snapshot_time": "2026-10-26T17:32:22+08:00"
+  },
+  "snapshot_files": [
+    "handoff-wangly-final.json",
+    "handoff-wenjie-final.json",
+    "handoff-wangly-materials-final.json",
+    "handoff-wenjie-materials-final.json",
+    "handoff-z2-last-check.json"
+  ]
+}

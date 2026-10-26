@@ -1,0 +1,250 @@
+diff --git a/reports/2026-10/2026-10-26-factor-computation-production-audit.md b/reports/2026-10/2026-10-26-factor-computation-production-audit.md
+index ae6bb252..2a8c333a 100644
+--- a/reports/2026-10/2026-10-26-factor-computation-production-audit.md
++++ b/reports/2026-10/2026-10-26-factor-computation-production-audit.md
+@@ -20,6 +20,10 @@
+ 
+ ## 范围与运行包入口的复用评核
+ 
++v3 全期启动复用 `run_corrected344_factor_production.prepare/run`、`ReceiptStore`、四来源适配、`finalize_accepted_day`、`registered_day_inventory` 和存储重试。旧 r08 模式保留；当前模式校验 scope v3/v7、T1 完整运行包与 Z3-D 原始验收 SHA，以 `business_code_identity` 固定目标代码。新根按 PLAN 的 `corrected344-v3-production-<UTC>/factor-bank` 规则校验，完整日清理仍需原签收、逐对象身份、引用检查与条件删除。日期派发包含登记源缺口，不以整日跳过代替 D4。
++
++留存盘点沿用已签收日逐对象 HEAD，月度审计属于会更新的小型全局文件，单独计量以免破坏不可变日库存。日边界同时核对账户、系统盘、控制和热暂存；第五日起外推完整 601 日持久量，第十日起报告完整日耗时。新 attempt 只在已验证为空的新根初始化，续跑仍核对科学身份和已登记来源。完整吞吐以 Z3-D 与正式前十日记录为准，不增加科学计算遍历。
++
+ f27 的共享依赖核对：`score_child_execution_sequence` 两个版本均通过 `_aggressive_cluster_artifact` 读取生命周期、事件前态及订单前态，未读取撤挂候选。评分器依赖据此去除 `Artifact.PAIRS`；否则 v2 的 `match_na` 会被误判为缺少流式撤挂归约。其余评分器的流式覆盖拒绝门保留，回归同时检查当前范围的执行计划及实际评分。
+ 
+ `load_feature_manifest` 已按冻结登记重建并校验 328、344 v1 和 344 v3 的完整定义；`scoped_registry` 已负责裁剪旧来源的输出和依赖。生产取数入口与离线验收共用这两项能力，根据已验证范围选择 v5 或 v7，避免两个入口各自固定登记。历史 328 与 344 v1 的调用保留原登记。
+diff --git a/scripts/compact_accepted_day_details.py b/scripts/compact_accepted_day_details.py
+index 3e53e7e8..b490e6c9 100644
+--- a/scripts/compact_accepted_day_details.py
++++ b/scripts/compact_accepted_day_details.py
+@@ -35,7 +35,7 @@ def compact_day(release, objects, scratch, *, check_references=True, storage="ex
+     state = local_release_root(release["bucket_root"])
+     progress = json.loads((state/"progress.json").read_text())
+     validate_completion(release, progress)
+-    if str(release["factor_bank_root"]).rstrip("/")+"/" not in policy.APPROVED_BANKS:
++    if not policy.approved_bank(release["factor_bank_root"]):
+         raise ValueError("摘要日不属于已批准因子库")
+     if check_references:references(Path(release["raw_root"]))
+     if storage == "ext4" and os.name != "nt":
+diff --git a/scripts/release_model328_order_audits.py b/scripts/release_model328_order_audits.py
+index 58b8440d..8c3df6ba 100644
+--- a/scripts/release_model328_order_audits.py
++++ b/scripts/release_model328_order_audits.py
+@@ -467,10 +467,10 @@ def _release_day_locked(store, day, *, objects=None, allow_local_certificate=Fal
+         except RuntimeError:
+             if not allow_local_certificate:
+                 raise
+-    from algobench.formal_accepted_detail_retention import APPROVED_BANKS, PRODUCTION_BANK
+-    if str(record["factor_bank_root"]).rstrip("/")+"/" in APPROVED_BANKS:
++    from algobench.formal_accepted_detail_retention import approved_bank, production_bank
++    if approved_bank(record["factor_bank_root"]):
+         from compact_accepted_day_details import compact_day
+-        storage = "s3" if str(record["raw_root"]).startswith(PRODUCTION_BANK) else "ext4"
++        storage = "s3" if production_bank(record["factor_bank_root"]) else "ext4"
+         compact_day(record, objects, state_root / "detail-staging", storage=storage)
+     return dict(date=day, status="released", objects=len(progress["removed"]), bytes=progress["removed_bytes"],
+                 s3_certificate=progress["s3_certificate"], s3_completion=progress.get("s3_completion", False), journal=str(journal))
+diff --git a/scripts/run_corrected344_factor_production.py b/scripts/run_corrected344_factor_production.py
+index f07168dc..578f388a 100644
+--- a/scripts/run_corrected344_factor_production.py
++++ b/scripts/run_corrected344_factor_production.py
+@@ -15,8 +15,8 @@ for name in ("因子/algobench/src", "lv2_snapshot_workspace/src", "scripts"):
+     sys.path.insert(0, str(ROOT / name))
+ 
+ from algobench.durable_control import durable_json
+-from algobench.formal_accepted_detail_retention import PRODUCTION_BANK
+-from algobench.formal_corrected344_manifest import DEFAULT_SCOPE, load_corrected344_manifest
++from algobench.formal_accepted_detail_retention import PRODUCTION_BANK, current_production_bank
++from algobench.formal_corrected344_manifest import DEFAULT_SCOPE, CURRENT_METHOD_SCOPE, load_corrected344_manifest
+ from algobench.formal_factor_performance_contract import business_code_identity
+ from algobench.formal_factor_resources import observe_scope_resources
+ from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES, business_clock
+@@ -64,16 +64,70 @@ def selected_files():
+     return selected
+ 
+ 
+-def capacity(account, *, baseline, retained, reserve_full_run=False):
++def capacity(account, *, baseline, retained, reserve_full_run=False, reserve_remaining=False,
++             completed=0, daily_bytes=0, total=601):
+     quota = account["details"]["quota"]["quota"]
+     usage = max(account["size"], baseline + retained)
+-    growth = RETAINED_BUDGET if reserve_full_run else 0
++    growth = RETAINED_BUDGET if reserve_full_run else max(0,RETAINED_BUDGET-retained) if reserve_remaining else 0
++    if (type(completed) is not int or not 0<=completed<=total or not 0<=daily_bytes<=retained):
++        raise ValueError('production retained date counts differ')
++    forecast=retained+daily_bytes/completed*(total-completed)*1.25 if completed>=5 else None
+     if (not 0 < usage < quota or retained > RETAINED_BUDGET
+             or usage + growth + TEMPORARY_BUDGET + RESERVE > quota):
+         raise ValueError("production storage budget exceeds the account capacity")
++    if forecast is not None and forecast>RETAINED_BUDGET:
++        raise ValueError('production five-date retained forecast exceeds sixty GB')
+     return dict(account_bytes=account["size"], conservative_bytes=usage, quota_bytes=quota,
+                 retained_task_bytes=retained, retained_budget_bytes=RETAINED_BUDGET,
+-                temporary_budget_bytes=TEMPORARY_BUDGET, reserve_bytes=RESERVE)
++                temporary_budget_bytes=TEMPORARY_BUDGET, reserve_bytes=RESERVE,
++                planned_peak_bytes=usage+growth+TEMPORARY_BUDGET+RESERVE,
++                completed_dates=completed, projected_retained_bytes=forecast)
++
++
++def current_mode(args):
++    return getattr(args,'method','legacy')=='v3'
++
++
++def current_inputs(seed):
++    from algobench.formal_runtime_corrected344 import T1_RUNTIME_SCHEMA
++    from algobench.formal_scope_runtime import validate_scope_binding
++    runtime_path=Path(seed['fixed_inputs']['runtime']['path'])
++    runtime=json.loads(runtime_path.read_text())
++    manifest=load_corrected344_manifest(CURRENT_METHOD_SCOPE)
++    binding=current_replay_parameter_binding(runtime)
++    if (runtime.get('schema_version')!=T1_RUNTIME_SCHEMA or seed.get('scope_runtime_mode','matched')!='matched'
++            or seed['feature_manifest']!=file_identity(CURRENT_METHOD_SCOPE)
++            or seed['feature_manifest_sha256']!=manifest['content_sha256']
++            or binding!=seed['replay_parameter_binding']):
++        raise ValueError('v3 production requires its matched T1 runtime and frozen v7 scope')
++    validate_scope_binding(manifest,binding,runtime_sha256=sha256_file(runtime_path))
++    return runtime,manifest,binding
++
++
++def current_selection(args,seed):
++    sample_path=getattr(args,'complete_process_sample',None)
++    expected=getattr(args,'expected_sample_sha256',None)
++    if sample_path is None or not isinstance(expected,str) or not re.fullmatch(r'[0-9a-f]{64}',expected):
++        raise ValueError('v3 production requires the exact Z3-D sample and SHA')
++    sample,digest=object_publication_settings(args).read_json(sample_path,with_sha256=True)
++    code=business_code_identity(ROOT)
++    manifest=load_corrected344_manifest(CURRENT_METHOD_SCOPE)
++    science=dict(runtime_content_sha256=seed['runtime_content_sha256'],
++        feature_manifest_sha256=manifest['content_sha256'],replay_parameter_binding=seed['replay_parameter_binding'])
++    if (digest!=expected or sample.get('date')!='2026-03-19'
++            or sample.get('schema_version')!='szse-model328-complete-process-sample-v1'
++            or sample.get('source')!='model328' or sample.get('role')!='optimized'
++            or sample.get('business_correctness_passed') is not True or sample.get('resource_passed') is not True
++            or sample.get('fresh_process') is not True or sample.get('complete_business_timing') is not True
++            or sample.get('profile_instrumented') is not False
++            or sample.get('identity',{}).get('scientific_identity')!=science
++            or sample['identity'].get('business_code')!=code
++            or sample['identity'].get('resource_configs')!=json.loads(args.resource_config.read_text())
++            or sample.get('columns')!=[row['model_column'] for row in manifest['features']]
++            or not 0<sample.get('business_wall_seconds',float('inf'))<float('inf')):
++        raise ValueError('v3 production selected Z3-D acceptance differs')
++    return dict(schema_version='corrected344-target-production-selection-v1',business_code=code,
++        complete_process_sample=dict(path=str(sample_path),sha256=digest),business_seconds=sample['business_wall_seconds'])
+ 
+ 
+ def coverage(universe, dates, receipts):
+@@ -98,13 +152,14 @@ def source_gap_dates(receipts):
+ 
+ def prepare(args):
+     revision(args.expected_revision)
+-    selected = selected_files()
++    current=current_mode(args)
++    selected = None if current else selected_files()
+     seed = json.loads(args.accepted_preflight.read_text())
+     if (seed.get("status") != "accepted"
+             or seed.get("content_sha256") != content_hash({k:v for k,v in seed.items() if k != "content_sha256"})):
+         raise ValueError("accepted P75 input receipt differs")
+     verify_preflight_files(seed)
+-    if (seed["fixed_inputs"]["runtime"]["file_sha256"] != RUNTIME_SHA
++    if ((not current and seed["fixed_inputs"]["runtime"]["file_sha256"] != RUNTIME_SHA)
+             or sha256_file(args.resource_config) != RESOURCE_SHA):
+         raise ValueError("production requires the selected runtime and resource files")
+     resources = json.loads(args.resource_config.read_text())
+@@ -121,6 +176,9 @@ def prepare(args):
+     replay = runtime["structural_calibration"]["daily_replay_receipts"]
+     keys = coverage(load_formal_universe(cfg, dates), dates, replay)
+     held = source_gap_dates(replay)
++    if current:
++        runtime,manifest,binding=current_inputs(seed)
++        selected=current_selection(args,seed)
+     sample_ref = selected["complete_process_sample"]
+     publisher = object_publication_settings(args)
+     sample, digest = publisher.read_json(sample_ref["path"], with_sha256=True)
+@@ -132,12 +190,16 @@ def prepare(args):
+         raise ValueError("selected complete-process acceptance differs")
+     account = storage_read(Objects(timeout=20).account)
+     budget = capacity(account, baseline=account["size"], retained=0, reserve_full_run=True)
+-    manifest = load_corrected344_manifest()
++    manifest = load_corrected344_manifest(CURRENT_METHOD_SCOPE) if current else load_corrected344_manifest()
+     preflight = {**seed, "schema_version": "corrected-344-production-preflight-v1",
+         "revision": args.expected_revision, "dates": dates, "stock_keys_sha256": keys,
+         "python_runtime": python_runtime_identity(), "held_source_gap_dates": held,
+         "selected_version": selected, "storage_admission": budget, "resource_config": file_identity(args.resource_config)}
+     preflight.pop("selected_date", None)
++    if current:
++        if not current_production_bank(args.output_root):
++            raise ValueError('v3 production root must match its approved UTC task namespace')
++        preflight.update(production_method='v3',registered_source_gap_dates=held,held_source_gap_dates={})
+     preflight.pop("content_sha256", None)
+     preflight["content_sha256"] = content_hash(preflight)
+     if preflight["feature_manifest_sha256"] != manifest["content_sha256"]:
+@@ -149,7 +211,7 @@ def prepare(args):
+     print(json.dumps(dict(status="accepted", dates=len(dates), held_dates=list(held), storage=budget)), flush=True)
+ 
+ 
+-def register_attempts(store,state_root,attempt):
++def register_attempts(store,state_root,attempt,*,fresh=False):
+     existing=store.read_json('attempt_registry.json',optional=True)
+     document=existing
+     if existing is not None and (document.get('schema_version')!='corrected344-attempt-registry-v1'
+@@ -157,7 +219,12 @@ def register_attempts(store,state_root,attempt):
+             or document.get('content_sha256')!=content_hash({k:v for k,v in document.items() if k!='content_sha256'})):
+         raise ValueError('execution registry identity differs')
+     if document is None:
+-        document=json.loads((state_root/'attempt-bootstrap.json').read_text())
++        if fresh:
++            document=dict(schema_version='corrected344-attempt-bootstrap-v1',root=str(store.root),
++                run_identity_sha256=store.identity_hash,attempts=[attempt],complete=True)
++            document['content_sha256']=content_hash(document)
++        else:
++            document=json.loads((state_root/'attempt-bootstrap.json').read_text())
+         if (document.get('schema_version')!='corrected344-attempt-bootstrap-v1'
+                 or document.get('root')!=str(store.root) or document.get('complete') is not True
+                 or document.get('content_sha256')!=content_hash({k:v for k,v in document.items() if k!='content_sha256'})):
+diff --git a/因子/algobench/src/algobench/formal_accepted_detail_retention.py b/因子/algobench/src/algobench/formal_accepted_detail_retention.py
+index 532dfa84..3ee576cc 100644
+--- a/因子/algobench/src/algobench/formal_accepted_detail_retention.py
++++ b/因子/algobench/src/algobench/formal_accepted_detail_retention.py
+@@ -16,15 +16,42 @@ SCHEMA = "accepted-day-detail-summary-v1"
+ BANK = "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/"
+ PRODUCTION_BANK = "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/"
+ APPROVED_BANKS = (BANK, PRODUCTION_BANK)
++CURRENT_PRODUCTION_PREFIX = '/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-'
+ DETAIL_FIELDS = ("stock_proxy_bank_telemetry", "stock_response_telemetry", "stock_day_phase_rows",
+                  "stock_day_exactness_evidence")
+ 
+ 
++def current_production_bank(path):
++    from datetime import datetime
++    raw = os.fspath(path).replace('\\','/').rstrip('/')+'/'
++    match = re.fullmatch(re.escape(CURRENT_PRODUCTION_PREFIX)+r'(\d{8}T\d{6}Z)/factor-bank/',raw)
++    if not match:
++        return False
++    try:
++        datetime.strptime(match[1],'%Y%m%dT%H%M%SZ')
++    except ValueError:
++        return False
++    return True
++
++
++def approved_bank(path):
++    raw = os.fspath(path).replace('\\','/').rstrip('/')+'/'
++    return raw in APPROVED_BANKS or current_production_bank(raw)
++
++
++def production_bank(path):
++    raw = os.fspath(path).replace('\\','/').rstrip('/')+'/'
++    return raw == PRODUCTION_BANK or current_production_bank(raw)
++
++
+ def category(path):
+     raw = os.fspath(path).replace("\\", "/")
+     if any(v in (".", "..") for v in raw.split("/")):raise ValueError("摘要路径不能包含相对段")
+     value = posixpath.normpath(raw)
+     banks = [bank for bank in APPROVED_BANKS if value.startswith(bank)]
++    current = re.match(re.escape(CURRENT_PRODUCTION_PREFIX)+r'\d{8}T\d{6}Z/factor-bank/',value)
++    if current and current_production_bank(current[0]):
++        banks.append(current[0])
+     if len(banks) != 1:raise ValueError("摘要路径不属于已批准的因子库")
+     tail = value[len(banks[0]):]
+     match = re.fullmatch(r"old256/runs/(\d{4}-\d{2}-\d{2})/([A-Za-z0-9._-]+)/(.+)", tail)
