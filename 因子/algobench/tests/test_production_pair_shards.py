@@ -187,6 +187,17 @@ def test_disabled_path_returns_before_preparation_or_resource_access():
         sink=None, settings=PairShardExecution()) is None
 
 
+def test_concurrent_stock_keeps_existing_fork_input_and_uses_serial_path():
+    from types import SimpleNamespace
+    import algobench.formal_parallel_production_pairs as parallel
+    sink = SimpleNamespace()
+    with parallel._FORK_OWNER:
+        assert parallel.produce_parallel_production_pairs(lifecycle=None, prestate=None,
+            context=None, sink=sink, settings=PairShardExecution(enabled=True)) is None
+    assert sink._production_shard_admission['reason'] == 'process_fork_input_in_use'
+    assert not parallel._FORK_OWNER.locked()
+
+
 def test_pending_heavy_stock_admission_drains_capacity_without_preempting_active_work(tmp_path):
     ledger = ResourceLedger(str(tmp_path/'ledger'), 4, 1000)
     with ledger.acquire(1, 200, label='heavy-stock'):
@@ -216,9 +227,11 @@ def test_output_comparison_detects_one_bit_signed_zero_missing_and_dtype():
     assert not frame_bit_comparison(frame, frame.astype('float32'))['passed']
 
 
-def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_path, monkeypatch):
+@pytest.mark.parametrize('bbo', [False, True])
+@pytest.mark.parametrize('real_processes', [False, True])
+def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_path, monkeypatch, bbo, real_processes):
     from concurrent.futures import Future
-    from test_formal_pair_reducers import _store, _artifacts
+    from test_formal_pair_reducers import _store, _artifacts, _ts, PARAMS
     from algobench.formal_engine import _produce_pair_candidate_source
     from algobench.formal_pair_reducers import PairReducerSink
     from algobench.formal_pair_execution import plan_pair_execution
@@ -230,22 +243,43 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
         def __enter__(self): return self
         def __exit__(self, *args): pass
         def submit(self, fn, index):
+            import pickle
             future = Future()
-            try: future.set_result(fn(index))
+            try: future.set_result(pickle.loads(pickle.dumps(fn(index))))
             except BaseException as error: future.set_exception(error)
             return future
-    monkeypatch.setattr('concurrent.futures.ProcessPoolExecutor', InlinePool)
-    monkeypatch.setattr(parallel.mp, 'get_all_start_methods', lambda:['fork'])
-    monkeypatch.setattr(parallel.mp, 'get_context', lambda name:None)
+    if real_processes:
+        if 'fork' not in parallel.mp.get_all_start_methods():
+            pytest.skip('the production process path requires Linux fork')
+    else:
+        monkeypatch.setattr('concurrent.futures.ProcessPoolExecutor', InlinePool)
+        monkeypatch.setattr(parallel.mp, 'get_all_start_methods', lambda:['fork'])
+        monkeypatch.setattr(parallel.mp, 'get_context', lambda name:None)
     monkeypatch.setattr('snapshot.resource_ledger.scope_memory_headroom', lambda **kwargs:64*1024**3)
     lifecycle, prestate, source, original = _store(tmp_path, replacements=9, include_groups=True)
+    plan = original.plan
+    if bbo:
+        lifecycle['terminal_ts'] = _ts(100)
+        prestate = pd.concat([pd.DataFrame(dict(seq=[5, 6], event_leg=['order']*2,
+            action_order_id=[999, 998], spread_ticks_pre=[200.]*2)), prestate], ignore_index=True)
+        prestate['event_pos'] = np.arange(len(prestate))
+        prestate['channel_no'] = 2014
+        prestate['ts'] = [_ts(int(value)) for value in prestate.seq]
+        prestate['best_bid_tick_pre'] = [9900., 9950., 9950., 9950.]
+        prestate['best_ask_tick_pre'] = [10400., 10400., 10350., 10350.]
+        response = PairReductionPlan.from_parameter_specs([
+            ('best_quote_response', replace(PARAMS, contract_version=2, lambda42=.001,
+                registered_logic=logic, matching='match_global1to1'))
+            for logic in ('best_quote_response_own_bbo', 'best_quote_response_opposite_bbo')])
+        plan = replace(plan, signatures=tuple(sorted(set(plan.signatures+response.signatures))),
+            bbo_specs=response.bbo_specs)
     context = _artifacts(lifecycle, prestate, source)
     context = replace(context, pair_stock_context=build_pair_stock_context(context, include_responses=False))
     kwargs = dict(execution=plan_pair_execution(phase='score', train_artifact_mode='sufficient',
         pair_scoring_mode='stream', has_active_pair_specs=True), pair_scoring_mode='stream',
         pair_candidate_staging_path=None, date=context.date, code=context.code,
         max_wall_seconds=60., batch_config=PairCandidateBatchConfig(cancel_batch_size=2, max_pairs_per_batch=3))
-    reference, sink = (PairReducerSink(original.plan, response_execution_mode='optimized') for _ in range(2))
+    reference, sink = (PairReducerSink(plan, response_execution_mode='optimized') for _ in range(2))
     for current in (reference, sink): current.bind_context(context)
     expected = _produce_pair_candidate_source(lifecycle, prestate, pair_candidate_sinks=(reference,), **kwargs)
     ledger = ResourceLedger(str(tmp_path/'ledger'), 4, 16*1024**3)
@@ -260,6 +294,16 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
     assert observed.summary.logical_fingerprint == expected.summary.logical_fingerprint
     for key, frame in reference.result.local_best.items():
         assert_frame_equal(sink.result.local_best[key], frame, check_exact=True)
+    for key, value in reference.result.bbo_results.items():
+        actual = sink.result.bbo_results[key]
+        assert_frame_equal(actual.matches, value.matches, check_exact=True)
+        np.testing.assert_array_equal(actual.best_positive.view(np.uint64), value.best_positive.view(np.uint64))
+        for name in ('positive_response_candidates', 'penalty_rejected_candidates', 'matching_graph_edges', 'matched_edges'):
+            assert actual.telemetry[name] == value.telemetry[name]
+    if bbo:
+        assert any(value.telemetry['matching_graph_edges'] for value in reference.result.bbo_results.values()), {
+            str(key):value.telemetry for key,value in reference.result.bbo_results.items()}
+    assert not parallel._FORK_OWNER.locked()
 
 
 

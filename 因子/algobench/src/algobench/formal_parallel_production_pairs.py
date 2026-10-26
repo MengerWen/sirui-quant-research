@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import fields, replace
 import multiprocessing as mp
 import os
+import threading
 import time
 
 import numpy as np
@@ -13,6 +14,7 @@ from .formal_parallel_structural_pairs import _freeze_input, _initialize_structu
 
 
 _FORK_INPUT = None
+_FORK_OWNER = threading.Lock()
 
 
 class _GraphShardSink(PairReducerSink):
@@ -80,6 +82,21 @@ def split_production_plan(plan, collectors):
 
 
 def produce_parallel_production_pairs(*, lifecycle, prestate, context, sink, settings, **kwargs):
+    """Keep each process's inherited input owned by one stock until its children exit."""
+    if not settings.enabled:
+        return None
+    if not _FORK_OWNER.acquire(blocking=False):
+        sink._production_shard_admission = dict(enabled=True, input_rows=settings.input_rows,
+            status='serial', reason='process_fork_input_in_use')
+        return None
+    try:
+        return _produce_owned_shards(lifecycle=lifecycle, prestate=prestate, context=context,
+            sink=sink, settings=settings, **kwargs)
+    finally:
+        _FORK_OWNER.release()
+
+
+def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwargs):
     """Return None before mutation when the bounded fork path cannot be admitted."""
     from concurrent.futures import ProcessPoolExecutor
     from .formal_engine import _produce_pair_candidate_source
