@@ -18,3 +18,68 @@
 基线与最佳分片结果供本次逐位核验、Z3 后的日级对照定位使用；参数原来源继续有效。本任务热派生在持久回读和验收后释放，控制及必要异常记录保留；最长复查日为 2026-11-09。删除热副本不影响已保存股票输出和诊断，原始行情只能按来源重新查询。
 
 主会话实际运行记录为用户允许的 `gpt-6-astra / xhigh`；没有子代理或辅助模型调用。服务器运行、性能和逐位验收状态以后续实测凭证为准。
+
+## 生产分片的函数级复用决定
+
+| 实现 | 决定与逐位约束 |
+|---|---|
+| `produce_parallel_structural_pairs` | 复用只读输入冻结、fork 初始化及连续撤单锚切片方式。原入口仅能合并零惩罚支持，不能直接用于生产完整匹配；生产入口单独封装，不放宽原入口约束。 |
+| `produce_pair_candidate_stream` / `_iter_candidate_pair_windows` | 各片仍使用原候选窗、门槛和算术。串行主扫描保留完整原批边界，产生计数、指纹、替换订单号及落盘行。 |
+| `ArrayLocalBestPairReducer` / `ResponseArrayLocalBestReducer` / `reduce_local_best` | 各片保留原赢家，按连续片号调用原赢家归并。完整并列保留先出现者；评分和排序比较键不变。 |
+| `_BurstReducer` / `_ArrayBurstReducer` | 保留串行。跨片连通分量合并会改变对数和、数量和的浮点顺序，不能用分片结果求和代替原归约。 |
+| `_BoundedGroupReducer` | 保留串行原遍历，继续使用既有 ordinal、去重和有界选择，不另写一套 top-k 合并算法。 |
+| `BboResponseCollector` / `BboEdgeAccumulator` | 分片计算响应和唯一图边；合并原数值图后执行一次原全局匹配。复用原 `_put_edge` 比较，完整并列按片号及片内来源序号稳定处理。事件时间与序号存在歧义时保留原串行 BBO 路径。 |
+| `SharedCompute` | 扩展为可跨进程借用的同一资源账本，股票、解析、审计及分片使用同一 CPU/内存额度。已有结构定参文件槽位未覆盖跨日股票与内存，不单独套用。 |
+| `--pair-batch-workers` | 现有 3 工作者只并行两个 BBO 收集器与响应评估器；还须从股票池预留 2 核。保留该入口用于有界比较，不以它代替多片生产路径，也不与分片叠加超订。 |
+
+分片开关只改变执行方式。冻结参数、科学 scope、求和、排序及匹配算法保持原契约；所有无法证明逐位合并的部分保留原串行实现。
+
+## 调度与默认配置
+
+`production_pair_sharding.enabled` 默认为 `false`。候选时间窗上界和原始输入行数只决定是否分片、分几片；不参与门槛、打分或科学身份。默认至少 25 万原始行、5000 万候选对上界，目标每片 1 亿对，最多 15 个子进程，给原串行扫描留 1 核。每片预留 3 GiB，读取当前 cgroup 剩余内存后再留 10 GiB 余量。
+
+股票、解析、审计和分片共用 `SharedCompute` 的 16 核、80 GiB 计算预约，外层 guard 仍为 100 GiB、swap 0。一个重股可申请最长 30 秒的准入等待：正在运行的工作继续完成，新工作暂缓入场，释放的资源供该重股申请。到期按实际可用资源减片，低于两片则走原路径。异常时释放准入权和已取得的预约；不以独立进程池绕过日内预算。
+
+`heavy_stock_priority.enabled` 也默认关闭。开启后从已有 L1 日行情读取同日 `num_trades`，按成交笔数降序、代码升序选最多 16 只候选重股，保留该顺序到查询区间。它是开盘消息量的代理变量，不是精确候选量；取到股票后，既有调度器继续按实际原始行数优先派发。缺失活动数据、输入摘要和选中的股票写入日级执行收据。
+
+## Z3 后的日级四组合对照
+
+入口为 `scripts/benchmark_production_pair_days.py`，复用以下既有函数：
+
+| 函数 | 用途与保留的约束 |
+|---|---|
+| `current_inputs` / `current_selection` | 原样验证匹配的最终 T1、v7 scope、Z3-D 样本 SHA、资源配置和全部业务 Python/shell 的身份。 |
+| `collect_factor_days` / `source_adapters` / `complete_current_source` | 运行原四来源计算；顺序且关闭分片时走原顺序入口，其余组合共享日内资源账本。 |
+| `ReceiptStore.accept_completed_day` / `finalize_accepted_day` | 原样签收完整日并释放已签收订单组件，不修改 Z4 的 `capacity()`。 |
+| `scientific_audits` / `guard_business_acceptance` | 核对候选、替换订单号、精确身份及辅助来源科学证据；验收完整进程耗时、退出状态和 scope 资源。 |
+| `frame_bit_comparison` | 比较全部 344 列及日期、代码，逐列核对 dtype、缺失状态和浮点位表示。 |
+
+必须提供 Z3-D 使用的已签收 `input-preflight.json`、资源配置、最终 T1 参数和来源文件、报价核验目录，以及 Z3-D 的完整进程签收样本与 SHA。原 preflight 中的文件位置须仍可读。日期必须在冻结交易日历中连续，共 2 或 3 日；包含周末或休市日的自然日间隔不算交易日缺口。
+
+深市线在 wangly 同步最终代码、完成 Z3 后设置以下变量，再执行：
+
+```bash
+source scripts/server-env.sh
+# FINAL_SHA 为本任务最终交付版本；DATES 为用户选定的 2–3 个连续交易日数组。
+# Z3D_INPUT_PREFLIGHT、Z3D_RESOURCE_CONFIG、Z3D_SAMPLE、Z3D_SAMPLE_SHA 指向本次 Z3-D 的实际签收输入。
+TASK_NAME="pair-shard-matrix-$(date +%Y%m%d)-r01"
+python scripts/benchmark_production_pair_days.py prepare \
+  --expected-revision "$FINAL_SHA" \
+  --seed-preflight "$Z3D_INPUT_PREFLIGHT" \
+  --resource-config "$Z3D_RESOURCE_CONFIG" \
+  --complete-process-sample "$Z3D_SAMPLE" \
+  --expected-sample-sha256 "$Z3D_SAMPLE_SHA" \
+  --dates "${DATES[@]}" \
+  --state-root "/home/wangly/.local/state/sirui/$TASK_NAME" \
+  --output-root "/home/wangly/hdd-store/outputs/sirui/$TASK_NAME" \
+  --hot-root "/tmp/wangly-$TASK_NAME" \
+  --object-publication-prefix sirui-wangly/wangly \
+  --object-publication-mount /home/wangly/hdd-store
+bash "/home/wangly/.local/state/sirui/$TASK_NAME/run-matrix.sh"
+```
+
+`prepare` 只校验并生成四组命令。生成的脚本依次以四个全新 guard 进程运行“顺序/两日重叠 × 分片关/开”，全部使用 `heavy_task`、16 核、100 GiB、swap 0 和交易窗口冻结。四组除分片开关和日重叠数外使用同一执行配置，重股优先设置也保持相同。任何一组失败即停止，不自动重跑；已完成结果保留。
+
+完成后生成 `comparison.json`，含各日 344 列逐位结果、科学证据摘要、四组完整 guard 记录及阶段资源记录，并上传、SHA 回读。整个对照保留预算为 4 GiB，热暂存共 8 GiB，控制目录 64 MiB；准入另外预留同账户 8 GiB 待签收峰值与 64 GiB 余量。结果供用户决定 Z4 是否启用分片，验收后可按本任务命名空间处理热暂存；持久对照结果至少保留到 Z4 执行配置确定。
+
+耗时先用 `2 × 顺序关闭分片的所选日合计 + 2 × 顺序开启分片的所选日合计` 作保守参考，另计启动、签收与持久回读；两日重叠的收益以实测为准。按 r05 普通日约 300–600 秒估算，2–3 日四组约需 40–120 分钟；包含 001391 长尾日时应单独加入两次不分片长尾，不能套用普通日估算。本会话不执行整日对照。
