@@ -130,6 +130,54 @@ def test_stock_external_and_child_leases_share_one_budget_and_release_after_fail
     assert observed['peak_slots'] == 4 and observed['peak_reserved_bytes'] == 900
 
 
+def _reserve_from_independent_process(path, started, release, sender):
+    ledger = ResourceLedger(path, 16, 1000)
+    assert started.wait(10)
+    with ledger.acquire(8, 50, allow_fewer=True, label='independent-process') as lease:
+        sender.send(lease.slots)
+        assert release.wait(10)
+    sender.close()
+
+
+def test_independent_processes_share_one_atomic_cpu_and_memory_envelope(tmp_path):
+    import multiprocessing as mp
+    if 'fork' not in mp.get_all_start_methods():
+        pytest.skip('native file-lock admission needs Linux fork')
+    ctx = mp.get_context('fork')
+    ledger = ResourceLedger(str(tmp_path/'ledger'), 16, 1000)
+    started, release = ctx.Event(), ctx.Event()
+    processes, readers = [], []
+    with ledger.acquire(1, 400, label='stock'):
+        try:
+            for _ in range(2):
+                reader, sender = ctx.Pipe(duplex=False)
+                process = ctx.Process(target=_reserve_from_independent_process,
+                    args=(ledger.path, started, release, sender))
+                process.start()
+                sender.close()
+                processes.append(process)
+                readers.append(reader)
+            started.set()
+            assert all(reader.poll(10) for reader in readers)
+            assert sorted(reader.recv() for reader in readers) == [4, 8]
+            snapshot = ledger.snapshot()
+            assert snapshot['active_slots'] == snapshot['peak_slots'] == 13
+            assert snapshot['reserved_bytes'] == snapshot['peak_reserved_bytes'] == 1000
+            assert ledger.acquire(4) is None
+            assert ledger.acquire(1, 1) is None
+        finally:
+            release.set()
+            for process in processes:
+                process.join(10)
+                if process.is_alive():
+                    process.terminate()
+                    process.join(10)
+            for reader in readers:
+                reader.close()
+        assert all(process.exitcode == 0 for process in processes)
+    assert ledger.snapshot()['active_slots'] == ledger.snapshot()['reserved_bytes'] == 0
+
+
 def test_actual_memory_headroom_reduces_shards_even_when_book_budget_is_free(tmp_path):
     ledger = ResourceLedger(str(tmp_path/'ledger'), 16, 10000)
     with ledger.acquire(15, 100, allow_fewer=True, headroom_bytes=230) as lease:
