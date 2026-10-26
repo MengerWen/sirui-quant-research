@@ -370,25 +370,9 @@ def registered_day_paths(store,day,attempts):
 
 
 def measure_registered_files(objects,root,paths,optional,expected):
-    root=Path(os.path.abspath(root));mount=Path(os.path.abspath('/home/wangly/hdd-store'))
-    optional={Path(os.path.abspath(v)) for v in optional}
-    expected={Path(os.path.abspath(k)):v for k,v in expected.items()}
-    rows=[]
-    for original in sorted(paths):
-        if '..' in original.parts:raise ValueError('registered artifact path has relative segments')
-        path=Path(os.path.abspath(original))
-        if root not in path.parents:raise ValueError('registered artifact escapes its factor bank')
-        key=path.relative_to(mount).as_posix()
-        try:identity=storage_read(objects.head,key)
-        except Exception as error:
-            if path in optional and getattr(error,'status',None)==404:continue
-            raise
-        if (identity.get('uid')!='1007' or not stat.S_ISREG(int(identity.get('mode') or '0'))
-                or type(identity.get('bytes')) is not int or identity['bytes']<0
-                or path in expected and identity['bytes']!=expected[path]):
-            raise ValueError('registered artifact ownership, type or size differs')
-        rows.append(dict(key=key,bytes=identity['bytes']))
-    return sorted(rows,key=lambda v:v['key'])
+    from algobench.formal_object_inventory import measure_registered_artifacts
+    return measure_registered_artifacts(objects,root,paths,optional,expected,
+        mount='/home/wangly/hdd-store',uid=1007,read=storage_read)
 
 
 def registered_day_inventory(objects,store,day,attempts):
