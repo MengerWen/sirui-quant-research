@@ -265,6 +265,57 @@ def test_stock_comparison_checks_all_auxiliary_audits_and_input_identity(tmp_pat
         assert not compare_stock(*roots)['passed']
 
 
+def test_arrow_output_comparison_preserves_integer_lists_nulls_and_float_bits():
+    import pyarrow as pa
+    from compare_production_pair_stock import table_bit_comparison
+    table = pa.table({'score':[0., 1., np.nan, None], 'ids':[[2**60], [], None, [1, 2]],
+        'order':pa.array([2**60, None, 2, 3], type=pa.int64())})
+    assert table_bit_comparison(table, table.combine_chunks())['passed']
+    for values in ([0., np.nextafter(1., 2.), np.nan, None], [-0., 1., np.nan, None],
+                   [0., 1., None, None]):
+        candidate = table.set_column(0, 'score', pa.array(values, type=pa.float64()))
+        assert not table_bit_comparison(table, candidate)['passed']
+    candidate = table.set_column(1, 'ids', pa.array([[2**60+1], [], None, [1, 2]]))
+    assert not table_bit_comparison(table, candidate)['passed']
+
+
+def test_stock_comparison_reads_derived_columns_beyond_declared_hashes(tmp_path):
+    import copy, hashlib, json
+    import pyarrow as pa
+    from algobench.formal_derived_fragments import write_derived_fragment, RAW_BANK_AUDIT_SCHEMAS
+    from compare_production_pair_stock import compare_stock
+    roots = [tmp_path/name for name in ('a', 'b')]
+    payload = dict(date='2024-01-02', code='000001', scientific_identity={'runtime':'frozen'},
+        revision='source', measurements={}, burst_evidence={'lifecycle':'identity'},
+        old=dict(exactness_evidence={}, factor_telemetry=[], pair_reduction_counts={}, pair_reduction_telemetry={}),
+        cancel=dict(input_hash='input', input_rows=3, results={side:[{}, {'count':1}] for side in ('buy','sell')}),
+        depth=[{}, {'count':1}])
+    def save(root, score, run_id):
+        row = dict(date=payload['date'], code=payload['code'], episode_id=1, replacement_order_id=11,
+            W=score, episode_end_seq=101, replacement_submit_seq=99, source_order_id=21)
+        fragment = write_derived_fragment(root/'derived', run_id=run_id, kind='f40_matching_edges',
+            date=payload['date'], code=payload['code'],
+            table=pa.Table.from_pylist([row], schema=RAW_BANK_AUDIT_SCHEMAS['f40_matching_edges']),
+            schema_version='f40_matching_edges_v1', logical_fingerprint='same-declared-fingerprint')
+        value = copy.deepcopy(payload)
+        value['old']['derived_fragments'] = [fragment.as_payload()]
+        (root/'result.json').write_text(json.dumps(value))
+        path = Path(fragment.path)
+        (root/'retained.json').write_text(json.dumps([dict(local_path=str(path),
+            bytes=path.stat().st_size, sha256=hashlib.sha256(path.read_bytes()).hexdigest())]))
+    from pathlib import Path
+    for root in roots:
+        root.mkdir()
+        for name in ('factors.parquet', 'old-output.parquet'):
+            pd.DataFrame({'value':[.5]}).to_parquet(root/name)
+        save(root, 0., root.name)
+    assert compare_stock(*roots)['passed']
+    save(roots[1], -0., 'changed')
+    result = compare_stock(*roots)
+    assert result['scientific']['derived_receipts']
+    assert not result['passed'] and not result['outputs']['derived:f40_matching_edges']['passed']
+
+
 @pytest.mark.parametrize('bbo', [False, True])
 @pytest.mark.parametrize('real_processes', [False, True])
 def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_path, monkeypatch, bbo, real_processes):

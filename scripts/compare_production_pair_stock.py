@@ -35,6 +35,73 @@ def frame_bit_comparison(left, right):
     return dict(passed=not differences, rows=len(left), columns=len(left.columns), differences=differences)
 
 
+def table_bit_comparison(left, right):
+    """Compare owned Arrow evidence, including nullable integers and ID lists."""
+    import pyarrow as pa
+    if not left.schema.equals(right.schema, check_metadata=False) or left.num_rows != right.num_rows:
+        return dict(passed=False, reason='schema_or_shape')
+    differences = []
+    for field, a, b in zip(left.schema, left.columns, right.columns):
+        a, b = a.combine_chunks(), b.combine_chunks()
+        null_a, null_b = (value.is_null().to_numpy(zero_copy_only=False) for value in (a, b))
+        if not np.array_equal(null_a, null_b):
+            differences.append(dict(column=field.name, reason='null_mask'))
+            continue
+        if pa.types.is_floating(field.type):
+            x, y = (value.to_numpy(zero_copy_only=False) for value in (a, b))
+            missing_a, missing_b = np.isnan(x), np.isnan(y)
+            unsigned = np.dtype('u'+str(x.dtype.itemsize))
+            valid = ~null_a & ~missing_a & ~missing_b
+            if (not np.array_equal(missing_a, missing_b)
+                    or not np.array_equal(x[valid].view(unsigned), y[valid].view(unsigned))):
+                differences.append(dict(column=field.name, reason='float_bits_or_missing'))
+        elif not a.equals(b):
+            differences.append(dict(column=field.name, reason='values'))
+    return dict(passed=not differences, rows=left.num_rows, columns=left.num_columns, differences=differences)
+
+
+def derived_comparisons(roots, payloads):
+    from algobench.artifact_io import sha256
+    from algobench.formal_derived_fragments import read_derived_fragment
+    inventories = []
+    for payload in payloads:
+        inventory = {}
+        for fragment in payload['old'].get('derived_fragments', ()):
+            key = (fragment['kind'], fragment['date'], fragment['code'])
+            if key[1:] != (payload['date'], payload['code']):
+                return False, {'derived_inventory':dict(passed=False, reason='stock_day_partition')}
+            if key in inventory:
+                return False, {'derived_inventory':dict(passed=False, reason='duplicate_partition')}
+            inventory[key] = fragment
+        inventories.append(inventory)
+    canonical = [{key:{name:value for name, value in fragment.items() if name not in ('path', 'run_id')}
+        for key, fragment in inventory.items()} for inventory in inventories]
+    receipts_equal = canonical[0] == canonical[1]
+    if inventories[0].keys() != inventories[1].keys():
+        return False, {'derived_inventory':dict(passed=False, reason='partitions')}
+    results = {}
+    retained = [json.loads((root/'retained.json').read_bytes()) if inventory else []
+        for root, inventory in zip(roots, inventories)]
+    for key in sorted(inventories[0]):
+        tables = []
+        for inventory, files in zip(inventories, retained):
+            fragment = inventory[key]
+            path = Path(fragment['path'])
+            record = next((row for row in files if row['local_path'] == str(path)), None)
+            if (record is None or not path.is_file() or path.stat().st_size != record['bytes']
+                    or sha256(path) != record['sha256']):
+                results['derived:'+key[0]] = dict(passed=False, reason='retained_byte_identity')
+                break
+            table = read_derived_fragment(path)
+            if table.num_rows != fragment['row_count']:
+                results['derived:'+key[0]] = dict(passed=False, reason='declared_row_count')
+                break
+            tables.append(table)
+        else:
+            results['derived:'+key[0]] = table_bit_comparison(*tables)
+    return receipts_equal, results
+
+
 def compare_stock(left_root, right_root):
     left_root, right_root = Path(left_root), Path(right_root)
     a, b = [json.loads((root/'result.json').read_bytes()) for root in (left_root, right_root)]
@@ -50,6 +117,8 @@ def compare_stock(left_root, right_root):
     scientific['old_exactness_evidence'] = a['old']['exactness_evidence'] == b['old']['exactness_evidence']
     scientific['factor_statuses'] = a['old']['factor_telemetry'] == b['old']['factor_telemetry']
     scientific['reduction_inventory'] = a['old']['pair_reduction_counts'] == b['old']['pair_reduction_counts']
+    scientific['derived_receipts'], derived = derived_comparisons((left_root, right_root), (a, b))
+    comparisons.update(derived)
     counts = {key:dict(baseline=value, candidate=b['old'].get(key), equal=value == b['old'].get(key))
         for key, value in a['old'].items() if key.startswith('pair_') and isinstance(value, int)
         and (key.endswith('_count') or key.endswith('_rows') or key.endswith('_pairs'))}
