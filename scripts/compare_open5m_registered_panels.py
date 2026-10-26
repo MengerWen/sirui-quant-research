@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 
-def compare_registered(reference, actual, columns, *, relative_tolerance=1e-12):
+def compare_registered(reference, actual, columns, *, relative_tolerance=1e-12, bitwise=False):
     frames = []
     keys = ["date", "code"]
     for source in (reference, actual):
@@ -31,6 +31,8 @@ def compare_registered(reference, actual, columns, *, relative_tolerance=1e-12):
         raise ValueError("stock-day keys differ or are empty")
     if not np.isfinite(relative_tolerance) or not 0 <= relative_tolerance <= 1e-12:
         raise ValueError("relative tolerance must be within the accepted 1e-12 bound")
+    if bitwise and relative_tolerance != 0:
+        raise ValueError('bitwise comparison requires zero tolerance')
     rows = []
     for column in columns:
         x = left[column].to_numpy(dtype=float)
@@ -39,11 +41,12 @@ def compare_registered(reference, actual, columns, *, relative_tolerance=1e-12):
         if np.isinf(x).any() or np.isinf(y).any():
             raise ValueError("registered panel values must be finite or NaN")
         paired = ~nx & ~ny
-        exact = (nx & ny) | (paired & (x == y))
+        exact = (nx & ny) | (paired & (x.view(np.uint64) == y.view(np.uint64) if bitwise else x == y))
         delta = np.abs(y[paired] - x[paired])
         within = delta <= relative_tolerance * np.abs(x[paired])
         accepted = exact.copy()
-        accepted[paired] |= within
+        if not bitwise:
+            accepted[paired] |= within
         relative = delta[x[paired] != 0] / np.abs(x[paired][x[paired] != 0])
         correlation = None
         if paired.sum() > 1 and np.std(x[paired]) > 0 and np.std(y[paired]) > 0:
@@ -53,6 +56,7 @@ def compare_registered(reference, actual, columns, *, relative_tolerance=1e-12):
             outside_tolerance_cells=int((~accepted).sum()),
             changed_stock_day_fraction=float((~exact).mean()), correlation=correlation,
             median_absolute_change=float(np.median(delta)) if len(delta) else None,
+            max_absolute_change=float(delta.max()) if len(delta) else None,
             median_relative_change=float(np.median(relative)) if len(relative) else None,
             max_relative_change=float(relative.max()) if len(relative) else None,
             zero_reference_changed_cells=int(((x[paired] == 0) & (delta != 0)).sum())))
