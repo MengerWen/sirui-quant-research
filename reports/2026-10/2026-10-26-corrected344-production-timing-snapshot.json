@@ -1,0 +1,290 @@
+{
+  "schema_version": "corrected344-production-timing-snapshot-v1",
+  "checked_at": "2026-10-26T02:12:18.928986+00:00",
+  "revision": "5fe63b58b5b1652d4394b97fe504831686657f99",
+  "attempt": "production-r05",
+  "accepted_dates": 305,
+  "accepted_first": "2024-01-02",
+  "accepted_last": "2025-04-09",
+  "current_date": "2025-04-10",
+  "status": "running",
+  "retained_day_bytes": 18990751944,
+  "storage_admission": {
+    "account_bytes": 261014154636,
+    "conservative_bytes": 426171838639,
+    "quota_bytes": 500000000000,
+    "retained_task_bytes": 18990751944,
+    "retained_budget_bytes": 60000000000,
+    "temporary_budget_bytes": 8000000000,
+    "reserve_bytes": 20000000000
+  },
+  "fresh_dates": 289,
+  "first_date": "2024-01-24",
+  "last_date": "2025-04-09",
+  "wall_seconds_sum": 109838.62330302596,
+  "cpu_seconds_sum": 950714.7358510004,
+  "weighted_effective_cores": 8.655559467712385,
+  "median_seconds": 307.98071646876633,
+  "p75_seconds": 346.2220970354974,
+  "p95_seconds": 460.61458245329504,
+  "maximum_seconds": 13494.077896006405,
+  "within_300_seconds": 124,
+  "special_dates": [
+    {
+      "date": "2024-10-09",
+      "active_wall_seconds": 1017.7743693236262,
+      "cpu_seconds": 5870.915796999994,
+      "average_effective_cores": 5.768386367306125,
+      "accepted_day_wall_seconds": 1014.2081539072096,
+      "performance_passed": false,
+      "fresh_sources": true,
+      "complete_business_timing": true,
+      "resources": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corrected344-production-48471488.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 66991218688,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    },
+    {
+      "date": "2024-10-10",
+      "active_wall_seconds": 1906.3165644407272,
+      "cpu_seconds": 6578.034102000005,
+      "average_effective_cores": 3.450651494459348,
+      "accepted_day_wall_seconds": 1904.8387450017035,
+      "performance_passed": false,
+      "fresh_sources": true,
+      "complete_business_timing": true,
+      "resources": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corrected344-production-48471488.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 73877843968,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    },
+    {
+      "date": "2024-12-30",
+      "active_wall_seconds": 13494.077896006405,
+      "cpu_seconds": 17188.579261000035,
+      "average_effective_cores": 1.273786871060454,
+      "accepted_day_wall_seconds": 13493.393746232614,
+      "performance_passed": false,
+      "fresh_sources": true,
+      "complete_business_timing": true,
+      "resources": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corrected344-production-48471488.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 94156345344,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    },
+    {
+      "date": "2025-03-31",
+      "active_wall_seconds": 373.5261849295348,
+      "cpu_seconds": 3323.3382020000136,
+      "average_effective_cores": 8.897202756018181,
+      "accepted_day_wall_seconds": 372.9839695803821,
+      "performance_passed": false,
+      "fresh_sources": true,
+      "complete_business_timing": true,
+      "resources": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corrected344-production-48471488.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 94156345344,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    }
+  ],
+  "recent_dates": [
+    {
+      "date": "2025-04-08",
+      "active_wall_seconds": 391.2052544374019,
+      "cpu_seconds": 4836.531237999909,
+      "average_effective_cores": 12.363155103720159,
+      "accepted_day_wall_seconds": 390.6293545421213,
+      "performance_passed": false,
+      "fresh_sources": true,
+      "complete_business_timing": true,
+      "resources": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corrected344-production-48471488.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 94156345344,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    },
+    {
+      "date": "2025-04-09",
+      "active_wall_seconds": 353.553498968482,
+      "cpu_seconds": 4291.730175000033,
+      "average_effective_cores": 12.138842318125736,
+      "accepted_day_wall_seconds": 352.9401828441769,
+      "performance_passed": false,
+      "fresh_sources": true,
+      "complete_business_timing": true,
+      "resources": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corrected344-production-48471488.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 94156345344,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    }
+  ],
+  "pressure_stock_log": "[formal][stock-day-factor] date=2024-12-30 code=001391 status=complete seconds=13358.197 shared=13043.178 scorer=285.484 aggregation=19.869",
+  "trading_events": [
+    {
+      "action": "freeze",
+      "source": "helper",
+      "planned_at": "2026-10-26T08:50:00+08:00",
+      "actual_at": "2026-10-26T08:50:00.767554+08:00",
+      "drain": {
+        "seen": [],
+        "terminated": [],
+        "killed": []
+      },
+      "elapsed_seconds": 0.000025,
+      "freeze_seconds": null,
+      "test_override": false,
+      "event": "freeze_started",
+      "unit": "guard-corrected344-production-48471488.scope",
+      "epoch": 1792975800.767554,
+      "planned_thaw_at": "2026-10-26T09:35:00+08:00",
+      "pause_grace_seconds": 900
+    },
+    {
+      "action": "freeze",
+      "source": "helper",
+      "planned_at": "2026-10-26T08:50:00+08:00",
+      "actual_at": "2026-10-26T08:50:00.772468+08:00",
+      "drain": {
+        "seen": [],
+        "terminated": [],
+        "killed": []
+      },
+      "elapsed_seconds": 0.004939,
+      "freeze_seconds": 0.000098,
+      "test_override": false,
+      "event": "freeze_requested",
+      "unit": "guard-corrected344-production-48471488.scope",
+      "epoch": 1792975800.772468,
+      "planned_thaw_at": "2026-10-26T09:35:00+08:00",
+      "pause_grace_seconds": 900
+    },
+    {
+      "action": "freeze",
+      "source": "helper",
+      "planned_at": "2026-10-26T08:50:00+08:00",
+      "actual_at": "2026-10-26T08:50:00.772659+08:00",
+      "drain": {
+        "seen": [],
+        "terminated": [],
+        "killed": []
+      },
+      "elapsed_seconds": 0.00513,
+      "freeze_seconds": 0.000289,
+      "test_override": false,
+      "event": "frozen",
+      "unit": "guard-corrected344-production-48471488.scope",
+      "epoch": 1792975800.772659,
+      "planned_thaw_at": "2026-10-26T09:35:00+08:00",
+      "pause_grace_seconds": 900
+    },
+    {
+      "action": "thaw",
+      "source": "helper",
+      "planned_at": "2026-10-26T09:35:00+08:00",
+      "actual_at": "2026-10-26T09:35:00.771115+08:00",
+      "drain": {
+        "seen": [],
+        "terminated": [],
+        "killed": []
+      },
+      "elapsed_seconds": 0.004384,
+      "freeze_seconds": null,
+      "test_override": false,
+      "event": "thaw",
+      "unit": "guard-corrected344-production-48471488.scope",
+      "epoch": 1792978500.771115,
+      "planned_thaw_at": "2026-10-26T09:35:00+08:00",
+      "pause_grace_seconds": 900
+    }
+  ],
+  "verified_global_run_identity_sha256": "30d0b81a63428702e66d40cd50c272c9d1ad012aa55b4fcc636bb2440c840ef8",
+  "verified_hot_run_identity_sha256": "30d0b81a63428702e66d40cd50c272c9d1ad012aa55b4fcc636bb2440c840ef8",
+  "selected_scoring_files": 12,
+  "selected_files_match": true,
+  "control_bytes": 224893330,
+  "hot_bytes": 52738906,
+  "system_quota": {
+    "used_kib": 6319588,
+    "soft_kib": 10000000,
+    "hard_kib": 10000000
+  },
+  "current_scope_counters": {
+    "cpu.stat": "usage_usec 951004684146\nuser_usec 931328458923\nsystem_usec 19676225222\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 1035988\nnr_throttled 373097\nthrottled_usec 1420110638\nnr_bursts 0\nburst_usec 0",
+    "memory.current": "41003630592",
+    "memory.peak": "94156345344",
+    "memory.swap.current": "0",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+    "cgroup.events": "populated 1\nfrozen 0"
+  }
+}
