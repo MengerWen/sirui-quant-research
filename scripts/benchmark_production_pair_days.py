@@ -6,6 +6,7 @@ from copy import deepcopy
 from dataclasses import asdict
 from contextlib import ExitStack
 from functools import partial
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,56 @@ for directory in ('因子/algobench/src', 'lv2_snapshot_workspace/src', 'scripts
 
 VARIANTS = ((1, False), (1, True), (2, False), (2, True))
 RETAINED_BYTES = 4*1024**3
+
+
+def capacity_reference(matrix):
+    path = Path(matrix['account_capacity_evidence'])
+    if path.stat().st_size > 1024**2:
+        raise ValueError('matrix account evidence exceeds one MiB')
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != matrix['expected_capacity_sha256']:
+        raise ValueError('matrix account evidence changed')
+    document = json.loads(raw)
+    if not isinstance(document, dict):
+        raise ValueError('matrix account evidence must be an existing budget document')
+    storage = document.get('storage') or {}
+    if not isinstance(storage, dict):
+        raise ValueError('matrix account storage evidence must be an object')
+    candidates = (document, document.get('budget', {}), storage, storage.get('budget', {}))
+    budget = next((value for value in candidates if isinstance(value, dict)
+        and 'conservative_bytes' in value and 'quota_bytes' in value), None)
+    if (document.get('passed') is False or budget is None
+            or type(budget['conservative_bytes']) is not int or type(budget['quota_bytes']) is not int
+            or not 0 < budget['conservative_bytes'] < budget['quota_bytes']
+            or type(budget.get('planned_peak_bytes', 0)) is not int
+            or budget.get('planned_peak_bytes', budget['conservative_bytes']) > budget['quota_bytes']):
+        raise ValueError('matrix requires an accepted existing conservative account budget')
+    return dict(path=str(path), sha256=matrix['expected_capacity_sha256'],
+        conservative_bytes=budget['conservative_bytes'], quota_bytes=budget['quota_bytes'],
+        recorded_time=document.get('time', budget.get('time')))
+
+
+def matrix_capacity_budget(account, retained, reference):
+    from run_corrected344_factor_production import TEMPORARY_BUDGET, RESERVE
+    quota = account['details']['quota']['quota']
+    if reference['quota_bytes'] != quota or not 0 <= retained <= RETAINED_BYTES:
+        raise ValueError('matrix account quota or retained envelope differs')
+    used = max(account['size'], reference['conservative_bytes']+retained)
+    planned = used+RETAINED_BYTES-retained+TEMPORARY_BUDGET+RESERVE
+    if planned > quota:
+        raise ValueError('matrix retained/account budget exceeded')
+    return dict(account_bytes=account['size'], conservative_bytes=used,
+        planned_peak_bytes=planned, quota_bytes=quota, account_capacity_reference=reference,
+        pending_peak_bytes=TEMPORARY_BUDGET, reserve_bytes=RESERVE)
+
+
+def guarded_command(*, name, manifest, log, settings, body):
+    return [sys.executable, str(ROOT/'scripts/run_guarded.py'), '--name', name,
+        '--memory-max', '100G', '--memory-swap-max', '0', '--cpu-quota', '1600%',
+        '--lock-name', 'heavy_task', '--trading-window', 'freeze', '--manifest-out', str(manifest),
+        '--watchdog-cpu-progress', '--watchdog-timeout', str(settings.get('watchdog_idle_seconds', 600)),
+        '--watchdog-check-interval', str(settings.get('watchdog_check_seconds', 30)),
+        '--log', str(log), '--', *body]
 
 
 def selected_dates(calendar, dates):
@@ -73,13 +124,10 @@ def storage_checkpoint(matrix):
     inventory.refresh()
     retained = sum(inventory.sizes.values())
     account = storage_read(objects.account)
-    planned = account['size']+max(0, RETAINED_BYTES-retained)+8*1024**3+64*1024**3
-    if retained > RETAINED_BYTES or planned > account['details']['quota']['quota']:
-        raise ValueError('matrix retained/account budget exceeded')
+    budget = matrix_capacity_budget(account, retained, capacity_reference(matrix))
     return dict(system_free_bytes=free, control_bytes=control_size, hot_bytes=hot_size,
         retained_bytes=retained, retained_budget_bytes=RETAINED_BYTES,
-        account_bytes=account['size'], planned_peak_bytes=planned,
-        quota_bytes=account['details']['quota']['quota'])
+        **budget)
 
 
 def load_matrix(path):
@@ -124,9 +172,12 @@ def prepare(args):
     matrix = dict(schema_version='production-pair-day-matrix-v1', revision=args.expected_revision,
         dates=args.dates, seed_preflight=str(args.seed_preflight), base_resource_config=str(args.resource_config),
         complete_process_sample=str(args.complete_process_sample), expected_sample_sha256=args.expected_sample_sha256,
+        account_capacity_evidence=str(args.account_capacity_evidence),
+        expected_capacity_sha256=args.expected_capacity_sha256,
         object_publication_prefix=args.object_publication_prefix, object_publication_mount=str(args.object_publication_mount),
         state_root=str(args.state_root), output_root=str(args.output_root), hot_root=str(args.hot_root))
     seed, runtime, manifest, binding, selection = verify_selection(matrix)
+    matrix['account_capacity_reference'] = capacity_reference(matrix)
     matrix['storage_admission'] = storage_checkpoint(matrix)
     if matrix['storage_admission']['retained_bytes']:
         raise ValueError('matrix output prefix must be empty')
@@ -163,19 +214,19 @@ def prepare(args):
     atomic_write_json(path, matrix)
     lines = ['#!/usr/bin/env bash', 'set -euo pipefail', 'cd '+shlex.quote(str(ROOT)),
         'source scripts/server-env.sh',
-        'export NUMPY_MADVISE_HUGEPAGE=0 MIMALLOC_ALLOW_THP=0 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1',
+        'export NUMPY_MADVISE_HUGEPAGE=0 MIMALLOC_ALLOW_THP=0 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 NUMBA_NUM_THREADS=1',
         'export SIRUI_GUARD_RUNTIME_ROOT='+shlex.quote(str(args.state_root/'guard-runtime'))]
     for row in matrix['variants']:
         settings = json.loads(Path(row['resources']['path']).read_text())
-        command = [sys.executable, str(ROOT/'scripts/run_guarded.py'), '--name', 'pair-matrix-'+row['name'],
-            '--memory-max', '100G', '--memory-swap-max', '0', '--cpu-quota', '1600%',
-            '--lock-name', 'heavy_task', '--trading-window', 'freeze', '--manifest-out', row['guard_path'],
-            '--watchdog-cpu-progress', '--watchdog-timeout', str(settings.get('watchdog_idle_seconds', 600)),
-            '--watchdog-check-interval', str(settings.get('watchdog_check_seconds', 30)),
-            '--log', row['log'], '--', sys.executable, str(Path(__file__).resolve()),
-            'run', '--matrix', str(path), '--variant', row['name']]
+        command = guarded_command(name='pair-matrix-'+row['name'], manifest=row['guard_path'],
+            log=row['log'], settings=settings, body=[sys.executable, str(Path(__file__).resolve()),
+                'run', '--matrix', str(path), '--variant', row['name']])
         lines.append(shlex.join(command))
-    lines.append(shlex.join([sys.executable, str(Path(__file__).resolve()), 'compare', '--matrix', str(path)]))
+    comparison_control = args.state_root/'comparison'
+    comparison_control.mkdir()
+    lines.append(shlex.join(guarded_command(name='pair-matrix-comparison',
+        manifest=comparison_control/'guard.path', log=comparison_control/'business.log', settings=settings,
+        body=[sys.executable, str(Path(__file__).resolve()), 'compare', '--matrix', str(path)])))
     (args.state_root/'run-matrix.sh').write_text('\n'.join(lines)+'\n', encoding='utf-8')
     print(json.dumps(dict(matrix=str(path), command='bash '+shlex.quote(str(args.state_root/'run-matrix.sh')),
         dates=args.dates, variants=4, launches_performed=0)))
@@ -222,7 +273,8 @@ def run(args):
         scientific_identity=dict(runtime_content_sha256=preflight['runtime_content_sha256'],
             feature_manifest_sha256=manifest['content_sha256'], replay_parameter_binding=binding),
         business_code=selection['business_code'], selected_trial=selection['complete_process_sample'],
-        overlap_days=row['overlap_days'], input_preflight_content_sha256=preflight['content_sha256'])
+        overlap_days=row['overlap_days'], input_preflight_content_sha256=preflight['content_sha256'],
+        bounded_matrix_content_sha256=matrix['content_sha256'])
     store = ReceiptStore(work.output_root, work.hot_root, identity, manifest,
         publisher=object_publication_settings(work))
     store.root.mkdir(parents=True, exist_ok=False)
@@ -271,6 +323,9 @@ def run(args):
 
 
 def compare(args):
+    import pyarrow as pa
+    pa.set_cpu_count(1)
+    pa.set_io_thread_count(1)
     from algobench.formal_factor_run_schedule import ReceiptStore
     from algobench.formal_model328_sources import source_panel_frame
     from algobench.formal_raw_bank_startup import object_publication_settings
@@ -281,6 +336,7 @@ def compare(args):
     from build_szse_model328_performance_gate import scientific_audits
     matrix = load_matrix(args.matrix)
     _, _, manifest, _, _ = verify_selection(matrix)
+    storage_checkpoint(matrix)
     publication = object_publication_settings(argparse.Namespace(
         object_publication_prefix=matrix['object_publication_prefix'],
         object_publication_mount=Path(matrix['object_publication_mount'])))
@@ -318,6 +374,8 @@ def compare(args):
     atomic_write_json(args.matrix.parent/'comparison.json', result)
     output = args.matrix.parent/'comparison.json'
     target = Path(matrix['output_root'])/'comparison.json'
+    if storage_checkpoint(matrix)['retained_bytes']+output.stat().st_size > RETAINED_BYTES:
+        raise ValueError('matrix comparison exceeds its retained envelope')
     publication.upload(output, target)
     from algobench.ml.artifacts import sha256_file
     if publication.readback_sha256(target) != sha256_file(output):
@@ -331,10 +389,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='action', required=True)
     prep = sub.add_parser('prepare')
-    for name in ('seed-preflight', 'resource-config', 'complete-process-sample', 'state-root',
+    for name in ('seed-preflight', 'resource-config', 'complete-process-sample', 'account-capacity-evidence', 'state-root',
                  'output-root', 'hot-root', 'object-publication-mount'):
         prep.add_argument('--'+name, type=Path, required=True)
-    for name in ('expected-sample-sha256', 'expected-revision', 'object-publication-prefix'):
+    for name in ('expected-sample-sha256', 'expected-capacity-sha256', 'expected-revision', 'object-publication-prefix'):
         prep.add_argument('--'+name, required=True)
     prep.add_argument('--dates', nargs='+', required=True)
     for action in ('run', 'compare'):

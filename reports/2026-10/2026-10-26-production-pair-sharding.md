@@ -136,7 +136,7 @@ wenjie 的生产分片回归为 65 项通过，包含真实 Linux fork、固定�
 | `scientific_audits` / `guard_business_acceptance` | 核对候选、替换订单号、精确身份及辅助来源科学证据；验收完整进程耗时、退出状态和 scope 资源。 |
 | `frame_bit_comparison` | 比较全部 344 列及日期、代码，逐列核对 dtype、缺失状态和浮点位表示。 |
 
-必须提供 Z3-D 使用的已签收 `input-preflight.json`、资源配置、最终 T1 参数和来源文件、报价核验目录，以及 Z3-D 的完整进程签收样本与 SHA。原 preflight 中的文件位置须仍可读。日期必须在冻结交易日历中连续，共 2 或 3 日；包含周末或休市日的自然日间隔不算交易日缺口。
+必须提供 Z3-D 使用的已签收 `input-preflight.json`、资源配置、最终 T1 参数和来源文件、覆盖所选日期的报价核验目录，以及 Z3-D 的完整进程签收样本与 SHA。还须提供届时按 AGENT.md 复核的账户容量凭证及 SHA；入口读取既有 T1 容量记录的 `conservative_bytes`、`quota_bytes`，或终态报告中的 `storage.budget`，以当前账户摘要和凭证基线加本任务新增量的较高者记账。凭证及其 SHA 绑定整个矩阵，不把摘要的读取时间当作扫描截止时间，也不设置永久历史下限。原 preflight 中的文件位置须仍可读。日期必须在冻结交易日历中连续，共 2 或 3 日；包含周末或休市日的自然日间隔不算交易日缺口。
 
 深市线在 wangly 同步最终代码、完成 Z3 后设置以下变量，再执行：
 
@@ -147,6 +147,7 @@ source scripts/server-env.sh
 git merge-base --is-ancestor "$FINAL_CODE_SHA" HEAD
 RUN_SHA="$(git rev-parse HEAD)"
 # Z3D_INPUT_PREFLIGHT、Z3D_RESOURCE_CONFIG、Z3D_SAMPLE、Z3D_SAMPLE_SHA 指向本次 Z3-D 的实际签收输入。
+# ACCOUNT_CAPACITY_EVIDENCE、ACCOUNT_CAPACITY_SHA 指向届时已核对的账户容量凭证及其 SHA。
 TASK_NAME="pair-shard-matrix-$(date +%Y%m%d)-r01"
 python scripts/benchmark_production_pair_days.py prepare \
   --expected-revision "$RUN_SHA" \
@@ -154,17 +155,21 @@ python scripts/benchmark_production_pair_days.py prepare \
   --resource-config "$Z3D_RESOURCE_CONFIG" \
   --complete-process-sample "$Z3D_SAMPLE" \
   --expected-sample-sha256 "$Z3D_SAMPLE_SHA" \
+  --account-capacity-evidence "$ACCOUNT_CAPACITY_EVIDENCE" \
+  --expected-capacity-sha256 "$ACCOUNT_CAPACITY_SHA" \
   --dates "${DATES[@]}" \
   --state-root "/home/wangly/.local/state/sirui/$TASK_NAME" \
   --output-root "/home/wangly/hdd-store/outputs/sirui/$TASK_NAME" \
   --hot-root "/tmp/wangly-$TASK_NAME" \
   --object-publication-prefix sirui-wangly/wangly \
   --object-publication-mount /home/wangly/hdd-store
-bash "/home/wangly/.local/state/sirui/$TASK_NAME/run-matrix.sh"
+nohup bash "/home/wangly/.local/state/sirui/$TASK_NAME/run-matrix.sh" \
+  >"/home/wangly/.local/state/sirui/$TASK_NAME/launcher.log" 2>&1 < /dev/null &
+echo $! >"/home/wangly/.local/state/sirui/$TASK_NAME/launcher.pid"
 ```
 
-`prepare` 只校验并生成四组命令。生成的脚本依次以四个全新 guard 进程运行“顺序/两日重叠 × 分片关/开”，全部使用 `heavy_task`、16 核、100 GiB、swap 0 和交易窗口冻结。四组除分片开关和日重叠数外使用同一执行配置，重股优先设置也保持相同。任何一组失败即停止，不自动重跑；已完成结果保留。
+`prepare` 只校验并生成命令。生成的脚本依次以四个全新 guard 进程运行“顺序/两日重叠 × 分片关/开”，再由独立 guard 比较结果，全部使用 `heavy_task`、16 核、100 GiB、swap 0 和交易窗口冻结。四组除分片开关和日重叠数外使用同一执行配置，重股优先设置也保持相同。任何一组失败即停止，不自动重跑；已完成结果保留。
 
-完成后生成 `comparison.json`，含各日 344 列逐位结果、科学证据摘要、四组完整 guard 记录及阶段资源记录，并上传、SHA 回读。整个对照保留预算为 4 GiB，热暂存共 8 GiB，控制目录 64 MiB；准入另外预留同账户 8 GiB 待签收峰值与 64 GiB 余量。结果供用户决定 Z4 是否启用分片，验收后可按本任务命名空间处理热暂存；持久对照结果至少保留到 Z4 执行配置确定。
+完成后生成 `comparison.json`，含各日 344 列逐位结果、科学证据摘要、四组完整 guard 记录及阶段资源记录，并上传、SHA 回读。整个对照保留预算为 4 GiB，热暂存共 8 GiB，控制目录 64 MiB；准入直接引用既有 Z4 的 8 GB 待签收峰值和 20 GB 故障余量常量，未修改 Z4 的 `capacity()`。结果只签收本次有界对照，供用户决定 Z4 是否启用分片；验收后可按本任务命名空间处理热暂存，持久对照结果至少保留到 Z4 执行配置确定。
 
 耗时先用 `2 × 顺序关闭分片的所选日合计 + 2 × 顺序开启分片的所选日合计` 作保守参考，另计启动、签收与持久回读；两日重叠的收益以实测为准。按 r05 普通日约 300–600 秒估算，2–3 日四组约需 40–120 分钟；包含 001391 长尾日时应单独加入两次不分片长尾，不能套用普通日估算。本会话不执行整日对照。
