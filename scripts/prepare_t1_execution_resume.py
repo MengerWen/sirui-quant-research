@@ -21,6 +21,8 @@ SOURCE_REVISION = 'a97302885873fc96730357799e04dec3a279f3bb'
 CONFIG = ROOT / '因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v8.yaml'
 KERNEL_SHA = '3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac'
 COMPUTE_REVIEW_REVISION = '6edbc3b02b6d96391370048f7214016746ff3109'
+INACTIVE_PRODUCTION_FILE = '因子/algobench/src/algobench/formal_parallel_production_pairs.py'
+INACTIVE_PRODUCTION_REVISION = '3a291e1e23b04882753995bbd3e55511fae533a2'
 CORE_FILES = ('scripts/run_open5m_real_data_calibration.py',
               'scripts/run_open5m_selected_date_calibration.py',
               'scripts/build_open5m_selected_date_calibration_result.py',
@@ -83,12 +85,24 @@ def run(args):
             raise ValueError('T1 collection, pairing or exact reduction core changed: ' + name)
     if compute_pipeline:
         for name, digest in science['files'].items():
-            if hashlib.sha256(git('show', COMPUTE_REVIEW_REVISION + ':' + name)).hexdigest() != digest:
+            reviewed = INACTIVE_PRODUCTION_REVISION if name == INACTIVE_PRODUCTION_FILE else COMPUTE_REVIEW_REVISION
+            if hashlib.sha256(git('show', reviewed + ':' + name)).hexdigest() != digest:
                 raise ValueError('T1 compute tree differs from the reviewed execution: ' + name)
     guard_path, guard = resolve_guard_report(args.validation_state / 'guard.path')
     if (guard.get('exit_code') != 0 or guard.get('sentinel_exit_code') != 0
             or guard.get('killed_by_guard') is not False or guard.get('guard_error') is not None):
         raise ValueError('T1 compatibility validation guard did not succeed')
+    validated_science = science['content_sha256']
+    if compute_pipeline:
+        validated_files = {name: hashlib.sha256(git('show', guard['git_revision'] + ':' + name)).hexdigest()
+                           for name in science['files']}
+        changed = {name for name in science['files'] if validated_files[name] != science['files'][name]}
+        if not changed.issubset({INACTIVE_PRODUCTION_FILE}):
+            raise ValueError('T1 validation and execution differ outside inactive production sharding')
+        from algobench.formal_pair_shard_execution import current_pair_shard_execution
+        if current_pair_shard_execution().enabled:
+            raise ValueError('T1 compatibility requires production sharding to remain inactive')
+        validated_science = content_hash(dict(schema_version=science['schema_version'], files=validated_files))
     evidence = []
     for day in ('2024-10-08', '2024-10-30', '2026-03-19'):
         root = args.output_root.parent / (('z2-compute-subset-' if compute_pipeline else 'z2-speed-subset-') + day + '-r01')
@@ -97,7 +111,7 @@ def run(args):
         if (audit.get('status') != 'passed' or audit.get('daily_anchor_equal') is not True
                 or audit.get('date') != day or audit.get('revision') != guard['git_revision']
                 or audit.get('stock_days') != len(audit.get('stocks', [])) or not audit.get('stocks')
-                or receipt['calibration_lineage']['scientific_code_sha256'] != science['content_sha256']
+                or receipt['calibration_lineage']['scientific_code_sha256'] != validated_science
                 or receipt['config_hash'] != daily.calibration_config_identity(CONFIG)):
             raise ValueError('T1 empirical compatibility evidence differs: ' + day)
         evidence.append(dict(date=day, path=str(root / 'subset-check.json'),
@@ -128,6 +142,7 @@ def run(args):
         source_scientific_code_sha256=source_science, target_scientific_code_sha256=science['content_sha256'],
         unchanged_numerical_core=list(unchanged_core),
         reviewed_compute_revision=COMPUTE_REVIEW_REVISION if compute_pipeline else None,
+        inactive_production_revision=INACTIVE_PRODUCTION_REVISION if compute_pipeline else None,
         changed_files={name: dict(source=before.get(name), target=science['files'].get(name))
             for name in sorted(set(before) | set(science['files']))
             if before.get(name) != science['files'].get(name)},
@@ -136,6 +151,7 @@ def run(args):
             if compute_pipeline else '账户双路分页保持单股行序；单日调度路径保持任务和归约顺序；生产审计、v3运行包及跨日入口不改变T1两组支持。'),
         prior_declaration=dict(path=str(args.prior_declaration), sha256=args.expected_prior_sha256))
     empirical = dict(status='passed', target_scientific_code_sha256=science['content_sha256'],
+        validated_scientific_code_sha256=validated_science,
         validation_guard=str(guard_path), validation_guard_sha256=daily._sha256_file(guard_path),
         dates=evidence, stock_days=sum(row['stock_days'] for row in evidence),
         accepted_dates=len(rows), accepted_manifest_sha256=daily._sha256_file(manifest_path),
