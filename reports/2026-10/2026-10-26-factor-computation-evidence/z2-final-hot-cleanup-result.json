@@ -1,0 +1,60 @@
+{
+  "time": "2026-10-26T18:24:40.304446+00:00",
+  "plan_sha256": "7dcdf8919be057ffd1512519a87afe51747e94576cbe9bf59bfc58880fe8c8d7",
+  "plan": {
+    "time": "2026-10-26T18:24:24.021238+00:00",
+    "no_running_references": true,
+    "guards": {
+      "z2-r09": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z2-t1-601-r09_20261026T170600Z_add6fe3c8ca64c60859c5ebee9e332d5.json",
+        "sha256": "52a6ccf82ef091fc9715e5c25a834792e9755c78a71198316aacbd9515624224"
+      },
+      "z2-finalize-r03": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z2-t1-finalize-r03_20261026T182018Z_1b407ea8ecff45718f7b934c3eeb7b5e.json",
+        "sha256": "5b71ad5588b1aed9f19a7d79c02a92f2fc0b43031c8f507b9f79c14ecd51cbb1"
+      },
+      "z2-final-storage-audit-r01": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z2-final-storage-audit-r01_20261026T182044Z_11210f5dd89144b5b30907cb6954edba.json",
+        "sha256": "6ee664f932b646cb3cf557baefdf24336da1ef4151d8fd721b1f65aca1e2f6ed"
+      }
+    },
+    "audit_sha256": "e6b88456f7e9b81bd9e0cce1c6cc7d611f621cb8977598a5ef064b9947e65fe1",
+    "targets": [
+      {
+        "root": "/tmp/wangly-szse-t1-structural-20261026/z2-r01",
+        "files": 0,
+        "logical_bytes": 0,
+        "directories": [
+          {
+            "path": "/tmp/wangly-szse-t1-structural-20261026/z2-r01",
+            "device": 36,
+            "inode": 76692422
+          },
+          {
+            "path": "/tmp/wangly-szse-t1-structural-20261026/z2-r01/.day_runs",
+            "device": 36,
+            "inode": 76699656
+          }
+        ]
+      },
+      {
+        "root": "/tmp/wangly-szse-t1-structural-20261026/z2-final-audit-r01",
+        "files": 0,
+        "logical_bytes": 0,
+        "directories": [
+          {
+            "path": "/tmp/wangly-szse-t1-structural-20261026/z2-final-audit-r01",
+            "device": 36,
+            "inode": 76905192
+          }
+        ]
+      }
+    ],
+    "purpose": "Remove only empty owned business and final inventory hot directories after full delivery acceptance"
+  },
+  "all_absent": true,
+  "removed_directories": 3,
+  "deleted_files": 0,
+  "deleted_file_bytes": 0,
+  "retained_audit_and_guards_unchanged": true
+}

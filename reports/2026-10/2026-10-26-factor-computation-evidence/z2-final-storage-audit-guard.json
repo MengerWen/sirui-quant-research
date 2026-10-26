@@ -1,0 +1,229 @@
+{
+  "argv": [
+    "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "-u",
+    "-c",
+    "from pathlib import Path\nfrom datetime import datetime,timezone\nimport sys,os,json,hashlib,subprocess,time\nrepo=Path('/home/wangly/src/sirui-quant-research')\nsys.path.insert(0,str(repo/'scripts'))\nfrom build_open5m_runtime_parameters import read_document\nfrom finalize_open5m_t1_parameters import verify_collection,OLD_RUNTIME_SHA,CORE_REUSED,F40_REUSED\nfrom algobench.formal_runtime_corrected344 import _verify_sources,validate_runtime_parameters_corrected344\nfrom algobench.formal_structural_binding import structural_content_hash\nfrom _open5m_t1_storage import tree_sizes,capacity,local_bytes,CONTROL,HOT\nfrom cleanup_wangly_s3 import Objects\nfrom _storage_reads import storage_read\nbase=Path('/home/wangly/.local/state/sirui/szse-t1-structural-20261026')\nstate=base/'z2-final-storage-audit-r01'\ntask=Path('/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026')\ncollection=task/'structural-601-v8-r01'\ndelivery_root=task/'structural-601-v8'\nrevision='6d7d5078ae034fe38c42c6a498bab8c121517f57'\nstarted=time.perf_counter()\nassert subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip()==revision\nassert subprocess.check_output(['git','status','--porcelain'],cwd=repo,text=True)==''\nguards={}\nfor name in ('z2-r09','z2-finalize-r03'):\n    p=Path((base/name/'guard.path').read_text().strip())\n    raw=p.read_bytes();g=json.loads(raw)\n    assert g['exit_code']==g['sentinel_exit_code']==0 and g['git_revision']==revision\n    assert g.get('guard_error') is None and g.get('termination_reason') is None\n    assert g.get('killed_by_guard') is False and g['watchdog']['triggered'] is False\n    guards[name]=dict(path=str(p),sha256=hashlib.sha256(raw).hexdigest(),report=g)\ndocuments={}\ndef get(path):\n    value,sha=read_document(path);documents[str(path)]=dict(sha256=sha)\n    return value,sha\nbundle,bsha=get(collection/'FROZEN_STRUCTURAL_CORE_BUNDLE.json')\ncomplete,csha=get(collection/'STRUCTURAL_COLLECTION_COMPLETE.json')\nverify_collection(bundle,bsha,complete,guards['z2-r09']['report'],revision)\ndelivery,dsha=get(delivery_root/'T1_PARAMETER_DELIVERY.json')\nruntime,rsha=get(delivery_root/'runtime_parameters.json')\nstructural,ssha=get(delivery_root/'calibration_bundle.json')\nconformance,consha=get(delivery_root/'parameter_conformance.json')\nold,oldsha=get(Path(delivery['old_runtime']['path']))\nassert oldsha==OLD_RUNTIME_SHA\nassert delivery['passed'] is True and delivery['old_runtime_preserved'] is True and delivery['six_retained_groups_equal'] is True\nassert delivery['collection_completion_sha256']==csha and delivery['collection_bundle_sha256']==bsha\nassert delivery['collection_guard_sha256']==guards['z2-r09']['sha256']\nassert delivery['runtime_file_sha256']==rsha and delivery['structural_file_sha256']==ssha and delivery['conformance_sha256']==consha\nassert delivery['runtime_content_sha256']==runtime['bundle_content_sha256']==conformance['runtime_content_sha256']\nassert conformance['passed'] is True\n_verify_sources(runtime);validate_runtime_parameters_corrected344(runtime)\noldgroups=old['structural_calibration']['parameter_groups'];newgroups=structural['parameter_groups']\nretained={name:structural_content_hash(newgroups[name])==structural_content_hash(oldgroups[name]) for name in (*CORE_REUSED,*F40_REUSED)}\nassert len(retained)==6 and all(retained.values())\nassert set(newgroups)==set(oldgroups) and len(newgroups)==8\nfor name in ('f31_bottleneck_threshold','lambda42'):\n    assert delivery['values'][name]==dict(old=oldgroups[name]['values'],new=newgroups[name]['values'])\nrun_summary,summary_sha=get(collection/'run_summary.json')\nassert run_summary['status']=='complete' and run_summary['completed_date_count']==601 and not run_summary['scratch_orphan_files']\ncapacity_receipts={}\nfor day in ('2026-06-29','2026-06-30'):\n    value,sha=get(collection/'capacity_checks'/f'{day}.json')\n    capacity_receipts[day]=dict(sha256=sha,receipt=value)\nscratch=Path('/tmp/wangly-szse-t1-structural-20261026/z2-final-audit-r01')\nassert not scratch.exists()\nprefix=task.relative_to('/home/wangly/hdd-store').as_posix()+'/'\nproduction_prefix=collection.relative_to('/home/wangly/hdd-store').as_posix()+'/'\ndelivery_prefix=delivery_root.relative_to('/home/wangly/hdd-store').as_posix()+'/'\nprint(json.dumps(dict(stage='final_sources_verified',time=datetime.now(timezone.utc).isoformat(),delivery=dsha)),flush=True)\nmark=time.perf_counter()\nsizes=tree_sizes(Objects(timeout=90),prefix,scratch_root=scratch)\ninventory_seconds=time.perf_counter()-mark\ntask_bytes=sum(sizes.values());production_bytes=sum(v for k,v in sizes.items() if k.startswith(production_prefix))\naccount=storage_read(Objects(timeout=20).account)\nbudget=capacity(account,baseline=407181086695+20122985327,task_bytes=task_bytes,production_bytes=production_bytes,completed=601)\nquota=subprocess.check_output(['quota','-w'],text=True,stderr=subprocess.PIPE)\nrow=next(line.split() for line in quota.splitlines() if line.strip().startswith('/dev/'))\navailable=(int(row[3])-int(row[1]))*1024\ncontrol=local_bytes(base);hot=local_bytes(Path('/tmp/wangly-szse-t1-structural-20261026/z2-r01'))\nassert available>=3*1024**3 and control<=CONTROL and hot<=HOT\nfor path,identity in documents.items():\n    _,sha=read_document(Path(path))\n    assert sha==identity['sha256']\nresult=dict(schema_version='t1-final-delivery-audit-v1',passed=True,time=datetime.now(timezone.utc).isoformat(),\n    revision=revision,guards=guards,documents=documents,collection_acceptance=complete['acceptance'],\n    delivery=delivery,conformance=conformance,retained_groups=retained,capacity_receipts=capacity_receipts,\n    run_summary={k:run_summary[k] for k in ('status','stock_days','evidence_stock_days','no_evidence_stock_days','data_source_gap_stock_days','rows','daily_wall_seconds','published_pack_bytes','scratch_orphan_files','year_counts')},\n    storage=dict(budget=budget,objects=len(sizes),delivery_bytes=sum(v for k,v in sizes.items() if k.startswith(delivery_prefix)),\n        inventory_sha256=hashlib.sha256(json.dumps(sizes,sort_keys=True,separators=(',',':')).encode()).hexdigest(),\n        inventory_seconds=inventory_seconds,account_observed_bytes=account['size'],system_available_bytes=available,\n        control_bytes=control,hot_boundary_bytes=hot,audit_scratch_bytes=local_bytes(scratch),\n        quota_output=quota,boundary='after collection and parameter finalization; before audit receipt'),\n    wall_seconds=time.perf_counter()-started)\n(state/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\\n')\nprint(json.dumps(dict(stage='final_audit_complete',passed=True,storage=result['storage'],wall_seconds=result['wall_seconds'])),flush=True)\n"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 162.68989652208984,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "-u",
+      "-c",
+      "from pathlib import Path\nfrom datetime import datetime,timezone\nimport sys,os,json,hashlib,subprocess,time\nrepo=Path('/home/wangly/src/sirui-quant-research')\nsys.path.insert(0,str(repo/'scripts'))\nfrom build_open5m_runtime_parameters import read_document\nfrom finalize_open5m_t1_parameters import verify_collection,OLD_RUNTIME_SHA,CORE_REUSED,F40_REUSED\nfrom algobench.formal_runtime_corrected344 import _verify_sources,validate_runtime_parameters_corrected344\nfrom algobench.formal_structural_binding import structural_content_hash\nfrom _open5m_t1_storage import tree_sizes,capacity,local_bytes,CONTROL,HOT\nfrom cleanup_wangly_s3 import Objects\nfrom _storage_reads import storage_read\nbase=Path('/home/wangly/.local/state/sirui/szse-t1-structural-20261026')\nstate=base/'z2-final-storage-audit-r01'\ntask=Path('/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026')\ncollection=task/'structural-601-v8-r01'\ndelivery_root=task/'structural-601-v8'\nrevision='6d7d5078ae034fe38c42c6a498bab8c121517f57'\nstarted=time.perf_counter()\nassert subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip()==revision\nassert subprocess.check_output(['git','status','--porcelain'],cwd=repo,text=True)==''\nguards={}\nfor name in ('z2-r09','z2-finalize-r03'):\n    p=Path((base/name/'guard.path').read_text().strip())\n    raw=p.read_bytes();g=json.loads(raw)\n    assert g['exit_code']==g['sentinel_exit_code']==0 and g['git_revision']==revision\n    assert g.get('guard_error') is None and g.get('termination_reason') is None\n    assert g.get('killed_by_guard') is False and g['watchdog']['triggered'] is False\n    guards[name]=dict(path=str(p),sha256=hashlib.sha256(raw).hexdigest(),report=g)\ndocuments={}\ndef get(path):\n    value,sha=read_document(path);documents[str(path)]=dict(sha256=sha)\n    return value,sha\nbundle,bsha=get(collection/'FROZEN_STRUCTURAL_CORE_BUNDLE.json')\ncomplete,csha=get(collection/'STRUCTURAL_COLLECTION_COMPLETE.json')\nverify_collection(bundle,bsha,complete,guards['z2-r09']['report'],revision)\ndelivery,dsha=get(delivery_root/'T1_PARAMETER_DELIVERY.json')\nruntime,rsha=get(delivery_root/'runtime_parameters.json')\nstructural,ssha=get(delivery_root/'calibration_bundle.json')\nconformance,consha=get(delivery_root/'parameter_conformance.json')\nold,oldsha=get(Path(delivery['old_runtime']['path']))\nassert oldsha==OLD_RUNTIME_SHA\nassert delivery['passed'] is True and delivery['old_runtime_preserved'] is True and delivery['six_retained_groups_equal'] is True\nassert delivery['collection_completion_sha256']==csha and delivery['collection_bundle_sha256']==bsha\nassert delivery['collection_guard_sha256']==guards['z2-r09']['sha256']\nassert delivery['runtime_file_sha256']==rsha and delivery['structural_file_sha256']==ssha and delivery['conformance_sha256']==consha\nassert delivery['runtime_content_sha256']==runtime['bundle_content_sha256']==conformance['runtime_content_sha256']\nassert conformance['passed'] is True\n_verify_sources(runtime);validate_runtime_parameters_corrected344(runtime)\noldgroups=old['structural_calibration']['parameter_groups'];newgroups=structural['parameter_groups']\nretained={name:structural_content_hash(newgroups[name])==structural_content_hash(oldgroups[name]) for name in (*CORE_REUSED,*F40_REUSED)}\nassert len(retained)==6 and all(retained.values())\nassert set(newgroups)==set(oldgroups) and len(newgroups)==8\nfor name in ('f31_bottleneck_threshold','lambda42'):\n    assert delivery['values'][name]==dict(old=oldgroups[name]['values'],new=newgroups[name]['values'])\nrun_summary,summary_sha=get(collection/'run_summary.json')\nassert run_summary['status']=='complete' and run_summary['completed_date_count']==601 and not run_summary['scratch_orphan_files']\ncapacity_receipts={}\nfor day in ('2026-06-29','2026-06-30'):\n    value,sha=get(collection/'capacity_checks'/f'{day}.json')\n    capacity_receipts[day]=dict(sha256=sha,receipt=value)\nscratch=Path('/tmp/wangly-szse-t1-structural-20261026/z2-final-audit-r01')\nassert not scratch.exists()\nprefix=task.relative_to('/home/wangly/hdd-store').as_posix()+'/'\nproduction_prefix=collection.relative_to('/home/wangly/hdd-store').as_posix()+'/'\ndelivery_prefix=delivery_root.relative_to('/home/wangly/hdd-store').as_posix()+'/'\nprint(json.dumps(dict(stage='final_sources_verified',time=datetime.now(timezone.utc).isoformat(),delivery=dsha)),flush=True)\nmark=time.perf_counter()\nsizes=tree_sizes(Objects(timeout=90),prefix,scratch_root=scratch)\ninventory_seconds=time.perf_counter()-mark\ntask_bytes=sum(sizes.values());production_bytes=sum(v for k,v in sizes.items() if k.startswith(production_prefix))\naccount=storage_read(Objects(timeout=20).account)\nbudget=capacity(account,baseline=407181086695+20122985327,task_bytes=task_bytes,production_bytes=production_bytes,completed=601)\nquota=subprocess.check_output(['quota','-w'],text=True,stderr=subprocess.PIPE)\nrow=next(line.split() for line in quota.splitlines() if line.strip().startswith('/dev/'))\navailable=(int(row[3])-int(row[1]))*1024\ncontrol=local_bytes(base);hot=local_bytes(Path('/tmp/wangly-szse-t1-structural-20261026/z2-r01'))\nassert available>=3*1024**3 and control<=CONTROL and hot<=HOT\nfor path,identity in documents.items():\n    _,sha=read_document(Path(path))\n    assert sha==identity['sha256']\nresult=dict(schema_version='t1-final-delivery-audit-v1',passed=True,time=datetime.now(timezone.utc).isoformat(),\n    revision=revision,guards=guards,documents=documents,collection_acceptance=complete['acceptance'],\n    delivery=delivery,conformance=conformance,retained_groups=retained,capacity_receipts=capacity_receipts,\n    run_summary={k:run_summary[k] for k in ('status','stock_days','evidence_stock_days','no_evidence_stock_days','data_source_gap_stock_days','rows','daily_wall_seconds','published_pack_bytes','scratch_orphan_files','year_counts')},\n    storage=dict(budget=budget,objects=len(sizes),delivery_bytes=sum(v for k,v in sizes.items() if k.startswith(delivery_prefix)),\n        inventory_sha256=hashlib.sha256(json.dumps(sizes,sort_keys=True,separators=(',',':')).encode()).hexdigest(),\n        inventory_seconds=inventory_seconds,account_observed_bytes=account['size'],system_available_bytes=available,\n        control_bytes=control,hot_boundary_bytes=hot,audit_scratch_bytes=local_bytes(scratch),\n        quota_output=quota,boundary='after collection and parameter finalization; before audit receipt'),\n    wall_seconds=time.perf_counter()-started)\n(state/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\\n')\nprint(json.dumps(dict(stage='final_audit_complete',passed=True,storage=result['storage'],wall_seconds=result['wall_seconds'])),flush=True)\n"
+    ],
+    "end_epoch": 1793039007.5978432,
+    "exit_code": 0,
+    "raw_wall_seconds": 162.6898442413658,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1793038844.907997
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-26T18:23:28.108747Z",
+  "exit_code": 0,
+  "git_revision": "6d7d5078ae034fe38c42c6a498bab8c121517f57",
+  "guard_error": null,
+  "hostname": "dataserver-2",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "z2-final-storage-audit-r01",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+    "peak_bytes": 12162973696
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.06 avg300=0.86 total=55180019156\nfull avg10=0.00 avg60=0.06 avg300=0.86 total=54843918560",
+    "start": "some avg10=0.00 avg60=1.17 avg300=1.55 total=55180013481\nfull avg10=0.00 avg60=1.17 avg300=1.55 total=54843912885"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.02311279714506098,
+    "cpu_system_seconds": 0.426058,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 3.771759,
+    "cpu_user_seconds": 3.3457,
+    "io_read_bytes": 73728,
+    "io_read_operations": 15831,
+    "io_write_bytes": 44060,
+    "io_write_operations": 10276,
+    "memory_current_end_bytes": 19693568,
+    "memory_peak_bytes": 190537728,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 163.1892053708434
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 190537728,
+  "scope_unit": "guard-z2-final-storage-audit-r01-785372eb.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-26T18:20:44.167365Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 163.1892053708434,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-27T08:57:00+08:00",
+        "missing_started": "2026-10-27T08:52:00+08:00",
+        "thaw": "2026-10-27T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1007/sirui-trading-events/guard-z2-final-storage-audit-r01-785372eb.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000156,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 30.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 939723,
+      "marks": 1,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 3018821
+    },
+    "enabled": true,
+    "idle_seconds": 0.5769716240465641,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-26T18:23:27.383217Z",
+    "paths": [
+      "/home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-final-storage-audit-r01"
+    ],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

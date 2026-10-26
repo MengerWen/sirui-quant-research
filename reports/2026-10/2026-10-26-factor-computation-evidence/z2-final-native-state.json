@@ -1,0 +1,12 @@
+{
+  "time": "2026-10-26T18:25:07.809808+00:00",
+  "revision": "6d7d5078ae034fe38c42c6a498bab8c121517f57",
+  "branch": "main",
+  "status": "",
+  "no_running_references": true,
+  "scopes": {
+    "guard-z2-t1-601-r09-2a306444.scope": "ActiveState=inactive\nSubState=dead",
+    "guard-z2-t1-finalize-r03-a4d135ba.scope": "ActiveState=inactive\nSubState=dead",
+    "guard-z2-final-storage-audit-r01-785372eb.scope": "ActiveState=inactive\nSubState=dead"
+  }
+}

@@ -1,52 +1,60 @@
-**2026-10-27 01:06 状态：551/601 日全部签收，任务占用 9.75 GB，全期预测 10.73 GB。逐层全量对账已通过，第 551 日直接复用本地完整结果，热暂存已清空；r09 在干净 main 6d7d5078 上启动，先完整复核 551 个历史日包，再继续最后 50 日、精确归约和参数发布。**
-
 # 2026-10-26 深市 Z2 参数收尾
 
-本轮范围为接续Z2提效、监看并执行总PLAN的Z2第4、5步，以及核算Z4存储；Z3、Z4不启动。**2026-10-26 21:55，北京时间，计算提效验收完成，r07完整复用370日后已签收第371日2025-07-16；全期归约及第4、5步尚未完成。** wangly清洁main为 `b99d192169e471cccada15311c27a828f5f2a98f`，scope为 `guard-z2-t1-601-r07-5bc6a3d9.scope`。完整两日采集发布墙钟缩短15.9%，三认证日8,538股票日结果一致，见 [计算提效](2026-10-26-z2-compute-pipeline-performance.md)。顺序执行命令在采集guard正常退出后才运行参数收尾，未创建定时监控。存储账目已完成并推送，仍不能据现有摘要证明Z4正式容量准入。
+截至 2026-10-27 02:23（北京时间），Z2 第 1–5 步全部完成：2024-01-02 至 2026-06-30 的 601 日通过采集、完整回读、容量签收及精确归约，八组结构参数包和 scope v3/T1 运行包已发布并再次核验。共覆盖 1,719,612 个股票日。Z3、Z4 未启动。
 
-## 函数级复用评核
+## 冻结参数与交付
 
-| 既有入口 | 已核对的能力、证据与本轮用法 |
+| 参数 | 原值 | 新值 |
+| --- | ---: | ---: |
+| f31 τ_hc | 0.6119958511959964 | 0.6127664247513622 |
+| λ42 | 0.003493679851098895 | 0.0034936820747098443 |
+
+f16、f85、λRV、p03、f40_matching_gates、λ40 六组与原运行包逐组内容一致；六核继续绑定 `3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac`。原运行包的文件 SHA 仍为 `7e086abb8abf3f33a1e97228c8cc9e6ba115e9a9c5a0de2fcfa6ab604d59dd25`，发布前后及独立验收均匹配。
+
+两组全期归约与完成收据保存在 `/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8-r01`；八组参数、新运行包、conformance 和交付收据保存在 `/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8`。
+
+| 产物 | 文件 SHA-256 |
 | --- | --- |
-| `build_open5m_selected_date_calibration_result.resolve_guard_report`、`canonical_bytes` | 复用 guard 指针解析和归约逻辑 SHA；既有全流程后验收要求完整生产阶段，不能直接用于仅采集两组的 Z2。增加仅适用于两组终态的门，检查 601 日、bundle 文件/逻辑 SHA、归约检查及原 guard 成功退出。 |
-| `formal_t1_structural_binding.compose_t1_structural` | 已检查三个源的完整 SHA、范围、日期、六核和回放身份，逐组深复制。直接调用，不新增归约。`test_formal_t1_runtime.py` 已覆盖六组复制、两组替换、来源变化拒绝和实际构造命令。 |
-| `build_open5m_runtime_parameters.read_document/publish_document/main` | 复用原生对象读取、原子发布、完整运行包构造、注册规格与已知/未见股票尺度验收。新入口仅编排，原包 SHA 在发布前后核对。 |
-| `formal_runtime_corrected344._verify_sources`、`validate_runtime_parameters_corrected344` | 直接调用实际来源和 v3/T1 校验；复用现有参数消费者、合同及六组来源检查。 |
+| 两组全期冻结包 | `31b24d7cce984d1dc55c9ce6fc6df686afb509c69c10fbe1a72d1f4a6b5751d4` |
+| 全期完成收据 | `c5d04fa441f06c32b6f086510cc15a137d76dcde428769f773e1101e06eea082` |
+| 八组 calibration_bundle.json | `f6feee54239a1661bda0b4b9c24c851f633cc7ed4fdc11c7c7f6c0705292febf` |
+| runtime_parameters.json | `5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb` |
+| parameter_conformance.json | `43b00264fbc866aaff3e316572711b0d4cfd89054a82a1fd9bda304eca0329e8` |
 
-源文件均为有界 JSON，新增材料为八组组合包、运行包、conformance 和来源/数值比较收据，预计合计不超过 20 MiB，包含于既定 Z1+Z2 20 GB 包络。消费者为 Z3、Z4 及后续复核；原六核、v7/F40、两组归约、旧运行包和 r05 保留。复查日期沿用 2026-11-09。操作以读取与验证为主，无新增 Doris 查询，不重算日支持；记录实际端到端与 guard CPU/内存。
+运行包 content SHA 为 `223f7f8951cd5bc694f83fe72f734a2f6b73fb731fcbd1a677e93ae6cc504072`。完整来源、交付收据及 guard 见 [独立终态验收](2026-10-26-factor-computation-evidence/z2-final-delivery-audit.json)。
 
-## 当前状态
+## 正确性与函数复用
 
-2026-10-26 18:16:02，北京时间：r03 在签收 266/601 日后退出，最后签收 2025-02-12。日边界对象分页发生 HTTP 0 TimeoutError，guard 退出 1，无 OOM、swap 或 guard 强杀。已接入既有三次有界只读重试；r04 于 18:27:24 启动，18:31:15 完成全部 266 日核验与复用，进入剩余日期采集。科学清单和完整计算合同保持 r03 身份，沿用原兼容声明。见 [恢复报告](2026-10-26-z2-storage-read-recovery.md)。全期归约及第 4、5 步尚未完成，冻结值和新包 SHA 尚不存在。
+- 601 日日历及其 SHA、日期唯一性、日包完整性、逐日股票池身份、两组支持非空及精确右连续加权归约全部通过。未读取标签、收益或未来信息，未使用合成数据。
+- `compose_t1_structural` 直接复用三个已验证参数来源，复制六组并替换两组；`build_open5m_runtime_parameters` 构造运行包；`_verify_sources` 和 `validate_runtime_parameters_corrected344` 核对真实来源及 v3/T1 合同。
+- 收尾入口只编排来源、guard、组合、发布与回读，没有新增归约算法。相关 Windows 定向检查 21 项通过；实际服务器生成与独立回读也通过。
+- 计算提效的 Linux 定向回归 87 项通过；三认证日 8,538 股票日支持值、权重、计数和日锚点与 Z1 一致。存储逐层盘点与恢复的 Windows、Linux 定向检查各 71 项通过。
+- 正式续跑直接复用已签收历史日；中断后保留的完整日结果经身份核对、完整发布与回读后接续。历史失败 guard 和原始 receipt 身份均保留。
 
-r04 的启动环境漏带原 `SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH=1`，于 18:32:03 在第 267 日发布后的 S3FS 临时目录清理中退出。该日输入、日包和日志完整核验通过；恢复原暂存设置、补录有原日志和 guard 时间依据的计时区间后，r05 于 18:38:45 启动。18:45:32 观察到已复用 267 日、累计签收 269 日，末日 2025-02-17；一次暂时存储超时已重试成功。两次失败 guard 保留，新完整终态仍待运行完成。该日计时标记为恢复区间，包含失败清理，不与普通日端到端计时混称。
+历史登记的 2026-06-30/302132 在本次输入上通过严格回放校验，来源身份为 `a7b07a39727d8083fb810eba72afdc1c60fdf20a2fde865a42f8ef4f1d820a1c`；冻结包的 `registered_source_gap_strict_validations` 保留此记录，本次不可用源缺口计数为 0。该证据只说明本次 Z2 输入的实际状态；Z3/Z4 的生产缺口处理仍按原 PLAN 单独核对，不在本轮改变。见 [来源回读](2026-10-26-factor-computation-evidence/z2-final-source-gap-verification.json)。
 
-`finalize_open5m_t1_parameters.py` 和现有 v3/T1 运行包的 Windows 定向检查共 21 项通过，pytest 116.67 秒、完整隔离入口 119.375 秒；日志见证据目录 `z2-closeout-unit-r01.log` 及其运行收据。包括成功发布、原包 SHA 保留、幂等回读、失败 guard/sentinel、OOM、来源字节与逻辑 SHA、归约检查和日期覆盖拒绝。服务器真实参数生成仍待采集完成。
+## 计算效率
 
-本轮主会话配置和实际 `turn_context` 为 `gpt-6-astra / xhigh`，符合本轮用户“允许使用 astra”的授权。没有子代理或翻译调用。
+同一代码、同两日期完整采集和签收的墙钟由 95.380920 秒降至 80.220344 秒，缩短 **15.8948%**；吞吐由 59.959581 增至 71.291143 股票日/秒，提高 **18.8987%**。平均有效核数由 10.621749 增至 12.671826，累计 CPU 基本相同。正式 r09 的 111.427 秒窗口实测 13.319858 核，占 16 核预算约 83.2%。
 
-## 暂停现场与续跑入口
+采用按参数组构造冲击表、双日准备重叠、共享 16 核和单一父进程有序发布。原始行情只驻内存，所有日包仍完整回读。单独省去冲击表的三日墙钟差异仅约 0.5%，不足以独立证明墙钟提速。回放计划与前态保留既有实现及因果校验。
 
-用户要求先暂停当前计算，再由另一个会话处理计算效率。2026-10-26 20:32:17.860391（北京时间）已对 `guard-z2-t1-601-r05-2f854e35.scope` 全部进程发送 SIGKILL，并停止对应 freeze/thaw timer；两个 helper service 当时未加载。后续独立核对 scope、两个 timer 和两个 service 全部为 inactive/dead，guard 父进程 2342952 已退出；对仓库、输出根、热目录和控制根检查进程参数、cwd、映射与打开文件，没有运行引用。wangly/main 工作区清洁，本次没有同步代码、删除业务材料或启动其他计算。
+普通日容量核对使用增量清单；每 50 日和末日执行完整对账。第 600、601 日实际完整对账分别耗时 526.190、254.329 秒，反映当时存储目录查询的额外等待。2026-06-26 的 001399 单股 BBO 响应约 182.7 秒，形成单股长尾；这部分及精确归约仍是后续可评估的成本。完整证据见 [提效报告](2026-10-26-z2-compute-pipeline-performance.md)。
 
-`progress.json` 与持久 `daily_supports/manifest.json` 均记录 355 日，最后为 2025-06-24。manifest 文件 SHA 为 `3455cfc7564664b53253838ed921774d93d5df6eb26e50fd7cc15b1ea91fd442`。最后一日日包、receipt、输入和完整日总结已通过原生对象回读核对；日包 SHA 为 `16a7348c7e88042da190d36c8a8d7d98ce24bdb0f6a198c402d7ec28f0173070`，输入 SHA 为 `c3a70a0730c1f77841bb4bc8d04f97d07a5d0fcc13cdfd34b8eb5cecbe3b90e7`。该日子命令 41.574908 秒，采集至发布及 manifest 43.444640 秒。这里核对了末日材料与 manifest，未把暂停验读称作全部 355 日的重新续跑验收。
+## 执行与资源
 
-停止发生在第 355 日发布后的容量检查期间，`capacity_checks/2025-06-24.json` 尚未生成；最新完整容量记录为 2025-06-23、第 354 日：4,704 对象，任务 5,643,151,226 字节，正式采集 4,758,283,054 字节，原公式外推 9,793,207,420.696 字节，系统盘可用 3,682,512,896 字节，热边界为 0。停止后本任务热目录没有文件。恢复前须重新准入，不能把第 354 日的容量记录冒充第 355 日完成检查。
+wangly 在清洁 main `6d7d5078ae034fe38c42c6a498bab8c121517f57` 执行，GitHub 已包含该提交。r09 完整核验并复用 551 日后完成最后 50 日和全期归约；独立 finalizer 在采集 guard 成功退出后启动。两份 guard、sentinel 均为 0，无 OOM、watchdog 终止或 swap。
 
-原 guard 已落盘，路径为 `/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z2-t1-601-r05_20261026T103845Z_52715c8333fc4102925a7d4321898c8f.json`，SHA `adb54d1eac9b45e54809cce74c00bae8aed26abc37da94838b66e16846d815bc`。外部停止移除了 cgroup，guard 随后读取 `memory.events` 失败，实际记录为 exit 4、`guard_infrastructure_error`、sentinel exit null；资源终态字段为 null，不能称作成功退出，也不补造最终 CPU 或内存指标。停止前 cgroup 快照记录 CPU 40,171.759202 秒、峰值内存 14,196,944,896 字节，只作为停止前观察值。
+r09 guard 墙钟 4454.560 秒、CPU 28767.130 秒；包含历史回读、目录盘点、最后 50 日与全期归约，不能当作 50 日纯计算时间。finalizer 墙钟 12.234 秒。资源限额为 16 核、100G、swap 0，使用 heavy_task 和交易窗口冻结。后续报告提交不改变本次执行版本。wenjie 未由本轮同步或启动计算。
 
-恢复所需位置保持不变：
+主会话经实际记录核对为 gpt-6-astra / xhigh，符合本轮用户授权；没有子代理或翻译调用，没有创建定时监控。
 
-- 输出根：`/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8-r01`；下一待计算日为 **2025-06-25**，尚余 246 日。
-- 控制根：`/home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-r05`；保留原 launch、progress、business log、guard 指针和 `user-stop-20261026T1232Z.json`，新 attempt 另建控制根。
-- 热目录：`/tmp/wangly-szse-t1-structural-20261026/z2-r01`；续跑仍需 `SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH=1`。
-- 原完整六核绑定兼容声明：`z2-progress-archive-r01/bound-kernel-resume/compatibility.json`，SHA `a4c372120a10f0985524b62187b6d5eeb598d381633cd5b6089dae9db3295ae2`。提速改动若改变科学清单，须按原规约重新建立兼容证明并重验，不能直接复用旧声明假定通过。
-- 完整停止动作、原 guard、最后日收据、manifest SHA、容量记录及无引用核验见 [暂停证据](2026-10-26-factor-computation-evidence/z2-r05-user-stop.json)。两份全期终态文件尚不存在，f31/λ42 新冻结值与新运行包 SHA 尚未生成；原包保留要求继续有效。
+## 存储与保留
 
-## r06 恢复与收尾准备
+终态盘点覆盖本任务完整前缀和新运行包：8,081 个对象，逻辑留存 **11,084,767,673 字节（11.085 GB）**，低于 20 GB 包络；正式采集目录 9,984,720,585 字节，新参数目录 5,078,236 字节。完整盘点耗时 160.780 秒。保守账户计量 438,388,839,695 字节，含其他任务待写及余量的计划峰值 475,304,072,022 字节，配额 500,000,000,000 字节。
 
-`ecd0fba5…` 已在本地提交、核对 GitHub 包含并同步至 wangly 清洁 `main`，包括参数收尾入口。r06 于 20:55:19 启动；20:59:25 全部 355 日恢复核验完成，21:00:07 容量准入通过。兼容声明 SHA 为 `5de55f2e58efb998f7ae2621f065b9e2a4d11b0ea88cd4455058103203801acb`，绑定本次三日 8,538 股票日实测、原 manifest 和两个历史来源身份，历史 receipt 保持原值。原 r05 停止凭证继续保留。
+账户摘要当时为 265,318,479,772 字节，低于已有保守材料账；容量判断继续采用上述 438,388,839,695 字节，未将摘要差额当作已释放空间。
 
-2025-06-25 是 r06 首个新增签收日，21:00:54 发布；采集至 manifest 为 46.121671 秒，日边界容量检查在收据发布前为 0.143833 秒。控制根 `/home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-r06`，scope `guard-z2-t1-601-r06-e972eaa0.scope`，输出根与热目录沿用原位置。证据为 [启动凭证](2026-10-26-factor-computation-evidence/z2-601-r06-launch.json) 和 [恢复验收](2026-10-26-factor-computation-evidence/z2-601-r06-startup-status.json)。
+个人系统盘余量 3,623,239,680 字节，控制材料 9,137,735 字节；业务热暂存 0 字节，终态盘点暂存 0 字节。临时目录处置见 [收尾清理凭证](2026-10-26-factor-computation-evidence/z2-final-hot-cleanup-result.json)。
 
-21:01 已重新从实际来源核对旧核心、F40、六核及旧运行包完整 SHA，见 [收尾来源预检](2026-10-26-factor-computation-evidence/z2-finalizer-source-preflight.json)。后续顺序为：剩余采集和自动全期归约 → 两份终态、bundle SHA、acceptance 与成功 guard 核验 → Z2 第 4、5 步。运行检出不随报告提交更新。Z3、Z4 另行接续。
+保留唯一参数来源、601 日日包与输入/签收证据、必要压缩日志、兼容声明和失败 guard，供 Z3/Z4、再归约和结果复核；复查日期 2026-11-09。既有 S3 `.day_runs/date=2025-02-13` 恢复材料继续保留。本轮清理只处理已核验的自有测试、测速、探针和空热目录，没有删除旧参数源或其他任务材料。Z4 账目见 [存储核算](2026-10-26-z4-storage-accounting.md)，本次 Z2 验收不替代 Z4 的正式容量准入。
