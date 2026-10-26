@@ -173,8 +173,11 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
         serial_plan, parallel_plan = split_production_plan(original_plan, sink._bbo_collectors)
         serial_sink = PairReducerSink(serial_plan, response_execution_mode='optimized')
         serial_sink.bind_context(context)
+        # 完整指纹会使主扫描取消列投影；赢家身份须保留同一列集。
+        projected_columns = (None if kwargs.get('compute_logical_fingerprint', True)
+            or kwargs['execution'].create_parquet_sink else kwargs.get('projected_columns'))
         child_kwargs = dict(kwargs, prepared_inputs=prepared, compute_logical_fingerprint=False,
-            collect_replacement_order_ids=False,
+            collect_replacement_order_ids=False, projected_columns=projected_columns,
             execution=replace(kwargs['execution'], create_parquet_sink=False, persist_full_pairs=False))
         shared = dict(lifecycle=lifecycle, prestate=prestate, context=context, plan=parallel_plan,
             kwargs=child_kwargs, shards=lease.slots)

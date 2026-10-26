@@ -318,11 +318,12 @@ def test_stock_comparison_reads_derived_columns_beyond_declared_hashes(tmp_path)
 
 @pytest.mark.parametrize('bbo', [False, True])
 @pytest.mark.parametrize('real_processes', [False, True])
-def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_path, monkeypatch, bbo, real_processes):
+@pytest.mark.parametrize('fingerprint', [False, True])
+def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_path, monkeypatch, bbo, real_processes, fingerprint):
     from concurrent.futures import Future
     from test_formal_pair_reducers import _store, _artifacts, _ts, PARAMS
     from algobench.formal_engine import _produce_pair_candidate_source
-    from algobench.formal_pair_reducers import PairReducerSink
+    from algobench.formal_pair_reducers import PairReducerSink, PAIR_REDUCER_STREAM_COLUMNS
     from algobench.formal_pair_execution import plan_pair_execution
     from algobench.formal_pairing import PairCandidateBatchConfig
     from algobench.formal_response_engine import build_pair_stock_context
@@ -369,7 +370,9 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
     kwargs = dict(execution=plan_pair_execution(phase='score', train_artifact_mode='sufficient',
         pair_scoring_mode='stream', has_active_pair_specs=True), pair_scoring_mode='stream',
         pair_candidate_staging_path=None, date=context.date, code=context.code,
-        max_wall_seconds=60., batch_config=PairCandidateBatchConfig(cancel_batch_size=2, max_pairs_per_batch=3))
+        max_wall_seconds=60., projected_columns=PAIR_REDUCER_STREAM_COLUMNS,
+        compute_logical_fingerprint=fingerprint,
+        batch_config=PairCandidateBatchConfig(cancel_batch_size=2, max_pairs_per_batch=3))
     reference, sink = (PairReducerSink(plan, response_execution_mode='optimized',
         capture_exactness_evidence=True) for _ in range(2))
     for current in (reference, sink): current.bind_context(context)
