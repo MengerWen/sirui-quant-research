@@ -1,0 +1,1 @@
+{"time": "2026-10-26T14:28:10.350550+00:00", "root": "/tmp/wangly-szse-t1-structural-20261026/z2-recovery-unit-r01", "removed": true, "files": 84, "pytest_links": 17, "logical_bytes": 104101, "guard_unchanged": true, "system_disk_released_bytes": 0, "s3_released_bytes": 0, "plan_sha256": "e583594d552f24c5e49d578981e936dc6edd15abfe830ef0d78ec0858c2b2714"}

@@ -102,3 +102,10 @@ r07在第400日（2025-08-26）日包和manifest发布后，全量清单读取�
 函数级复用：新增恢复入口只处理完整清单中紧邻的一个本地已完成日期。继续使用_expected_day_identity核对当日股票、配置和内核，structural_compatibility核对来源合同，_publish_child_day进行日包、输入收据及证据发布和完整回读，_validate_completed_day验证目标兼容性，_write_manifest保持日期顺序，T1StorageBudget补齐容量签收。既有双日入口遇到本地未签收目录会保留并退出，不能直接接管；恢复入口补充这一步，不重复取数、回放或精确归约。原计算版本及科学收据不改写，恢复耗时明确排除中断等待。
 
 续跑证明继续固定所有科学文件；新main中的两个生产模块分别固定在c093ebc6d9bb0bbc5776ef34095bbf4b5479ddd6和597422e295157fd3fa994781b09654511de059eb。前者仅涉及关闭状态下的生产分片，后者属于T1未调用的生产日期调度器。T1调用链与三认证日验收一致，仍检查分片上下文关闭。Windows恢复身份、日期顺序、容量和发布相关测试64项通过；服务器实际恢复及续跑状态另行签收。
+
+
+恢复入口在wangly的64项测试全部通过，guard和sentinel均退出0。第400日补做全任务清单对账，第401日沿用b99d1921原计算收据，5.810504秒完成恢复发布与验证；该日统计使用原业务耗时加恢复发布耗时，明确排除中断等待，不纳入正常连续签收测速。401日manifest SHA为a0a1018c4b697432564459179dc05dc70ecbe3998c15ba76e315fe770afa5db5，容量签收任务6,633,611,710字节，热边界0。已清理的只是验收通过后的本地日包与调度暂存，持久日包和证据完整保留。详见 [恢复证明及测试](2026-10-26-factor-computation-evidence/z2-staged-recovery-result.json) 和 [恢复终态](2026-10-26-factor-computation-evidence/z2-staged-recovery-final.json)。
+
+r08于22:27:12启动，序列父进程3893484，scope为guard-z2-t1-601-r08-9b82c061.scope；执行main版本95c977fbb7785bcc8a87dd848e2c48d9dc99c08e。新科学身份26086a96c86e2fe815117b62091c3ff5f8a303768e6297cf689ed8998fef00de，兼容声明0021e3b1e5530692e696991d437227505d8c169a11aae725f974703b3cdcfa87覆盖四种来源。启动后仍完整回读401个历史日包，然后从第402日继续；原CPU、内存、SQL、交易窗口及逐日签收限制保持生效。参数发布只有在该次采集guard完整成功后才开始，见 [r08启动证据](2026-10-26-factor-computation-evidence/z2-601-r08-launch.json)。
+
+本次恢复测试的84个文件和17个pytest内部链接已核对引用、属主、设备及逐文件哈希后删除；104,101字节为测试文件逻辑大小，未声称释放系统盘或S3。测试guard和持久日志保持原样，见 [清理收据](2026-10-26-factor-computation-evidence/z2-recovery-test-cleanup-result.json)。
