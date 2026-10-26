@@ -323,6 +323,8 @@ def run(args):
     if not probe_write(store)["available"]:
         raise ValueError("production storage probe failed")
     attempts=register_attempts(store,args.state_root,args.attempt)
+    from algobench.formal_production_audit import ProductionAuditJournal
+    audit_journal = ProductionAuditJournal(store)
     objects = Objects(timeout=20)
     baseline = preflight["storage_admission"]["account_bytes"]
     progress = dict(status="running", total_dates=len(preflight["dates"]), columns=344,
@@ -382,6 +384,7 @@ def run(args):
             progress["retained_bytes"] += inventory["bytes"]
             capacity(storage_read(objects.account),baseline=baseline,retained=progress["retained_bytes"])
             update(phase="day_complete", completed_dates=len(progress["accepted_dates"]), last_inventory=inventory)
+            audit_journal.record(day)
         update(status="complete",phase="complete")
         return 0
     except Exception as error:

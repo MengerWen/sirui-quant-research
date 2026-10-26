@@ -4738,6 +4738,7 @@ class _StockDayExecution:
             self.proxy_bank_telemetry["replay_options"] = self.engine.config.replay_options.metadata()
         if self.aggressive_censoring is not None:
             self.proxy_bank_telemetry["aggressive_censoring"] = self.aggressive_censoring
+            self.proxy_bank_telemetry["special_positive_gap_edges"] = self.pair_reduction_telemetry.get("special_positive_gap_edges")
         self.workspace.clear()
         return FormalStockDayResult(
             row=self.output,
