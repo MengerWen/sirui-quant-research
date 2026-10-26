@@ -24,6 +24,8 @@ SUPPORTS = frozenset(z1.DEPENDENT)
 REFERENCE_STOCKS = {}
 REFERENCE_PACK = None
 STOCK_AUDITS = []
+PROFILE_CODES = frozenset()
+PROFILE_ROOT = None
 ACCEPTED_AUDITS = {
     "2024-10-08": "7cb628de12a3e640d8243d520612758285985819c303f7425d4471e3b3429e8e",
     "2024-10-30": "a26f7b8243d4d74a3bbe3a86c1f57678befeeab39789cfd80663731efc7610f6",
@@ -61,7 +63,20 @@ def compare_pack(observed, reference):
 
 class CheckedConsumer(BASE_CONSUMER):
     def _consume(self, item):
-        output = BASE_CONSUMER._consume(self, item)
+        if str(item.code).zfill(6) in PROFILE_CODES:
+            import cProfile
+            import pstats
+            profile = cProfile.Profile()
+            output = profile.runcall(BASE_CONSUMER._consume, self, item)
+            rows = [dict(file=key[0], line=key[1], function=key[2], primitive_calls=value[0],
+                         calls=value[1], self_seconds=value[2], cumulative_seconds=value[3])
+                    for key, value in pstats.Stats(profile).stats.items()]
+            runner.atomic_write_json(PROFILE_ROOT / (str(item.code).zfill(6) + '.json'),
+                dict(date=str(item.date), code=str(item.code).zfill(6),
+                     scope='function timings only; profiled wall time is not a speed benchmark',
+                     functions=sorted(rows, key=lambda row: row['cumulative_seconds'], reverse=True)[:160]))
+        else:
+            output = BASE_CONSUMER._consume(self, item)
         if output.payload.get("status") != "no_evidence":
             output.payload["subset_audit"] = compare_stock(output.payload,
                 REFERENCE_STOCKS[str(item.code).zfill(6)])
@@ -76,7 +91,7 @@ def checked_merge(payloads, **kwargs):
 
 
 def run(args):
-    global REFERENCE_STOCKS, REFERENCE_PACK
+    global REFERENCE_STOCKS, REFERENCE_PACK, PROFILE_CODES, PROFILE_ROOT
     actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if actual != args.expected_revision or runner._sha256_file(args.kernel_bundle) != z1.KERNEL_SHA:
         raise ValueError("two-group execution or frozen kernel identity differs")
@@ -90,6 +105,16 @@ def run(args):
     if audit["status"] != "passed" or audit["date"] != args.date:
         raise ValueError("accepted Z1 audit is incomplete")
     REFERENCE_STOCKS = {row["code"]: row for row in audit["stocks"]}
+    PROFILE_CODES = frozenset(getattr(args, 'profile_code', ()))
+    PROFILE_ROOT = getattr(args, 'profile_root', None)
+    if bool(PROFILE_CODES) != (PROFILE_ROOT is not None):
+        raise ValueError('stock profiling requires both explicit codes and a fresh local profile root')
+    if PROFILE_ROOT is not None:
+        PROFILE_ROOT = Path(PROFILE_ROOT).absolute()
+        if (not PROFILE_CODES.issubset(REFERENCE_STOCKS) or len(PROFILE_CODES) > 4
+                or 'hdd-store' in PROFILE_ROOT.parts or PROFILE_ROOT.exists()):
+            raise ValueError('stock profiling exceeds its bounded local evidence scope')
+        PROFILE_ROOT.mkdir(parents=True, exist_ok=False)
     day_root = args.reference_root / "daily_supports" / ("date=" + args.date)
     receipt = z1.read_json(day_root / "receipt.json")
     REFERENCE_PACK = runner.load_reusable_day_pack(day_root / "day_pack.arrow", day_root / "receipt.json",
@@ -114,6 +139,8 @@ def run(args):
         revision=actual, reference_root=str(args.reference_root), reference_audit_sha256=ACCEPTED_AUDITS[args.date],
         stock_days=len(STOCK_AUDITS), supports=sorted(SUPPORTS), daily_anchor_equal=True,
         business_command_wall_seconds=time.perf_counter() - started, stocks=sorted(STOCK_AUDITS, key=lambda row: row["code"]))
+    if PROFILE_CODES:
+        result['profiled_codes'] = sorted(PROFILE_CODES)
     runner.atomic_write_json(args.output_root / "subset-check.json", result)
     if z1.read_json(args.output_root / "subset-check.json") != result:
         raise ValueError("two-group audit persistent readback differs")
@@ -127,6 +154,8 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--date", choices=sorted(ACCEPTED_AUDITS), required=True)
     parser.add_argument("--expected-revision", required=True)
+    parser.add_argument("--profile-code", action="append", default=[])
+    parser.add_argument("--profile-root", type=Path)
     args = parser.parse_args()
     for name in ("config", "kernel_bundle", "reference_root", "output_root", "scratch_root"):
         setattr(args, name, getattr(args, name).resolve())
