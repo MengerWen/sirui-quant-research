@@ -123,6 +123,7 @@ def publish_source(store, day, source, attempt, panel, audit, acceptance, measur
     digest = store.write_json(relative / "manifest.json", manifest)
     artifacts.append(dict(path=str(store.root / relative / "manifest.json"), sha256=digest, role="manifest"))
     return dict(date=day, source=source, attempt=attempt, status="accepted", columns=columns,
+                **({"registered_source_gaps": acceptance["registered_source_gaps"]} if acceptance.get("registered_source_gaps") else {}),
                 run_identity_sha256=store.identity_hash, stock_keys_sha256=store.identity["stock_keys_sha256"][day],
                 artifacts=artifacts, business_correctness_passed=True, resource_passed=True,
                 scope_resource_observation=scope)
@@ -164,6 +165,8 @@ class ModelSources:
         self.quote_root = Path(self.preflight["quote_tick_validation_root"])
         if sha256_file(self.runtime) != self.preflight["fixed_inputs"]["runtime"]["file_sha256"]:
             raise SourceFailure("model328 formal parameter file changed after preflight")
+        from .formal_production_source_gaps import production_source_registry
+        self.source_gap_registry = production_source_registry(json.loads(self.runtime.read_text(encoding="utf-8")))
         if sha256_file(Path(self.preflight["config"]["path"])) != self.preflight["config"]["file_sha256"]:
             raise SourceFailure("model328 source config changed after preflight")
 
@@ -248,9 +251,11 @@ class ModelSources:
             scheduler = raw_bank_scheduler_factory()(settings, telemetry_sink=capture)
             if missing_directions:
                 scheduler.register("cancel_directions", CancellationConsumer(missing_directions,
+                    source_gap_registry=getattr(self, "source_gap_registry", None),
                     replay_options=getattr(self, "replay_options", DEFAULT_REPLAY_OPTIONS)))
             if missing_depth:
                 scheduler.register("depth24", DepthConsumer(
+                    source_gap_registry=getattr(self, "source_gap_registry", None),
                     replay_options=getattr(self, "replay_options", DEFAULT_REPLAY_OPTIONS)))
             return scheduler
         def finalize_auxiliary(date_record, day_tasks, settings):
@@ -375,6 +380,9 @@ class ModelSources:
         acceptance_hash = store.publisher.readback_sha256(root / "FACTOR_BANK_RESULT.json") if store.publisher else sha256_file(root / "FACTOR_BANK_RESULT.json")
         audit = pd.DataFrame([dict(date=day, code=code, acceptance_path=str(root / "FACTOR_BANK_RESULT.json"),
                                   acceptance_sha256=acceptance_hash) for code in panel.code])
+        if acceptance.get("registered_source_gaps"):
+            gaps = {row["code"] for row in acceptance["registered_source_gaps"]}
+            audit["availability_reason"] = ["registered_source_gap" if code in gaps else "available" for code in panel.code]
         return publish_source(store, day, "old", attempt, panel, audit, acceptance,
                               store.publisher.read_json(root / "result.json") if store.publisher else json.loads((root / "result.json").read_text()), self.resources)
 
@@ -422,7 +430,9 @@ class ModelSources:
         from run_open5m_cancel_phase_directions import compute_factor_only_day
         directions = tuple(name for name in ("buy", "sell") if store.load(day, "cancel_" + name) is None)
         panels, audits, acceptance, measured = compute_factor_only_day(day, self.codes(day), self.settings,
-            store.hot_root / "cancel-directions" / day / attempt, directions=directions)
+            store.hot_root / "cancel-directions" / day / attempt, directions=directions,
+            **({"source_gap_registry": self.source_gap_registry, "replay_options": self.replay_options}
+               if getattr(self, "source_gap_registry", None) is not None else {}))
         for direction in directions:
             receipt = publish_source(store, day, "cancel_" + direction, attempt, panels[direction], audits[direction],
                                      acceptance[direction], measured, self.resources)
@@ -436,7 +446,9 @@ class ModelSources:
             return shared
         from run_open5m_depth_match_panel import compute_factor_only_day
         panel, audit, acceptance, measured = compute_factor_only_day(day, self.codes(day), self.settings,
-            store.hot_root / "depth24" / "scheduler" / day / attempt)
+            store.hot_root / "depth24" / "scheduler" / day / attempt,
+            **({"source_gap_registry": self.source_gap_registry, "replay_options": self.replay_options}
+               if getattr(self, "source_gap_registry", None) is not None else {}))
         return publish_source(store, day, "depth", attempt, panel, audit, acceptance, measured, self.resources)
 
     def merge(self, day, attempt, store):
@@ -444,6 +456,7 @@ class ModelSources:
         codes = self.codes(day)
         result = pd.DataFrame(dict(date=[day] * len(codes), code=codes))
         source_receipts = {}
+        source_gaps = {}
         feature_frames = []
         for source in DIRECTORIES:
             receipt = store.load(day, source)
@@ -455,8 +468,19 @@ class ModelSources:
             mapping = {item["original_column"]: item["model_column"] for item in self.manifest["features"] if item["source"] == source}
             feature_frames.append(frame[columns].rename(columns=mapping))
             source_receipts[source] = store.receipt_hash(day, source)
+            source_gaps[source] = receipt.get("registered_source_gaps", [])
         model_columns = [item["model_column"] for item in self.manifest["features"]]
         result = pd.concat([result, *feature_frames], axis=1)[["date", "code", *model_columns]]
+        from .formal_production_source_gaps import validate_gap_rows
+        gaps = source_gaps["old"]
+        if any(value != gaps for value in source_gaps.values()):
+            raise SourceFailure("four-source registered gap evidence differs", "global_contract")
+        registry = getattr(self, "source_gap_registry", None)
+        if registry is not None:
+            expected_gaps = {row["code"] for row in registry["document"]["entries"] if row["date"] == day}
+            if {row.get("code") for row in gaps} != expected_gaps:
+                raise SourceFailure("production registered source-gap coverage differs", "global_contract")
+        validate_gap_rows(result, model_columns, gaps, day)
         relative = Path("model328/shards") / ("date=" + day + ".parquet")
         local = store.hot_root / relative
         local.parent.mkdir(parents=True, exist_ok=True)
@@ -464,6 +488,7 @@ class ModelSources:
         digest = publish_file(local, store.root / relative, object_publication=store.publisher, remove_source=True)
         audit_relative = Path("model328/audits") / (day + ".json")
         audit_hash = store.write_json(audit_relative, dict(date=day, rows=len(result), columns=model_columns,
+            **({"registered_source_gaps": gaps, "availability_reason": "registered_source_gap"} if gaps else {}),
             source_receipts=source_receipts, stock_keys_sha256=self.identity["stock_keys_sha256"][day]))
         scope = observe_scope_resources()
         manifest_relative = Path("model328/manifests") / (day + ".json")

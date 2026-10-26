@@ -1652,6 +1652,11 @@ class FormalPanelConsumer:
             if pair_execution.create_calibration_sink
             else None
         )
+        from ..formal_production_source_gaps import registered_input_gap, REASON as SOURCE_GAP_REASON
+        source_gap = registered_input_gap(item,
+            getattr(getattr(engine, "catalog", None), "_document", {}).get("production_source_gap_registry"), self.replay_options)
+        if source_gap is not None and _engine_phase(self.phase) != "score":
+            raise ValueError("registered production gap requires factor-only scoring")
         try:
             public_kwargs = {}
             if str(item.code).startswith('6') and not events.empty:
@@ -1662,7 +1667,9 @@ class FormalPanelConsumer:
                     phase=self.sse_phase_statuses_by_date.get(item.date, {}).get(item.code))
                 public_kwargs['factor_input'] = public
                 adapter_diagnostics = {**(adapter_diagnostics or {}), **public_diagnostics}
-            result = engine.run_stock_day(
+            result = engine._static_skipped_stock_day_result(item.code, item.date,
+                skip_reasons={spec.specification_id: SOURCE_GAP_REASON for spec in engine.specifications},
+                phase_seconds={}) if source_gap is not None else engine.run_stock_day(
                 events,
                 code=item.code,
                 date=item.date,
@@ -1747,8 +1754,9 @@ class FormalPanelConsumer:
                 self.derived_scratch_root, run_id=self.derived_run_id, date=item.date, code=item.code,
                 tables=result.audit_tables, metadata={"factor_window_id": self.window_spec.window_id,
                     "factor_window_token": self.window_spec.output_token, "return_labels_read": False,
-                    "input_status": "available",
-                    "f63_scale_specifications": {key: result.proxy_bank_telemetry["f63_scale_comparison"][key]
+                    "input_status": SOURCE_GAP_REASON if source_gap else "available",
+                    **({"registered_source_gap": source_gap} if source_gap else {}),
+                    "f63_scale_specifications": {} if source_gap else {key: result.proxy_bank_telemetry["f63_scale_comparison"][key]
                         for key in ("reference", "current", "reference_spec_hash", "current_spec_hash")},
                     "consensus_groups": result.proxy_bank_telemetry.get("mechanism_audit", {}).get("order_audit_group_order", []),
                     "canonical_members": {group: row["canonical_members"] for group, row in
@@ -1886,6 +1894,7 @@ class FormalPanelConsumer:
             artifact_paths=tuple(artifact_paths),
             payload={
                 "row": result.row,
+                **({"registered_source_gap": source_gap} if source_gap else {}),
                 "factor_telemetry": factor_telemetry,
                 "table_rows": {
                     "order": int(len(item.order)),
@@ -2588,6 +2597,7 @@ def _finalize_formal_day(
     pair_candidate_stocks: list[dict[str, object]] = []
     stock_response_telemetry: list[dict[str, object]] = []
     stock_proxy_bank_telemetry: list[dict[str, object]] = []
+    registered_source_gaps: list[dict[str, object]] = []
     stock_day_exactness_evidence: list[dict[str, object]] = []
     artifact_commit_contract_complete = True
     derived_fragments: list[DerivedFragment] = []
@@ -2635,6 +2645,13 @@ def _finalize_formal_day(
                     f"task={task.input_rows} tables={complete_table_rows}"
                 )
             available_codes.append(code)
+            if payload.get("registered_source_gap") is not None:
+                from ..formal_production_source_gaps import validate_gap_rows
+                proof = payload["registered_source_gap"]
+                if proof.get("code") != code:
+                    raise ValueError("registered source-gap task identity differs")
+                validate_gap_rows(row, formal_columns, [proof], day)
+                registered_source_gaps.append(proof)
             for table, count in complete_table_rows.items():
                 table_rows[table] += count
                 if count:
@@ -2651,7 +2668,7 @@ def _finalize_formal_day(
             stock_seconds.append(payload_phases["worker_total"])
             phase_row: dict[str, object] = {
                 "code": code,
-                "evidence_status": "available",
+                "evidence_status": "registered_source_gap" if payload.get("registered_source_gap") else "available",
                 "event_rows": int(task.input_rows),
                 "order_rows": int(complete_table_rows["order"]),
                 "trade_rows": int(complete_table_rows["trade"]),
@@ -2974,6 +2991,10 @@ def _finalize_formal_day(
             staging_root=derived_scratch_root / "factor-block-publication" if object_publication else None,
         )
         availability = _availability_frame(day, available_codes)
+        if registered_source_gaps:
+            gap_codes = {row["code"] for row in registered_source_gaps}
+            availability["factor_availability_reason"] = [
+                "registered_source_gap" if code in gap_codes else "available" for code in availability.code]
         availability_sha256 = _atomic_write_parquet(availability, context["availability"],
             object_publication=object_publication, staging_root=derived_scratch_root) or _sha256_file(context["availability"])
         availability_manifest = {
@@ -3062,6 +3083,7 @@ def _finalize_formal_day(
         "expected_codes": expected_codes,
         "expected_stock_count": len(expected_codes),
         "available_codes": list(available_codes),
+        **({"registered_source_gaps": registered_source_gaps} if registered_source_gaps else {}),
         "available_stock_count": len(available_codes),
         "available_codes_hash": _codes_hash(available_codes),
         "no_evidence_codes": list(no_evidence_codes),

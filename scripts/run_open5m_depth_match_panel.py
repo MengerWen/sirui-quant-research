@@ -91,10 +91,12 @@ def warm_worker():
     return os.getpid()
 
 
-def compute_factor_only_day(day, codes, settings, scratch, *, scheduler_factory=None):
+def compute_factor_only_day(day, codes, settings, scratch, *, scheduler_factory=None,
+                            source_gap_registry=None, replay_options=None):
     """Use controller-selected dates under the model328 gate and resource contract."""
     from algobench.formal_depth_source import compute_depth_day
-    return compute_depth_day(day, codes, settings, scratch, scheduler_factory=scheduler_factory)
+    return compute_depth_day(day, codes, settings, scratch, scheduler_factory=scheduler_factory,
+        source_gap_registry=source_gap_registry, **({"replay_options": replay_options} if replay_options is not None else {}))
 
 
 def run(args):

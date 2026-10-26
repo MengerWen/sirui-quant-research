@@ -33,10 +33,12 @@ def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def compute_factor_only_day(day, codes, settings, scratch, *, directions=DIRECTIONS, scheduler_factory=None):
+def compute_factor_only_day(day, codes, settings, scratch, *, directions=DIRECTIONS, scheduler_factory=None,
+                            source_gap_registry=None, replay_options=None):
     """Accept controller-selected dates without producing Total or labels."""
     from algobench.formal_cancel_source import compute_direction_day
-    return compute_direction_day(day, codes, settings, scratch, directions=directions, scheduler_factory=scheduler_factory)
+    return compute_direction_day(day, codes, settings, scratch, directions=directions, scheduler_factory=scheduler_factory,
+        source_gap_registry=source_gap_registry, **({"replay_options": replay_options} if replay_options is not None else {}))
 
 
 def check_direction_day(root, direction, revision, config_hash, baseline_identity):

@@ -2844,6 +2844,10 @@ def _merge_frozen_parameters(
         effective = _merge_intraday_gate_parameters(preregister, template)
         effective = overlay_structural_scales(effective, corrected344_structural_binding(frozen["structural_calibration"]))
         effective["frozen_replay_options"] = deepcopy(frozen["structural_calibration"]["replay_options"])
+        from .formal_production_source_gaps import production_source_registry
+        registry = production_source_registry(frozen)
+        if registry is not None:
+            effective["production_source_gap_registry"] = registry
         return effective
     if schema_version == "formal_open5m_runtime_parameters_v2":
         from .formal_runtime_v2 import validate_runtime_parameters_v2, structural_binding_v2

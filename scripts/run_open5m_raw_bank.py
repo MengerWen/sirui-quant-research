@@ -159,6 +159,9 @@ def validate_factor_statuses(manifests, *, object_publication=None, staging_root
         manifest = resolve_day_manifest(record, object_publication=object_publication, staging_root=staging_root)
         counts = manifest.get("factor_status_counts", {})
         missing = int(manifest.get("no_evidence_stock_count", 0))
+        from algobench.formal_production_source_gaps import validate_gap_proofs
+        if manifest.get("registered_source_gaps"):
+            missing += len(validate_gap_proofs(manifest["registered_source_gaps"], manifest["date"]))
         if not counts or manifest.get("pending_calibration_count", 0):
             raise ValueError("factor status evidence is missing or parameters are pending")
         for factor, statuses in counts.items():

@@ -192,6 +192,7 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
     purpose_comparisons = []
     context_comparisons = []
     accounting, stages, label_files, invariants, manifest_files, order_audits = [], [], [], [], [], []
+    registered_source_gaps = []
     for record in files:
         path = Path(record["path"])
         if object_publication:
@@ -216,6 +217,12 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
             compression=config.get("day_manifest_compression"), object_publication=object_publication,
             staging_root=audit_staging_root, verified_readback=(completed_day_manifests or {}).get(days[0]))
         manifest_files.append(manifest_identity)
+        from algobench.formal_production_source_gaps import validate_gap_rows
+        gaps = manifest.get("registered_source_gaps", [])
+        if gaps and (not feature or load_feature_manifest(feature["path"])["schema_version"] != "open5m-corrected-344-scope-v3"):
+            raise ValueError("registered production source gap requires the current v3 scope")
+        validate_gap_rows(frame, all_columns, gaps, days[0])
+        registered_source_gaps.extend(gaps)
         codes = sorted(frame["code"].astype(str).str.zfill(6))
         from algobench.formal_day_buckets import formal_day_bucket_root
         from algobench.formal_order_audit_retention import require_order_audits
@@ -291,6 +298,8 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
     acceptance["purpose_comparisons"] = purpose_comparisons
     acceptance["context_comparisons"] = context_comparisons
     acceptance["passed"] = acceptance["business_correctness_passed"]
+    if registered_source_gaps:
+        acceptance["registered_source_gaps"] = registered_source_gaps
     from algobench.artifact_io import publication_staging
     for name, values in (("universe_accounting", accounting), ("stage_metrics", stages), ("panel_invariants", invariants)):
         with publication_staging(root / (name + ".parquet"), object_publication=object_publication,

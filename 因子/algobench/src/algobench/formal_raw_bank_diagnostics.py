@@ -30,6 +30,7 @@ def order_audit_evidence_identity(manifest):
     from .formal_exactness import identities_sha256
     stocks = {row["code"]: row for row in manifest["stock_proxy_bank_telemetry"]}
     return identities_sha256(dict(date=manifest["date"], factor_window_token=manifest["factor_window_token"],
+        **({"registered_source_gaps": manifest["registered_source_gaps"]} if manifest.get("registered_source_gaps") else {}),
         stocks={kind: _order_audit_stock_evidence(stocks, kind, stocks) for kind in _ORDER_AUDIT_FIELDS}))
 
 
@@ -222,8 +223,12 @@ def condition_groups(values):
 
 def diagnostic_tables(manifest):
     day = manifest["date"]
+    from .formal_production_source_gaps import validate_gap_proofs
+    gaps = validate_gap_proofs(manifest.get("registered_source_gaps", []), day)
+    if not gaps <= set(manifest["available_codes"]):
+        raise ValueError("registered source gap lacks its physical input coverage")
     stock_records = {row["code"]: row for row in manifest["stock_proxy_bank_telemetry"]}
-    if len(stock_records) != len(manifest["stock_proxy_bank_telemetry"]) or set(stock_records) != set(manifest["available_codes"]):
+    if len(stock_records) != len(manifest["stock_proxy_bank_telemetry"]) or set(stock_records) != set(manifest["available_codes"]) - gaps:
         raise ValueError("stock diagnostics differ from available factor inputs")
     conditions, maxima, winners, ties, degrees, templates, coverage = [], [], [], [], [], [], []
     f63_scales = []
@@ -238,6 +243,8 @@ def diagnostic_tables(manifest):
         stock = stock_records.get(code)
         identity = dict(date=day, code=code)
         condition = dict(**identity, available=stock is not None,
+            **({"availability_reason": "registered_source_gap" if code in gaps else
+                "available" if stock is not None else "no_evidence"} if gaps else {}),
             all_order_count=np.nan, activity_orders_per_second=np.nan,
             spread_ticks=np.nan, two_sided_depth_shares=np.nan, mechanism_coverage=np.nan)
         if stock is None:
