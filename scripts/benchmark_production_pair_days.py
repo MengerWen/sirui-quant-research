@@ -166,14 +166,17 @@ def prepare(args):
         'export NUMPY_MADVISE_HUGEPAGE=0 MIMALLOC_ALLOW_THP=0 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1',
         'export SIRUI_GUARD_RUNTIME_ROOT='+shlex.quote(str(args.state_root/'guard-runtime'))]
     for row in matrix['variants']:
+        settings = json.loads(Path(row['resources']['path']).read_text())
         command = [sys.executable, str(ROOT/'scripts/run_guarded.py'), '--name', 'pair-matrix-'+row['name'],
             '--memory-max', '100G', '--memory-swap-max', '0', '--cpu-quota', '1600%',
             '--lock-name', 'heavy_task', '--trading-window', 'freeze', '--manifest-out', row['guard_path'],
+            '--watchdog-cpu-progress', '--watchdog-timeout', str(settings.get('watchdog_idle_seconds', 600)),
+            '--watchdog-check-interval', str(settings.get('watchdog_check_seconds', 30)),
             '--log', row['log'], '--', sys.executable, str(Path(__file__).resolve()),
             'run', '--matrix', str(path), '--variant', row['name']]
         lines.append(shlex.join(command))
     lines.append(shlex.join([sys.executable, str(Path(__file__).resolve()), 'compare', '--matrix', str(path)]))
-    (args.state_root/'run-matrix.sh').write_text('\n'.join(lines)+'\n')
+    (args.state_root/'run-matrix.sh').write_text('\n'.join(lines)+'\n', encoding='utf-8')
     print(json.dumps(dict(matrix=str(path), command='bash '+shlex.quote(str(args.state_root/'run-matrix.sh')),
         dates=args.dates, variants=4, launches_performed=0)))
 
