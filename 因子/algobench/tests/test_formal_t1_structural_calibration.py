@@ -86,6 +86,57 @@ def test_t1_consumer_requires_v8_config_and_binds_actual_scope():
     assert dict(consumer.scope_identity_items) == corrected344_scope_identity(cfg)
 
 
+@pytest.mark.parametrize("version", [None, 7, 8])
+def test_stock_consumer_builds_market_impacts_for_active_p03(version, monkeypatch):
+    from dataclasses import dataclass, field
+    from algobench import data, event_windows, formal_engine, formal_impacts, formal_panel
+    from algobench import formal_real_data_calibration as worker
+    from snapshot.replay import inputs
+
+    @dataclass
+    class Artifacts:
+        event_prestate: pd.DataFrame = field(default_factory=pd.DataFrame)
+        market_impacts: pd.DataFrame = field(default_factory=pd.DataFrame)
+
+    class Collected(Exception):
+        pass
+
+    calls = []
+    impacts = pd.DataFrame({"depletion": [3.]})
+    monkeypatch.setattr(data, "build_event_stream_from_tables", lambda *a: pd.DataFrame())
+    monkeypatch.setattr(event_windows, "canonicalize_event_block", lambda *a, **k: None)
+    monkeypatch.setattr(event_windows, "attach_numeric_events", lambda *a: None)
+    monkeypatch.setattr(inputs, "replay_plan_for_input", lambda *a, **k: object())
+    monkeypatch.setattr(formal_panel, "assert_szse_codes", lambda *a, **k: None)
+    monkeypatch.setattr(formal_panel, "assert_szse_extracted_frame", lambda *a, **k: None)
+    monkeypatch.setattr(worker, "_structural_pair_reducer_sink", lambda *a, **k: None)
+    monkeypatch.setattr(formal_engine, "build_shared_artifacts", lambda *a, **k: Artifacts())
+    def build_impacts(*args, **kwargs):
+        calls.append(kwargs)
+        return impacts
+    def collect(events, artifacts, *args, **kwargs):
+        assert artifacts.market_impacts.empty == (version == 8)
+        if version != 8:
+            pd.testing.assert_frame_equal(artifacts.market_impacts, impacts)
+        raise Collected
+    monkeypatch.setattr(formal_impacts, "build_market_impacts", build_impacts)
+    monkeypatch.setattr(worker, "collect_structural_calibration_observations", collect)
+    cfg = config(version or 7)
+    groups = configured_parameter_groups(cfg) if version is not None else None
+    consumer = StructuralCalibrationConsumer(cfg=SimpleNamespace(raw=cfg), window_spec=None,
+        metadata_by_code={}, active_groups=groups)
+    item = SimpleNamespace(date="2026-03-19", code="000001", order=pd.DataFrame(),
+        trade=pd.DataFrame(), cancel=pd.DataFrame())
+    if version is None:
+        from algobench.szse_replay import ReplayPlan
+        monkeypatch.setattr(ReplayPlan, "from_events", lambda *a, **k: object())
+        monkeypatch.setattr(event_windows, "attach_numeric_events", lambda *a: SimpleNamespace(frame=pd.DataFrame()))
+    with pytest.raises(Collected):
+        consumer._consume(item)
+    assert len(calls) == (0 if version == 8 else 1)
+    assert all(call["liquidity_only"] for call in calls)
+
+
 def test_two_group_bundle_reuses_exact_quantile_factories(tmp_path):
     from test_open5m_selected_date_calibration import _publish_day, _load, BUILDER_PATH
     import run_open5m_real_data_calibration as runner

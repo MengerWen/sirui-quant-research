@@ -930,14 +930,16 @@ class StructuralCalibrationConsumer:
             pair_cancel_workers=pair_workers,
             pair_cpu_slot_root=self.pair_cpu_slot_root,
         )
-        impact_started = time.perf_counter()
-        artifacts = replace(
-            artifacts,
-            market_impacts=build_market_impacts(
-                artifacts.event_prestate, liquidity_only=True, replay_plan=input_plan
-            ),
-        )
-        market_impacts_seconds = time.perf_counter() - impact_started
+        market_impacts_seconds = 0.0
+        if self.active_groups is None or "p03_depletion_scale" in self.active_groups:
+            impact_started = time.perf_counter()
+            artifacts = replace(
+                artifacts,
+                market_impacts=build_market_impacts(
+                    artifacts.event_prestate, liquidity_only=True, replay_plan=input_plan
+                ),
+            )
+            market_impacts_seconds = time.perf_counter() - impact_started
         normalize_replay_seconds = time.perf_counter() - normalize_started
         collect_started = time.perf_counter()
         metadata = self.metadata_by_code.get(
