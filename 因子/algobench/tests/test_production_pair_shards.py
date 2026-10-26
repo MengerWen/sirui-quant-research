@@ -431,6 +431,61 @@ def test_shard_initializer_caps_arrow_threads_and_detaches_parent_progress():
         pa.set_io_thread_count(previous_io)
 
 
+def test_transform_blocked_state_keeps_canonical_batch_boundary_and_partial_winners(tmp_path, monkeypatch):
+    from test_formal_pair_reducers import _store, _artifacts, PARAMS
+    from algobench.formal_engine import _produce_pair_candidate_source
+    from algobench.formal_pair_reducers import PairReducerSink
+    from algobench.formal_pair_execution import plan_pair_execution
+    from algobench.formal_pairing import PairCandidateBatchConfig
+    from algobench.formal_response_engine import build_pair_stock_context
+    import algobench.formal_parallel_production_pairs as parallel
+    import algobench.formal_scorers as scorers
+    original_transform = scorers.build_pair_stream_array_transform
+    def transform(*args, base_logic, **kwargs):
+        if base_logic != 'urgent_repost':
+            return original_transform(*args, base_logic=base_logic, **kwargs)
+        def score(source):
+            if np.any(source.array('cancel_order_id') == 2):
+                raise ValueError('factor-specific blocked observation')
+            return source.array('edge_score')
+        return score
+    monkeypatch.setattr(scorers, 'build_pair_stream_array_transform', transform)
+    monkeypatch.setattr('concurrent.futures.ProcessPoolExecutor',
+        lambda **kwargs:ThreadPoolExecutor(max_workers=kwargs['max_workers']))
+    monkeypatch.setattr(parallel.mp, 'get_all_start_methods', lambda:['fork'])
+    monkeypatch.setattr(parallel.mp, 'get_context', lambda name:None)
+    monkeypatch.setattr('snapshot.resource_ledger.scope_memory_headroom', lambda **kwargs:64*1024**3)
+    lifecycle, prestate, source, _ = _store(tmp_path, replacements=9)
+    context = _artifacts(lifecycle, prestate, source)
+    context = replace(context, pair_stock_context=build_pair_stock_context(context, include_responses=False))
+    plan = PairReductionPlan.from_parameter_specs([('soft_repost', PARAMS), ('urgent_repost', PARAMS)])
+    kwargs = dict(execution=plan_pair_execution(phase='score', train_artifact_mode='sufficient',
+        pair_scoring_mode='stream', has_active_pair_specs=True), pair_scoring_mode='stream',
+        pair_candidate_staging_path=None, date=context.date, code=context.code,
+        max_wall_seconds=60., batch_config=PairCandidateBatchConfig(cancel_batch_size=2, max_pairs_per_batch=1000))
+    reference, sink = (PairReducerSink(plan, response_execution_mode='optimized',
+        capture_exactness_evidence=True) for _ in range(2))
+    for current in (reference, sink):current.bind_context(context)
+    expected = _produce_pair_candidate_source(lifecycle, prestate, pair_candidate_sinks=(reference,), **kwargs)
+    ledger = ResourceLedger(str(tmp_path/'ledger'), 4, 16*1024**3)
+    settings = PairShardExecution(enabled=True, max_shards=3, input_rows=1, minimum_input_rows=1,
+        minimum_candidate_pairs=1, target_pairs_per_shard=1, ledger=ledger)
+    with ledger.acquire(1, 1024):
+        observed = parallel.produce_parallel_production_pairs(lifecycle=lifecycle, prestate=prestate,
+            context=context, sink=sink, settings=settings, **kwargs)
+        assert ledger.snapshot()['active_slots'] == 1
+    assert reference.result.transform_errors
+    for key, frame in reference.result.transformed_local_best.items():
+        assert_frame_equal(sink.result.transformed_local_best[key], frame, check_exact=True)
+    assert {k:(type(v),str(v)) for k,v in sink.result.transform_errors.items()} == {
+        k:(type(v),str(v)) for k,v in reference.result.transform_errors.items()}
+    admission = sink.result.telemetry_details['production_pair_admission']
+    assert admission['status'] == 'serial' and admission['reason'] == 'transform_error_canonical_replay'
+    assert sink.result.telemetry_details['production_pair_attempted_shards'] == 3
+    assert observed.summary.logical_fingerprint == expected.summary.logical_fingerprint
+    assert ledger.snapshot()['active_slots'] == 0 and parallel._FORK_INPUT is None
+
+
 
 def test_burst_observer_matches_canonical_reference_without_mutating_scoring(tmp_path):
     from test_formal_pair_reducers import _store, _artifacts

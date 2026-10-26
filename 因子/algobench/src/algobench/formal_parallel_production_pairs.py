@@ -231,6 +231,33 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
     for name in invariant_counts:
         if sum(getattr(stats, name) for stats in shard_stats) != getattr(value.stats, name):
             raise ValueError(f'production pair shards changed {name}')
+    if errors:
+        # 因子异常会停止后续批次；局部赢家不能重建原批边界上的部分结果。
+        local.clear()
+        transformed.clear()
+        sink._bbo_collectors.clear()
+        del value, serial_sink
+        admission = dict(sink._production_shard_admission, status='serial',
+            reason='transform_error_canonical_replay', attempted_shards=lease.slots)
+        canonical = PairReducerSink(original_plan, response_execution_mode=sink.response_execution_mode,
+            capture_exactness_evidence=sink.capture_exactness_evidence,
+            enable_adaptive_response_prelookup=sink.enable_adaptive_response_prelookup)
+        canonical._production_shard_admission = admission
+        canonical.bind_context(context)
+        attempted_seconds = time.perf_counter()-started
+        replay_started = time.perf_counter()
+        value = _produce_pair_candidate_source(lifecycle, prestate,
+            pair_candidate_sinks=(canonical,), **dict(kwargs, prepared_inputs=prepared))
+        details = dict(canonical.result.telemetry_details,
+            production_pair_attempted_shards=lease.slots,
+            production_pair_attempted_wall_seconds=attempted_seconds,
+            production_pair_replay_seconds=time.perf_counter()-replay_started,
+            production_pair_child_cpu_seconds=sum(row['cpu_seconds'] for row in records),
+            production_pair_shard_records=records)
+        value._pair_reduction_result = sink.result = replace(canonical.result, telemetry_details=details)
+        sink._production_shard_admission = admission
+        value._stream_telemetry = dict(value.stream_telemetry, parallel_phase_worker_seconds=phases)
+        return value
     serial_result = value._pair_reduction_result
     matching_started = time.perf_counter()
     bbo = dict(serial_result.bbo_results)
