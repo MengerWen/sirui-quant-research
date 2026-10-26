@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -25,7 +26,13 @@ def run(args):
             or output.parent.parent != Path('/home/wangly/hdd-store/outputs/sirui')
             or args.result.parent.parent != Path('/home/wangly/.local/state/sirui') / output.parent.name):
         raise ValueError('T1 benchmark execution or storage boundary differs')
-    no_references([output])
+    ancestors, pid = [], os.getppid()
+    while pid > 1:
+        ancestors.append(pid)
+        status = Path('/proc') / str(pid) / 'status'
+        fields = dict(line.split(':', 1) for line in status.read_text().splitlines() if ':' in line)
+        pid = int(fields['PPid'])
+    no_references([output], ignored_command_pids=ancestors)
     progress = json.loads(args.progress_path.read_text())
     dates = progress['completed_dates']
     if not dates or len(dates) != progress['completed_date_count']:
