@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE_REVISION = 'a97302885873fc96730357799e04dec3a279f3bb'
 CONFIG = ROOT / '因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v8.yaml'
 KERNEL_SHA = '3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac'
+COMPUTE_REVIEW_REVISION = '6edbc3b02b6d96391370048f7214016746ff3109'
 CORE_FILES = ('scripts/run_open5m_real_data_calibration.py',
               'scripts/run_open5m_selected_date_calibration.py',
               'scripts/build_open5m_selected_date_calibration_result.py',
@@ -73,16 +74,24 @@ def run(args):
              for name in ('source_scientific_code_sha256', 'target_scientific_code_sha256')}
     if source_science not in known:
         raise ValueError('T1 paused source tree differs from its accepted compatibility identity')
-    for name in CORE_FILES:
+    compute_pipeline = getattr(args, 'compute_pipeline', False)
+    unchanged_core = tuple(name for name in CORE_FILES if not compute_pipeline or name not in (
+        'scripts/run_open5m_real_data_calibration.py', 'scripts/run_open5m_selected_date_calibration.py',
+        '因子/algobench/src/algobench/formal_real_data_calibration.py'))
+    for name in unchanged_core:
         if science['files'].get(name) != before.get(name):
             raise ValueError('T1 collection, pairing or exact reduction core changed: ' + name)
+    if compute_pipeline:
+        for name, digest in science['files'].items():
+            if hashlib.sha256(git('show', COMPUTE_REVIEW_REVISION + ':' + name)).hexdigest() != digest:
+                raise ValueError('T1 compute tree differs from the reviewed execution: ' + name)
     guard_path, guard = resolve_guard_report(args.validation_state / 'guard.path')
     if (guard.get('exit_code') != 0 or guard.get('sentinel_exit_code') != 0
             or guard.get('killed_by_guard') is not False or guard.get('guard_error') is not None):
         raise ValueError('T1 compatibility validation guard did not succeed')
     evidence = []
     for day in ('2024-10-08', '2024-10-30', '2026-03-19'):
-        root = args.output_root.parent / ('z2-speed-subset-' + day + '-r01')
+        root = args.output_root.parent / (('z2-compute-subset-' if compute_pipeline else 'z2-speed-subset-') + day + '-r01')
         audit = daily.read_artifact_json(root / 'subset-check.json')
         receipt = daily.read_artifact_json(root / 'daily_supports' / ('date=' + day) / 'receipt.json')
         if (audit.get('status') != 'passed' or audit.get('daily_anchor_equal') is not True
@@ -117,12 +126,14 @@ def run(args):
     daily.bind_calibration_dependencies(identity, args.kernel_bundle, None)
     logical = dict(source_revision=SOURCE_REVISION, target_revision=revision,
         source_scientific_code_sha256=source_science, target_scientific_code_sha256=science['content_sha256'],
-        unchanged_collection_and_numerical_core=list(CORE_FILES),
+        unchanged_numerical_core=list(unchanged_core),
+        reviewed_compute_revision=COMPUTE_REVIEW_REVISION if compute_pipeline else None,
         changed_files={name: dict(source=before.get(name), target=science['files'].get(name))
             for name in sorted(set(before) | set(science['files']))
             if before.get(name) != science['files'].get(name)},
         diff_sha256=hashlib.sha256(git('diff', SOURCE_REVISION, revision)).hexdigest(),
-        review='账户双路分页保持单股行序；单日调度路径保持任务和归约顺序；生产审计、v3运行包及跨日入口不改变T1两组支持。',
+        review=('T1仅省去p03消费的冲击表；两日共用CPU预算，按原逐股回放与精确归约计算；子进程本地暂存，父进程有序完整回读后签收。生产配对分片默认停用；三认证日逐股支持、权重、计数和日锚点均须一致。'
+            if compute_pipeline else '账户双路分页保持单股行序；单日调度路径保持任务和归约顺序；生产审计、v3运行包及跨日入口不改变T1两组支持。'),
         prior_declaration=dict(path=str(args.prior_declaration), sha256=args.expected_prior_sha256))
     empirical = dict(status='passed', target_scientific_code_sha256=science['content_sha256'],
         validation_guard=str(guard_path), validation_guard_sha256=daily._sha256_file(guard_path),
@@ -155,4 +166,5 @@ if __name__ == '__main__':
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--expected-revision', required=True)
     parser.add_argument('--expected-prior-sha256', required=True)
+    parser.add_argument('--compute-pipeline', action='store_true')
     raise SystemExit(run(parser.parse_args()))
