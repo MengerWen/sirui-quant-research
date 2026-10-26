@@ -64,8 +64,9 @@ def historical_prices():
 
 class CandidateComparison:
     """Keep only bounded matching projections, never raw or lifecycle snapshots."""
-    def __init__(self,kernels):
+    def __init__(self,kernels,*,retain_matching=True):
         self.kernels = kernels
+        self.retain_matching = retain_matching
         self.frames = []
         self.bytes = self.rows = self.positive = self.changed = 0
 
@@ -89,6 +90,10 @@ class CandidateComparison:
         if np.any(changed & ~positive):
             raise ValueError('T1 changes an edge outside positive special-lane gaps')
         self.rows += len(frame); self.positive += int(positive.sum()); self.changed += int(changed.sum())
+        if not self.retain_matching:
+            if positive.any():
+                raise ValueError('SSE special lane has positive gaps: '+str(frame.loc[positive,IDENTITY+['special_marketability_tick_gap']].to_dict('records')))
+            return
         projection = new[MATCH_COLUMNS].copy()
         projection['old_score'] = old.edge_score.to_numpy()
         self.bytes += int(projection.memory_usage(index=True,deep=True).sum())
@@ -188,12 +193,12 @@ def worker(code):
     started,cpu = time.perf_counter(),time.process_time()
     try:
         kernels = R.CONFIG['sse_reference' if R.MARKET=='XSHG' else 'szse_reference']['parameters']
-        sink = CandidateComparison(kernels)
+        sink = CandidateComparison(kernels,retain_matching=R.MARKET=='XSHE')
         supports = None
         if R.MARKET=='XSHG':
             value,_ = R.public_input(code,projection=False)
             candidate_only(value.events,None,sink,value=value,market='XSHG')
-            if R.DAY=='2026-06-30' and code in TINY['stocks']:
+            if R.DAY=='2026-06-30' and code in {r['code'] for r in TINY['structural_records']}:
                 quote = resolve_quote_tick_metadata(date=R.DAY,code=code,exchange='XSHG')
                 result,_,_,variants = R.pilot.collect_structural(value,window_spec=R.pilot.SPEC,
                     quote=quote,scales=TINY['pilot_scales'])
@@ -251,6 +256,28 @@ def run(research):
     records,timings = [],[]
     for row in cohort['cohorts']:
         R.MARKET = row['market']
+        reused = False
+        for root in getattr(R,'SPECIAL_RESUME_ROOTS',()):
+            path = Path(root)/f'special-lane-{R.MARKET}-{row["date"]}.json'
+            prior_result = pub.read_json(path,with_sha256=True,optional=True)
+            if prior_result is None:
+                continue
+            prior,prior_sha = prior_result
+            if (prior['config_sha256']!=R.CONFIG_SHA or prior['source']!=row['source']
+                    or R.MARKET!='XSHG' or row['date']=='2026-06-30'
+                    or {r['code'] for r in prior['records']}!=set(row['codes'])
+                    or any(r['status']!='passed' or r['special_positive_gap_edges'] for r in prior['records'])):
+                raise ValueError('special-lane resume differs from the certified completed SSE day')
+            rows = prior['records']
+            records.extend(rows)
+            timing = dict(prior['timing'],market=R.MARKET,date=row['date'],reused_from=str(path),source_sha256=prior_sha,
+                input_seconds=prior['input_seconds'])
+            timings.append(timing)
+            R.pilot.save(R.ROOT/path.name,dict(prior,reused_from=str(path),source_sha256=prior_sha))
+            reused = True
+            break
+        if reused:
+            continue
         read_at = time.perf_counter()
         if R.MARKET=='XSHG':
             _,source,paths,shared = R.read_sse_day(row['date'],clocks=True)
@@ -266,7 +293,7 @@ def run(research):
         input_seconds = time.perf_counter()-read_at
         R.pilot.PHASE = 'special-lane-'+R.MARKET+'-'+R.DAY
         rows,timing = R.pilot.checked_pool(worker,codes,workers=16)
-        R.pilot.save(R.ROOT/f'special-lane-{R.MARKET}-{R.DAY}.json',dict(records=rows,timing=timing,input_seconds=input_seconds,
+        R.pilot.save(R.ROOT/f'special-lane-{R.MARKET}-{R.DAY}.json',dict(records=rows,timing=timing,input_seconds=input_seconds,revision=R.a.revision(),
             config_sha256=R.CONFIG_SHA,source=source))
         records.extend(rows);timings.append(dict(market=R.MARKET,date=R.DAY,input_seconds=input_seconds,**timing))
         if R.MARKET=='XSHG':

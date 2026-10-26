@@ -54,3 +54,28 @@ def test_public_candidate_comparison_uses_certified_input_projection(monkeypatch
         theta_price_ticks=1.,theta_marketability_ticks=2.))
     checks.candidate_only(value.events,None,sink,value=value,market='XSHG')
     assert sink.result()['score_changed_edges']==0
+
+
+def test_positive_gap_can_change_each_matching_winner():
+    checks.prepare_historical()
+    arrays=dict(cancel_order_id=np.array([1,1]),cancel_seq=np.array([10,10]),
+        replacement_order_id=np.array([20,21]),replacement_submit_seq=np.array([11,12]),
+        abs_delta_t_seconds=np.array([0.,1.]),abs_delta_event_count=np.zeros(2),qty_log_distance_best=np.zeros(2),
+        price_gate_lane=np.array(['special_or_marketable']*2),price_gate_distance_ticks=np.full(2,np.nan),
+        replacement_marketability=np.array([np.exp(-2.),1.]),special_marketability_tick_gap=np.array([2.,0.]))
+    sink=checks.CandidateComparison(dict(theta_wall_seconds=1.,theta_events=1.,theta_qty=1.,
+        theta_price_ticks=1.,theta_marketability_ticks=10.))
+    sink.consume_view(PairCandidateBatchView.from_arrays(arrays,metadata={}))
+    result=sink.result()
+    assert result['score_changed_edges']==1
+    assert all(r['stocks']==1 and r['changed_edges']==2 for r in result['matching_changes'].values())
+
+
+def test_sse_zero_gap_comparison_keeps_no_matching_projection(tmp_path):
+    checks.prepare_historical()
+    _,_,store,_=_store(tmp_path,replacements=3,include_groups=False)
+    sink=checks.CandidateComparison(dict(theta_wall_seconds=1.,theta_events=1.,theta_qty=1.,
+        theta_price_ticks=1.,theta_marketability_ticks=2.),retain_matching=False)
+    sink.consume_view(PairCandidateBatchView.create(next(store.iter_record_batches()),metadata={}))
+    assert not sink.frames and sink.bytes==0
+    assert sink.result()['score_changed_edges']==0

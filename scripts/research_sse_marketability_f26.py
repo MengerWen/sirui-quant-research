@@ -697,11 +697,17 @@ def main():
     parser.add_argument('--root',type=Path,required=True)
     parser.add_argument('--hot',type=Path,required=True)
     parser.add_argument('--expected-revision',required=True)
+    parser.add_argument('--resume-special-root',type=Path,action='append',default=[])
     args=parser.parse_args()
     if os.name!='posix' or os.getuid()!=1005 or a.revision()!=args.expected_revision:
         raise ValueError('research requires wenjie and the exact published revision')
     CONFIG,CONFIG_SHA=load_config(args.config)
     ROOT,HOT,STAGE=args.root,args.hot,args.stage
+    global SPECIAL_RESUME_ROOTS
+    SPECIAL_RESUME_ROOTS=tuple(args.resume_special_root)
+    if SPECIAL_RESUME_ROOTS and (STAGE!='special-lane' or any(not str(p).startswith(
+            '/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/') for p in SPECIAL_RESUME_ROOTS)):
+        raise ValueError('special-lane resume root is outside this task')
     method=CONFIG['schema_version'] in ('pre-factor-method-checks-v2','pre-factor-method-checks-v3')
     root_prefix=('/home/wenjie/hdd-store/outputs/sirui/pre-factor-method-checks-20261026/' if method else
         '/home/wenjie/hdd-store/outputs/sirui/sse-marketability-f26-research-20261025/')
