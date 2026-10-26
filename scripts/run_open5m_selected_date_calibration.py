@@ -859,6 +859,15 @@ def run(args: argparse.Namespace) -> int:
             if path.exists() and any(path.iterdir()):
                 raise ValueError("single-day collection requires fresh output and scratch")
     raw_config = day_runner._load_raw_config(config_path)
+    from algobench.formal_calibration_scope import T1_STRUCTURAL_GROUPS, configured_parameter_groups
+    storage_budget = None
+    if configured_parameter_groups(raw_config) == T1_STRUCTURAL_GROUPS:
+        if (getattr(args, 'collection_day_concurrency', 1) != 1
+                or not getattr(args, 'stop_after_collection', False)):
+            raise ValueError('T1 full-period collection requires one day at a time and structural-only freeze')
+        from _open5m_t1_storage import T1StorageBudget
+        storage_budget = T1StorageBudget(output_root=output_root, scratch_root=scratch_root,
+            progress_path=args.progress_path.absolute())
     from algobench.formal_calibration_compatibility import load_compatibility_declaration, compatibility_reference
     declaration_path = getattr(args, 'compatibility_declaration', None)
     declaration_sha = getattr(args, 'expected_compatibility_sha256', None)
@@ -989,6 +998,8 @@ def run(args: argparse.Namespace) -> int:
             rows_by_date=rows_by_date, phase="resume_validation_complete", reused_dates=reused_dates)
 
     concurrency = getattr(args, "collection_day_concurrency", 1)
+    if storage_budget is not None:
+        storage_budget.checkpoint(rows_by_date)
     child_owner = scratch_root if day_runner.child_runs_in_scratch(raw_config) else output_root
     workload_dates = list(rows_by_date)
     workload_lock = threading.Lock()
@@ -1075,6 +1086,9 @@ def run(args: argparse.Namespace) -> int:
         })
         _write_progress(path=args.progress_path.absolute(), dates=dates,
             rows_by_date=rows_by_date, phase="date_published", active_date=day, reused_dates=reused_dates)
+        if storage_budget is not None:
+            storage_budget.checkpoint(rows_by_date, day=day,
+                day_seconds=time.perf_counter() - collection_started)
         print(json.dumps({"date": day, "completed": len(rows_by_date), "selected": len(dates),
                           "pack_bytes": row["bytes"]}, ensure_ascii=False, sort_keys=True), flush=True)
 

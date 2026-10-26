@@ -1,0 +1,38 @@
+{"console_isolated": true, "console_pids": [66244], "pid": 66244, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 27 items
+
+因子\algobench::test_capacity_reserves_all_growth_and_accounts_for_lagging_summary PASSED [  3%]
+因子\algobench::test_capacity_stops_on_actual_growth_projection_or_account_failure[change0] PASSED [  7%]
+因子\algobench::test_capacity_stops_on_actual_growth_projection_or_account_failure[change1] PASSED [ 11%]
+因子\algobench::test_capacity_stops_on_actual_growth_projection_or_account_failure[change2] PASSED [ 14%]
+因子\algobench::test_capacity_stops_on_actual_growth_projection_or_account_failure[change3] PASSED [ 18%]
+因子\algobench::test_capacity_records_first_four_dates_without_using_an_unmeasured_forecast PASSED [ 22%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_f85_reuses_equal_group_membership_reductions PASSED [ 25%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_publication_checks_complete_pack_hash_once PASSED [ 29%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_depth_aggregation_releases_stock_supports_before_group_quantiles PASSED [ 33%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_resume_validates_pack_once_and_preserves_corruption_rejection[False] PASSED [ 37%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_resume_validates_pack_once_and_preserves_corruption_rejection[True] PASSED [ 40%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_f85_groups_each_stock_day_by_its_point_in_time_board PASSED [ 44%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_single_day_bundle_preserves_benchmark_scope PASSED [ 48%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_selected_date_file_requires_exact_hash_count_uniqueness_and_order PASSED [ 51%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_f85_is_estimated_and_r19_z12_and_volatility_are_preserved PASSED [ 55%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_r19_reuse_rejects_changed_runtime_and_non_full_inventory PASSED [ 59%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_one_pass_global_supports_match_individual_exact_merge_and_bound_source_arrays PASSED [ 62%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_selected_bundle_accepts_per_date_universe_hashes_and_is_deterministic PASSED [ 66%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_post_guard_acceptance_requires_the_frozen_guard_contract PASSED [ 70%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_v8_changes_only_the_authorized_groups_scope_schema_and_t1_binding PASSED [ 74%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_configuration_rejects_inconsistent_scientific_identity[groups] PASSED [ 77%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_configuration_rejects_inconsistent_scientific_identity[schema] PASSED [ 81%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_configuration_rejects_inconsistent_scientific_identity[scope] PASSED [ 85%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_configuration_rejects_inconsistent_scientific_identity[contract] PASSED [ 88%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_two_group_collection_preserves_supports_and_skips_inactive_computation PASSED [ 92%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_consumer_requires_v8_config_and_binds_actual_scope PASSED [ 96%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_two_group_bundle_reuses_exact_quantile_factories PASSED [100%]
+
+============================= 27 passed in 13.43s =============================

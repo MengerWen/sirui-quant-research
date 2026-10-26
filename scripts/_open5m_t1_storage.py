@@ -1,0 +1,114 @@
+"""Capacity checks at accepted date boundaries for the T1 structural campaign."""
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+import re
+import subprocess
+
+ENVELOPE = 20_000_000_000
+PENDING = 8_000_000_000
+RESERVE = 20_000_000_000
+CONTROL = 50 * 1024**2
+HOT = 8 * 1024**3
+
+
+def capacity(account, *, baseline, task_bytes, production_bytes, completed, total=601):
+    if (type(completed) is not int or not 0 <= completed <= total
+            or not 0 <= production_bytes <= task_bytes <= ENVELOPE):
+        raise ValueError("T1 retained output exceeds its twenty-GB envelope")
+    used = max(account["size"], baseline + task_bytes)
+    quota = account["details"]["quota"]["quota"]
+    planned_peak = used + ENVELOPE - task_bytes + PENDING + RESERVE
+    if planned_peak > quota:
+        raise ValueError("T1 account admission exceeds the hard quota")
+    forecast = (task_bytes + production_bytes / completed * (total - completed) * 1.25
+                if completed >= 5 else None)
+    if forecast is not None and forecast > ENVELOPE:
+        raise ValueError("T1 five-date storage forecast exceeds its twenty-GB envelope")
+    return dict(conservative_bytes=used, quota_bytes=quota, planned_peak_bytes=planned_peak,
+        envelope_bytes=ENVELOPE, pending_peak_bytes=PENDING, reserve_bytes=RESERVE,
+        task_bytes=task_bytes, production_bytes=production_bytes, completed_dates=completed,
+        projected_retained_bytes=forecast)
+
+
+def local_bytes(root):
+    if not root.exists():
+        return 0
+    if root.is_symlink():
+        raise ValueError("T1 local storage may not be a symlink")
+    device, size = root.stat().st_dev, 0
+    for directory, dirs, files in os.walk(root, followlinks=False):
+        for name in [*dirs, *files]:
+            path = Path(directory) / name
+            info = path.lstat()
+            if path.is_symlink() or info.st_dev != device or info.st_uid != os.getuid():
+                raise ValueError("T1 local storage ownership, link or device differs")
+            if path.is_file():
+                size += info.st_size
+    return size
+
+
+class T1StorageBudget:
+    def __init__(self, *, output_root, scratch_root, progress_path):
+        from cleanup_wangly_s3 import Objects
+        from run_open5m_t1_structural_check import wangly_storage_admission
+        import run_open5m_real_data_calibration as daily
+        self.output, self.scratch = output_root, scratch_root
+        self.task = output_root.parent
+        self.control = progress_path.parent.parent
+        self.durations = {}
+        if (Path.home() != Path('/home/wangly')
+                or self.task.parent != Path('/home/wangly/hdd-store/outputs/sirui')
+                or not re.fullmatch(r'szse-t1-structural-\d{8}', self.task.name)
+                or self.control != Path('/home/wangly/.local/state/sirui') / self.task.name
+                or self.scratch.parent != Path('/tmp/wangly-' + self.task.name)):
+            raise ValueError("T1 campaign roots differ from their owned storage boundaries")
+        wangly_storage_admission(output_root)
+        self.client = Objects(timeout=20)
+        self.baseline = max(self.client.account()['size'], 407_181_086_695 + 20_122_985_327)
+        self.prefix = self.task.relative_to('/home/wangly/hdd-store').as_posix() + '/'
+        self.production_prefix = self.output.relative_to('/home/wangly/hdd-store').as_posix() + '/'
+        self.daily = daily
+
+    def checkpoint(self, rows_by_date, *, day=None, day_seconds=None):
+        if day is not None:
+            self.durations[day] = float(day_seconds)
+        token, seen, total_bytes, production_bytes, objects = None, set(), 0, 0, 0
+        for _ in range(64):
+            page = self.client.page(self.prefix, token=token)
+            for row in page['rows']:
+                if row['key'] in seen or row['bytes'] < 0:
+                    raise ValueError('T1 storage inventory has duplicate or invalid objects')
+                seen.add(row['key']); objects += 1
+                total_bytes += row['bytes']
+                if row['key'].startswith(self.production_prefix):
+                    production_bytes += row['bytes']
+            if page['complete']:
+                break
+            if page['next_token'] == token:
+                raise ValueError('T1 storage inventory did not advance')
+            token = page['next_token']
+        else:
+            raise ValueError('T1 storage inventory exceeds its bounded page count')
+        result = capacity(self.client.account(), baseline=self.baseline, task_bytes=total_bytes,
+            production_bytes=production_bytes, completed=len(rows_by_date))
+        quota_text = subprocess.check_output(['quota', '-w'], text=True, stderr=subprocess.PIPE)
+        quota_row = next((line.split() for line in quota_text.splitlines() if re.match(r'\s*/dev/', line)), None)
+        if quota_row is None:
+            raise ValueError('T1 system-disk quota is unavailable')
+        available = (int(quota_row[3]) - int(quota_row[1])) * 1024
+        control, hot = local_bytes(self.control), local_bytes(self.scratch)
+        if available < 3 * 1024**3 or control > CONTROL or hot > HOT:
+            raise ValueError('T1 system, control or hot-storage budget exceeded')
+        for completed_day in rows_by_date:
+            if completed_day not in self.durations:
+                path = self.output / 'daily_evidence' / ('date=' + completed_day) / 'collection_timing.json'
+                self.durations[completed_day] = self.daily.read_artifact_json(path)['collection_and_publication_wall_seconds']
+        measured = sum(self.durations.values())
+        result.update(time=datetime.now(timezone.utc).isoformat(), date=day, objects=objects,
+            system_available_bytes=available, control_bytes=control, hot_boundary_bytes=hot,
+            measured_date_count=len(self.durations), measured_collection_seconds=measured,
+            projected_collection_seconds=(measured / len(self.durations) * 601 if len(self.durations) >= 10 else None),
+            projection_boundary='collection, daily publication, validation and manifest; excludes final full-period reduction')
+        self.daily.atomic_write_json(self.output / 'capacity_checks' / ((day or 'admission') + '.json'), result)
+        return result
