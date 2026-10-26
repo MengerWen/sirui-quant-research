@@ -4111,6 +4111,7 @@ class _StockDayExecution:
         self.fast_cancel_raw_scores: dict[str, np.ndarray] = {}
         self.proxy_observable: dict[str, np.ndarray] = {}
         self.proxy_bank_telemetry: dict[str, object] = {}
+        self.aggressive_censoring: dict[str, object] | None = None
         self.scorer_execution_seconds: dict[str, float] = {}
         self.audit_tables: dict[str, object] = {}
         self.execution_specifications = (
@@ -4715,6 +4716,8 @@ class _StockDayExecution:
         if self.engine.config.replay_options.enabled:
             self.output.attrs["replay_options"] = self.engine.config.replay_options.metadata()
             self.proxy_bank_telemetry["replay_options"] = self.engine.config.replay_options.metadata()
+        if self.aggressive_censoring is not None:
+            self.proxy_bank_telemetry["aggressive_censoring"] = self.aggressive_censoring
         self.workspace.clear()
         return FormalStockDayResult(
             row=self.output,
@@ -4805,6 +4808,22 @@ class _StockDayExecution:
             self.build_horizon_mask,
             phase="aggregation",
         )
+        if self.specification.specification_id == "f26_adjacent_v2":
+            from .formal_production_audit import aggressive_censoring_counts
+            from .formal_scorers import _aggressive_cluster_artifact
+            context = self.aggregation_context
+            if context is None:
+                context = AggregationContext.from_lifecycle(
+                    self.artifacts.lifecycle, price_tick_scale=self.engine.config.price_tick_scale)
+            with self.workspace.activate():
+                cluster = _aggressive_cluster_artifact(
+                    self.artifacts, self.params, specification_id=self.specification.specification_id)
+            self.aggressive_censoring = {
+                **aggressive_censoring_counts(context, cluster.nodes.order_id, self.score_by_order, self.observable),
+                "specification_id": self.specification.specification_id,
+                "observation": "strict_lt_fixed_3.11_seconds",
+                "message_axis": "Q_equity" if self.engine.config.window_spec.market == "XSHG" else "S",
+            }
         if self.engine.count_proxy_registry is not None:
             self.alias = self.engine._count_proxy_alias_by_specification.get(
                 self.specification.specification_id

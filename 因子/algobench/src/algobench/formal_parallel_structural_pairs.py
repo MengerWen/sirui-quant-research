@@ -187,6 +187,7 @@ def _run_shard(index):
         return {"index": index, "pid": os.getpid(), "stats": result.stats,
             "local_best": dict(reduced.local_best), "bbo_results": dict(reduced.bbo_results),
             "telemetry_counts": dict(reduced.telemetry_counts), "stream_telemetry": dict(result.stream_telemetry),
+            "telemetry_details": dict(reduced.telemetry_details),
             "slot_wait_seconds": admitted-started, "compute_seconds": time.perf_counter()-admitted}
 
 
@@ -239,8 +240,16 @@ def merge_shards(shards):
     counts = ordered[0]["telemetry_counts"]
     if any(row["telemetry_counts"] != counts for row in ordered):
         raise ValueError("structural pair shard plans differ")
+    details = [row.get("telemetry_details", {}) for row in ordered]
+    complete = all(item.get("special_positive_gap_edges") is not None and
+        item.get("special_gap_audited_rows") == row["stats"].candidate_row_count
+        for row, item in zip(ordered, details))
     reduced = PairReductionResult(local, {}, {}, {}, {}, {}, counts,
-        telemetry_details={"parallel_shards": len(ordered)}, bbo_results=bbo)
+        telemetry_details={"parallel_shards": len(ordered),
+            "accepted_pair_rows": stats["candidate_row_count"],
+            "special_gap_audited_rows": sum(item.get("special_gap_audited_rows", 0) for item in details),
+            "special_positive_gap_edges": (sum(item["special_positive_gap_edges"] for item in details)
+                if complete else None)}, bbo_results=bbo)
     return PairCandidateBuildStats(**stats), reduced
 
 

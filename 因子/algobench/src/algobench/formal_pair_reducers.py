@@ -1945,6 +1945,8 @@ class PairReducerSink:
         }
         self._accepted_batch_count = 0
         self._accepted_pair_rows = 0
+        self._special_gap_audited_rows = 0
+        self._special_positive_gap_edges = 0
         self._arrow_to_pandas_count = 0
         self._pandas_dataframe_build_count = 0
         self._pandas_dataframe_copy_count = 0
@@ -2114,6 +2116,13 @@ class PairReducerSink:
             raise RuntimeError("pair transform reducers have no bound artifact context")
         self._accepted_batch_count += 1
         self._accepted_pair_rows += int(view.num_rows)
+        if {"price_gate_lane", "special_marketability_tick_gap"}.issubset(view.column_names):
+            lane = np.asarray(view.array("price_gate_lane"))
+            gap = np.asarray(view.array("special_marketability_tick_gap"), dtype=np.float64)
+            self._special_gap_audited_rows += int(view.num_rows)
+            self._special_positive_gap_edges += int(np.count_nonzero(
+                (lane == "special_or_marketable") & (gap > 0)
+            ))
         response_outputs = tuple(
             _transform_label(spec)
             for spec in self.plan.transform_specs
@@ -2661,6 +2670,9 @@ class PairReducerSink:
         details: dict[str, object] = {
             "accepted_batch_count": int(self._accepted_batch_count),
             "accepted_pair_rows": int(self._accepted_pair_rows),
+            "special_gap_audited_rows": int(self._special_gap_audited_rows),
+            "special_positive_gap_edges": (int(self._special_positive_gap_edges)
+                if self._special_gap_audited_rows == self._accepted_pair_rows else None),
             "arrow_to_pandas_count": int(self._arrow_to_pandas_count),
             "pandas_dataframe_build_count": int(
                 self._pandas_dataframe_build_count

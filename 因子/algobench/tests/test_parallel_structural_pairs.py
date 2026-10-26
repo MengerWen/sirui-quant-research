@@ -144,7 +144,8 @@ def test_shards_merge_event_maxima_and_exact_candidate_counts_before_weighting(c
         frame = pd.DataFrame(dict(cancel_order_id=[i + 1], cancel_seq=[10 + i],
             replacement_order_id=[4], replacement_submit_seq=[30], edge_score=[.5], abs_delta_t_seconds=[.1]))
         shards.append(dict(index=i, stats=_stats(1), local_best={"signature": frame},
-            bbo_results={"own": BboMatchingResult(pd.DataFrame(), best[best > 0], telemetry, best)}, telemetry_counts={}))
+            bbo_results={"own": BboMatchingResult(pd.DataFrame(), best[best > 0], telemetry, best)}, telemetry_counts={},
+            telemetry_details=dict(special_gap_audited_rows=1, special_positive_gap_edges=i % 2)))
     stats, result = merge_shards(shards[::-1])
     assert stats.order_count == 3 and stats.valid_cancel_count == 2 and stats.accepted_pair_count == count
     expected = np.maximum.reduce(maxima)
@@ -152,6 +153,10 @@ def test_shards_merge_event_maxima_and_exact_candidate_counts_before_weighting(c
     assert result.bbo_results["own"].telemetry["positive_response_candidates"] == count * 7
     assert result.bbo_results["own"].telemetry["observable_transition_candidates"] == 11
     assert result.local_best["signature"].cancel_order_id.tolist() == list(range(1, count+1))
+    assert result.telemetry_details["special_positive_gap_edges"] == count // 2
+    assert result.telemetry_details["special_gap_audited_rows"] == count
+    del shards[0]["telemetry_details"]
+    assert merge_shards(shards)[1].telemetry_details["special_positive_gap_edges"] is None
     assert not result.bbo_results["own"].event_best.flags.writeable
     with pytest.raises(ValueError, match="inventory"):
         merge_shards(shards[:1] + shards[:1])
