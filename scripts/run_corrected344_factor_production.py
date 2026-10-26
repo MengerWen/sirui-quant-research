@@ -490,12 +490,14 @@ def run(args):
                 local_storage_checkpoint(args)
     contexts = ExitStack()
     overlapping = getattr(args, 'overlap_days', 1) == 2
-    if overlapping:
+    shared_pair_shards = identity['resource_configs'].get('production_pair_sharding', {}).get('enabled', False)
+    if overlapping or shared_pair_shards:
         if not current:
             raise ValueError('cross-day production requires the current matched method')
         from algobench.formal_factor_day_pipeline import collect_factor_days
         collection = collect_factor_days(args, identity, manifest, store, preflight['dates'],
-            admit=admit, counters=counters, complete_source=complete_current_source, overlap_days=2)
+            admit=admit, counters=counters, complete_source=complete_current_source,
+            overlap_days=getattr(args, 'overlap_days', 1))
         contexts.callback(collection.close)
         scheduled = ((work.day, work) for work in collection)
     else:

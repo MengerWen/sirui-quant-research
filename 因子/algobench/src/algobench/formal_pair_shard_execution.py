@@ -1,0 +1,58 @@
+"""Execution-only admission for bounded production cancellation shards."""
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, asdict
+import math
+
+
+@dataclass(frozen=True)
+class PairShardExecution:
+    enabled: bool = False
+    max_shards: int = 15
+    minimum_input_rows: int = 250_000
+    minimum_candidate_pairs: int = 50_000_000
+    target_pairs_per_shard: int = 100_000_000
+    memory_mib_per_shard: int = 3072
+    memory_reserve_mib: int = 10240
+    admission_wait_seconds: int = 30
+    ledger: object = None
+    input_rows: int = 0
+
+    def __post_init__(self):
+        if type(self.enabled) is not bool:
+            raise ValueError('pair sharding enabled must be boolean')
+        for name in ('max_shards', 'minimum_input_rows', 'minimum_candidate_pairs',
+                     'target_pairs_per_shard', 'memory_mib_per_shard', 'memory_reserve_mib', 'admission_wait_seconds'):
+            if type(getattr(self, name)) is not int or getattr(self, name) < 1:
+                raise ValueError('pair sharding limits must be positive integers')
+        if not 2 <= self.max_shards <= 15:
+            raise ValueError('production shards reserve one parent CPU within sixteen cores')
+        if self.memory_mib_per_shard > 80*1024 or self.memory_reserve_mib > 100*1024:
+            raise ValueError('pair sharding memory limits exceed the 100 GiB scope')
+        if self.admission_wait_seconds > 60:
+            raise ValueError('pair shard admission may wait at most sixty seconds')
+
+    def requested_shards(self, estimated_pairs):
+        if (not self.enabled or self.input_rows < self.minimum_input_rows
+                or estimated_pairs < self.minimum_candidate_pairs):
+            return 0
+        return min(self.max_shards, max(2, math.ceil(estimated_pairs/self.target_pairs_per_shard)))
+
+    def metadata(self):
+        return {name:value for name, value in asdict(self).items() if name not in {'ledger', 'input_rows'}}
+
+
+_ACTIVE = ContextVar('production_pair_shards', default=None)
+
+
+def current_pair_shard_execution():
+    return _ACTIVE.get() or PairShardExecution()
+
+
+@contextmanager
+def pair_shard_execution(settings):
+    token = _ACTIVE.set(settings)
+    try:
+        yield
+    finally:
+        _ACTIVE.reset(token)

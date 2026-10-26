@@ -3529,7 +3529,19 @@ class _SharedArtifactBuild:
                 projected_columns=self.pair_candidate_projected_columns,
                 pair_candidate_replay=self.pair_candidate_replay,
             )
-            if self.pair_cancel_workers > 1:
+            from .formal_pair_shard_execution import current_pair_shard_execution
+            shard_settings = current_pair_shard_execution()
+            value = None
+            if (shard_settings.enabled and self.pair_cancel_workers == 1
+                    and len(reduction_sinks) == 1 and len(self.pair_candidate_sinks) == 1
+                    and self.pair_cancel_shard_count == 1):
+                from .formal_parallel_production_pairs import produce_parallel_production_pairs
+                value = produce_parallel_production_pairs(lifecycle=lifecycle, prestate=event_prestate,
+                    context=transform_context, sink=reduction_sinks[0], settings=shard_settings,
+                    **producer_arguments)
+            if value is not None:
+                pass
+            elif self.pair_cancel_workers > 1:
                 if len(reduction_sinks) != 1 or len(self.pair_candidate_sinks) != 1 or self.pair_cancel_shard_count != 1 or self.execution.create_parquet_sink or self.compute_pair_logical_fingerprint or self.collect_pair_replacement_order_ids:
                     raise ValueError("parallel structural pairs require one support sink and no persisted pair rows")
                 from .formal_parallel_structural_pairs import produce_parallel_structural_pairs

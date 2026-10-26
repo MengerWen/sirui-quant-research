@@ -2608,7 +2608,7 @@ class PairReducerSink:
             transform_errors=MappingProxyType(
                 {spec.identity: exc for spec, exc in self._transform_errors.items()}
             ),
-            bbo_results=MappingProxyType({spec.identity: collector.finish() for spec, collector in self._bbo_collectors.items()}),
+            bbo_results=MappingProxyType(self._finish_bbo_results()),
             telemetry_counts=self.plan.telemetry_counts,
             telemetry_details=MappingProxyType(self.telemetry_details()),
         )
@@ -2625,6 +2625,9 @@ class PairReducerSink:
                 ),
             )
         return self.result
+
+    def _finish_bbo_results(self):
+        return {spec.identity: collector.finish() for spec, collector in self._bbo_collectors.items()}
 
     def abort(self, exc: BaseException) -> None:
         for reducer in self.locals.values():
@@ -2668,6 +2671,8 @@ class PairReducerSink:
 
     def telemetry_details(self) -> dict[str, object]:
         details: dict[str, object] = {
+            **({'production_pair_admission':dict(self._production_shard_admission)}
+               if hasattr(self, '_production_shard_admission') else {}),
             "accepted_batch_count": int(self._accepted_batch_count),
             "accepted_pair_rows": int(self._accepted_pair_rows),
             "special_gap_audited_rows": int(self._special_gap_audited_rows),

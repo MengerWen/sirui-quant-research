@@ -6,6 +6,16 @@
   "mimalloc_allow_thp": false,
   "measured_range_priority_codes_by_date": {"2025-11-18": ["301638"]},
   "pair_batch_workers": 1,
+  "production_pair_sharding": {
+    "enabled": false,
+    "max_shards": 15,
+    "minimum_input_rows": 250000,
+    "minimum_candidate_pairs": 50000000,
+    "target_pairs_per_shard": 100000000,
+    "memory_mib_per_shard": 3072,
+    "memory_reserve_mib": 10240,
+    "admission_wait_seconds": 30
+  },
   "scheduler": {
     "extract_workers": 1,
     "compute_workers": 12,

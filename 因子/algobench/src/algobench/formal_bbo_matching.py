@@ -395,6 +395,18 @@ def _accumulate_indexed_edges_impl(slots, data, scores, count, event, winners, v
 _accumulate_indexed_edges = njit(cache=True, nogil=True)(_accumulate_indexed_edges_impl) if njit else _accumulate_indexed_edges_impl
 
 
+def _merge_graph_edges(slots, data, scores, count, incoming, values, source_offset):
+    for row in range(len(values)):
+        count = _put_edge(slots, data, scores, count,
+            incoming[0, row], incoming[1, row], incoming[2, row], values[row],
+            incoming[3, row], incoming[4, row], incoming[5, row],
+            incoming[6, row], incoming[7, row], source_offset + incoming[8, row])
+    return count
+
+
+_merge_graph_edges = njit(cache=True, nogil=True)(_merge_graph_edges) if njit else _merge_graph_edges
+
+
 class BboEdgeAccumulator:
     """逐批保留完整图的唯一边，使用原始整数键核对哈希碰撞。"""
 
@@ -413,6 +425,16 @@ class BboEdgeAccumulator:
         self.count = _accumulate_edges(self.slots, self.data, self.scores, self.count,
             event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq, self.source_count)
         self.source_count += len(event)
+
+    def merge_graph(self, data, scores, source_count):
+        """Append an ordered shard's complete unique graph using original winners."""
+        if (data.shape != (9, len(scores)) or source_count < 0
+                or len(scores) and (data[8].min() < 0 or data[8].max() >= source_count)):
+            raise ValueError("BBO shard graph has invalid source ordinals")
+        self._reserve(len(scores))
+        self.count = _merge_graph_edges(self.slots, self.data, self.scores, self.count,
+            data, scores, self.source_count)
+        self.source_count += source_count
 
     def _reserve(self, incoming):
         needed = self.count + incoming
@@ -1832,6 +1854,35 @@ class BboResponseCollector:
         # Later scorers need selected edges and event support, not the candidate graph.
         self.edges = self.edges.iloc[:0].copy()
         return self._finished
+
+    def export_graph(self):
+        """Transfer bounded graph winners before the global matching step."""
+        if self._finished is not None or self._edge_runs or self.whole_day_actions or self.record_action_diagnostics:
+            raise ValueError("BBO graph export requires an unfinished production collector")
+        graph = (self._accumulator._complete_graph()
+                 if hasattr(self._accumulator, "_complete_graph") else self._accumulator)
+        order = np.argsort(graph.data[8, :graph.count], kind="stable")
+        return dict(data=graph.data[:, order].copy(), scores=graph.scores[order].copy(),
+            source_count=self._accumulator.source_count, best=self.best.copy(),
+            positive_count=self.positive_count, rejected_count=self.rejected_count,
+            traversal_diagnostics=dict(self.traversal_diagnostics), elapsed=self.elapsed)
+
+    def merge_graph(self, graph):
+        if self._finished is not None or self.support_only or self._edge_runs:
+            raise ValueError("BBO graph merge requires an unfinished production collector")
+        if graph["best"].shape != self.best.shape:
+            raise ValueError("BBO shard graph belongs to a different event axis")
+        if not isinstance(self._accumulator, BboEdgeAccumulator):
+            if self._accumulator.count:
+                raise ValueError("BBO graph merge must start before candidate consumption")
+            self._accumulator = BboEdgeAccumulator()
+        self._accumulator.merge_graph(graph["data"], graph["scores"], graph["source_count"])
+        np.maximum(self.best, graph["best"], out=self.best)
+        self.positive_count += graph["positive_count"]
+        self.rejected_count += graph["rejected_count"]
+        self.elapsed += graph["elapsed"]
+        for name, value in graph["traversal_diagnostics"].items():
+            self.traversal_diagnostics[name] += value
 
     def retained_bytes(self):
         histograms = sum(array.nbytes for entry in self._day_actions.values()

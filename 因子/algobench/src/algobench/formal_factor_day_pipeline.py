@@ -34,8 +34,13 @@ def collect_factor_days(args, identity, manifest, store, dates, *, admit, counte
     pipeline = shared = None
     try:
         with factory(max_workers=settings.streaming_compute_workers_after_extraction) as executor:
+            from snapshot.resource_ledger import ResourceLedger
+            shard_config = identity['resource_configs'].get('production_pair_sharding', {})
+            ledger = (ResourceLedger(str(args.hot_root/'pair-resource-ledger'),
+                settings.streaming_compute_workers_after_extraction, settings.streaming_memory_budget_bytes)
+                if shard_config.get('enabled', False) else None)
             shared = SharedCompute(executor, workers=settings.streaming_compute_workers_after_extraction,
-                memory_bytes=settings.streaming_memory_budget_bytes)
+                memory_bytes=settings.streaming_memory_budget_bytes, resource_ledger=ledger)
             pipeline = DayPipeline(max_days=overlap_days, admission=shared)
             def collect(day, tail):
                 admit(day)

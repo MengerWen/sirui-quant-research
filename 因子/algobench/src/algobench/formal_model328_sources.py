@@ -53,6 +53,10 @@ def resource_settings(resources):
         validate_date(day)
         validate_codes(codes)
     pair_workers = resources.get("pair_batch_workers", 1)
+    from .formal_pair_shard_execution import PairShardExecution
+    shards = PairShardExecution(**resources.get('production_pair_sharding', {}))
+    if shards.enabled and pair_workers != 1:
+        raise ValueError('production pair sharding and pair batch threads cannot share the same CPU reservation')
     if type(pair_workers) is not int or pair_workers not in (1, 3):
         raise ValueError("pair batch workers must be one or three")
     if (settings.compute_workers + settings.parser_threads_per_stream + pair_workers - 1 > settings.quota.cpu_cores
@@ -320,8 +324,15 @@ class ModelSources:
         try:
             with ThreadPoolExecutor(max_workers=1) as audit_pool:
                 try:
-                    old_runner.main(argv, scheduler_factory=scheduler_factory, day_finalizer=finalize_auxiliary,
-                        day_manifest_ready=start_order_audit, day_manifest_validated=validated_manifest)
+                    from .formal_pair_shard_execution import PairShardExecution, pair_shard_execution
+                    shared = getattr(self.args, 'shared_compute', None)
+                    shards = PairShardExecution(**self.resources.get('production_pair_sharding', {}),
+                        ledger=getattr(shared, 'resource_ledger', None))
+                    if shards.enabled and shards.ledger is None:
+                        raise ValueError('production pair sharding requires the shared day compute ledger')
+                    with pair_shard_execution(shards):
+                        old_runner.main(argv, scheduler_factory=scheduler_factory, day_finalizer=finalize_auxiliary,
+                            day_manifest_ready=start_order_audit, day_manifest_validated=validated_manifest)
                 except Exception as runner_error:
                     for future in audits.values():
                         try:

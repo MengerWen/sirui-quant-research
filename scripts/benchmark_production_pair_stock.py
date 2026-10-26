@@ -18,6 +18,9 @@ def main():
         parser.add_argument('--' + name, type=Path, required=True)
     for name in ('expected-revision', 'date', 'code'):
         parser.add_argument('--' + name, required=True)
+    parser.add_argument('--resource-config', type=Path)
+    parser.add_argument('--require-shards', action='store_true')
+    parser.add_argument('--pair-batch-workers', type=int, choices=(1, 3), default=1)
     args = parser.parse_args()
     repo = args.repo.resolve()
     revision = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True).strip()
@@ -36,6 +39,9 @@ def main():
     from algobench.formal_factor_resources import observe_scope_resources
     from algobench.formal_f40_execution import F40Execution
     from algobench.formal_pair_batch_execution import PairBatchExecution
+    from algobench.formal_pair_shard_execution import PairShardExecution
+    from snapshot.resource_ledger import ResourceLedger
+    from production_pair_burst_evidence import capture_bursts
     from algobench.replay_options import ReplayOptions
     from algobench.artifact_io import ObjectPublication
     from algobench.formal_raw_bank_startup import native_allocation_environment
@@ -72,8 +78,17 @@ def main():
         raise ValueError('股票原始输入覆盖不符')
     item = items[0]
     read_done = scope_sample()
+    execution_config = json.loads(args.resource_config.read_bytes()) if args.resource_config else {}
+    shards = PairShardExecution(**execution_config.get('production_pair_sharding', {}),
+        ledger=ResourceLedger(str(args.hot/'resource-ledger'), 16, 80*1024**3))
+    if shards.enabled and args.pair_batch_workers != 1:
+        raise ValueError('stock benchmark cannot combine pair sharding and batch threads')
+    base_bytes = item.input_rows*execution_config.get('scheduler', {}).get('streaming_memory_bytes_per_input_row', 20000)
+    base_lease = shards.ledger.acquire(args.pair_batch_workers, base_bytes, label='stock')
+    if base_lease is None:
+        raise ValueError('stock benchmark input exceeds its compute memory envelope')
     replay = ReplayOptions(runtime['structural_calibration']['replay_options']['version'], True)
-    with local_parameter_sources(sources):
+    with base_lease, local_parameter_sources(sources):
         gate = load_frozen_gate_bundle(args.runtime, window_spec=window)
         consumer = FormalPanelConsumer(cfg=cfg, output_root=args.hot/'engine',
             preregister_path=repo/'PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml',
@@ -82,13 +97,17 @@ def main():
             pair_scoring_mode='stream', event_replay_mode='fused', response_execution_mode='optimized',
             capture_exactness_evidence=True, derived_scratch_root=args.hot/'derived', derived_run_id='stock-benchmark',
             window_spec=window, candidate_gate_config=gate.gate, frozen_gate_bundle_hash=gate.bundle_sha256,
-            replay_options=replay, pair_batch_resources=PairBatchExecution(workers=1),
+            replay_options=replay, pair_shard_resources=shards,
+            pair_batch_resources=PairBatchExecution(workers=args.pair_batch_workers,
+                parallel_lock=str(args.hot/'pair-batch.lock')),
             f40_resources=F40Execution(matching_lock=str(args.hot/'matching.lock'),
                 candidate_memory_bytes=1024**3, business_revision=revision),
             release_worker_memory=False)
         stock_start = scope_sample()
-        old = consumer(item).payload
+        with capture_bursts() as burst_evidence:
+            old = consumer(item).payload
         stock_done = scope_sample()
+    actual_shards = old['pair_reduction_telemetry'].get('production_pair_shards', 0)
     cancel = CancellationConsumer(replay_options=replay)(item).payload
     depth = DepthConsumer(replay_options=replay)(item).payload
     auxiliaries_done = scope_sample()
@@ -109,9 +128,13 @@ def main():
         scientific_identity=dict(runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest(),
             runtime_content_sha256=runtime['bundle_content_sha256'], feature_scope_sha256=manifest['content_sha256']),
         allocation=allocation, resources=resources, queries=queries, old=old, cancel=cancel, depth=depth,
+        burst_evidence=burst_evidence,
+        execution=dict(pair_sharding=shards.metadata(), actual_shards=actual_shards,
+            pair_batch_workers=args.pair_batch_workers, ledger=shards.ledger.snapshot()),
         measurements=dict(read=measure(before, read_done), old=measure(stock_start, stock_done),
             auxiliary=measure(stock_done, auxiliaries_done), through_scores=measure(before, auxiliaries_done)),
-        raw_data_persisted=False, complete_day_receipt=False, passed=True)
+        raw_data_persisted=False, complete_day_receipt=False,
+        passed=not args.require_shards or actual_shards >= 2)
     def encode(value):
         if isinstance(value, np.generic): return value.item()
         if isinstance(value, (Path, pd.Timestamp)): return str(value)
@@ -132,7 +155,9 @@ def main():
                     raise ValueError('股票基线产物持久回读不符')
                 retained.append(dict(path=str(target), local_path=str(path), sha256=digest, bytes=path.stat().st_size))
     (args.output/'retained.json').write_text(json.dumps(retained, indent=2), encoding='utf-8')
-    print(json.dumps(dict(passed=True, measurements=result['measurements'], retained_bytes=sum(r['bytes'] for r in retained))), flush=True)
+    print(json.dumps(dict(passed=result['passed'], measurements=result['measurements'], retained_bytes=sum(r['bytes'] for r in retained))), flush=True)
+    if not result['passed']:
+        raise ValueError('stock benchmark did not admit required shards; completed serial evidence was retained')
 
 
 if __name__ == '__main__':

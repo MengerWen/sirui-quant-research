@@ -1,0 +1,220 @@
+"""Parallel pair scores with canonical serial order-dependent reductions."""
+from __future__ import annotations
+
+from dataclasses import fields, replace
+import multiprocessing as mp
+import os
+import time
+
+import numpy as np
+
+from .formal_pair_reducers import PairReducerSink
+from .formal_parallel_structural_pairs import _freeze_input, _initialize_structural_shard
+
+
+_FORK_INPUT = None
+
+
+class _GraphShardSink(PairReducerSink):
+    def _finish_bbo_results(self):
+        return {spec.identity:collector.export_graph() for spec, collector in self._bbo_collectors.items()}
+
+
+def estimate_candidate_pairs(prepared, horizon_seconds):
+    """A time-window upper bound; it changes execution only, never candidate gates."""
+    if not len(prepared.orders) or not len(prepared.cancels):
+        return 0
+    times = np.sort(prepared.orders.submit_ts_ns, kind='stable')
+    centers = prepared.cancels.cancel_ts_ns
+    radius = int(round(horizon_seconds*1_000_000_000))
+    if centers.min() < np.iinfo(np.int64).min+radius or centers.max() > np.iinfo(np.int64).max-radius:
+        return len(times)*len(centers)
+    return int(np.sum(np.searchsorted(times, centers+radius, side='right')
+        - np.searchsorted(times, centers-radius, side='left'), dtype=np.int64))
+
+
+def _run_shard(index):
+    from .formal_engine import _produce_pair_candidate_source
+    from .formal_pair_batch_execution import PairBatchExecution, pair_batch_execution
+    source = _FORK_INPUT
+    started, cpu = time.perf_counter(), time.process_time()
+    sink = _GraphShardSink(source['plan'], response_execution_mode='optimized',
+        capture_exactness_evidence=False)
+    sink.bind_context(source['context'])
+    with pair_batch_execution(PairBatchExecution()):
+        value = _produce_pair_candidate_source(source['lifecycle'], source['prestate'],
+            pair_candidate_sinks=(sink,), cancel_shard_index=index,
+            cancel_shard_count=source['shards'], cancel_shard_mode='contiguous', **source['kwargs'])
+    result = value._pair_reduction_result
+    return dict(index=index, pid=os.getpid(), stats=value.stats,
+        local_best=dict(result.local_best), transformed_local_best=dict(result.transformed_local_best),
+        transform_errors=dict(result.transform_errors), graphs=dict(result.bbo_results),
+        details=dict(result.telemetry_details), stream=dict(value.stream_telemetry),
+        wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
+
+
+def merge_local_frames(current, incoming):
+    from .formal_pairing import reduce_local_best
+    for key, frame in incoming.items():
+        current[key] = reduce_local_best(current.get(key), frame)
+
+
+def split_production_plan(plan, collectors):
+    from .formal_pair_reducers import PairReductionPlan
+    serial_bbo = []
+    for spec, collector in collectors.items():
+        # With duplicate event coordinates, original stream ordinals can order
+        # distinct graph nodes. Keep that collector on the canonical stream.
+        axis = np.rec.fromarrays((collector.ts, collector.seq))
+        if (plan.bbo_support_only or plan.bbo_whole_day_actions or plan.bbo_record_action_diagnostics
+                or len(np.unique(axis)) != len(axis)):
+            serial_bbo.append(spec)
+    serial_signatures = set(spec.signature for spec in (*plan.group_specs, *plan.burst_specs, *serial_bbo))
+    serial = PairReductionPlan(tuple(signature for signature in plan.signatures if signature in serial_signatures),
+        group_specs=plan.group_specs, burst_specs=plan.burst_specs, bbo_specs=tuple(serial_bbo),
+        bbo_support_only=plan.bbo_support_only, bbo_whole_day_actions=plan.bbo_whole_day_actions,
+        bbo_record_action_diagnostics=plan.bbo_record_action_diagnostics)
+    parallel = replace(plan, group_specs=(), burst_specs=(),
+        bbo_specs=tuple(spec for spec in plan.bbo_specs if spec not in serial_bbo))
+    return serial, parallel
+
+
+def produce_parallel_production_pairs(*, lifecycle, prestate, context, sink, settings, **kwargs):
+    """Return None before mutation when the bounded fork path cannot be admitted."""
+    from concurrent.futures import ProcessPoolExecutor
+    from .formal_engine import _produce_pair_candidate_source
+    from .formal_pair_stream import PreparedPairCandidateInputs
+    from .formal_pairing import _prepare_order_columns, _flatten_cancel_columns, _build_child_event_csr
+    from .formal_pair_reducers import _response_winner_exactness_evidence, _transform_label, _is_response_logic
+    from .formal_exactness import identities_sha256
+    from snapshot.resource_ledger import scope_memory_headroom
+    if not settings.enabled:
+        return None
+    sink._production_shard_admission = dict(enabled=True, input_rows=settings.input_rows,
+        status='serial', reason='input_or_runtime_ineligible')
+    if (settings.input_rows < settings.minimum_input_rows
+            or 'fork' not in mp.get_all_start_methods() or settings.ledger is None
+            or sink.response_execution_mode != 'optimized' or kwargs.get('pair_candidate_replay') is not None
+            or kwargs.get('candidate_batch_workers', 1) != 1):
+        return None
+    prepared = kwargs.get('prepared_inputs')
+    if prepared is None:
+        orders = _prepare_order_columns(lifecycle)
+        prepared = PreparedPairCandidateInputs(orders, _flatten_cancel_columns(orders), _build_child_event_csr(orders))
+    estimated = estimate_candidate_pairs(prepared, kwargs['max_wall_seconds'])
+    requested = settings.requested_shards(estimated)
+    sink._production_shard_admission.update(estimated_pairs=estimated, requested_shards=requested,
+        reason='candidate_threshold' if not requested else 'cpu_or_memory_budget')
+    if not requested:
+        return None
+    admission_started = time.perf_counter()
+    lease = None
+    with settings.ledger.child_admission() as admission:
+        if admission is not None:
+            while True:
+                expired = time.perf_counter()-admission_started >= settings.admission_wait_seconds
+                lease = settings.ledger.acquire(requested, settings.memory_mib_per_shard*1024**2,
+                    label=f"pair-shards:{context.date}/{context.code}", allow_fewer=True,
+                    admission_token=admission,
+                    headroom_bytes=scope_memory_headroom(reserve_bytes=settings.memory_reserve_mib*1024**2))
+                if lease is not None and (lease.slots == requested or expired):
+                    break
+                if lease is not None:
+                    lease.release()
+                    lease = None
+                if expired:
+                    break
+                time.sleep(.05)
+    sink._production_shard_admission['wait_seconds'] = time.perf_counter()-admission_started
+    if lease is None:
+        return None
+    if lease.slots < 2:
+        lease.release()
+        return None
+    global _FORK_INPUT
+    if _FORK_INPUT is not None:
+        lease.release()
+        raise RuntimeError('production pair fork input is already active')
+    try:
+        original_plan = sink.plan
+        serial_plan, parallel_plan = split_production_plan(original_plan, sink._bbo_collectors)
+        serial_sink = PairReducerSink(serial_plan, response_execution_mode='optimized')
+        serial_sink.bind_context(context)
+        child_kwargs = dict(kwargs, prepared_inputs=prepared, compute_logical_fingerprint=False,
+            collect_replacement_order_ids=False,
+            execution=replace(kwargs['execution'], create_parquet_sink=False, persist_full_pairs=False))
+        shared = dict(lifecycle=lifecycle, prestate=prestate, context=context, plan=parallel_plan,
+            kwargs=child_kwargs, shards=lease.slots)
+        _freeze_input(shared)
+    except BaseException:
+        lease.release()
+        raise
+    sink._production_shard_admission.update(status='parallel', reason='admitted', granted_shards=lease.slots)
+    _FORK_INPUT = shared
+    started = time.perf_counter()
+    local, transformed, errors, records, shard_stats = {}, {}, {}, [], []
+    children_details = []
+    phases = {}
+    try:
+        with lease, ProcessPoolExecutor(max_workers=lease.slots, mp_context=mp.get_context('fork'),
+                initializer=_initialize_structural_shard) as pool:
+            futures = [pool.submit(_run_shard, index) for index in range(lease.slots)]
+            serial_started = time.perf_counter()
+            value = _produce_pair_candidate_source(lifecycle, prestate,
+                pair_candidate_sinks=(serial_sink,), **dict(kwargs, prepared_inputs=prepared))
+            serial_seconds = time.perf_counter()-serial_started
+            for index in range(lease.slots):
+                row = futures[index].result()
+                futures[index] = None
+                if row['index'] != index:
+                    raise ValueError('production shard inventory differs from canonical order')
+                merge_local_frames(local, row['local_best'])
+                merge_local_frames(transformed, row['transformed_local_best'])
+                for key, error in row['transform_errors'].items():
+                    errors.setdefault(key, error)
+                for spec in parallel_plan.bbo_specs:
+                    sink._bbo_collectors[spec].merge_graph(row['graphs'][spec.identity])
+                shard_stats.append(row['stats'])
+                children_details.append(row['details'])
+                for name, seconds in row['stream'].get('phase_seconds', {}).items():
+                    phases[name] = phases.get(name, 0.)+seconds
+                records.append({name:row[name] for name in ('index', 'pid', 'wall_seconds', 'cpu_seconds')})
+                del row
+    finally:
+        _FORK_INPUT = None
+    # Original serial summary remains authoritative; the independent partitions
+    # must cover exactly the same candidates and every scientific gate count.
+    invariant_counts = [field.name for field in fields(value.stats) if field.name.endswith('_count')
+        and field.name not in {'order_count', 'valid_cancel_count', 'batch_count', 'max_raw_pair_count'}]
+    for name in invariant_counts:
+        if sum(getattr(stats, name) for stats in shard_stats) != getattr(value.stats, name):
+            raise ValueError(f'production pair shards changed {name}')
+    serial_result = value._pair_reduction_result
+    bbo = dict(serial_result.bbo_results)
+    bbo.update({spec.identity:sink._bbo_collectors[spec].finish() for spec in parallel_plan.bbo_specs})
+    details = dict(serial_result.telemetry_details)
+    details['production_pair_admission'] = dict(sink._production_shard_admission)
+    details['response_plan'] = dict(original_plan.response_plan.manifest)
+    details.update(production_pair_shards=lease.slots, production_pair_estimated_candidates=estimated,
+        production_pair_serial_seconds=serial_seconds, production_pair_wall_seconds=time.perf_counter()-started,
+        production_pair_reserved_bytes=lease.memory_bytes, production_pair_requested_shards=requested,
+        production_pair_shard_records=records, production_pair_serial_bbo_specs=len(serial_plan.bbo_specs))
+    for name in ('special_gap_audited_rows', 'special_positive_gap_edges'):
+        values = [row.get(name) for row in children_details]
+        details[name] = sum(values) if all(value is not None for value in values) else None
+    details['signature_metrics_shards'] = [row.get('signatures', {}) for row in children_details]
+    details['response_execution_shards'] = children_details
+    if sink.capture_exactness_evidence:
+        winners = {_transform_label(spec):_response_winner_exactness_evidence(transformed[spec.identity])
+            for spec in original_plan.transform_specs if _is_response_logic(spec.base_logic)}
+        details['response_winner_exactness_evidence'] = winners
+        details['response_winner_exactness_sha256'] = identities_sha256(winners)
+    merged = replace(serial_result, local_best=local, transformed_local_best=transformed,
+        transform_errors=errors, bbo_results=bbo, telemetry_counts=original_plan.telemetry_counts,
+        telemetry_details=details)
+    value._pair_reduction_result = sink.result = merged
+    telemetry = dict(value.stream_telemetry)
+    telemetry['production_pair_shards'] = {name:value for name, value in details.items() if name.startswith('production_pair_')}
+    telemetry['parallel_phase_cpu_seconds'] = phases
+    value._stream_telemetry = telemetry
+    return value

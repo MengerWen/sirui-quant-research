@@ -1,0 +1,287 @@
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+import threading
+
+import numpy as np
+import pandas as pd
+from pandas.testing import assert_frame_equal
+import pytest
+
+from algobench.formal_bbo_matching import BboEdgeAccumulator
+from algobench.formal_pair_shard_execution import PairShardExecution
+from algobench.formal_parallel_production_pairs import merge_local_frames, split_production_plan
+from algobench.formal_pair_reducers import PairReductionPlan, PairScoreSignature, BurstReductionSpec, GroupReductionSpec
+from snapshot.day_pipeline import SharedCompute
+from snapshot.resource_ledger import ResourceLedger
+
+
+def _graph_rows():
+    # Duplicate graph keys include complete ties, score ties with different
+    # action priorities, and a later better score. Winning payload is observable.
+    return pd.DataFrame(dict(event=[0, 1, 0, 0, 1, 2, 2, 0], side=[0]*8,
+        replacement=[10, 11, 10, 10, 11, 12, 12, 13],
+        score=[.5, .6, .5, .5, .7, .8, .8, .9],
+        action_ts=[100, 101, 100, 99, 101, 105, 105, 106],
+        action_seq=[5, 6, 5, 4, 6, 8, 8, 9],
+        cancel=[3, 4, 3, 2, 4, 5, 5, 6],
+        new_ts=[90, 91, 999, 89, 91, 92, 999, 93],
+        new_seq=[1, 2, 99, 1, 2, 3, 99, 4]))
+
+
+def _append(graph, frame):
+    graph.append(*(frame[name].to_numpy(dtype=np.float64 if name=='score' else np.int64)
+        for name in ('event', 'side', 'replacement', 'score', 'action_ts', 'action_seq', 'cancel', 'new_ts', 'new_seq')))
+
+
+@pytest.mark.parametrize('shards', [2, 3, 4, 8])
+def test_graph_shards_preserve_complete_ties_source_ordinals_and_global_matching(shards):
+    source = _graph_rows()
+    reference = BboEdgeAccumulator()
+    _append(reference, source)
+    merged = BboEdgeAccumulator()
+    for positions in np.array_split(np.arange(len(source)), shards):
+        part = BboEdgeAccumulator()
+        _append(part, source.iloc[positions])
+        order = np.argsort(part.data[8, :part.count], kind='stable')
+        merged.merge_graph(part.data[:, order], part.scores[order], part.source_count)
+    ts, seq = np.array([10, 20, 30]), np.array([1, 2, 3])
+    assert_frame_equal(merged.frame(ts, seq), reference.frame(ts, seq), check_exact=True)
+    assert_frame_equal(merged.match(ts, seq, .1), reference.match(ts, seq, .1), check_exact=True)
+    assert merged.source_count == len(source)
+    assert merged.frame(ts, seq).loc[lambda row:row.replacement_order_id.eq(12), 'replacement_submit_ts'].tolist() == [92]
+
+
+def test_local_winner_merge_keeps_contractual_tie_order_and_all_response_payloads():
+    frame = pd.DataFrame(dict(cancel_order_id=[1, 1, 1, 2], cancel_seq=[2, 2, 2, 4],
+        replacement_order_id=[11, 10, 9, 20], replacement_submit_seq=[3, 3, 3, 5],
+        edge_score=[.5, .5, .5, np.nan], abs_delta_t_seconds=[.1, .1, .1, .1],
+        response_source=['first', 'second', 'third', 'missing']))
+    from algobench.formal_pairing import reduce_local_best
+    expected = reduce_local_best(None, frame)
+    for pieces in (2, 3, 4):
+        merged = {}
+        for positions in np.array_split(np.arange(len(frame)), pieces):
+            merge_local_frames(merged, {'signature':reduce_local_best(None, frame.iloc[positions])})
+        assert_frame_equal(merged['signature'], expected, check_exact=True)
+
+
+def test_shard_configuration_is_off_by_default_and_workload_threshold_changes_only_admission():
+    settings = PairShardExecution(input_rows=1_000_000)
+    assert settings.requested_shards(3_000_000_000) == 0
+    enabled = replace(settings, enabled=True)
+    assert enabled.requested_shards(49_999_999) == 0
+    assert enabled.requested_shards(300_000_000) == 3
+    assert enabled.requested_shards(3_000_000_000) == 15
+    assert replace(enabled, input_rows=1).requested_shards(3_000_000_000) == 0
+    assert 'ledger' not in enabled.metadata() and 'input_rows' not in enabled.metadata()
+    with pytest.raises(ValueError):
+        replace(enabled, max_shards=16)
+
+
+def test_stock_external_and_child_leases_share_one_budget_and_release_after_failure(tmp_path):
+    ledger = ResourceLedger(str(tmp_path/'ledger'), 4, 1000)
+    started, finish = threading.Event(), threading.Event()
+    def stock():
+        started.set()
+        assert finish.wait(10)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        shared = SharedCompute(pool, workers=4, memory_bytes=1000, resource_ledger=ledger)
+        future = shared.try_submit(600, stock)
+        assert started.wait(5)
+        try:
+            with ledger.acquire(3, 150, allow_fewer=True, label='shards') as child:
+                assert child.slots == 2 and child.memory_bytes == 300
+                assert shared.try_submit(200, lambda:None) is None
+                with shared.external(1):
+                    assert ledger.snapshot()['active_slots'] == 4
+                    assert ledger.acquire(1) is None
+                with pytest.raises(RuntimeError):
+                    with ledger.acquire(1):
+                        raise RuntimeError('worker failure')
+        finally:
+            finish.set()
+        future.result(timeout=5)
+    observed = ledger.snapshot()
+    assert observed['active_slots'] == observed['reserved_bytes'] == 0
+    assert observed['peak_slots'] == 4 and observed['peak_reserved_bytes'] == 900
+
+
+def test_actual_memory_headroom_reduces_shards_even_when_book_budget_is_free(tmp_path):
+    ledger = ResourceLedger(str(tmp_path/'ledger'), 16, 10000)
+    with ledger.acquire(15, 100, allow_fewer=True, headroom_bytes=230) as lease:
+        assert lease.slots == 2
+        assert lease.memory_bytes == 200
+    assert ledger.acquire(15, 100, allow_fewer=True, headroom_bytes=99) is None
+
+
+@pytest.mark.parametrize('shards', [2, 3, 5])
+def test_cancellation_partition_keeps_canonical_burst_groups_fingerprint_and_winners(tmp_path, monkeypatch, shards):
+    from test_formal_pair_reducers import _store, _artifacts
+    from algobench.formal_engine import _produce_pair_candidate_source
+    from algobench.formal_pair_execution import plan_pair_execution
+    from algobench.formal_pair_reducers import PairReducerSink
+    from algobench.formal_pairing import PairCandidateBatchConfig
+    from algobench.formal_response_engine import build_pair_stock_context
+    import algobench.formal_parallel_production_pairs as parallel
+    lifecycle, prestate, store, original = _store(tmp_path, replacements=9, include_groups=True)
+    context = _artifacts(lifecycle, prestate, store)
+    context = replace(context, pair_stock_context=build_pair_stock_context(context, include_responses=False))
+    plan = original.plan
+    kwargs = dict(execution=plan_pair_execution(phase='score', train_artifact_mode='sufficient',
+        pair_scoring_mode='stream', has_active_pair_specs=True), pair_scoring_mode='stream',
+        pair_candidate_staging_path=None, date=context.date, code=context.code,
+        batch_config=PairCandidateBatchConfig(cancel_batch_size=2, max_pairs_per_batch=3))
+    reference = PairReducerSink(plan, response_execution_mode='optimized')
+    reference.bind_context(context)
+    expected = _produce_pair_candidate_source(lifecycle, prestate, pair_candidate_sinks=(reference,), **kwargs)
+    serial_plan, child_plan = split_production_plan(plan, {})
+    assert serial_plan.burst_specs == plan.burst_specs and child_plan.burst_specs == ()
+    serial_sink = PairReducerSink(serial_plan, response_execution_mode='optimized')
+    serial_sink.bind_context(context)
+    serial = _produce_pair_candidate_source(lifecycle, prestate, pair_candidate_sinks=(serial_sink,), **kwargs)
+    monkeypatch.setattr(parallel, '_FORK_INPUT', dict(lifecycle=lifecycle, prestate=prestate,
+        context=context, plan=child_plan, shards=shards,
+        kwargs=dict(kwargs, compute_logical_fingerprint=False, collect_replacement_order_ids=False)))
+    merged, rows = {}, []
+    for index in range(shards):
+        row = parallel._run_shard(index)
+        import pickle
+        row = pickle.loads(pickle.dumps(row))
+        rows.append(row)
+        merge_local_frames(merged, row['local_best'])
+    assert sum(row['stats'].candidate_row_count for row in rows) == expected.stats.candidate_row_count
+    for key, frame in reference.result.local_best.items():
+        assert_frame_equal(merged[key], frame, check_exact=True)
+    assert serial_sink.result.burst_evidence == reference.result.burst_evidence
+    assert serial.summary.logical_fingerprint == expected.summary.logical_fingerprint
+    np.testing.assert_array_equal(serial.summary.replacement_order_ids, expected.summary.replacement_order_ids)
+    for name in ('split_groups', 'merge_groups'):
+        for spec, groups in getattr(reference.result, name).items():
+            for key, frame in groups.items():
+                assert_frame_equal(getattr(serial_sink.result, name)[spec][key], frame, check_exact=True)
+
+
+@pytest.mark.parametrize('own', [True, False])
+def test_bbo_collector_graph_transfer_keeps_counts_support_and_final_matching(own):
+    from test_formal_bbo_matching import _fixture, _pairs, _ts, PARAMS
+    from algobench.formal_bbo_matching import BboResponseCollector
+    artifacts = _fixture(side='B' if own else 'S', old_price=99 if own else 105)
+    params = replace(PARAMS, registered_logic='best_quote_response_own_bbo' if own else 'best_quote_response_opposite_bbo')
+    reference, merged = (BboResponseCollector(artifacts, params) for _ in range(2))
+    for value in (.4, .9, .9, np.nextafter(.9, 1.)):
+        batch = _pairs(edge_score=[value], side=['B' if own else 'S'])
+        reference.consume(batch)
+        part = BboResponseCollector(artifacts, params)
+        part.consume(batch)
+        merged.merge_graph(part.export_graph())
+    expected, observed = reference.finish(), merged.finish()
+    assert_frame_equal(observed.matches, expected.matches, check_exact=True)
+    np.testing.assert_array_equal(observed.best_positive.view(np.uint64), expected.best_positive.view(np.uint64))
+    for key in ('positive_response_candidates', 'penalty_rejected_candidates', 'matching_graph_edges', 'matched_edges'):
+        assert observed.telemetry[key] == expected.telemetry[key]
+
+
+def test_disabled_path_returns_before_preparation_or_resource_access():
+    from algobench.formal_parallel_production_pairs import produce_parallel_production_pairs
+    assert produce_parallel_production_pairs(lifecycle=None, prestate=None, context=None,
+        sink=None, settings=PairShardExecution()) is None
+
+
+def test_pending_heavy_stock_admission_drains_capacity_without_preempting_active_work(tmp_path):
+    ledger = ResourceLedger(str(tmp_path/'ledger'), 4, 1000)
+    with ledger.acquire(1, 200, label='heavy-stock'):
+        other = ledger.acquire(2, 400, label='already-running')
+        with ledger.child_admission() as token:
+            assert token is not None
+            assert ledger.acquire(1, 100, label='new-stock') is None
+            with ledger.child_admission() as second:
+                assert second is None
+            other.release()
+            with ledger.acquire(3, 200, allow_fewer=True, admission_token=token) as children:
+                assert children.slots == 3
+                assert ledger.snapshot()['active_slots'] == 4
+        with ledger.acquire(1, 100):
+            assert ledger.snapshot()['active_slots'] == 2
+    assert 'child_admission' not in ledger.snapshot()
+
+
+def test_output_comparison_detects_one_bit_signed_zero_missing_and_dtype():
+    from compare_production_pair_stock import frame_bit_comparison
+    frame = pd.DataFrame({'value': [1., 0., np.nan]})
+    assert frame_bit_comparison(frame, frame.copy())['passed']
+    for row, value in ((0, np.nextafter(1., 2.)), (1, -0.), (2, 0.)):
+        candidate = frame.copy()
+        candidate.loc[row, 'value'] = value
+        assert not frame_bit_comparison(frame, candidate)['passed']
+    assert not frame_bit_comparison(frame, frame.astype('float32'))['passed']
+
+
+def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_path, monkeypatch):
+    from concurrent.futures import Future
+    from test_formal_pair_reducers import _store, _artifacts
+    from algobench.formal_engine import _produce_pair_candidate_source
+    from algobench.formal_pair_reducers import PairReducerSink
+    from algobench.formal_pair_execution import plan_pair_execution
+    from algobench.formal_pairing import PairCandidateBatchConfig
+    from algobench.formal_response_engine import build_pair_stock_context
+    import algobench.formal_parallel_production_pairs as parallel
+    class InlinePool:
+        def __init__(self, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def submit(self, fn, index):
+            future = Future()
+            try: future.set_result(fn(index))
+            except BaseException as error: future.set_exception(error)
+            return future
+    monkeypatch.setattr('concurrent.futures.ProcessPoolExecutor', InlinePool)
+    monkeypatch.setattr(parallel.mp, 'get_all_start_methods', lambda:['fork'])
+    monkeypatch.setattr(parallel.mp, 'get_context', lambda name:None)
+    monkeypatch.setattr('snapshot.resource_ledger.scope_memory_headroom', lambda **kwargs:64*1024**3)
+    lifecycle, prestate, source, original = _store(tmp_path, replacements=9, include_groups=True)
+    context = _artifacts(lifecycle, prestate, source)
+    context = replace(context, pair_stock_context=build_pair_stock_context(context, include_responses=False))
+    kwargs = dict(execution=plan_pair_execution(phase='score', train_artifact_mode='sufficient',
+        pair_scoring_mode='stream', has_active_pair_specs=True), pair_scoring_mode='stream',
+        pair_candidate_staging_path=None, date=context.date, code=context.code,
+        max_wall_seconds=60., batch_config=PairCandidateBatchConfig(cancel_batch_size=2, max_pairs_per_batch=3))
+    reference, sink = (PairReducerSink(original.plan, response_execution_mode='optimized') for _ in range(2))
+    for current in (reference, sink): current.bind_context(context)
+    expected = _produce_pair_candidate_source(lifecycle, prestate, pair_candidate_sinks=(reference,), **kwargs)
+    ledger = ResourceLedger(str(tmp_path/'ledger'), 4, 16*1024**3)
+    settings = PairShardExecution(enabled=True, max_shards=3, input_rows=1, minimum_input_rows=1,
+        minimum_candidate_pairs=1, target_pairs_per_shard=1, ledger=ledger)
+    with ledger.acquire(1, 1024, label='stock'):
+        observed = parallel.produce_parallel_production_pairs(lifecycle=lifecycle, prestate=prestate,
+            context=context, sink=sink, settings=settings, **kwargs)
+        assert ledger.snapshot()['active_slots'] == 1
+    assert parallel._FORK_INPUT is None and ledger.snapshot()['active_slots'] == 0
+    assert sink.result.burst_evidence == reference.result.burst_evidence
+    assert observed.summary.logical_fingerprint == expected.summary.logical_fingerprint
+    for key, frame in reference.result.local_best.items():
+        assert_frame_equal(sink.result.local_best[key], frame, check_exact=True)
+
+
+
+def test_burst_observer_matches_canonical_reference_without_mutating_scoring(tmp_path):
+    from test_formal_pair_reducers import _store, _artifacts
+    from algobench.formal_pair_reducers import PairReducerSink
+    from algobench.formal_pair_execution import plan_pair_execution
+    from algobench.formal_pairing import PairCandidateBatchConfig
+    from production_pair_burst_evidence import capture_bursts, burst_identity
+    import algobench.formal_engine as engine
+    lifecycle, prestate, source, original = _store(tmp_path, replacements=9, include_groups=True)
+    context = _artifacts(lifecycle, prestate, source)
+    kwargs = dict(execution=plan_pair_execution(phase='score', train_artifact_mode='sufficient',
+        pair_scoring_mode='stream', has_active_pair_specs=True), pair_scoring_mode='stream',
+        pair_candidate_staging_path=None, date=context.date, code=context.code,
+        batch_config=PairCandidateBatchConfig(cancel_batch_size=2, max_pairs_per_batch=3))
+    reference = PairReducerSink(original.plan, response_execution_mode='optimized')
+    reference.bind_context(context)
+    engine._produce_pair_candidate_source(lifecycle, prestate, pair_candidate_sinks=(reference,), **kwargs)
+    with capture_bursts() as evidence:
+        sink = PairReducerSink(original.plan, response_execution_mode='optimized')
+        sink.bind_context(context)
+        engine._produce_pair_candidate_source(lifecycle, prestate, pair_candidate_sinks=(sink,), **kwargs)
+    assert evidence['bursts'] == burst_identity(reference.result)
+    assert evidence['boundaries']
