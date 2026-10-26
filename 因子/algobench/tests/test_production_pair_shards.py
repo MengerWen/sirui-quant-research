@@ -15,6 +15,16 @@ from snapshot.day_pipeline import SharedCompute
 from snapshot.resource_ledger import ResourceLedger
 
 
+def test_contiguous_cuts_balance_estimated_work_without_reordering_anchors():
+    from algobench.formal_parallel_production_pairs import contiguous_workload_cuts
+    work = np.array([1]*90+[50]*10, dtype=np.int64)
+    cuts = contiguous_workload_cuts(work, 3)
+    assert cuts[0] == 0 and cuts[-1] == len(work)
+    assert all(a <= b for a,b in zip(cuts,cuts[1:]))
+    assert max(sum(work[a:b]) for a,b in zip(cuts,cuts[1:])) <= sum(work)/3+max(work)
+    assert contiguous_workload_cuts(np.zeros(2,dtype=np.int64), 3) == (0,0,1,2)
+
+
 def _graph_rows():
     # Duplicate graph keys include complete ties, score ties with different
     # action priorities, and a later better score. Winning payload is observable.

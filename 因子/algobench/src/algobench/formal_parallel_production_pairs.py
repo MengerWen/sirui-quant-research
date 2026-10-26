@@ -29,17 +29,30 @@ def _initialize_production_shard():
     pa.set_io_thread_count(1)
 
 
-def estimate_candidate_pairs(prepared, horizon_seconds):
+def candidate_pair_workload(prepared, horizon_seconds):
     """A time-window upper bound; it changes execution only, never candidate gates."""
     if not len(prepared.orders) or not len(prepared.cancels):
-        return 0
+        return np.zeros(len(prepared.cancels), dtype=np.int64)
     times = np.sort(prepared.orders.submit_ts_ns, kind='stable')
     centers = prepared.cancels.cancel_ts_ns
     radius = int(round(horizon_seconds*1_000_000_000))
     if centers.min() < np.iinfo(np.int64).min+radius or centers.max() > np.iinfo(np.int64).max-radius:
-        return len(times)*len(centers)
-    return int(np.sum(np.searchsorted(times, centers+radius, side='right')
-        - np.searchsorted(times, centers-radius, side='left'), dtype=np.int64))
+        return np.full(len(centers), len(times), dtype=np.int64)
+    return (np.searchsorted(times, centers+radius, side='right')
+        - np.searchsorted(times, centers-radius, side='left'))
+
+
+def estimate_candidate_pairs(prepared, horizon_seconds):
+    return int(np.sum(candidate_pair_workload(prepared, horizon_seconds), dtype=np.int64))
+
+
+def contiguous_workload_cuts(workload, shards):
+    prefix = np.cumsum(workload, dtype=np.int64)
+    total = int(prefix[-1]) if len(prefix) else 0
+    if not total:
+        return tuple(len(workload)*index//shards for index in range(shards+1))
+    return (0, *(int(np.searchsorted(prefix, total*index//shards, side='left'))+1
+        for index in range(1, shards)), len(workload))
 
 
 def _run_shard(index):
@@ -47,6 +60,15 @@ def _run_shard(index):
     from .formal_pair_batch_execution import PairBatchExecution, pair_batch_execution
     import pyarrow as pa
     source = _FORK_INPUT
+    kwargs = source['kwargs']
+    shard_index, shard_count = index, source['shards']
+    if 'shard_cuts' in source:
+        prepared = kwargs['prepared_inputs']
+        start, stop = source['shard_cuts'][index:index+2]
+        cancels = replace(prepared.cancels,
+            **{field.name:getattr(prepared.cancels, field.name)[start:stop] for field in fields(prepared.cancels)})
+        kwargs = dict(kwargs, prepared_inputs=replace(prepared, cancels=cancels))
+        shard_index, shard_count = 0, 1
     started, cpu = time.perf_counter(), time.process_time()
     sink = _GraphShardSink(source['plan'], response_execution_mode='optimized',
         capture_exactness_evidence=False,
@@ -54,8 +76,8 @@ def _run_shard(index):
     sink.bind_context(source['context'])
     with pair_batch_execution(PairBatchExecution()):
         value = _produce_pair_candidate_source(source['lifecycle'], source['prestate'],
-            pair_candidate_sinks=(sink,), cancel_shard_index=index,
-            cancel_shard_count=source['shards'], cancel_shard_mode='contiguous', **source['kwargs'])
+            pair_candidate_sinks=(sink,), cancel_shard_index=shard_index,
+            cancel_shard_count=shard_count, cancel_shard_mode='contiguous', **kwargs)
     result = value._pair_reduction_result
     return dict(index=index, pid=os.getpid(), stats=value.stats,
         local_best=dict(result.local_best), transformed_local_best=dict(result.transformed_local_best),
@@ -135,7 +157,8 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
     if prepared is None:
         orders = _prepare_order_columns(lifecycle)
         prepared = PreparedPairCandidateInputs(orders, _flatten_cancel_columns(orders), _build_child_event_csr(orders))
-    estimated = estimate_candidate_pairs(prepared, kwargs['max_wall_seconds'])
+    workload = candidate_pair_workload(prepared, kwargs['max_wall_seconds'])
+    estimated = int(np.sum(workload, dtype=np.int64))
     requested = settings.requested_shards(estimated)
     sink._production_shard_admission.update(estimated_pairs=estimated, requested_shards=requested,
         reason='candidate_threshold' if not requested else 'cpu_or_memory_budget')
@@ -183,6 +206,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
             execution=replace(kwargs['execution'], create_parquet_sink=False, persist_full_pairs=False))
         shared = dict(lifecycle=lifecycle, prestate=prestate, context=context, plan=parallel_plan,
             kwargs=child_kwargs, shards=lease.slots,
+            shard_cuts=contiguous_workload_cuts(workload, lease.slots),
             enable_adaptive_response_prelookup=sink.enable_adaptive_response_prelookup)
         _freeze_input(shared)
     except BaseException:
@@ -273,6 +297,9 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
         production_pair_serial_seconds=serial_seconds, production_pair_wall_seconds=time.perf_counter()-started,
         production_pair_reserved_bytes=lease.memory_bytes, production_pair_requested_shards=requested,
         production_pair_memory_per_shard_bytes=shard_memory_bytes,
+        production_pair_cancel_cuts=shared['shard_cuts'],
+        production_pair_shard_estimated_candidates=[int(np.sum(workload[start:stop], dtype=np.int64))
+            for start,stop in zip(shared['shard_cuts'],shared['shard_cuts'][1:])],
         production_pair_wait_seconds=wait_seconds, production_pair_merge_seconds=merge_seconds,
         production_pair_matching_seconds=matching_seconds,
         production_pair_child_cpu_seconds=sum(row['cpu_seconds'] for row in records),
