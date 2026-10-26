@@ -157,7 +157,9 @@ def run(args):
             allocated_bytes=sum(r['allocated_bytes'] for r in rows), manifest=rows,
             restored_path=str(restored), restored_node_version=node, restored_content_equal=True)
         record['sources'].append(entry)
-        durable_json(args.control_root / 'archive-progress.json', record)
+        durable_json(args.control_root / 'archive-progress.json', {**record,
+            'sources': [{key: value for key, value in item.items() if key != 'manifest'}
+                        for item in record['sources']]})
         if sum(r['archive_bytes'] for r in record['sources']) > 2_000_000_000:
             raise ValueError('H0 archive persistent budget exceeded')
         if sum(p.stat().st_size for p in args.hot_root.rglob('*') if p.is_file()) > 4*1024**3:
