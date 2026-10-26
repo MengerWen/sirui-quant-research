@@ -1,0 +1,32 @@
+{"console_isolated": true, "console_pids": [44500], "pid": 44500, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 21 items
+
+因子\algobench\tests\test_formal_t1_parameter_delivery.py::test_complete_collection_publishes_verified_runtime_and_preserves_old_package PASSED [  4%]
+因子\algobench\tests\test_formal_t1_parameter_delivery.py::test_unsuccessful_or_unbound_collection_cannot_publish[guard_exit] PASSED [  9%]
+因子\algobench\tests\test_formal_t1_parameter_delivery.py::test_unsuccessful_or_unbound_collection_cannot_publish[sentinel_exit] PASSED [ 14%]
+因子\algobench\tests\test_formal_t1_parameter_delivery.py::test_unsuccessful_or_unbound_collection_cannot_publish[oom] PASSED [ 19%]
+因子\algobench\tests\test_formal_t1_parameter_delivery.py::test_unsuccessful_or_unbound_collection_cannot_publish[revision] PASSED [ 23%]
+因子\algobench\tests\test_formal_t1_parameter_delivery.py::test_unsuccessful_or_unbound_collection_cannot_publish[bundle_bytes] PASSED [ 28%]
+因子\algobench\tests\test_formal_t1_parameter_delivery.py::test_unsuccessful_or_unbound_collection_cannot_publish[logical_sha] PASSED [ 33%]
+因子\algobench\tests\test_formal_t1_parameter_delivery.py::test_unsuccessful_or_unbound_collection_cannot_publish[acceptance] PASSED [ 38%]
+因子\algobench\tests\test_formal_t1_parameter_delivery.py::test_unsuccessful_or_unbound_collection_cannot_publish[required_check] PASSED [ 42%]
+因子\algobench\tests\test_formal_t1_parameter_delivery.py::test_unsuccessful_or_unbound_collection_cannot_publish[forbidden_read] PASSED [ 47%]
+因子\algobench\tests\test_formal_t1_parameter_delivery.py::test_unsuccessful_or_unbound_collection_cannot_publish[date_count] PASSED [ 52%]
+因子\algobench\tests\test_formal_t1_runtime.py::test_t1_runtime_preserves_six_groups_and_enters_formal_consumers PASSED [ 57%]
+因子\algobench\tests\test_formal_t1_runtime.py::test_source_contract_changes_are_rejected[scope] PASSED [ 61%]
+因子\algobench\tests\test_formal_t1_runtime.py::test_source_contract_changes_are_rejected[group] PASSED [ 66%]
+因子\algobench\tests\test_formal_t1_runtime.py::test_source_contract_changes_are_rejected[contract] PASSED [ 71%]
+因子\algobench\tests\test_formal_t1_runtime.py::test_source_contract_changes_are_rejected[dates] PASSED [ 76%]
+因子\algobench\tests\test_formal_t1_runtime.py::test_source_contract_changes_are_rejected[kernel] PASSED [ 80%]
+因子\algobench\tests\test_formal_t1_runtime.py::test_source_contract_changes_are_rejected[input] PASSED [ 85%]
+因子\algobench\tests\test_formal_t1_runtime.py::test_source_contract_changes_are_rejected[core] PASSED [ 90%]
+因子\algobench\tests\test_formal_t1_runtime.py::test_source_bytes_are_verified_and_copied_groups_cannot_be_overridden PASSED [ 95%]
+因子\algobench\tests\test_formal_t1_runtime.py::test_existing_runtime_command_publishes_v3_conformance PASSED [100%]
+
+======================= 21 passed in 116.67s (0:01:56) ========================

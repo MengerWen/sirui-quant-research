@@ -1,0 +1,22 @@
+# 2026-10-26 深市 Z2 参数收尾
+
+本轮执行总 PLAN 的 Z2 第 4、5 步，并单独核算 Z4 存储；Z3、Z4 不启动。Z2 r03 继续使用 `8fef5cad8105686ffdc02f7dd115d626cabb4962`，运行期间不更新 wangly 检出。终态和原 guard 通过后，检查同账户其他任务的检出引用，再同步已发布 main，使用 `heavy_task` 串行生成参数包。
+
+## 函数级复用评核
+
+| 既有入口 | 已核对的能力、证据与本轮用法 |
+| --- | --- |
+| `build_open5m_selected_date_calibration_result.resolve_guard_report`、`canonical_bytes` | 复用 guard 指针解析和归约逻辑 SHA；既有全流程后验收要求完整生产阶段，不能直接用于仅采集两组的 Z2。增加仅适用于两组终态的门，检查 601 日、bundle 文件/逻辑 SHA、归约检查及原 guard 成功退出。 |
+| `formal_t1_structural_binding.compose_t1_structural` | 已检查三个源的完整 SHA、范围、日期、六核和回放身份，逐组深复制。直接调用，不新增归约。`test_formal_t1_runtime.py` 已覆盖六组复制、两组替换、来源变化拒绝和实际构造命令。 |
+| `build_open5m_runtime_parameters.read_document/publish_document/main` | 复用原生对象读取、原子发布、完整运行包构造、注册规格与已知/未见股票尺度验收。新入口仅编排，原包 SHA 在发布前后核对。 |
+| `formal_runtime_corrected344._verify_sources`、`validate_runtime_parameters_corrected344` | 直接调用实际来源和 v3/T1 校验；复用现有参数消费者、合同及六组来源检查。 |
+
+源文件均为有界 JSON，新增材料为八组组合包、运行包、conformance 和来源/数值比较收据，预计合计不超过 20 MiB，包含于既定 Z1+Z2 20 GB 包络。消费者为 Z3、Z4 及后续复核；原六核、v7/F40、两组归约、旧运行包和 r05 保留。复查日期沿用 2026-11-09。操作以读取与验证为主，无新增 Doris 查询，不重算日支持；记录实际端到端与 guard CPU/内存。
+
+## 当前状态
+
+2026-10-26 18:16:02，北京时间：r03 在签收 266/601 日后退出，最后签收 2025-02-12。日边界对象分页发生 HTTP 0 TimeoutError，guard 退出 1，无 OOM、swap 或 guard 强杀。全期归约及第 4、5 步尚未完成，冻结值和新包 SHA 尚不存在。恢复单独核验。
+
+`finalize_open5m_t1_parameters.py` 和现有 v3/T1 运行包的 Windows 定向检查共 21 项通过，pytest 116.67 秒、完整隔离入口 119.375 秒；日志见证据目录 `z2-closeout-unit-r01.log` 及其运行收据。包括成功发布、原包 SHA 保留、幂等回读、失败 guard/sentinel、OOM、来源字节与逻辑 SHA、归约检查和日期覆盖拒绝。服务器真实参数生成仍待采集完成。
+
+本轮主会话配置和实际 `turn_context` 为 `gpt-6-astra / xhigh`，符合本轮用户“允许使用 astra”的授权。没有子代理或翻译调用。
