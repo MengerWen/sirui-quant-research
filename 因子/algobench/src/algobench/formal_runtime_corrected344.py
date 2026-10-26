@@ -3,6 +3,8 @@ from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
+from contextlib import contextmanager
+from contextvars import ContextVar
 import re
 
 from .formal_calibration_scope import CORRECTED344_GROUPS, FULL_DATES_SHA256
@@ -150,13 +152,28 @@ def corrected344_structural_binding(bundle):
     return dict(bundle=deepcopy(bundle), content_sha256=structural_content_hash(bundle), benchmark_only=False)
 
 
+_LOCAL_PARAMETER_SOURCES = ContextVar('corrected344_local_parameter_sources',default=None)
+
+
+@contextmanager
+def local_parameter_sources(paths):
+    """Read byte-identical parameter sources locally while retaining the original runtime identity."""
+    resolved = {str(sha):Path(path).resolve() for sha,path in paths.items()}
+    token = _LOCAL_PARAMETER_SOURCES.set(resolved)
+    try:
+        yield
+    finally:
+        _LOCAL_PARAMETER_SOURCES.reset(token)
+
+
 def _verify_sources(document):
     sources = document.get("source_files", {})
     if set(sources) != {"kernel", "structural"}:
         raise ValueError("corrected 344 requires both exact source files")
     for name, component in (("kernel", "kernel_calibration"), ("structural", "structural_calibration")):
         source = sources[name]
-        raw = Path(source["path"]).read_bytes()
+        local = _LOCAL_PARAMETER_SOURCES.get() or {}
+        raw = Path(local.get(source['sha256'],source["path"])).read_bytes()
         if hashlib.sha256(raw).hexdigest() != source.get("sha256") or json.loads(raw) != document.get(component):
             raise ValueError(f"corrected 344 source file content differs: {name}")
 

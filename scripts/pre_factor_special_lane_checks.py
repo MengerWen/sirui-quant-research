@@ -264,10 +264,17 @@ def run(research):
                 continue
             prior,prior_sha = prior_result
             if (prior['config_sha256']!=R.CONFIG_SHA or prior['source']!=row['source']
-                    or R.MARKET!='XSHG' or row['date']=='2026-06-30'
+                    or R.MARKET!='XSHG'
                     or {r['code'] for r in prior['records']}!=set(row['codes'])
                     or any(r['status']!='passed' or r['special_positive_gap_edges'] for r in prior['records'])):
                 raise ValueError('special-lane resume differs from the certified completed SSE day')
+            if row['date']=='2026-06-30':
+                expected = {r['code']:r for r in TINY['structural_records']}
+                supports = {r['code']:r['tiny_supports'] for r in prior['records'] if r['tiny_supports'] is not None}
+                if set(supports)!=set(expected) or any(
+                        supports[c]['supports']!=expected[c]['support_identity'] or supports[c]['variants']!=expected[c]['variant_identity']
+                        for c in expected):
+                    raise ValueError('resumed tiny support identities differ from the frozen reference')
             rows = prior['records']
             records.extend(rows)
             timing = dict(prior['timing'],market=R.MARKET,date=row['date'],reused_from=str(path),source_sha256=prior_sha,
@@ -287,7 +294,10 @@ def run(research):
             codes = R.prepare_szse_native_day(row['date'],tables)
             R.a.source.REPLAY = ReplayOptions(runtime['structural_calibration']['replay_options']['version'],True)
             SELECTED = set(row['codes'])
-            ENGINE = initialize_engine(runtime_path)
+            from algobench.formal_runtime_corrected344 import local_parameter_sources
+            source_paths = {v['sha256']:runtime_path.parent/(name+'.json') for name,v in runtime['source_files'].items()}
+            with local_parameter_sources(source_paths):
+                ENGINE = initialize_engine(runtime_path)
         if source!=row['source']:
             raise ValueError('special-lane source differs from frozen cohort')
         input_seconds = time.perf_counter()-read_at

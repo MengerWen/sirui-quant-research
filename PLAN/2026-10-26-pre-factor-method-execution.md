@@ -27,6 +27,7 @@
 | `aggressive_cluster_schema`、`_aggressive_cluster_artifact`、`aggressive_observation_spec`、`cluster_cache_key` | matching 无法区分两个 `match_na` 版本，现有缓存已含 schema | 改由登记 specification 显式映射；schema 和观察口径共同隔离缓存 |
 | `build_pre_factor_method_registrations`、范围 loader 与 corrected344 manifest | v5 是历史复现基准，v6/v2 已因 G3 否决 | 扩展既有生成器产生 v7/v3，正式用途拒绝已否决身份，历史复现必须显式选择 |
 | `pre_factor_cluster_checks`、`research_sse_marketability_f26`、`sse_cluster_diagnostics` | 10/26 全 cohort 307.99 秒，公开轴使用 14.99–15.46 核；小样本簇阶段受股间不均衡影响 | 复用输入认证、全市场 Q 轴、16 worker、持久发布回读与资源证据；新增相邻诊断及特殊通道对照消费函数 |
+| `formal_runtime_corrected344._verify_sources`、`build_runtime_parameters_corrected344` | 正式验证逐字节核对 kernel/structural SHA 及嵌入正文；运行包原始来源路径属于 wangly，wenjie 无法读取；重建运行包会改变既定 SHA | 扩展为作用域内的本地来源定位，继续执行原 SHA 与正文验证；原运行包保持 `7e086abb…`，来源经本机中转后分别核对 `3a34afb0…` 和 `82a5cf2d…`。覆盖损坏拒绝、上下文嵌套及退出恢复 |
 
 本轮验收沿用 r2 计划的零新增查询、分阶段 72/16 股日及两日整市场上限。wenjie 启动前系统盘使用 7173276 KiB、限额 10000000 KiB，余量约 2.70 GiB；控制记录上限 32 MiB，仅进行有界验收。S3 与热暂存准入在业务启动前重新核对。
 
