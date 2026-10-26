@@ -1,0 +1,264 @@
+{
+  "schema_version": "production-pair-sharding-native-regression-v1",
+  "revision": "bcff168a93feb51371afb27b8d69771f0e1a5af1",
+  "test_summary": "65 passed, 12 warnings in 3.06s",
+  "tests": [
+    "因子/algobench/tests/test_production_stock_input.py",
+    "因子/algobench/tests/test_production_pair_shards.py",
+    "因子/algobench/tests/test_formal_factor_day_pipeline.py",
+    "因子/algobench/tests/test_production_pair_day_matrix.py",
+    "因子/algobench/tests/test_formal_workload_priority.py",
+    "lv2_snapshot_workspace/tests/test_day_pipeline.py"
+  ],
+  "business_log": "Running as unit: guard-pair-shards-linux-unit-r04-5a3e478f.scope; invocation ID: ebb38573491a4635835b0db257c60e57\n.................................................................        [100%]\n=============================== warnings summary ===============================\ntests/test_production_pair_shards.py: 12 warnings\n  /usr/lib/python3.14/multiprocessing/popen_fork.py:70: DeprecationWarning: This process (pid=2945600) is multi-threaded, use of fork() may lead to deadlocks in the child.\n    self.pid = os.fork()\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n65 passed, 12 warnings in 3.06s\n",
+  "guard": {
+    "argv": [
+      "/bin/bash",
+      "-c",
+      "source scripts/server-env.sh && exec timeout 300 python -c 'import ctypes,runpy,sys;assert ctypes.CDLL(None).prctl(41,1,0,0,0)==0;sys.argv=['\"'\"'pytest'\"'\"', '\"'\"'因子/algobench/tests/test_production_stock_input.py'\"'\"', '\"'\"'因子/algobench/tests/test_production_pair_shards.py'\"'\"', '\"'\"'因子/algobench/tests/test_formal_factor_day_pipeline.py'\"'\"', '\"'\"'因子/algobench/tests/test_production_pair_day_matrix.py'\"'\"', '\"'\"'因子/algobench/tests/test_formal_workload_priority.py'\"'\"', '\"'\"'lv2_snapshot_workspace/tests/test_day_pipeline.py'\"'\"', '\"'\"'-q'\"'\"', '\"'\"'--basetemp'\"'\"', '\"'\"'/tmp/wenjie-pair-shards-20261026/linux-unit-r04'\"'\"'];runpy.run_module(\"pytest\",run_name=\"__main__\")'"
+    ],
+    "business_command_timing": {
+      "active_wall_seconds": 3.8651906345039606,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/bin/bash",
+        "-c",
+        "source scripts/server-env.sh && exec timeout 300 python -c 'import ctypes,runpy,sys;assert ctypes.CDLL(None).prctl(41,1,0,0,0)==0;sys.argv=['\"'\"'pytest'\"'\"', '\"'\"'因子/algobench/tests/test_production_stock_input.py'\"'\"', '\"'\"'因子/algobench/tests/test_production_pair_shards.py'\"'\"', '\"'\"'因子/algobench/tests/test_formal_factor_day_pipeline.py'\"'\"', '\"'\"'因子/algobench/tests/test_production_pair_day_matrix.py'\"'\"', '\"'\"'因子/algobench/tests/test_formal_workload_priority.py'\"'\"', '\"'\"'lv2_snapshot_workspace/tests/test_day_pipeline.py'\"'\"', '\"'\"'-q'\"'\"', '\"'\"'--basetemp'\"'\"', '\"'\"'/tmp/wenjie-pair-shards-20261026/linux-unit-r04'\"'\"'];runpy.run_module(\"pytest\",run_name=\"__main__\")'"
+      ],
+      "end_epoch": 1793050184.733171,
+      "exit_code": 0,
+      "raw_wall_seconds": 3.8651625849306583,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1793050180.8680065
+    },
+    "cleanup_elapsed_seconds": 0.0,
+    "cpu_quota": "1600%",
+    "end_ts": "2026-10-26T21:29:44.994303Z",
+    "exit_code": 0,
+    "git_revision": "bcff168a93feb51371afb27b8d69771f0e1a5af1",
+    "guard_error": null,
+    "hostname": "dataserver-1",
+    "killed_by_guard": false,
+    "lock_name": "heavy_task",
+    "memory_high": null,
+    "memory_max": "100G",
+    "memory_swap_max": "0",
+    "mode": "systemd",
+    "name": "pair-shards-linux-unit-r04",
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 23010648,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 23010648,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+      "peak_bytes": 9729748992
+    },
+    "peak_source": "memory.peak",
+    "psi_memory": {
+      "end": "some avg10=0.14 avg60=0.03 avg300=0.02 total=20401998083\nfull avg10=0.14 avg60=0.03 avg300=0.02 total=20218198723",
+      "start": "some avg10=0.00 avg60=0.00 avg300=0.01 total=20401982156\nfull avg10=0.00 avg60=0.00 avg300=0.01 total=20218182811"
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "resource_usage": {
+      "average_effective_cores": 0.9879488765932047,
+      "cpu_system_seconds": 0.400551,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 3.969614,
+      "cpu_user_seconds": 3.569062,
+      "io_read_bytes": 3301376,
+      "io_read_operations": 10652,
+      "io_write_bytes": 1048576,
+      "io_write_operations": 39136,
+      "memory_current_end_bytes": 17924096,
+      "memory_peak_bytes": 240697344,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 4.018035845831037
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scope_cleanup_by_guard": false,
+    "scope_empty_after_cleanup": null,
+    "scope_kill_escalated": false,
+    "scope_memory_peak_bytes": 240697344,
+    "scope_unit": "guard-pair-shards-linux-unit-r04-5a3e478f.scope",
+    "sentinel_exit_code": 0,
+    "start_ts": "2026-10-26T21:29:40.771851Z",
+    "termination_reason": null,
+    "trading_window": {
+      "active_wall_seconds": 4.018035845831037,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-27T08:57:00+08:00",
+          "missing_started": "2026-10-27T08:52:00+08:00",
+          "thaw": "2026-10-27T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/home/wenjie/.local/state/sirui/pair-shards-20261026/guard-runtime/trading-events/guard-pair-shards-linux-unit-r04-5a3e478f.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 0.000309,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    },
+    "watchdog": {
+      "check_interval_seconds": 30.0,
+      "cpu_progress": {
+        "enabled": true,
+        "last_observed_delta_usec": 0,
+        "marks": 0,
+        "min_delta_usec": 1000000,
+        "usage_baseline_usec": 31231
+      },
+      "enabled": true,
+      "idle_seconds": 0.7400767914950848,
+      "last_progress_source": "guard_log",
+      "last_progress_ts": "2026-10-26T21:29:44.238888Z",
+      "paths": [],
+      "termination_reason": null,
+      "timeout_seconds": 600.0,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  },
+  "source_files": [
+    {
+      "name": "guard.json",
+      "source_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/pair-shards-linux-unit-r04_20261026T212940Z_cbfa6418ab684c7c87d908ad1f635d94.json",
+      "bytes": 7456,
+      "sha256": "df0434c3bdc63916433ecf1bc9e924e16506f8142e02b02f808b15f55b9f7021",
+      "observed_unix": 1793050257.8312366
+    },
+    {
+      "name": "launch.json",
+      "source_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/linux-unit-r04/launch.json",
+      "bytes": 1972,
+      "sha256": "ec40b2977f049a277df123f576fe8b7945f8b54b6daa58617c1543a18bf3e6ac",
+      "observed_unix": 1793050257.8313198
+    },
+    {
+      "name": "business.log",
+      "source_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/linux-unit-r04/business.log",
+      "bytes": 627,
+      "sha256": "e567de280ac7dece4ecca88539683360e658cd079da244d1898dedfc42477e57",
+      "observed_unix": 1793050257.8313444
+    }
+  ],
+  "warnings_scope": "Python 3.14 multi-threaded parent fork deprecation; real child execution covered by four native variants",
+  "actual_stock_comparison_is_separate": true
+}
