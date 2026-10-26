@@ -1259,3 +1259,40 @@ def test_streaming_date_failure_stops_before_loading_later_date(failure) -> None
     assert loaded == ['2024-01-02', '2024-01-03']
     assert committed == ['2024-01-02']
     assert len(pools) == 1
+
+
+def test_streaming_overlap_shares_pool_memory_and_preserves_each_stock_result():
+    plans=[QueryPlan.for_research(day,['000001','000002'],tables=('order','trade','cancel'))
+           for day in ('2024-01-02','2024-01-03','2024-01-04')]
+    settings=SchedulerSettings(quota=ResourceQuota(cpu_cores=4,memory_gib=64),extract_workers=1,
+        parser_threads_per_stream=1,compute_workers=3,streaming_compute_workers_after_extraction=4,
+        compute_queue_depth=4,materialized_day_limit=1,
+        streaming_memory_budget_bytes=60,streaming_memory_bytes_per_input_row=1)
+    def execute(overlap):
+        events=[];accepted=[];pool_sizes=[]
+        def load(plan,**kwargs):
+            events.append(('load',plan.date,time.perf_counter()))
+            for code in plan.codes:
+                frame=pd.DataFrame({'code':[code], 'seq':[2**53+7]})
+                yield RawCodeFrames(plan.date,code,frame,frame,frame)
+        def consumer(item):
+            time.sleep(.08 if item.code=='000001' else .01)
+            events.append(('finish',item.date,time.perf_counter()))
+            return ConsumerOutput(payload={'sum':int(item.order.seq.iloc[0])*3})
+        def executor(**kwargs):pool_sizes.append(kwargs['max_workers']);return ThreadPoolExecutor(**kwargs)
+        scheduler=DailyScheduler(settings,compute_executor_factory=executor,streaming_loader=load,
+            overlap_days=overlap,stop_on_failed_streaming_date=True)
+        scheduler.register('factors',consumer)
+        def commit(record,rows):
+            accepted.append((record.date,[(row.code,row.payload) for row in sorted(rows,key=lambda row:row.code)]))
+        run=scheduler.run(plans,on_day_complete=commit)
+        assert all(row.status=='done' for row in run.dates) and pool_sizes==[4]
+        if overlap==2:
+            obs=scheduler.day_pipeline_observation
+            assert obs['peak_days']==2 and obs['compute']['peak_tasks']<=4
+            assert obs['compute']['peak_reserved_bytes']<=60 and obs['compute']['reserved_bytes']==0
+        return accepted,events
+    serial,_=execute(1);overlap,events=execute(2)
+    assert serial==overlap
+    assert next(t for kind,day,t in events if kind=='load' and day=='2024-01-03') < max(
+        t for kind,day,t in events if kind=='finish' and day=='2024-01-02')

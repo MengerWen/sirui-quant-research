@@ -63,6 +63,37 @@ def test_memory_loader_uses_bounded_gateway_and_keeps_context_codes(monkeypatch)
     monkeypatch.setattr(gateway,'load_table_code_range',load)
     monkeypatch.setattr(pd.DataFrame,'to_parquet',forbid)
     raw,receipt=inputs.load_memory_day('2024-10-08')
-    assert calls==[(table,('600000','600001'),4) for table in inputs.TABLES]
+    assert sorted(calls)==sorted((table,('600000','600001'),4) for table in inputs.TABLES)
     assert all(set(raw.table_frames[table])=={'600001'} for table in inputs.TABLES)
     assert len(receipt['tables'])==3 and all(row['query_count']==1 for row in receipt['tables'])
+    assert receipt['raw_retained_bytes']==raw.parent_retained_bytes()
+    with pytest.raises(ValueError,match='raw-input budget'):
+        inputs.load_memory_day('2024-10-08',maximum_bytes=1)
+
+
+def test_prefetched_memory_days_share_a_split_input_budget(monkeypatch):
+    import algobench.formal_sse_inputs as inputs
+    calls=[]
+    def load(day,*,maximum_bytes):calls.append((day,maximum_bytes));return day
+    monkeypatch.setattr(inputs,'load_memory_day',load)
+    assert list(inputs.iter_memory_days(['2024-01-02','2024-01-03'],raw_memory_budget_bytes=16))==[
+        ('2024-01-02','2024-01-02'),('2024-01-03','2024-01-03')]
+    assert calls==[('2024-01-02',8),('2024-01-03',8)]
+
+
+def test_equity_index_reuse_checks_source_cutoff_channels_and_payload(tmp_path):
+    import numpy as np
+    from algobench.sse_channel_sequence import ChannelSequenceIndex,EQUITY_CLOCK
+    from algobench.formal_sse_inputs import load_verified_equity_indices
+    day='2024-10-08';expected={}
+    for channel in range(1,7):
+        index=ChannelSequenceIndex(day,channel,np.array([1]),np.array([],dtype='int64'),np.array([1,2]),
+            {'cutoff_exclusive':day+' 09:35:00'},'a'*64,'scientific-code',clock=EQUITY_CLOCK)
+        index.save(tmp_path/f'equity-{day}-channel-{channel}.npz');expected[channel]=index.identity
+    loaded=load_verified_equity_indices(tmp_path,day,source_sha256='a'*64,expected_identities=expected)
+    assert {key:value.identity for key,value in loaded.items()}==expected
+    with pytest.raises(ValueError,match='source, date, channel or cutoff'):
+        load_verified_equity_indices(tmp_path,day,source_sha256='b'*64,expected_identities=expected)
+    path=tmp_path/f'equity-{day}-channel-1.npz';path.write_bytes(path.read_bytes()+b'changed')
+    with pytest.raises(ValueError,match='payload hash'):
+        load_verified_equity_indices(tmp_path,day,source_sha256='a'*64,expected_identities=expected)

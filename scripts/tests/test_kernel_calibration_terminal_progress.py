@@ -234,7 +234,8 @@ def test_collector_preserves_specific_business_error(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize('failure', [None, 'business', 'capacity', 'publication-head'])
-def test_campaign_uses_one_full_period_runner_and_preserves_signed_dates(tmp_path, monkeypatch, failure):
+@pytest.mark.parametrize('overlap_days', [1, 2])
+def test_campaign_uses_one_full_period_runner_and_preserves_signed_dates(tmp_path, monkeypatch, failure, overlap_days):
     from datetime import date, timedelta
     import run_open5m_kernel_campaign as module
     dates = [(date(2024, 1, 2)+timedelta(days=i)).isoformat() for i in range(601)]
@@ -255,7 +256,7 @@ def test_campaign_uses_one_full_period_runner_and_preserves_signed_dates(tmp_pat
     args = SimpleNamespace(control_hot=tmp_path/'hot', expected_revision=revision,
         output_root=tmp_path/'business', control_root=tmp_path/'control', config=tmp_path/'config.yaml',
         scratch_root=tmp_path/'scratch', work_hot=tmp_path/'work', reference_root=tmp_path/'reference',
-        reuse_root=[], reuse_compatible_revision=[])
+        reuse_root=[], reuse_compatible_revision=[], overlap_days=overlap_days)
     campaign = module.Campaign(args)
     campaign.check_performance_admission = lambda science: dict(date='2026-04-22', whole_command_seconds=59.)
     campaign.save = lambda name, value: saved.update({name: dict(value)})
@@ -275,6 +276,7 @@ def test_campaign_uses_one_full_period_runner_and_preserves_signed_dates(tmp_pat
         assert args.start_date == dates[0] and args.end_date == dates[-1]
         assert args.compute_workers == 12 and args.compute_workers_after_extraction == 16
         assert args.compute_memory_budget_gib == 64 and args.materialized_day_limit == 1
+        assert args.overlap_days == overlap_days
         for i, day in enumerate(dates):
             date_complete_observer(day, dates[:i+1], reused=i == 0)
             if failure == 'business' and i == 1:

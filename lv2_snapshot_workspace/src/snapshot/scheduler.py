@@ -11,6 +11,7 @@ from concurrent.futures import (
     wait,
 )
 from contextvars import ContextVar, copy_context
+from contextlib import ExitStack
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 import heapq
@@ -637,8 +638,13 @@ class _ProgressPersistence:
         self.checkpoint_path = self.target.with_suffix(".checkpoint.json")
         self._last_checkpoint = 0.0
         self._finalized = False
+        self._checkpoint_lock = threading.Lock()
 
     def publish_checkpoint(self, *, force: bool = False) -> None:
+        with self._checkpoint_lock:
+            self._publish_checkpoint(force=force)
+
+    def _publish_checkpoint(self, *, force: bool = False) -> None:
         if self._finalized:
             return
         now = time.monotonic()
@@ -736,6 +742,10 @@ class DailyScheduler:
         completed_code_sink=None,
         streaming_loader: Callable | None = None,
         stop_on_failed_streaming_date: bool = False,
+        overlap_days: int = 1,
+        shared_compute=None,
+        streaming_tail=None,
+        extraction_context=None,
     ) -> None:
         self.settings = settings
         self.loader = loader
@@ -747,6 +757,13 @@ class DailyScheduler:
         self.telemetry_sink = telemetry_sink
         self.completed_code_sink = completed_code_sink
         self.stop_on_failed_streaming_date = stop_on_failed_streaming_date
+        if overlap_days not in (1, 2):
+            raise ValueError('streaming overlap requires one or two admitted dates')
+        self.overlap_days = overlap_days
+        self.shared_compute = shared_compute
+        self.streaming_tail = streaming_tail
+        self.extraction_context = extraction_context
+        self.day_pipeline_observation = None
         self._consumers: list[RegisteredConsumer] = []
 
     def register(
@@ -1239,6 +1256,44 @@ class DailyScheduler:
             result.write_manifest(manifest_path)
         return result
 
+    def _streaming_results(self, plans, executor, *, failure_path, progress_path, progress_persistence):
+        from .day_pipeline import DayPipeline, SharedCompute
+        admission = self.shared_compute
+        if self.overlap_days == 2 and admission is None:
+            if not self.settings.streaming_memory_budget_bytes:
+                raise ValueError('cross-day streaming requires an explicit compute-memory budget')
+            admission = SharedCompute(executor, workers=self.settings.streaming_compute_workers_after_extraction,
+                memory_bytes=self.settings.streaming_memory_budget_bytes)
+        def consume(plan, tail):
+            def notify():
+                tail()
+                if self.streaming_tail is not None:
+                    self.streaming_tail(plan.date)
+            return self._consume_code_stream(plan, compute_executor=admission or executor,
+                failure_path=failure_path, progress_path=progress_path,
+                progress_persistence=progress_persistence, admission=admission, on_tail=notify)
+        if self.overlap_days == 1:
+            for plan in plans:
+                started = time.perf_counter()
+                try:
+                    value = consume(plan, lambda:None)
+                except Exception as error:
+                    yield plan, started, None, error
+                else:
+                    yield plan, started, value, None
+            return
+        pipeline = DayPipeline(max_days=self.overlap_days, admission=admission)
+        iterator = pipeline.map(plans, consume)
+        try:
+            for row in iterator:
+                yield row.item, row.started, row.value, row.error
+        finally:
+            iterator.close()
+            self.day_pipeline_observation = dict(peak_days=pipeline.peak_days,
+                dispatched_dates=[plan.date for plan in pipeline.dispatched],
+                delivered_dates=[plan.date for plan in pipeline.delivered],
+                unsigned_dates=pipeline.unaccepted, compute=admission.snapshot())
+
     def _run_streaming_plans(
         self,
         plans: Sequence[QueryPlan],
@@ -1281,159 +1336,158 @@ class DailyScheduler:
                 ]
                 for future in warmups:
                     future.result()
-            for plan in plans:
-                started = time.perf_counter()
-                records: list[TaskRecord] = []
-                consume: _ConsumeDayResult | None = None
-                extraction_seconds = 0.0
-                compute_seconds = 0.0
-                try:
-                    streamed = self._consume_code_stream(
-                        plan,
-                        compute_executor=compute_executor,
-                        failure_path=failure_jsonl_path,
-                        progress_path=worker_progress_path,
-                        progress_persistence=progress_persistence,
-                    )
-                    consume = streamed.consume
-                    extraction_seconds = streamed.extraction_seconds
-                    compute_seconds = streamed.compute_seconds
-                    records = list(consume.records)
-                except Exception as exc:
-                    date_record = DateRecord(
-                        date=plan.date,
-                        status="failed",
-                        code_count=0,
-                        elapsed_seconds=time.perf_counter() - started,
-                        error=_safe_error(exc),
-                    )
-                else:
-                    failed = tuple(
-                        row for row in records if row.status == "failed"
-                    )
-                    blocked = tuple(
-                        row
-                        for row in records
-                        if row.status == "skipped_dependency_failed"
-                    )
-                    day_failed = bool(failed or blocked)
-                    date_record = DateRecord(
-                        date=plan.date,
-                        status=(
-                            "empty"
-                            if not plan.codes
-                            else "failed"
-                            if day_failed
-                            else "done"
-                        ),
-                        code_count=len(plan.codes or ()),
-                        elapsed_seconds=extraction_seconds,
-                        compute_seconds=compute_seconds,
-                        max_compute_tasks_in_flight_observed=(
-                            consume.max_compute_tasks_in_flight
-                        ),
-                        max_busy_workers_observed=consume.max_busy_workers,
-                        raw_day_parent_retained_bytes_current=(
-                            consume.raw_day_parent_retained_bytes_current
-                        ),
-                        raw_day_parent_retained_bytes_peak=(
-                            consume.raw_day_parent_retained_bytes_peak
-                        ),
-                        submitted_stock_frames=consume.submitted_stock_frames,
-                        completed_stock_frames_released=(
-                            consume.completed_stock_frames_released
-                        ),
-                        compute_payloads_in_flight=(
-                            consume.compute_payloads_in_flight
-                        ),
-                        compute_payloads_in_flight_peak=(
-                            consume.compute_payloads_in_flight_peak
-                        ),
-                        retained_accounting_seconds=(
-                            consume.retained_accounting_seconds
-                        ),
-                        retained_accounting_measured_frame_count=(
-                            consume.retained_accounting_measured_frame_count
-                        ),
-                        scheduler_queue_fill_seconds=(
-                            consume.scheduler_queue_fill_seconds
-                        ),
-                        scheduler_initial_queue_fill_seconds=(
-                            consume.scheduler_initial_queue_fill_seconds
-                        ),
-                        scheduler_queue_ramp_seconds=(
-                            consume.scheduler_queue_ramp_seconds
-                        ),
-                        error=(
-                            _day_failure_summary(failed, blocked)
-                            if day_failed
-                            else ""
-                        ),
-                    )
-                    max_compute_tasks_in_flight = max(
-                        max_compute_tasks_in_flight,
-                        consume.max_compute_tasks_in_flight,
-                    )
-                    max_busy_workers = max(
-                        max_busy_workers,
-                        consume.max_busy_workers,
-                    )
-                    raw_day_parent_retained_bytes_peak = max(
-                        raw_day_parent_retained_bytes_peak,
-                        consume.raw_day_parent_retained_bytes_peak,
-                    )
-                    submitted_stock_frames += consume.submitted_stock_frames
-                    completed_stock_frames_released += (
-                        consume.completed_stock_frames_released
-                    )
-                    compute_payloads_in_flight_peak = max(
-                        compute_payloads_in_flight_peak,
-                        consume.compute_payloads_in_flight_peak,
-                    )
-                    retained_accounting_seconds += (
-                        consume.retained_accounting_seconds
-                    )
-                    retained_accounting_measured_frame_count += (
-                        consume.retained_accounting_measured_frame_count
-                    )
-                    scheduler_queue_fill_seconds += (
-                        consume.scheduler_queue_fill_seconds
-                    )
-                    scheduler_initial_queue_fill_seconds += (
-                        consume.scheduler_initial_queue_fill_seconds
-                    )
-                    scheduler_queue_ramp_seconds += (
-                        consume.scheduler_queue_ramp_seconds
-                    )
-                    if on_day_complete is not None and not day_failed:
-                        callback_started = time.perf_counter()
-                        on_day_complete(date_record, tuple(records))
-                        callback_elapsed = time.perf_counter() - callback_started
-                        callback_seconds += callback_elapsed
-                        date_record = replace(
-                            date_record,
-                            day_callback_seconds=callback_elapsed,
-                            day_commit_seconds=callback_elapsed,
+            iterator = self._streaming_results(plans, compute_executor, failure_path=failure_jsonl_path,
+                progress_path=worker_progress_path, progress_persistence=progress_persistence)
+            try:
+                for plan, started, streamed, stream_error in iterator:
+                    records: list[TaskRecord] = []
+                    consume: _ConsumeDayResult | None = None
+                    extraction_seconds = 0.0
+                    compute_seconds = 0.0
+                    try:
+                        if stream_error is not None:
+                            raise stream_error
+                        consume = streamed.consume
+                        extraction_seconds = streamed.extraction_seconds
+                        compute_seconds = streamed.compute_seconds
+                        records = list(consume.records)
+                    except Exception as exc:
+                        date_record = DateRecord(
+                            date=plan.date,
+                            status="failed",
+                            code_count=0,
+                            elapsed_seconds=time.perf_counter() - started,
+                            error=_safe_error(exc),
                         )
-                        records = [
-                            replace(row, payload=None) for row in records
-                        ]
-                    elif (
-                        day_failed
-                        and not retain_successful_payloads_on_failure
-                    ):
-                        records = [
-                            replace(row, payload=None) for row in records
-                        ]
-                task_records.extend(records)
-                date_records.append(date_record)
-                if date_record.status == "failed" and self.stop_on_failed_streaming_date:
-                    if progress_persistence is not None:
-                        progress_persistence.publish_final()
-                    details = next((row.error for row in records if row.status == "failed"), "")
-                    raise RuntimeError(
-                        f"streaming date {plan.date} failed: {date_record.error}; {details}"[:2000]
-                    )
+                    else:
+                        failed = tuple(
+                            row for row in records if row.status == "failed"
+                        )
+                        blocked = tuple(
+                            row
+                            for row in records
+                            if row.status == "skipped_dependency_failed"
+                        )
+                        day_failed = bool(failed or blocked)
+                        date_record = DateRecord(
+                            date=plan.date,
+                            status=(
+                                "empty"
+                                if not plan.codes
+                                else "failed"
+                                if day_failed
+                                else "done"
+                            ),
+                            code_count=len(plan.codes or ()),
+                            elapsed_seconds=extraction_seconds,
+                            compute_seconds=compute_seconds,
+                            max_compute_tasks_in_flight_observed=(
+                                consume.max_compute_tasks_in_flight
+                            ),
+                            max_busy_workers_observed=consume.max_busy_workers,
+                            raw_day_parent_retained_bytes_current=(
+                                consume.raw_day_parent_retained_bytes_current
+                            ),
+                            raw_day_parent_retained_bytes_peak=(
+                                consume.raw_day_parent_retained_bytes_peak
+                            ),
+                            submitted_stock_frames=consume.submitted_stock_frames,
+                            completed_stock_frames_released=(
+                                consume.completed_stock_frames_released
+                            ),
+                            compute_payloads_in_flight=(
+                                consume.compute_payloads_in_flight
+                            ),
+                            compute_payloads_in_flight_peak=(
+                                consume.compute_payloads_in_flight_peak
+                            ),
+                            retained_accounting_seconds=(
+                                consume.retained_accounting_seconds
+                            ),
+                            retained_accounting_measured_frame_count=(
+                                consume.retained_accounting_measured_frame_count
+                            ),
+                            scheduler_queue_fill_seconds=(
+                                consume.scheduler_queue_fill_seconds
+                            ),
+                            scheduler_initial_queue_fill_seconds=(
+                                consume.scheduler_initial_queue_fill_seconds
+                            ),
+                            scheduler_queue_ramp_seconds=(
+                                consume.scheduler_queue_ramp_seconds
+                            ),
+                            error=(
+                                _day_failure_summary(failed, blocked)
+                                if day_failed
+                                else ""
+                            ),
+                        )
+                        max_compute_tasks_in_flight = max(
+                            max_compute_tasks_in_flight,
+                            consume.max_compute_tasks_in_flight,
+                        )
+                        max_busy_workers = max(
+                            max_busy_workers,
+                            consume.max_busy_workers,
+                        )
+                        raw_day_parent_retained_bytes_peak = max(
+                            raw_day_parent_retained_bytes_peak,
+                            consume.raw_day_parent_retained_bytes_peak,
+                        )
+                        submitted_stock_frames += consume.submitted_stock_frames
+                        completed_stock_frames_released += (
+                            consume.completed_stock_frames_released
+                        )
+                        compute_payloads_in_flight_peak = max(
+                            compute_payloads_in_flight_peak,
+                            consume.compute_payloads_in_flight_peak,
+                        )
+                        retained_accounting_seconds += (
+                            consume.retained_accounting_seconds
+                        )
+                        retained_accounting_measured_frame_count += (
+                            consume.retained_accounting_measured_frame_count
+                        )
+                        scheduler_queue_fill_seconds += (
+                            consume.scheduler_queue_fill_seconds
+                        )
+                        scheduler_initial_queue_fill_seconds += (
+                            consume.scheduler_initial_queue_fill_seconds
+                        )
+                        scheduler_queue_ramp_seconds += (
+                            consume.scheduler_queue_ramp_seconds
+                        )
+                        if on_day_complete is not None and not day_failed:
+                            callback_started = time.perf_counter()
+                            on_day_complete(date_record, tuple(records))
+                            callback_elapsed = time.perf_counter() - callback_started
+                            callback_seconds += callback_elapsed
+                            date_record = replace(
+                                date_record,
+                                day_callback_seconds=callback_elapsed,
+                                day_commit_seconds=callback_elapsed,
+                            )
+                            records = [
+                                replace(row, payload=None) for row in records
+                            ]
+                        elif (
+                            day_failed
+                            and not retain_successful_payloads_on_failure
+                        ):
+                            records = [
+                                replace(row, payload=None) for row in records
+                            ]
+                    task_records.extend(records)
+                    date_records.append(date_record)
+                    if date_record.status == "failed" and self.stop_on_failed_streaming_date:
+                        details = next((row.error for row in records if row.status == "failed"), "")
+                        raise RuntimeError(
+                            f"streaming date {plan.date} failed: {date_record.error}; {details}"[:2000]
+                        )
+            finally:
+                iterator.close()
+                if sys.exc_info()[0] is not None and progress_persistence is not None:
+                    progress_persistence.publish_final()
 
         if progress_persistence is not None:
             progress_persistence.publish_final()
@@ -1510,6 +1564,8 @@ class DailyScheduler:
         failure_path: Path | None,
         progress_path: Path | None,
         progress_persistence: "_ProgressPersistence | None" = None,
+        admission=None,
+        on_tail=None,
     ) -> _StreamingConsumeResult:
         if self.streaming_loader is None:
             raise RuntimeError("streaming daily loader is not configured")
@@ -1542,6 +1598,8 @@ class DailyScheduler:
         extraction_finished = False
         first_compute_started: float | None = None
         ramp_started = stream_started
+        tail_signalled = False
+        extraction_phase = ExitStack()
 
         def finish_future(future: Future[Any]) -> None:
             nonlocal completed
@@ -1647,7 +1705,9 @@ class DailyScheduler:
                 if first_compute_started is None:
                     first_compute_started = submit_started
                 submitted_at = time.time()
-                future = compute_executor.submit(
+                submit = (lambda fn, *args:admission.try_submit(item.input_rows * row_bytes, fn, *args)
+                          if admission is not None else compute_executor.submit(fn, *args))
+                future = submit(
                     _run_code_consumers,
                     item,
                     tuple(self._consumers),
@@ -1655,6 +1715,10 @@ class DailyScheduler:
                     failure_path,
                     progress_path,
                 )
+                if future is None:
+                    retained_current += retained
+                    heapq.heappush(buffered, selected)
+                    break
                 parent_seconds = time.perf_counter() - submit_started
                 pending[future] = CodeTaskMetadata(
                     date=item.date,
@@ -1675,6 +1739,10 @@ class DailyScheduler:
 
         stream = None
         try:
+            if admission is not None:
+                extraction_phase.enter_context(admission.extraction(self.settings.parser_threads_per_stream))
+            if self.extraction_context is not None:
+                extraction_phase.enter_context(self.extraction_context())
             stream_query_count = sum(
                 plan.stream_query_shards_by_table.get(table, 1)
                 for table in plan.tables
@@ -1729,19 +1797,31 @@ class DailyScheduler:
                     progress_persistence.publish_checkpoint()
             extraction_seconds = time.perf_counter() - stream_started
             extraction_finished = True
+            extraction_phase.close()
             max_pending = self.settings.compute_queue_depth
             while buffered or pending:
                 harvest_ready()
                 fill_pending()
+                if (not buffered and len(pending) < self.settings.streaming_compute_workers_after_extraction
+                        and not tail_signalled and on_tail is not None):
+                    on_tail()
+                    tail_signalled = True
                 if pending:
                     finish_future(next(as_completed(tuple(pending))))
+                elif buffered and admission is not None:
+                    admission.wait_change()
                 if progress_persistence is not None:
                     progress_persistence.publish_checkpoint()
-        except BaseException:
+            if not tail_signalled and on_tail is not None:
+                on_tail()
+        except BaseException as error:
+            if admission is not None:
+                admission.stop_dates(error)
             for future in pending:
                 future.cancel()
             raise
         finally:
+            extraction_phase.close()
             if stream is not None:
                 close = getattr(stream, 'close', None)
                 if close is not None:

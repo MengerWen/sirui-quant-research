@@ -1,0 +1,98 @@
+from concurrent.futures import ThreadPoolExecutor
+import threading
+import time
+
+import pytest
+
+from snapshot.day_pipeline import DayPipeline, SharedCompute, prefetch_days
+
+
+def test_prefetch_keeps_date_order_and_only_one_future_day():
+    calls=[];ready=threading.Event()
+    def load(day):
+        calls.append(day)
+        if day==2:ready.set()
+        return {'day':day}
+    stream=prefetch_days([1,2,3,4],load)
+    assert next(stream)==(1,{'day':1})
+    assert ready.wait(2) and calls==[1,2]
+    assert list(stream)==[(2,{'day':2}),(3,{'day':3}),(4,{'day':4})]
+    assert calls==[1,2,3,4]
+
+
+def test_prefetch_close_does_not_load_another_date():
+    calls=[]
+    stream=prefetch_days([1,2,3],lambda day:calls.append(day) or day)
+    assert next(stream)==(1,1)
+    stream.close()
+    assert calls in ([1],[1,2])
+
+
+def test_shared_compute_enforces_one_cpu_and_memory_budget_for_all_borrowers():
+    release=threading.Event()
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        shared=SharedCompute(pool,workers=4,memory_bytes=10)
+        with shared.borrow(max_workers=4) as first, shared.borrow(max_workers=4) as second:
+            a=first.try_submit(7,release.wait)
+            assert second.try_submit(4,lambda:None) is None
+            b=second.try_submit(3,release.wait)
+            assert first.try_submit(1,lambda:None) is None
+            release.set();a.result(2);b.result(2)
+        shared.submit(lambda:17).result(2)
+        assert shared.snapshot()['peak_reserved_bytes']==10
+        assert shared.snapshot()['active_tasks']==0
+
+
+def test_external_parser_or_audit_phase_reserves_global_cpu_slots():
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        shared=SharedCompute(pool,workers=4,memory_bytes=10)
+        release=threading.Event()
+        with shared.external(3):
+            future=shared.try_submit(1,release.wait)
+            assert future is not None and shared.try_submit(1,lambda:None) is None
+            release.set();future.result(2)
+        assert shared.external_slots==0 and shared.active==0
+
+
+def test_day_tail_overlaps_computation_but_delivers_in_canonical_order():
+    next_started=threading.Event();finished=[]
+    def worker(day,tail):
+        if day==1:
+            tail()
+            assert next_started.wait(2)
+            time.sleep(.02)
+        else:
+            next_started.set()
+        finished.append(day)
+        return day*2
+    pipeline=DayPipeline(max_days=2)
+    result=list(pipeline.map([1,2],worker))
+    assert finished==[2,1]
+    assert [(row.item,row.value) for row in result]==[(1,2),(2,4)]
+    assert pipeline.peak_days==2 and pipeline.delivered==[1,2]
+
+
+def test_d7_stops_new_dates_and_records_unsigned_inflight_work():
+    next_started=threading.Event()
+    def worker(day,tail):
+        tail()
+        if day==1:
+            assert next_started.wait(2)
+            raise ValueError('source contract mismatch')
+        next_started.set()
+        return day
+    pipeline=DayPipeline(max_days=2)
+    stream=pipeline.map([1,2,3],worker)
+    first=next(stream)
+    assert isinstance(first.error,ValueError)
+    stream.close()
+    assert pipeline.dispatched==[1,2]
+    assert pipeline.unaccepted==[dict(item='2',status='computed_unsigned')]
+
+
+def test_failure_before_tail_does_not_dispatch_another_date():
+    def worker(day,tail):raise ValueError('bad input')
+    pipeline=DayPipeline(max_days=2)
+    results=list(pipeline.map([1,2],worker))
+    assert len(results)==1 and pipeline.dispatched==[1]
+

@@ -22,13 +22,44 @@ def context_plan(day):
         data_time_upper_bound=day+' 09:35:00')
 
 
-def load_memory_day(day):
+def load_memory_day(day, *, maximum_bytes=None):
     """Keep non-PIT context securities for the native channel sequence clock."""
     telemetry = []
     started = time.perf_counter()
     raw = load_raw_day(context_plan(day), arrow_threads=4, telemetry_sink=telemetry.append)
+    retained = raw.parent_retained_bytes()
+    if maximum_bytes is not None and retained > maximum_bytes:
+        raise ValueError('SSE memory day exceeds its admitted raw-input budget')
     return raw, dict(date=day, elapsed_seconds=time.perf_counter()-started,
-        tables=[asdict(row) for row in telemetry], raw_three_table_persisted=False)
+        tables=[asdict(row) for row in telemetry], raw_three_table_persisted=False,
+        raw_retained_bytes=retained)
+
+
+def iter_memory_days(days, *, prefetch=True, raw_memory_budget_bytes=16*1024**3):
+    """Hold the current and next raw day within an explicitly split memory budget."""
+    from snapshot.day_pipeline import prefetch_days
+    if type(raw_memory_budget_bytes) is not int or raw_memory_budget_bytes <= 0:
+        raise ValueError('SSE raw-memory budget must be a positive integer')
+    per_day = raw_memory_budget_bytes // (2 if prefetch else 1)
+    yield from prefetch_days(days, lambda day:load_memory_day(day, maximum_bytes=per_day), enabled=prefetch)
+
+
+def load_verified_equity_indices(root, day, *, source_sha256, expected_identities):
+    """Reuse certified derivative indices, including payload, code and source identity."""
+    from pathlib import Path
+    from .sse_channel_sequence import ChannelSequenceIndex, EQUITY_CLOCK
+    if (set(expected_identities) != set(range(1,7)) or len(source_sha256) != 64
+            or any(c not in '0123456789abcdef' for c in source_sha256)):
+        raise ValueError('SSE index reuse requires six certified channels and a source SHA')
+    result = {}
+    for channel, expected in sorted(expected_identities.items()):
+        if (expected['day'] != day or expected['channel_no'] != channel
+                or expected['input_sha256'] != source_sha256
+                or expected['completeness']['cutoff_exclusive'] != day+' 09:35:00'):
+            raise ValueError('SSE index source, date, channel or cutoff differs')
+        result[channel] = ChannelSequenceIndex.load(Path(root)/f'equity-{day}-channel-{channel}.npz',
+            expected_identity=expected, expected_clock=EQUITY_CLOCK)
+    return result
 
 
 def normalized_stock_rows(frame, fields, dtypes):

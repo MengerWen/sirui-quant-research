@@ -723,6 +723,7 @@ def _fake_page_loader(table_codes, calls, *, active=None, delay=0.0):
 
 
 def test_code_range_stream_queries_pages_serially_and_yields_every_code(monkeypatch) -> None:
+    monkeypatch.setattr(query_plan_module, 'account_sql_limit', lambda:1)
     table_codes = {
         "order": {"000001", "000003"},
         "trade": {"000002", "000003"},
@@ -789,6 +790,7 @@ def test_research_entry_streams_only_the_requested_table(monkeypatch) -> None:
 
 @pytest.mark.parametrize("adaptive", [False, True])
 def test_measured_range_priority_reads_every_disjoint_stock_once_with_serial_complete_pages(monkeypatch, adaptive):
+    monkeypatch.setattr(query_plan_module, 'account_sql_limit', lambda:1)
     calls, complete_pages = [], []
     codes = tuple(f"{n:06d}" for n in range(1, 11)) + ("300001", "300002")
     plan = QueryPlan.for_research("2024-01-02", codes, tables=("order", "trade", "cancel"),
@@ -841,6 +843,7 @@ def test_slow_consumer_keeps_at_most_two_parent_pages(monkeypatch) -> None:
 
 
 def test_adaptive_pages_use_observed_density_and_preserve_complete_code_coverage(monkeypatch):
+    monkeypatch.setattr(query_plan_module, 'account_sql_limit', lambda:1)
     calls = []
 
     def load(spec, **kwargs):

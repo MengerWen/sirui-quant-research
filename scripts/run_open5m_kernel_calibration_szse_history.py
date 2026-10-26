@@ -211,14 +211,14 @@ def _wait_calibration_kernels():
     return usage
 
 
-def calibration_compute_executor(*, max_workers: int) -> ProcessPoolExecutor:
+def calibration_compute_executor(*, max_workers: int, prepare_kernels=None) -> ProcessPoolExecutor:
     context = (
         multiprocessing.get_context("fork")
         if os.name == "posix"
         else multiprocessing.get_context()
     )
     return ProcessPoolExecutor(max_workers=max_workers, mp_context=context,
-        initializer=_initialize_calibration_worker if os.name == 'posix' else None)
+        initializer=partial(_initialize_calibration_worker, prepare_kernels=prepare_kernels) if os.name == 'posix' else None)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -282,6 +282,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--compute-memory-budget-gib", type=int, default=32)
     parser.add_argument("--compute-memory-bytes-per-input-row", type=int, default=20000)
     parser.add_argument("--large-stock-shards", type=int, choices=(1, 4, 8, 16), default=1)
+    parser.add_argument('--overlap-days', type=int, choices=(1, 2), default=1)
     parser.add_argument(
         "--candidate-retention",
         choices=CANDIDATE_RETENTION_CHOICES,
@@ -2564,7 +2565,9 @@ def validate_corrected_calibration_resources(args):
     if not 1 <= args.compute_memory_budget_gib <= memory_ceiling:
         raise ValueError('compute memory estimate exceeds the mixed or pure phase memory budget')
     if args.large_stock_shards > 1 and (args.materialized_day_limit != 1 or args.compute_memory_bytes_per_input_row < 26000):
-        raise ValueError('大股票分片要求单日顺序调度和至少26000字节每行的计算预留')
+        raise ValueError('大股票分片要求每个取数器只读一日并保留至少26000字节每行的计算内存')
+    if getattr(args, 'overlap_days', 1) == 2 and after != 16:
+        raise ValueError('overlapping corrected dates requires the shared sixteen-worker compute pool')
 
 
 def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
@@ -2828,6 +2831,7 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         streaming_memory_bytes_per_input_row=args.compute_memory_bytes_per_input_row if config.provenance else 0,
     )
     from snapshot.replay.inputs import iter_channel_closed_inputs
+    from algobench.formal_parallel_structural_pairs import structural_extraction_slots
     scheduler = DailyScheduler(
         settings,
         compute_executor_factory=calibration_compute_executor,
@@ -2836,6 +2840,9 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
             early_row_limit=LARGE_STOCK_EVENT_THRESHOLD)}
            if config.provenance is not None else {}),
         stop_on_failed_streaming_date=config.provenance is not None,
+        overlap_days=getattr(args, 'overlap_days', 1),
+        extraction_context=(partial(structural_extraction_slots, str(hot_root / 'cpu-slots'),
+            capacity=16, parser_threads=args.parser_threads) if args.large_stock_shards > 1 else None),
     )
     consumer = CalibrationStockDayConsumer(
         str(Path(args.config).resolve()),
@@ -2906,13 +2913,12 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         if date_complete_observer is not None:
             date_complete_observer(day, tuple(completed_dates))
 
-    run_calibration_scheduler(
-        scheduler,
-        plans,
-        output_root=output_root,
-        hot_root=hot_root,
-        on_day_complete=on_day_complete,
-    )
+    try:
+        run_calibration_scheduler(scheduler, plans, output_root=output_root, hot_root=hot_root,
+            on_day_complete=on_day_complete)
+    finally:
+        if getattr(scheduler, 'day_pipeline_observation', None) is not None:
+            atomic_write_json(output_root / 'day_pipeline.json', scheduler.day_pipeline_observation)
     if set(completed_dates) != set(selected_dates):
         missing = sorted(set(selected_dates) - set(completed_dates))
         raise RuntimeError(f"run ended without completed dates: {missing[:10]}")

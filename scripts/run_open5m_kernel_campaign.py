@@ -30,7 +30,7 @@ NONDATE_OUTPUTS = ('RESEARCH_MANIFEST.json', 'SOURCE_UNIVERSE.parquet', 'progres
     'scheduler_manifest.jsonl', 'scheduler_manifest.failures.jsonl', 'scheduler_progress.jsonl',
     'scheduler_progress.checkpoint.json', 'performance/query_telemetry.jsonl',
     'SELECTED_RUN_COMPLETE.json', 'date_medians.parquet', 'FROZEN_KERNEL_SCALE_BUNDLE.json',
-    'OPEN5M_KERNEL_CALIBRATION_RESULT.json')
+    'OPEN5M_KERNEL_CALIBRATION_RESULT.json', 'day_pipeline.json')
 P75_REFERENCE_DATE = '2026-04-22'
 
 
@@ -133,6 +133,7 @@ class Campaign:
             '--compute-memory-budget-gib', '64',
             '--parser-threads', '4', '--materialized-day-limit', '1', '--candidate-retention', 'none',
             '--large-stock-shards', '16', '--compute-memory-bytes-per-input-row', '26000']
+        command.extend(['--overlap-days', str(getattr(a, 'overlap_days', 1))])
         for name in ('replay_version', 'source_gap_registry', 'source_gap_registry_sha256',
                      'compatibility_declaration', 'compatibility_declaration_sha256'):
             value = getattr(a, name, None)
@@ -372,6 +373,7 @@ def parse_args():
     parser.add_argument('--reuse-root', type=Path, action='append', default=[])
     parser.add_argument('--reuse-compatible-revision', action='append', default=[])
     parser.add_argument('--performance-admission', type=Path)
+    parser.add_argument('--overlap-days', type=int, choices=(1, 2), default=1)
     parser.add_argument('--replay-version', choices=(kernel.DEFAULT_REPLAY_OPTIONS.version, kernel.CUTOFF_REPLAY))
     parser.add_argument('--source-gap-registry', type=Path)
     parser.add_argument('--source-gap-registry-sha256')
