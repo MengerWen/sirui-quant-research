@@ -1,0 +1,85 @@
+{
+  "schema": "wangly-z4-storage-accounting-evidence-v1",
+  "files": [
+    {
+      "path": "reports/2026-10/2026-10-26-z4-storage-ledger-evidence/accounting-calculation.json",
+      "bytes": 5685958,
+      "sha256": "2e45dfa7fe3f68d38042e011770f784e942bb21c8dc66537ceb88aab604f8304"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-z4-storage-ledger-evidence/additional-server-records.jsonl",
+      "bytes": 1715565,
+      "sha256": "24aac5cf72c254df0f1d7d0d60caa67c0963cc74518e222392b9e00072b57fde"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-z4-storage-ledger-evidence/deletion-ledger.json",
+      "bytes": 7304216,
+      "sha256": "98357f8377439aff4532b8543189ca70f9ccc5128ad7a04181214731344ef658"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-z4-storage-ledger-evidence/full-period-and-production-records.jsonl",
+      "bytes": 2565253,
+      "sha256": "f4956ab8d2f131b26b0bb51d67d23b2d197bc227be997f0cfabc5265f3cefcbe"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-z4-storage-ledger-evidence/historical-account-readings.json",
+      "bytes": 6364,
+      "sha256": "91bab9ca2b5f346ed12f11b1019df2bf9afd90e002999daafc9b92887ace033a"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-z4-storage-ledger-evidence/historical-server-readings.json",
+      "bytes": 4166,
+      "sha256": "c6109174f09df921dce6a82e2c8bb95bc39579f6f0e31bb0941c3ce02612439b"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-z4-storage-ledger-evidence/known-task-inventory-r02.jsonl",
+      "bytes": 1661109,
+      "sha256": "2e4ff639241db51bf7d14c3e1b4a2100fb101f3a688dff8a93a4499dddab4372"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-z4-storage-ledger-evidence/latest-task-and-guard-inventory.jsonl",
+      "bytes": 838748,
+      "sha256": "1ab6c85567f5ba5275c5a316d88536f02e7eaf14ba6c120248404ef03e8ffab6"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-z4-storage-ledger-evidence/other-account-readings.json",
+      "bytes": 9300,
+      "sha256": "520d291959be8b74c42b69a3755dfdd4b245e0dbf6314ef567a69bcc03529d8e"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-z4-storage-ledger-evidence/p75-task-inventories.jsonl",
+      "bytes": 285172,
+      "sha256": "8df2aff93c92d64444686b7c591a8dc036b7bc3f7f7745709ca2b1b40faefcbf"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-z4-storage-ledger-evidence/production-and-control-inventories.jsonl",
+      "bytes": 1122761,
+      "sha256": "46e107f1c697790ef2f26eb0a30bf9fb107b431e4062023d9a74b2d02144f8d2"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-z4-storage-ledger-evidence/r05-registered-inventories.jsonl",
+      "bytes": 4579415,
+      "sha256": "bb364a4ff933bc74d6a27d4b4c95d4ffa0bcf3116b4067ab6f2cd73a5b9baa49"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-z4-storage-ledger-evidence/rolling-production-deletions.json",
+      "bytes": 5673920,
+      "sha256": "29c45260fde3df387da4f0d2305397f02b435d95b00b89e1dd6d2af85e4c65e8"
+    },
+    {
+      "path": "reports/2026-10/2026-10-26-z4-storage-ledger-evidence/target-prefix-discovery.jsonl",
+      "bytes": 8078,
+      "sha256": "42efe1924f0ed595eb75afb5d6e6b6e3a0dbaf75db9f757881f0b3caf08b45e6"
+    }
+  ],
+  "total_bytes": 31460025,
+  "read_only_storage_review": true,
+  "delete_actions_for_z4": 0,
+  "capacity_code_changes": false,
+  "limitations": [
+    "No snapshot content cutoff timestamp in account API",
+    "Native production inventory remains partial; signed inventories cover accepted payloads but do not prove no unregistered object",
+    "No whole-bucket recursive inventory; unknown other writes not asserted zero",
+    "Gross written then deleted bytes are recorded separately; not subtracted from latest summary"
+  ]
+}

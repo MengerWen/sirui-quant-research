@@ -1,0 +1,200 @@
+{
+  "files_searched": 36,
+  "readings": [
+    {
+      "file": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-subset-results.json",
+      "sha256": "b371e330bfcbac8d57e3e3013c853199afee1705fb68949e1c14c6754f09e48c",
+      "pointer": "/0/storage_admission.json/account",
+      "size": 247979761888,
+      "objects": 262621,
+      "times": []
+    },
+    {
+      "file": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-subset-results.json",
+      "sha256": "b371e330bfcbac8d57e3e3013c853199afee1705fb68949e1c14c6754f09e48c",
+      "pointer": "/1/storage_admission.json/account",
+      "size": 247979761888,
+      "objects": 262621,
+      "times": []
+    },
+    {
+      "file": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-subset-results.json",
+      "sha256": "b371e330bfcbac8d57e3e3013c853199afee1705fb68949e1c14c6754f09e48c",
+      "pointer": "/2/storage_admission.json/account",
+      "size": 247979761888,
+      "objects": 262621,
+      "times": []
+    },
+    {
+      "file": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-601-r01-capacity-stop.json",
+      "sha256": "c8509a9cc5602921cb81135fa822e9929f1e7fe56c110f17a7de7a363e689297",
+      "pointer": "/account",
+      "size": 247979761888,
+      "objects": 262621,
+      "times": [
+        {
+          "path": "",
+          "values": {
+            "time": "2026-10-26T05:51:42.262157+00:00"
+          }
+        }
+      ]
+    },
+    {
+      "file": "reports/2026-10/2026-10-26-factor-computation-evidence/z1-storage-closeout.json",
+      "sha256": "9287d5e7afcae5dc5d887340078c93e1b4b069029355df6a0af251df2d9d1129",
+      "pointer": "/account_summary",
+      "size": 247979761888,
+      "objects": 262621,
+      "times": [
+        {
+          "path": "",
+          "values": {
+            "time": "2026-10-26T12:55:55.567678+08:00",
+            "verification_time": "2026-10-26T12:56:47.815537+08:00"
+          }
+        }
+      ]
+    },
+    {
+      "file": "reports/2026-10/2026-10-26-factor-computation-evidence/z1-source-gate.json",
+      "sha256": "8eaddf002d7eca8f5871bf8178966b09c4a94ee1d4ba58bfe40e8f8f32655f68",
+      "pointer": "/account",
+      "size": 247979761888,
+      "objects": 262621,
+      "times": [
+        {
+          "path": "",
+          "values": {
+            "time": "2026-10-26T12:07:26.995339+08:00"
+          }
+        }
+      ]
+    },
+    {
+      "file": "reports/2026-10/2026-10-26-factor-computation-evidence/z1-replacement-inventory.json",
+      "sha256": "7da199976d306c4095cad33569ddb7fbf3555fc60ef4825041254ada35d363ba",
+      "pointer": "/account",
+      "size": 247979761888,
+      "objects": 262621,
+      "times": [
+        {
+          "path": "",
+          "values": {
+            "time": "2026-10-26T12:22:06.473080+08:00"
+          }
+        }
+      ]
+    },
+    {
+      "file": "reports/2026-10/2026-10-25-expanded-s3-cleanup-evidence/wangly-final-state.json",
+      "sha256": "d159076a1e6cfc44326cd4aab49a0de9a5a08e468659b2fe9a60ed36a09eb118",
+      "pointer": "/account_summary",
+      "size": 346934340488,
+      "objects": 245177,
+      "times": [
+        {
+          "path": "",
+          "values": {
+            "utc": "2026-10-25T03:30:53.449310+00:00",
+            "runtime_revision": "5fe63b58b5b1652d4394b97fe504831686657f99",
+            "verified_utc": "2026-10-25T03:53:47.656964+00:00"
+          }
+        }
+      ]
+    },
+    {
+      "file": "reports/2026-10/2026-10-26-factor-computation-evidence/handoff-wangly-materials.json",
+      "sha256": "6fdbf88295c4b0444d5159d9b5704b234e069cd36bf89f73d4e027f4c62805f8",
+      "pointer": "/account",
+      "size": 247979761888,
+      "objects": 262621,
+      "times": [
+        {
+          "path": "",
+          "values": {
+            "time": "2026-10-26T09:06:10.963049+00:00"
+          }
+        }
+      ]
+    },
+    {
+      "file": "reports/2026-10/2026-10-26-factor-computation-evidence/handoff-wangly-initial.json",
+      "sha256": "4ea81087bdbd02ad6c497988f4a62a1cfdf67f0cfa77befbf822028367e8f7e0",
+      "pointer": "/account",
+      "size": 247979761888,
+      "objects": 262621,
+      "times": [
+        {
+          "path": "",
+          "values": {
+            "time": "2026-10-26T09:02:41.116032+00:00"
+          }
+        }
+      ]
+    },
+    {
+      "file": "reports/2026-10/2026-10-26-factor-computation-evidence/handoff-wangly-final.json",
+      "sha256": "8534fd874cce00307d3e5320df70c9baa3d3604c3df46b8a7454495d920c750b",
+      "pointer": "/account",
+      "size": 247979761888,
+      "objects": 262621,
+      "times": [
+        {
+          "path": "",
+          "values": {
+            "time": "2026-10-26T09:32:22.634636+00:00",
+            "finished_at": "2026-10-26T09:32:22.742374+00:00"
+          }
+        }
+      ]
+    },
+    {
+      "file": "reports/2026-10/2026-10-24-f40-daily-baseline-evidence/account-before.json",
+      "sha256": "0f5df25401c804b258af46b73905ed292ac7c06ecee1b3359dea059191365e6b",
+      "pointer": "/account",
+      "size": 264209044029,
+      "objects": 220289,
+      "times": [
+        {
+          "path": "",
+          "values": {
+            "checked_at": "2026-10-23T16:08:29.018999+00:00"
+          }
+        }
+      ]
+    },
+    {
+      "file": "reports/2026-10/2026-10-24-dual-account-s3-cleanup-evidence/wangly-final-state.json",
+      "sha256": "464cf5311c818cb34a0735fce970f8edd3d108582b954af8bcd9f730a2e09287",
+      "pointer": "/account_summary",
+      "size": 407181086695,
+      "objects": 234378,
+      "times": [
+        {
+          "path": "",
+          "values": {
+            "utc": "2026-10-24T16:17:50.880013+00:00",
+            "runtime_revision": "5f7a9b303b3754d1ac2ed6cf1b1db89f4d6768cd"
+          }
+        }
+      ]
+    },
+    {
+      "file": "reports/2026-10/2026-10-24-dual-account-s3-cleanup-evidence/wangly-account-before.json",
+      "sha256": "57ada395977beb8aa5ca68a998d1209776ba3ce782107957b708869d98aceaa2",
+      "pointer": "/bucket",
+      "size": 407181086695,
+      "objects": 234378,
+      "times": [
+        {
+          "path": "",
+          "values": {
+            "utc": "2026-10-24T15:37:06.958917+00:00"
+          }
+        }
+      ]
+    }
+  ],
+  "parse_errors": []
+}

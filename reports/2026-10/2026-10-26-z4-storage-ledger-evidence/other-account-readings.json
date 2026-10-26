@@ -1,0 +1,321 @@
+[
+  {
+    "file": "reports\\2026-10\\2026-10-26-z4-storage-ledger-evidence\\historical-account-readings.json",
+    "pointer": "/readings/0/size",
+    "value": 247979761888,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-z4-storage-ledger-evidence\\historical-account-readings.json",
+    "pointer": "/readings/1/size",
+    "value": 247979761888,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-z4-storage-ledger-evidence\\historical-account-readings.json",
+    "pointer": "/readings/2/size",
+    "value": 247979761888,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-z4-storage-ledger-evidence\\historical-account-readings.json",
+    "pointer": "/readings/3/size",
+    "value": 247979761888,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-z4-storage-ledger-evidence\\historical-account-readings.json",
+    "pointer": "/readings/4/size",
+    "value": 247979761888,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-z4-storage-ledger-evidence\\historical-account-readings.json",
+    "pointer": "/readings/5/size",
+    "value": 247979761888,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-z4-storage-ledger-evidence\\historical-account-readings.json",
+    "pointer": "/readings/6/size",
+    "value": 247979761888,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-z4-storage-ledger-evidence\\historical-account-readings.json",
+    "pointer": "/readings/7/size",
+    "value": 346934340488,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-z4-storage-ledger-evidence\\historical-account-readings.json",
+    "pointer": "/readings/8/size",
+    "value": 247979761888,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-z4-storage-ledger-evidence\\historical-account-readings.json",
+    "pointer": "/readings/9/size",
+    "value": 247979761888,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-z4-storage-ledger-evidence\\historical-account-readings.json",
+    "pointer": "/readings/10/size",
+    "value": 247979761888,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-z4-storage-ledger-evidence\\historical-account-readings.json",
+    "pointer": "/readings/11/size",
+    "value": 264209044029,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-z4-storage-ledger-evidence\\historical-account-readings.json",
+    "pointer": "/readings/12/size",
+    "value": 407181086695,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-z4-storage-ledger-evidence\\historical-account-readings.json",
+    "pointer": "/readings/13/size",
+    "value": 407181086695,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-factor-computation-evidence\\z2-subset-results.json",
+    "pointer": "/0/storage_admission.json/account/size",
+    "value": 247979761888,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-factor-computation-evidence\\z2-subset-results.json",
+    "pointer": "/1/storage_admission.json/account/size",
+    "value": 247979761888,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-factor-computation-evidence\\z2-subset-results.json",
+    "pointer": "/2/storage_admission.json/account/size",
+    "value": 247979761888,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-factor-computation-evidence\\z2-601-r01-capacity-stop.json",
+    "pointer": "/account/size",
+    "value": 247979761888,
+    "time_candidates": [
+      [
+        "time",
+        "2026-10-26T05:51:42.262157+00:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-factor-computation-evidence\\z1-storage-closeout.json",
+    "pointer": "/account_summary/size",
+    "value": 247979761888,
+    "time_candidates": [
+      [
+        "time",
+        "2026-10-26T12:55:55.567678+08:00"
+      ],
+      [
+        "verification_time",
+        "2026-10-26T12:56:47.815537+08:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-factor-computation-evidence\\z1-source-gate.json",
+    "pointer": "/account/size",
+    "value": 247979761888,
+    "time_candidates": [
+      [
+        "time",
+        "2026-10-26T12:07:26.995339+08:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-factor-computation-evidence\\z1-replacement-inventory.json",
+    "pointer": "/account/size",
+    "value": 247979761888,
+    "time_candidates": [
+      [
+        "time",
+        "2026-10-26T12:22:06.473080+08:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-factor-computation-evidence\\z0-stop.json",
+    "pointer": "/before/progress/storage/account_bytes",
+    "value": 247979761888,
+    "time_candidates": [
+      [
+        "time",
+        "2026-10-26T12:03:30.050257+08:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-factor-computation-evidence\\handoff-wangly-materials.json",
+    "pointer": "/account/size",
+    "value": 247979761888,
+    "time_candidates": [
+      [
+        "time",
+        "2026-10-26T09:06:10.963049+00:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-factor-computation-evidence\\handoff-wangly-initial.json",
+    "pointer": "/account/size",
+    "value": 247979761888,
+    "time_candidates": [
+      [
+        "time",
+        "2026-10-26T09:02:41.116032+00:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-factor-computation-evidence\\handoff-wangly-final.json",
+    "pointer": "/account/size",
+    "value": 247979761888,
+    "time_candidates": [
+      [
+        "time",
+        "2026-10-26T09:32:22.634636+00:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-factor-computation-evidence\\handoff-index.json",
+    "pointer": "/storage/wangly_summary_bytes",
+    "value": 247979761888,
+    "time_candidates": [
+      [
+        "time",
+        "2026-10-26T09:36:29.783385+00:00"
+      ],
+      [
+        "full_snapshot_time",
+        "2026-10-26T17:32:22+08:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-26-corrected344-production-timing-snapshot.json",
+    "pointer": "/storage_admission/account_bytes",
+    "value": 261014154636,
+    "time_candidates": [
+      [
+        "checked_at",
+        "2026-10-26T02:12:18.928986+00:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-25-expanded-s3-cleanup-evidence\\wangly-final-state.json",
+    "pointer": "/account_summary/size",
+    "value": 346934340488,
+    "time_candidates": [
+      [
+        "utc",
+        "2026-10-25T03:30:53.449310+00:00"
+      ],
+      [
+        "runtime_revision",
+        "5fe63b58b5b1652d4394b97fe504831686657f99"
+      ],
+      [
+        "verified_utc",
+        "2026-10-25T03:53:47.656964+00:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-24-f40-full-period-evidence\\recovery.json",
+    "pointer": "/storage_probe/account_scanned_bytes",
+    "value": 359369404303,
+    "time_candidates": []
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-24-f40-full-period-evidence\\launch.json",
+    "pointer": "/storage/account_scanned_bytes",
+    "value": 266362076765,
+    "time_candidates": [
+      [
+        "verified_at_utc",
+        "2026-10-23T18:24:04.200648+00:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-24-f40-full-period-evidence\\final-storage.json",
+    "pointer": "/account_scanned_bytes",
+    "value": 392824332559,
+    "time_candidates": [
+      [
+        "verified_at_utc",
+        "2026-10-24T10:13:25.851644+00:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-24-f40-daily-baseline-evidence\\account-before.json",
+    "pointer": "/account/size",
+    "value": 264209044029,
+    "time_candidates": [
+      [
+        "checked_at",
+        "2026-10-23T16:08:29.018999+00:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-24-dual-account-s3-cleanup-evidence\\wangly-final-state.json",
+    "pointer": "/account_summary/size",
+    "value": 407181086695,
+    "time_candidates": [
+      [
+        "utc",
+        "2026-10-24T16:17:50.880013+00:00"
+      ],
+      [
+        "runtime_revision",
+        "5f7a9b303b3754d1ac2ed6cf1b1db89f4d6768cd"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-24-dual-account-s3-cleanup-evidence\\wangly-account-before.json",
+    "pointer": "/bucket/size",
+    "value": 407181086695,
+    "time_candidates": [
+      [
+        "utc",
+        "2026-10-24T15:37:06.958917+00:00"
+      ]
+    ]
+  },
+  {
+    "file": "reports\\2026-10\\2026-10-24-dual-account-s3-cleanup-evidence\\production-continuity.json",
+    "pointer": "/progress/storage/account_bytes",
+    "value": 407181086695,
+    "time_candidates": [
+      [
+        "utc",
+        "2026-10-24T16:24:38.892650+00:00"
+      ],
+      [
+        "runtime_revision",
+        "5f7a9b303b3754d1ac2ed6cf1b1db89f4d6768cd"
+      ]
+    ]
+  }
+]
