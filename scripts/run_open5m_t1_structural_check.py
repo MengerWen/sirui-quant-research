@@ -199,7 +199,8 @@ def wangly_storage_admission(output_root):
     resources = observe_scope_resources()
     if resources["cpu_cores"] != 16 or resources["memory_max_bytes"] != 100 * 1024**3:
         raise ValueError("Z1 requires the planned sixteen-core, one-hundred-GiB scope")
-    account = Objects(timeout=20).account()
+    from _storage_reads import storage_read
+    account = storage_read(Objects(timeout=20).account)
     conservative_bytes = max(account["size"], 407_181_086_695 + 20_122_985_327)
     if conservative_bytes + 20_000_000_000 + 8_000_000_000 + 20_000_000_000 > account["details"]["quota"]["quota"]:
         raise ValueError("Z1 storage admission failed")

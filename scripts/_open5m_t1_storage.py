@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from _storage_reads import storage_read
 
 ENVELOPE = 20_000_000_000
 PENDING = 8_000_000_000
@@ -65,7 +66,7 @@ class T1StorageBudget:
             raise ValueError("T1 campaign roots differ from their owned storage boundaries")
         wangly_storage_admission(output_root)
         self.client = Objects(timeout=20)
-        self.baseline = max(self.client.account()['size'], 407_181_086_695 + 20_122_985_327)
+        self.baseline = max(storage_read(self.client.account)['size'], 407_181_086_695 + 20_122_985_327)
         self.prefix = self.task.relative_to('/home/wangly/hdd-store').as_posix() + '/'
         self.production_prefix = self.output.relative_to('/home/wangly/hdd-store').as_posix() + '/'
         self.daily = daily
@@ -75,7 +76,7 @@ class T1StorageBudget:
             self.durations[day] = float(day_seconds)
         token, seen, total_bytes, production_bytes, objects = None, set(), 0, 0, 0
         for _ in range(64):
-            page = self.client.page(self.prefix, token=token)
+            page = storage_read(self.client.page, self.prefix, token=token)
             for row in page['rows']:
                 if row['key'] in seen or row['bytes'] < 0:
                     raise ValueError('T1 storage inventory has duplicate or invalid objects')
@@ -90,7 +91,7 @@ class T1StorageBudget:
             token = page['next_token']
         else:
             raise ValueError('T1 storage inventory exceeds its bounded page count')
-        result = capacity(self.client.account(), baseline=self.baseline, task_bytes=total_bytes,
+        result = capacity(storage_read(self.client.account), baseline=self.baseline, task_bytes=total_bytes,
             production_bytes=production_bytes, completed=len(rows_by_date))
         quota_text = subprocess.check_output(['quota', '-w'], text=True, stderr=subprocess.PIPE)
         quota_row = next((line.split() for line in quota_text.splitlines() if re.match(r'\s*/dev/', line)), None)
