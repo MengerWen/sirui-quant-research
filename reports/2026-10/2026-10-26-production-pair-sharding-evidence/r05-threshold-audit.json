@@ -1,0 +1,37 @@
+{
+  "schema_version": "r05-production-shard-threshold-evidence-v1",
+  "rows": 6140,
+  "dates": 307,
+  "input_rows_minimum": 250000,
+  "top20_floor_max_seconds": 17.096190128475428,
+  "all_stocks_at_least_30_seconds_covered": true,
+  "unknown_faster_stocks_not_observed": true,
+  "source_evidence_sha256": "aa6e982e57ac1483f9b66ff2723f984372d8285b77e6f4b34193baba81258489",
+  "timings_sha256": "930df3137efd8a379c2365bb7ecd403bcecc9b8c885941efd99361010f1e1781",
+  "thresholds": [
+    {
+      "minimum_candidate_pairs": 50000000,
+      "retained_eligible_stock_days": 189,
+      "dates": 92,
+      "derive_seconds": 23819.780458215624,
+      "under60_stock_days": 58,
+      "minimum_worker_seconds": 34.53252686187625
+    },
+    {
+      "minimum_candidate_pairs": 100000000,
+      "retained_eligible_stock_days": 88,
+      "dates": 54,
+      "derive_seconds": 22067.68463042006,
+      "under60_stock_days": 1,
+      "minimum_worker_seconds": 57.68106517009437
+    },
+    {
+      "minimum_candidate_pairs": 200000000,
+      "retained_eligible_stock_days": 32,
+      "dates": 30,
+      "derive_seconds": 19306.65747535415,
+      "under60_stock_days": 0,
+      "minimum_worker_seconds": 82.08483945578337
+    }
+  ]
+}
