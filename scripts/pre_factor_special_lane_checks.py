@@ -64,9 +64,10 @@ def historical_prices():
 
 class CandidateComparison:
     """Keep only bounded matching projections, never raw or lifecycle snapshots."""
-    def __init__(self,kernels,*,retain_matching=True):
+    def __init__(self,kernels,*,retain_matching=True,require_zero_gap=False):
         self.kernels = kernels
         self.retain_matching = retain_matching
+        self.require_zero_gap = require_zero_gap
         self.frames = []
         self.bytes = self.rows = self.positive = self.changed = 0
 
@@ -91,14 +92,14 @@ class CandidateComparison:
             raise ValueError('T1 changes an edge outside positive special-lane gaps')
         self.rows += len(frame); self.positive += int(positive.sum()); self.changed += int(changed.sum())
         if not self.retain_matching:
-            if positive.any():
+            if self.require_zero_gap and positive.any():
                 raise ValueError('SSE special lane has positive gaps: '+str(frame.loc[positive,IDENTITY+['special_marketability_tick_gap']].to_dict('records')))
             return
         projection = new[MATCH_COLUMNS].copy()
         projection['old_score'] = old.edge_score.to_numpy()
         self.bytes += int(projection.memory_usage(index=True,deep=True).sum())
-        if self.bytes>512*1024**2:
-            raise ValueError('single-stock matching projection exceeds 512 MiB')
+        if self.bytes>2*1024**3:
+            raise ValueError('changed-stock matching projection exceeds 2 GiB')
         self.frames.append(projection)
 
     def finish(self,*,stats):
@@ -111,14 +112,21 @@ class CandidateComparison:
     def result(self):
         changes = {}
         if self.changed:
+            if not self.retain_matching:
+                raise ValueError('changed scores require a complete matching projection')
             frame = pd.concat(self.frames,ignore_index=True)
-            old = frame.drop(columns='edge_score').rename(columns={'old_score':'edge_score'})
-            new = frame.drop(columns='old_score')
+            self.frames.clear()
+            old_score = frame.pop('old_score').to_numpy(copy=True)
+            new_score = frame.pop('edge_score').to_numpy(copy=True)
             for mode in ('local_best','mutual_best','global1to1'):
-                left = match_candidate_edges(old,mode=mode)
-                right = match_candidate_edges(new,mode=mode)
+                frame['edge_score'] = old_score
+                left = match_candidate_edges(frame,mode=mode)
                 a = set(map(tuple,left[IDENTITY].itertuples(index=False,name=None)))
+                del left
+                frame['edge_score'] = new_score
+                right = match_candidate_edges(frame,mode=mode)
                 b = set(map(tuple,right[IDENTITY].itertuples(index=False,name=None)))
+                del right
                 changes[mode] = dict(stocks=int(a!=b),removed_edges=len(a-b),added_edges=len(b-a),changed_edges=len(a^b))
         else:
             changes = {mode:dict(stocks=0,removed_edges=0,added_edges=0,changed_edges=0)
@@ -219,7 +227,7 @@ def worker(code):
     started,cpu = time.perf_counter(),time.process_time()
     try:
         kernels = R.CONFIG['sse_reference' if R.MARKET=='XSHG' else 'szse_reference']['parameters']
-        sink = CandidateComparison(kernels,retain_matching=R.MARKET=='XSHE')
+        sink = CandidateComparison(kernels,retain_matching=False,require_zero_gap=R.MARKET=='XSHG')
         supports = None
         if R.MARKET=='XSHG':
             value,_ = R.public_input(code,projection=False)
@@ -234,6 +242,13 @@ def worker(code):
             else:
                 candidate_only(events,plan,sink)
                 columns = phases = None
+            if sink.changed:
+                counts = sink.rows,sink.positive,sink.changed
+                matching = CandidateComparison(kernels)
+                candidate_only(events,plan,matching)
+                if counts!=(matching.rows,matching.positive,matching.changed):
+                    raise ValueError('matching replay differs from the complete score comparison')
+                sink = matching
         result = dict(code=code,status='passed',market=R.MARKET,date=R.DAY,**sink.result(),
             tiny_supports=supports,columns=columns,scoring_phases=phases)
     except Exception as error:
@@ -278,11 +293,25 @@ def run(research):
             if prior_result is None:
                 continue
             prior,prior_sha = prior_result
+            prior_codes = [r['code'] for r in prior['records']]
+            expected_codes = set(row['codes'])
             if (prior['config_sha256']!=R.CONFIG_SHA or prior['source']!=row['source']
-                    or R.MARKET!='XSHG'
-                    or {r['code'] for r in prior['records']}!=set(row['codes'])
-                    or any(r['status']!='passed' or r['special_positive_gap_edges'] for r in prior['records'])):
+                    or len(prior_codes)!=len(set(prior_codes))
+                    or any(r['status']!='passed' or r['market']!=R.MARKET or r['date']!=row['date'] for r in prior['records'])):
                 raise ValueError('special-lane resume differs from the certified completed SSE day')
+            if R.MARKET=='XSHG':
+                if set(prior_codes)!=expected_codes or any(r['special_positive_gap_edges'] for r in prior['records']):
+                    raise ValueError('resumed SSE cohort or special gaps differ')
+            else:
+                scored = [r for r in prior['records'] if r['columns'] is not None]
+                if (len(prior_codes)!=2827 or any(not c.startswith(('00','30')) for c in prior_codes)
+                        or {r['code'] for r in scored}!=expected_codes or any(len(r['columns'])!=344 for r in scored)):
+                    raise ValueError('resumed SZSE full-market or scoring inventory differs')
+                for record in scored:
+                    for column in record['columns']:
+                        for key in ('before','after'):
+                            if column[key] is None:
+                                column[key] = float('nan')
             if row['date']=='2026-06-30':
                 expected = {r['code']:r for r in TINY['structural_records']}
                 supports = {r['code']:r['tiny_supports'] for r in prior['records'] if r['tiny_supports'] is not None}
