@@ -302,3 +302,57 @@ def test_v3_resume_finishes_registered_source_gap_date_and_audits_each_day(tmp_p
     assert result['status']=='complete' and result['accepted_dates']==days and result['retained_bytes']==17
     assert calls==[('finalize',days[0]),('audit',days[0]),('finalize',days[1]),('audit',days[1])]
     assert args.feature_manifest==m.CURRENT_METHOD_SCOPE and result['columns']==1
+
+
+@pytest.mark.parametrize('method', ['v2', 'v3'])
+def test_preparation_uses_z3_selection_for_current_execution_resources(tmp_path, monkeypatch, method):
+    import json
+    from types import SimpleNamespace
+    resource = tmp_path/'resources.json';resource.write_text('{}')
+    runtime = tmp_path/'runtime.json'
+    runtime.write_text(json.dumps({'structural_calibration':{'dates':['2024-01-02'], 'daily_replay_receipts':{}}}))
+    seed = dict(status='accepted', fixed_inputs={'runtime':{'path':str(runtime), 'file_sha256':'changed'}},
+        replay_parameter_binding={}, config={'path':'config'})
+    seed['content_sha256'] = m.content_hash(seed)
+    path = tmp_path/'seed.json';path.write_text(json.dumps(seed))
+    args = SimpleNamespace(method=method, expected_revision='revision', accepted_preflight=path, resource_config=resource)
+    monkeypatch.setattr(m,'revision',lambda _:None)
+    monkeypatch.setattr(m,'selected_files',lambda:{})
+    monkeypatch.setattr(m,'verify_preflight_files',lambda _:None)
+    monkeypatch.setattr(m,'resource_settings',lambda _:None)
+    monkeypatch.setattr(m,'native_allocation_environment',lambda **k:None)
+    monkeypatch.setattr(m,'current_replay_parameter_binding',lambda _: {})
+    monkeypatch.setattr(m,'load_config',lambda _:None)
+    monkeypatch.setattr(m,'load_formal_dates',lambda *a,**k:['2024-01-02'])
+    monkeypatch.setattr(m,'load_formal_universe',lambda *a:None)
+    monkeypatch.setattr(m,'coverage',lambda *a:{})
+    monkeypatch.setattr(m,'source_gap_dates',lambda _: {})
+    def current_inputs(_):
+        raise ValueError('matched T1 validation reached')
+    monkeypatch.setattr(m,'current_inputs',current_inputs)
+    expected = 'matched T1 validation reached' if method=='v3' else 'selected runtime and resource files'
+    with pytest.raises(ValueError,match=expected):
+        m.prepare(args)
+
+
+def test_current_selection_binds_full_execution_resource_configuration(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+    resource = tmp_path/'resources.json'
+    config = {'production_pair_sharding':{'enabled':True, 'max_shards':3}}
+    resource.write_text(json.dumps(config))
+    seed = dict(runtime_content_sha256='runtime', replay_parameter_binding={})
+    sample = dict(date='2026-03-19',schema_version='szse-model328-complete-process-sample-v1',
+        source='model328',role='optimized',business_correctness_passed=True,resource_passed=True,
+        fresh_process=True,complete_business_timing=True,profile_instrumented=False,
+        identity=dict(scientific_identity=dict(runtime_content_sha256='runtime',
+            feature_manifest_sha256='scope',replay_parameter_binding={}),business_code={'sha256':'code'},
+            resource_configs=config),columns=['f1'],business_wall_seconds=100.)
+    monkeypatch.setattr(m,'object_publication_settings',lambda _:SimpleNamespace(read_json=lambda *a,**k:(sample,'a'*64)))
+    monkeypatch.setattr(m,'business_code_identity',lambda _:{'sha256':'code'})
+    monkeypatch.setattr(m,'load_corrected344_manifest',lambda _:dict(content_sha256='scope',features=[{'model_column':'f1'}]))
+    args = SimpleNamespace(complete_process_sample='sample',expected_sample_sha256='a'*64,resource_config=resource)
+    assert m.current_selection(args,seed)['business_seconds']==100.
+    resource.write_text(json.dumps({'production_pair_sharding':{'enabled':False,'max_shards':3}}))
+    with pytest.raises(ValueError,match='Z3-D acceptance differs'):
+        m.current_selection(args,seed)

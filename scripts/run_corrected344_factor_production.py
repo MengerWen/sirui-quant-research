@@ -229,7 +229,7 @@ def prepare(args):
             or seed.get("content_sha256") != content_hash({k:v for k,v in seed.items() if k != "content_sha256"})):
         raise ValueError("accepted P75 input receipt differs")
     verify_preflight_files(seed)
-    if ((not current and seed["fixed_inputs"]["runtime"]["file_sha256"] != RUNTIME_SHA)
+    if not current and (seed["fixed_inputs"]["runtime"]["file_sha256"] != RUNTIME_SHA
             or sha256_file(args.resource_config) != RESOURCE_SHA):
         raise ValueError("production requires the selected runtime and resource files")
     resources = json.loads(args.resource_config.read_text())
