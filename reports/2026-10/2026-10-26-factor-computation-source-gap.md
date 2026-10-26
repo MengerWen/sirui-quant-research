@@ -12,4 +12,6 @@ D4 仅适用于 2026-06-30/302132 的既有登记。`registered_source_candidate
 
 `formal_production_source_gaps.py` 在内存中重现登记的原错误。旧因子消费器保留 272 列 NaN 和跳过原因；买、卖撤单及深度各保留 24 列 NaN。缺口诊断的分母与计数保持未知，不能写成零。最终合并按 scope v3 的登记顺序输出 344 列，四来源凭证必须一致，并与运行包的缺口覆盖一致。日清单、独立验收与订单审计身份均绑定同一凭证。
 
-Windows 验证见 `2026-10-26-factor-computation-evidence/source-gap-unit-r03.log` 及其执行侧车：覆盖真实原料错误复现、旧因子消费器、四来源持久签收及回读、原料身份变化拒绝、NaN 被零替换拒绝、凭证不一致或全部漏记拒绝、正常股票数值及诊断保持。撤单和深度的实际编译路径须由 Linux 环境完成验证；本地环境缺少 numba，该项明确跳过。Linux 完整验收与真实生产状态分别记录，不能以本地测试代替。
+Windows 定向验证 125 项通过、1 项因缺少 numba 跳过，见 `2026-10-26-factor-computation-evidence/source-gap-unit-r03.log` 及其执行侧车：覆盖合成原料错误复现、旧因子消费器、四来源持久签收及回读、原料身份变化拒绝、NaN 被零替换拒绝、凭证不一致或全部漏记拒绝、正常股票数值及诊断保持。
+
+代码 `3f370ef08f58bbe182028bc14ac55c2c76d948d5` 已在本机 main 提交、推送并核对 GitHub。wenjie 通过清洁状态、无运行引用和配额检查后同步该版本，Linux 完整验证 179 项全部通过，包含撤单、深度实际编译路径及日面板恢复检查。pytest 10.76 秒，guard 业务墙钟 11.424 秒、CPU 11.368 秒、平均 0.986 核、内存峰值 317,358,080 字节、swap 0，guard 和 sentinel 退出码均为 0。测试任务以串行小样本为主，不作为正式 16 核吞吐证据。原始预检、同步、命令与 guard 见 `source-gap-linux-preflight.json`、`source-gap-linux-launch.json`、`source-gap-linux-result.json`。没有 SQL 或真实因子生产；wangly 正在运行 Z2 r03，保留 `8fef5cad` 检出。
