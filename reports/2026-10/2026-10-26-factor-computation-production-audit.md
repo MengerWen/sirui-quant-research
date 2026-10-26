@@ -13,3 +13,5 @@
 Windows 定向回归 73 项通过、3 项 Linux 专用检查跳过，pytest 8.68 秒，完整命令 10.828 秒。覆盖计数跨批次累加、未知历史投影、股内分片计数合并、节点身份精度、原始正评分与质量掩码、月度分母加权及 10% 边界；真实引擎测试确认簇只构造一次，审计不改变评分输出。日志见 `2026-10-26-factor-computation-evidence/production-audit-unit-r02.log`。
 
 当前交付为股票级统计能力；日/月证据持久化和派发停止门须在生产启动器接入后验收。wangly 的 Z2 r03 继续固定在 `8fef5cad`，不在运行中更新检出。
+
+`099b03cc0a8b20a19a7b0ba6479fae3395e257d0` 已在本机 main 提交、推送并核对 GitHub。wenjie 无运行引用、清洁状态和配额检查通过后同步该版本，Linux 76 项检查全部通过，包含本地锁和 fork 分片检查。guard 退出码 0，业务 7.940 秒，CPU 6.959 秒，平均 0.867 核，峰值内存 267,898,880 字节，swap 0；测试规模小且含串行检查，不作为正式 16 核吞吐证据。同步与原始 guard 见 `production-audit-linux-launch.json`、`production-audit-linux-result.json`。本次未发 SQL，H1 仍保持来源缺口停止状态。
