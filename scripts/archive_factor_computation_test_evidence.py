@@ -35,7 +35,7 @@ def select_sources(inventory, root=SOURCE):
         path = Path(row['path'])
         relative = Path(row['relative']).relative_to('.pytest_tmp/a')
         if (path != root / relative or '..' in relative.parts or path.suffix not in ('.json', '.arrow')
-                or len(relative.parts) != 2 or not relative.parts[0].startswith('test_')):
+                or len(relative.parts) < 2 or not relative.parts[0].startswith('test_')):
             raise ValueError('Test evidence path is outside the identified fixtures')
         canonical(path, device=root.stat().st_dev)
         actual = portable_snapshot(path)

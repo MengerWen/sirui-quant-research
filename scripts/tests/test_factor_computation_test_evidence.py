@@ -34,12 +34,13 @@ def test_selection_rejects_outside_fixture_paths(tmp_path):
 
 
 @pytest.mark.skipif(sys.platform=='win32',reason='POSIX inode and allocation contract')
-def test_selection_preserves_exact_identity_and_rejects_changed_evidence(tmp_path):
-    parent=tmp_path/'test_runtime0';parent.mkdir()
+@pytest.mark.parametrize('suffix',['','/output/daily_supports/date=2024-10-08'])
+def test_selection_preserves_exact_identity_and_rejects_changed_evidence(tmp_path,suffix):
+    parent=tmp_path/('test_runtime0'+suffix);parent.mkdir(parents=True)
     source=parent/'input.json';source.write_text('{"synthetic":true}')
     actual=evidence.portable_snapshot(source)[0]
     row={key:actual[key] for key in ('bytes','allocated_bytes','mtime_ns','uid','device','inode')}
-    row.update(path=str(source),relative='.pytest_tmp/a/test_runtime0/input.json',symlink=False)
+    row.update(path=str(source),relative='.pytest_tmp/a/test_runtime0'+suffix+'/input.json',symlink=False)
     selected=evidence.select_sources(dict(new_files=[row]),tmp_path)
     assert selected[0]['row']['sha256']==evidence.digest(source)
     changed=deepcopy(row);changed['inode']+=1
