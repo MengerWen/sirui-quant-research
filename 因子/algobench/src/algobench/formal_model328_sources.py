@@ -236,7 +236,12 @@ class ModelSources:
         priority_settings = HeavyStockPriority(**self.resources.get('heavy_stock_priority', {}))
         priority_codes = self.resources.get("measured_range_priority_codes_by_date", {}).get(day, ())
         if priority_settings.enabled:
-            priority = automatic_stock_priority(self.cfg, day, self.codes(day), priority_settings)
+            shared = getattr(self.args, 'shared_compute', None)
+            parser_threads = scheduler['parser_threads_per_stream']
+            with shared.extraction(parser_threads) if shared is not None else nullcontext():
+                import pyarrow as pa
+                pa.set_cpu_count(parser_threads)
+                priority = automatic_stock_priority(self.cfg, day, self.codes(day), priority_settings)
             store.write_json(Path('production_days')/day/'workload_priority.json', priority)
             priority_codes = priority['priority_codes']
         for code in priority_codes:
