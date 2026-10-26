@@ -704,7 +704,7 @@ class PreregisterCatalog:
                         frozen_path, window_spec
                     )
                 frozen_document = load_yaml_document(frozen_path)
-                if frozen_document.get("schema_version") == "formal_open5m_runtime_parameters_corrected_344_v1":
+                if frozen_document.get("schema_version") in ("formal_open5m_runtime_parameters_corrected_344_v1", "formal_open5m_runtime_parameters_corrected_344_v2"):
                     if manifest is None or manifest["content_sha256"] != frozen_document.get("feature_scope_identity", {}).get("content_sha256"):
                         raise ValueError("corrected 344 runtime requires its exact feature manifest before replay")
                 if window_spec is not None:
@@ -852,7 +852,7 @@ def load_frozen_gate_bundle(
     if not isinstance(document, Mapping):
         raise ValueError("frozen gate bundle must be a mapping")
     schema_version = str(document.get("schema_version", ""))
-    if schema_version == "formal_open5m_runtime_parameters_corrected_344_v1":
+    if schema_version in ("formal_open5m_runtime_parameters_corrected_344_v1", "formal_open5m_runtime_parameters_corrected_344_v2"):
         from .formal_runtime_corrected344 import validate_runtime_parameters_corrected344
         gate = validate_runtime_parameters_corrected344(document, window_spec=window_spec)
         return FrozenGateBundle(path=source, schema_version=schema_version,
@@ -2695,7 +2695,7 @@ def _validate_frozen_window(
 ) -> None:
     if not isinstance(document, Mapping):
         raise ValueError("frozen parameter document must be a mapping")
-    if document.get("schema_version") == "formal_open5m_runtime_parameters_corrected_344_v1":
+    if document.get("schema_version") in ("formal_open5m_runtime_parameters_corrected_344_v1", "formal_open5m_runtime_parameters_corrected_344_v2"):
         from .formal_runtime_corrected344 import validate_runtime_parameters_corrected344
         validate_runtime_parameters_corrected344(document, window_spec=window_spec)
         return
@@ -2819,7 +2819,7 @@ def _merge_frozen_parameters(
     if not isinstance(frozen, Mapping):
         raise ValueError("frozen parameter root must be a mapping")
     schema_version = frozen.get("schema_version")
-    if schema_version == "formal_open5m_runtime_parameters_corrected_344_v1":
+    if schema_version in ("formal_open5m_runtime_parameters_corrected_344_v1", "formal_open5m_runtime_parameters_corrected_344_v2"):
         from .formal_runtime_corrected344 import validate_runtime_parameters_corrected344, corrected344_structural_binding
         from .formal_structural_binding import overlay_structural_scales
         validate_runtime_parameters_corrected344(frozen)

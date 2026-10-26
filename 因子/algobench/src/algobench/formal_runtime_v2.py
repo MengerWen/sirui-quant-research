@@ -33,8 +33,8 @@ def date_inventory_hash(dates):
 def current_replay_parameter_binding(document):
     """将正式参数准入绑定到实际定参来源的回放合同。"""
     from .replay_options import DEFAULT_REPLAY_OPTIONS
-    from .formal_runtime_corrected344 import RUNTIME_SCHEMA, validate_runtime_parameters_corrected344
-    if document.get("schema_version") == RUNTIME_SCHEMA:
+    from .formal_runtime_corrected344 import RUNTIME_SCHEMAS, validate_runtime_parameters_corrected344
+    if document.get("schema_version") in RUNTIME_SCHEMAS:
         validate_runtime_parameters_corrected344(document)
         from .formal_calibration_scope import CORRECTED344_GROUPS
         return dict(schema_version="frozen-replay-parameter-binding-corrected-344-v1",
@@ -206,8 +206,8 @@ def build_runtime_parameters_v2(table_reference, structural, r19_path, *, window
 
 
 def validate_runtime_document(document, *, window_spec=None):
-    from .formal_runtime_corrected344 import RUNTIME_SCHEMA, validate_runtime_parameters_corrected344
-    if document.get("schema_version") == RUNTIME_SCHEMA:
+    from .formal_runtime_corrected344 import RUNTIME_SCHEMAS, validate_runtime_parameters_corrected344
+    if document.get("schema_version") in RUNTIME_SCHEMAS:
         return validate_runtime_parameters_corrected344(document, window_spec=window_spec)
     validator = validate_runtime_parameters_v2 if document.get("schema_version") == RUNTIME_SCHEMA_V2 else validate_runtime_parameters
     return validator(document, window_spec=window_spec)

@@ -20,10 +20,16 @@ from .replay_options import (
 
 RUNTIME_SCHEMA = "formal_open5m_runtime_parameters_corrected_344_v1"
 STRUCTURAL_SCHEMA = "open5m-structural-calibration-corrected-344-bundle-v1"
+T1_RUNTIME_SCHEMA = "formal_open5m_runtime_parameters_corrected_344_v2"
+T1_STRUCTURAL_SCHEMA = "open5m-structural-calibration-corrected-344-bundle-v2"
+RUNTIME_SCHEMAS = (RUNTIME_SCHEMA, T1_RUNTIME_SCHEMA)
 
 
-def scope_identity():
-    scope = load_corrected344_manifest()
+def scope_identity(*, method_version=1):
+    from .formal_corrected344_manifest import CURRENT_METHOD_SCOPE
+    if method_version not in (1, 3):
+        raise ValueError('unsupported corrected 344 runtime scope')
+    scope = load_corrected344_manifest(CURRENT_METHOD_SCOPE) if method_version == 3 else load_corrected344_manifest()
     return {key: scope[key] for key in ("content_sha256", "feature_manifest_sha256", "dependency_inventory_sha256")}
 
 
@@ -33,7 +39,7 @@ def validate_full_dates(dates):
         raise ValueError("corrected 344 requires the exact full 601-date inventory")
 
 
-def validate_replay_receipts(bundle):
+def validate_replay_receipts(bundle, *, expected_scope=None):
     dates = bundle.get("dates")
     validate_full_dates(dates)
     receipts = bundle.get("daily_replay_receipts", {})
@@ -45,7 +51,7 @@ def validate_replay_receipts(bundle):
     options = ReplayOptions(bundle.get('replay_options', {}).get('version', DEFAULT_REPLAY_OPTIONS.version), True)
     if options.version not in (DEFAULT_REPLAY_OPTIONS.version, CUTOFF_REPLAY):
         raise ValueError('corrected 344 replay version is not admitted')
-    frozen_scope = scope_identity()
+    frozen_scope = scope_identity() if expected_scope is None else expected_scope
     from .formal_calibration_source_gaps import bundle_source_registry, match_source_gap, IDENTITY_FIELDS
     registry = bundle_source_registry(bundle)
     declaration = None
@@ -125,6 +131,10 @@ def validate_replay_receipts(bundle):
 
 
 def corrected344_structural_binding(bundle):
+    if bundle.get('schema_version') == T1_STRUCTURAL_SCHEMA:
+        from .formal_t1_structural_binding import validate_t1_composite
+        validate_t1_composite(bundle)
+        return dict(bundle=deepcopy(bundle), content_sha256=structural_content_hash(bundle), benchmark_only=False)
     groups = bundle.get("parameter_groups", {})
     if (bundle.get("schema_version") != STRUCTURAL_SCHEMA or set(groups) != set(CORRECTED344_GROUPS)
             or bundle.get("active_parameter_groups") != list(CORRECTED344_GROUPS)):
@@ -166,24 +176,31 @@ def local_parameter_sources(paths):
         _LOCAL_PARAMETER_SOURCES.reset(token)
 
 
+def read_verified_parameter_source(source):
+    local = _LOCAL_PARAMETER_SOURCES.get() or {}
+    raw = Path(local.get(source['sha256'], source['path'])).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != source.get('sha256'):
+        raise ValueError('corrected 344 source file content differs')
+    return json.loads(raw)
+
+
 def _verify_sources(document):
     sources = document.get("source_files", {})
     if set(sources) != {"kernel", "structural"}:
         raise ValueError("corrected 344 requires both exact source files")
     for name, component in (("kernel", "kernel_calibration"), ("structural", "structural_calibration")):
         source = sources[name]
-        local = _LOCAL_PARAMETER_SOURCES.get() or {}
-        raw = Path(local.get(source['sha256'],source["path"])).read_bytes()
-        if hashlib.sha256(raw).hexdigest() != source.get("sha256") or json.loads(raw) != document.get(component):
+        if read_verified_parameter_source(source) != document.get(component):
             raise ValueError(f"corrected 344 source file content differs: {name}")
 
 
 def validate_runtime_parameters_corrected344(document, *, window_spec=None):
     from .formal_candidate_gates import CandidateGateConfig
-    if (document.get("schema_version") != RUNTIME_SCHEMA
+    t1 = document.get('schema_version') == T1_RUNTIME_SCHEMA
+    if (document.get("schema_version") not in RUNTIME_SCHEMAS
             or document.get("bundle_content_sha256") != structural_content_hash({k: v for k, v in document.items() if k != "bundle_content_sha256"})):
         raise ValueError("corrected 344 runtime schema or content hash differs")
-    if "kernel_parameter_table" in document or document.get("feature_scope_identity") != scope_identity():
+    if "kernel_parameter_table" in document or document.get("feature_scope_identity") != scope_identity(method_version=3 if t1 else 1):
         raise ValueError("corrected 344 requires global shared kernels and the frozen feature scope")
     _verify_sources(document)
     kernel = document["kernel_calibration"]
@@ -200,6 +217,13 @@ def validate_runtime_parameters_corrected344(document, *, window_spec=None):
     if parameters != document.get("parameters"):
         raise ValueError("corrected 344 global kernels differ from their source")
     binding = corrected344_structural_binding(document["structural_calibration"])
+    expected_schema = T1_STRUCTURAL_SCHEMA if t1 else STRUCTURAL_SCHEMA
+    if binding['bundle'].get('schema_version') != expected_schema:
+        raise ValueError('corrected 344 runtime and structural schemas differ')
+    if t1:
+        from .formal_pairing import SPECIAL_LANE_SIMILARITY_CONTRACT
+        if document.get('special_lane_similarity_contract') != SPECIAL_LANE_SIMILARITY_CONTRACT:
+            raise ValueError('corrected 344 runtime T1 contract differs')
     if binding['bundle']['replay_options'] != kernel['replay_options']:
         raise ValueError('corrected 344 kernel and structural replay versions differ')
     if (binding["content_sha256"] != document.get("structural_calibration_content_sha256")
@@ -225,14 +249,18 @@ def validate_runtime_parameters_corrected344(document, *, window_spec=None):
 def build_runtime_parameters_corrected344(kernel, structural, *, window_spec, source_files):
     from .formal_candidate_gates import CandidateGateConfig
     gate = CandidateGateConfig(pair_horizon_seconds=3.11, quantity_gate_fraction=.1, response_lookback_seconds=3.11)
-    result = dict(schema_version=RUNTIME_SCHEMA, parameters=validate_kernel_bundle(kernel),
+    t1 = structural.get('schema_version') == T1_STRUCTURAL_SCHEMA
+    result = dict(schema_version=T1_RUNTIME_SCHEMA if t1 else RUNTIME_SCHEMA, parameters=validate_kernel_bundle(kernel),
         kernel_calibration=deepcopy(kernel), structural_calibration=deepcopy(structural),
         structural_calibration_content_sha256=structural_content_hash(structural),
-        feature_scope_identity=scope_identity(), source_files=deepcopy(source_files),
+        feature_scope_identity=scope_identity(method_version=3 if t1 else 1), source_files=deepcopy(source_files),
         candidate_gate_config_hash=gate.config_hash, execution_policy="score_only_frozen_parameters_no_calibration",
         calibration=dict(factor_window_id=window_spec.window_id, factor_window_token=window_spec.output_token,
             factor_window_spec_hash=window_spec.spec_hash, return_labels_read=False, kernel_date_count=601,
             structural_date_count=601, evaluation_kind="full_period_observational"))
+    if t1:
+        from .formal_pairing import SPECIAL_LANE_SIMILARITY_CONTRACT
+        result['special_lane_similarity_contract'] = SPECIAL_LANE_SIMILARITY_CONTRACT
     result["bundle_content_sha256"] = structural_content_hash(result)
     validate_runtime_parameters_corrected344(result, window_spec=window_spec)
     return result

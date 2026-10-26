@@ -23,7 +23,7 @@ def structural_content_hash(bundle):
 
 
 def validate_structural_binding(bundle, *, benchmark_only=False):
-    if bundle.get("schema_version") == "open5m-structural-calibration-corrected-344-bundle-v1":
+    if bundle.get("schema_version") in ("open5m-structural-calibration-corrected-344-bundle-v1", "open5m-structural-calibration-corrected-344-bundle-v2"):
         from .formal_runtime_corrected344 import corrected344_structural_binding
         if benchmark_only:
             raise ValueError("corrected 344 runtime requires full-period structural parameters")
@@ -171,7 +171,7 @@ def validate_kernel_bundle(bundle):
 
 
 def build_runtime_parameters(kernel, structural, *, window_spec, source_files, benchmark_only=False):
-    if structural.get("schema_version") == "open5m-structural-calibration-corrected-344-bundle-v1":
+    if structural.get("schema_version") in ("open5m-structural-calibration-corrected-344-bundle-v1", "open5m-structural-calibration-corrected-344-bundle-v2"):
         raise ValueError("corrected 344 parameters require their independent runtime schema")
     from .formal_candidate_gates import CandidateGateConfig
     parameters = validate_kernel_bundle(kernel)
