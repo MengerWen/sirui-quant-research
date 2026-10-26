@@ -457,6 +457,8 @@ def test_shard_initializer_caps_arrow_threads_and_detaches_parent_progress():
 
 
 def test_transform_blocked_state_keeps_canonical_batch_boundary_and_partial_winners(tmp_path, monkeypatch):
+    from concurrent.futures import Future
+    import pickle
     from test_formal_pair_reducers import _store, _artifacts, PARAMS
     from algobench.formal_engine import _produce_pair_candidate_source
     from algobench.formal_pair_reducers import PairReducerSink
@@ -466,17 +468,27 @@ def test_transform_blocked_state_keeps_canonical_batch_boundary_and_partial_winn
     import algobench.formal_parallel_production_pairs as parallel
     import algobench.formal_scorers as scorers
     original_transform = scorers.build_pair_stream_array_transform
+    class FactorBlocked(ValueError):
+        pass
+    class InlinePool:
+        def __init__(self, **kwargs):pass
+        def __enter__(self):return self
+        def __exit__(self, *args):pass
+        def submit(self, fn, index):
+            future = Future()
+            try:future.set_result(pickle.loads(pickle.dumps(fn(index))))
+            except BaseException as error:future.set_exception(error)
+            return future
     def transform(*args, base_logic, **kwargs):
         if base_logic != 'urgent_repost':
             return original_transform(*args, base_logic=base_logic, **kwargs)
         def score(source):
             if np.any(source.array('cancel_order_id') == 2):
-                raise ValueError('factor-specific blocked observation')
+                raise FactorBlocked('factor-specific blocked observation')
             return source.array('edge_score')
         return score
     monkeypatch.setattr(scorers, 'build_pair_stream_array_transform', transform)
-    monkeypatch.setattr('concurrent.futures.ProcessPoolExecutor',
-        lambda **kwargs:ThreadPoolExecutor(max_workers=kwargs['max_workers']))
+    monkeypatch.setattr('concurrent.futures.ProcessPoolExecutor', InlinePool)
     monkeypatch.setattr(parallel.mp, 'get_all_start_methods', lambda:['fork'])
     monkeypatch.setattr(parallel.mp, 'get_context', lambda name:None)
     monkeypatch.setattr('snapshot.resource_ledger.scope_memory_headroom', lambda **kwargs:64*1024**3)

@@ -81,7 +81,9 @@ def _run_shard(index):
     result = value._pair_reduction_result
     return dict(index=index, pid=os.getpid(), stats=value.stats,
         local_best=dict(result.local_best), transformed_local_best=dict(result.transformed_local_best),
-        transform_errors=dict(result.transform_errors), graphs=dict(result.bbo_results),
+        # 异常类型及状态由主进程按原顺序重现，进程间只传文本诊断。
+        transform_errors={key:str(error) for key,error in result.transform_errors.items()},
+        graphs=dict(result.bbo_results),
         details=dict(result.telemetry_details), stream=dict(value.stream_telemetry),
         arrow_cpu_threads=pa.cpu_count(), arrow_io_threads=pa.io_thread_count(),
         wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
