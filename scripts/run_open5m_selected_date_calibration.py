@@ -927,7 +927,7 @@ def run(args: argparse.Namespace) -> int:
     storage_budget = None
     if configured_parameter_groups(raw_config) == T1_STRUCTURAL_GROUPS:
         validate_t1_collection(raw_config, getattr(args, 'collection_day_concurrency', 1),
-            getattr(args, 'stop_after_collection', False))
+            getattr(args, 'stop_after_collection', False) or collection_date is not None)
         from _open5m_t1_storage import T1StorageBudget
         storage_budget = T1StorageBudget(output_root=output_root, scratch_root=scratch_root,
             progress_path=args.progress_path.absolute())

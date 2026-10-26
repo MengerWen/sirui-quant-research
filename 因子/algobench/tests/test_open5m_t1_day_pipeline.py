@@ -60,7 +60,6 @@ def test_t1_collection_stages_children_and_publishes_only_on_parent(tmp_path, mo
     args.collection_only_dates = list(module.read_selected_dates(args.dates_file,
         expected_sha256=args.expected_dates_sha256, expected_count=200)[-2:])
     args.collection_day_concurrency = 2
-    args.stop_after_collection = True
     raw = module.day_runner._load_raw_config(args.config)
     raw['structural_calibration']['preserve_failed_day'] = True
     monkeypatch.setenv('SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH','1')
