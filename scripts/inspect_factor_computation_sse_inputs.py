@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import runpy
 import subprocess
+import time
 from datetime import datetime, timezone
 
 runpy.run_path(str(Path(__file__).with_name('_bootstrap.py')))
@@ -128,7 +129,59 @@ def run(expected_revision):
             control=str(target), persistent=str(OUTPUT/'result.json'), sha256=sha(target))), flush=True)
 
 
+def phase_probe(expected_revision):
+    """Inspect one required stock-day through the bounded current-snapshot gateway."""
+    import pandas as pd
+    from snapshot.external_snapshot import external_gateway
+    from snapshot.io import DataTimeInterval, StreamMetrics, load_table_code_range
+    from snapshot.query_plan import QueryPlan
+    revision = subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()
+    resources = observe_scope_resources()
+    if (os.getuid()!=1005 or revision!=expected_revision or resources['cpu_cores']!=16
+            or resources['memory_max_bytes']!=100*1024**3):
+        raise ValueError('SSE phase probe execution identity differs')
+    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    prior=publication.read_json(OUTPUT/'result.json')
+    if not prior['complete'] or not storage_inventory(client('wenjie'))['admitted']:
+        raise ValueError('SSE phase probe input or storage admission failed')
+    day=prior['calendar']['dates'][0]
+    universe=load_formal_universe(cfg(),[day],exchanges=('XSHG',))
+    code=sorted(universe.code)[0]
+    columns=('code','source_event_time','source_time_basis','mapping_status','schema_version',
+             'raw_fields_json','decoded_json','payload_b64')
+    budget=Budget(CONTROL/'phase-query-budget')
+    budget.install('sse-h1-current-snapshot-phase-probe')
+    started=time.perf_counter()
+    with external_gateway(day,columns,history=False,date_column='date',physical={}):
+        plan=QueryPlan.for_research(day,(code,),tables=('snapshot',),columns_by_table={'snapshot':columns},
+            data_time_intervals_by_table={'snapshot':(DataTimeInterval(day+' 09:30:00',day+' 09:35:00'),)})
+        spec=plan.code_range_spec('snapshot',(code,));metrics=StreamMetrics()
+        parts=load_table_code_range(spec,arrow_threads=4,metrics=metrics)
+    frame=pd.concat(parts.values(),ignore_index=True) if parts else pd.DataFrame(columns=columns)
+    def values(column):
+        return [str(v) for v in frame[column] if pd.notna(v) and str(v).strip() not in ('','NULL','null','\\N')]
+    payload={key:dict(non_null_rows=len(values(key)),bytes=sum(len(v.encode()) for v in values(key)))
+        for key in ('raw_fields_json','decoded_json','payload_b64')}
+    record=dict(schema_version='factor-computation-sse-current-phase-probe-v1',revision=revision,
+        date=day,code=code,source='l2.snapshot',interval=['09:30:00','09:35:00'],rows=len(frame),
+        payload_fields=payload,metadata={key:sorted(set(values(key))) for key in
+            ('source_time_basis','mapping_status','schema_version')},metrics=asdict(metrics),
+        elapsed_seconds=time.perf_counter()-started,query_budget=budget.value,
+        current_snapshot_has_phase_column=any('phase' in r['Field'].lower() for r in prior['snapshot_schema']),
+        phase_source_qualified=False,raw_three_table_persisted=False)
+    record['status']=('stopped_missing_phase_source' if not len(frame) or not any(
+        value['non_null_rows'] for value in payload.values()) else 'payload_schema_requires_inspection')
+    path=CONTROL/'phase-probe.json'
+    if path.exists():raise ValueError('SSE phase probe result already exists')
+    durable_json(path,record);publication.upload(path,OUTPUT/path.name)
+    if publication.readback_sha256(OUTPUT/path.name)!=sha(path):
+        raise ValueError('SSE phase probe readback differs')
+    print(json.dumps(record),flush=True)
+
+
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--expected-revision',required=True)
-    run(parser.parse_args().expected_revision)
+    parser.add_argument('--phase-probe',action='store_true')
+    args=parser.parse_args()
+    (phase_probe if args.phase_probe else run)(args.expected_revision)
