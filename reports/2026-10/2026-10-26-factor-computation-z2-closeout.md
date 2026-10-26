@@ -1,6 +1,6 @@
 # 2026-10-26 深市 Z2 参数收尾
 
-本轮监看 Z2、执行总 PLAN 的 Z2 第 4、5 步，并单独核算 Z4 存储；Z3、Z4 不启动。Z2 r05 使用 `a97302885873fc96730357799e04dec3a279f3bb`，运行期间不更新 wangly 检出。终态和原 guard 通过后，检查同账户其他任务的检出引用，再同步已发布 main，使用 `heavy_task` 串行生成参数包。
+本轮范围为监看 Z2、执行总 PLAN 的 Z2 第 4、5 步，并单独核算 Z4 存储；Z3、Z4 不启动。**Z2 r05 已按用户要求于 2026-10-26 20:32:17 暂停，已签收 355/601 日；全期归约及第 4、5 步尚未运行。** wangly 保持 `a97302885873fc96730357799e04dec3a279f3bb`，等待用户在另一个会话完成提速后明确恢复。本会话的监看已停止，无自动续跑或定时监控。存储账目已完成并推送。
 
 ## 函数级复用评核
 
@@ -22,3 +22,23 @@ r04 的启动环境漏带原 `SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH=1`，于 18
 `finalize_open5m_t1_parameters.py` 和现有 v3/T1 运行包的 Windows 定向检查共 21 项通过，pytest 116.67 秒、完整隔离入口 119.375 秒；日志见证据目录 `z2-closeout-unit-r01.log` 及其运行收据。包括成功发布、原包 SHA 保留、幂等回读、失败 guard/sentinel、OOM、来源字节与逻辑 SHA、归约检查和日期覆盖拒绝。服务器真实参数生成仍待采集完成。
 
 本轮主会话配置和实际 `turn_context` 为 `gpt-6-astra / xhigh`，符合本轮用户“允许使用 astra”的授权。没有子代理或翻译调用。
+
+## 暂停现场与续跑入口
+
+用户要求先暂停当前计算，再由另一个会话处理计算效率。2026-10-26 20:32:17.860391（北京时间）已对 `guard-z2-t1-601-r05-2f854e35.scope` 全部进程发送 SIGKILL，并停止对应 freeze/thaw timer；两个 helper service 当时未加载。后续独立核对 scope、两个 timer 和两个 service 全部为 inactive/dead，guard 父进程 2342952 已退出；对仓库、输出根、热目录和控制根检查进程参数、cwd、映射与打开文件，没有运行引用。wangly/main 工作区清洁，本次没有同步代码、删除业务材料或启动其他计算。
+
+`progress.json` 与持久 `daily_supports/manifest.json` 均记录 355 日，最后为 2025-06-24。manifest 文件 SHA 为 `3455cfc7564664b53253838ed921774d93d5df6eb26e50fd7cc15b1ea91fd442`。最后一日日包、receipt、输入和完整日总结已通过原生对象回读核对；日包 SHA 为 `16a7348c7e88042da190d36c8a8d7d98ce24bdb0f6a198c402d7ec28f0173070`，输入 SHA 为 `c3a70a0730c1f77841bb4bc8d04f97d07a5d0fcc13cdfd34b8eb5cecbe3b90e7`。该日子命令 41.574908 秒，采集至发布及 manifest 43.444640 秒。这里核对了末日材料与 manifest，未把暂停验读称作全部 355 日的重新续跑验收。
+
+停止发生在第 355 日发布后的容量检查期间，`capacity_checks/2025-06-24.json` 尚未生成；最新完整容量记录为 2025-06-23、第 354 日：4,704 对象，任务 5,643,151,226 字节，正式采集 4,758,283,054 字节，原公式外推 9,793,207,420.696 字节，系统盘可用 3,682,512,896 字节，热边界为 0。停止后本任务热目录没有文件。恢复前须重新准入，不能把第 354 日的容量记录冒充第 355 日完成检查。
+
+原 guard 已落盘，路径为 `/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z2-t1-601-r05_20261026T103845Z_52715c8333fc4102925a7d4321898c8f.json`，SHA `adb54d1eac9b45e54809cce74c00bae8aed26abc37da94838b66e16846d815bc`。外部停止移除了 cgroup，guard 随后读取 `memory.events` 失败，实际记录为 exit 4、`guard_infrastructure_error`、sentinel exit null；资源终态字段为 null，不能称作成功退出，也不补造最终 CPU 或内存指标。停止前 cgroup 快照记录 CPU 40,171.759202 秒、峰值内存 14,196,944,896 字节，只作为停止前观察值。
+
+恢复所需位置保持不变：
+
+- 输出根：`/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8-r01`；下一待计算日为 **2025-06-25**，尚余 246 日。
+- 控制根：`/home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-r05`；保留原 launch、progress、business log、guard 指针和 `user-stop-20261026T1232Z.json`，新 attempt 另建控制根。
+- 热目录：`/tmp/wangly-szse-t1-structural-20261026/z2-r01`；续跑仍需 `SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH=1`。
+- 原完整六核绑定兼容声明：`z2-progress-archive-r01/bound-kernel-resume/compatibility.json`，SHA `a4c372120a10f0985524b62187b6d5eeb598d381633cd5b6089dae9db3295ae2`。提速改动若改变科学清单，须按原规约重新建立兼容证明并重验，不能直接复用旧声明假定通过。
+- 完整停止动作、原 guard、最后日收据、manifest SHA、容量记录及无引用核验见 [暂停证据](2026-10-26-factor-computation-evidence/z2-r05-user-stop.json)。两份全期终态文件尚不存在，f31/λ42 新冻结值与新运行包 SHA 尚未生成；原包保留要求继续有效。
+
+本机收尾入口与存储账目已经提交并推送；服务器仅含兼容修复版本，参数收尾入口未同步、未执行。恢复后的顺序仍为：原身份复用核验与容量准入 → 剩余采集和自动全期归约 → 两份终态、bundle SHA、acceptance 与成功 guard 核验 → 无引用同步 → Z2 第 4、5 步。Z3、Z4 等提速完成后另行接续。
