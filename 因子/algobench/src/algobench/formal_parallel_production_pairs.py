@@ -58,6 +58,13 @@ def _run_shard(index):
 def merge_local_frames(current, incoming):
     from .formal_pairing import reduce_local_best
     for key, frame in incoming.items():
+        if frame.empty:
+            previous = current.get(key)
+            # A shard with no candidate batches has not initialized payload
+            # columns. Preserve the schema of a shard that saw candidates.
+            if previous is None or (previous.empty and len(frame.columns) > len(previous.columns)):
+                current[key] = frame.copy()
+            continue
         current[key] = reduce_local_best(current.get(key), frame)
 
 

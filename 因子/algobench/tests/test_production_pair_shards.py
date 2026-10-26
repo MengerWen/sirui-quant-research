@@ -65,6 +65,20 @@ def test_local_winner_merge_keeps_contractual_tie_order_and_all_response_payload
         assert_frame_equal(merged['signature'], expected, check_exact=True)
 
 
+def test_empty_shards_preserve_payload_schema_and_typed_empty_results():
+    frame = pd.DataFrame(dict(cancel_order_id=[1], cancel_seq=[2], replacement_order_id=[3],
+        replacement_submit_seq=[4], edge_score=[.5], abs_delta_t_seconds=[.1],
+        response_action_ts=pd.to_datetime(['2024-01-02']), response_source=['own']))
+    empty_response = frame[['response_action_ts', 'response_source']].iloc[:0]
+    for parts in ((empty_response, frame, empty_response), (frame, empty_response),
+                  (empty_response, frame.iloc[:0], empty_response)):
+        merged = {}
+        for part in parts:
+            merge_local_frames(merged, {'response':part})
+        expected = frame if any(len(part) for part in parts) else frame.iloc[:0]
+        assert_frame_equal(merged['response'], expected, check_exact=True)
+
+
 def test_shard_configuration_is_off_by_default_and_workload_threshold_changes_only_admission():
     settings = PairShardExecution(input_rows=1_000_000)
     assert settings.requested_shards(3_000_000_000) == 0
@@ -270,16 +284,19 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
         response = PairReductionPlan.from_parameter_specs([
             ('best_quote_response', replace(PARAMS, contract_version=2, lambda42=.001,
                 registered_logic=logic, matching='match_global1to1'))
-            for logic in ('best_quote_response_own_bbo', 'best_quote_response_opposite_bbo')])
+            for logic in ('best_quote_response_own_bbo', 'best_quote_response_opposite_bbo')]+[
+            ('best_quote_response', replace(PARAMS, registered_logic='best_quote_response_own_bbo'))])
         plan = replace(plan, signatures=tuple(sorted(set(plan.signatures+response.signatures))),
-            bbo_specs=response.bbo_specs)
+            bbo_specs=response.bbo_specs, transform_specs=response.transform_specs,
+            response_plan=response.response_plan)
     context = _artifacts(lifecycle, prestate, source)
-    context = replace(context, pair_stock_context=build_pair_stock_context(context, include_responses=False))
+    context = replace(context, pair_stock_context=build_pair_stock_context(context, include_responses=bbo))
     kwargs = dict(execution=plan_pair_execution(phase='score', train_artifact_mode='sufficient',
         pair_scoring_mode='stream', has_active_pair_specs=True), pair_scoring_mode='stream',
         pair_candidate_staging_path=None, date=context.date, code=context.code,
         max_wall_seconds=60., batch_config=PairCandidateBatchConfig(cancel_batch_size=2, max_pairs_per_batch=3))
-    reference, sink = (PairReducerSink(plan, response_execution_mode='optimized') for _ in range(2))
+    reference, sink = (PairReducerSink(plan, response_execution_mode='optimized',
+        capture_exactness_evidence=True) for _ in range(2))
     for current in (reference, sink): current.bind_context(context)
     expected = _produce_pair_candidate_source(lifecycle, prestate, pair_candidate_sinks=(reference,), **kwargs)
     ledger = ResourceLedger(str(tmp_path/'ledger'), 4, 16*1024**3)
@@ -294,6 +311,9 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
     assert observed.summary.logical_fingerprint == expected.summary.logical_fingerprint
     for key, frame in reference.result.local_best.items():
         assert_frame_equal(sink.result.local_best[key], frame, check_exact=True)
+    for key, frame in reference.result.transformed_local_best.items():
+        assert_frame_equal(sink.result.transformed_local_best[key], frame, check_exact=True)
+    assert sink.result.telemetry_details.get('response_winner_exactness_evidence') == reference.result.telemetry_details.get('response_winner_exactness_evidence')
     for key, value in reference.result.bbo_results.items():
         actual = sink.result.bbo_results[key]
         assert_frame_equal(actual.matches, value.matches, check_exact=True)
