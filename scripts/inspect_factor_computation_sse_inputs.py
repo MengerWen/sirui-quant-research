@@ -21,10 +21,45 @@ from algobench.durable_control import durable_json
 from algobench.formal_factor_resources import observe_scope_resources
 from cleanup_s3_retired_trials import client
 from release_factor_computation_h0 import quota, REQUIRED_FREE
+from _open5m_t1_storage import local_bytes
 
 REPO = Path(__file__).resolve().parents[1]
 CONTROL = Path('/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/h1-inventory')
 OUTPUT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261026/h1-inventory')
+
+
+def storage_inventory(objects):
+    prefixes = ('outputs/sirui/system-disk-archive/2026-10-26/h0-ide-rollback-r01/',
+                'outputs/sirui/sse-public340-calibration-20261026/')
+    measured = {}
+    for prefix in prefixes:
+        token, tokens, seen, size = None, set(), set(), 0
+        for _ in range(8):
+            page = objects.page(prefix, token=token)
+            for row in page['rows']:
+                if row['key'] in seen or row['bytes'] < 0:
+                    raise ValueError('SSE storage inventory has invalid objects')
+                seen.add(row['key']); size += row['bytes']
+            if page['complete']:
+                break
+            token = page['next_token']
+            if not token or token in tokens:
+                raise ValueError('SSE storage inventory did not advance')
+            tokens.add(token)
+        else:
+            raise ValueError('SSE storage inventory exceeds its bounded pages')
+        measured[prefix] = dict(bytes=size, objects=len(seen))
+    account, system = objects.account(), quota()
+    known = sum(row['bytes'] for row in measured.values())
+    # Counting all known writes is conservative if the summary has already caught up.
+    peak = account['size'] + known + 16*1024**2 + 8_000_000_000 + 64_000_000_000
+    control = local_bytes(CONTROL.parent)
+    hot = local_bytes(Path('/tmp/wenjie-factor-computation-test-evidence-20261026'))
+    return dict(account=account, system_quota=system, measured_prefixes=measured,
+        known_write_bytes=known, conservative_peak_bytes=peak, control_bytes=control, hot_bytes=hot,
+        admitted=(peak <= account['details']['quota']['quota'] and control <= 8*1024**2
+            and hot <= 64*1024**2 and measured[prefixes[1]]['bytes'] <= 16*1024**2
+            and system['available_bytes'] >= REQUIRED_FREE+8*1024**2))
 
 
 def run(expected_revision):
@@ -35,17 +70,16 @@ def run(expected_revision):
     if (revision != expected_revision or resources['cpu_cores'] != 16
             or resources['memory_max_bytes'] != 100*1024**3):
         raise ValueError('SSE inventory execution or guard differs')
-    account, system = client('wenjie').account(), quota()
-    if (account['size'] + 16*1024**2 + 8_000_000_000 + 64_000_000_000 > account['details']['quota']['quota']
-            or system['available_bytes'] < REQUIRED_FREE + 8*1024**2):
-        raise ValueError('SSE input inventory storage admission failed')
     CONTROL.mkdir(parents=True, exist_ok=True)
     if (CONTROL/'result.json').exists():
         raise ValueError('SSE inventory already has a retained result')
     record = dict(schema_version='factor-computation-sse-input-inventory-v1', revision=revision,
-        time=datetime.now(timezone.utc).isoformat(), resources=resources, account=account, system_quota=system, complete=False,
+        time=datetime.now(timezone.utc).isoformat(), resources=resources, complete=False,
         raw_three_table_persisted=False, labels_or_returns_read=False)
     try:
+        record['storage'] = storage_inventory(client('wenjie'))
+        if not record['storage']['admitted']:
+            raise ValueError('SSE input inventory storage admission failed')
         configuration = cfg()
         dates = load_formal_dates(configuration, start_date='2024-01-02', end_date='2026-06-30')
         date_sha = hashlib.sha256(('\n'.join(dates)+'\n').encode()).hexdigest()
