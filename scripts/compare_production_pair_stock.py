@@ -40,7 +40,13 @@ def compare_stock(left_root, right_root):
     a, b = [json.loads((root/'result.json').read_bytes()) for root in (left_root, right_root)]
     comparisons = {name:frame_bit_comparison(pd.read_parquet(left_root/name), pd.read_parquet(right_root/name))
         for name in ('factors.parquet', 'old-output.parquet')}
+    for side in ('buy', 'sell'):
+        comparisons[f'cancel_{side}_audit'] = frame_bit_comparison(
+            pd.DataFrame([a['cancel']['results'][side][1]]),
+            pd.DataFrame([b['cancel']['results'][side][1]]))
+    comparisons['depth_audit'] = frame_bit_comparison(pd.DataFrame([a['depth'][1]]), pd.DataFrame([b['depth'][1]]))
     scientific = {name:a[name] == b[name] for name in ('date', 'code', 'scientific_identity')}
+    scientific['cancel_input'] = all(a['cancel'][name] == b['cancel'][name] for name in ('input_hash', 'input_rows'))
     scientific['old_exactness_evidence'] = a['old']['exactness_evidence'] == b['old']['exactness_evidence']
     scientific['factor_statuses'] = a['old']['factor_telemetry'] == b['old']['factor_telemetry']
     scientific['reduction_inventory'] = a['old']['pair_reduction_counts'] == b['old']['pair_reduction_counts']

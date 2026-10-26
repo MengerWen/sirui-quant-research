@@ -241,6 +241,30 @@ def test_output_comparison_detects_one_bit_signed_zero_missing_and_dtype():
     assert not frame_bit_comparison(frame, frame.astype('float32'))['passed']
 
 
+def test_stock_comparison_checks_all_auxiliary_audits_and_input_identity(tmp_path):
+    import copy, json
+    from compare_production_pair_stock import compare_stock
+    roots = [tmp_path/name for name in ('reference', 'candidate')]
+    payload = dict(date='2024-01-02', code='000001', scientific_identity={'runtime':'frozen'},
+        revision='source', measurements={}, burst_evidence={'lifecycle':'identity'},
+        old=dict(exactness_evidence={}, factor_telemetry=[], pair_reduction_counts={}, pair_reduction_telemetry={}),
+        cancel=dict(input_hash='input', input_rows=3, results={side:[{}, {'count':1}] for side in ('buy','sell')}),
+        depth=[{}, {'count':1}])
+    for root in roots:
+        root.mkdir()
+        for name in ('factors.parquet', 'old-output.parquet'):
+            pd.DataFrame({'value':[.5]}).to_parquet(root/name)
+        (root/'result.json').write_text(json.dumps(payload))
+    assert compare_stock(*roots)['passed']
+    for kind in ('input', 'buy', 'sell', 'depth'):
+        changed = copy.deepcopy(payload)
+        if kind == 'input': changed['cancel']['input_hash']='different'
+        elif kind == 'depth': changed['depth'][1]['count']=2
+        else: changed['cancel']['results'][kind][1]['count']=2
+        (roots[1]/'result.json').write_text(json.dumps(changed))
+        assert not compare_stock(*roots)['passed']
+
+
 @pytest.mark.parametrize('bbo', [False, True])
 @pytest.mark.parametrize('real_processes', [False, True])
 def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_path, monkeypatch, bbo, real_processes):
