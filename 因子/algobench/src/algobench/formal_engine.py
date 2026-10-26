@@ -689,7 +689,7 @@ class PreregisterCatalog:
             from .formal_feature_scope import dependency_inventory, scoped_registry
             from .formal_model328_manifest import load_feature_manifest
             manifest = load_feature_manifest(feature_manifest_path)
-            if manifest.get('schema_version') in ('open5m-corrected-344-scope-v1', 'open5m-corrected-344-scope-v2', 'szse-model328-feature-manifest-v1'):
+            if manifest.get('schema_version') in ('open5m-corrected-344-scope-v1', 'open5m-corrected-344-scope-v2', 'open5m-corrected-344-scope-v3', 'szse-model328-feature-manifest-v1'):
                 count_proxy_registry = load_count_proxy_registry(path, historical_registration=True)
             document["feature_scope"] = dependency_inventory(count_proxy_registry, manifest)
             count_proxy_registry = scoped_registry(count_proxy_registry, manifest)

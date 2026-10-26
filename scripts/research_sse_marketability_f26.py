@@ -692,7 +692,7 @@ def observed_prefix():
 def main():
     global CONFIG,CONFIG_SHA,ROOT,HOT,STAGE
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--stage',required=True,choices=('inventory','marketability','cluster','diagnose','prefix','cluster-v2','cluster-adjacent'))
+    parser.add_argument('--stage',required=True,choices=('inventory','marketability','cluster','diagnose','prefix','cluster-v2','cluster-adjacent','special-lane'))
     parser.add_argument('--config',type=Path,required=True)
     parser.add_argument('--root',type=Path,required=True)
     parser.add_argument('--hot',type=Path,required=True)
@@ -725,6 +725,10 @@ def main():
     if STAGE=='cluster-adjacent':
         import sys
         from pre_factor_adjacent_checks import run
+        result=run(sys.modules[__name__])
+    elif STAGE=='special-lane':
+        import sys
+        from pre_factor_special_lane_checks import run
         result=run(sys.modules[__name__])
     elif STAGE=='cluster-v2':
         import sys
