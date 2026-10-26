@@ -142,12 +142,13 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
     if not requested:
         return None
     admission_started = time.perf_counter()
+    shard_memory_bytes = settings.shard_memory_bytes()
     lease = None
     with settings.ledger.child_admission() as admission:
         if admission is not None:
             while True:
                 expired = time.perf_counter()-admission_started >= settings.admission_wait_seconds
-                lease = settings.ledger.acquire(requested, settings.memory_mib_per_shard*1024**2,
+                lease = settings.ledger.acquire(requested, shard_memory_bytes,
                     label=f"pair-shards:{context.date}/{context.code}", allow_fewer=True,
                     admission_token=admission,
                     headroom_bytes=scope_memory_headroom(reserve_bytes=settings.memory_reserve_mib*1024**2))
@@ -271,6 +272,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
     details.update(production_pair_shards=lease.slots, production_pair_estimated_candidates=estimated,
         production_pair_serial_seconds=serial_seconds, production_pair_wall_seconds=time.perf_counter()-started,
         production_pair_reserved_bytes=lease.memory_bytes, production_pair_requested_shards=requested,
+        production_pair_memory_per_shard_bytes=shard_memory_bytes,
         production_pair_wait_seconds=wait_seconds, production_pair_merge_seconds=merge_seconds,
         production_pair_matching_seconds=matching_seconds,
         production_pair_child_cpu_seconds=sum(row['cpu_seconds'] for row in records),

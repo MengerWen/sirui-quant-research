@@ -128,6 +128,18 @@ def test_actual_memory_headroom_reduces_shards_even_when_book_budget_is_free(tmp
     assert ledger.acquire(15, 100, allow_fewer=True, headroom_bytes=99) is None
 
 
+@pytest.mark.parametrize('rows, expected_shards', [(992730, 4), (1252879, 3), (1, 15)])
+def test_input_row_memory_forecast_bounds_total_stock_and_shard_reservations(tmp_path, rows, expected_shards):
+    settings = PairShardExecution(enabled=True, input_rows=rows)
+    ledger = ResourceLedger(str(tmp_path/'ledger'), 16, 80*1024**3)
+    with ledger.acquire(1, rows*20000, label='stock'):
+        with ledger.acquire(15, settings.shard_memory_bytes(), allow_fewer=True) as lease:
+            assert lease.slots == expected_shards
+            assert ledger.snapshot()['reserved_bytes'] <= 80*1024**3
+            assert ledger.snapshot()['active_slots'] <= 16
+    assert ledger.snapshot()['active_slots'] == 0
+
+
 @pytest.mark.parametrize('shards', [2, 3, 5])
 def test_cancellation_partition_keeps_canonical_burst_groups_fingerprint_and_winners(tmp_path, monkeypatch, shards):
     from test_formal_pair_reducers import _store, _artifacts

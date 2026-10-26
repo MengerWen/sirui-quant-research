@@ -13,6 +13,7 @@ class PairShardExecution:
     minimum_candidate_pairs: int = 50_000_000
     target_pairs_per_shard: int = 100_000_000
     memory_mib_per_shard: int = 3072
+    memory_bytes_per_input_row: int = 15000
     memory_reserve_mib: int = 10240
     admission_wait_seconds: int = 30
     ledger: object = None
@@ -22,7 +23,8 @@ class PairShardExecution:
         if type(self.enabled) is not bool:
             raise ValueError('pair sharding enabled must be boolean')
         for name in ('max_shards', 'minimum_input_rows', 'minimum_candidate_pairs',
-                     'target_pairs_per_shard', 'memory_mib_per_shard', 'memory_reserve_mib', 'admission_wait_seconds'):
+                     'target_pairs_per_shard', 'memory_mib_per_shard', 'memory_bytes_per_input_row',
+                     'memory_reserve_mib', 'admission_wait_seconds'):
             if type(getattr(self, name)) is not int or getattr(self, name) < 1:
                 raise ValueError('pair sharding limits must be positive integers')
         if not 2 <= self.max_shards <= 15:
@@ -37,6 +39,9 @@ class PairShardExecution:
                 or estimated_pairs < self.minimum_candidate_pairs):
             return 0
         return min(self.max_shards, max(2, math.ceil(estimated_pairs/self.target_pairs_per_shard)))
+
+    def shard_memory_bytes(self):
+        return max(self.memory_mib_per_shard*1024**2, self.input_rows*self.memory_bytes_per_input_row)
 
     def metadata(self):
         return {name:value for name, value in asdict(self).items() if name not in {'ledger', 'input_rows'}}
