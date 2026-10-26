@@ -136,12 +136,12 @@ def native_inputs(code):
 
 def candidate_only(events,plan,sink,*,value=None,market='XSHE'):
     quote = resolve_quote_tick_metadata(date=R.DAY,code=str(events.code.iloc[0]),exchange=market)
-    shared = build_shared_artifacts(events,event_replay_mode='fused',replay_plan=plan,factor_input=value,
+    shared = build_shared_artifacts(events,event_replay_mode='legacy' if value is not None else 'fused',replay_plan=plan,factor_input=value,
         replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY,True) if market=='XSHG' else R.a.source.REPLAY,
         window_spec=R.pilot.SPEC if market=='XSHG' else R.a.common.WINDOW,
         pair_candidate_window_seconds=3.11,quantity_gate_fraction=.1,response_lookback_seconds=3.11,
         required_artifacts={Artifact.PAIRS},pair_candidate_sinks=(sink,),pair_execution_plan=PAIR_EXECUTION,
-        pair_scoring_mode='stream',quote_tick_metadata=quote,pair_lifecycle_projection=True,pair_direct_preparation=True,
+        pair_scoring_mode='stream',quote_tick_metadata=quote,pair_lifecycle_projection=value is not None,pair_direct_preparation=value is not None,
         build_pair_stock_context_on_return=False,compute_pair_logical_fingerprint=False,
         collect_pair_replacement_order_ids=False,full_pair_enumeration_audit=False)
     return shared

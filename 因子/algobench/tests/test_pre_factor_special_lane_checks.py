@@ -40,3 +40,17 @@ def test_new_scope_catalog_retains_historical_shared_definition_mapping():
     assert len(catalog.count_proxy_registry.formal_factor_ids)==272
     assert {s.specification_id for s in catalog.specifications if s.base_logic in {'aggressive_burst','child_execution_sequence'}}=={
         'f26_adjacent_v2','f27_adjacent_v2'}
+
+
+def test_public_candidate_comparison_uses_certified_input_projection(monkeypatch):
+    from types import SimpleNamespace
+    from test_sse_public_adapter import adapt_tables
+    from test_sse_order_flow import tables,book
+    from certify_sse_native_replay_r2 import SPEC
+    value,_=adapt_tables(tables(book(),[(5,'09:30:00',10,2,'B',100,10.)]))
+    monkeypatch.setattr(checks,'R',SimpleNamespace(DAY='2026-06-30',pilot=SimpleNamespace(SPEC=SPEC)))
+    checks.prepare_historical()
+    sink=checks.CandidateComparison(dict(theta_wall_seconds=1.,theta_events=1.,theta_qty=1.,
+        theta_price_ticks=1.,theta_marketability_ticks=2.))
+    checks.candidate_only(value.events,None,sink,value=value,market='XSHG')
+    assert sink.result()['score_changed_edges']==0
