@@ -1,0 +1,13 @@
+# 2026-10-26 H1：沪市输入库存与内存取数
+
+H0 系统盘准入已通过；H1 先核对 601 日参考库存和当前快照字段，再实现三表内存适配及认证三日等价核对。尚未执行正式沪市六核、结构或因子计算。
+
+## 入口复用与边界
+
+`formal.reference.load_formal_dates`、`load_formal_universe` 及 `anchors.sse_reference.load_reference` 已校验正式日历、时点普通 A 股、月片 SHA 和接受凭证，直接复用；不以 L2 当天有无记录反向确定股票池。报价核对复用 `resolve_quote_tick_metadata` 和沪市规则目录，按每个日期检查 XSHG/A 股的唯一有效规则，代码范围按 `(?:600|601|603|605|688)\d{3}`。
+
+`sse_original_v2_inputs.collect_day` 使用已认证的单日、排他 09:35 截止和完整代码区间，字段为 `TABLE_COLUMNS` 去掉 `received_time`；它会持久保存原始页，不能直接用于本计划。后续适配复用其范围划分、网关 `QueryPlan.for_research`、`load_table_code_range`、`StreamMetrics`，原始数据仅在内存中交接。认证比较按完整表规范化与稳定排序核对行内容 SHA，不用文件格式差异代替内容差异。
+
+现有 `load_sse_phase_codes` 及认证 Q1 读取 `l2.official_snapshot_history_raw`；当前 `AGENT.md` 要求官方快照统一来自 `l2.snapshot`。准备阶段先用既有 `bounded_snapshot_sql` 的 SQL 锁、行字节上限与计时执行一次 `DESCRIBE l2.snapshot`，只取字段定义，判定是否存在符合原阶段语义的来源。既有 Q1 目录仅用于核对历史覆盖和来源身份，不能凭函数名认定可直接用于新增 601 日计算；缺少必要来源时按计划停止并记录。
+
+本次元数据检查控制预算 8 MiB、S3 16 MiB，不生成三表原始页、标签或收益。只读参考的 CPU 计算主要是 SHA 和成员核对，正式三日取数阶段另记 SQL、分页、字节、墙钟和资源。全部服务器工作沿用 16 核、100G、swap 0 guard 和 `heavy_task` 锁；结果先保存在本任务 ext4 控制目录，再上传 S3 完整回读。
