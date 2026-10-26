@@ -16,7 +16,7 @@
 
 ## 验证与边界
 
-范围绑定的 Windows 定向回归 39 项通过，pytest 22.73 秒，完整命令 24.937 秒。覆盖旧 328/v1 与当前 v3 的登记选择、篡改拒绝、Z3-C 原包身份、引擎日期限制、工作进程序列化及两种范围的独立验收。日志为 `scope-binding-unit-r05.log`。完整引擎测试需要 Linux 研究环境中的 numba；本机不具备该依赖，服务器验证待完成。真实 Z3 B/C/D 尚未运行。
+范围绑定的 Windows 定向回归 39 项通过，pytest 22.73 秒，完整命令 24.937 秒。覆盖旧 328/v1 与当前 v3 的登记选择、篡改拒绝、Z3-C 原包身份、引擎日期限制、工作进程序列化及两种范围的独立验收。日志为 `scope-binding-unit-r05.log`。`5763a07c9bdf1cbccd0f74265dae1f27a24ff661` 已在本机 main 提交、推送并核对 GitHub；wenjie 完成运行引用、未保存文件与配额检查后同步该版本，Linux 64 项回归全部通过，包含依赖 numba 的完整引擎测试。guard 与 sentinel 退出码均为 0，业务 32.554 秒、CPU 31.506 秒、平均 0.968 核、内存峰值 333,832,192 字节、swap 0。原始证据见 `scope-binding-linux-launch.json`、`scope-binding-linux-result.json`。本次没有 SQL 或真实因子计算，真实 Z3 B/C/D 尚未运行。
 
 Windows 定向回归 73 项通过、3 项 Linux 专用检查跳过，pytest 8.68 秒，完整命令 10.828 秒。覆盖计数跨批次累加、未知历史投影、股内分片计数合并、节点身份精度、原始正评分与质量掩码、月度分母加权及 10% 边界；真实引擎测试确认簇只构造一次，审计不改变评分输出。日志见 `2026-10-26-factor-computation-evidence/production-audit-unit-r02.log`。
 
