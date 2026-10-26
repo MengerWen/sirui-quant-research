@@ -4,6 +4,7 @@ from __future__ import annotations
 from copy import copy
 from dataclasses import dataclass
 from pathlib import Path
+import uuid
 
 from snapshot.day_pipeline import DayPipeline, SharedCompute
 
@@ -36,7 +37,7 @@ def collect_factor_days(args, identity, manifest, store, dates, *, admit, counte
         with factory(max_workers=settings.streaming_compute_workers_after_extraction) as executor:
             from snapshot.resource_ledger import ResourceLedger
             shard_config = identity['resource_configs'].get('production_pair_sharding', {})
-            ledger = (ResourceLedger(str(args.hot_root/'pair-resource-ledger'),
+            ledger = (ResourceLedger(str(args.hot_root/'pair-resource-ledger'/uuid.uuid4().hex),
                 settings.streaming_compute_workers_after_extraction, settings.streaming_memory_budget_bytes)
                 if shard_config.get('enabled', False) else None)
             shared = SharedCompute(executor, workers=settings.streaming_compute_workers_after_extraction,

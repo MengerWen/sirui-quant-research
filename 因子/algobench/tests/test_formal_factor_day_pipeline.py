@@ -10,8 +10,9 @@ import pytest
 from algobench import formal_factor_day_pipeline as module
 
 
-def fixture(tmp_path, monkeypatch, *, fail=False):
+def fixture(tmp_path, monkeypatch, *, fail=False, sharding=False):
     resources=json.loads((Path(__file__).parents[1]/'configs/szse_model328_resources_v1.json').read_text())
+    resources['production_pair_sharding']['enabled']=sharding
     events=[];saved={};receipts={};second=threading.Event()
     class Monitor:
         def __init__(self,*a):pass
@@ -81,3 +82,19 @@ def test_cleanup_failure_is_recorded_and_does_not_mask_d7(tmp_path,monkeypatch):
     with pytest.raises(ValueError,match='D7'):
         list(stream)
     assert saved['production_pipeline.json']['cleanup_errors'][0]['type']=='RuntimeError'
+
+
+def test_each_pipeline_owns_a_fresh_ledger_after_interrupted_reservations(tmp_path,monkeypatch):
+    first=list(fixture(tmp_path,monkeypatch,sharding=True)[0])
+    prior=first[0].shared_compute.resource_ledger
+    held=prior.acquire(prior.workers,prior.memory_bytes,label='interrupted execution')
+    assert held is not None
+    try:
+        second=list(fixture(tmp_path,monkeypatch,sharding=True)[0])
+        current=second[0].shared_compute.resource_ledger
+        assert current.path != prior.path
+        assert all(row.shared_compute.resource_ledger is current for row in second)
+        assert current.snapshot()['active_slots']==0
+        assert prior.snapshot()['active_slots']==prior.workers
+    finally:
+        held.release()
