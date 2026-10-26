@@ -1,0 +1,39 @@
+{"console_isolated": true, "console_pids": [62596], "pid": 62596, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 28 items
+
+因子\algobench::test_two_group_stock_gate_binds_every_support_component_and_population[None] PASSED [  3%]
+因子\algobench::test_two_group_stock_gate_binds_every_support_component_and_population[values] PASSED [  7%]
+因子\algobench::test_two_group_stock_gate_binds_every_support_component_and_population[weights] PASSED [ 10%]
+因子\algobench::test_two_group_stock_gate_binds_every_support_component_and_population[count] PASSED [ 14%]
+因子\algobench::test_two_group_stock_gate_binds_every_support_component_and_population[coverage] PASSED [ 17%]
+因子\algobench::test_two_group_stock_gate_binds_every_support_component_and_population[extra] PASSED [ 21%]
+因子\algobench::test_two_group_stock_gate_binds_every_support_component_and_population[f40] PASSED [ 25%]
+因子\algobench::test_two_group_stock_gate_binds_every_support_component_and_population[stock] PASSED [ 28%]
+因子\algobench::test_daily_anchor_checks_input_missingness_and_exact_reduction PASSED [ 32%]
+因子\algobench::test_stock_support_contract_accepts_exact_values_and_facts[0] PASSED [ 35%]
+因子\algobench::test_stock_support_contract_accepts_exact_values_and_facts[1] PASSED [ 39%]
+因子\algobench::test_t1_dependent_support_can_change_only_with_observed_positive_gap PASSED [ 42%]
+因子\algobench::test_stock_invariants_reject_changes_even_when_positive_gap_exists[value] PASSED [ 46%]
+因子\algobench::test_stock_invariants_reject_changes_even_when_positive_gap_exists[weight] PASSED [ 50%]
+因子\algobench::test_stock_invariants_reject_changes_even_when_positive_gap_exists[count] PASSED [ 53%]
+因子\algobench::test_stock_invariants_reject_changes_even_when_positive_gap_exists[missing] PASSED [ 57%]
+因子\algobench::test_stock_invariants_reject_changes_even_when_positive_gap_exists[fact] PASSED [ 60%]
+因子\algobench::test_stock_invariants_reject_changes_even_when_positive_gap_exists[input] PASSED [ 64%]
+因子\algobench::test_positive_gap_counter_uses_special_lane_and_strict_positive_gap PASSED [ 67%]
+因子\algobench::test_day_anchor_rejects_coverage_loss_and_stock_permutation PASSED [ 71%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_v8_changes_only_the_authorized_groups_scope_schema_and_t1_binding PASSED [ 75%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_configuration_rejects_inconsistent_scientific_identity[groups] PASSED [ 78%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_configuration_rejects_inconsistent_scientific_identity[schema] PASSED [ 82%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_configuration_rejects_inconsistent_scientific_identity[scope] PASSED [ 85%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_configuration_rejects_inconsistent_scientific_identity[contract] PASSED [ 89%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_two_group_collection_preserves_supports_and_skips_inactive_computation PASSED [ 92%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_t1_consumer_requires_v8_config_and_binds_actual_scope PASSED [ 96%]
+因子\algobench\tests\test_formal_t1_structural_calibration.py::test_two_group_bundle_reuses_exact_quantile_factories PASSED [100%]
+
+============================= 28 passed in 5.78s ==============================

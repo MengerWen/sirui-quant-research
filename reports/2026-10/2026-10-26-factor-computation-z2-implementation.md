@@ -30,3 +30,7 @@ v8 配置、两组采集、日级入口及精确归约已实现。Windows 定向
 两项检查单列处理：旧 scope v1 的依赖清单测试在未修改的 `808b54bb06212bef3669766410e15c2d39b025cc` 上同样失败，138 项输出的动态清单多出 `definition_version` 与 `registration_identity` 字段，未改动冻结清单。实际引擎测试因 Windows 环境没有 `numba` 无法执行，须在服务器补验。原始运行及隔离基线日志见证据目录的 `z2-unit-r01.log`、`z2-baseline-scope-r01.log` 与 `z2-regression-baseline.json`。临时 detached worktree 已确认无未保存成果和进程引用后正常移除，凭证为 `z2-baseline-cleanup.json`。
 
 此处只签收采集与归约代码；服务器实测、601 日结果、六组复制及新运行包均须分别验收。
+
+真实两组实测复用 Z1 的 `support_identity`、已签收逐股身份、日包读取与原单日 `_run`。独立核对入口只负责逐股及归约断言，不增加采集或数值实现；容量检查从 Z1 提取为共享函数，两处采用同一准入公式。输入收据和 Z1 审计先核对 SHA，计算中逐股拒绝任何支持、权重、计数或覆盖差异，发布后再比对日级锚点。
+
+服务器在 `507ce7670663a1dfc88214b7039ea5e337caf14b` 上完成 91 项定向回归，包括 Windows 缺少 `numba` 而未运行的实际引擎路径，guard 退出码为 0；只排除已证明在基线上失败的旧清单测试。逐股实测核对入口另有 28 项 Windows 回归通过，覆盖值、权重、计数、覆盖、额外支持、F40 载荷和股票身份的拒绝条件。分发及运行凭证为 `z2-wangly-sync.json`、`z2-linux-tests-launch.json`、`z2-linux-tests-result.json` 和 `z2-subset-unit-r02.log.json`。wenjie 本阶段尚未同步。
