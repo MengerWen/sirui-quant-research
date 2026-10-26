@@ -101,10 +101,10 @@ def chain_cache_key(
     )
 
 
-def cluster_cache_key(params: object) -> tuple[object, ...]:
+def cluster_cache_key(params: object, *, specification_id: str) -> tuple[object, ...]:
     from .formal_chains import aggressive_cluster_schema
     return (
-        aggressive_cluster_schema(params),
+        aggressive_cluster_schema(specification_id),
         float(getattr(params, "theta_wall_seconds")),
         float(getattr(params, "theta_events")),
         float(getattr(params, "theta_qty")),

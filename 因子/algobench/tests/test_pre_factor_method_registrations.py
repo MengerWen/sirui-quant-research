@@ -18,10 +18,11 @@ def test_v2_registry_uses_frozen_structure_and_retains_member_inventory():
     for number in (26,27):
         records=[r for r in value['records'] if r['base_factor_id']==f'f{number}']
         assert len(records)==1 and records[0]['score_version']=='score_v2'
-        assert records[0]['matching']=='match_mutual_best'
-        assert records[0]['params_set_id']==f'params_set{number}b'
-        assert value['parameter_sets'][f'params_set{number}b']==dict(p=1.,theta_chain_length=1.,
-            c_depth_consumption=1.,c_state_response_ratio=1.,cluster_link_seconds=3.11,quantity_gate_fraction=.1)
+        assert records[0]['specification_id']==f'f{number}_adjacent_v2'
+        assert records[0]['matching']=='match_na'
+        assert records[0]['params_set_id']==f'params_set{number}c'
+        assert value['parameter_sets'][f'params_set{number}c']==dict(p=1.,theta_chain_length=1.,
+            c_depth_consumption=1.,c_state_response_ratio=1.,cluster_link_seconds=3.11,quantity_gate_fraction=.1,observation='strict_lt_fixed_3.11_seconds')
     catalog=PreregisterCatalog.from_path(CURRENT_METHOD_REGISTRY)
     assert len([r for r in catalog.specifications if r.base_logic in ('aggressive_burst','child_execution_sequence')])==2
 
@@ -31,7 +32,7 @@ def test_new_scope_has_344_unique_columns_and_versioned_cluster_dependencies():
     assert validate_feature_manifest(current)==current
     old=load_corrected344_manifest()
     assert len(current['features'])==len(old['features'])==344
-    assert current['schema_version']=='open5m-corrected-344-scope-v2'
+    assert current['schema_version']=='open5m-corrected-344-scope-v3'
     for new,previous in zip(current['features'],old['features']):
         if previous['original_column'].startswith(('f26_','f27_')):
             assert '__score_v2__' in new['original_column'] and new['original_column']!=previous['original_column']
@@ -42,15 +43,15 @@ def test_new_scope_has_344_unique_columns_and_versioned_cluster_dependencies():
 
 def test_sse_scope_retains_public_input_v5_and_registers_v2_method():
     from algobench.formal_sse_calibration import scope_manifest
-    value=json.loads((REPO/'因子/algobench/configs/sse_public_340_scope_v2.json').read_text(encoding='utf-8'))
+    value=json.loads((REPO/'因子/algobench/configs/sse_public_340_scope_v3.json').read_text(encoding='utf-8'))
     old=scope_manifest()
     assert len(value['columns'])==len(old['columns'])==340
     assert len(value['registrations'])==len(old['registrations'])==518
-    assert value['public_definition']=='v5' and value['factor_method_version']=='v2'
+    assert value['public_definition']=='v5' and value['factor_method_version']=='adjacent_v2'
     assert value['marketability_method']=='sse-public-entry-marketability-v1'
     assert value['content_sha256']==content_hash({k:v for k,v in value.items() if k!='content_sha256'})
     for row in value['registrations']:
         payload=json.loads(row['definition_json'])
         if row['logical_factor'] in ('f26','f27'):
-            assert payload['matching']=='match_mutual_best' and payload['score_version']=='score_v2'
+            assert payload['matching']=='match_na' and payload['score_version']=='score_v2'
             assert '__score_v2__' in row['column']

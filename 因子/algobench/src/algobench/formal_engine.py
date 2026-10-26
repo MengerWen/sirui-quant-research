@@ -4086,6 +4086,8 @@ class _StockDayExecution:
                             f"{self.registration.scorer.__module__}."
                             f"{self.registration.scorer.__qualname__}",
                             self.registration.horizon_anchor_column,
+                            (self.specification.specification_id if self.specification.base_logic
+                                in {'aggressive_burst', 'child_execution_sequence'} else None),
                         ),
                     ),
                 )
@@ -4195,13 +4197,15 @@ class _StockDayExecution:
             )
             try:
                 def compute_scorer_output() -> pd.Series | ScorerOutput:
+                    cluster_options = ({'specification_id': self.specification.specification_id}
+                        if self.specification.base_logic in {'aggressive_burst', 'child_execution_sequence'} else {})
                     with self.workspace.activate():
                         if self.visibility is not None:
                             member = self.engine._count_proxy_alias_by_specification.get(
                                 self.specification.specification_id, self.specification.specification_id)
                             with self.visibility.scorer(member, self.specification.base_logic):
-                                return self.registration.scorer(self.artifacts, self.params)
-                        return self.registration.scorer(self.artifacts, self.params)
+                                return self.registration.scorer(self.artifacts, self.params, **cluster_options)
+                        return self.registration.scorer(self.artifacts, self.params, **cluster_options)
                 self.compute_scorer_output = compute_scorer_output
 
                 self.raw_output = self.workspace.scorer_output(

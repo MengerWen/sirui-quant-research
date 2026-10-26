@@ -51,7 +51,7 @@ def dependency_inventory(registry, manifest):
             "f12": "both frozen input directions and mechanism consensus",
             "diagnostic_scores": "order contexts and required order audit"},
         structural_parameter_group_count=9)
-    if manifest.get("schema_version") in ("open5m-corrected-344-scope-v1", "open5m-corrected-344-scope-v2"):
+    if manifest.get("schema_version") in ("open5m-corrected-344-scope-v1", "open5m-corrected-344-scope-v2", "open5m-corrected-344-scope-v3"):
         from .formal_calibration_scope import CORRECTED344_GROUPS, PARAMETER_SUPPORTS
         consumers = []
         for row in rows:
@@ -79,6 +79,9 @@ def dependency_inventory(registry, manifest):
 
 
 def scoped_registry(registry, manifest):
+    if (any(row.get('source_specification_id') in {'f26_default_v2', 'f27_default_v2'} for row in registry.manifest)
+            or manifest.get('schema_version') == 'open5m-corrected-344-scope-v2'):
+        raise ValueError('已否决：2026-10-26 G3；v6 登记与 v2 范围不得用于正式用途')
     manifest = validate_feature_manifest(manifest, registry=registry)
     inventory = dependency_inventory(registry, manifest)
     selected = set(inventory["outputs"])

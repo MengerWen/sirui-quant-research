@@ -22,19 +22,27 @@ from .formal_primitives import sat, stretched_exponential_kernel, _ragged_window
 CHAIN_SCHEMA_VERSION = "chain_v1"
 AGGRESSIVE_CLUSTER_SCHEMA_VERSION_V1 = "aggressive_cluster_v1"
 AGGRESSIVE_CLUSTER_SCHEMA_VERSION = "aggressive_cluster_v2"
+AGGRESSIVE_CLUSTER_SCHEMA_VERSION_ADJACENT = "aggressive_cluster_v2_adjacent"
 AGGRESSIVE_LINK_NANOSECONDS = 3_110_000_000
+AGGRESSIVE_CLUSTER_SCHEMA_BY_SPECIFICATION = MappingProxyType({
+    **{f'f{number}_default_v1': AGGRESSIVE_CLUSTER_SCHEMA_VERSION_V1 for number in (26, 27)},
+    **{f'f{number}_default_v2': AGGRESSIVE_CLUSTER_SCHEMA_VERSION for number in (26, 27)},
+    **{f'f{number}_adjacent_v2': AGGRESSIVE_CLUSTER_SCHEMA_VERSION_ADJACENT for number in (26, 27)},
+})
 
 
-def aggressive_cluster_schema(params: object) -> str:
-    """历史登记显式使用旧匹配维度；v2 登记使用 mutual_best。"""
-    return (AGGRESSIVE_CLUSTER_SCHEMA_VERSION if getattr(params, "matching", None) == "match_mutual_best"
-            else AGGRESSIVE_CLUSTER_SCHEMA_VERSION_V1)
+def aggressive_cluster_schema(specification_id: str) -> str:
+    """Resolve only registered cluster specifications."""
+    try:
+        return AGGRESSIVE_CLUSTER_SCHEMA_BY_SPECIFICATION[specification_id]
+    except (KeyError, TypeError) as exc:
+        raise ValueError(f'unknown aggressive cluster specification_id: {specification_id!r}') from exc
 
 
 def aggressive_observation_spec(logic, params, *, kernel_floor=.01):
     """v2 使用固定、严格的观察期限；历史登记沿用核派生期限。"""
     from .formal_aggregation import HorizonSpec
-    current = aggressive_cluster_schema(params) == AGGRESSIVE_CLUSTER_SCHEMA_VERSION
+    current = aggressive_cluster_schema(logic) != AGGRESSIVE_CLUSTER_SCHEMA_VERSION_V1
     return HorizonSpec(logic=logic,anchor_column='cluster_end_ts',
         theta_wall_seconds=params.theta_wall_seconds,p=params.p,kernel_floor=kernel_floor,
         fixed_horizon_seconds=AGGRESSIVE_LINK_NANOSECONDS/1e9 if current else None,
@@ -524,9 +532,9 @@ def regroup_aggressive_clusters(nodes: pd.DataFrame, *, theta_wall_seconds: floa
 
 def _cluster_aggressive_rows(node_rows, *, wall_scale, event_scale, qty_scale, power, depth_scale,
         schema_version=AGGRESSIVE_CLUSTER_SCHEMA_VERSION):
-    if schema_version not in (AGGRESSIVE_CLUSTER_SCHEMA_VERSION_V1, AGGRESSIVE_CLUSTER_SCHEMA_VERSION):
+    if schema_version not in set(AGGRESSIVE_CLUSTER_SCHEMA_BY_SPECIFICATION.values()):
         raise ValueError('unsupported aggressive cluster schema version')
-    if schema_version == AGGRESSIVE_CLUSTER_SCHEMA_VERSION and power != 1.:
+    if schema_version != AGGRESSIVE_CLUSTER_SCHEMA_VERSION_V1 and power != 1.:
         raise ValueError('aggressive cluster v2 requires p=1')
     if not node_rows:
         nodes, clusters = _empty_aggressive_nodes(), _empty_aggressive_clusters()
@@ -536,7 +544,9 @@ def _cluster_aggressive_rows(node_rows, *, wall_scale, event_scale, qty_scale, p
             nodes=nodes, clusters=clusters, schema_version=schema_version
         )
 
-    if schema_version == AGGRESSIVE_CLUSTER_SCHEMA_VERSION:
+    if schema_version == AGGRESSIVE_CLUSTER_SCHEMA_VERSION_ADJACENT:
+        clusters, link_quality = _adjacent_sized_aggressive_groups(node_rows, wall_scale, event_scale)
+    elif schema_version == AGGRESSIVE_CLUSTER_SCHEMA_VERSION:
         clusters, link_quality = _mutual_aggressive_groups(node_rows, wall_scale, event_scale, qty_scale)
     else:
         clusters, link_quality = _adjacent_aggressive_groups(node_rows, wall_scale, event_scale, power)
@@ -599,6 +609,40 @@ def _adjacent_aggressive_groups(node_rows, wall_scale, event_scale, power):
             clusters.append(current)
 
     return clusters, link_quality
+
+
+def aggressive_quantity_gate(left, right):
+    """Exact registered integer gate shared by segmentation and diagnostics."""
+    a, b = _positive_integer_quantity(left), _positive_integer_quantity(right)
+    return a > 0 and b > 0 and 10 * abs(b - a) <= min(a, b)
+
+
+def _adjacent_sized_aggressive_groups(node_rows, wall_scale, event_scale):
+    groups, quality = [], {}
+    by_side = {}
+    for index, row in enumerate(node_rows):
+        by_side.setdefault(str(row['side']), []).append(index)
+    for side in sorted(by_side):
+        ordered = sorted(by_side[side], key=lambda i: (
+            int(node_rows[i]['aggressive_first_seq']), int(node_rows[i]['order_id'])))
+        current = []
+        for index in ordered:
+            if current:
+                previous = current[-1]
+                left, right = node_rows[previous], node_rows[index]
+                dt = int(pd.Timestamp(right['aggressive_first_ts']).value) - int(pd.Timestamp(left['aggressive_first_ts']).value)
+                connected = (0 <= dt <= AGGRESSIVE_LINK_NANOSECONDS
+                    and aggressive_quantity_gate(left['submit_qty'], right['submit_qty']))
+                if connected:
+                    dn = max(int(right['aggressive_first_seq']) - int(left['aggressive_first_seq']) - 1, 0)
+                    quality[previous, index] = math.sqrt(math.exp(-dt / 1e9 / wall_scale) * math.exp(-dn / event_scale))
+                else:
+                    groups.append(current)
+                    current = []
+            current.append(index)
+        if current:
+            groups.append(current)
+    return groups, quality
 
 
 def _mutual_aggressive_groups(node_rows, wall_scale, event_scale, qty_scale):

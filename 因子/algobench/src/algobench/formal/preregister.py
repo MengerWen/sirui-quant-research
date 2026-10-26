@@ -251,6 +251,9 @@ def load_count_proxy_registry(path: str | Path, *, historical_registration=False
 
     source = Path(path).expanduser().resolve()
     document = load_preregister_document(source)
+    if not historical_registration and any(row.get('specification_id') in ('f26_default_v2', 'f27_default_v2')
+            for row in document['records']):
+        raise ValueError('已否决：2026-10-26 G3；v6 登记仅供显式历史复现')
     raw = document.get("count_proxy_registry")
     if not isinstance(raw, Mapping):
         raise ValueError("count_proxy_registry must be a mapping")

@@ -98,15 +98,16 @@ def test_v2_input_order_and_batch_size_do_not_change_any_bits(monkeypatch):
 
 
 def test_cluster_cache_separates_registered_v1_and_v2():
-    assert cluster_cache_key(PARAMS)!=cluster_cache_key(replace(PARAMS,matching='match_mutual_best'))
+    assert cluster_cache_key(PARAMS, specification_id='f26_default_v1')!=cluster_cache_key(PARAMS, specification_id='f26_default_v2')
 
 
-def test_public_builder_v2_result_is_invariant_to_appended_and_rewritten_future():
+@pytest.mark.parametrize('schema', ['aggressive_cluster_v2', 'aggressive_cluster_v2_adjacent'])
+def test_public_builder_v2_result_is_invariant_to_appended_and_rewritten_future(schema):
     from test_sse_public_adapter import adapt_tables
     from test_sse_order_flow import tables,book
     from algobench.formal_chains import build_aggressive_clusters
     kwargs=dict(theta_wall_seconds=1.,theta_events=20.,theta_qty=1.,p=1.,
-        c_depth_consumption=1.,c_state_response_ratio=1.)
+        c_depth_consumption=1.,c_state_response_ratio=1.,schema_version=schema)
     trades=[(5,'09:30:00',10,2,'B',100,10.),(6,'09:30:01',11,2,'B',100,10.)]
     value,_=adapt_tables(tables(book(),trades))
     expected=build_aggressive_clusters(value.lifecycle,value.event_prestate,**kwargs)

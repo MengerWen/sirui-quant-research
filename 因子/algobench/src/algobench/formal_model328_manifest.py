@@ -113,7 +113,7 @@ def build_feature_manifest(observation, *, registry=None):
 
 
 def validate_feature_manifest(document, *, registry=None):
-    if document.get("schema_version") in ("open5m-corrected-344-scope-v1", "open5m-corrected-344-scope-v2"):
+    if document.get("schema_version") in ("open5m-corrected-344-scope-v1", "open5m-corrected-344-scope-v2", "open5m-corrected-344-scope-v3"):
         from .formal_corrected344_manifest import validate_corrected344_manifest
         return validate_corrected344_manifest(document, registry=registry)
     registry = registry or load_count_proxy_registry(OLD_REGISTRY, historical_registration=True)

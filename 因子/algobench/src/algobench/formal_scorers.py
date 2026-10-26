@@ -1258,11 +1258,11 @@ def score_multi_level_sweep(
 
 
 def score_aggressive_burst(
-    artifacts: SharedArtifacts, params: ScoreParameters
+    artifacts: SharedArtifacts, params: ScoreParameters, *, specification_id: str = 'f26_default_v1'
 ) -> ScorerOutput:
     """Factor 26: compact same-side formal-aggressor execution clusters."""
 
-    cluster_artifact = _aggressive_cluster_artifact(artifacts, params)
+    cluster_artifact = _aggressive_cluster_artifact(artifacts, params, specification_id=specification_id)
     scores: dict[str, float] = {}
     for cluster in cluster_artifact.clusters.itertuples(index=False):
         length = sat(max(int(cluster.node_count) - 1, 0), c=params.theta_chain_length)
@@ -1280,11 +1280,11 @@ def score_aggressive_burst(
 
 
 def score_child_execution_sequence(
-    artifacts: SharedArtifacts, params: ScoreParameters
+    artifacts: SharedArtifacts, params: ScoreParameters, *, specification_id: str = 'f27_default_v1'
 ) -> ScorerOutput:
     """Factor 27: stable child execution with gradual completion/state timing."""
 
-    cluster_artifact = _aggressive_cluster_artifact(artifacts, params)
+    cluster_artifact = _aggressive_cluster_artifact(artifacts, params, specification_id=specification_id)
     scores: dict[str, float] = {}
     for cluster in cluster_artifact.clusters.itertuples(index=False):
         length = sat(max(int(cluster.node_count) - 1, 0), c=params.theta_chain_length)
@@ -2790,10 +2790,10 @@ def _chain_artifact_fits_evidence_window(
 
 
 def _aggressive_cluster_artifact(
-    artifacts: SharedArtifacts, params: ScoreParameters
+    artifacts: SharedArtifacts, params: ScoreParameters, *, specification_id: str
 ) -> AggressiveClusterArtifact:
     workspace = current_scoring_workspace()
-    key = cluster_cache_key(params)
+    key = cluster_cache_key(params, specification_id=specification_id)
 
     def build() -> AggressiveClusterArtifact:
         from .formal_chains import aggressive_cluster_schema
@@ -2807,7 +2807,7 @@ def _aggressive_cluster_artifact(
             c_depth_consumption=params.c_depth_consumption,
             c_state_response_ratio=params.c_state_response_ratio,
             order_prestate_by_id=_shared_order_prestate(artifacts),
-            schema_version=aggressive_cluster_schema(params),
+            schema_version=aggressive_cluster_schema(specification_id),
         )
 
     if workspace is None:

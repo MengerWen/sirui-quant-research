@@ -41,14 +41,14 @@ def score_nodes(nodes,params,window,*,only_f26=False):
     life=nodes[['order_id','submit_ts']].copy()
     shared=SharedArtifacts(code=str(nodes.code.iloc[0]),date=str(nodes.date.iloc[0]),lifecycle=life,
         event_prestate=pd.DataFrame(),order_prestate=pd.DataFrame(),pair_candidates=None)
-    horizon=aggressive_observation_spec('aggressive_burst_v2',params)
+    horizon=aggressive_observation_spec('f26_default_v2',params)
     output={}
     with ScoringWorkspace().activate() as workspace:
-        workspace.store('cluster',cluster_cache_key(params),artifact)
+        workspace.store('cluster',cluster_cache_key(params, specification_id='f26_default_v2'),artifact)
         for name,scorer in SCORERS.items():
             if only_f26 and name!='f26':
                 continue
-            value=scorer(shared,params)
+            value=scorer(shared,params,specification_id=name+'_default_v2')
             values=value.scores.reindex(life.order_id).to_numpy(float)
             observed=factor_observability(value.horizon_anchors.reindex(life.order_id),horizon,window_spec=window).to_numpy(bool)
             output[name]=(values,observed)
@@ -84,7 +84,7 @@ def summarize_value(value,source,complete,window,kernels,constants,expected):
     first=current.nodes.set_index('order_id').aggressive_first_seq
     if any(first[b]<=first[a] for a,b in pairs):
         raise ValueError('G2 path is not strictly ordered')
-    horizon=aggressive_observation_spec('aggressive_burst_v2',params)
+    horizon=aggressive_observation_spec('f26_default_v2',params)
     anchors=_cluster_horizon_anchors(shared,current).reindex(context.order_id)
     observed=factor_observability(anchors,horizon,window_spec=window).to_numpy(bool)
     base=context.lifecycle_quality_mask&context.count_base_mask
@@ -93,9 +93,9 @@ def summarize_value(value,source,complete,window,kernels,constants,expected):
         raise ValueError('cluster node outside formal order population')
     vectors={};aggregates={};g3={}
     with ScoringWorkspace().activate() as workspace:
-        workspace.store('cluster',cluster_cache_key(params),current)
+        workspace.store('cluster',cluster_cache_key(params, specification_id='f26_default_v2'),current)
         for factor,scorer in SCORERS.items():
-            output=scorer(shared,params)
+            output=scorer(shared,params,specification_id=factor+'_default_v2')
             score=output.scores.reindex(context.order_id).to_numpy(float)
             aggregates[factor]=context.reduce_aligned(score,horizon_observable_mask=observed,coverage_thresholds=coverage).as_dict()
             vectors[factor]=score[node_positions]

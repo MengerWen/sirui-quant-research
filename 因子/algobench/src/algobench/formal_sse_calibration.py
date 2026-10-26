@@ -39,11 +39,13 @@ def unpack_public_input(item):
     return pickle.loads(pa.decompress(payload, item['raw_bytes'], codec='lz4_frame'))
 
 
-def scope_manifest(*, method_version=1):
-    if method_version == 2:
+def scope_manifest(*, method_version=1, historical=False):
+    if method_version in (2, 3):
+        if method_version == 2 and not historical:
+            raise ValueError('已否决：2026-10-26 G3；沪市 v2 范围仅供显式历史复现')
         import json
-        value=json.loads((REPO/'因子/algobench/configs/sse_public_340_scope_v2.json').read_text(encoding='utf-8'))
-        if (value.get('schema_version')!='sse-public-340-calibration-scope-v2'
+        value=json.loads((REPO/f'因子/algobench/configs/sse_public_340_scope_v{method_version}.json').read_text(encoding='utf-8'))
+        if (value.get('schema_version')!=f'sse-public-340-calibration-scope-v{method_version}'
                 or len(value['columns'])!=340 or len(value['registrations'])!=518
                 or value['content_sha256']!=content_hash({k:v for k,v in value.items() if k!='content_sha256'})):
             raise ValueError('SSE method v2 scope identity differs')

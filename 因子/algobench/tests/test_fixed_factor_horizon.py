@@ -16,10 +16,10 @@ def test_registered_v2_observation_requires_strictly_exhausted_closed_link_gate(
     params=replace(PARAMS,matching='match_mutual_best')
     boundary=pd.Timestamp('2026-06-30 09:34:56.890')
     anchors=pd.Series([boundary-pd.Timedelta(1,unit='ns'),boundary,boundary+pd.Timedelta(1,unit='ns')])
-    spec=aggressive_observation_spec('f26_v2',params)
+    spec=aggressive_observation_spec('f26_default_v2',params)
     assert spec.horizon_seconds==3.11 and not spec.right_boundary_inclusive
     assert factor_observability(anchors,spec,window_spec=WINDOW).tolist()==[True,False,False]
-    assert aggressive_observation_spec('f26_v1',PARAMS).right_boundary_inclusive
+    assert aggressive_observation_spec('f26_default_v1',PARAMS).right_boundary_inclusive
 
 
 @pytest.mark.parametrize('inclusive,expected',[(True,[True,True,False]),(False,[True,False,False])])

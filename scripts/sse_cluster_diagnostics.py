@@ -116,7 +116,7 @@ def analyze_input(value,*,kernels,constants,window_spec,initial_complete,source,
         reports={};factor_scores={}
         if evaluate:
             with ScoringWorkspace().activate() as workspace:
-                workspace.store('cluster',cluster_cache_key(params),cluster)
+                workspace.store('cluster',cluster_cache_key(params, specification_id='f26_default_v1'),cluster)
                 for factor,scorer in SCORERS.items():
                     evaluations+=1
                     if evaluation_counter is not None:

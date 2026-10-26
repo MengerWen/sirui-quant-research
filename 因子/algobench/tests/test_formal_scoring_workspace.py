@@ -93,8 +93,8 @@ def test_pair_matching_chain_and_cluster_keys_cover_required_dimensions():
         chain_parameter_signature=("chain_v1",),
     )
     assert standard != evidence
-    assert cluster_cache_key(PARAMS) != cluster_cache_key(
-        replace(PARAMS, c_state_response_ratio=9.0)
+    assert cluster_cache_key(PARAMS, specification_id='f26_default_v1') != cluster_cache_key(
+        replace(PARAMS, c_state_response_ratio=9.0), specification_id='f26_default_v1'
     )
 
 
