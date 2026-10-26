@@ -1,0 +1,26 @@
+{
+  "phase": "Z1 fixed day",
+  "date": "2024-10-08",
+  "revision": "5a388b9392642116e6c9793d49dbb062b9fbf9f3",
+  "passed": "passed",
+  "business_seconds": 148.04049536399543,
+  "guard_seconds": 168.40831405110657,
+  "cpu_seconds": 1625.568556,
+  "effective_cores": 9.652543374471948,
+  "memory_peak_bytes": 14536241152,
+  "rows": {
+    "cancel": 3410145,
+    "events": 31145583,
+    "order": 17970857,
+    "trade": 9764581
+  },
+  "query_count": 82.0,
+  "positive_gap_stock_days": 415,
+  "positive_gap_edges": 4061,
+  "changed_stock_days": {
+    "f31.bottleneck_quality": 6,
+    "lambda42.best_R": 0
+  },
+  "result_path": "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/z1-check-2024-10-08-r02/z1-check.json",
+  "linux_tests_passed": 22
+}

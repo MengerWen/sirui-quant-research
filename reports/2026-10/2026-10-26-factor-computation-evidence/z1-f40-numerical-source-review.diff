@@ -1,0 +1,32 @@
+diff --git a/scripts/calibrate_open5m_f40_stages.py b/scripts/calibrate_open5m_f40_stages.py
+index fbe484f8..5e6e31e1 100644
+--- a/scripts/calibrate_open5m_f40_stages.py
++++ b/scripts/calibrate_open5m_f40_stages.py
+@@ -271,7 +271,6 @@ def _collect_day_results(results, *, day, stage, total, progress_path):
+ 
+ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None):
+     from algobench.formal_artifact_retirement import require_historical_artifact
+-    require_historical_artifact(Path(source_path).parent / "f40_sources.tar")
+     stage_root = root / "f40_stages" / stage / f"date={day}"
+     stage_root.mkdir(parents=True, exist_ok=True)
+     dependencies = stage_parameters(stage, parameters)
+@@ -301,6 +300,7 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
+         if receipt.get("identity_sha256") == identity_sha and receipt.get("support_sha256") == file_sha256(support_path) and receipt.get("audit_sha256") == file_sha256(stage_root / "stock_audit.jsonl"):
+             with _archive_reader(support_path) as handle, np.load(handle, allow_pickle=False) as arrays:
+                 return {name: WeightedSupportRun(arrays[name+"_values"], arrays[name+"_weights"], receipt["eligible"][name]) for name in receipt["eligible"]}, receipt
++    require_historical_artifact(Path(source_path).parent / "f40_sources.tar")
+     if stage == "episode" and (source_path.parent / "day_pack.arrow").is_file():
+         from build_open5m_selected_date_calibration_result import _selected_runs
+         pack_path = source_path.parent / "day_pack.arrow"
+diff --git a/因子/algobench/src/algobench/formal_f40_stages.py b/因子/algobench/src/algobench/formal_f40_stages.py
+index 8f9a562c..c87b2b8d 100644
+--- a/因子/algobench/src/algobench/formal_f40_stages.py
++++ b/因子/algobench/src/algobench/formal_f40_stages.py
+@@ -912,6 +912,7 @@ def _collect_f40_frames(receipt, stage, parameters, theta_length, orders, episod
+         paths = f40_path_components(matches, episodes)
+         raw = {"theta40_L": np.asarray([len(path[0]) for path in paths], dtype=float)}
+         telemetry = {"episodes": len(episodes), **counts, "matches": len(matches),
++            "path_count": len(paths),"single_edge_paths": sum(len(path[0])==1 for path in paths),
+             "simple_path_edges": sum(len(path[0]) for path in paths),
+             "nonzero_orders": sum(len(path[1]) for path in paths),
+             "matching_sha256": hashlib.sha256(matches.to_json(orient="split", double_precision=15).encode()).hexdigest()}
