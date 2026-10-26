@@ -22,6 +22,13 @@ class _GraphShardSink(PairReducerSink):
         return {spec.identity:collector.export_graph() for spec, collector in self._bbo_collectors.items()}
 
 
+def _initialize_production_shard():
+    _initialize_structural_shard()
+    import pyarrow as pa
+    pa.set_cpu_count(1)
+    pa.set_io_thread_count(1)
+
+
 def estimate_candidate_pairs(prepared, horizon_seconds):
     """A time-window upper bound; it changes execution only, never candidate gates."""
     if not len(prepared.orders) or not len(prepared.cancels):
@@ -38,6 +45,7 @@ def estimate_candidate_pairs(prepared, horizon_seconds):
 def _run_shard(index):
     from .formal_engine import _produce_pair_candidate_source
     from .formal_pair_batch_execution import PairBatchExecution, pair_batch_execution
+    import pyarrow as pa
     source = _FORK_INPUT
     started, cpu = time.perf_counter(), time.process_time()
     sink = _GraphShardSink(source['plan'], response_execution_mode='optimized',
@@ -52,6 +60,7 @@ def _run_shard(index):
         local_best=dict(result.local_best), transformed_local_best=dict(result.transformed_local_best),
         transform_errors=dict(result.transform_errors), graphs=dict(result.bbo_results),
         details=dict(result.telemetry_details), stream=dict(value.stream_telemetry),
+        arrow_cpu_threads=pa.cpu_count(), arrow_io_threads=pa.io_thread_count(),
         wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
 
 
@@ -182,7 +191,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
     wait_seconds = merge_seconds = 0.0
     try:
         with lease, ProcessPoolExecutor(max_workers=lease.slots, mp_context=mp.get_context('fork'),
-                initializer=_initialize_structural_shard) as pool:
+                initializer=_initialize_production_shard) as pool:
             futures = [pool.submit(_run_shard, index) for index in range(lease.slots)]
             serial_started = time.perf_counter()
             value = _produce_pair_candidate_source(lifecycle, prestate,
@@ -206,7 +215,8 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
                 children_details.append(row['details'])
                 for name, seconds in row['stream'].get('phase_seconds', {}).items():
                     phases[name] = phases.get(name, 0.)+seconds
-                records.append({name:row[name] for name in ('index', 'pid', 'wall_seconds', 'cpu_seconds')})
+                records.append({name:row[name] for name in ('index', 'pid', 'wall_seconds', 'cpu_seconds',
+                    'arrow_cpu_threads', 'arrow_io_threads')})
                 del row
                 merge_seconds += time.perf_counter()-merge_started
     finally:

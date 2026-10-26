@@ -331,6 +331,9 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
             context=context, sink=sink, settings=settings, **kwargs)
         assert ledger.snapshot()['active_slots'] == 1
     assert parallel._FORK_INPUT is None and ledger.snapshot()['active_slots'] == 0
+    if real_processes:
+        assert all(row['arrow_cpu_threads'] == row['arrow_io_threads'] == 1
+            for row in sink.result.telemetry_details['production_pair_shard_records'])
     assert sink.result.burst_evidence == reference.result.burst_evidence
     assert observed.summary.logical_fingerprint == expected.summary.logical_fingerprint
     for key, frame in reference.result.local_best.items():
@@ -348,6 +351,24 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
         assert any(value.telemetry['matching_graph_edges'] for value in reference.result.bbo_results.values()), {
             str(key):value.telemetry for key,value in reference.result.bbo_results.items()}
     assert not parallel._FORK_OWNER.locked()
+
+
+def test_shard_initializer_caps_arrow_threads_and_detaches_parent_progress():
+    import pyarrow as pa
+    from algobench.formal_parallel_production_pairs import _initialize_production_shard
+    from snapshot.scheduler import _ACTIVE_WORKER_PROGRESS
+    previous_cpu, previous_io = pa.cpu_count(), pa.io_thread_count()
+    token = _ACTIVE_WORKER_PROGRESS.set(object())
+    try:
+        pa.set_cpu_count(4)
+        pa.set_io_thread_count(4)
+        _initialize_production_shard()
+        assert pa.cpu_count() == pa.io_thread_count() == 1
+        assert _ACTIVE_WORKER_PROGRESS.get() is None
+    finally:
+        _ACTIVE_WORKER_PROGRESS.reset(token)
+        pa.set_cpu_count(previous_cpu)
+        pa.set_io_thread_count(previous_io)
 
 
 
