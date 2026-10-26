@@ -68,3 +68,114 @@ def test_checkpoint_retries_same_page_and_accounts_each_object_once(tmp_path, mo
     assert result['task_bytes'] == result['production_bytes'] == 20
     assert result['objects'] == 2
     assert written == [result]
+
+
+def inventory_fixture():
+    from types import SimpleNamespace
+    import _open5m_t1_storage as storage
+    prefix = 'outputs/task/'
+    production = prefix + 'run/'
+    objects = {prefix + 'reference': 11, production + 'daily_supports/manifest.json': 12,
+               production + 'daily_supports/date=2024-01-02/day_pack.arrow': 100,
+               production + 'daily_evidence/date=2024-01-02/trace.gz': 20}
+    calls = []
+    def page(key, *, token=None):
+        calls.append(key)
+        return dict(rows=[dict(key=k, bytes=v) for k, v in sorted(objects.items()) if k.startswith(key)],
+                    complete=True, next_token=None)
+    def head(key):
+        from cleanup_wangly_s3 import StorageError
+        if key not in objects:
+            raise StorageError(404, 'NoSuchKey')
+        return dict(key=key, bytes=objects[key])
+    inventory = storage.T1RetainedInventory(SimpleNamespace(page=page, head=head), prefix, production)
+    return inventory, objects, calls, prefix, production
+
+
+def test_accepted_day_updates_only_its_objects_and_shared_manifest():
+    inventory, objects, calls, prefix, production = inventory_fixture()
+    inventory.refresh()
+    objects.update({production + 'daily_supports/manifest.json': 22,
+                    production + 'daily_supports/date=2024-01-03/day_pack.arrow': 120,
+                    production + 'daily_evidence/date=2024-01-03/extra.json': 9,
+                    production + 'daily_logs/date=2024-01-03-attempt=01.log': 5})
+    inventory.update('2024-01-03')
+    assert inventory.sizes == objects
+    assert calls.count(prefix) == 1
+    inventory.reconcile()
+    assert inventory.sizes == objects
+
+
+@pytest.mark.parametrize('change', ['new', 'removed', 'resized'])
+def test_full_reconciliation_rejects_unregistered_changes(change):
+    inventory, objects, _, prefix, _ = inventory_fixture()
+    inventory.refresh()
+    if change == 'new':
+        objects[prefix + 'unexpected'] = 17
+    elif change == 'removed':
+        del objects[prefix + 'reference']
+    else:
+        objects[prefix + 'reference'] += 1
+    with pytest.raises(ValueError, match='reconciliation'):
+        inventory.reconcile()
+
+
+def test_failed_incremental_read_does_not_commit_partial_inventory():
+    inventory, objects, _, _, production = inventory_fixture()
+    inventory.refresh()
+    before = dict(inventory.sizes)
+    from cleanup_wangly_s3 import StorageError
+    del objects[production + 'daily_supports/manifest.json']
+    with pytest.raises(StorageError):
+        inventory.update('2024-01-03')
+    assert inventory.sizes == before
+
+
+def test_capacity_receipt_is_counted_once_and_replaced_by_exact_size():
+    inventory, objects, _, _, production = inventory_fixture()
+    inventory.refresh()
+    key = production + 'capacity_checks/admission.json'
+    inventory.record(key, 80)
+    inventory.record(key, 90)
+    objects[key] = 90
+    inventory.reconcile()
+    assert inventory.sizes == objects
+
+
+def test_checkpoint_counts_published_receipts_and_reconciles_at_fifty_dates(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from algobench.ml.contracts import canonical_json_bytes
+    import _open5m_t1_storage as storage
+    inventory, objects, calls, prefix, production = inventory_fixture()
+    monkeypatch.setattr(storage, 'local_bytes', lambda _: 0)
+    monkeypatch.setattr(storage.subprocess, 'check_output', lambda *a, **k: '/dev/sdi2 1 10000000 10000000')
+    budget = storage.T1StorageBudget.__new__(storage.T1StorageBudget)
+    budget.inventory = inventory
+    budget.client = SimpleNamespace(account=account)
+    budget.prefix, budget.production_prefix = prefix, production
+    budget.baseline = 427_000_000_000
+    budget.output = budget.control = budget.scratch = tmp_path
+    dates = {f'2024-{i//28+1:02d}-{i%28+1:02d}': {} for i in range(50)}
+    budget.durations = dict.fromkeys(dates, 2.)
+    def publish(path, value):
+        objects[production + path.relative_to(tmp_path).as_posix()] = len(canonical_json_bytes(value)) + 1
+    budget.daily = SimpleNamespace(atomic_write_json=publish)
+    budget.checkpoint(dict(list(dates.items())[:-1]))
+    assert inventory.sizes == objects
+    last = list(dates)[-1]
+    objects[production + 'daily_supports/date=' + last + '/day_pack.arrow'] = 71
+    result = budget.checkpoint(dates, day=last, day_seconds=2.)
+    assert result['inventory_method'] == 'full-reconciliation'
+    assert calls.count(prefix) == 2
+    assert inventory.sizes == objects
+    inventory.reconcile()
+
+
+@pytest.mark.parametrize('row', [dict(key='outside/object', bytes=1),
+                              dict(key='outputs/task/object', bytes=-1),
+                              dict(key='outputs/task/object', bytes=1.5)])
+def test_inventory_rejects_invalid_objects(row):
+    inventory, _, _, _, _ = inventory_fixture()
+    inventory.client.page = lambda *a, **k: dict(rows=[row], complete=True, next_token=None)
+    with pytest.raises(ValueError, match='invalid objects'):
+        inventory.refresh()

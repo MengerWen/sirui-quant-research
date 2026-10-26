@@ -1,9 +1,11 @@
 """Capacity checks at accepted date boundaries for the T1 structural campaign."""
 from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import re
 import subprocess
+import time
 from _storage_reads import storage_read
 
 ENVELOPE = 20_000_000_000
@@ -11,6 +13,7 @@ PENDING = 8_000_000_000
 RESERVE = 20_000_000_000
 CONTROL = 50 * 1024**2
 HOT = 8 * 1024**3
+RECONCILE_DATES = 50
 
 
 def capacity(account, *, baseline, task_bytes, production_bytes, completed, total=601):
@@ -49,6 +52,82 @@ def local_bytes(root):
     return size
 
 
+class T1RetainedInventory:
+    """累计单一写入方的已签收对象，定期核对整个任务前缀。"""
+
+    def __init__(self, client, prefix, production_prefix):
+        if not prefix.endswith('/') or not production_prefix.startswith(prefix):
+            raise ValueError('T1 inventory prefixes differ')
+        self.client, self.prefix, self.production_prefix = client, prefix, production_prefix
+        self.sizes = None
+
+    def _list(self, prefix):
+        token, tokens, sizes = None, set(), {}
+        for _ in range(64):
+            page = storage_read(self.client.page, prefix, token=token)
+            for row in page['rows']:
+                key, size = row['key'], row['bytes']
+                if (not key.startswith(prefix) or key in sizes
+                        or type(size) is not int or size < 0):
+                    raise ValueError('T1 storage inventory has duplicate or invalid objects')
+                sizes[key] = size
+            if page['complete']:
+                return sizes
+            next_token = page['next_token']
+            if not next_token or next_token == token or next_token in tokens:
+                raise ValueError('T1 storage inventory did not advance')
+            tokens.add(next_token)
+            token = next_token
+        raise ValueError('T1 storage inventory exceeds its bounded page count')
+
+    def refresh(self):
+        self.sizes = self._list(self.prefix)
+
+    def record(self, key, size):
+        if self.sizes is None or not key.startswith(self.prefix) or type(size) is not int or size < 0:
+            raise ValueError('T1 inventory publication differs')
+        self.sizes[key] = size
+
+    def update(self, day):
+        if self.sizes is None or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', day):
+            raise ValueError('T1 inventory requires an admitted date')
+        root = self.production_prefix
+        prefixes = [root + 'daily_supports/date=' + day + '/',
+                    root + 'daily_evidence/date=' + day + '/',
+                    root + 'daily_logs/date=' + day + '-',
+                    root + 'retries/date=' + day + '-']
+        manifest = root + 'daily_supports/manifest.json'
+        markers = [root + name + '/' for name in
+                   ('daily_supports', 'daily_evidence', 'daily_logs', 'capacity_checks', 'retries')]
+        def head(key):
+            try:
+                row = storage_read(self.client.head, key)
+            except Exception as error:
+                if key in markers and getattr(error, 'status', None) == 404:
+                    return key, None
+                raise
+            if row['key'] != key or type(row['bytes']) is not int or row['bytes'] < 0:
+                raise ValueError('T1 inventory object size differs')
+            return key, row['bytes']
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            lists = list(pool.map(self._list, prefixes))
+            shared = dict(pool.map(head, [manifest, *markers]))
+        updated = {key: size for key, size in self.sizes.items()
+                   if not any(key.startswith(prefix) for prefix in prefixes) and key not in shared}
+        for rows in lists:
+            updated.update(rows)
+        updated.update({key: size for key, size in shared.items() if size is not None})
+        self.sizes = updated
+
+    def reconcile(self):
+        observed = self._list(self.prefix)
+        if observed != self.sizes:
+            expected = self.sizes or {}
+            changed = sorted(key for key in set(observed) | set(expected)
+                             if observed.get(key) != expected.get(key))
+            raise ValueError('T1 full inventory reconciliation differs: ' + repr(changed[:10]))
+
+
 class T1StorageBudget:
     def __init__(self, *, output_root, scratch_root, progress_path):
         from cleanup_wangly_s3 import Objects
@@ -70,29 +149,34 @@ class T1StorageBudget:
         self.prefix = self.task.relative_to('/home/wangly/hdd-store').as_posix() + '/'
         self.production_prefix = self.output.relative_to('/home/wangly/hdd-store').as_posix() + '/'
         self.daily = daily
+        self.inventory = T1RetainedInventory(self.client, self.prefix, self.production_prefix)
 
     def checkpoint(self, rows_by_date, *, day=None, day_seconds=None):
+        started = time.perf_counter()
         if day is not None:
+            if day not in rows_by_date:
+                raise ValueError('T1 storage date is not accepted')
             self.durations[day] = float(day_seconds)
-        token, seen, total_bytes, production_bytes, objects = None, set(), 0, 0, 0
-        for _ in range(64):
-            page = storage_read(self.client.page, self.prefix, token=token)
-            for row in page['rows']:
-                if row['key'] in seen or row['bytes'] < 0:
-                    raise ValueError('T1 storage inventory has duplicate or invalid objects')
-                seen.add(row['key']); objects += 1
-                total_bytes += row['bytes']
-                if row['key'].startswith(self.production_prefix):
-                    production_bytes += row['bytes']
-            if page['complete']:
-                break
-            if page['next_token'] == token:
-                raise ValueError('T1 storage inventory did not advance')
-            token = page['next_token']
+        if not hasattr(self, 'inventory'):
+            self.inventory = T1RetainedInventory(self.client, self.prefix, self.production_prefix)
+        inventory = self.inventory
+        full = inventory.sizes is None or day is None
+        if full:
+            inventory.refresh()
         else:
-            raise ValueError('T1 storage inventory exceeds its bounded page count')
-        result = capacity(storage_read(self.client.account), baseline=self.baseline, task_bytes=total_bytes,
+            inventory.update(day)
+            if len(rows_by_date) % RECONCILE_DATES == 0 or len(rows_by_date) == 601:
+                inventory.reconcile()
+                full = True
+        inventory_seconds = time.perf_counter() - started
+        total_bytes = sum(inventory.sizes.values())
+        production_bytes = sum(size for key, size in inventory.sizes.items() if key.startswith(self.production_prefix))
+        mark = time.perf_counter()
+        account = storage_read(self.client.account)
+        account_seconds = time.perf_counter() - mark
+        result = capacity(account, baseline=self.baseline, task_bytes=total_bytes,
             production_bytes=production_bytes, completed=len(rows_by_date))
+        mark = time.perf_counter()
         quota_text = subprocess.check_output(['quota', '-w'], text=True, stderr=subprocess.PIPE)
         quota_row = next((line.split() for line in quota_text.splitlines() if re.match(r'\s*/dev/', line)), None)
         if quota_row is None:
@@ -101,15 +185,30 @@ class T1StorageBudget:
         control, hot = local_bytes(self.control), local_bytes(self.scratch)
         if available < 3 * 1024**3 or control > CONTROL or hot > HOT:
             raise ValueError('T1 system, control or hot-storage budget exceeded')
-        for completed_day in rows_by_date:
-            if completed_day not in self.durations:
-                path = self.output / 'daily_evidence' / ('date=' + completed_day) / 'collection_timing.json'
-                self.durations[completed_day] = self.daily.read_artifact_json(path)['collection_and_publication_wall_seconds']
+        local_seconds = time.perf_counter() - mark
+        mark = time.perf_counter()
+        missing = [date for date in rows_by_date if date not in self.durations]
+        def read_timing(completed_day):
+            path = self.output / 'daily_evidence' / ('date=' + completed_day) / 'collection_timing.json'
+            return completed_day, self.daily.read_artifact_json(path)['collection_and_publication_wall_seconds']
+        if missing:
+            with ThreadPoolExecutor(max_workers=min(8, len(missing))) as readers:
+                self.durations.update(readers.map(read_timing, missing))
+        timing_seconds = time.perf_counter() - mark
         measured = sum(self.durations.values())
-        result.update(time=datetime.now(timezone.utc).isoformat(), date=day, objects=objects,
+        result.update(time=datetime.now(timezone.utc).isoformat(), date=day, objects=len(inventory.sizes),
             system_available_bytes=available, control_bytes=control, hot_boundary_bytes=hot,
             measured_date_count=len(self.durations), measured_collection_seconds=measured,
             projected_collection_seconds=(measured / len(self.durations) * 601 if len(self.durations) >= 10 else None),
-            projection_boundary='collection, daily publication, validation and manifest; excludes final full-period reduction')
-        self.daily.atomic_write_json(self.output / 'capacity_checks' / ((day or 'admission') + '.json'), result)
+            projection_boundary='collection, daily publication, validation and manifest; excludes final full-period reduction',
+            inventory_method='full-reconciliation' if full else 'accepted-day-incremental',
+            checkpoint_seconds=dict(inventory=inventory_seconds, account=account_seconds,
+                local=local_seconds, historical_timings=timing_seconds,
+                before_receipt_publication=time.perf_counter() - started),
+            inventory_boundary='before current capacity receipt publication')
+        path = self.output / 'capacity_checks' / ((day or 'admission') + '.json')
+        self.daily.atomic_write_json(path, result)
+        from algobench.ml.contracts import canonical_json_bytes
+        inventory.record(self.production_prefix + path.relative_to(self.output).as_posix(),
+                         len(canonical_json_bytes(result)) + 1)
         return result
