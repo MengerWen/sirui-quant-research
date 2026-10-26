@@ -1,8 +1,11 @@
 from copy import deepcopy
+from pathlib import Path
+import sys
 
 import numpy as np
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import run_open5m_t1_structural_check as check
 from algobench.formal_calibration_quantiles import WeightedSupportRun
 from algobench.formal_pairing import PairCandidateBatchView
