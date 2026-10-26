@@ -29,7 +29,7 @@ CONTROL = Path('/home/wenjie/.local/state/sirui/sse-public340-calibration-202610
 OUTPUT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261026/h1-inventory')
 
 
-def storage_inventory(objects):
+def storage_inventory(objects, *, task_budget=16*1024**2, hot_path=None, hot_budget=64*1024**2):
     prefixes = ('outputs/sirui/system-disk-archive/2026-10-26/h0-ide-rollback-r01/',
                 'outputs/sirui/sse-public340-calibration-20261026/')
     measured = {}
@@ -53,13 +53,13 @@ def storage_inventory(objects):
     account, system = objects.account(), quota()
     known = sum(row['bytes'] for row in measured.values())
     # Counting all known writes is conservative if the summary has already caught up.
-    peak = account['size'] + known + 16*1024**2 + 8_000_000_000 + 64_000_000_000
+    peak = account['size'] + known + task_budget + 8_000_000_000 + 64_000_000_000
     control = local_bytes(CONTROL.parent)
-    hot = local_bytes(Path('/tmp/wenjie-factor-computation-test-evidence-20261026'))
+    hot = local_bytes(hot_path or Path('/tmp/wenjie-factor-computation-test-evidence-20261026'))
     return dict(account=account, system_quota=system, measured_prefixes=measured,
         known_write_bytes=known, conservative_peak_bytes=peak, control_bytes=control, hot_bytes=hot,
         admitted=(peak <= account['details']['quota']['quota'] and control <= 8*1024**2
-            and hot <= 64*1024**2 and measured[prefixes[1]]['bytes'] <= 16*1024**2
+            and hot <= hot_budget and measured[prefixes[1]]['bytes'] <= task_budget
             and system['available_bytes'] >= REQUIRED_FREE+8*1024**2))
 
 
