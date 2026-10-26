@@ -35,7 +35,7 @@ def compact_day(release, objects, scratch, *, check_references=True, storage="ex
     state = local_release_root(release["bucket_root"])
     progress = json.loads((state/"progress.json").read_text())
     validate_completion(release, progress)
-    if str(release["factor_bank_root"]).rstrip("/")+"/" not in policy.APPROVED_BANKS:
+    if not policy.approved_bank(release["factor_bank_root"]):
         raise ValueError("摘要日不属于已批准因子库")
     if check_references:references(Path(release["raw_root"]))
     if storage == "ext4" and os.name != "nt":

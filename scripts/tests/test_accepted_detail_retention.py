@@ -55,6 +55,15 @@ def test_unapproved_artifacts_cannot_be_summarized():
         with pytest.raises(ValueError):m.category(path)
 
 
+@pytest.mark.parametrize('suffix', ['20260230T103000Z/factor-bank/', '20261026T256000Z/factor-bank/',
+    '20261026T103000Z/factor-bank/other/', '20261026T103000Z/../factor-bank/', '20261026T1030Z/factor-bank/'])
+def test_v3_namespace_requires_an_exact_valid_utc_root(suffix):
+    root=m.CURRENT_PRODUCTION_PREFIX+suffix
+    assert not m.approved_bank(root)
+    with pytest.raises(ValueError):
+        m.category(root+'old256/runs/2024-01-02/a/panel_win0930_0935/shards/date=2024-01-02.telemetry.json.gz')
+
+
 def test_put_request_signs_body_and_conditional_identity(monkeypatch):
     import cleanup_wangly_s3 as client
     value=object.__new__(client.Objects)
@@ -68,7 +77,7 @@ def test_put_request_signs_body_and_conditional_identity(monkeypatch):
     assert observed[0].get_header("X-amz-content-sha256")==hashlib.sha256(b"summary").hexdigest()
 
 
-@pytest.mark.parametrize("bank",[m.BANK,m.PRODUCTION_BANK])
+@pytest.mark.parametrize("bank",[m.BANK,m.PRODUCTION_BANK,m.CURRENT_PRODUCTION_PREFIX+'20261026T103000Z/factor-bank/'])
 @pytest.mark.parametrize("crash_after_put",[False,True])
 @pytest.mark.parametrize("storage",["s3","ext4"])
 def test_complete_day_replacement_preserves_values_and_resumes_after_put(tmp_path,monkeypatch,crash_after_put,storage,bank):

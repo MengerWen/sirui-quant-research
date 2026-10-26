@@ -15,8 +15,8 @@ for name in ("因子/algobench/src", "lv2_snapshot_workspace/src", "scripts"):
     sys.path.insert(0, str(ROOT / name))
 
 from algobench.durable_control import durable_json
-from algobench.formal_accepted_detail_retention import PRODUCTION_BANK
-from algobench.formal_corrected344_manifest import DEFAULT_SCOPE, load_corrected344_manifest
+from algobench.formal_accepted_detail_retention import PRODUCTION_BANK, current_production_bank
+from algobench.formal_corrected344_manifest import DEFAULT_SCOPE, CURRENT_METHOD_SCOPE, load_corrected344_manifest
 from algobench.formal_factor_performance_contract import business_code_identity
 from algobench.formal_factor_resources import observe_scope_resources
 from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES, business_clock
@@ -42,6 +42,8 @@ from algobench.formal_artifact_commit import resolve_artifact_components, FACTOR
 RETAINED_BUDGET = 60_000_000_000
 TEMPORARY_BUDGET = 8_000_000_000
 RESERVE = 20_000_000_000
+CONTROL_BUDGET = 600 * 1024**2
+HOT_BUDGET = 8 * 1024**3
 RUNTIME_SHA = "7e086abb8abf3f33a1e97228c8cc9e6ba115e9a9c5a0de2fcfa6ab604d59dd25"
 RESOURCE_SHA = "9f37bd3237155f11c9e6de866ed22df7c989e5ac402583ae48c13dddbbbf176b"
 EVIDENCE = ROOT / "reports/2026-10/2026-10-24-corrected344-p75-factor-evidence"
@@ -64,16 +66,112 @@ def selected_files():
     return selected
 
 
-def capacity(account, *, baseline, retained, reserve_full_run=False):
+def capacity(account, *, baseline, retained, reserve_full_run=False, reserve_remaining=False,
+             completed=0, daily_bytes=0, total=601):
     quota = account["details"]["quota"]["quota"]
     usage = max(account["size"], baseline + retained)
-    growth = RETAINED_BUDGET if reserve_full_run else 0
+    growth = RETAINED_BUDGET if reserve_full_run else max(0,RETAINED_BUDGET-retained) if reserve_remaining else 0
+    if (type(completed) is not int or not 0<=completed<=total or not 0<=daily_bytes<=retained):
+        raise ValueError('production retained date counts differ')
+    forecast=retained+daily_bytes/completed*(total-completed)*1.25 if completed>=5 else None
     if (not 0 < usage < quota or retained > RETAINED_BUDGET
             or usage + growth + TEMPORARY_BUDGET + RESERVE > quota):
         raise ValueError("production storage budget exceeds the account capacity")
+    if forecast is not None and forecast>RETAINED_BUDGET:
+        raise ValueError('production five-date retained forecast exceeds sixty GB')
     return dict(account_bytes=account["size"], conservative_bytes=usage, quota_bytes=quota,
                 retained_task_bytes=retained, retained_budget_bytes=RETAINED_BUDGET,
-                temporary_budget_bytes=TEMPORARY_BUDGET, reserve_bytes=RESERVE)
+                temporary_budget_bytes=TEMPORARY_BUDGET, reserve_bytes=RESERVE,
+                planned_peak_bytes=usage+growth+TEMPORARY_BUDGET+RESERVE,
+                completed_dates=completed, projected_retained_bytes=forecast)
+
+
+def current_mode(args):
+    return getattr(args,'method','legacy')=='v3'
+
+
+def require_empty_bank(objects, root):
+    prefix = Path(root).relative_to('/home/wangly/hdd-store').as_posix() + '/'
+    page = storage_read(objects.page, prefix, limit=1)
+    if page['rows'] or page.get('children') or not page['complete']:
+        raise ValueError('new production requires an empty native object prefix')
+
+
+def local_storage_checkpoint(args):
+    from _open5m_t1_storage import local_bytes
+    name = args.output_root.parent.name
+    expected_control = Path('/home/wangly/.local/state/sirui') / name
+    expected_hot = Path('/tmp/wangly-' + name)
+    if (args.state_root != expected_control or args.hot_root != expected_hot
+            or args.scratch_root != expected_hot / 'scratch'):
+        raise ValueError('v3 control, hot and scratch roots differ from their task namespace')
+    text = subprocess.check_output(['quota', '-w'], text=True, stderr=subprocess.PIPE)
+    row = next((line.split() for line in text.splitlines() if re.match(r'\s*/dev/', line)), None)
+    if row is None:
+        raise ValueError('production system-disk quota is unavailable')
+    available = (int(row[3]) - int(row[1])) * 1024
+    control, hot = local_bytes(args.state_root), local_bytes(args.hot_root)
+    if available < 3 * 1024**3 or control > CONTROL_BUDGET or hot > HOT_BUDGET:
+        raise ValueError('production system, control or hot-storage budget exceeded')
+    return dict(system_available_bytes=available, control_bytes=control, hot_bytes=hot)
+
+
+def global_inventory(objects, store, attempts, months):
+    paths = {store.root / name for name in ('run_identity.json', 'attempt_registry.json',
+                                          'production_progress.json')}
+    optional = {store.root / 'attempts' / attempt / 'execution_identity.json' for attempt in attempts}
+    paths.update(store.root / 'production_audits' / (month + '.json') for month in months)
+    rows = measure_registered_files(objects, store.root, paths | optional, optional, {})
+    return dict(bytes=sum(row['bytes'] for row in rows), objects=len(rows), artifacts=rows)
+
+
+def reconcile_inventories(objects, store, inventories, attempts):
+    for day, expected in inventories.items():
+        if registered_day_inventory(objects, store, day, attempts) != expected:
+            raise ValueError('accepted day inventory differs at full reconciliation: ' + day)
+    return dict(dates=len(inventories), bytes=sum(row['bytes'] for row in inventories.values()))
+
+
+def current_inputs(seed):
+    from algobench.formal_runtime_corrected344 import T1_RUNTIME_SCHEMA
+    from algobench.formal_scope_runtime import validate_scope_binding
+    runtime_path=Path(seed['fixed_inputs']['runtime']['path'])
+    runtime=json.loads(runtime_path.read_text())
+    manifest=load_corrected344_manifest(CURRENT_METHOD_SCOPE)
+    binding=current_replay_parameter_binding(runtime)
+    if (runtime.get('schema_version')!=T1_RUNTIME_SCHEMA or seed.get('scope_runtime_mode','matched')!='matched'
+            or seed['feature_manifest']!=file_identity(CURRENT_METHOD_SCOPE)
+            or seed['feature_manifest_sha256']!=manifest['content_sha256']
+            or binding!=seed['replay_parameter_binding']):
+        raise ValueError('v3 production requires its matched T1 runtime and frozen v7 scope')
+    validate_scope_binding(manifest,binding,runtime_sha256=sha256_file(runtime_path))
+    return runtime,manifest,binding
+
+
+def current_selection(args,seed):
+    sample_path=getattr(args,'complete_process_sample',None)
+    expected=getattr(args,'expected_sample_sha256',None)
+    if sample_path is None or not isinstance(expected,str) or not re.fullmatch(r'[0-9a-f]{64}',expected):
+        raise ValueError('v3 production requires the exact Z3-D sample and SHA')
+    sample,digest=object_publication_settings(args).read_json(sample_path,with_sha256=True)
+    code=business_code_identity(ROOT)
+    manifest=load_corrected344_manifest(CURRENT_METHOD_SCOPE)
+    science=dict(runtime_content_sha256=seed['runtime_content_sha256'],
+        feature_manifest_sha256=manifest['content_sha256'],replay_parameter_binding=seed['replay_parameter_binding'])
+    if (digest!=expected or sample.get('date')!='2026-03-19'
+            or sample.get('schema_version')!='szse-model328-complete-process-sample-v1'
+            or sample.get('source')!='model328' or sample.get('role')!='optimized'
+            or sample.get('business_correctness_passed') is not True or sample.get('resource_passed') is not True
+            or sample.get('fresh_process') is not True or sample.get('complete_business_timing') is not True
+            or sample.get('profile_instrumented') is not False
+            or sample.get('identity',{}).get('scientific_identity')!=science
+            or sample['identity'].get('business_code')!=code
+            or sample['identity'].get('resource_configs')!=json.loads(args.resource_config.read_text())
+            or sample.get('columns')!=[row['model_column'] for row in manifest['features']]
+            or not 0<sample.get('business_wall_seconds',float('inf'))<float('inf')):
+        raise ValueError('v3 production selected Z3-D acceptance differs')
+    return dict(schema_version='corrected344-target-production-selection-v1',business_code=code,
+        complete_process_sample=dict(path=str(sample_path),sha256=digest),business_seconds=sample['business_wall_seconds'])
 
 
 def coverage(universe, dates, receipts):
@@ -98,13 +196,14 @@ def source_gap_dates(receipts):
 
 def prepare(args):
     revision(args.expected_revision)
-    selected = selected_files()
+    current=current_mode(args)
+    selected = None if current else selected_files()
     seed = json.loads(args.accepted_preflight.read_text())
     if (seed.get("status") != "accepted"
             or seed.get("content_sha256") != content_hash({k:v for k,v in seed.items() if k != "content_sha256"})):
         raise ValueError("accepted P75 input receipt differs")
     verify_preflight_files(seed)
-    if (seed["fixed_inputs"]["runtime"]["file_sha256"] != RUNTIME_SHA
+    if ((not current and seed["fixed_inputs"]["runtime"]["file_sha256"] != RUNTIME_SHA)
             or sha256_file(args.resource_config) != RESOURCE_SHA):
         raise ValueError("production requires the selected runtime and resource files")
     resources = json.loads(args.resource_config.read_text())
@@ -121,6 +220,9 @@ def prepare(args):
     replay = runtime["structural_calibration"]["daily_replay_receipts"]
     keys = coverage(load_formal_universe(cfg, dates), dates, replay)
     held = source_gap_dates(replay)
+    if current:
+        runtime,manifest,binding=current_inputs(seed)
+        selected=current_selection(args,seed)
     sample_ref = selected["complete_process_sample"]
     publisher = object_publication_settings(args)
     sample, digest = publisher.read_json(sample_ref["path"], with_sha256=True)
@@ -132,12 +234,18 @@ def prepare(args):
         raise ValueError("selected complete-process acceptance differs")
     account = storage_read(Objects(timeout=20).account)
     budget = capacity(account, baseline=account["size"], retained=0, reserve_full_run=True)
-    manifest = load_corrected344_manifest()
+    manifest = load_corrected344_manifest(CURRENT_METHOD_SCOPE) if current else load_corrected344_manifest()
     preflight = {**seed, "schema_version": "corrected-344-production-preflight-v1",
         "revision": args.expected_revision, "dates": dates, "stock_keys_sha256": keys,
         "python_runtime": python_runtime_identity(), "held_source_gap_dates": held,
         "selected_version": selected, "storage_admission": budget, "resource_config": file_identity(args.resource_config)}
     preflight.pop("selected_date", None)
+    if current:
+        if not current_production_bank(args.output_root):
+            raise ValueError('v3 production root must match its approved UTC task namespace')
+        require_empty_bank(Objects(timeout=20), args.output_root)
+        preflight['local_storage_admission'] = local_storage_checkpoint(args)
+        preflight.update(production_method='v3',registered_source_gap_dates=held,held_source_gap_dates={})
     preflight.pop("content_sha256", None)
     preflight["content_sha256"] = content_hash(preflight)
     if preflight["feature_manifest_sha256"] != manifest["content_sha256"]:
@@ -149,7 +257,7 @@ def prepare(args):
     print(json.dumps(dict(status="accepted", dates=len(dates), held_dates=list(held), storage=budget)), flush=True)
 
 
-def register_attempts(store,state_root,attempt):
+def register_attempts(store,state_root,attempt,*,fresh=False):
     existing=store.read_json('attempt_registry.json',optional=True)
     document=existing
     if existing is not None and (document.get('schema_version')!='corrected344-attempt-registry-v1'
@@ -157,7 +265,12 @@ def register_attempts(store,state_root,attempt):
             or document.get('content_sha256')!=content_hash({k:v for k,v in document.items() if k!='content_sha256'})):
         raise ValueError('execution registry identity differs')
     if document is None:
-        document=json.loads((state_root/'attempt-bootstrap.json').read_text())
+        if fresh:
+            document=dict(schema_version='corrected344-attempt-bootstrap-v1',root=str(store.root),
+                run_identity_sha256=store.identity_hash,attempts=[attempt],complete=True)
+            document['content_sha256']=content_hash(document)
+        else:
+            document=json.loads((state_root/'attempt-bootstrap.json').read_text())
         if (document.get('schema_version')!='corrected344-attempt-bootstrap-v1'
                 or document.get('root')!=str(store.root) or document.get('complete') is not True
                 or document.get('content_sha256')!=content_hash({k:v for k,v in document.items() if k!='content_sha256'})):
@@ -288,7 +401,9 @@ def counters():
 
 def run(args):
     revision(args.expected_revision)
-    selected_files()
+    current = current_mode(args)
+    if not current:
+        selected_files()
     preflight = json.loads(args.input_preflight.read_text())
     if (preflight["revision"] != args.expected_revision or preflight["content_sha256"] !=
             content_hash({k:v for k,v in preflight.items() if k != "content_sha256"})):
@@ -297,9 +412,17 @@ def run(args):
     if file_identity(args.resource_config) != preflight["resource_config"]:
         raise ValueError("production resource identity differs")
     native_allocation_environment(require_no_thp=True)
-    if str(args.output_root).rstrip("/")+"/" != PRODUCTION_BANK:
+    if current:
+        current_inputs(preflight)
+        if (preflight.get('production_method') != 'v3' or preflight['held_source_gap_dates']
+                or current_selection(args, preflight) != preflight['selected_version']):
+            raise ValueError('v3 production preflight or Z3-D selection differs')
+        if not current_production_bank(args.output_root):
+            raise ValueError('v3 production root differs from the approved task namespace')
+        local_storage_checkpoint(args)
+    elif str(args.output_root).rstrip("/")+"/" != PRODUCTION_BANK:
         raise ValueError("production output is outside the exact approved task directory")
-    manifest = load_corrected344_manifest()
+    manifest = load_corrected344_manifest(CURRENT_METHOD_SCOPE) if current else load_corrected344_manifest()
     resources = json.loads(args.resource_config.read_text())
     identity = dict(schema_version="corrected-344-production-run-v1", revision=args.expected_revision,
         canonical_dates=preflight["dates"], priority_dates=[], performance_policy="record_only",
@@ -311,8 +434,12 @@ def run(args):
     publisher = object_publication_settings(args)
     store = ReceiptStore(args.output_root, args.hot_root, identity, manifest, publisher=publisher)
     original = store.read_json("run_identity.json", optional=True)
+    if current and original is None:
+        require_empty_bank(Objects(timeout=20), store.root)
     store.root.mkdir(parents=True, exist_ok=True)
     if original is not None and original != identity:
+        if current:
+            raise ValueError('v3 continuation requires the exact accepted execution identity')
         validate_corrected344_continuation(original,identity,read_receipt=read_reference)
         store = ReceiptStore(args.output_root,args.hot_root,original,manifest,publisher=publisher)
         store.write_json(Path('attempts')/args.attempt/'execution_identity.json',dict(
@@ -322,26 +449,31 @@ def run(args):
         store.write_json("run_identity.json", identity)
     if not probe_write(store)["available"]:
         raise ValueError("production storage probe failed")
-    attempts=register_attempts(store,args.state_root,args.attempt)
+    attempts = (register_attempts(store,args.state_root,args.attempt,fresh=original is None) if current
+                else register_attempts(store,args.state_root,args.attempt))
     from algobench.formal_production_audit import ProductionAuditJournal
     audit_journal = ProductionAuditJournal(store)
     objects = Objects(timeout=20)
     baseline = preflight["storage_admission"]["account_bytes"]
-    progress = dict(status="running", total_dates=len(preflight["dates"]), columns=344,
+    progress = dict(status="running", total_dates=len(preflight["dates"]), columns=len(manifest['features']),
         held_source_gap_dates=preflight["held_source_gap_dates"], accepted_dates=[], retained_bytes=0,
         revision=args.expected_revision, output_root=str(args.output_root), attempt=args.attempt)
-    args.feature_manifest = DEFAULT_SCOPE
+    args.feature_manifest = CURRENT_METHOD_SCOPE if current else DEFAULT_SCOPE
+    inventories, intervals = {}, {}
     def update(**fields):
         progress.update(fields)
         durable_json(args.state_root/"progress.json", progress)
         store.write_json("production_progress.json", progress)
     try:
         for day in preflight["dates"]:
+            cycle_started = business_clock()
             revision(args.expected_revision)
             if day in preflight["held_source_gap_dates"]:
                 update(status="held_source_gap", current_date=day)
                 return 2
             budget = capacity(storage_read(objects.account), baseline=baseline, retained=progress["retained_bytes"])
+            if current:
+                progress['local_storage'] = local_storage_checkpoint(args)
             update(current_date=day, phase="source_acceptance", storage=budget)
             existing = store.load(day, "model328")
             if existing is None:
@@ -379,12 +511,32 @@ def run(args):
                         "boundary":"accepted-day finalization repair; complete fresh-process timing unavailable"}
                     store.write_json(store._base(day,"model328")/"completion_timing.json",timing)
                     store.load(day,"model328")
+            audit_journal.record(day)
             inventory = registered_day_inventory(objects,store,day,attempts)
+            inventories[day] = inventory
             progress["accepted_dates"].append(day)
             progress["retained_bytes"] += inventory["bytes"]
             capacity(storage_read(objects.account),baseline=baseline,retained=progress["retained_bytes"])
             update(phase="day_complete", completed_dates=len(progress["accepted_dates"]), last_inventory=inventory)
-            audit_journal.record(day)
+            if current:
+                if len(inventories) % 50 == 0 or len(inventories) == len(preflight['dates']):
+                    progress['full_reconciliation'] = reconcile_inventories(objects, store, inventories, attempts)
+                globals_ = global_inventory(objects, store, attempts, {d[:7] for d in audit_journal.days})
+                daily_bytes = sum(row['bytes'] for row in inventories.values())
+                progress['retained_bytes'] = daily_bytes + globals_['bytes']
+                progress['global_inventory'] = globals_
+                progress['storage'] = capacity(storage_read(objects.account), baseline=baseline,
+                    retained=progress['retained_bytes'], completed=len(inventories), daily_bytes=daily_bytes,
+                    total=len(preflight['dates']))
+                progress['local_storage'] = local_storage_checkpoint(args)
+                if existing is None:
+                    intervals[day] = business_clock() - cycle_started
+                progress['measured_new_dates'] = len(intervals)
+                progress['measured_day_boundary_seconds'] = sum(intervals.values())
+                progress['projected_run_seconds'] = (sum(intervals.values()) / len(intervals) * len(preflight['dates'])
+                                                     if len(intervals) >= 10 else None)
+                progress['projection_boundary'] = 'source collection through publication, daily audit and storage checks; active clock'
+                update()
         update(status="complete",phase="complete")
         return 0
     except Exception as error:
@@ -399,6 +551,9 @@ def main():
         parser.add_argument("--"+name,type=Path,required=True)
     parser.add_argument("--expected-revision",required=True)
     parser.add_argument("--attempt",required=True)
+    parser.add_argument('--method', choices=('legacy', 'v3'), default='legacy')
+    parser.add_argument('--complete-process-sample', type=Path)
+    parser.add_argument('--expected-sample-sha256')
     parser.add_argument("--object-publication-prefix",required=True)
     parser.add_argument("--object-publication-mount",type=Path,required=True)
     args = parser.parse_args()

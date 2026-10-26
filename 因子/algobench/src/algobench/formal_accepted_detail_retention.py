@@ -16,8 +16,32 @@ SCHEMA = "accepted-day-detail-summary-v1"
 BANK = "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/"
 PRODUCTION_BANK = "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/"
 APPROVED_BANKS = (BANK, PRODUCTION_BANK)
+CURRENT_PRODUCTION_PREFIX = '/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-'
 DETAIL_FIELDS = ("stock_proxy_bank_telemetry", "stock_response_telemetry", "stock_day_phase_rows",
                  "stock_day_exactness_evidence")
+
+
+def current_production_bank(path):
+    from datetime import datetime
+    raw = os.fspath(path).replace('\\','/').rstrip('/')+'/'
+    match = re.fullmatch(re.escape(CURRENT_PRODUCTION_PREFIX)+r'(\d{8}T\d{6}Z)/factor-bank/',raw)
+    if not match:
+        return False
+    try:
+        datetime.strptime(match[1],'%Y%m%dT%H%M%SZ')
+    except ValueError:
+        return False
+    return True
+
+
+def approved_bank(path):
+    raw = os.fspath(path).replace('\\','/').rstrip('/')+'/'
+    return raw in APPROVED_BANKS or current_production_bank(raw)
+
+
+def production_bank(path):
+    raw = os.fspath(path).replace('\\','/').rstrip('/')+'/'
+    return raw == PRODUCTION_BANK or current_production_bank(raw)
 
 
 def category(path):
@@ -25,6 +49,9 @@ def category(path):
     if any(v in (".", "..") for v in raw.split("/")):raise ValueError("摘要路径不能包含相对段")
     value = posixpath.normpath(raw)
     banks = [bank for bank in APPROVED_BANKS if value.startswith(bank)]
+    current = re.match(re.escape(CURRENT_PRODUCTION_PREFIX)+r'\d{8}T\d{6}Z/factor-bank/',value)
+    if current and current_production_bank(current[0]):
+        banks.append(current[0])
     if len(banks) != 1:raise ValueError("摘要路径不属于已批准的因子库")
     tail = value[len(banks[0]):]
     match = re.fullmatch(r"old256/runs/(\d{4}-\d{2}-\d{2})/([A-Za-z0-9._-]+)/(.+)", tail)

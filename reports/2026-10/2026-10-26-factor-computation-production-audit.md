@@ -12,6 +12,8 @@
 
 逐股计数沿用引擎的 `pair_reduction_telemetry` 和 `aggressive_censoring`，独立验收从已验证日清单提取紧凑记录，随现有 `acceptance.json` 发布并由来源收据绑定 SHA。`ReceiptStore.load`、对象 JSON 完整回读及 `write_json` 负责恢复与持久校验；不再保存一份独立逐股文件，也不向系统盘摘要增加逐股正文。每月仅保存四个可加总量、每日来源 SHA、覆盖与比例，最多约 23 个交易日的小型记录。
 
+v3 生产入口现已接入 `prepare/run --method v3`。两步都核对指定 Z3-D 样本及 SHA、业务代码、科学身份和资源配置；首次执行要求原生对象前缀为空，重启要求运行身份完全一致。登记的源缺口仍进入完整日期调度，按已有缺口合同签收。每日独立执行方法审计、日库存 HEAD 和系统盘/控制/热暂存检查；日库存累计，每 50 日及终日重核全部已签收日，月审计与运行身份、attempt、进度等可变文件独立计量。满十个新算日记录包含日边界工作的工期外推，未修改 `capacity()` 的容量公式。路径与旧运行兼容、摘要释放和续跑调度的 Windows 回归为 75 通过、1 项 Linux 专用检查跳过，见 [日志](2026-10-26-factor-speed-evidence/v3-unit-r03.log)。真实 Z3-D 和生产配置连续日验收另见[提速报告](2026-10-26-factor-computation-speed.md)，此回归不表示已运行 Z4。
+
 月度累计按规范日期顺序恢复，重建时读取已签收日验收的原始 SHA，不采信未校验的月汇总。当天汇总保存并回读后才判断停止条件；源缺口和无原料股票日保留明确状态，未知计数不置零。D9 超过 10% 或沪市特殊通道正 gap 边非零时，抛出停止错误，保留已经验收的当天结果，不派发下一日。旧范围不启用新口径；新范围缺计数、错消息轴或漏股票均失败。工作量为每股常数操作及当月最多 23 个日汇总，不增加候选计算或数据库查询。
 
 ## f27 正式评分注册
@@ -19,6 +21,10 @@
 `PreregisterCatalog.supported_specifications` 根据评分器支持的 matching 枚举筛选记录。v7 的 `f27_adjacent_v2` 已登记为 `match_na`，评分器原支持集合只有 v1 的 `match_local_best`，导致完整 v3 原始因子汇总缺少 f27。`score_child_execution_sequence` 与 `_aggressive_cluster_artifact` 已按 specification ID 选择并缓存相邻 v2 方法，因此扩展同一评分器的支持枚举，保留两份登记各自的数学合同，不新增评分实现或计算遍历。回归核对 v1/v3 的 f27 均被选择，v3 完整评分及日审计能完成。
 
 ## 范围与运行包入口的复用评核
+
+v3 全期启动复用 `run_corrected344_factor_production.prepare/run`、`ReceiptStore`、四来源适配、`finalize_accepted_day`、`registered_day_inventory` 和存储重试。旧 r08 模式保留；当前模式校验 scope v3/v7、T1 完整运行包与 Z3-D 原始验收 SHA，以 `business_code_identity` 固定目标代码。新根按 PLAN 的 `corrected344-v3-production-<UTC>/factor-bank` 规则校验，完整日清理仍需原签收、逐对象身份、引用检查与条件删除。日期派发包含登记源缺口，不以整日跳过代替 D4。
+
+留存盘点沿用已签收日逐对象 HEAD，月度审计属于会更新的小型全局文件，单独计量以免破坏不可变日库存。日边界同时核对账户、系统盘、控制和热暂存；第五日起外推完整 601 日持久量，第十日起报告完整日耗时。新 attempt 只在已验证为空的新根初始化，续跑仍核对科学身份和已登记来源。完整吞吐以 Z3-D 与正式前十日记录为准，不增加科学计算遍历。
 
 f27 的共享依赖核对：`score_child_execution_sequence` 两个版本均通过 `_aggressive_cluster_artifact` 读取生命周期、事件前态及订单前态，未读取撤挂候选。评分器依赖据此去除 `Artifact.PAIRS`；否则 v2 的 `match_na` 会被误判为缺少流式撤挂归约。其余评分器的流式覆盖拒绝门保留，回归同时检查当前范围的执行计划及实际评分。
 

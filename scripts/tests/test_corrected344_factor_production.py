@@ -173,7 +173,7 @@ def test_continuation_writes_execution_proof_without_changing_original_identity(
     record=json.loads((root/'attempts/resume/execution_identity.json').read_text())
     assert record['receipt_identity_sha256']==m.content_hash(original)
     assert record['execution_identity']['revision']=='new'
-    assert json.loads((args.state_root/'progress.json').read_text())['status']=='held_source_gap'
+    assert json.loads((args.state_root/'progress.json').read_text(encoding='utf-8'))['status']=='held_source_gap'
 
 
 def test_complete_process_reader_uses_the_corrected_scope(tmp_path,monkeypatch):
@@ -197,3 +197,95 @@ def test_complete_process_reader_uses_the_corrected_scope(tmp_path,monkeypatch):
     monkeypatch.setattr(gate,'ReceiptStore',Store)
     assert gate.read_reference(dict(path=str(path),sha256=m.sha256_file(path)))==sample
     assert seen==[{'corrected':True}]
+
+
+@pytest.mark.parametrize('page', [dict(rows=[{'key':'orphan'}],complete=True),
+    dict(rows=[],children=['child/'],complete=True), dict(rows=[],complete=False)])
+def test_new_v3_bank_rejects_native_objects_even_without_run_identity(page):
+    from types import SimpleNamespace
+    root=Path(m.PRODUCTION_BANK)
+    with pytest.raises(ValueError,match='empty native'):
+        m.require_empty_bank(SimpleNamespace(page=lambda *a,**k:page),root)
+
+
+def test_fresh_attempt_registry_requires_no_external_bootstrap(tmp_path):
+    class Store:
+        root=Path(m.PRODUCTION_BANK);identity_hash='new-run';record=None
+        def read_json(self,*a,**k):return self.record
+        def write_json(self,path,value):self.record=copy.deepcopy(value)
+    store=Store()
+    assert m.register_attempts(store,tmp_path,'r01',fresh=True)==['r01']
+    assert m.register_attempts(store,tmp_path,'r02')==['r01','r02']
+
+
+def test_full_reconciliation_rechecks_immutable_daily_inventories(monkeypatch):
+    snapshots={'2024-01-02':dict(bytes=11,objects=2),'2024-01-03':dict(bytes=17,objects=3)}
+    calls=[]
+    def inventory(objects,store,day,attempts):calls.append(day);return snapshots[day].copy()
+    monkeypatch.setattr(m,'registered_day_inventory',inventory)
+    assert m.reconcile_inventories(None,None,snapshots,['r01'])==dict(dates=2,bytes=28)
+    assert calls==list(snapshots)
+    expected=copy.deepcopy(snapshots);expected['2024-01-02']['bytes']+=1
+    with pytest.raises(ValueError,match='full reconciliation'):
+        m.reconcile_inventories(None,None,expected,['r01'])
+
+
+def test_global_inventory_counts_months_and_attempt_proofs_once(monkeypatch):
+    from types import SimpleNamespace
+    root=Path(m.PRODUCTION_BANK)
+    def measure(objects,bank,paths,optional,expected):
+        assert bank==root and len(paths)==6 and len(optional)==1 and not expected
+        assert root/'production_audits/2024-01.json' in paths
+        return [dict(key=str(path),bytes=7) for path in paths]
+    monkeypatch.setattr(m,'measure_registered_files',measure)
+    assert m.global_inventory(None,SimpleNamespace(root=root),['r01'],{'2024-01','2024-02'})['bytes']==42
+
+
+def test_v3_resume_finishes_registered_source_gap_date_and_audits_each_day(tmp_path,monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from algobench import formal_production_audit
+    resource=tmp_path/'resources.json';resource.write_text('{}')
+    days=['2026-06-29','2026-06-30'];selection={'complete_process_sample':{'sha256':'d'*64}}
+    preflight=dict(revision='new',production_method='v3',resource_config=m.file_identity(resource),dates=days,
+        stock_keys_sha256={day:'stocks' for day in days},runtime_content_sha256='runtime',
+        replay_parameter_binding={},held_source_gap_dates={},registered_source_gap_dates={days[-1]:['302132']},
+        selected_version=selection,storage_admission={'account_bytes':1})
+    preflight['content_sha256']=m.content_hash(preflight)
+    source=tmp_path/'preflight.json';source.write_text(json.dumps(preflight))
+    args=SimpleNamespace(method='v3',expected_revision='new',input_preflight=source,resource_config=resource,
+        output_root=tmp_path/'bank',hot_root=tmp_path/'hot',state_root=tmp_path/'state',attempt='r01')
+    calls=[];saved={}
+    class Store:
+        def __init__(self,root,hot,identity,manifest,**kwargs):
+            self.root=root;self.identity=identity;self.manifest=manifest;self.identity_hash='identity'
+        def read_json(self,path,**kwargs):return self.identity if path=='run_identity.json' else None
+        def write_json(self,path,value):saved[str(path)]=copy.deepcopy(value)
+        def load(self,day,source):return {'completion_timing':{}}
+    class Journal:
+        def __init__(self,store):self.days={}
+        def record(self,day):self.days[day]={};calls.append(('audit',day))
+    monkeypatch.setattr(m,'ReceiptStore',Store)
+    monkeypatch.setattr(formal_production_audit,'ProductionAuditJournal',Journal)
+    monkeypatch.setattr(m,'revision',lambda _:None)
+    monkeypatch.setattr(m,'selected_files',lambda:pytest.fail('legacy selection'))
+    monkeypatch.setattr(m,'current_inputs',lambda _:None)
+    monkeypatch.setattr(m,'current_selection',lambda *a:selection)
+    monkeypatch.setattr(m,'verify_preflight_files',lambda _:None)
+    monkeypatch.setattr(m,'native_allocation_environment',lambda **k:None)
+    monkeypatch.setattr(m,'current_production_bank',lambda _:True)
+    monkeypatch.setattr(m,'local_storage_checkpoint',lambda _:dict(control_bytes=0,hot_bytes=0))
+    monkeypatch.setattr(m,'load_corrected344_manifest',lambda path:dict(content_sha256='scope',features=[{'model_column':'f1'}]))
+    monkeypatch.setattr(m,'business_code_identity',lambda _:{})
+    monkeypatch.setattr(m,'object_publication_settings',lambda _:None)
+    monkeypatch.setattr(m,'probe_write',lambda _:dict(available=True))
+    monkeypatch.setattr(m,'Objects',lambda **k:SimpleNamespace(account=lambda:account(size=1)))
+    monkeypatch.setattr(m,'register_attempts',lambda *a,**k:['r01'])
+    monkeypatch.setattr(m,'finalize_accepted_day',lambda store,day:calls.append(('finalize',day)))
+    monkeypatch.setattr(m,'registered_day_inventory',lambda objects,store,day,attempts:dict(bytes=7,objects=2))
+    monkeypatch.setattr(m,'global_inventory',lambda *a:dict(bytes=3,objects=1))
+    assert m.run(args)==0
+    result=saved['production_progress.json']
+    assert result['status']=='complete' and result['accepted_dates']==days and result['retained_bytes']==17
+    assert calls==[('finalize',days[0]),('audit',days[0]),('finalize',days[1]),('audit',days[1])]
+    assert args.feature_manifest==m.CURRENT_METHOD_SCOPE and result['columns']==1
