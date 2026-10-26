@@ -15,7 +15,7 @@
     "enabled": false,
     "max_shards": 15,
     "minimum_input_rows": 250000,
-    "minimum_candidate_pairs": 50000000,
+    "minimum_candidate_pairs": 100000000,
     "target_pairs_per_shard": 100000000,
     "memory_mib_per_shard": 3072,
     "memory_bytes_per_input_row": 15000,

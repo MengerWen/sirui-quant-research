@@ -10,7 +10,7 @@ class PairShardExecution:
     enabled: bool = False
     max_shards: int = 15
     minimum_input_rows: int = 250_000
-    minimum_candidate_pairs: int = 50_000_000
+    minimum_candidate_pairs: int = 100_000_000
     target_pairs_per_shard: int = 100_000_000
     memory_mib_per_shard: int = 3072
     memory_bytes_per_input_row: int = 15000

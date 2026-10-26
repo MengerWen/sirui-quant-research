@@ -93,7 +93,9 @@ def test_shard_configuration_is_off_by_default_and_workload_threshold_changes_on
     settings = PairShardExecution(input_rows=1_000_000)
     assert settings.requested_shards(3_000_000_000) == 0
     enabled = replace(settings, enabled=True)
-    assert enabled.requested_shards(49_999_999) == 0
+    assert enabled.requested_shards(99_999_999) == 0
+    assert enabled.requested_shards(100_000_000) == 2
+    assert replace(enabled, minimum_candidate_pairs=50_000_000).requested_shards(50_000_000) == 2
     assert enabled.requested_shards(300_000_000) == 3
     assert enabled.requested_shards(3_000_000_000) == 15
     assert replace(enabled, input_rows=1).requested_shards(3_000_000_000) == 0
