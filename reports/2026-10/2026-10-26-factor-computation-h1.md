@@ -1,6 +1,6 @@
 # 2026-10-26 H1：沪市输入库存与内存取数
 
-H0 系统盘准入已通过；H1 先核对 601 日参考库存和当前快照字段，再实现三表内存适配及认证三日等价核对。尚未执行正式沪市六核、结构或因子计算。
+H0 系统盘准入已通过；H1 已核对 601 日参考库存，因当前允许快照源无法提供首个必需股票日的阶段码而停止。三表内存适配及认证三日等价核对尚未完成；H2–H5 未启动。
 
 ## 入口复用与边界
 
@@ -31,3 +31,11 @@ H0 系统盘准入已通过；H1 先核对 601 日参考库存和当前快照字
 `DESCRIBE l2.snapshot` 显示当前表没有独立阶段码列，存在 `raw_fields_json`、`decoded_json`、`payload_b64`。认证 Q1 只有 13 日，来源为 `l2.official_snapshot_history_raw`，不能证明另外 588 日符合当前取数要求。下一项只检查首个必需股票日的当前快照：复用 `external_gateway(history=False)`、`QueryPlan.for_research`、`load_table_code_range`、`Budget.install`，单日单代码区间、09:30–09:35、有界结果，不在 SQL 中聚合或解析 JSON。仅记录字段非空数、元数据、行数和读取计时，用于判定是否存在可提取阶段码的原始载荷。尚未完成阶段码来源、三表等价验收或 H2 启动。
 
 元数据 guard 总耗时 41.075 秒、CPU 31.401 秒、有效核 0.764、峰值内存 2,778,988,544 字节、swap 0，退出码 0；包含回归测试及只读参考核验。持久库存收据 SHA 为 `746752f803e7b4ebb0e4015a70b7b9d88ab34c69b6eaee6303276de4e9ded390`，证据为 `h1-inventory-r02-result.json` 与启动记录。
+
+## 阶段码来源停止与待处理方案
+
+在 `607a718f48925845ce36164ab073cf5e457d5051` 上检查首日 2024-01-02、代码 600000、09:30–09:35：`l2.snapshot` 返回 100 行，`raw_fields_json`、`decoded_json`、`payload_b64` 的非空行均为 0。来源元数据为 `OFFICIAL_MDDATE_MDTIME`、`OFFICIAL_NES_V1`、`official-history-v2`；表结构也没有阶段码列。因此不能从该必需股票日的当前快照投影恢复阶段码，H1 不签收，不继续派发新日期，不以默认阶段码填补。一次有界查询读取 10,500 字节，网关耗时 0.02586 秒、全调用 0.02707 秒；guard 1.514 秒、CPU 0.608 秒、峰值内存 203,079,680 字节。收据为 `h1-phase-probe-result.json`，完整 SQL 预算和持久结果保留在 `h1-inventory/phase-query-budget` 与 `h1-inventory/phase-probe.json`。
+
+待处理方案是为**沪市阶段码投影这一用途**明确允许现有认证来源 `l2.official_snapshot_history_raw`：直接复用 `snapshot.external_snapshot.load_sse_phase_codes` 的单日代码区间、有界分页、SQL 锁和读取预算，只投影 `nescsecurityid`、`mdtime`、`tradingphasecode`，不在 SQL 中过滤阶段码。先与既有 13 日 Q1 已签收投影按行内容及 SHA 核对，再检查完整 601 日覆盖；有缺口继续按原停止条件处理。三表原始行仍仅驻留内存，其他官方快照读取继续按 `AGENT.md` 使用 `l2.snapshot`。这会对 `AGENT.md`“官方快照统一从 `l2.snapshot` 读取”增加一项明确的用途例外，因此在用户选择前不执行新历史表读取；另一种处理是等待当前表补齐可核验阶段码后按原来源继续。
+
+本机提交、GitHub 分发及 wenjie/main 同步已核对到上述执行版本，字段检查已实际完成。wangly 为正在运行的 Z2 保持 `8fef5cad8105686ffdc02f7dd115d626cabb4962`，没有随沪市检查同步。
