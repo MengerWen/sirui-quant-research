@@ -79,3 +79,5 @@ v8 配置、两组采集、日级入口及精确归约已实现。Windows 定向
 `_publish_child_day` 已在单日签收后发布调度证据，适合作为进度日志压缩边界。`compact_visible_g1_logs.digest` 与其 gzip 流式、原字节 SHA 回读流程可以复用；该脚本的固定 wenjie 路径和删除入口不适用于本次 wangly 任务。`retire_completed_calibration_progress` 只针对另一份已封存 601 日结果，并结束逐事件恢复能力；本任务仍需保留完整轨迹，因此不调用其退役入口。`artifact_io.publish_file`、`ObjectPublication.stage_verified` 和原子 JSON 发布提供现成的持久写入与完整 SHA 校验。
 
 拟只压缩 `scheduler_progress.jsonl`，保存原路径、原 SHA、压缩件 SHA、字节数和解压回读证明。`lambda42_positive_counts` 是发现的进度读取方，需支持凭证绑定的压缩件；输入收据和优先调度读取的 `scheduler_manifest.jsonl` 保持原字节。无损压缩不改动支持、采集、归约或参数定义。先完成代码和五份现有日志的实际压缩试验，再按第 6 节处理恢复；包络仍为 20 GB。
+
+压缩入口及历史读取回归共 50 项通过（Windows，18.24 秒），包括原字节完整恢复、损坏与越界拒绝、发布回读失败保留源，以及 λ42 诊断结果一致性；证据为 `z2-progress-archive-unit-r02.log` 及其运行收据。测试使用本任务独立暂存路径。实际五日预备脚本只生成压缩件和 SHA 凭证，再验证旧日包恢复入口，保留原日志；不包含删除或新日期派发。

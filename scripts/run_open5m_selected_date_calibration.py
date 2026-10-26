@@ -467,6 +467,7 @@ def _publish_child_day(
     expected_metadata: Mapping[str, object],
     selected_dates_sha256: str,
     daily_output_root: Path | None = None,
+    compress_progress: bool = False,
 ) -> dict[str, object]:
     summary = _load_mapping(child_root / "run_summary.json", "child run summary")
     correctness = _load_mapping(child_root / "business_correctness.json", "child correctness")
@@ -540,6 +541,11 @@ def _publish_child_day(
     evidence_root = output_root / "daily_evidence" / f"date={day}"
     evidence_root.mkdir(parents=True, exist_ok=False)
     evidence_sources = [source for source in sorted(scratch_day.glob('scheduler*')) if source.is_file()]
+    if compress_progress:
+        from _structural_progress_archive import publish_progress_archive
+        progress_source = scratch_day / 'scheduler_progress.jsonl'
+        publish_progress_archive(progress_source, evidence_root / progress_source.name)
+        evidence_sources.remove(progress_source)
     if evidence_sources:
         with ThreadPoolExecutor(max_workers=min(4, len(evidence_sources))) as evidence_uploads:
             from algobench.artifact_io import publish_file, ObjectPublication
@@ -1049,6 +1055,7 @@ def run(args: argparse.Namespace) -> int:
                     expected_metadata=metadata,
                     selected_dates_sha256=args.expected_dates_sha256,
                     daily_output_root=output_root,
+                    compress_progress=storage_budget is not None,
                 )
                 break
             except Exception as exc:

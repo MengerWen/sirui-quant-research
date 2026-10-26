@@ -1,0 +1,26 @@
+{
+  "started_at": "2026-10-26T05:59:34.298633+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_structural_progress_archive.py",
+    "scripts/tests/test_open5m_t1_storage.py",
+    "因子/algobench/tests/test_open5m_structural_observations.py",
+    "因子/algobench/tests/test_open5m_selected_date_calibration.py",
+    "因子/algobench/tests/test_formal_t1_structural_calibration.py",
+    "-q",
+    "--tb=short",
+    "--basetemp=D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/.artifacts/z2-progress-archive/pytest-r02"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 180.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 13740,
+  "exit_code": 0,
+  "wall_seconds": 20.827999999994063
+}

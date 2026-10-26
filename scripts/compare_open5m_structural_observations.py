@@ -7,8 +7,6 @@ import hashlib
 import json
 from pathlib import Path
 import sys
-import tempfile
-from contextlib import ExitStack
 
 import pyarrow as pa
 import pyarrow.ipc as ipc
@@ -61,17 +59,12 @@ def observation_identity(root):
 
 
 def lambda42_positive_counts(root, identity):
+    if str(ROOT / 'scripts') not in sys.path:
+        sys.path.insert(0, str(ROOT / 'scripts'))
+    from _structural_progress_archive import open_progress_trace
     trace = root.parent.parent/"daily_evidence"/root.name/"scheduler_progress.jsonl"
     counts = {}
-    with ExitStack() as readers:
-        publication = ObjectPublication.for_path(trace)
-        local = trace
-        if publication is not None:
-            staging = readers.enter_context(tempfile.TemporaryDirectory(prefix='structural-trace-read-'))
-            local = Path(staging)/trace.name
-            publication.stage_verified(trace, local, expected_sha256=publication.readback_sha256(trace),
-                maximum_bytes=128*1024**2)
-        handle = readers.enter_context(local.open(encoding='utf-8'))
+    with open_progress_trace(trace, maximum_bytes=128*1024**2) as handle:
         for line in handle:
             row = json.loads(line)
             details = row.get("details", {})
