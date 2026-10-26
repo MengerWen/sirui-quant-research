@@ -2728,6 +2728,7 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
             "raw_rows_persisted": False,
         },
         "resources": {
+            "overlap_days": getattr(args, 'overlap_days', 1),
             "extract_workers": args.extract_workers,
             "compute_workers": args.compute_workers,
             "compute_queue_depth": args.compute_queue_depth,

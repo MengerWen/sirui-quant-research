@@ -117,6 +117,16 @@ def test_close_during_daily_signing_records_the_current_computed_day():
     assert pipeline.unaccepted==[dict(item='1',status='computed_unsigned')]
 
 
+def test_unsigned_identity_is_a_date_instead_of_the_full_query_plan():
+    from types import SimpleNamespace
+    item=SimpleNamespace(date='2024-10-08',codes=['000001']*1000)
+    pipeline=DayPipeline(max_days=1,item_identity=lambda plan:plan.date)
+    stream=pipeline.map([item],lambda plan,tail:plan.date)
+    assert next(stream).value==item.date
+    stream.close()
+    assert pipeline.unaccepted==[dict(item=item.date,status='computed_unsigned')]
+
+
 def test_failure_before_tail_does_not_dispatch_another_date():
     def worker(day,tail):raise ValueError('bad input')
     pipeline=DayPipeline(max_days=2)

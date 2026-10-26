@@ -1282,7 +1282,7 @@ class DailyScheduler:
                 else:
                     yield plan, started, value, None
             return
-        pipeline = DayPipeline(max_days=self.overlap_days, admission=admission)
+        pipeline = DayPipeline(max_days=self.overlap_days, admission=admission, item_identity=lambda plan:plan.date)
         iterator = pipeline.map(plans, consume)
         try:
             for row in iterator:

@@ -136,7 +136,7 @@ def reconcile_inventories(objects, store, inventories, attempts):
     return dict(dates=len(inventories), bytes=sum(row['bytes'] for row in inventories.values()))
 
 
-def settle_progress_inventory(progress, *, daily_bytes):
+def settle_progress_inventory(progress, *, daily_bytes, baseline=None, completed=0, total=601):
     """Include the final serialized progress size without re-listing accepted objects."""
     from algobench.ml.contracts import canonical_json_bytes
     inventory = progress.get('global_inventory', {})
@@ -148,6 +148,11 @@ def settle_progress_inventory(progress, *, daily_bytes):
         own['bytes'] = len(canonical_json_bytes(progress)) + 1
         inventory['bytes'] = sum(row['bytes'] for row in rows)
         progress['retained_bytes'] = daily_bytes + inventory['bytes']
+        if baseline is not None and 'storage' in progress:
+            old = progress['storage']
+            account = dict(size=old['account_bytes'], details={'quota':{'quota':old['quota_bytes']}})
+            progress['storage'] = capacity(account, baseline=baseline, retained=progress['retained_bytes'],
+                completed=completed, daily_bytes=daily_bytes, total=total)
         if own['bytes'] == len(canonical_json_bytes(progress)) + 1:
             return
     raise ValueError('production progress byte accounting did not converge')
@@ -489,7 +494,8 @@ def run(args):
     def update(**fields):
         with progress_lock:
             progress.update(fields)
-            settle_progress_inventory(progress, daily_bytes=sum(row['bytes'] for row in inventories.values()))
+            settle_progress_inventory(progress, daily_bytes=sum(row['bytes'] for row in inventories.values()),
+                baseline=baseline, completed=len(inventories), total=len(preflight['dates']))
             durable_json(args.state_root/"progress.json", progress)
             store.write_json("production_progress.json", progress)
     def admit(day):

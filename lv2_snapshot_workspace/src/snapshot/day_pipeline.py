@@ -141,10 +141,11 @@ class DayResult:
 
 class DayPipeline:
     """Start the next day at a tail signal; deliver completed days in canonical order."""
-    def __init__(self, *, max_days=2, admission=None):
+    def __init__(self, *, max_days=2, admission=None, item_identity=str):
         if max_days not in (1, 2):
             raise ValueError('the measured day window is one or two')
         self.max_days, self.admission = max_days, admission
+        self.item_identity = item_identity
         self.stopped = threading.Event()
         self.peak_days = 0
         self.dispatched, self.delivered, self.unaccepted = [], [], []
@@ -203,7 +204,7 @@ class DayPipeline:
                         if result.error is None:
                             self.delivered.append(item)
                         else:
-                            self.unaccepted.append(dict(item=str(item), status='failed_unsigned'))
+                            self.unaccepted.append(dict(item=self.item_identity(item), status='failed_unsigned'))
                         delivering = None
                         continue
                     if not pending and self._stopped():
@@ -213,7 +214,7 @@ class DayPipeline:
             finally:
                 self.stopped.set()
                 if delivering is not None:
-                    self.unaccepted.append(dict(item=str(delivering.item),
+                    self.unaccepted.append(dict(item=self.item_identity(delivering.item),
                         status='computed_unsigned' if delivering.error is None else 'failed_unsigned'))
                 for item, future, _ in pending:
                     future.cancel()
@@ -222,7 +223,7 @@ class DayPipeline:
                         state = 'computed_unsigned' if result.error is None else 'failed_unsigned'
                     except BaseException:
                         state = 'cancelled_unsigned'
-                    self.unaccepted.append(dict(item=str(item), status=state))
+                    self.unaccepted.append(dict(item=self.item_identity(item), status=state))
 
 
 def prefetch_days(days, loader, *, enabled=True):
