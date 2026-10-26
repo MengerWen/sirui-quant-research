@@ -48,10 +48,12 @@ H0 系统盘准入已通过；H1 已核对 601 日参考库存。当前快照源
 
 在 `607a718f48925845ce36164ab073cf5e457d5051` 上检查首日 2024-01-02、代码 600000、09:30–09:35：`l2.snapshot` 返回 100 行，`raw_fields_json`、`decoded_json`、`payload_b64` 的非空行均为 0。来源元数据为 `OFFICIAL_MDDATE_MDTIME`、`OFFICIAL_NES_V1`、`official-history-v2`；表结构也没有阶段码列。因此不能从该必需股票日的当前快照投影恢复阶段码，H1 不签收，不继续派发新日期，不以默认阶段码填补。一次有界查询读取 10,500 字节，网关耗时 0.02586 秒、全调用 0.02707 秒；guard 1.514 秒、CPU 0.608 秒、峰值内存 203,079,680 字节。收据为 `h1-phase-probe-result.json`，完整 SQL 预算和持久结果保留在 `h1-inventory/phase-query-budget` 与 `h1-inventory/phase-probe.json`。
 
-待处理方案是为**沪市阶段码投影这一用途**明确允许现有认证来源 `l2.official_snapshot_history_raw`：直接复用 `snapshot.external_snapshot.load_sse_phase_codes` 的单日代码区间、有界分页、SQL 锁和读取预算，只投影 `nescsecurityid`、`mdtime`、`tradingphasecode`，不在 SQL 中过滤阶段码。先与既有 13 日 Q1 已签收投影按行内容及 SHA 核对，再检查完整 601 日覆盖；有缺口继续按原停止条件处理。三表原始行仍仅驻留内存，其他官方快照读取继续按 `AGENT.md` 使用 `l2.snapshot`。这会对 `AGENT.md`“官方快照统一从 `l2.snapshot` 读取”增加一项明确的用途例外，因此在用户选择前不执行新历史表读取；另一种处理是等待当前表补齐可核验阶段码后按原来源继续。
+获准方案是为**沪市阶段码投影这一用途**明确允许现有认证来源 `l2.official_snapshot_history_raw`：直接复用 `snapshot.external_snapshot.load_sse_phase_codes` 的单日代码区间、有界分页、SQL 锁和读取预算，只投影 `nescsecurityid`、`mdtime`、`tradingphasecode`，不在 SQL 中过滤阶段码。先与既有 13 日 Q1 已签收投影按行内容及 SHA 核对，再检查完整 601 日覆盖；有缺口继续按原停止条件处理。三表原始行仍仅驻留内存，其他官方快照读取继续按 `AGENT.md` 使用 `l2.snapshot`。这项用途例外已由用户批准，仅适用于上述阶段码投影。
 
 本机提交、GitHub 分发及 wenjie/main 同步已核对到上述执行版本，字段检查已实际完成。wangly 为正在运行的 Z2 保持 `8fef5cad8105686ffdc02f7dd115d626cabb4962`，没有随沪市检查同步。
 
 阶段码入口的 Windows 13 项回归全部通过，pytest 1.83 秒、完整命令 4.094 秒，见 `sse-phases-unit-r01.log`。覆盖 Q1 行内容对照、重复行计数、未知字段和冲突键拒绝、缺失股票显式记录、第五日容量外推、原 SHA 恢复及未签收对象禁止覆盖。真实 13 日对照和 601 日覆盖另行验收。
 
 13 个认证日的 Q1 原始页 SHA、规范化后三字段行内容及重复行计数全部通过，见 `sse-phases-q1-accepted.json`。该检查只确认阶段码投影；完整 601 日覆盖仍在运行，三表等价核验尚未启动。阶段码控制按 H2 的原 100 MiB 包络计量；系统盘准入保留 3 GiB 加全计划剩余控制量，已经实存且计入 quota 的控制字节从 900 MiB 待写量中扣除，避免重复预留。元数据检查的原 8 MiB 默认保持；14 项相关回归通过，见 `sse-phases-capacity-unit-r01.log`。
+
+r01 签收 91 日后，投影实存 7,281,510 字节，外推 58,292,088.297 字节；控制清单 8,448,101 字节触及入口沿用的 8 MiB 元数据限额，运行在日边界停止，未违反 PLAN 的 H2 100 MiB 控制上限。停止收据及 guard 原文见 `sse-phases-r01-stopped.json`、`sse-phases-r01-result.json`。控制计量修正在 `0444528daa485b7ff13799d77756f95e80701ca1` 提交、推送、核对 GitHub 后同步 wenjie；r02 的 14 项 Linux 回归通过，91 日原投影完整 SHA 复核后继续派发。来源、字段、行内容、科学身份和原有阶段上限不变；无删除或重建已签收投影。启动凭证见 `sse-phases-r02-launch.json`。
