@@ -12,6 +12,33 @@ import sys
 import time
 
 
+def read_matching_stock_input(plan, *, code, expected=None, maximum_attempts=1,
+        telemetry_sink=None, attempt_sink=None):
+    """在昂贵评分前核对原始行序身份；行情只在内存中保留。"""
+    from algobench.formal_exactness import frame_exactness_identity
+    from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE
+    from snapshot.query_plan import iter_raw_day_by_code
+    if (type(maximum_attempts) is not int or not 1 <= maximum_attempts <= 4
+            or expected is None and maximum_attempts != 1):
+        raise ValueError('stock input matching requires one to four bounded reference reads')
+    if expected is not None and set(expected) != set(FORMAL_L2_COLUMNS_BY_TABLE):
+        raise ValueError('stock input reference must cover all production tables')
+    for index in range(maximum_attempts):
+        items = list(iter_raw_day_by_code(plan, arrow_threads=4, telemetry_sink=telemetry_sink))
+        if len(items) != 1 or items[0].code != code:
+            raise ValueError('股票原始输入覆盖不符')
+        item = items[0]
+        identities = ({table:frame_exactness_identity(getattr(item, table))
+            for table in FORMAL_L2_COLUMNS_BY_TABLE} if expected is not None else None)
+        matched = expected is None or identities == expected
+        if attempt_sink is not None:
+            attempt_sink(dict(attempt=index+1, matched=matched, input_tables=identities))
+        if matched:
+            return item
+        del item, items
+    raise ValueError('股票输入行序身份与参考不符；未启动评分')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('repo', 'runtime', 'parameter-sources', 'output', 'hot'):
@@ -19,6 +46,8 @@ def main():
     for name in ('expected-revision', 'date', 'code'):
         parser.add_argument('--' + name, required=True)
     parser.add_argument('--resource-config', type=Path)
+    parser.add_argument('--expected-input-reference', type=Path)
+    parser.add_argument('--input-match-attempts', type=int, choices=range(1, 5), default=1)
     parser.add_argument('--require-shards', action='store_true')
     parser.add_argument('--pair-batch-workers', type=int, choices=(1, 3), default=1)
     args = parser.parse_args()
@@ -46,7 +75,7 @@ def main():
     from algobench.artifact_io import ObjectPublication
     from algobench.formal_raw_bank_startup import native_allocation_environment
     from algobench.formal_reference import load_formal_universe
-    from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
+    from snapshot.query_plan import QueryPlan
     from run_sse_adapter_acceptance import scope_sample
     import numpy as np
     import pandas as pd
@@ -72,11 +101,29 @@ def main():
         columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
         data_time_intervals_by_table=_dated_query_intervals(args.date, intervals))
     queries = []
+    reference = None
+    reference_sha256 = None
+    if args.expected_input_reference is not None:
+        if args.expected_input_reference.stat().st_size > 8*1024**2:
+            raise ValueError('stock input reference exceeds eight MiB')
+        raw_reference = args.expected_input_reference.read_bytes()
+        if len(raw_reference) > 8*1024**2:
+            raise ValueError('stock input reference exceeds eight MiB')
+        reference_payload = json.loads(raw_reference)
+        if (reference_payload['date'], reference_payload['code']) != (args.date, args.code):
+            raise ValueError('stock input reference partition differs')
+        reference = reference_payload['old']['exactness_evidence']['input_tables']
+        reference_sha256 = hashlib.sha256(raw_reference).hexdigest()
     before = scope_sample()
-    items = list(iter_raw_day_by_code(plan, arrow_threads=4, telemetry_sink=lambda row: queries.append(asdict(row))))
-    if len(items) != 1 or items[0].code != args.code:
-        raise ValueError('股票原始输入覆盖不符')
-    item = items[0]
+    input_attempts = []
+    try:
+        item = read_matching_stock_input(plan, code=args.code, expected=reference,
+            maximum_attempts=args.input_match_attempts,
+            telemetry_sink=lambda row:queries.append(asdict(row)), attempt_sink=input_attempts.append)
+    finally:
+        (args.output/'input-preflight.json').write_text(json.dumps(dict(date=args.date, code=args.code,
+            reference_sha256=reference_sha256, attempts=input_attempts, raw_data_persisted=False),
+            ensure_ascii=False, indent=2), encoding='utf-8')
     read_done = scope_sample()
     execution_config = json.loads(args.resource_config.read_bytes()) if args.resource_config else {}
     shards = PairShardExecution(**execution_config.get('production_pair_sharding', {}),
@@ -130,7 +177,8 @@ def main():
         allocation=allocation, resources=resources, queries=queries, old=old, cancel=cancel, depth=depth,
         burst_evidence=burst_evidence,
         execution=dict(pair_sharding=shards.metadata(), actual_shards=actual_shards,
-            pair_batch_workers=args.pair_batch_workers, ledger=shards.ledger.snapshot()),
+            pair_batch_workers=args.pair_batch_workers, ledger=shards.ledger.snapshot(),
+            input_reference_sha256=reference_sha256, input_match_attempts=input_attempts),
         measurements=dict(read=measure(before, read_done), old=measure(stock_start, stock_done),
             auxiliary=measure(stock_done, auxiliaries_done), through_scores=measure(before, auxiliaries_done)),
         raw_data_persisted=False, complete_day_receipt=False,
