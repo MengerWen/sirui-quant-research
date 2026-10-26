@@ -96,6 +96,17 @@ def _stream_scored_columns(signature: "PairScoreSignature") -> tuple[str, ...]:
     )
 
 
+def _parameter_sort_key(value):
+    """Keep optional parameter identities ordered without converting missing scales."""
+    if value is None:
+        return (0,)
+    if is_dataclass(value):
+        return (1,tuple(_parameter_sort_key(getattr(value,f.name)) for f in fields(value) if f.compare))
+    if isinstance(value,tuple):
+        return (1,tuple(_parameter_sort_key(item) for item in value))
+    return (1,value)
+
+
 class _ProjectedPairColumns(Mapping[str, np.ndarray]):
     """完整候选 schema 的只读投影；未参与评分的字段只收集赢家行。"""
 
@@ -411,7 +422,7 @@ class PairReductionPlan:
                         signature=common,
                     )
                 )
-        ordered_transforms = tuple(sorted(transforms))
+        ordered_transforms = tuple(sorted(transforms,key=_parameter_sort_key))
         response_outputs: list[ResponseOutputSpec] = []
         for transform in ordered_transforms:
             if not _is_response_logic(transform.base_logic):
@@ -439,7 +450,7 @@ class PairReductionPlan:
                     compute_group=compute_group,
                 )
             )
-        response_outputs_tuple = tuple(sorted(response_outputs))
+        response_outputs_tuple = tuple(sorted(response_outputs,key=_parameter_sort_key))
         response_plan = ResponseReductionPlan(
             kernel_signatures=tuple(
                 sorted(
@@ -463,18 +474,17 @@ class PairReductionPlan:
                     {
                         output.compute_group
                         for output in response_outputs_tuple
-                    }
+                    },key=_parameter_sort_key,
                 )
             ),
             outputs=response_outputs_tuple,
         )
         return cls(
-            signatures=tuple(sorted(signatures, key=lambda signature: replace(
-                signature, theta_marketability_ticks=(signature.theta_marketability_ticks or 0.0)))),
-            group_specs=tuple(sorted(groups)),
-            burst_specs=tuple(sorted(bursts)),
+            signatures=tuple(sorted(signatures,key=_parameter_sort_key)),
+            group_specs=tuple(sorted(groups,key=_parameter_sort_key)),
+            burst_specs=tuple(sorted(bursts,key=_parameter_sort_key)),
             transform_specs=ordered_transforms,
-            bbo_specs=tuple(sorted(bbo_specs)),
+            bbo_specs=tuple(sorted(bbo_specs,key=_parameter_sort_key)),
             response_plan=response_plan,
         )
 

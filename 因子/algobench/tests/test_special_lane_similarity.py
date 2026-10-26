@@ -123,3 +123,13 @@ def test_streaming_special_lane_preserves_missing_scale_until_consumption(tmp_pa
             sink._score_view_signature_arrays(view, signature)
     else:
         assert np.isfinite(sink._score_view_signature_arrays(view, signature).array("edge_score")).all()
+
+
+@pytest.mark.parametrize('logic',['split_reallocation','cancel_repost_burst','queue_improving_repost','best_quote_response'])
+def test_reduction_plan_orders_missing_and_explicit_scales_without_consuming_them(logic):
+    params=replace(PARAMS,contract_version=2,registered_logic='best_quote_response_own_bbo')
+    sources=[(logic,replace(params,theta_marketability_ticks=value)) for value in (None,1.)]
+    plan=PairReductionPlan.from_parameter_specs(sources)
+    reverse=PairReductionPlan.from_parameter_specs(reversed(sources))
+    assert plan==reverse
+    assert {s.theta_marketability_ticks for s in plan.signatures}=={None,1.}
