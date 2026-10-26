@@ -1,0 +1,15 @@
+{
+  "session_id": "01a1765a-35f9-7852-afe2-6f72f7f91f08",
+  "config_model": "gpt-6.1-sol",
+  "config_effort": "xhigh",
+  "turn_contexts": [
+    {
+      "timestamp": "2026-10-26T03:56:35.901Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "turn_id": "01a1765a-560e-71a0-a349-df44014e73a0"
+    }
+  ],
+  "child_agents": 0,
+  "auxiliary_model_calls": 0
+}
