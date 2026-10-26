@@ -1,0 +1,21 @@
+{"console_isolated": true, "console_pids": [53668], "pid": 53668, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\.artifacts\z2-storage-retry-code-20261026
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 11 items
+
+scripts/tests/test_open5m_t1_storage.py::test_capacity_reserves_all_growth_and_accounts_for_lagging_summary PASSED [  9%]
+scripts/tests/test_open5m_t1_storage.py::test_capacity_stops_on_actual_growth_projection_or_account_failure[change0] PASSED [ 18%]
+scripts/tests/test_open5m_t1_storage.py::test_capacity_stops_on_actual_growth_projection_or_account_failure[change1] PASSED [ 27%]
+scripts/tests/test_open5m_t1_storage.py::test_capacity_stops_on_actual_growth_projection_or_account_failure[change2] PASSED [ 36%]
+scripts/tests/test_open5m_t1_storage.py::test_capacity_stops_on_actual_growth_projection_or_account_failure[change3] PASSED [ 45%]
+scripts/tests/test_open5m_t1_storage.py::test_capacity_records_first_four_dates_without_using_an_unmeasured_forecast PASSED [ 54%]
+scripts/tests/test_open5m_t1_storage.py::test_checkpoint_retries_same_page_and_accounts_each_object_once PASSED [ 63%]
+scripts/tests/test_storage_reads.py::test_transient_read_preserves_arguments_and_succeeds_on_third_try PASSED [ 72%]
+scripts/tests/test_storage_reads.py::test_retry_budget_and_nontransient_failures[error0-3] PASSED [ 81%]
+scripts/tests/test_storage_reads.py::test_retry_budget_and_nontransient_failures[error1-1] PASSED [ 90%]
+scripts/tests/test_storage_reads.py::test_retry_budget_and_nontransient_failures[error2-1] PASSED [100%]
+
+============================= 11 passed in 0.42s ==============================

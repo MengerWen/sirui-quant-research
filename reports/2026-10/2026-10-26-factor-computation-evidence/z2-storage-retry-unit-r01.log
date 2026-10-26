@@ -1,0 +1,108 @@
+{"console_isolated": true, "console_pids": [62692], "pid": 62692, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\.artifacts\z2-storage-retry-code-20261026
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 11 items
+
+scripts/tests/test_open5m_t1_storage.py::test_capacity_reserves_all_growth_and_accounts_for_lagging_summary PASSED [  9%]
+scripts/tests/test_open5m_t1_storage.py::test_capacity_stops_on_actual_growth_projection_or_account_failure[change0] PASSED [ 18%]
+scripts/tests/test_open5m_t1_storage.py::test_capacity_stops_on_actual_growth_projection_or_account_failure[change1] PASSED [ 27%]
+scripts/tests/test_open5m_t1_storage.py::test_capacity_stops_on_actual_growth_projection_or_account_failure[change2] PASSED [ 36%]
+scripts/tests/test_open5m_t1_storage.py::test_capacity_stops_on_actual_growth_projection_or_account_failure[change3] PASSED [ 45%]
+scripts/tests/test_open5m_t1_storage.py::test_capacity_records_first_four_dates_without_using_an_unmeasured_forecast PASSED [ 54%]
+scripts/tests/test_open5m_t1_storage.py::test_checkpoint_retries_same_page_and_accounts_each_object_once ERROR [ 63%]
+scripts/tests/test_storage_reads.py::test_transient_read_preserves_arguments_and_succeeds_on_third_try PASSED [ 72%]
+scripts/tests/test_storage_reads.py::test_retry_budget_and_nontransient_failures[error0-3] PASSED [ 81%]
+scripts/tests/test_storage_reads.py::test_retry_budget_and_nontransient_failures[error1-1] PASSED [ 90%]
+scripts/tests/test_storage_reads.py::test_retry_budget_and_nontransient_failures[error2-1] PASSED [100%]
+
+=================================== ERRORS ====================================
+_ ERROR at setup of test_checkpoint_retries_same_page_and_accounts_each_object_once _
+D:\miniconda\Lib\site-packages\_pytest\runner.py:344: in from_call
+    result: TResult | None = func()
+                             ^^^^^^
+D:\miniconda\Lib\site-packages\_pytest\runner.py:246: in <lambda>
+    lambda: runtest_hook(item=item, **kwds), when=when, reraise=reraise
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\pluggy\_hooks.py:512: in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\pluggy\_manager.py:120: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\_pytest\logging.py:843: in pytest_runtest_setup
+    yield
+D:\miniconda\Lib\site-packages\_pytest\capture.py:895: in pytest_runtest_setup
+    return (yield)
+            ^^^^^
+D:\miniconda\Lib\site-packages\_pytest\runner.py:164: in pytest_runtest_setup
+    item.session._setupstate.setup(item)
+D:\miniconda\Lib\site-packages\_pytest\runner.py:514: in setup
+    col.setup()
+D:\miniconda\Lib\site-packages\_pytest\python.py:1674: in setup
+    self._request._fillfixtures()
+D:\miniconda\Lib\site-packages\_pytest\fixtures.py:720: in _fillfixtures
+    item.funcargs[argname] = self.getfixturevalue(argname)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\_pytest\fixtures.py:549: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\_pytest\fixtures.py:640: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+D:\miniconda\Lib\site-packages\_pytest\fixtures.py:1128: in execute
+    result = ihook.pytest_fixture_setup(fixturedef=self, request=request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\pluggy\_hooks.py:512: in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\pluggy\_manager.py:120: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\pluggy\_callers.py:53: in run_old_style_hookwrapper
+    return result.get_result()
+           ^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\pluggy\_callers.py:38: in run_old_style_hookwrapper
+    res = yield
+          ^^^^^
+D:\miniconda\Lib\site-packages\_pytest\setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+D:\miniconda\Lib\site-packages\_pytest\fixtures.py:1196: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\_pytest\fixtures.py:923: in call_fixture_func
+    fixture_result = next(generator)
+                     ^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\_pytest\tmpdir.py:264: in tmp_path
+    path = _mk_tmp(request, tmp_path_factory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\_pytest\tmpdir.py:251: in _mk_tmp
+    return factory.mktemp(name, numbered=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\_pytest\tmpdir.py:130: in mktemp
+    basename = self._ensure_relative_to_basetemp(basename)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\_pytest\tmpdir.py:111: in _ensure_relative_to_basetemp
+    if (self.getbasetemp() / basename).resolve().parent != self.getbasetemp():
+        ^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\_pytest\tmpdir.py:186: in getbasetemp
+    basetemp = make_numbered_dir_with_cleanup(
+D:\miniconda\Lib\site-packages\_pytest\pathlib.py:407: in make_numbered_dir_with_cleanup
+    raise e
+D:\miniconda\Lib\site-packages\_pytest\pathlib.py:388: in make_numbered_dir_with_cleanup
+    p = make_numbered_dir(root, prefix, mode)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\_pytest\pathlib.py:229: in make_numbered_dir
+    max_existing = max(map(parse_num, find_suffixes(root, prefix)), default=-1)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\site-packages\_pytest\pathlib.py:188: in extract_suffixes
+    for entry in iter:
+D:\miniconda\Lib\site-packages\_pytest\pathlib.py:176: in find_prefixed
+    for x in os.scandir(root):
+             ^^^^^^^^^^^^^^^^
+E   PermissionError: [WinError 5] 拒绝访问。: 'C:\\Users\\19927\\AppData\\Local\\Temp\\pytest-of-19927'
+=========================== short test summary info ===========================
+ERROR scripts/tests/test_open5m_t1_storage.py::test_checkpoint_retries_same_page_and_accounts_each_object_once
+========================= 10 passed, 1 error in 0.88s =========================
