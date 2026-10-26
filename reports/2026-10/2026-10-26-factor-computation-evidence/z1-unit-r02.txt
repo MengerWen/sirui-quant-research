@@ -1,0 +1,33 @@
+{"console_isolated": true, "console_pids": [64612], "pid": 64612, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 22 items
+
+因子\algobench::test_stock_support_contract_accepts_exact_values_and_facts[0] PASSED [  4%]
+因子\algobench::test_stock_support_contract_accepts_exact_values_and_facts[1] PASSED [  9%]
+因子\algobench::test_t1_dependent_support_can_change_only_with_observed_positive_gap PASSED [ 13%]
+因子\algobench::test_stock_invariants_reject_changes_even_when_positive_gap_exists[value] PASSED [ 18%]
+因子\algobench::test_stock_invariants_reject_changes_even_when_positive_gap_exists[weight] PASSED [ 22%]
+因子\algobench::test_stock_invariants_reject_changes_even_when_positive_gap_exists[count] PASSED [ 27%]
+因子\algobench::test_stock_invariants_reject_changes_even_when_positive_gap_exists[missing] PASSED [ 31%]
+因子\algobench::test_stock_invariants_reject_changes_even_when_positive_gap_exists[fact] PASSED [ 36%]
+因子\algobench::test_stock_invariants_reject_changes_even_when_positive_gap_exists[input] PASSED [ 40%]
+因子\algobench::test_positive_gap_counter_uses_special_lane_and_strict_positive_gap PASSED [ 45%]
+因子\algobench::test_day_anchor_rejects_coverage_loss_and_stock_permutation PASSED [ 50%]
+因子\algobench\tests\test_pre_factor_special_lane_checks.py::test_comparison_reads_historical_audit_m_and_uses_formal_matching[0.0-False] PASSED [ 54%]
+因子\algobench\tests\test_pre_factor_special_lane_checks.py::test_comparison_reads_historical_audit_m_and_uses_formal_matching[2.0-True] PASSED [ 59%]
+因子\algobench\tests\test_pre_factor_special_lane_checks.py::test_new_scope_catalog_retains_historical_shared_definition_mapping PASSED [ 63%]
+因子\algobench\tests\test_pre_factor_special_lane_checks.py::test_public_candidate_comparison_uses_certified_input_projection PASSED [ 68%]
+因子\algobench\tests\test_pre_factor_special_lane_checks.py::test_positive_gap_can_change_each_matching_winner PASSED [ 72%]
+因子\algobench\tests\test_pre_factor_special_lane_checks.py::test_sse_zero_gap_comparison_keeps_no_matching_projection PASSED [ 77%]
+因子\algobench\tests\test_formal_calibration_reuse.py::test_depth_reuse_preserves_exact_weights_and_rejects_changed_universe PASSED [ 81%]
+因子\algobench\tests\test_formal_calibration_reuse.py::test_prepared_episode_support_equals_raw_and_avoids_fact_decode PASSED [ 86%]
+因子\algobench\tests\test_formal_calibration_reuse.py::test_f40_stage_dependency_identity_follows_actual_parameters PASSED [ 90%]
+因子\algobench\tests\test_formal_calibration_reuse.py::test_f40_upstream_kernel_identity_invalidates_immutable_stage PASSED [ 95%]
+因子\algobench\tests\test_formal_calibration_reuse.py::test_compatible_resume_keeps_source_revision_and_rejects_changed_contract PASSED [100%]
+
+============================= 22 passed in 6.28s ==============================

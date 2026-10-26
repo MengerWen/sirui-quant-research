@@ -97,6 +97,8 @@
 
 **阶段状态（2026-10-26）：前置来源阻塞，未签收。** 2024-07-01 的原 `day_pack.arrow` 和 `f40_sources.tar` 均经对象 HEAD 确认 404，正式退役登记及读取入口确认原恢复义务已结束。另两日原料存在；三日采集、数值比较及 Z2 均未启动，不能判定 D2 被反证。等待确定基线恢复方式，见 [Z1 来源检查](../reports/2026-10/2026-10-26-factor-computation-z1-source-gate.md)。
 
+**修订说明（2026-10-26）：** 2024-07-01 按用户指定规则改为其后第一个 v7 日包完整（八组支持及 F40 事实存在且 SHA 通过）、输入收据完整、并由本次 Z1 运行确认至少一个股票日存在特殊通道正 gap 边的交易日；不满足就顺延。2024-10-08 和 2026-03-19 保留，其他指定日若基线缺失同样顺延替换，无需再次确认；原通过条件、停止条件及其他步骤不变。实际选中日期在完成运行后记入 [Z1 实施报告](../reports/2026-10/2026-10-26-factor-computation-z1-implementation.md)。
+
 ### Z2 f31/λ42 全期重估与新运行包
 
 1. 新建配置 `formal_real_data_calibration_open5m_corrected_344_v8.yaml`。与 v7 只有以下差别：active groups 改为 `f31_bottleneck_threshold` 和 `lambda42`；绑定 T1 合同和 scope v3；schema 版本递增。提交时附与 v7 的 diff。
