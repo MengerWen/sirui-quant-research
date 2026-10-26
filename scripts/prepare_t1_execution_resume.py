@@ -21,8 +21,10 @@ SOURCE_REVISION = 'a97302885873fc96730357799e04dec3a279f3bb'
 CONFIG = ROOT / '因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v8.yaml'
 KERNEL_SHA = '3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac'
 COMPUTE_REVIEW_REVISION = '6edbc3b02b6d96391370048f7214016746ff3109'
-INACTIVE_PRODUCTION_FILE = '因子/algobench/src/algobench/formal_parallel_production_pairs.py'
-INACTIVE_PRODUCTION_REVISION = '3a291e1e23b04882753995bbd3e55511fae533a2'
+INACTIVE_PRODUCTION_REVISIONS = {
+    '因子/algobench/src/algobench/formal_parallel_production_pairs.py': 'c093ebc6d9bb0bbc5776ef34095bbf4b5479ddd6',
+    '因子/algobench/src/algobench/formal_factor_day_pipeline.py': '597422e295157fd3fa994781b09654511de059eb',
+}
 CORE_FILES = ('scripts/run_open5m_real_data_calibration.py',
               'scripts/run_open5m_selected_date_calibration.py',
               'scripts/build_open5m_selected_date_calibration_result.py',
@@ -85,7 +87,7 @@ def run(args):
             raise ValueError('T1 collection, pairing or exact reduction core changed: ' + name)
     if compute_pipeline:
         for name, digest in science['files'].items():
-            reviewed = INACTIVE_PRODUCTION_REVISION if name == INACTIVE_PRODUCTION_FILE else COMPUTE_REVIEW_REVISION
+            reviewed = INACTIVE_PRODUCTION_REVISIONS.get(name, COMPUTE_REVIEW_REVISION)
             if hashlib.sha256(git('show', reviewed + ':' + name)).hexdigest() != digest:
                 raise ValueError('T1 compute tree differs from the reviewed execution: ' + name)
     guard_path, guard = resolve_guard_report(args.validation_state / 'guard.path')
@@ -97,7 +99,7 @@ def run(args):
         validated_files = {name: hashlib.sha256(git('show', guard['git_revision'] + ':' + name)).hexdigest()
                            for name in science['files']}
         changed = {name for name in science['files'] if validated_files[name] != science['files'][name]}
-        if not changed.issubset({INACTIVE_PRODUCTION_FILE}):
+        if not changed.issubset(INACTIVE_PRODUCTION_REVISIONS):
             raise ValueError('T1 validation and execution differ outside inactive production sharding')
         from algobench.formal_pair_shard_execution import current_pair_shard_execution
         if current_pair_shard_execution().enabled:
@@ -142,7 +144,7 @@ def run(args):
         source_scientific_code_sha256=source_science, target_scientific_code_sha256=science['content_sha256'],
         unchanged_numerical_core=list(unchanged_core),
         reviewed_compute_revision=COMPUTE_REVIEW_REVISION if compute_pipeline else None,
-        inactive_production_revision=INACTIVE_PRODUCTION_REVISION if compute_pipeline else None,
+        inactive_production_revisions=INACTIVE_PRODUCTION_REVISIONS if compute_pipeline else None,
         changed_files={name: dict(source=before.get(name), target=science['files'].get(name))
             for name in sorted(set(before) | set(science['files']))
             if before.get(name) != science['files'].get(name)},
