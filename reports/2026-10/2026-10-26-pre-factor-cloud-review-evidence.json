@@ -1,0 +1,207 @@
+{
+  "schema_version": "pre-factor-cloud-doc-review-v1",
+  "base_commit": "324e653d166fec2500814b4581ef0ea7e66e57a7",
+  "reviewed_commit": "e67e0506faceb5d248500554aab9d3f2eb47e257",
+  "source_files": {
+    "gates": {
+      "path": "reports/2026-10/2026-10-26-pre-factor-method-checks-evidence/cluster-v2-gates.json",
+      "commit": "324e653d166fec2500814b4581ef0ea7e66e57a7",
+      "git_blob_sha256": "2e85d4d62bfb4c8bc597da32a6399d4197f121f65817bb6d502dcfd7a820816e"
+    },
+    "v1_closeout": {
+      "path": "reports/2026-10/2026-10-25-sse-marketability-f26-research-evidence/closeout.json",
+      "commit": "324e653d166fec2500814b4581ef0ea7e66e57a7",
+      "git_blob_sha256": "a287c9cfcf5af1de8d01565bcfd5af33e1925aedcc21244267538e8b3ca44518"
+    }
+  },
+  "calculation_contract": {
+    "unit": "股票日，Q消息轴",
+    "density": "窗口固定300秒，以股票日总主动节点数排序",
+    "multinode_fraction": "两侧长度至少2的链成员数之和除以股票日总节点数",
+    "quartiles": "pandas.qcut(total_nodes,4)，组内股票日成员比例等权均值",
+    "spearman": "股票日总节点数与成员比例的平均秩相关",
+    "top5": "按右删失节点数选前5个股票日，同一组分别求两项贡献占比",
+    "v1_raw": "native.activity_count + loss.lost_raw_contribution - loss.restored_raw_contribution"
+  },
+  "market_statistics": {
+    "XSHG": {
+      "stock_days": 72,
+      "top5_censored_node_share": 0.9656124802719437,
+      "top5_censored_positive_numerator_share": 0.9754628691130404,
+      "median_censored_node_fraction": 0.007126051558083244,
+      "spearman_nodes_vs_multinode_fraction": 0.9056347426512016,
+      "quartile_mean_multinode_fraction": [
+        0.29132935580404057,
+        0.4775926735485425,
+        0.5927342397114173,
+        0.8459440717364752
+      ],
+      "v1_positive_count_without_observation_mask": 4803.67751359926,
+      "v2_positive_count_without_observation_mask": 140899.69449825404,
+      "v2_to_v1_raw_ratio": 29.331630630775187,
+      "top5_stock_days": [
+        {
+          "date": "2026-06-30",
+          "code": "600584"
+        },
+        {
+          "date": "2026-06-30",
+          "code": "600667"
+        },
+        {
+          "date": "2025-07-01",
+          "code": "601606"
+        },
+        {
+          "date": "2025-07-01",
+          "code": "600967"
+        },
+        {
+          "date": "2024-10-08",
+          "code": "601899"
+        }
+      ]
+    },
+    "XSHE": {
+      "stock_days": 16,
+      "top5_censored_node_share": 0.9851368970013038,
+      "top5_censored_positive_numerator_share": 0.9973352584927917,
+      "median_censored_node_fraction": 0.008130081300813009,
+      "spearman_nodes_vs_multinode_fraction": 0.6941176470588235,
+      "quartile_mean_multinode_fraction": [
+        0.5596218603103247,
+        0.5765124694929098,
+        0.6368691533279643,
+        0.867479464397243
+      ],
+      "v1_positive_count_without_observation_mask": 431.3375822486662,
+      "v2_positive_count_without_observation_mask": 9196.915289445427,
+      "v2_to_v1_raw_ratio": 21.321850142293894,
+      "top5_stock_days": [
+        {
+          "date": "2024-07-01",
+          "code": "002600"
+        },
+        {
+          "date": "2024-10-08",
+          "code": "300059"
+        },
+        {
+          "date": "2024-07-01",
+          "code": "300059"
+        },
+        {
+          "date": "2024-07-01",
+          "code": "300680"
+        },
+        {
+          "date": "2024-10-08",
+          "code": "300296"
+        }
+      ]
+    }
+  },
+  "stock_day_600584_20260630": {
+    "nodes": 37014,
+    "censored_nodes": 22543,
+    "censored_fraction": 0.6090398227697628,
+    "average_nodes_per_side_per_second": 61.69,
+    "full_window_spanning_chain_fraction_measured": false
+  },
+  "quantity_gate_counterexamples": [
+    {
+      "qi": 100,
+      "qj": 90,
+      "within_symmetric_ten_percent": true,
+      "formal_integer_gate": false
+    },
+    {
+      "q_path": [
+        100,
+        110,
+        121
+      ],
+      "every_adjacent_pair_passes": true,
+      "constant_quantity": false
+    }
+  ],
+  "findings": [
+    {
+      "axis": "standards",
+      "priority": 2,
+      "original_location": "PLAN/2026-10-26-pre-factor-method-corrections-r2.md:105",
+      "issue": "存储准入缺少其他任务待写量和共存、发布、恢复峰值",
+      "resolution": "补齐三类存储预算、消费者、独立目录和清理条件"
+    },
+    {
+      "axis": "spec",
+      "priority": 2,
+      "original_location": "PLAN/2026-10-26-pre-factor-method-corrections-r2.md:100",
+      "issue": "独立尺寸基准使用不等价的正负10%区间，率与期望边数混用",
+      "resolution": "复用正整数精确门并明确位置分母和缺失规则"
+    },
+    {
+      "axis": "spec",
+      "priority": 2,
+      "original_location": "PLAN/2026-10-26-pre-factor-method-corrections-r2.md:67",
+      "issue": "T1对照同时变化R2主动簇及其复合消费者",
+      "resolution": "T1两侧固定相同历史登记及v1簇，R2另比"
+    },
+    {
+      "axis": "spec",
+      "priority": 2,
+      "original_location": "decisions/2026-10-26-f26-f27-adjacent-v2.md:13",
+      "issue": "有限G2及删失比例不足以证明实现全部符合规格或长链成因",
+      "resolution": "区分实测、观察性相关及待验证解释，给出可复算口径"
+    },
+    {
+      "axis": "spec",
+      "priority": 2,
+      "original_location": "decisions/2026-10-26-f26-f27-adjacent-v2.md:61",
+      "issue": "逐边数量门和几何模型不能保证固定尺寸或最长链上界",
+      "resolution": "明确数量漂移与随机假设限度；窗口截断作为改变估计对象的条件决定，保留G3失败记录"
+    },
+    {
+      "axis": "spec",
+      "priority": 2,
+      "original_location": "PLAN/2026-10-26-pre-factor-method-corrections-r2.md:23",
+      "issue": "R1未覆盖上游ScoreParameters构造和from_mapping的默认尺度，漏传可能在下游校验前失去来源信息",
+      "resolution": "补齐上游缺值传播及三条来源测试要求，保留不消费第六核的参数路径"
+    }
+  ],
+  "confirmed_r1_risk": "四处评分接口或缓存键有隐式1.0回退；ScoreParameters默认1.0，from_mapping还回退到theta_price或1.0",
+  "execution": {
+    "source_code_changed": false,
+    "server_synchronized": false,
+    "server_business_started": false,
+    "new_doris_queries": 0,
+    "r1_to_r4_implemented": false
+  },
+  "model_audit": [
+    {
+      "session_id": "01a173ce-1000-7262-802c-eebbc9310c10",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "session_id": "01a175bc-b646-7540-9ae8-a7117ea0b09f",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "session_id": "01a175bc-f2c7-7753-b1ca-2612b823faa5",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ],
+  "library_versions": {
+    "pandas": "2.3.3",
+    "numpy": "2.4.6"
+  },
+  "r1_upstream_source": {
+    "commit": "324e653d166fec2500814b4581ef0ea7e66e57a7",
+    "path": "因子/algobench/src/algobench/formal_engine.py",
+    "direct_default_line": 253,
+    "mapping_default_line": 383
+  }
+}
