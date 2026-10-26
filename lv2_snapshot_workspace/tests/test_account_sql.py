@@ -27,6 +27,10 @@ def child(account, source):
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
 
+def test_unconfigured_account_uses_the_measured_two_query_default(account):
+    assert admission.account_sql_limit() == 2
+
+
 def test_limit_is_shared_between_independent_processes_and_released_on_exit(account):
     admission.configure_account_sql(2)
     children = [child(account, 'import time,json,os\nwith a.query_slot():\n'

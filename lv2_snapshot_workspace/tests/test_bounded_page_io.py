@@ -117,7 +117,11 @@ def test_buffered_page_uses_bounded_large_reads_and_preserves_complete_rows():
     assert len(requests) <= 3 and max(requests) <= 1 << 20
 
 
-def test_sql_slot_serializes_query_threads():
+def test_sql_slot_serializes_query_threads_at_limit_one(tmp_path, monkeypatch):
+    from snapshot import account_sql
+    monkeypatch.setattr(account_sql, '_account_path', lambda suffix:tmp_path/('sql'+suffix))
+    if os.name == 'posix':
+        account_sql.configure_account_sql(1)
     active = maximum = 0
 
     def task():
@@ -231,8 +235,13 @@ def test_query_budget_cannot_exceed_shared_policy(kwargs):
 
 
 @pytest.mark.skipif(os.name != "posix", reason="company server uses Linux account locks")
-def test_sql_slot_serializes_separate_account_processes():
+def test_sql_slot_serializes_separate_account_processes_at_limit_one(tmp_path, monkeypatch):
+    from snapshot import account_sql
+    monkeypatch.setattr(account_sql, '_account_path', lambda suffix:tmp_path/('sql'+suffix))
+    account_sql.configure_account_sql(1)
     source = (
+        "from pathlib import Path\nfrom snapshot import account_sql\n"
+        f"account_sql._account_path=lambda suffix:Path({str(tmp_path)!r})/('sql'+suffix)\n"
         "from snapshot.bounded_page_io import query_slot\n"
         "print('waiting', flush=True)\n"
         "with query_slot(): print('acquired', flush=True)\n"

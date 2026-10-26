@@ -9,7 +9,7 @@ import stat
 import threading
 import time
 
-DEFAULT_SQL_CONCURRENCY = 1
+DEFAULT_SQL_CONCURRENCY = 2
 _LOCAL_LOCK = threading.Lock()
 _OPEN_FDS: set[int] = set()
 

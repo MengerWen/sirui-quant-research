@@ -20,7 +20,7 @@ Codex、Claude Code 及其他 agents 在公司服务器上运行计算、查询 
 - 必须分页取数：一天的数据有几十万到上百万行，曾有几条 SQL 一次返回 9G（09-29）。本项目把单条查询的结果控制在约一百万行以内，按 `code` 区间等排序键分页；`LIMIT … OFFSET` 每一页都要重新排序、重新扫描，不要用。
 - SQL 只负责取数，过滤、排序、聚合和类型转换拉回本地用 Python 做（09-29、10-09）。股票池用 `code` 范围表达，不写成大 `IN` 列表：超过 `max_pushdown_conditions_per_column`（1024）个值的 `IN` 用不上索引，曾被点名效率低（10-09）。
 - `order` 是保留字，表名要写成 `` `order` ``（07-15）。官方快照统一从 `l2.snapshot` 读取（09-29）。
-- 后续 L2 任务通过 `QueryPlan.for_research(…, tables=…)` 和 `snapshot.io` 网关读取；范围页采用账户 SQL 锁、行数/字节预算、超预算二分、4 线程整页解析与本地稳定分组。单表任务也按页调度。新建或续跑计算任务时，必须先执行 [通用计算效率规约](docs/agents/compute-efficiency.md)，核对取数入口与配置。
+- 后续 L2 任务通过 `QueryPlan.for_research(…, tables=…)` 和 `snapshot.io` 网关读取；范围页采用账户共享 SQL 并发上限（实测默认 2，全部任务合计）、行数/字节预算、超预算二分、4 线程整页解析与本地稳定分组。共享配置通过 `snapshot.account_sql.configure_account_sql` 修改，不能按任务另设锁或独立配额；旧版独占锁仍与新版互斥。单表任务也按页调度。新建或续跑计算任务时，必须先执行 [通用计算效率规约](docs/agents/compute-efficiency.md)，核对取数入口与配置。
 - 历史 `QueryPlan.create` 的排序流、手写 mysql 和 `scripts/_doris_daily_bar.py` 的市场聚合尚需按入口迁移；不能据文件名推断其已符合上述规则。L1 等不同数据族须保留自己的字段、退市证券和稀疏历史语义，遵循同一查询、资源和恢复规约。
 
 ### 资源
