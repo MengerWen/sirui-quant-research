@@ -10,6 +10,14 @@ import numpy as np
 import pandas as pd
 
 
+PAIR_SCIENCE_FIELDS = (
+    'pair_candidate_logical_fingerprint', 'pair_candidate_replacement_order_id_count',
+    'pair_candidate_replacement_order_ids_hash', 'pair_candidate_schema_version',
+    'candidate_policy_schema_version', 'candidate_policy_hash', 'quantity_gate_fraction',
+    'ordinary_price_hard_gate', 'price_semantics_version', 'pair_no_event_cap',
+)
+
+
 def frame_bit_comparison(left, right):
     if list(left.columns) != list(right.columns) or left.shape != right.shape:
         return dict(passed=False, reason='columns_or_shape', left_shape=list(left.shape), right_shape=list(right.shape))
@@ -114,6 +122,11 @@ def compare_stock(left_root, right_root):
     scientific = {name:a[name] == b[name] for name in ('date', 'code', 'scientific_identity')}
     scientific['cancel_input'] = all(a['cancel'][name] == b['cancel'][name] for name in ('input_hash', 'input_rows'))
     scientific['old_exactness_evidence'] = a['old']['exactness_evidence'] == b['old']['exactness_evidence']
+    pair_science = {name:dict(baseline=a['old'].get(name), candidate=b['old'].get(name),
+        equal=name in a['old'] and name in b['old']
+            and type(a['old'][name]) is type(b['old'][name]) and a['old'][name] == b['old'][name])
+        for name in PAIR_SCIENCE_FIELDS}
+    scientific['pair_science_receipts'] = all(row['equal'] for row in pair_science.values())
     scientific['factor_statuses'] = a['old']['factor_telemetry'] == b['old']['factor_telemetry']
     scientific['reduction_inventory'] = a['old']['pair_reduction_counts'] == b['old']['pair_reduction_counts']
     scientific['derived_receipts'], derived = derived_comparisons((left_root, right_root), (a, b))
@@ -131,7 +144,7 @@ def compare_stock(left_root, right_root):
     return dict(schema_version='production-pair-stock-comparison-v1', date=a['date'], code=a['code'],
         passed=all(row['passed'] for row in comparisons.values()) and all(scientific.values())
             and all(row['equal'] for row in counts.values()),
-        outputs=comparisons, scientific=scientific, counts=counts,
+        outputs=comparisons, scientific=scientific, counts=counts, pair_science=pair_science,
         baseline=dict(root=str(left_root), revision=a['revision'], measurements=a['measurements']),
         candidate=dict(root=str(right_root), revision=b['revision'], measurements=b['measurements']),
         result_sha256={name:hashlib.sha256((root/'result.json').read_bytes()).hexdigest()

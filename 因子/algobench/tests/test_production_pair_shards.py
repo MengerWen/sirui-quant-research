@@ -314,13 +314,22 @@ def test_output_comparison_detects_one_bit_signed_zero_missing_and_dtype():
         pd.DataFrame({'value':nan_payloads[1:]}))['passed']
 
 
+def _pair_scientific_receipt():
+    return dict(pair_candidate_logical_fingerprint='pair-fingerprint',
+        pair_candidate_replacement_order_id_count=1, pair_candidate_replacement_order_ids_hash='order-ids',
+        pair_candidate_schema_version='pair_candidates_v5', candidate_policy_schema_version='fixed_candidate_policy_v1',
+        candidate_policy_hash='policy', quantity_gate_fraction=.1, ordinary_price_hard_gate=False,
+        price_semantics_version='continuous_price_no_hard_gate_v1', pair_no_event_cap=True)
+
+
 def test_stock_comparison_checks_all_auxiliary_audits_and_input_identity(tmp_path):
     import copy, json
     from compare_production_pair_stock import compare_stock
     roots = [tmp_path/name for name in ('reference', 'candidate')]
     payload = dict(date='2024-01-02', code='000001', scientific_identity={'runtime':'frozen'},
         revision='source', measurements={}, burst_evidence={'lifecycle':'identity'},
-        old=dict(exactness_evidence={}, factor_telemetry=[], pair_reduction_counts={}, pair_reduction_telemetry={}),
+        old=dict(exactness_evidence={}, factor_telemetry=[], pair_reduction_counts={}, pair_reduction_telemetry={},
+            **_pair_scientific_receipt()),
         cancel=dict(input_hash='input', input_rows=3, results={side:[{}, {'count':1}] for side in ('buy','sell')}),
         depth=[{}, {'count':1}])
     for root in roots:
@@ -329,10 +338,13 @@ def test_stock_comparison_checks_all_auxiliary_audits_and_input_identity(tmp_pat
             pd.DataFrame({'value':[.5]}).to_parquet(root/name)
         (root/'result.json').write_text(json.dumps(payload))
     assert compare_stock(*roots)['passed']
-    for kind in ('input', 'buy', 'sell', 'depth'):
+    for kind in ('input', 'buy', 'sell', 'depth', 'replacement_ids', 'pair_policy', 'missing_pair_receipt'):
         changed = copy.deepcopy(payload)
         if kind == 'input': changed['cancel']['input_hash']='different'
         elif kind == 'depth': changed['depth'][1]['count']=2
+        elif kind == 'replacement_ids': changed['old']['pair_candidate_replacement_order_ids_hash']='different'
+        elif kind == 'pair_policy': changed['old']['candidate_policy_hash']='different'
+        elif kind == 'missing_pair_receipt': del changed['old']['pair_candidate_replacement_order_ids_hash']
         else: changed['cancel']['results'][kind][1]['count']=2
         (roots[1]/'result.json').write_text(json.dumps(changed))
         assert not compare_stock(*roots)['passed']
@@ -363,7 +375,8 @@ def test_stock_comparison_reads_derived_columns_beyond_declared_hashes(tmp_path)
     roots = [tmp_path/name for name in ('a', 'b')]
     payload = dict(date='2024-01-02', code='000001', scientific_identity={'runtime':'frozen'},
         revision='source', measurements={}, burst_evidence={'lifecycle':'identity'},
-        old=dict(exactness_evidence={}, factor_telemetry=[], pair_reduction_counts={}, pair_reduction_telemetry={}),
+        old=dict(exactness_evidence={}, factor_telemetry=[], pair_reduction_counts={}, pair_reduction_telemetry={},
+            **_pair_scientific_receipt()),
         cancel=dict(input_hash='input', input_rows=3, results={side:[{}, {'count':1}] for side in ('buy','sell')}),
         depth=[{}, {'count':1}])
     def save(root, score, run_id):
