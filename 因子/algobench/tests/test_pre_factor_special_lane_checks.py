@@ -2,6 +2,10 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pytest
+from pathlib import Path
+import sys
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'scripts'))
 
 import pre_factor_special_lane_checks as checks
 from algobench.formal_pairing import PairCandidateBatchView
