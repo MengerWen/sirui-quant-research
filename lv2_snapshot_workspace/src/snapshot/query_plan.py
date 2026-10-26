@@ -33,6 +33,7 @@ from .io import (
     validate_data_time_upper_bound,
     validate_date,
 )
+from .account_sql import account_sql_limit
 from .paths import DEFAULT_OUTPUT_ROOT
 from .storage_policy import assert_allowed_derived_artifact
 
@@ -947,10 +948,10 @@ def _iter_code_range_pages(
     telemetry_sink: TelemetrySink | None,
     peak_rss_reader: Callable[[], int],
 ) -> Iterator[RawCodeFrames]:
-    """Query one code-range page at a time and release its stocks in code order.
+    """Release stocks in code order with account-limited concurrent SQL.
 
-    Only requested tables are queried, serially. Two permits cover the
-    consumed page and the prefetched page, including any page being built.
+    Two permits cover all consumed, queued and building pages. Each table
+    keeps the same complete-page parsing and stable per-stock row order.
     """
 
     pages = plan.code_range_pages()
@@ -980,30 +981,59 @@ def _iter_code_range_pages(
         return load_table_code_range(spec, **kwargs), metrics
 
     def produce() -> None:
+        limit = account_sql_limit()
+        pool = ThreadPoolExecutor(max_workers=limit, thread_name_prefix="doris-range-sql")
+        inflight = []
+        blocks = plan.code_range_blocks()
+        widths = [int(plan.code_range_page_size or 80)] * len(blocks)
+        block_index, offset = 0, 0
+        fixed = iter(pages)
+        exhausted = False
+
+        def next_page():
+            nonlocal block_index, offset
+            if not plan.adaptive_page_size:
+                page = next(fixed, None)
+                return (0, page) if page else None
+            if block_index >= len(blocks):
+                return None
+            index = block_index
+            block = blocks[index]
+            page = tuple(block[offset:offset + widths[index]])
+            offset += len(page)
+            if offset >= len(block):
+                block_index += 1
+                offset = 0
+            return index, page
+
+        def checked_load(spec):
+            if stop.is_set():
+                raise RuntimeError("code-range input closed")
+            return load(spec)
+
         try:
-            blocks = plan.code_range_blocks()
-            pending = list(pages)
-            if plan.adaptive_page_size:
-                pending = []
-            block_index, offset, width = 0, 0, int(plan.code_range_page_size or 80)
-            while pending or (plan.adaptive_page_size and block_index < len(blocks)):
-                if plan.adaptive_page_size:
-                    block = blocks[block_index]
-                    page = tuple(block[offset:offset + width])
-                    offset += len(page)
-                else:
-                    page = pending.pop(0)
-                while not admission.acquire(timeout=0.1):
+            while not exhausted or inflight:
+                while not exhausted and len(inflight) < (2 if limit > 1 else 1):
                     if stop.is_set():
                         return
+                    if not admission.acquire(timeout=.1 if not inflight else 0):
+                        break
+                    item = next_page()
+                    if item is None:
+                        admission.release()
+                        exhausted = True
+                        break
+                    index, page = item
+                    specs = [plan.code_range_spec(table, page) for table in tables]
+                    futures = [pool.submit(checked_load, spec) for spec in specs]
+                    inflight.append((index, page, specs, futures))
+                if not inflight:
+                    continue
+                index, page, specs, futures = inflight[0]
+                results = [future.result() for future in futures]
+                inflight.pop(0)
                 if stop.is_set():
                     return
-                specs = [plan.code_range_spec(table, page) for table in tables]
-                results = []
-                for spec in specs:
-                    if stop.is_set():
-                        return
-                    results.append(load(spec))
                 put(("page", page, specs, results))
                 if plan.adaptive_page_size:
                     limits = [512]
@@ -1012,13 +1042,15 @@ def _iter_code_range_pages(
                             limits.append(int((48 << 20) * len(page) / metrics.bytes_read))
                         if metrics.read_rows:
                             limits.append(int(800_000 * len(page) / metrics.read_rows))
-                    width = max(1, min(limits))
-                    if offset >= len(block):
-                        block_index += 1
-                        offset, width = 0, int(plan.code_range_page_size or 80)
+                    widths[index] = max(1, min(limits))
             put(("done", None, None, None))
         except BaseException as exc:  # noqa: BLE001 - relay exact query failure.
+            for _, _, _, futures in inflight:
+                for future in futures:
+                    future.cancel()
             put(("error", exc, None, None))
+        finally:
+            pool.shutdown(wait=True, cancel_futures=True)
 
     worker = threading.Thread(
         target=produce, name="doris-code-range-pages", daemon=True

@@ -902,3 +902,34 @@ def test_load_raw_day_pages_code_range_plans(monkeypatch) -> None:
     assert [item.query_count for item in telemetry] == [2, 2, 2]
     with pytest.raises(ValueError, match="retry"):
         load_raw_day(_paged_plan(["000001"], page_size=1), retries=1)
+
+
+@pytest.mark.parametrize('limit', [2, 3, 4, 6])
+def test_parallel_range_pages_preserve_stock_order_and_two_page_bound(monkeypatch, limit):
+    calls = []
+    codes = [f'{n:06}' for n in range(1, 7)]
+    loader = _fake_page_loader({table:set(codes) for table in TABLE_COLUMNS}, calls)
+    lock = threading.Lock()
+    active = maximum = 0
+    def load(spec, **kwargs):
+        nonlocal active, maximum
+        with lock:
+            active += 1
+            maximum = max(maximum, active)
+        time.sleep(.02)
+        result = loader(spec, **kwargs)
+        with lock:
+            active -= 1
+        return result
+    monkeypatch.setattr(query_plan_module, 'account_sql_limit', lambda:limit)
+    monkeypatch.setattr(query_plan_module, 'load_table_code_range', load)
+    plan = QueryPlan.for_research('2024-01-02', codes, tables=tuple(TABLE_COLUMNS),
+        code_range_page_size=1, adaptive_page_size=False)
+    stream = iter_raw_day_by_code(plan)
+    first = next(stream)
+    time.sleep(.15)
+    assert len(calls) == 6  # consumed and prefetched pages, each with three tables
+    rows = [first, *stream]
+    assert [row.code for row in rows] == codes
+    assert all(len(row.order) == len(row.trade) == len(row.cancel) == 1 for row in rows)
+    assert maximum == limit

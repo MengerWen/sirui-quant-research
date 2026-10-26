@@ -1,12 +1,9 @@
-"""单查询、有界页读取；原始行只在公司服务器内存中处理。"""
+"""账户限流的有界页读取；原始行只在公司服务器内存中处理。"""
 from __future__ import annotations
 
-from contextlib import contextmanager
 from dataclasses import replace
 import io
 import math
-import os
-from pathlib import Path
 import subprocess
 import threading
 import time
@@ -14,10 +11,10 @@ import time
 import pandas as pd
 
 from . import io as gateway
+from .account_sql import query_slot
 from .page_processing import group_code_page, process_code_range_payload
 from sirui_trading_window import ActiveTimer, seconds_until_allowed
 
-_SQL_LOCK = threading.Lock()
 MAX_PAGE_BYTES = 64 << 20
 MAX_PAGE_ROWS = 1_000_000
 QUERY_TIMEOUT_SECONDS = 120.0
@@ -29,24 +26,6 @@ def seconds_until_page_allowed(query_timeout_seconds, now=None):
 
 class PageBudgetExceeded(gateway.DorisQueryError):
     """当前 SQL 页需拆成互不重叠的更小股票范围。"""
-
-
-@contextmanager
-def query_slot():
-    """Linux 同账户进程共享 SQL 锁；本地测试只需线程锁。"""
-    with _SQL_LOCK:
-        if os.name != "posix":
-            yield
-            return
-        import fcntl
-
-        path = Path("/tmp") / f"sirui-doris-sql-{os.getuid()}.lock"
-        with path.open("a+b") as stream:
-            fcntl.flock(stream, fcntl.LOCK_EX)
-            try:
-                yield
-            finally:
-                fcntl.flock(stream, fcntl.LOCK_UN)
 
 
 class _BudgetRaw(gateway._CountingRaw):
