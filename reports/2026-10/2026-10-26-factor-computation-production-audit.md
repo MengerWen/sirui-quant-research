@@ -28,6 +28,8 @@ f27 的共享依赖核对：`score_child_execution_sequence` 两个版本均通�
 
 ## 验证与边界
 
+Linux r03 在已同步的 `a51a8c0110023a6b7abab90b6ea642b689cd6620` 上通过全部 97 项检查（39.23 秒），包含当前 v3 完整原始因子评分、f27 登记与流式执行、日/月审计、源缺口和正式启动器回归。guard 退出码 0；业务 40.069 秒、CPU 39.427 秒、平均 0.984 核、内存峰值 391,430,144 字节、swap 0。原始启动与结果见 `daily-audit-linux-r03-launch.json`、`daily-audit-linux-r03-result.json`。合成测试的串行耗时不作为真实生产吞吐，Z3 B/C/D 仍待执行。
+
 f27 共享依赖检查的 Windows 67 项回归通过（23.46 秒，完整命令 25.890 秒），见 `f27-artifacts-unit-r01.log`。Linux r02 的 96 项通过、1 项流式依赖检查失败已保留在 `daily-audit-linux-r02-result.json`，修正后另做完整评分验收。
 
 f27 登记修复的 Windows 定向回归 26 项通过、1 项缺少 numba 跳过，pytest 23.85 秒、完整命令 26.218 秒，见 `f27-registration-unit-r02.log`。包含较广引擎测试的 r01 为 46 项通过、1 项跳过、1 项因本地缺少 numba 失败；完整引擎由 Linux 正式环境验证。日/月审计首次 Linux 检查为 66 项通过、1 项因 f27 未进入评分器而失败，原始现场见 `daily-audit-linux-r01-result.json`；此记录不作为通过凭证。
