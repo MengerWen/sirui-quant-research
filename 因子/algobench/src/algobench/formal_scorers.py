@@ -2154,7 +2154,7 @@ def build_formal_scorer_registry() -> ScorerRegistry:
             score_child_execution_sequence,
             horizon_anchor_column="cluster_end_ts",
             sequences=("seq_both",),
-            matchings=("match_local_best",),
+            matchings=("match_local_best", "match_na"),
         ),
         ScorerRegistration(
             "liquidity_switching_cycle",

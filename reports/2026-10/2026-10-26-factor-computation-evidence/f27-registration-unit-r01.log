@@ -1,0 +1,21 @@
+{"console_isolated": true, "console_pids": [60352], "pid": 60352, "console_signal_audit": true}
+..........................s..................F..                         [100%]
+================================== FAILURES ===================================
+______ test_actual_engine_computes_restored_columns_with_selected_states ______
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_calibration_active_groups.py:311: in test_actual_engine_computes_restored_columns_with_selected_states
+    result = engine.run_stock_day(_synthetic_events(), historical_baselines={})
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2119: in run_stock_day
+    ).run()
+      ^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3745: in run
+    result = self._reduce_outputs()
+             ^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:4344: in _reduce_outputs
+    from .formal_recovery import build_recovery_primitives
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_recovery.py:10: in <module>
+    from numba import njit
+E   ModuleNotFoundError: No module named 'numba'
+=========================== short test summary info ===========================
+FAILED 因子\algobench\tests\test_formal_calibration_active_groups.py::test_actual_engine_computes_restored_columns_with_selected_states
+1 failed, 46 passed, 1 skipped in 79.44s (0:01:19)

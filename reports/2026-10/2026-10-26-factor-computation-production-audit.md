@@ -14,6 +14,10 @@
 
 月度累计按规范日期顺序恢复，重建时读取已签收日验收的原始 SHA，不采信未校验的月汇总。当天汇总保存并回读后才判断停止条件；源缺口和无原料股票日保留明确状态，未知计数不置零。D9 超过 10% 或沪市特殊通道正 gap 边非零时，抛出停止错误，保留已经验收的当天结果，不派发下一日。旧范围不启用新口径；新范围缺计数、错消息轴或漏股票均失败。工作量为每股常数操作及当月最多 23 个日汇总，不增加候选计算或数据库查询。
 
+## f27 正式评分注册
+
+`PreregisterCatalog.supported_specifications` 根据评分器支持的 matching 枚举筛选记录。v7 的 `f27_adjacent_v2` 已登记为 `match_na`，评分器原支持集合只有 v1 的 `match_local_best`，导致完整 v3 原始因子汇总缺少 f27。`score_child_execution_sequence` 与 `_aggressive_cluster_artifact` 已按 specification ID 选择并缓存相邻 v2 方法，因此扩展同一评分器的支持枚举，保留两份登记各自的数学合同，不新增评分实现或计算遍历。回归核对 v1/v3 的 f27 均被选择，v3 完整评分及日审计能完成。
+
 ## 范围与运行包入口的复用评核
 
 `load_feature_manifest` 已按冻结登记重建并校验 328、344 v1 和 344 v3 的完整定义；`scoped_registry` 已负责裁剪旧来源的输出和依赖。生产取数入口与离线验收共用这两项能力，根据已验证范围选择 v5 或 v7，避免两个入口各自固定登记。历史 328 与 344 v1 的调用保留原登记。
@@ -21,6 +25,8 @@
 `benchmark_corrected344_factors` 已包含 601 日工作量收据核对、P75 选择、四来源计算、合并、发布、回读和完整 guard 验收。Z3 继续使用该入口，增加范围身份核对。正常运行要求范围与运行包一致；仅 Z3-C 允许显式使用冻结的旧运行包和 v3 范围，并把该模式写入预检、运行身份、计算配置及验收。参数通过 `FormalRunSpec`、可序列化 `FormalPanelConsumer` 和 `_cached_engine` 显式传递；引擎校验旧包原字节 SHA，且只允许 2026-03-19。该例外不授权正式全期生产。资源、候选遍历和四来源调度保持现有实现；完整绑定校验在启动和工作进程缓存初始化时执行，逐股票仅检查日期。
 
 ## 验证与边界
+
+f27 登记修复的 Windows 定向回归 26 项通过、1 项缺少 numba 跳过，pytest 23.85 秒、完整命令 26.218 秒，见 `f27-registration-unit-r02.log`。包含较广引擎测试的 r01 为 46 项通过、1 项跳过、1 项因本地缺少 numba 失败；完整引擎由 Linux 正式环境验证。日/月审计首次 Linux 检查为 66 项通过、1 项因 f27 未进入评分器而失败，原始现场见 `daily-audit-linux-r01-result.json`；此记录不作为通过凭证。
 
 范围绑定的 Windows 定向回归 39 项通过，pytest 22.73 秒，完整命令 24.937 秒。覆盖旧 328/v1 与当前 v3 的登记选择、篡改拒绝、Z3-C 原包身份、引擎日期限制、工作进程序列化及两种范围的独立验收。日志为 `scope-binding-unit-r05.log`。`5763a07c9bdf1cbccd0f74265dae1f27a24ff661` 已在本机 main 提交、推送并核对 GitHub；wenjie 完成运行引用、未保存文件与配额检查后同步该版本，Linux 64 项回归全部通过，包含依赖 numba 的完整引擎测试。guard 与 sentinel 退出码均为 0，业务 32.554 秒、CPU 31.506 秒、平均 0.968 核、内存峰值 333,832,192 字节、swap 0。原始证据见 `scope-binding-linux-launch.json`、`scope-binding-linux-result.json`。本次没有 SQL 或真实因子计算，真实 Z3 B/C/D 尚未运行。
 
