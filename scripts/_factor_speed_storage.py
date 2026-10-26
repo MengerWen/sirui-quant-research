@@ -1,0 +1,44 @@
+"""Bounded benchmark accounting, independent of full-period calibration reservations."""
+from pathlib import Path
+
+from _open5m_t1_storage import local_bytes
+from cleanup_s3_retired_trials import client
+from inspect_factor_computation_sse_inputs import storage_inventory
+
+CONTROL = Path('/home/wenjie/.local/state/sirui/factor-speed-20261026')
+PREFIX = 'outputs/sirui/factor-speed-20261026/'
+PERSISTENT_LIMIT = 256*1024**2
+CONTROL_LIMIT = 32*1024**2
+HOT_LIMIT = 4*1024**3
+HOT_ROOT = Path('/tmp/wenjie-factor-speed-20261026')
+
+
+def benchmark_storage(hot):
+    if not Path(hot).is_relative_to(HOT_ROOT):
+        raise ValueError('benchmark hot root lies outside its registered namespace')
+    objects=client('wenjie')
+    base=storage_inventory(objects,task_budget=PERSISTENT_LIMIT,hot_path=HOT_ROOT,
+        hot_budget=HOT_LIMIT,control_budget=100*1024**2,control_within_h2=True)
+    token=None;tokens=set();seen=set();total=0
+    for _ in range(8):
+        page=objects.page(PREFIX,token=token)
+        for row in page['rows']:
+            if row['key'] in seen or row['bytes']<0:
+                raise ValueError('benchmark inventory contains duplicate or invalid objects')
+            seen.add(row['key']);total+=row['bytes']
+        if page['complete']:break
+        token=page['next_token']
+        if not token or token in tokens:raise ValueError('benchmark inventory did not advance')
+        tokens.add(token)
+    else:raise ValueError('benchmark inventory exceeds bounded pages')
+    control=local_bytes(CONTROL)
+    required=3*1024**3+max(0,CONTROL_LIMIT-control)
+    peak=base['conservative_peak_bytes']+total
+    return dict(schema_version='factor-speed-storage-v1',source_inventory=base,
+        persistent_bytes=total,persistent_limit_bytes=PERSISTENT_LIMIT,
+        control_bytes=control,control_limit_bytes=CONTROL_LIMIT,
+        hot_bytes=base['hot_bytes'],hot_limit_bytes=HOT_LIMIT,
+        required_system_free_bytes=required,conservative_peak_bytes=peak,
+        admitted=(total<=PERSISTENT_LIMIT and control<=CONTROL_LIMIT and base['hot_bytes']<=HOT_LIMIT
+            and base['system_quota']['available_bytes']>=required
+            and peak<=base['account']['details']['quota']['quota']))

@@ -19,6 +19,7 @@ from snapshot.account_sql import account_sql_limit
 from benchmark_factor_sql_concurrency import comparison_summary
 import verify_factor_computation_sse_inputs as verify
 from run_sse_adapter_acceptance import scope_sample
+from _factor_speed_storage import benchmark_storage
 
 
 def run(args):
@@ -53,7 +54,8 @@ def run(args):
         with ProcessPoolExecutor(max_workers=12,mp_context=multiprocessing.get_context('forkserver')) as pool:
             pool.submit(os.getpid).result()
             verify.run(args.expected_revision,day_loader=load,
-                table_comparer=partial(verify.compare_table,executor=pool,executor_workers=12),reference_workers=12)
+                table_comparer=partial(verify.compare_table,executor=pool,executor_workers=12),reference_workers=12,
+                admission_check=partial(benchmark_storage,hot))
     finally:
         stream.close()
     after=scope_sample()

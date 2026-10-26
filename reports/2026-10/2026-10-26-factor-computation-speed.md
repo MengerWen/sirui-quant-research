@@ -57,3 +57,9 @@ Numba worker 在进入日线程和取数线程前启动，避免从新日线程�
 Windows 生产及共享调度回归 194 项通过、7 项 Linux 专用检查跳过；随后发布互斥和收尾定向回归 15 项通过、2 项跳过。日志分别为 `production-overlap-r02.log`、`production-overlap-r03.log`。此前公共取数/定参/v3 批次在 wenjie 的 `f49961d2b2f35809d68980f91f73b3cf73f3c0ee` 上通过 Linux 238 项，guard 退出 0，见 `pipeline-linux-r01.json`。这些是功能回归，不替代生产配置下的 344 列真实对照。
 
 跨日预取验收复用 H1 的范围、原始九表身份、认证参考恢复和清理。`verify_factor_computation_sse_inputs.compare_table` 支持外部进程池，单股比较仍调用同一个 `stock_row_identity`；对照脚本固定 12 个比较 worker，留 4 核给解析，避免在预取线程启动后再 fork。顺序与预取两档使用同一比较器，分别记录完整墙钟/CPU/峰值、适配器历时、调用者等输入时间、逐表比较和参考恢复时间。并行阶段 CPU 不相加计算总耗时。新增验收入口为 `benchmark_factor_day_prefetch.py`，只有固定 H1 三日，原始行不落盘。
+
+## 有界验收的存储与定参对照
+
+本任务有界测速控制总上限 32 MiB，持久派生结果和性能证据总上限 256 MiB，热派生副本合计 4 GiB；原始取数不落盘。`_factor_speed_storage.benchmark_storage` 复用既有 H0/H1 原生盘点、账户摘要、quota 和 `local_bytes`，额外累计本任务已知对象，保留对象存储的 8 GB 临时包络与 64 GB 故障余量。系统盘要求 `3 GiB + 尚未写入的本任务控制预算`。这只是有界样本的实际预算，不改变 H2 全期控制预留，更不改变 Z4 的 `capacity()`。
+
+`benchmark_factor_kernel_days` 复用现有 kernel runner 的完整股票总体、16 核配置、充分统计日包和逐日回读，仅运行 2024-10-08、2024-10-09。顺序和重叠两档使用相同输入、科学代码及数值路径；比较每股支持指纹、输入身份、全部数值列、日期中位数和科学收据，仅排除明确的计时、输出路径及含计时的文件字节身份。收据本身的发布 SHA 仍逐份独立核验。该入口不归约或冻结全期参数。

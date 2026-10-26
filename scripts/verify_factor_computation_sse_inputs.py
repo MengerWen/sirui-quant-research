@@ -126,7 +126,7 @@ def release_reference_day(publication, day, audit):
         write_receipt=lambda path,value:persist(publication,path.relative_to(CONTROL),value))
 
 
-def run(expected_revision, *, day_loader=None, table_comparer=None, reference_workers=16):
+def run(expected_revision, *, day_loader=None, table_comparer=None, reference_workers=16, admission_check=None):
     revision = subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()
     resources = observe_scope_resources()
     if (os.name!='posix' or os.getuid()!=1005 or revision!=expected_revision or resources['cpu_cores']!=16
@@ -157,8 +157,10 @@ def run(expected_revision, *, day_loader=None, table_comparer=None, reference_wo
                 raise ValueError('prior SSE equality record is not accepted')
             release_reference_day(publication,day,audit)
             records.append(prior);continue
-        admission = storage_inventory(client('wenjie'),task_budget=5_000_000_000,hot_path=HOT,
-            hot_budget=4*1024**3,control_budget=100*1024**2,control_within_h2=True)
+        admission = (admission_check() if admission_check is not None else
+            storage_inventory(client('wenjie'),task_budget=5_000_000_000,hot_path=HOT,
+                hot_budget=4*1024**3,control_budget=100*1024**2,control_within_h2=True))
+        durable_json(CONTROL/'storage-admission.json',admission)
         if not admission['admitted']:
             raise ValueError('SSE equality storage admission failed')
         entries = [row for row in audit['pages'] if row['date']==day]
