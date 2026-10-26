@@ -29,7 +29,8 @@ CONTROL = Path('/home/wenjie/.local/state/sirui/sse-public340-calibration-202610
 OUTPUT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261026/h1-inventory')
 
 
-def storage_inventory(objects, *, task_budget=16*1024**2, hot_path=None, hot_budget=64*1024**2):
+def storage_inventory(objects, *, task_budget=16*1024**2, hot_path=None, hot_budget=64*1024**2,
+                      control_budget=8*1024**2, control_within_h2=False):
     prefixes = ('outputs/sirui/system-disk-archive/2026-10-26/h0-ide-rollback-r01/',
                 'outputs/sirui/sse-public340-calibration-20261026/')
     measured = {}
@@ -56,11 +57,14 @@ def storage_inventory(objects, *, task_budget=16*1024**2, hot_path=None, hot_bud
     peak = account['size'] + known + task_budget + 8_000_000_000 + 64_000_000_000
     control = local_bytes(CONTROL.parent)
     hot = local_bytes(hot_path or Path('/tmp/wenjie-factor-computation-test-evidence-20261026'))
+    required_system_free = (REQUIRED_FREE - min(control, control_budget)
+        if control_within_h2 else REQUIRED_FREE+8*1024**2)
     return dict(account=account, system_quota=system, measured_prefixes=measured,
         known_write_bytes=known, conservative_peak_bytes=peak, control_bytes=control, hot_bytes=hot,
-        admitted=(peak <= account['details']['quota']['quota'] and control <= 8*1024**2
+        required_system_free_bytes=required_system_free,
+        admitted=(peak <= account['details']['quota']['quota'] and control <= control_budget
             and hot <= hot_budget and measured[prefixes[1]]['bytes'] <= task_budget
-            and system['available_bytes'] >= REQUIRED_FREE+8*1024**2))
+            and system['available_bytes'] >= required_system_free))
 
 
 def run(expected_revision):

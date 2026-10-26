@@ -172,7 +172,7 @@ def run(expected_revision):
     try:
         for day in [*q1_dates, *(d for d in dates if d not in q1_dates)]:
             admission = storage_inventory(client('wenjie'), task_budget=5_000_000_000,
-                hot_path=HOT, hot_budget=128*1024**2)
+                hot_path=HOT, hot_budget=128*1024**2, control_budget=100*1024**2, control_within_h2=True)
             if not admission['admitted']:
                 raise ValueError('SSE phase storage admission failed')
             prior = None
@@ -218,7 +218,7 @@ def run(expected_revision):
                 raise ValueError('601-day coverage requires all 13 certified Q1 comparisons')
             capacity = checked_forecast(list(catalog['days'].values()))
             admission = storage_inventory(client('wenjie'), task_budget=5_000_000_000,
-                hot_path=HOT, hot_budget=128*1024**2)
+                hot_path=HOT, hot_budget=128*1024**2, control_budget=100*1024**2, control_within_h2=True)
             elapsed = sum(row['elapsed_seconds'] for row in catalog['days'].values())
             progress = dict(revision=revision, active_date=day, **capacity, q1_comparisons=len(catalog['q1_comparisons']),
                 completed_dates=sorted(catalog['days']), elapsed_seconds=elapsed,
