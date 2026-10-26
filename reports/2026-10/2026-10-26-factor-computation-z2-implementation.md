@@ -94,10 +94,18 @@ v8 配置、两组采集、日级入口及精确归约已实现。Windows 定向
 
 已准备的释放清单只含本运行五份 `scheduler_progress.jsonl`，绑定原对象 ETag、完整 SHA、压缩件、凭证和对应签收日；持久位置为运行根的 `progress-originals-release-plan.json`。执行须再次核对无运行引用及原/压缩身份，按 `Objects.delete` 的 If-Match 条件逐项释放，确认原对象缺失并再次验证压缩读取和日级续跑。支持日包、输入、调度清单、旧 v7、六核、旧运行包和 r05 均保留。
 
-**当前状态：准备完成，尚未释放原日志或恢复派发。** 按 PLAN 第 6 节“停止派发新日期，保留现场，报告后等待处理”，待确定采用该方案后执行释放、容量复核与恢复。最新核对无任务运行引用；第六日未派发。完整证据为 `z2-progress-archive-r02-result.json` 与 `z2-progress-originals-release-plan.json`，分发为 `z2-progress-archive-sync-preflight.json`、`z2-progress-archive-sync.json` 和 `z2-progress-archive-r02-launch.json`。wenjie 未因本次恢复准备同步或运行，H0 原准入缺口仍待处理。
+**压缩准备签收状态：准备完成。** 按 PLAN 第 6 节“停止派发新日期，保留现场，报告后等待处理”，释放、容量复核与恢复状态见下一节。完整证据为 `z2-progress-archive-r02-result.json` 与 `z2-progress-originals-release-plan.json`，分发为 `z2-progress-archive-sync-preflight.json`、`z2-progress-archive-sync.json` 和 `z2-progress-archive-r02-launch.json`。wenjie 未因本次恢复准备同步或运行，H0 原准入缺口仍待处理。
 
 ## 原日志释放与容量恢复
 
 用户已授权采用五日无损压缩方案；释放前逐项重查运行引用、原日志和压缩件身份，If-Match 删除并确认缺失，删除后再次核对恢复读取。完整科学结果与新日期派发仍遵守原通过及停止条件。后续同类日志或证据压缩在原字节恢复通过、科学身份不变且重新低于原容量上限时可直接执行，其他情况仍停止报告。
 
 释放入口复用 `cleanup_wangly_s3.apply` 的清单 SHA、账户与版本桶拒绝、准备回执、中断恢复、逐项 If-Match 和缺失检查，不另写删除器；以固定五日日志和 gzip 原字节凭证增加用途校验，复用 `open_progress_trace`、既有日包恢复校验与 `T1StorageBudget.checkpoint`。释放后的完整盘点和第五日外推作为恢复准入，原 20 GB 上限保持不变。
+
+释放和准入已在 `f0c90dafd4013670410141ea6701725e44d42693` 上完成，Windows、Linux 各 44 项相关回归通过，guard 退出码 0。五份原日志逐项重核引用、原字节及 gzip 身份后按 If-Match 删除，确认对象缺失；压缩读取与五日兼容续跑再次通过。删除逻辑量 126,451,426 字节，保留 gzip 8,501,805 字节及其原字节恢复凭证，支持与输入未改动。
+
+2026-10-26 14:13:06（北京时间）的释放后盘点：任务 936,766,840 字节、正式采集 51,898,668 字节；公式 `936766840 + 51898668 / 5 × 596 × 1.25` 得 8,669,668,372 字节。比此前精确测算 8,666,391,622 字节增加 3,276,750 字节，来自新写入的释放计划、回执和控制凭证；四舍五入仍为 8.67 GB，低于 20 GB。账户保守占用 428,240,838,862 字节、含全部增长和余量的峰值 475,304,072,022 字节，低于 500 GB 配额。系统盘可用 3,685,203,968 字节，控制 3,313,047 字节，日边界热暂存为 0，均通过。
+
+释放 guard 耗时 11.027 秒、CPU 3.630 秒、有效核 0.329、峰值内存 233,271,296 字节。释放操作按对象串行执行并在每次删除前后验读，不将其视为可扩展到 16 核的计算阶段。凭证为 `z2-progress-release-sync.json`、`z2-progress-release-launch.json` 和 `z2-progress-release-result.json`。
+
+Z2 已启动 `z2-t1-601-r02` 续跑，使用同一执行版本、原输出根和已验证兼容声明；已签收五日从原包复用，下一待派发日为 2024-01-09。原 attempt 的日志、guard、进度和运行身份另存保留。继续在每个日边界盘点并外推，满十日报告工期；完整启动参数与前置准入见 `z2-601-r02-launch.json`。wangly 在该计算结束前保持当前检出，后续本机与 GitHub 提交不代表它已同步。
