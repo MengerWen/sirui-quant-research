@@ -81,3 +81,17 @@ v8 配置、两组采集、日级入口及精确归约已实现。Windows 定向
 拟只压缩 `scheduler_progress.jsonl`，保存原路径、原 SHA、压缩件 SHA、字节数和解压回读证明。`lambda42_positive_counts` 是发现的进度读取方，需支持凭证绑定的压缩件；输入收据和优先调度读取的 `scheduler_manifest.jsonl` 保持原字节。无损压缩不改动支持、采集、归约或参数定义。先完成代码和五份现有日志的实际压缩试验，再按第 6 节处理恢复；包络仍为 20 GB。
 
 压缩入口及历史读取回归共 50 项通过（Windows，18.24 秒），包括原字节完整恢复、损坏与越界拒绝、发布回读失败保留源，以及 λ42 诊断结果一致性；证据为 `z2-progress-archive-unit-r02.log` 及其运行收据。测试使用本任务独立暂存路径。实际五日预备脚本只生成压缩件和 SHA 凭证，再验证旧日包恢复入口，保留原日志；不包含删除或新日期派发。
+
+## 无损压缩与续跑准备验收
+
+执行版本 `37fe574633b2f15d96434deffe4fd575bd800269` 已推送并同步至 wangly/main；Windows 50 项回归、Linux 50 项回归通过。五份现有进度从 126,451,426 字节压为 8,501,805 字节，另有 1,950 字节恢复凭证。每份都已从持久存储回读，核对压缩件 SHA，再解压核对完整原字节 SHA；共保留 70,940 条轨迹记录，原日志仍完整存在。
+
+采用 5 路有界并发处理五份独立日志，预备业务耗时 7.389 秒；guard（含 Linux 回归和退出）耗时 14.530 秒、CPU 6.731 秒、有效核 0.463、内存峰值 510,152,704 字节，退出码 0，未触发 OOM 或 swap。样本只有五份日志且包含存储等待，记录实际利用率。
+
+科学身份清单中只有 selected runner 的证据发布分支变化：在日包、输入和收据完整验收后压缩进度；计算、支持、输入和归约代码均未改变。兼容声明同时绑定原/目标科学代码 SHA、计算合同、v8 配置、scope v3、回放选项、逻辑差异与实测凭证。使用既有 `load_compatibility_declaration` 与 `_validate_completed_day`，五个已签收日均通过目标版本的只读续跑核验。声明位于 `/home/wangly/.local/state/sirui/szse-t1-structural-20261026/z2-progress-archive-r01/compatibility.json`，SHA 为 `2f5914e8027cfea73a51b48de70bfbbaf44adedff98badd1dea84c9c5eff7bd4`；证明文件与该声明在同一受预算约束的持久控制目录，后续恢复读取这些精确文件。
+
+最新指定前缀盘点（2026-10-26T06:06:58.614891+00:00）包含压缩件、原日志和准备证据：Z1+Z2 实存 1,063,196,421 字节，正式采集 178,328,249 字节。若条件移除五份已验证可恢复的原日志，净释放 117,947,671 字节；按同一第五日公式外推为 8,666,391,622 字节（约 8.67 GB），低于原定 20 GB 包络。该预测尚未包含本次释放计划文档自身的小额写入；恢复前重做完整账户、任务、控制和热暂存准入，不放宽上限。
+
+已准备的释放清单只含本运行五份 `scheduler_progress.jsonl`，绑定原对象 ETag、完整 SHA、压缩件、凭证和对应签收日；持久位置为运行根的 `progress-originals-release-plan.json`。执行须再次核对无运行引用及原/压缩身份，按 `Objects.delete` 的 If-Match 条件逐项释放，确认原对象缺失并再次验证压缩读取和日级续跑。支持日包、输入、调度清单、旧 v7、六核、旧运行包和 r05 均保留。
+
+**当前状态：准备完成，尚未释放原日志或恢复派发。** 按 PLAN 第 6 节“停止派发新日期，保留现场，报告后等待处理”，待确定采用该方案后执行释放、容量复核与恢复。最新核对无任务运行引用；第六日未派发。完整证据为 `z2-progress-archive-r02-result.json` 与 `z2-progress-originals-release-plan.json`，分发为 `z2-progress-archive-sync-preflight.json`、`z2-progress-archive-sync.json` 和 `z2-progress-archive-r02-launch.json`。wenjie 未因本次恢复准备同步或运行，H0 原准入缺口仍待处理。
