@@ -1,13 +1,16 @@
 """Capacity checks at accepted date boundaries for the T1 structural campaign."""
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 import json
 import os
 from pathlib import Path
 import re
 import stat
 import subprocess
+import tempfile
 import time
+from types import SimpleNamespace
 from _storage_reads import storage_read
 
 ENVELOPE = 20_000_000_000
@@ -57,14 +60,41 @@ def local_bytes(root):
     return size
 
 
+def tree_sizes(client, prefix, *, scratch_root):
+    from cleanup_wangly_s3 import tree_inventory
+    local_bytes(scratch_root)
+    scratch_root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='inventory-', dir=scratch_root) as temporary:
+        folder = Path(temporary)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            result = tree_inventory(SimpleNamespace(page=partial(storage_read, client.page)),
+                prefix, folder, max_pages=4096, seconds=900, page_size=200, page_executor=pool)
+        if not result['complete'] or result.get('error') or result.get('blocked'):
+            raise ValueError('T1 full tree inventory is incomplete')
+        sizes = {}
+        for index in range(1, result['pages'] + 1):
+            page = json.loads((folder / f'page-{index:05d}.json').read_text())
+            for row in page['rows']:
+                key, size = row['key'], row['bytes']
+                if (not key.startswith(prefix) or key in sizes
+                        or type(size) is not int or size < 0):
+                    raise ValueError('T1 storage inventory has duplicate or invalid objects')
+                sizes[key] = size
+        if (len(sizes) != result['objects'] or len(sizes) > 12_800
+                or sum(sizes.values()) != result['logical_bytes']):
+            raise ValueError('T1 tree inventory totals differ')
+        return sizes
+
+
 class T1RetainedInventory:
     """累计单一写入方的已签收对象，定期核对整个任务前缀。"""
 
-    def __init__(self, client, prefix, production_prefix, *, listing_client=None):
+    def __init__(self, client, prefix, production_prefix, *, listing_client=None, full_listing=None):
         if not prefix.endswith('/') or not production_prefix.startswith(prefix):
             raise ValueError('T1 inventory prefixes differ')
         self.client, self.prefix, self.production_prefix = client, prefix, production_prefix
         self.listing_client = client if listing_client is None else listing_client
+        self.full_listing = self._list if full_listing is None else full_listing
         self.sizes = None
 
     def _list(self, prefix):
@@ -91,7 +121,7 @@ class T1RetainedInventory:
         raise ValueError('T1 storage inventory exceeds its bounded page count')
 
     def refresh(self):
-        self.sizes = self._list(self.prefix)
+        self.sizes = self.full_listing(self.prefix)
 
     def record(self, key, size):
         if self.sizes is None or not key.startswith(self.prefix) or type(size) is not int or size < 0:
@@ -130,7 +160,7 @@ class T1RetainedInventory:
         self.sizes = updated
 
     def reconcile(self):
-        observed = self._list(self.prefix)
+        observed = self.full_listing(self.prefix)
         if observed != self.sizes:
             expected = self.sizes or {}
             changed = sorted(key for key in set(observed) | set(expected)
@@ -159,8 +189,10 @@ class T1StorageBudget:
         self.prefix = self.task.relative_to('/home/wangly/hdd-store').as_posix() + '/'
         self.production_prefix = self.output.relative_to('/home/wangly/hdd-store').as_posix() + '/'
         self.daily = daily
+        listing_client = Objects(timeout=90)
         self.inventory = T1RetainedInventory(self.client, self.prefix, self.production_prefix,
-                                             listing_client=Objects(timeout=90))
+            listing_client=listing_client,
+            full_listing=partial(tree_sizes, listing_client, scratch_root=self.scratch))
 
     def checkpoint(self, rows_by_date, *, day=None, day_seconds=None):
         started = time.perf_counter()

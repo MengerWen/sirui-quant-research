@@ -130,6 +130,64 @@ def test_inventory_uses_dedicated_listing_client_and_original_head_client():
     assert len(head_calls) == 6
 
 
+def tree_fixture(objects):
+    from types import SimpleNamespace
+    def page(prefix, *, token=None, delimiter=None, limit=None):
+        assert token is None and delimiter == '/' and limit == 200
+        rows, children = [], set()
+        for key, size in sorted(objects.items()):
+            if not key.startswith(prefix):
+                continue
+            relative = key[len(prefix):]
+            if '/' in relative:
+                children.add(prefix + relative.split('/', 1)[0] + '/')
+            else:
+                rows.append(dict(key=key, bytes=size))
+        return dict(rows=rows, children=sorted(children), complete=True, next_token=None)
+    return SimpleNamespace(page=page)
+
+
+def test_tree_inventory_keeps_directory_markers_and_all_nested_objects(tmp_path):
+    import _open5m_t1_storage as storage
+    prefix = 'outputs/sirui/t1-test/'
+    objects = {prefix: 0, prefix + 'manifest.json': 10, prefix + 'date=2026-04-15/': 0,
+               prefix + 'date=2026-04-15/pack.arrow': 200,
+               prefix + 'date=2026-04-16/receipt.json': 30}
+    assert storage.tree_sizes(tree_fixture(objects), prefix, scratch_root=tmp_path) == objects
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize('size', [-1, 1.5])
+def test_tree_inventory_rejects_invalid_sizes(tmp_path, size):
+    import _open5m_t1_storage as storage
+    prefix = 'outputs/sirui/t1-test/'
+    with pytest.raises(ValueError, match='invalid objects'):
+        storage.tree_sizes(tree_fixture({prefix + 'pack': size}), prefix, scratch_root=tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_incomplete_tree_does_not_replace_accepted_inventory(tmp_path):
+    from functools import partial
+    import _open5m_t1_storage as storage
+    from cleanup_wangly_s3 import StorageError
+    prefix = 'outputs/sirui/t1-test/'
+    objects = {prefix + 'manifest.json': 10, prefix + 'day/pack': 200}
+    client = tree_fixture(objects)
+    inventory = storage.T1RetainedInventory(client, prefix, prefix,
+        full_listing=partial(storage.tree_sizes, client, scratch_root=tmp_path))
+    inventory.refresh()
+    original = client.page
+    def page(current, **kwargs):
+        if current.endswith('day/'):
+            raise StorageError(403, 'AccessDenied')
+        return original(current, **kwargs)
+    client.page = page
+    with pytest.raises(ValueError, match='incomplete'):
+        inventory.refresh()
+    assert inventory.sizes == objects
+    assert not list(tmp_path.iterdir())
+
+
 @pytest.mark.parametrize('change', ['new', 'removed', 'resized'])
 def test_full_reconciliation_rejects_unregistered_changes(change):
     inventory, objects, _, prefix, _ = inventory_fixture()
