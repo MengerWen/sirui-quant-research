@@ -127,6 +127,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 materialized_day_limit=args.materialized_day_limit, worker_internal_threads=1,
                 resume=args.resume, phase="evaluation", output_root=args.output_root, preregister_path=registry_path,
                 feature_manifest_path=getattr(args, "feature_manifest", None),
+                scope_runtime_contrast=getattr(args, "scope_runtime_contrast", None),
                 priority_dates=tuple(day for day in getattr(args, "priority_dates", ()) if day in dates),
                 range_priority_codes_by_date={args.date: tuple(getattr(args, "range_priority_code", ()))},
                 frozen_parameters_by_window={window.window_id: args.runtime_parameters},
@@ -228,6 +229,8 @@ def run(args):
     if include_sse:
         args.exchange='XSHG'
     dates = [args.date] if args.date else runtime["kernel_calibration"]["dates"]
+    from algobench.formal_scope_runtime import validate_contrast_dates
+    validate_contrast_dates(getattr(args, "scope_runtime_contrast", None), dates)
     if getattr(args, "range_priority_code", ()) and not args.date:
         raise ValueError("measured range priority requires one explicit date")
     if getattr(args, "priority_dates_file", None):
@@ -242,16 +245,25 @@ def run(args):
     if runtime.get("structural_benchmark_only", False) and dates != runtime["structural_calibration"]["dates"]:
         raise ValueError("benchmark parameters cannot be used on other dates")
     registry_path = ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml"
-    registry = load_count_proxy_registry(registry_path,
-        historical_registration=bool(getattr(args, "feature_manifest", None)))
-    if registry.schema_version != COUNT_PROXY_RAW_BANK_SCHEMA_VERSION:
-        raise ValueError("raw-bank registry is required")
     if getattr(args, "feature_manifest", None):
         if args.build_labels or getattr(args, "exchange", "XSHE") != "XSHE":
             raise ValueError("model328 old-source mode requires XSHE factor-only computation")
-        from algobench.formal_feature_scope import scoped_registry
+        from algobench.formal_model328_manifest import load_feature_registry
+        registry = load_feature_registry(args.feature_manifest)
+        registry_path = registry.path
+    else:
+        registry = load_count_proxy_registry(registry_path)
+    if registry.schema_version != COUNT_PROXY_RAW_BANK_SCHEMA_VERSION:
+        raise ValueError("raw-bank registry is required")
+    contrast = getattr(args, "scope_runtime_contrast", None)
+    if contrast is not None:
         from algobench.formal_model328_manifest import load_feature_manifest
-        registry = scoped_registry(registry, load_feature_manifest(args.feature_manifest))
+        from algobench.formal_runtime_v2 import current_replay_parameter_binding
+        from algobench.formal_scope_runtime import validate_scope_binding
+        if args.build_labels or not args.feature_manifest:
+            raise ValueError("Z3-C requires an explicit factor-only scope")
+        validate_scope_binding(load_feature_manifest(args.feature_manifest), current_replay_parameter_binding(runtime),
+            runtime_sha256=hashlib.sha256(args.runtime_parameters.read_bytes()).hexdigest(), comparison_old_runtime=True)
     gate = load_frozen_gate_bundle(args.runtime_parameters, window_spec=window)
     cfg = load_config(args.config)
     if not args.preflight_only and getattr(args, 'quote_tick_validation_root', None) is None:
@@ -281,6 +293,7 @@ def run(args):
         "dates": dates, "runtime_content_sha256": runtime["bundle_content_sha256"],
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(),
         "feature_manifest": effective.get("feature_manifest"),
+        **({"scope_runtime_contrast": contrast} if contrast else {}),
         "date_schedule": effective.get("date_schedule"),
         "range_priority_codes": effective.get("range_priority_codes", []),
         "pair_batch_workers": getattr(args, "pair_batch_workers", 1),
@@ -303,6 +316,7 @@ def run(args):
     write_control_json(args, args.output_root / "effective_config.json", effective)
     validate_matching_references(args.output_root / "f40_references")
     result = {"schema_version": "open5m-raw-bank-run-v1", "business_revision": revision,
+        **({"scope_runtime_contrast": contrast} if contrast else {}),
         "feature_manifest": effective.get("feature_manifest"),
         "dates": dates, "runtime_parameters": str(args.runtime_parameters.resolve()), "runtime_content_sha256": runtime["bundle_content_sha256"],
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(), "full_factor_bank_benchmark": bool(args.date and not args.diagnostic_stock),
@@ -388,6 +402,7 @@ def main(argv=None, *, scheduler_factory=None, day_finalizer=None, day_manifest_
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--feature-manifest", type=Path, help="Frozen 328-input manifest selecting the 256 old outputs")
+    parser.add_argument("--scope-runtime-contrast", choices=("z3_c_old_runtime",))
     parser.add_argument("--priority-dates-file", type=Path, help="Execution priority; canonical coverage remains sorted")
     parser.add_argument("--runtime-parameters", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)

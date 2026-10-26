@@ -1384,6 +1384,7 @@ class FormalPanelConsumer:
     output_root: Path
     preregister_path: Path = DEFAULT_FORMAL_FACTOR_PREREGISTER
     feature_manifest_path: Path | None = None
+    scope_runtime_contrast: str | None = None
     frozen_parameters_path: Path | None = DEFAULT_FORMAL_PARAMS_FROZEN
     phase: str = "all"
     emit_progress: bool = False
@@ -1602,6 +1603,7 @@ class FormalPanelConsumer:
             self.frozen_gate_bundle_hash,
             self.frozen_calibration_replay_through_date,
             feature_manifest_path=str(self.feature_manifest_path.resolve()) if self.feature_manifest_path else None,
+            scope_runtime_contrast=self.scope_runtime_contrast,
             replay_options=self.replay_options,
         )
         pair_execution = engine.pair_execution_plan().require_valid()
@@ -1979,6 +1981,7 @@ def _cached_engine(
     capture_order_scores: bool = False,
     feature_manifest_path: str | None = None,
     replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
+    scope_runtime_contrast: str | None = None,
 ) -> FormalFactorEngine:
     from ..formal_scorers import build_formal_scorer_registry
 
@@ -1988,6 +1991,7 @@ def _cached_engine(
             frozen_parameters_path=frozen_parameters_path,
             window_spec=window_spec,
             feature_manifest_path=feature_manifest_path,
+            scope_runtime_contrast=scope_runtime_contrast,
         ),
         scorer_registry=build_formal_scorer_registry(),
         config=EngineConfig(
@@ -2409,6 +2413,7 @@ def run_formal_windows(
     day_manifest_ready=None,
     preregister_path: str | Path = DEFAULT_FORMAL_FACTOR_PREREGISTER,
     feature_manifest_path: str | Path | None = None,
+    scope_runtime_contrast: str | None = None,
     priority_dates: Sequence[str] = (),
     range_priority_codes_by_date: Mapping[str, Sequence[str]] | None = None,
     frozen_parameters_by_window: Mapping[str, str | Path | None] | None = None,
@@ -2504,6 +2509,7 @@ def run_formal_windows(
         engines=engines,
         preregister_path=preregister_path,
         feature_manifest_path=feature_manifest_path,
+        scope_runtime_contrast=scope_runtime_contrast,
         frozen_parameters_by_window=frozen_parameters_by_window,
         candidate_gate_configs_by_window=candidate_gate_configs_by_window,
         frozen_gate_bundle_hashes_by_window=frozen_gate_bundle_hashes_by_window,
@@ -5604,6 +5610,12 @@ class _WindowExecution:
         self.day_manifest_ready = self.spec.dependencies.day_manifest_ready
         self.preregister_path = self.spec.preregister_path
         self.feature_manifest_path = self.spec.feature_manifest_path
+        self.scope_runtime_contrast = self.spec.scope_runtime_contrast
+        if self.scope_runtime_contrast is not None:
+            from ..formal_scope_runtime import validate_contrast_dates
+            validate_contrast_dates(self.scope_runtime_contrast, self.spec.scope.dates or ())
+            if self.spec.engines is not None or self.spec.build_labels:
+                raise ValueError("Z3-C requires a fresh factor-only engine")
         self.priority_dates = self.spec.scope.priority_dates
         self.range_priority_codes_by_date = self.spec.scope.range_priority_codes_by_date
         self.frozen_parameters_by_window = self.spec.frozen_parameters_by_window
@@ -5854,6 +5866,7 @@ class _WindowExecution:
                         frozen_parameters_path=self.frozen_path,
                         window_spec=self.window,
                         feature_manifest_path=self.feature_manifest_path,
+                        scope_runtime_contrast=self.scope_runtime_contrast,
                     ),
                     scorer_registry=self.build_formal_scorer_registry(),
                     config=EngineConfig(
@@ -6349,6 +6362,7 @@ class _WindowExecution:
                     output_root=self.root,
                     preregister_path=Path(self.preregister_path),
                     feature_manifest_path=Path(self.feature_manifest_path) if self.feature_manifest_path else None,
+                    scope_runtime_contrast=self.scope_runtime_contrast,
                     frozen_parameters_path=Path(
                         (
                             self.frozen_by_window[self.window.window_id]

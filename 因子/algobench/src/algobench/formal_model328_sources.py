@@ -199,6 +199,12 @@ class ModelSources:
                 "--derived-bucket-count", str(self.resources.get("derived_bucket_count", 64))]
         if self.resources.get("f40_candidate_spool", True):
             argv.append("--f40-candidate-spool")
+        if self.preflight.get("scope_runtime_mode") == "z3_c_old_runtime":
+            from .formal_scope_runtime import validate_contrast_dates
+            validate_contrast_dates(self.preflight["scope_runtime_mode"], [day])
+            if self.identity.get("scope_runtime_mode") != self.preflight["scope_runtime_mode"]:
+                raise SourceFailure("scope/runtime contrast differs from its preflight")
+            argv.extend(["--scope-runtime-contrast", self.preflight["scope_runtime_mode"]])
         if self.resources.get("streaming_day_bucket_bytes", 0):
             argv.extend(["--streaming-day-bucket-bytes", str(self.resources["streaming_day_bucket_bytes"])])
         argv.extend(["--f40-candidate-memory-mib", str(self.resources.get("f40_candidate_memory_mib", 16))])

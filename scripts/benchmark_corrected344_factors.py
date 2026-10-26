@@ -18,7 +18,7 @@ for name in ("因子/algobench/src", "lv2_snapshot_workspace/src", "scripts"):
 
 from algobench.config import load_config
 from algobench.formal_calibration_scope import FULL_DATES_SHA256
-from algobench.formal_corrected344_manifest import DEFAULT_SCOPE, load_corrected344_manifest
+from algobench.formal_corrected344_manifest import DEFAULT_SCOPE, CURRENT_METHOD_SCOPE, load_corrected344_manifest
 from algobench.formal_factor_performance_contract import business_code_identity, complete_process_sample
 from algobench.formal_factor_resources import observe_scope_resources
 from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES, business_clock
@@ -34,6 +34,17 @@ from algobench.formal_runtime_v2 import current_replay_parameter_binding
 from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.paths import rqdata_batch_manifest_path
 from run_szse_model328_factor_benchmark import cache_identity, complete_current_source
+
+from algobench.formal_scope_runtime import Z3_OLD_RUNTIME_SHA, validate_scope_binding, validate_contrast_dates
+
+
+def manifest_for_identity(identity):
+    expected = identity["scientific_identity"]["feature_manifest_sha256"]
+    for path in (DEFAULT_SCOPE, CURRENT_METHOD_SCOPE):
+        manifest = load_corrected344_manifest(path)
+        if manifest["content_sha256"] == expected:
+            return manifest
+    raise ValueError("benchmark feature scope is not a registered 344 scope")
 
 
 def revision(expected):
@@ -64,8 +75,11 @@ def prepare(args):
         raise ValueError("accepted runtime file SHA-256 differs")
     runtime = json.loads(args.runtime_parameters.read_text())
     binding = current_replay_parameter_binding(runtime)
-    if binding["schema_version"] != "frozen-replay-parameter-binding-corrected-344-v1":
-        raise ValueError("benchmark requires the accepted corrected-344 global kernels")
+    scope_path = getattr(args, "feature_manifest", DEFAULT_SCOPE)
+    manifest = load_corrected344_manifest(scope_path)
+    scope_mode = validate_scope_binding(manifest, binding,
+        runtime_sha256=args.expected_runtime_sha256,
+        comparison_old_runtime=getattr(args, "comparison_old_runtime", False))
     dates = runtime["kernel_calibration"]["dates"]
     manifest_path = args.collection_root / "daily_supports/manifest.json"
     collection, collection_sha = publisher.read_json(manifest_path, with_sha256=True)
@@ -89,6 +103,7 @@ def prepare(args):
         rows = list(pool.map(read, collection["files"]))
     selection = select_p75(rows, dates)
     selected = selection["selected"]
+    validate_contrast_dates(scope_mode if scope_mode != "matched" else None, [selected["date"]])
     cfg = load_config(args.config)
     if load_formal_dates(cfg, start_date=dates[0], end_date=dates[-1]) != dates:
         raise ValueError("formal L1 calendar differs from the frozen parameters")
@@ -98,14 +113,14 @@ def prepare(args):
         raise ValueError("selected full stock universe differs from its source receipt")
     quote = load_cached_quote_tick_validations(universe, [selected["date"]],
         root=args.quote_tick_validation_root, window_token="win_0930_0935")[selected["date"]]
-    manifest = load_corrected344_manifest()
     resources = json.loads(args.resource_config.read_text())
     resource_settings(resources)
     result = dict(schema_version="corrected-344-single-day-input-preflight-v1", status="accepted",
         revision=args.expected_revision, selected_date=selected["date"], canonical_dates=dates,
         fixed_inputs=dict(runtime=file_identity(args.runtime_parameters)), config=file_identity(args.config),
         l1_manifest=file_identity(rqdata_batch_manifest_path(cfg.output_root)),
-        feature_manifest=file_identity(DEFAULT_SCOPE), feature_manifest_sha256=manifest["content_sha256"],
+        feature_manifest=file_identity(scope_path), feature_manifest_sha256=manifest["content_sha256"],
+        scope_runtime_mode=scope_mode,
         registry_hashes=manifest["registry_hashes"], source_counts=manifest["source_counts"],
         runtime_content_sha256=runtime["bundle_content_sha256"], replay_parameter_binding=binding,
         stock_keys_sha256={selected["date"]: content_hash(codes)},
@@ -137,10 +152,18 @@ def load_identity(args):
             or preflight.get("content_sha256") != content_hash({k: v for k, v in preflight.items() if k != "content_sha256"})
             or preflight.get("selected_date") != args.date):
         raise ValueError("corrected-344 single-day preflight identity differs")
-    manifest = load_corrected344_manifest()
     verify_preflight_files(preflight)
+    manifest = load_corrected344_manifest(preflight["feature_manifest"]["path"])
     runtime = json.loads(Path(preflight["fixed_inputs"]["runtime"]["path"]).read_text())
-    if (current_replay_parameter_binding(runtime) != preflight["replay_parameter_binding"]
+    binding = current_replay_parameter_binding(runtime)
+    mode = preflight.get("scope_runtime_mode", "matched")
+    if mode not in ("matched", "z3_c_old_runtime"):
+        raise ValueError("unknown benchmark scope/runtime mode")
+    validate_contrast_dates(mode if mode != "matched" else None, [args.date])
+    validate_scope_binding(manifest, binding,
+        runtime_sha256=preflight["fixed_inputs"]["runtime"]["file_sha256"],
+        comparison_old_runtime=mode == "z3_c_old_runtime")
+    if (binding != preflight["replay_parameter_binding"]
             or manifest["content_sha256"] != preflight["feature_manifest_sha256"]):
         raise ValueError("factor scope or frozen parameter binding changed")
     resources = json.loads(args.resource_config.read_text())
@@ -164,6 +187,8 @@ def load_identity(args):
             feature_manifest_sha256=manifest["content_sha256"], replay_parameter_binding=preflight["replay_parameter_binding"]),
         input_preflight_content_sha256=preflight["content_sha256"],
         business_code=business_code_identity(ROOT), performance_policy="record_only")
+    if "scope_runtime_mode" in preflight:
+        identity["scope_runtime_mode"] = mode
     return manifest, identity
 
 
@@ -192,7 +217,7 @@ def run(args):
         scratch_root=str(args.scratch_root), hot_root=str(args.hot_root))
     store.write_json("run_identity.json", identity)
     store.write_json("benchmark_startup.json", header)
-    args.feature_manifest = DEFAULT_SCOPE
+    args.feature_manifest = Path(json.loads(args.input_preflight.read_text())["feature_manifest"]["path"])
     adapters = source_adapters(args, identity, manifest)
     started = business_clock()
     phases = []
@@ -222,7 +247,7 @@ def accept(args):
     publisher = object_publication_settings(args)
     identity = publisher.read_json(args.output_root / "run_identity.json")
     header = publisher.read_json(args.output_root / "benchmark_startup.json")
-    manifest = load_corrected344_manifest()
+    manifest = manifest_for_identity(identity)
     store = ReceiptStore(args.output_root, args.hot_root, identity, manifest, publisher=publisher)
     guard = json.loads(args.guard_manifest.read_text())
     sample = complete_process_sample(store, header["dates"][0], header, guard, guard_path=args.guard_manifest)
@@ -241,6 +266,8 @@ def main():
         prep.add_argument("--" + name, type=Path, required=True)
     prep.add_argument("--expected-runtime-sha256", required=True)
     prep.add_argument("--expected-revision", required=True)
+    prep.add_argument("--feature-manifest", type=Path, default=DEFAULT_SCOPE)
+    prep.add_argument("--comparison-old-runtime", action="store_true")
     business = sub.add_parser("run")
     for name in ("input-preflight", "resource-config", "output-root", "scratch-root", "hot-root"):
         business.add_argument("--" + name, type=Path, required=True)

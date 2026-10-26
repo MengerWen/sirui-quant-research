@@ -188,6 +188,7 @@ class FormalRunSpec:
     engines: Mapping[str, FormalFactorEngine] | None = None
     preregister_path: str | Path = DEFAULT_FORMAL_FACTOR_PREREGISTER
     feature_manifest_path: str | Path | None = None
+    scope_runtime_contrast: str | None = None
     frozen_parameters_by_window: Mapping[str, str | Path | None] | None = None
     candidate_gate_configs_by_window: Mapping[str, CandidateGateConfig] | None = None
     frozen_gate_bundle_hashes_by_window: Mapping[str, str] | None = None

@@ -121,17 +121,19 @@ def test_old_acceptance_reads_authoritative_control_records_before_contract_chec
     assert not root.exists()
 
 
-def test_corrected344_acceptance_resolves_frozen_registry_before_panel_readback(tmp_path, monkeypatch):
+@pytest.mark.parametrize("version", [1, 3])
+def test_corrected344_acceptance_resolves_frozen_registry_before_panel_readback(tmp_path, monkeypatch, version):
     import json
     import build_open5m_raw_bank_acceptance as acceptance
-    from algobench.formal_corrected344_manifest import DEFAULT_SCOPE, load_corrected344_manifest
+    from algobench.formal_corrected344_manifest import DEFAULT_SCOPE, CURRENT_METHOD_SCOPE, load_corrected344_manifest
     from algobench.formal_model328_manifest import source_columns
     from algobench.formal_raw_bank_startup import file_identity
     from algobench import formal_factor_resources
-    scope = load_corrected344_manifest()
+    scope_path = DEFAULT_SCOPE if version == 1 else CURRENT_METHOD_SCOPE
+    scope = load_corrected344_manifest(scope_path)
     columns = list(source_columns(scope, "old"))
     day = "2026-03-19"
-    feature = dict(**file_identity(DEFAULT_SCOPE), content_sha256=scope["content_sha256"])
+    feature = dict(**file_identity(scope_path), content_sha256=scope["content_sha256"])
     panel = tmp_path / "panel.parquet"
     panel.write_bytes(b"readback fixture")
     result = dict(feature_manifest=feature, dates=[day], passed=True, business_revision="producer",

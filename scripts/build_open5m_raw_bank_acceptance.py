@@ -172,15 +172,22 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
     if set(manifests) != set(result["dates"]) or len(files) != len(result["dates"]):
         raise ValueError("missing completed factor dates or shards")
     all_columns = config["registry"]["formal_columns"] + config["registry"]["diagnostic_columns"]
+    from algobench.formal_scope_runtime import validate_contrast_dates
+    contrast = result.get("scope_runtime_contrast")
+    if contrast != config.get("scope_runtime_contrast"):
+        raise ValueError("scope/runtime contrast changed after startup")
+    validate_contrast_dates(contrast, result["dates"])
+    if contrast:
+        acceptance["scope_runtime_contrast"] = contrast
     from algobench.formal_preregister_loader import load_count_proxy_registry
     from algobench.formal_window_state_comparison import verify_current_state_projections
     from algobench.formal_purpose_version_comparison import verify_current_purpose_projections
     from algobench.formal_context_version_comparison import verify_current_context_projections
-    registry = load_count_proxy_registry(ROOT/"PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml",
-        historical_registration=bool(feature))
     if feature:
-        from algobench.formal_feature_scope import scoped_registry
-        registry = scoped_registry(registry, load_feature_manifest(feature["path"]))
+        from algobench.formal_model328_manifest import load_feature_registry
+        registry = load_feature_registry(feature["path"])
+    else:
+        registry = load_count_proxy_registry(ROOT/"PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml")
     state_comparisons = []
     purpose_comparisons = []
     context_comparisons = []

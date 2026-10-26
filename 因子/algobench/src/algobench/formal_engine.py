@@ -675,6 +675,7 @@ class PreregisterCatalog:
         frozen_parameters_path: str | Path | None = DEFAULT_FORMAL_PARAMS_FROZEN,
         window_spec: FactorWindowSpec | None = None,
         feature_manifest_path: str | Path | None = None,
+        scope_runtime_contrast: str | None = None,
     ) -> "PreregisterCatalog":
         document = load_preregister_document(path)
         count_proxy_registry = (
@@ -704,12 +705,23 @@ class PreregisterCatalog:
                         frozen_path, window_spec
                     )
                 frozen_document = load_yaml_document(frozen_path)
-                if frozen_document.get("schema_version") in ("formal_open5m_runtime_parameters_corrected_344_v1", "formal_open5m_runtime_parameters_corrected_344_v2"):
+                if scope_runtime_contrast is not None:
+                    from .formal_scope_runtime import Z3_CONTRAST, validate_scope_binding
+                    from .formal_runtime_v2 import current_replay_parameter_binding
+                    if scope_runtime_contrast != Z3_CONTRAST or manifest is None:
+                        raise ValueError("unsupported scope/runtime contrast")
+                    validate_scope_binding(manifest, current_replay_parameter_binding(frozen_document),
+                        runtime_sha256=hashlib.sha256(frozen_path.read_bytes()).hexdigest(),
+                        comparison_old_runtime=True)
+                    document["scope_runtime_contrast"] = scope_runtime_contrast
+                elif frozen_document.get("schema_version") in ("formal_open5m_runtime_parameters_corrected_344_v1", "formal_open5m_runtime_parameters_corrected_344_v2"):
                     if manifest is None or manifest["content_sha256"] != frozen_document.get("feature_scope_identity", {}).get("content_sha256"):
                         raise ValueError("corrected 344 runtime requires its exact feature manifest before replay")
                 if window_spec is not None:
                     _validate_frozen_window(frozen_document, window_spec)
                 document = _merge_frozen_parameters(document, frozen_document)
+        if scope_runtime_contrast is not None and "scope_runtime_contrast" not in document:
+            raise ValueError("scope/runtime contrast requires a verified frozen runtime")
         catalog = cls.from_document(
             document,
             count_proxy_registry=count_proxy_registry,
@@ -2078,6 +2090,10 @@ class FormalFactorEngine:
         factor_input: FactorInput | None = None,
         event_prestate_observer: Callable | None = None,
     ) -> FormalStockDayResult:
+        if self.catalog._document.get("scope_runtime_contrast"):
+            from .formal_scope_runtime import validate_contrast_dates
+            _, contrast_date = _stock_day_identity(events, code=code, date=date)
+            validate_contrast_dates(self.catalog._document["scope_runtime_contrast"], [contrast_date])
         if self._kernel_table is not None:
             resolved_code, resolved_date = _stock_day_identity(events, code=code, date=date)
             if self._bound_stock_day is None:

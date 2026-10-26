@@ -129,6 +129,20 @@ def load_feature_manifest(path):
     return validate_feature_manifest(json.loads(Path(path).read_text(encoding="utf-8")))
 
 
+def load_feature_registry(path):
+    """Bind scoring and acceptance to the same validated scope and registration."""
+    from .formal_corrected344_manifest import CURRENT_METHOD_REGISTRY
+    from .formal_feature_scope import scoped_registry
+    manifest = load_feature_manifest(path)
+    current = manifest["schema_version"] == "open5m-corrected-344-scope-v3"
+    # The validated scope pins the complete manifest, including definition versions.
+    registry = load_count_proxy_registry(CURRENT_METHOD_REGISTRY if current else OLD_REGISTRY,
+                                        historical_registration=True)
+    if registry.registry_hash != manifest["registry_hashes"]["old"]:
+        raise ValueError("feature scope and source registration differ")
+    return scoped_registry(registry, manifest)
+
+
 def source_columns(document, source):
     if source not in SOURCE_COUNTS:
         raise ValueError("unknown factor source")

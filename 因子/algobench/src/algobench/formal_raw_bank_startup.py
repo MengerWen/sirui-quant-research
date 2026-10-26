@@ -221,6 +221,8 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
                 historical_registration=True), manifest)}
     return {
         "feature_manifest": feature_identity,
+        **({"scope_runtime_contrast": args.scope_runtime_contrast}
+           if getattr(args, "scope_runtime_contrast", None) else {}),
         "date_schedule": {"canonical_dates_sha256": list_identity(dates), "priority_dates": list(priority),
             "execution_dates": list(ordered_dates(selected, tuple(day for day in priority if day in selected)))},
         "schema_version": "open5m-raw-bank-startup-v1",
