@@ -463,7 +463,13 @@ def _kernel_object_publication():
 
 def _object_publication_for(path):
     from algobench.artifact_io import ObjectPublication
-    return ObjectPublication.for_path(path)
+    publication = ObjectPublication.for_path(path)
+    if publication is not None:
+        return publication
+    value = os.path.abspath(os.path.expanduser(os.fspath(path)))
+    if os.name == 'posix' and value.startswith('/home/wenjie/hdd-store/'):
+        return ObjectPublication('/home/wenjie/hdd-store', 'quota/wenjie')
+    return None
 
 
 def _artifact_path(path):

@@ -3,9 +3,30 @@ from pathlib import Path
 import sys
 
 import pandas as pd
+import os
+import pytest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import benchmark_factor_kernel_days as benchmark
+
+
+def test_bounded_kernel_config_keeps_six_scale_formulas_and_binds_current_metadata():
+    import yaml
+    root=benchmark.kernel.REPO_ROOT/'因子/algobench/configs'
+    old=yaml.safe_load((root/'formal_kernel_calibration_open5m_corrected_344_v1.yaml').read_text(encoding='utf-8'))
+    path=root/'formal_kernel_calibration_open5m_day_pipeline_v1.yaml'
+    current=yaml.safe_load(path.read_text(encoding='utf-8'))
+    old['provenance']['replay_options']['market_contracts']['XSHG']='sse-native-resting-v2'
+    assert old==current
+    assert benchmark.kernel.load_full_period_calibration_config(path).market=='szse'
+
+
+@pytest.mark.skipif(os.name!='posix',reason='canonical Linux object mounts')
+def test_kernel_publication_selects_the_connected_account_without_mount_writes():
+    first=benchmark.kernel._object_publication_for('/home/wenjie/hdd-store/outputs/sirui/result.json')
+    second=benchmark.kernel._object_publication_for('/home/wangly/hdd-store/outputs/sirui/result.json')
+    assert first.prefix=='quota/wenjie' and second.prefix=='sirui-wangly/wangly'
+    assert benchmark.kernel._object_publication_for('/tmp/local-result.json') is None
 
 
 def test_kernel_comparison_keeps_every_support_and_numeric_field_but_excludes_timing(monkeypatch):

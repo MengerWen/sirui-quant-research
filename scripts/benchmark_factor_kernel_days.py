@@ -66,7 +66,7 @@ def run(args):
     budget=KernelBudget(control/'query-budget')
     budget.value['XSHE'].update(max_queries=1000,max_bytes=20_000_000_000)
     budget.install('factor-speed-kernel-two-days')
-    argv=['--config',str(kernel.REPO_ROOT/'因子/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml'),
+    argv=['--config',str(kernel.REPO_ROOT/'因子/algobench/configs/formal_kernel_calibration_open5m_day_pipeline_v1.yaml'),
         '--start-date',DATES[0],'--end-date',DATES[-1],'--output-root',str(output),
         '--scratch-root',str(scratch),'--hot-root',str(hot),'--revision',args.expected_revision,
         '--extract-workers','1','--compute-workers','12','--compute-workers-after-extraction','16',
