@@ -1,0 +1,32 @@
+{
+  "schema_version": "production-pair-linux-regression-v1",
+  "revision": "323b28ba9badbe71135140f2470a39d094477db9",
+  "guard_sha256": "7ef5143f0d57c06e763cbcbed0b87920480ca811e28a3cf10435e70206668b57",
+  "log_sha256": "03bb09f1c4669eb2e0362b2598e1a808800c0bed3512250d07d2a59bfe6af0b9",
+  "exit_code": 0,
+  "summary": "48 passed, 6 warnings in 6.37s",
+  "warnings": "=============================== warnings summary ===============================\ntests/test_production_pair_shards.py::test_production_glue_merges_children_checks_counts_and_releases_budget[True-False]\ntests/test_production_pair_shards.py::test_production_glue_merges_children_checks_counts_and_releases_budget[True-False]\ntests/test_production_pair_shards.py::test_production_glue_merges_children_checks_counts_and_releases_budget[True-False]\ntests/test_production_pair_shards.py::test_production_glue_merges_children_checks_counts_and_releases_budget[True-True]\ntests/test_production_pair_shards.py::test_production_glue_merges_children_checks_counts_and_releases_budget[True-True]\ntests/test_production_pair_shards.py::test_production_glue_merges_children_checks_counts_and_releases_budget[True-True]\n  /usr/lib/python3.14/multiprocessing/popen_fork.py:70: DeprecationWarning: This process (pid=1361814) is multi-threaded, use of fork() may lead to deadlocks in the child.\n    self.pid = os.fork()\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n48 passed, 6 warnings in 6.37s\n",
+  "source_files": [
+    {
+      "name": "guard.json",
+      "source_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/pair-shards-linux-unit-r01_20261026T182640Z_ec2629e455364646bd0b382e69d4f04d.json",
+      "bytes": 7329,
+      "sha256": "7ef5143f0d57c06e763cbcbed0b87920480ca811e28a3cf10435e70206668b57",
+      "observed_unix": 1793039371.4139836
+    },
+    {
+      "name": "launch.json",
+      "source_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/linux-unit-r01/launch.json",
+      "bytes": 1828,
+      "sha256": "2c1770f8258334d89919d4779ccf658d699f75ff4c0835d0e34b7aad269b5a6a",
+      "observed_unix": 1793039371.4140713
+    },
+    {
+      "name": "business.log",
+      "source_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/linux-unit-r01/business.log",
+      "bytes": 1299,
+      "sha256": "03bb09f1c4669eb2e0362b2598e1a808800c0bed3512250d07d2a59bfe6af0b9",
+      "observed_unix": 1793039371.414097
+    }
+  ]
+}

@@ -1,0 +1,306 @@
+{
+  "schema_version": "production-pair-stock-baseline-evidence-v1",
+  "date": "2024-12-30",
+  "code": "001391",
+  "revision": "886f2a14def231e6e235b5362235da8335f56b01",
+  "harness_sha256": "a13efdf913b57e18bac7c8bf6869e176e69e971a6cf54883c85ba9ba13f90838",
+  "scientific_identity": {
+    "runtime_sha256": "7e086abb8abf3f33a1e97228c8cc9e6ba115e9a9c5a0de2fcfa6ab604d59dd25",
+    "runtime_content_sha256": "e8ef0630316b62fd6da270471228caea6584ef0b5fb0286b8eac232b913c87e5",
+    "feature_scope_sha256": "fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18"
+  },
+  "allocation": {
+    "environment": {
+      "NUMPY_MADVISE_HUGEPAGE": "0",
+      "MIMALLOC_ALLOW_THP": "0",
+      "ARROW_DEFAULT_MEMORY_POOL": null
+    },
+    "arrow_memory_pool": "mimalloc",
+    "process_thp_enabled": 0
+  },
+  "measurements": {
+    "read": {
+      "wall_seconds": 0.4475085139274597,
+      "cpu_seconds": 0.9077449999999999,
+      "effective_cores": 2.028441854733391,
+      "memory_peak_bytes": 677212160
+    },
+    "old": {
+      "wall_seconds": 13529.9682614021,
+      "cpu_seconds": 13527.567026,
+      "effective_cores": 0.9998225246833025,
+      "memory_peak_bytes": 42388029440
+    },
+    "auxiliary": {
+      "wall_seconds": 22.595639070495963,
+      "cpu_seconds": 22.592357999999876,
+      "effective_cores": 0.9998547918699776,
+      "memory_peak_bytes": 42388029440
+    },
+    "through_scores": {
+      "wall_seconds": 13553.710367869586,
+      "cpu_seconds": 13551.763006000001,
+      "effective_cores": 0.9998563225997361,
+      "memory_peak_bytes": 42388029440
+    }
+  },
+  "resources": {
+    "scope": "/sys/fs/cgroup/user.slice/user-1005.slice/user@1005.service/app.slice/guard-pair-shards-baseline-001391-1c044d54.scope",
+    "memory_max_bytes": 107374182400,
+    "memory_peak_bytes": 149422080,
+    "swap_current_bytes": 0,
+    "cpu_cores": 16.0,
+    "events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "counts": {
+    "table_rows": {
+      "order": 683615,
+      "trade": 332076,
+      "cancel": 237188
+    },
+    "pair_reduction_counts": {
+      "pair_reduction_signature_count": 8,
+      "pair_reduction_group_count": 0,
+      "pair_reduction_burst_count": 0,
+      "pair_reduction_transform_count": 11,
+      "bbo_global_matching_spec_count": 2,
+      "response_output_count": 6,
+      "response_kernel_signature_count": 1,
+      "response_rule_count": 8,
+      "response_compute_group_count": 6,
+      "pair_reduction_accepted_batch_count": 744,
+      "pair_reduction_accepted_pair_rows": 692866228,
+      "pair_reduction_arrow_to_pandas_count": 0,
+      "pair_reduction_pandas_dataframe_build_count": 0,
+      "pair_reduction_pandas_dataframe_copy_count": 0,
+      "pair_reduction_pandas_dataframe_copy_estimated_bytes": 0
+    },
+    "pair_raw_time_window_count": 2387654560,
+    "pair_qty_gate_rejected_count": 1074961907,
+    "pair_limit_price_gate_rejected_count": 0,
+    "pair_quantity_unobservable_rejected_count": 0,
+    "pair_quantity_distance_rejected_count": 1074961907,
+    "pair_ordinary_price_unobservable_rejected_count": 0,
+    "pair_ordinary_price_distance_rejected_count": 0,
+    "pair_special_price_unobservable_rejected_count": 0,
+    "pair_gate_accepted_count": 694214003,
+    "pair_no_event_cap": true,
+    "pair_candidate_raw_pair_count": 2387654560,
+    "pair_candidate_basic_rejected_count": 618478650,
+    "pair_candidate_overlap_checked_count": 694214003,
+    "pair_candidate_accepted_pair_count": 692866228,
+    "pair_candidate_rows": 692866228,
+    "pair_candidate_batches": 744,
+    "pair_candidate_arrow_bytes": 772545844220,
+    "pair_candidate_max_raw_pairs": 1000000,
+    "pair_candidate_max_output_batch_rows": 999936,
+    "pair_candidate_enumerated": true,
+    "pair_candidate_materialized": false,
+    "pair_candidate_logical_fingerprint": "pair_candidate_fingerprint_v5:23f07c7d0985b22a73ed1db1f04921a7b292388b2e4ee18019840e0bf8279d2d",
+    "pair_candidate_replacement_order_id_count": 541419,
+    "pair_candidate_replacement_order_ids_hash": "aab27fd448659c8919eeefe01aeba9ee8b2d903ebe4bb247b014ad9397f55281",
+    "pair_candidate_persisted_column_count": 38,
+    "pair_candidate_derived_column_count": 6,
+    "pair_candidate_segment_rejected_count": 0,
+    "pair_candidate_missing_segment_rejected_count": 0,
+    "pair_candidate_replace_first_live_count": 263252647,
+    "pair_candidate_replace_first_traded_count": 84060743,
+    "pair_candidate_batch_row_bound": 250000,
+    "pair_stream_telemetry_enabled": true
+  },
+  "stock_day_phases": {
+    "input_validation": 0.021503455936908722,
+    "event_conversion": 1.5283772889524698,
+    "baseline_lookup": 5.6570395827293396e-05,
+    "shared_artifact_build_total": 13215.76806370914,
+    "baseline_validation": 7.070042192935944e-05,
+    "scorer_total": 283.37395411916077,
+    "aggregation_total": 19.99947790056467,
+    "pair_writer_open": 0.0,
+    "pair_batch_encode": 30.57829387485981,
+    "pair_batch_write": 0.0,
+    "pair_writer_close": 0.0,
+    "pair_internal_finalize": 0.0,
+    "pair_external_finalize": 0.0,
+    "pair_finalize_write": 0.0,
+    "event_window_prepare": 0.6083479728549719,
+    "event_prestate_build": 12.986192079260945,
+    "lifecycle_build": 5.424303067848086,
+    "event_replay_total": 18.41049514710903,
+    "event_replay_shadow_legacy": 0.0,
+    "event_replay_shadow_fused": 0.0,
+    "pair_prepare": 1.8102175071835518,
+    "pair_parquet_write": 0.0,
+    "pair_stream_prepare": 1.8102175071835518,
+    "pair_window_enumeration": 21.36562328785658,
+    "pair_overlap_lookup": 21.03906825184822,
+    "pair_arrow_encode": 30.57829387485981,
+    "pair_dispatch_total": 12924.969575224444,
+    "pair_dispatch_remainder": 4.5387497786432505,
+    "pair_parquet_consume": 0.0,
+    "pair_summary_consume": 80.7066953331232,
+    "pair_calibration_derive": 0.0,
+    "pair_calibration_hash": 0.0,
+    "pair_calibration_reduce": 0.0,
+    "pair_score_derive": 12573.773152871057,
+    "pair_score_reduce": 162.72659858874977,
+    "pair_sink_finish": 106.73203569091856,
+    "pair_fingerprint": 103.22437865287066,
+    "market_impacts_build": 7.064084144309163,
+    "shared_exactness_identity": 6.457286918535829,
+    "shared_artifact_unattributed": 0.0,
+    "worker_total": 13529.6066714935
+  },
+  "scorer_phase_seconds": {
+    "pair_batch_read": 0.0,
+    "pair_column_derive": 0.0,
+    "pair_score": 0.0,
+    "local_best": 0.0,
+    "chain": 5.710053173825145,
+    "cluster": 2.74812644533813,
+    "response": 1.1218605414032936,
+    "response_query": 2.150248944759369,
+    "response_template_event_table": 2.8698443360626698,
+    "response_template_action_table": 1.1919810213148594,
+    "response_template_bank": 33.61322262138128,
+    "other_scorer": 233.96861703507602,
+    "aggregation": 0.31383482553064823,
+    "proxy_context": 10.815719433128834,
+    "proxy_purpose": 2.9182746559381485,
+    "proxy_reduction": 1.2358699422329664
+  },
+  "retained": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pair-shards-20261026/baseline-001391-r02/factors.parquet",
+      "local_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-r02/factors.parquet",
+      "sha256": "2be46e01361e35d2a1b020b39406f83fcffc2aad6f462775b49ff8d1d1e6e021",
+      "bytes": 385343
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pair-shards-20261026/baseline-001391-r02/old-output.parquet",
+      "local_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-r02/old-output.parquet",
+      "sha256": "da3bd27571770a6daa29b2ab786dc448942d0ea404c5c173ce07498b58fc9086",
+      "bytes": 284680
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pair-shards-20261026/baseline-001391-r02/result.json",
+      "local_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-r02/result.json",
+      "sha256": "28ea6b2e8bb2f99d175cfac05316113543b928f10a826040d99b14abca5f41ef",
+      "bytes": 3842430
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pair-shards-20261026/baseline-001391-r02/derived/stock-benchmark/date=2024-12-30/code=001391/f40_matching_edges.arrow",
+      "local_path": "/tmp/wenjie-pair-shards-20261026/baseline-001391-r02/derived/stock-benchmark/date=2024-12-30/code=001391/f40_matching_edges.arrow",
+      "sha256": "03d0bbc81ced9a6dd94498d83c5dbc661d5b5b7ed5d0f389fb0f69037d546f0c",
+      "bytes": 1953018
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pair-shards-20261026/baseline-001391-r02/derived/stock-benchmark/date=2024-12-30/code=001391/f63_scale_comparison.arrow",
+      "local_path": "/tmp/wenjie-pair-shards-20261026/baseline-001391-r02/derived/stock-benchmark/date=2024-12-30/code=001391/f63_scale_comparison.arrow",
+      "sha256": "da85cf6852093fc18e23584afe588de3d16623d8123c248505a320fc7715b32c",
+      "bytes": 6101082
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pair-shards-20261026/baseline-001391-r02/derived/stock-benchmark/date=2024-12-30/code=001391/raw_consensus_orders.arrow",
+      "local_path": "/tmp/wenjie-pair-shards-20261026/baseline-001391-r02/derived/stock-benchmark/date=2024-12-30/code=001391/raw_consensus_orders.arrow",
+      "sha256": "e4a3ca8c309f100604928285c65cf99c18e2f1cbb8ef0f19ebbd6f33f4b22438",
+      "bytes": 23909234
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pair-shards-20261026/baseline-001391-r02/derived/stock-benchmark/date=2024-12-30/code=001391/response_template_winners.arrow",
+      "local_path": "/tmp/wenjie-pair-shards-20261026/baseline-001391-r02/derived/stock-benchmark/date=2024-12-30/code=001391/response_template_winners.arrow",
+      "sha256": "f53c144400cf6f0ba8635ebf37a4945d31e64d9c234746ea4f5d854ae98990f9",
+      "bytes": 148779450
+    }
+  ],
+  "source_files": [
+    {
+      "name": "guard.json",
+      "source_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/pair-shards-baseline-001391_20261026T143948Z_e94073764c814256992ccbddc38c8c28.json",
+      "bytes": 8108,
+      "sha256": "37763d050b6ec5ebab98b6b10bb97f6418d35ecff0fe588d31d848b012f5bb3d",
+      "observed_unix": 1793039367.2527275
+    },
+    {
+      "name": "launch.json",
+      "source_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-control-r02/launch.json",
+      "bytes": 2428,
+      "sha256": "1994908ba07578addc6ac0a12d6b800ec50a36ecf1c6166d0057fdeb78632332",
+      "observed_unix": 1793039367.2528028
+    },
+    {
+      "name": "business.log",
+      "source_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-control-r02/business.log",
+      "bytes": 938,
+      "sha256": "1fa3336a4b4413b72173f5b57e4c999d199731b7dd326c6611bffd59e3e6f94e",
+      "observed_unix": 1793039367.2528296
+    },
+    {
+      "name": "resource-samples.jsonl",
+      "source_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-control-r02/resource-samples.jsonl",
+      "bytes": 15748,
+      "sha256": "b619d4bd76af91519f8ff05256d60068c2f9ac7c398c3df3d82d3b795e648f6d",
+      "observed_unix": 1793039367.2530131
+    },
+    {
+      "name": "result.json",
+      "source_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-r02/result.json",
+      "bytes": 3842430,
+      "sha256": "28ea6b2e8bb2f99d175cfac05316113543b928f10a826040d99b14abca5f41ef",
+      "observed_unix": 1793039367.2558813
+    },
+    {
+      "name": "retained.json",
+      "source_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-r02/retained.json",
+      "bytes": 2748,
+      "sha256": "49710bfcabb6fb37e867da04bd9592e012481ec3d0d3e9c2c077bbf2ca446282",
+      "observed_unix": 1793039367.3171086
+    }
+  ],
+  "guard": {
+    "sha256": "37763d050b6ec5ebab98b6b10bb97f6418d35ecff0fe588d31d848b012f5bb3d",
+    "exit_code": 0,
+    "timing": {
+      "active_wall_seconds": 13564.231115212664,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/bin/bash",
+        "-c",
+        "source scripts/server-env.sh && exec python -c 'import ctypes,runpy,sys;assert ctypes.CDLL(None).prctl(41,1,0,0,0)==0;sys.argv=['\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/benchmark-entry-3b54b7f5.py'\"'\"', '\"'\"'--repo'\"'\"', '\"'\"'/home/wenjie/src/sirui-quant-research'\"'\"', '\"'\"'--runtime'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/inputs/runtime_parameters.json'\"'\"', '\"'\"'--parameter-sources'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/inputs'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-r02'\"'\"', '\"'\"'--hot'\"'\"', '\"'\"'/tmp/wenjie-pair-shards-20261026/baseline-001391-r02'\"'\"', '\"'\"'--expected-revision'\"'\"', '\"'\"'886f2a14def231e6e235b5362235da8335f56b01'\"'\"', '\"'\"'--date'\"'\"', '\"'\"'2024-12-30'\"'\"', '\"'\"'--code'\"'\"', '\"'\"'001391'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/benchmark-entry-3b54b7f5.py'\"'\"',run_name=\"__main__\")'"
+      ],
+      "end_epoch": 1793039152.779709,
+      "exit_code": 0,
+      "raw_wall_seconds": 13564.231100874022,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1793025588.5486066
+    },
+    "watchdog": {
+      "check_interval_seconds": 30.0,
+      "cpu_progress": {
+        "enabled": true,
+        "last_observed_delta_usec": 30244510,
+        "marks": 451,
+        "min_delta_usec": 1000000,
+        "usage_baseline_usec": 13545647851
+      },
+      "enabled": true,
+      "idle_seconds": 1.901420433074236,
+      "last_progress_source": "guard_log",
+      "last_progress_ts": "2026-10-26T18:25:51.417629Z",
+      "paths": [],
+      "termination_reason": null,
+      "timeout_seconds": 600.0,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  },
+  "passed": true
+}
