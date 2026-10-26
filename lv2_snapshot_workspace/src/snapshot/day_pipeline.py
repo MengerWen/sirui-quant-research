@@ -17,6 +17,7 @@ class SharedCompute(Executor):
         self.executor, self.workers, self.memory_bytes = executor, workers, memory_bytes
         self.condition = threading.Condition(threading.RLock())
         self.extraction_lock = threading.Lock()
+        self.publication_lock = threading.Lock()
         self.active = self.reserved_bytes = self.external_slots = self.waiting_slots = 0
         self.peak_tasks = self.peak_reserved_bytes = 0
         self.stopped = threading.Event()
@@ -107,6 +108,12 @@ class SharedCompute(Executor):
             yield
 
     @contextmanager
+    def publication(self, slots):
+        # A publication may wait for an audit needing all remaining slots.
+        with self.publication_lock, self.external(slots):
+            yield
+
+    @contextmanager
     def borrow(self, *, max_workers):
         if max_workers > self.workers:
             raise ValueError('borrowed pool exceeds its shared worker count')
@@ -156,6 +163,7 @@ class DayPipeline:
     def map(self, items, worker):
         items = iter(items)
         pending = []
+        delivering = None
         exhausted = False
         def run(item, tail):
             result = DayResult(item, time.perf_counter())
@@ -190,9 +198,13 @@ class DayPipeline:
                     if pending and pending[0][1].done():
                         item, future, _ = pending.pop(0)
                         result = future.result()
+                        delivering = result
                         yield result
                         if result.error is None:
                             self.delivered.append(item)
+                        else:
+                            self.unaccepted.append(dict(item=str(item), status='failed_unsigned'))
+                        delivering = None
                         continue
                     if not pending and self._stopped():
                         break
@@ -200,6 +212,9 @@ class DayPipeline:
                         self._condition.wait(.01)
             finally:
                 self.stopped.set()
+                if delivering is not None:
+                    self.unaccepted.append(dict(item=str(delivering.item),
+                        status='computed_unsigned' if delivering.error is None else 'failed_unsigned'))
                 for item, future, _ in pending:
                     future.cancel()
                     try:

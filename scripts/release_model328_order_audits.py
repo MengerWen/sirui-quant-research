@@ -86,14 +86,15 @@ def references(raw_root):
         ancestors.append(pid)
         status = (Path("/proc") / str(pid) / "status").read_text()
         pid = int(next(line.split()[1] for line in status.splitlines() if line.startswith("PPid:")))
-    bank = raw_root.parents[3]
-    paths = [prefix + key(root) for root in (raw_root, bank)
+    paths = [prefix + key(root) for root in (raw_root,)
              for prefix in (str(MOUNT) + "/", "sirui-wangly/wangly/")]
+    bank_commands = [prefix + key(raw_root.parents[3])
+                     for prefix in (str(MOUNT) + '/', 'sirui-wangly/wangly/')]
     # 祖先启动参数含本任务路径；其 fd、maps、cwd 与 exe 仍完整检查。
     with CONTROL_LOCK:
         for attempt in range(3):
             try:
-                no_references(paths, ignored_command_pids=ancestors)
+                no_references(paths, ignored_command_pids=ancestors, command_paths=bank_commands)
                 return
             except UnverifiedProcessReferences as error:
                 if error.matches or not error.unreadable or attempt == 2:
@@ -578,12 +579,13 @@ def verify_released_day(store, day):
         order_objects_absent=len(record["targets"]), certificate_sha256=record["content_sha256"])
 
 
-def finalize_accepted_day(store, day):
+def finalize_accepted_day(store, day, *, shared_worker_runtime=False):
     """本地诊断保留输入；wangly 正式对象发布默认在签收后释放。"""
     if store.publisher is None:
         return
     from algobench.formal_raw_bank_startup import close_idle_raw_bank_workers
-    close_idle_raw_bank_workers()
+    if not shared_worker_runtime:
+        close_idle_raw_bank_workers()
     return release_day(store, day)
 
 

@@ -211,14 +211,26 @@ def _wait_calibration_kernels():
     return usage
 
 
+def _calibration_worker_ready():
+    return os.getpid()
+
+
 def calibration_compute_executor(*, max_workers: int, prepare_kernels=None) -> ProcessPoolExecutor:
     context = (
         multiprocessing.get_context("fork")
         if os.name == "posix"
         else multiprocessing.get_context()
     )
-    return ProcessPoolExecutor(max_workers=max_workers, mp_context=context,
+    executor = ProcessPoolExecutor(max_workers=max_workers, mp_context=context,
         initializer=partial(_initialize_calibration_worker, prepare_kernels=prepare_kernels) if os.name == 'posix' else None)
+    if os.name == 'posix':
+        # Fork all workers before day/extraction threads start; compilation stays asynchronous.
+        try:
+            executor.submit(_calibration_worker_ready).result()
+        except BaseException:
+            executor.shutdown(wait=True, cancel_futures=True)
+            raise
+    return executor
 
 
 def build_parser() -> argparse.ArgumentParser:

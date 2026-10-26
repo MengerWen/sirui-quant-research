@@ -1,0 +1,83 @@
+from concurrent.futures import ThreadPoolExecutor
+import copy
+import json
+from pathlib import Path
+import threading
+from types import SimpleNamespace
+
+import pytest
+
+from algobench import formal_factor_day_pipeline as module
+
+
+def fixture(tmp_path, monkeypatch, *, fail=False):
+    resources=json.loads((Path(__file__).parents[1]/'configs/szse_model328_resources_v1.json').read_text())
+    events=[];saved={};receipts={};second=threading.Event()
+    class Monitor:
+        def __init__(self,*a):pass
+        def start(self):events.append('monitor_start');return self
+        def close(self):events.append('monitor_close');return {'peak_bytes':10}
+    def pool(**kwargs):events.append(('pool',kwargs));return ThreadPoolExecutor(**kwargs)
+    monkeypatch.setattr(module,'HotStagingMonitor',Monitor)
+    monkeypatch.setattr(module,'raw_bank_scheduler_factory',lambda:lambda settings:SimpleNamespace(compute_executor_factory=pool))
+    monkeypatch.setattr(module,'close_idle_raw_bank_workers',lambda:events.append('worker_close'))
+    def adapters(args,*unused):
+        args._model_sources=SimpleNamespace(close=lambda:{'borrowed_monitor':True})
+        return args
+    monkeypatch.setattr(module,'source_adapters',adapters)
+    def complete(store,args,day,source,attempt):
+        if source==module.SOURCES[0]:
+            args.streaming_tail(day)
+            if day=='2024-12-30':
+                assert second.wait(2)
+                if fail:raise ValueError('D7 source mismatch')
+            else:second.set()
+        receipts[day,source]={'source':source}
+    store=SimpleNamespace(root=tmp_path/'bank',load=lambda day,source:receipts.get((day,source)),
+        write_json=lambda path,value:saved.__setitem__(str(path),copy.deepcopy(value)))
+    args=SimpleNamespace(hot_root=tmp_path/'hot',attempt='r01')
+    stream=module.collect_factor_days(args,{'resource_configs':resources},{},store,
+        ['2024-12-30','2024-12-31','2025-01-02'],admit=lambda day:events.append(('admit',day)),
+        counters=lambda:{'cpu_seconds':1},complete_source=complete)
+    return stream,events,saved,receipts
+
+
+def test_source_overlap_has_one_pool_monitor_and_canonical_delivery(tmp_path,monkeypatch):
+    stream,events,saved,receipts=fixture(tmp_path,monkeypatch)
+    rows=list(stream)
+    assert [row.day for row in rows]==['2024-12-30','2024-12-31','2025-01-02']
+    assert len(receipts)==3*len(module.SOURCES)
+    assert events.count('monitor_start')==events.count('monitor_close')==events.count('worker_close')==1
+    assert [e for e in events if isinstance(e,tuple) and e[0]=='pool']==[('pool',{'max_workers':16})]
+    record=saved['production_pipeline.json']
+    assert record['peak_days']==2 and record['unsigned_dates']==[]
+    assert record['compute']['workers']==16 and record['compute']['active_tasks']==0
+
+
+def test_d7_keeps_unsigned_prefixes_and_stops_third_date(tmp_path,monkeypatch):
+    stream,events,saved,receipts=fixture(tmp_path,monkeypatch,fail=True)
+    with pytest.raises(ValueError,match='D7'):
+        list(stream)
+    record=saved['production_pipeline.json']
+    assert record['dispatched_dates']==['2024-12-30','2024-12-31']
+    assert [row['item'] for row in record['unsigned_dates']]==record['dispatched_dates']
+    assert all(row['requires_signed_inventory'] for row in record['unsigned_dates'])
+    assert all('r01' in row['raw_bank_prefix'] for row in record['unsigned_dates'])
+
+
+def test_signing_failure_records_computed_current_day(tmp_path,monkeypatch):
+    stream,events,saved,receipts=fixture(tmp_path,monkeypatch)
+    assert next(stream).day=='2024-12-30'
+    stream.close()
+    record=saved['production_pipeline.json']
+    assert record['delivered_dates']==[]
+    assert record['unsigned_dates'][0]['item']=='2024-12-30'
+
+
+def test_cleanup_failure_is_recorded_and_does_not_mask_d7(tmp_path,monkeypatch):
+    stream,events,saved,receipts=fixture(tmp_path,monkeypatch,fail=True)
+    def broken():raise RuntimeError('worker still owns a descriptor')
+    monkeypatch.setattr(module,'close_idle_raw_bank_workers',broken)
+    with pytest.raises(ValueError,match='D7'):
+        list(stream)
+    assert saved['production_pipeline.json']['cleanup_errors'][0]['type']=='RuntimeError'

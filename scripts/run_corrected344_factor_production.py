@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack, nullcontext
+from functools import partial
 import json
 import os
 import re
@@ -9,6 +11,7 @@ import stat
 from pathlib import Path
 import subprocess
 import sys
+from threading import RLock
 
 ROOT = Path(__file__).resolve().parents[1]
 for name in ("因子/algobench/src", "lv2_snapshot_workspace/src", "scripts"):
@@ -120,6 +123,7 @@ def global_inventory(objects, store, attempts, months):
     paths = {store.root / name for name in ('run_identity.json', 'attempt_registry.json',
                                           'production_progress.json')}
     optional = {store.root / 'attempts' / attempt / 'execution_identity.json' for attempt in attempts}
+    optional.add(store.root / 'production_pipeline.json')
     paths.update(store.root / 'production_audits' / (month + '.json') for month in months)
     rows = measure_registered_files(objects, store.root, paths | optional, optional, {})
     return dict(bytes=sum(row['bytes'] for row in rows), objects=len(rows), artifacts=rows)
@@ -130,6 +134,23 @@ def reconcile_inventories(objects, store, inventories, attempts):
         if registered_day_inventory(objects, store, day, attempts) != expected:
             raise ValueError('accepted day inventory differs at full reconciliation: ' + day)
     return dict(dates=len(inventories), bytes=sum(row['bytes'] for row in inventories.values()))
+
+
+def settle_progress_inventory(progress, *, daily_bytes):
+    """Include the final serialized progress size without re-listing accepted objects."""
+    from algobench.ml.contracts import canonical_json_bytes
+    inventory = progress.get('global_inventory', {})
+    rows = inventory.get('artifacts', [])
+    own = next((row for row in rows if row['key'].endswith('/production_progress.json')), None)
+    if own is None:
+        return
+    for _ in range(12):
+        own['bytes'] = len(canonical_json_bytes(progress)) + 1
+        inventory['bytes'] = sum(row['bytes'] for row in rows)
+        progress['retained_bytes'] = daily_bytes + inventory['bytes']
+        if own['bytes'] == len(canonical_json_bytes(progress)) + 1:
+            return
+    raise ValueError('production progress byte accounting did not converge')
 
 
 def current_inputs(seed):
@@ -245,7 +266,8 @@ def prepare(args):
             raise ValueError('v3 production root must match its approved UTC task namespace')
         require_empty_bank(Objects(timeout=20), args.output_root)
         preflight['local_storage_admission'] = local_storage_checkpoint(args)
-        preflight.update(production_method='v3',registered_source_gap_dates=held,held_source_gap_dates={})
+        preflight.update(production_method='v3',registered_source_gap_dates=held,held_source_gap_dates={},
+                         overlap_days=getattr(args, 'overlap_days', 1))
     preflight.pop("content_sha256", None)
     preflight["content_sha256"] = content_hash(preflight)
     if preflight["feature_manifest_sha256"] != manifest["content_sha256"]:
@@ -415,6 +437,7 @@ def run(args):
     if current:
         current_inputs(preflight)
         if (preflight.get('production_method') != 'v3' or preflight['held_source_gap_dates']
+                or preflight.get('overlap_days', 1) != getattr(args, 'overlap_days', 1)
                 or current_selection(args, preflight) != preflight['selected_version']):
             raise ValueError('v3 production preflight or Z3-D selection differs')
         if not current_production_bank(args.output_root):
@@ -431,6 +454,8 @@ def run(args):
         scientific_identity=dict(runtime_content_sha256=preflight["runtime_content_sha256"],
             feature_manifest_sha256=manifest["content_sha256"], replay_parameter_binding=preflight["replay_parameter_binding"]),
         business_code=business_code_identity(ROOT), selected_trial=preflight["selected_version"]["complete_process_sample"])
+    if current:
+        identity['overlap_days'] = getattr(args, 'overlap_days', 1)
     publisher = object_publication_settings(args)
     store = ReceiptStore(args.output_root, args.hot_root, identity, manifest, publisher=publisher)
     original = store.read_json("run_identity.json", optional=True)
@@ -460,12 +485,34 @@ def run(args):
         revision=args.expected_revision, output_root=str(args.output_root), attempt=args.attempt)
     args.feature_manifest = CURRENT_METHOD_SCOPE if current else DEFAULT_SCOPE
     inventories, intervals = {}, {}
+    progress_lock = RLock()
     def update(**fields):
-        progress.update(fields)
-        durable_json(args.state_root/"progress.json", progress)
-        store.write_json("production_progress.json", progress)
+        with progress_lock:
+            progress.update(fields)
+            settle_progress_inventory(progress, daily_bytes=sum(row['bytes'] for row in inventories.values()))
+            durable_json(args.state_root/"progress.json", progress)
+            store.write_json("production_progress.json", progress)
+    def admit(day):
+        revision(args.expected_revision)
+        with progress_lock:
+            capacity(storage_read(objects.account), baseline=baseline, retained=progress['retained_bytes'])
+            if current:
+                local_storage_checkpoint(args)
+    contexts = ExitStack()
+    overlapping = getattr(args, 'overlap_days', 1) == 2
+    if overlapping:
+        if not current:
+            raise ValueError('cross-day production requires the current matched method')
+        from algobench.formal_factor_day_pipeline import collect_factor_days
+        collection = collect_factor_days(args, identity, manifest, store, preflight['dates'],
+            admit=admit, counters=counters, complete_source=complete_current_source, overlap_days=2)
+        contexts.callback(collection.close)
+        scheduled = ((work.day, work) for work in collection)
+    else:
+        scheduled = ((day, None) for day in preflight['dates'])
+    run_started, run_before = business_clock(), counters() if overlapping else None
     try:
-        for day in preflight["dates"]:
+        for day, work in scheduled:
             cycle_started = business_clock()
             revision(args.expected_revision)
             if day in preflight["held_source_gap_dates"]:
@@ -475,22 +522,29 @@ def run(args):
             if current:
                 progress['local_storage'] = local_storage_checkpoint(args)
             update(current_date=day, phase="source_acceptance", storage=budget)
-            existing = store.load(day, "model328")
+            existing = work.existing if work is not None else store.load(day, "model328")
+            finalize = partial(finalize_accepted_day, shared_worker_runtime=True) if work is not None else finalize_accepted_day
             if existing is None:
-                fresh_sources = all(store.load(day,source) is None for source in SOURCES)
-                before = counters()
-                started = business_clock()
-                adapters = source_adapters(args, identity, manifest)
-                try:
-                    for source in SOURCES:
-                        update(current_source=source)
-                        if store.load(day,source) is None:
-                            complete_current_source(store, adapters, day, source, args.attempt)
-                    completed = store.accept_completed_day(merge_day(args)(day,args.attempt,store),
-                        started=started, fresh_sources=fresh_sources, finalize=finalize_accepted_day)
-                finally:
-                    history = args._model_sources.close()
-                    store.write_json(Path("production_days")/day/"resource_history.json", history)
+                if work is not None:
+                    before, started, fresh_sources = work.before, work.started, work.fresh_sources
+                    with work.shared_compute.external(1):
+                        completed = store.accept_completed_day(merge_day(work.args)(day,args.attempt,store),
+                            started=started, fresh_sources=fresh_sources, finalize=finalize)
+                else:
+                    fresh_sources = all(store.load(day,source) is None for source in SOURCES)
+                    before = counters()
+                    started = business_clock()
+                    adapters = source_adapters(args, identity, manifest)
+                    try:
+                        for source in SOURCES:
+                            update(current_source=source)
+                            if store.load(day,source) is None:
+                                complete_current_source(store, adapters, day, source, args.attempt)
+                        completed = store.accept_completed_day(merge_day(args)(day,args.attempt,store),
+                            started=started, fresh_sources=fresh_sources, finalize=finalize)
+                    finally:
+                        history = args._model_sources.close()
+                        store.write_json(Path("production_days")/day/"resource_history.json", history)
                 after = counters()
                 seconds = business_clock()-started
                 cpu = after["cpu_seconds"]-before["cpu_seconds"]
@@ -501,10 +555,15 @@ def run(args):
                     io_status=after["io_status"],resources=observe_scope_resources(),
                     accepted_day_wall_seconds=completed["business_wall_seconds"], performance_passed=completed["performance_passed"],
                     fresh_sources=fresh_sources, complete_business_timing=completed["complete_business_timing"])
+                metrics['cpu_attribution'] = 'shared_scope_interval' if overlapping else 'single_day_scope_interval'
+                if work is not None:
+                    metrics['source_collection_seconds'] = work.source_seconds
+                    metrics['canonical_commit_wait_and_finalization_seconds'] = seconds-work.source_seconds
                 store.write_json(Path("production_days")/day/"metrics.json", metrics)
                 print(json.dumps(dict(event="day_accepted",**metrics)),flush=True)
             else:
-                finalize_accepted_day(store,day)
+                with work.shared_compute.external(1) if work is not None else nullcontext():
+                    finalize(store,day)
                 timing = existing.get("completion_timing",{})
                 if timing.get("finalization_pending"):
                     timing = {**timing,"finalization_pending":False,"complete_business_timing":False,
@@ -525,6 +584,7 @@ def run(args):
                 daily_bytes = sum(row['bytes'] for row in inventories.values())
                 progress['retained_bytes'] = daily_bytes + globals_['bytes']
                 progress['global_inventory'] = globals_
+                settle_progress_inventory(progress, daily_bytes=daily_bytes)
                 progress['storage'] = capacity(storage_read(objects.account), baseline=baseline,
                     retained=progress['retained_bytes'], completed=len(inventories), daily_bytes=daily_bytes,
                     total=len(preflight['dates']))
@@ -535,13 +595,27 @@ def run(args):
                 progress['measured_day_boundary_seconds'] = sum(intervals.values())
                 progress['projected_run_seconds'] = (sum(intervals.values()) / len(intervals) * len(preflight['dates'])
                                                      if len(intervals) >= 10 else None)
+                if overlapping:
+                    progress['measured_day_boundary_seconds'] = business_clock()-run_started
+                    progress['projected_run_seconds'] = ((business_clock()-run_started)/len(intervals)*len(preflight['dates'])
+                                                         if len(intervals)>=10 else None)
                 progress['projection_boundary'] = 'source collection through publication, daily audit and storage checks; active clock'
                 update()
+        contexts.close()
+        if overlapping:
+            after=counters();seconds=business_clock()-run_started
+            progress['pipeline_resources']=dict(active_wall_seconds=seconds,
+                cpu_seconds=after['cpu_seconds']-run_before['cpu_seconds'],
+                average_effective_cores=(after['cpu_seconds']-run_before['cpu_seconds'])/seconds,
+                resources=observe_scope_resources())
+            progress['global_inventory'] = global_inventory(objects, store, attempts, {d[:7] for d in audit_journal.days})
         update(status="complete",phase="complete")
         return 0
     except Exception as error:
         update(status="failed",error_type=type(error).__name__,error=str(error))
         raise
+    finally:
+        contexts.close()
 
 
 def main():
@@ -554,6 +628,7 @@ def main():
     parser.add_argument('--method', choices=('legacy', 'v3'), default='legacy')
     parser.add_argument('--complete-process-sample', type=Path)
     parser.add_argument('--expected-sample-sha256')
+    parser.add_argument('--overlap-days', type=int, choices=(1, 2), default=1)
     parser.add_argument("--object-publication-prefix",required=True)
     parser.add_argument("--object-publication-mount",type=Path,required=True)
     args = parser.parse_args()

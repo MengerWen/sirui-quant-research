@@ -54,6 +54,24 @@ def test_external_parser_or_audit_phase_reserves_global_cpu_slots():
         assert shared.external_slots==0 and shared.active==0
 
 
+def test_publication_waiting_for_an_audit_cannot_deadlock_with_another_day():
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        shared=SharedCompute(pool,workers=4,memory_bytes=10)
+        first=threading.Event();second_waiting=threading.Event()
+        def publish(index):
+            if index==2:
+                assert first.wait(2)
+                second_waiting.set()
+            with shared.publication(1):
+                if index==1:
+                    first.set();assert second_waiting.wait(2)
+                with shared.external(3):
+                    return index
+        with ThreadPoolExecutor(max_workers=2) as callers:
+            a=callers.submit(publish,1);b=callers.submit(publish,2)
+            assert (a.result(3),b.result(3))==(1,2)
+
+
 def test_day_tail_overlaps_computation_but_delivers_in_canonical_order():
     next_started=threading.Event();finished=[]
     def worker(day,tail):
@@ -87,7 +105,16 @@ def test_d7_stops_new_dates_and_records_unsigned_inflight_work():
     assert isinstance(first.error,ValueError)
     stream.close()
     assert pipeline.dispatched==[1,2]
-    assert pipeline.unaccepted==[dict(item='2',status='computed_unsigned')]
+    assert pipeline.unaccepted==[dict(item='1',status='failed_unsigned'),dict(item='2',status='computed_unsigned')]
+
+
+def test_close_during_daily_signing_records_the_current_computed_day():
+    pipeline=DayPipeline(max_days=1)
+    stream=pipeline.map([1,2],lambda day,tail:day)
+    assert next(stream).value==1
+    stream.close()
+    assert pipeline.delivered==[]
+    assert pipeline.unaccepted==[dict(item='1',status='computed_unsigned')]
 
 
 def test_failure_before_tail_does_not_dispatch_another_date():

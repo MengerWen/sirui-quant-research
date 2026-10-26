@@ -234,11 +234,24 @@ def test_global_inventory_counts_months_and_attempt_proofs_once(monkeypatch):
     from types import SimpleNamespace
     root=Path(m.PRODUCTION_BANK)
     def measure(objects,bank,paths,optional,expected):
-        assert bank==root and len(paths)==6 and len(optional)==1 and not expected
+        assert bank==root and len(paths)==7 and len(optional)==2 and not expected
         assert root/'production_audits/2024-01.json' in paths
         return [dict(key=str(path),bytes=7) for path in paths]
     monkeypatch.setattr(m,'measure_registered_files',measure)
-    assert m.global_inventory(None,SimpleNamespace(root=root),['r01'],{'2024-01','2024-02'})['bytes']==42
+    assert m.global_inventory(None,SimpleNamespace(root=root),['r01'],{'2024-01','2024-02'})['bytes']==49
+
+
+def test_progress_accounts_for_its_final_serialized_bytes():
+    from algobench.ml.contracts import canonical_json_bytes
+    progress={'retained_bytes':0,'global_inventory':{'bytes':10,'artifacts':[
+        {'key':'bank/run_identity.json','bytes':123}, {'key':'bank/production_progress.json','bytes':0}]}}
+    m.settle_progress_inventory(progress,daily_bytes=999)
+    size=len(canonical_json_bytes(progress))+1
+    assert progress['global_inventory']['artifacts'][-1]['bytes']==size
+    assert progress['retained_bytes']==999+123+size
+    progress['status']='complete'
+    m.settle_progress_inventory(progress,daily_bytes=999)
+    assert progress['global_inventory']['artifacts'][-1]['bytes']==len(canonical_json_bytes(progress))+1
 
 
 def test_v3_resume_finishes_registered_source_gap_date_and_audits_each_day(tmp_path,monkeypatch):

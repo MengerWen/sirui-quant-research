@@ -43,3 +43,15 @@ kernel runner 与 Campaign 暴露 `--overlap-days 1|2`；默认仍为 1，待真
 沪市 `load_memory_day` 复用 `RawDaySlice.parent_retained_bytes()` 的已缓存内存计量，没有再次扫描所有 DataFrame；`iter_memory_days` 只预取下一日，原始行只留在内存，默认两个日槽共享 16 GiB 原始输入预算。该数值是有界验收前的上限，不能当作已通过全期内存验收。`load_verified_equity_indices` 复用 `ChannelSequenceIndex.load`，逐通道核对外部认证身份、来源 SHA、日期、通道、09:35 排他截止、科学代码和载荷 SHA；返回同一天的只读索引供各阶段复用，不重建 Q_equity。
 
 Windows 定向检查 134 项通过，覆盖串行/重叠逐股结果、全局名额与内存、出错停止、未签收登记、预取边界、Q_equity 身份与载荷篡改、定参恢复和收据。见 [pipeline-kernel-r02.log](2026-10-26-factor-speed-evidence/pipeline-kernel-r02.log)。真实吞吐与资源收益必须由下文服务器样本给出，单元测试耗时不计为生产收益。
+
+## 生产日际调度与收尾
+
+v3 的 `--overlap-days 2` 使用一个共享 16 worker 池和现有 80 GiB 计算内存估计上限；每日仍独立合并、签收、发布、释放、盘点和执行 D4/D9，签收按规范日期顺序。运行身份和预检固定重叠参数。CPU 记账包括解析、股票计算、独立订单审计和来源发布；发布阶段逐日进入，避免两个日期各持部分 CPU 名额、又等待大审计池。持久 worker 只在整个日期窗口结束后关闭，日释放检查精确日目录的映射/描述符，同时继续拒绝其他任务对整个 bank 的命令引用。
+
+D7 停止新日期。收尾记录已派发、已交付和未签收日；签收中失败的当前日也保留其收据、attempt 和 raw-bank 前缀，不因计算已完成而漏记。热暂存复用一个监测器；清理失败写入总收据，不能当作成功退出。共享窗口的 CPU 区间会重叠，因此每日日志明确标注 `shared_scope_interval`；总收益使用整段 cgroup CPU 与活动墙钟，不累加日 CPU。
+
+`ModelSources.codes` 在同一日来源实例内复用已验证的规范股票列表，避免各来源及合并重复读 L1；首次加载仍核 SHA，向调用者返回独立列表。存量日盘点原本已按签收日累计，并非每天重列全前缀；现增加每 50 日及末日全量重核、全局可变文件独立 HEAD。进度文件最终序列化字节纳入自身库存，避免“计量后再写入”造成差额；`capacity()` 公式保持原样。复用决定基于调用链重复读和对象请求次数，实际耗时收益仍待生产样本，不能从测试耗时推算。
+
+Numba worker 在进入日线程和取数线程前启动，避免从新日线程触发 fork；内核编译仍在各 worker 的初始化线程内，与取数重叠。公共资源和调度模块不包含 wangly、SZSE 或 344 列假设；市场适配、存储签收规则仍由各自调用者提供。
+
+Windows 生产及共享调度回归 194 项通过、7 项 Linux 专用检查跳过；随后发布互斥和收尾定向回归 15 项通过、2 项跳过。日志分别为 `production-overlap-r02.log`、`production-overlap-r03.log`。此前公共取数/定参/v3 批次在 wenjie 的 `f49961d2b2f35809d68980f91f73b3cf73f3c0ee` 上通过 Linux 238 项，guard 退出 0，见 `pipeline-linux-r01.json`。这些是功能回归，不替代生产配置下的 344 列真实对照。

@@ -17,6 +17,20 @@ ROOT = Path(__file__).resolve().parents[1]
 DAY = "2026-04-22"
 
 
+def test_universe_reuse_preserves_frozen_identity_and_returns_independent_lists(monkeypatch):
+    instance=module.ModelSources.__new__(module.ModelSources)
+    instance.cfg=object()
+    instance.identity={'stock_keys_sha256':{DAY:content_hash(['000001','000002'])}}
+    calls=[]
+    monkeypatch.setattr(module,'load_formal_universe',lambda cfg,dates:calls.append(dates) or pd.DataFrame({'code':['000002','000001']}))
+    first=instance.codes(DAY);first.reverse()
+    assert instance.codes(DAY)==['000001','000002'] and calls==[[DAY]]
+    instance._codes_by_day={}
+    instance.identity['stock_keys_sha256'][DAY]='changed'
+    with pytest.raises(SourceFailure,match='universe changed'):
+        instance.codes(DAY)
+
+
 def resources():
     return json.loads((ROOT / "configs/szse_model328_resources_v1.json").read_text())
 

@@ -10,6 +10,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import run_open5m_kernel_calibration_szse_history as kernel
 
 
+@pytest.mark.skipif(os.name != 'posix', reason='Linux pool startup boundary')
+def test_compute_pool_starts_before_day_threads_without_waiting_for_compilation(monkeypatch):
+    events=[]
+    class Pool:
+        def __init__(self,**kwargs):events.append(('create',kwargs['max_workers']))
+        def submit(self,fn):
+            assert fn is kernel._calibration_worker_ready
+            events.append('start_workers')
+            return type('Ready',(),{'result':lambda self:events.append('worker_ready')})()
+    monkeypatch.setattr(kernel,'ProcessPoolExecutor',Pool)
+    assert isinstance(kernel.calibration_compute_executor(max_workers=16),Pool)
+    assert events==[('create',16),'start_workers','worker_ready']
+
+
 @pytest.mark.parametrize('fail', [False, True])
 def test_worker_initialization_allows_extraction_and_certifies_before_consuming(monkeypatch, fail):
     entered, release = threading.Event(), threading.Event()

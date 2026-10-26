@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import asdict
 import json
 from pathlib import Path
@@ -161,6 +162,7 @@ class ModelSources:
         self.pending_auxiliary = {}
         self.day_clocks = {}
         self.staging_monitor = None
+        self._codes_by_day = {}
         self.runtime = Path(self.preflight["fixed_inputs"]["runtime"]["path"])
         self.quote_root = Path(self.preflight["quote_tick_validation_root"])
         if sha256_file(self.runtime) != self.preflight["fixed_inputs"]["runtime"]["file_sha256"]:
@@ -171,18 +173,28 @@ class ModelSources:
             raise SourceFailure("model328 source config changed after preflight")
 
     def codes(self, day):
+        cache = getattr(self, '_codes_by_day', None)
+        if cache is None:
+            self._codes_by_day = cache = {}
+        if day in cache:
+            return list(cache[day])
         codes = sorted(load_formal_universe(self.cfg, [day]).code.astype(str).tolist())
         if content_hash(codes) != self.identity["stock_keys_sha256"][day]:
             raise SourceFailure("model328 current L1 universe changed after preflight")
+        cache[day] = tuple(codes)
         return codes
 
     def begin(self, day):
         self.day_clocks.setdefault(day, business_clock())
         observe_scope_resources()
         if getattr(self, "args", None) and self.staging_monitor is None:
-            self.staging_monitor = HotStagingMonitor(self.args.hot_root, self.resources["hot_derived_limit_bytes"]).start()
+            self.staging_monitor = getattr(self.args, 'shared_staging_monitor', None)
+            if self.staging_monitor is None:
+                self.staging_monitor = HotStagingMonitor(self.args.hot_root, self.resources["hot_derived_limit_bytes"]).start()
 
     def close(self):
+        if getattr(getattr(self, 'args', None), 'shared_staging_monitor', None) is not None:
+            return self.staging_monitor.snapshot() if self.staging_monitor else None
         return self.staging_monitor.close() if self.staging_monitor else None
 
     def old(self, day, attempt, store):
@@ -249,6 +261,11 @@ class ModelSources:
                 query.append(asdict(row))
                 telemetry_sink(row)
             scheduler = raw_bank_scheduler_factory()(settings, telemetry_sink=capture)
+            shared = getattr(self.args, 'shared_compute', None)
+            if shared is not None:
+                scheduler.compute_executor_factory = shared.borrow
+                scheduler.shared_compute = shared
+                scheduler.streaming_tail = getattr(self.args, 'streaming_tail', None)
             if missing_directions:
                 scheduler.register("cancel_directions", CancellationConsumer(missing_directions,
                     source_gap_registry=getattr(self, "source_gap_registry", None),
@@ -280,14 +297,18 @@ class ModelSources:
                 measured["shared_raw_extraction"] = True
                 auxiliary["depth"] = (panel, audit, accepted, measured)
         audits = {}
-        def start_order_audit(manifest):
+        def order_audit(manifest):
             from .formal_raw_bank_diagnostics import verify_published_order_audits
+            workers = self.resources.get('order_audit_workers', min(4, scheduler['compute_workers']))
+            shared = getattr(self.args, 'shared_compute', None)
+            with shared.external(workers) if shared is not None else nullcontext():
+                return verify_published_order_audits(root, manifest, workers=workers,
+                    object_publication=store.publisher,
+                    staging_root=hot / 'order-audit-readback' / day if store.publisher else None)
+        def start_order_audit(manifest):
             if manifest["date"] != day or day in audits:
                 raise SourceFailure("shared order audit day differs or is duplicated")
-            audits[day] = audit_pool.submit(verify_published_order_audits, root, manifest,
-                workers=self.resources.get("order_audit_workers", min(4, scheduler["compute_workers"])),
-                object_publication=store.publisher,
-                staging_root=hot / "order-audit-readback" / day if store.publisher else None)
+            audits[day] = audit_pool.submit(order_audit, manifest)
         if not hasattr(self, "order_audit_futures"):
             self.order_audit_futures = {}
         if not hasattr(self, "validated_day_manifests"):
@@ -311,7 +332,9 @@ class ModelSources:
                                 raise audit_error from runner_error
                     raise
                 self.order_audit_futures[(day, attempt)] = audits
-                return self.publish_shared_day(day, attempt, store, auxiliary, root, hot)
+                shared = getattr(self.args, 'shared_compute', None)
+                with shared.publication(4) if shared is not None else nullcontext():
+                    return self.publish_shared_day(day, attempt, store, auxiliary, root, hot)
         finally:
             self.order_audit_futures.pop((day, attempt), None)
             self.validated_day_manifests.pop((day, attempt), None)

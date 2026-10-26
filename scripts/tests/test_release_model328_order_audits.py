@@ -51,6 +51,26 @@ def test_day_finalization_closes_its_idle_worker_runtime_before_reference_checks
     assert calls == ["worker_runtime", "release"]
 
 
+def test_shared_runtime_finalization_retains_workers_but_runs_reference_checked_release(monkeypatch):
+    from algobench import formal_raw_bank_startup
+    monkeypatch.setattr(formal_raw_bank_startup,'close_idle_raw_bank_workers',lambda:pytest.fail('live shared pool'))
+    calls=[]
+    monkeypatch.setattr(release,'release_day',lambda store,day:calls.append(day))
+    release.finalize_accepted_day(SimpleNamespace(publisher=object()),'2024-01-02',shared_worker_runtime=True)
+    assert calls==['2024-01-02']
+
+
+def test_day_release_checks_day_handles_and_all_bank_command_references(monkeypatch):
+    monkeypatch.setattr(release, 'MOUNT', Path('/home/wangly/hdd-store').resolve())
+    raw=Path(certificate()['raw_root']);observed=[]
+    monkeypatch.setattr(release.os,'getppid',lambda:1)
+    monkeypatch.setattr(release,'no_references',lambda paths,**kwargs:observed.append((paths,kwargs)))
+    release.references(raw)
+    paths,options=observed[0]
+    assert len(paths)==2 and all('old256/runs/2024-01-02/attempt' in path for path in paths)
+    assert len(options['command_paths'])==2 and all('old256/runs' not in path for path in options['command_paths'])
+
+
 def certificate():
     base = "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/test/factor-bank"
     raw = base + "/old256/runs/2024-01-02/attempt"

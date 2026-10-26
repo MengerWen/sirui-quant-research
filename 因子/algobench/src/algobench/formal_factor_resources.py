@@ -187,5 +187,8 @@ class HotStagingMonitor:
         self.stop.set()
         self.thread.join(timeout=3.)
         self.observe()
+        return self.snapshot()
+
+    def snapshot(self):
         return dict(hot_staging_peak_bytes=self.peak, hot_staging_limit_bytes=self.limit,
                     samples=self.samples, sampling_interval_seconds=self.interval, violation=self.violation)

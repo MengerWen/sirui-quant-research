@@ -49,3 +49,5 @@ Windows 定向回归 73 项通过、3 项 Linux 专用检查跳过，pytest 8.68
 日/月审计 Windows 测试见 `daily-audit-unit-r01.log`（49 项通过、1 项缺少 numba 跳过）和 `daily-audit-unit-r02.log`（33 项通过、1 项缺少 numba 跳过）。覆盖未知计数、完整股票覆盖、观察口径与消息轴、月度分母汇总、10% 边界、月间隔离、先保存再停止、原始验收 SHA 篡改、恢复和旧范围兼容。两个测试集有重叠，不合并报告总项数。完整 v3 引擎与 Linux 验证另行记录。
 
 `099b03cc0a8b20a19a7b0ba6479fae3395e257d0` 已在本机 main 提交、推送并核对 GitHub。wenjie 无运行引用、清洁状态和配额检查通过后同步该版本，Linux 76 项检查全部通过，包含本地锁和 fork 分片检查。guard 退出码 0，业务 7.940 秒，CPU 6.959 秒，平均 0.867 核，峰值内存 267,898,880 字节，swap 0；测试规模小且含串行检查，不作为正式 16 核吞吐证据。同步与原始 guard 见 `production-audit-linux-launch.json`、`production-audit-linux-result.json`。本次未发 SQL，H1 仍保持来源缺口停止状态。
+
+跨日签收补充：v3 可选择至多两个在途日，共享一个 CPU/计算内存预算和热暂存监测器。每日日/月审计仍顺序执行，失败后不派发新日期，所有在途未签收前缀记录到 `production_pipeline.json`。共享 worker 的最终关闭移到窗口收尾，已签收日清理继续检查精确目标及其他任务的 bank 命令引用。功能回归与真实样本状态见提速报告；未启动 Z4。

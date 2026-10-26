@@ -61,8 +61,9 @@ class UnverifiedProcessReferences(ValueError):
         super().__init__(f"unverified process references: matches={list(self.matches)}, unreadable={list(self.unreadable)}")
 
 
-def no_references(paths, *, login_user="wangly", ignored_command_pids=()):
+def no_references(paths, *, login_user="wangly", ignored_command_pids=(), command_paths=()):
     paths = [str(p) for p in paths]
+    command_paths = [str(p) for p in command_paths]
     ignored_commands = {int(pid) for pid in ignored_command_pids}
     errors, matches = [], []
     for proc in Path("/proc").iterdir():
@@ -80,7 +81,8 @@ def no_references(paths, *, login_user="wangly", ignored_command_pids=()):
                     values.append(os.readlink(p))
                 except FileNotFoundError:
                     pass
-            if any(path in value for path in paths for value in values):
+            if (any(path in value for path in paths for value in values)
+                    or int(proc.name) not in ignored_commands and any(path in cmd for path in command_paths)):
                 matches.append(proc.name)
         except (FileNotFoundError, ProcessLookupError):
             continue
@@ -99,7 +101,7 @@ def no_references(paths, *, login_user="wangly", ignored_command_pids=()):
             session = cmd.strip().removeprefix(f"sshd-session: {login_user}@")
             ssh = (comm == "sshd-session" and cmd.strip().startswith(f"sshd-session: {login_user}@")
                    and (session == "notty" or (session.startswith("pts/") and session[4:].isdigit())))
-            if not (manager or pam or ssh) or any(path in cmd for path in paths):
+            if not (manager or pam or ssh) or any(path in cmd for path in (*paths, *command_paths)):
                 errors.append(proc.name)
     if errors or matches:
         raise UnverifiedProcessReferences(matches=matches, unreadable=errors)

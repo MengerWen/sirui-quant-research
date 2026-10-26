@@ -1506,7 +1506,7 @@ class DailyScheduler:
             settings=self.settings,
             dates=tuple(date_records),
             tasks=tuple(task_records),
-            max_materialized_days_observed=1,
+            max_materialized_days_observed=(self.day_pipeline_observation or {}).get('peak_days', 1),
             max_compute_tasks_in_flight_observed=max_compute_tasks_in_flight,
             max_busy_workers_observed=max_busy_workers,
             raw_day_parent_retained_bytes_current=0,
