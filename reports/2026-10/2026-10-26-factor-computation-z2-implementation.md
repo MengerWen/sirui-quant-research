@@ -95,3 +95,9 @@ v8 配置、两组采集、日级入口及精确归约已实现。Windows 定向
 已准备的释放清单只含本运行五份 `scheduler_progress.jsonl`，绑定原对象 ETag、完整 SHA、压缩件、凭证和对应签收日；持久位置为运行根的 `progress-originals-release-plan.json`。执行须再次核对无运行引用及原/压缩身份，按 `Objects.delete` 的 If-Match 条件逐项释放，确认原对象缺失并再次验证压缩读取和日级续跑。支持日包、输入、调度清单、旧 v7、六核、旧运行包和 r05 均保留。
 
 **当前状态：准备完成，尚未释放原日志或恢复派发。** 按 PLAN 第 6 节“停止派发新日期，保留现场，报告后等待处理”，待确定采用该方案后执行释放、容量复核与恢复。最新核对无任务运行引用；第六日未派发。完整证据为 `z2-progress-archive-r02-result.json` 与 `z2-progress-originals-release-plan.json`，分发为 `z2-progress-archive-sync-preflight.json`、`z2-progress-archive-sync.json` 和 `z2-progress-archive-r02-launch.json`。wenjie 未因本次恢复准备同步或运行，H0 原准入缺口仍待处理。
+
+## 原日志释放与容量恢复
+
+用户已授权采用五日无损压缩方案；释放前逐项重查运行引用、原日志和压缩件身份，If-Match 删除并确认缺失，删除后再次核对恢复读取。完整科学结果与新日期派发仍遵守原通过及停止条件。后续同类日志或证据压缩在原字节恢复通过、科学身份不变且重新低于原容量上限时可直接执行，其他情况仍停止报告。
+
+释放入口复用 `cleanup_wangly_s3.apply` 的清单 SHA、账户与版本桶拒绝、准备回执、中断恢复、逐项 If-Match 和缺失检查，不另写删除器；以固定五日日志和 gzip 原字节凭证增加用途校验，复用 `open_progress_trace`、既有日包恢复校验与 `T1StorageBudget.checkpoint`。释放后的完整盘点和第五日外推作为恢复准入，原 20 GB 上限保持不变。
