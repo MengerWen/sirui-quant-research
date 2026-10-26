@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import time
 from _storage_reads import storage_read
@@ -44,10 +45,13 @@ def local_bytes(root):
     for directory, dirs, files in os.walk(root, followlinks=False):
         for name in [*dirs, *files]:
             path = Path(directory) / name
-            info = path.lstat()
-            if path.is_symlink() or info.st_dev != device or info.st_uid != os.getuid():
+            try:
+                info = path.lstat()
+            except FileNotFoundError:
+                continue
+            if stat.S_ISLNK(info.st_mode) or info.st_dev != device or info.st_uid != os.getuid():
                 raise ValueError("T1 local storage ownership, link or device differs")
-            if path.is_file():
+            if stat.S_ISREG(info.st_mode):
                 size += info.st_size
     return size
 
@@ -199,8 +203,10 @@ class T1StorageBudget:
         result.update(time=datetime.now(timezone.utc).isoformat(), date=day, objects=len(inventory.sizes),
             system_available_bytes=available, control_bytes=control, hot_boundary_bytes=hot,
             measured_date_count=len(self.durations), measured_collection_seconds=measured,
-            projected_collection_seconds=(measured / len(self.durations) * 601 if len(self.durations) >= 10 else None),
-            projection_boundary='collection, daily publication, validation and manifest; excludes final full-period reduction',
+            projected_collection_seconds=(measured / len(self.durations) * 601
+                if len(self.durations) >= 10 and getattr(self, 'collection_day_concurrency', 1) == 1 else None),
+            projection_boundary='sum of per-date latencies; overlapping dates do not define elapsed throughput',
+            collection_day_concurrency=getattr(self, 'collection_day_concurrency', 1),
             inventory_method='full-reconciliation' if full else 'accepted-day-incremental',
             checkpoint_seconds=dict(inventory=inventory_seconds, account=account_seconds,
                 local=local_seconds, historical_timings=timing_seconds,

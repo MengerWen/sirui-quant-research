@@ -155,7 +155,7 @@ def _stock_evidence(item, evidence):
 
 
 def iter_channel_closed_inputs(plan, *, overlap_preparation=False, early_row_limit=0,
-                               early_witness_policy='contiguous', **kwargs):
+                               early_witness_policy='contiguous', on_source_complete=None, **kwargs):
     """复用范围页取数；整日原始行仅驻内存，证据不跨排他截止。"""
     from ..query_plan import iter_raw_day_by_code
     if plan.data_time_upper_bound is None or set(plan.tables) != {'order', 'trade', 'cancel'}:
@@ -213,6 +213,8 @@ def iter_channel_closed_inputs(plan, *, overlap_preparation=False, early_row_lim
             pending = waiting
     groups = [tuple(getattr(item, name) for item in items) for name in ('order', 'trade', 'cancel')]
     if not any(len(frame) for group in groups for frame in group):
+        if on_source_complete is not None:
+            on_source_complete(plan.date)
         yield from items
         return
     evidence = ChannelClosureEvidence.from_frame_groups(*groups, cutoff=plan.data_time_upper_bound,
@@ -221,6 +223,8 @@ def iter_channel_closed_inputs(plan, *, overlap_preparation=False, early_row_lim
     if provisional is not None and evidence.source_diagnostics != provisional.source_diagnostics:
         raise ValueError('overlapping channel inputs require unique native identities for the complete date')
     del groups, pending, native, latest
+    if on_source_complete is not None:
+        on_source_complete(plan.date)
     for position in range(len(items)):
         item = items[position]
         items[position] = None

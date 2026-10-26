@@ -179,3 +179,18 @@ def test_inventory_rejects_invalid_objects(row):
     inventory.client.page = lambda *a, **k: dict(rows=[row], complete=True, next_token=None)
     with pytest.raises(ValueError, match='invalid objects'):
         inventory.refresh()
+
+
+def test_live_local_inventory_tolerates_atomic_file_replacement(tmp_path,monkeypatch):
+    import _open5m_t1_storage as storage
+    from pathlib import Path
+    import os
+    first, second=tmp_path/'removed',tmp_path/'retained'
+    first.write_bytes(b'123'); second.write_bytes(b'1234')
+    original=Path.lstat
+    def lstat(path,*a,**kw):
+        if path==first: raise FileNotFoundError(str(path))
+        return original(path,*a,**kw)
+    monkeypatch.setattr(Path,'lstat',lstat)
+    if not hasattr(os,'getuid'): monkeypatch.setattr(os,'getuid',lambda:second.stat().st_uid,raising=False)
+    assert storage.local_bytes(tmp_path)==4

@@ -536,8 +536,20 @@ def _publish_child_day(
     if final_root != source_root and final_root.exists():
         raise FileExistsError(f"selected day target already exists: {final_root}")
     if source_root != final_root:
-        final_root.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(source_root, final_root)
+        from algobench.artifact_io import publish_file, ObjectPublication
+        publication = ObjectPublication.for_path(final_root / 'day_pack.arrow')
+        if publication is None:
+            final_root.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(source_root, final_root)
+        else:
+            for name in ('day_pack.arrow', 'input_receipt.json', 'day_summary.json', 'receipt.json'):
+                target = final_root / name
+                publish_file(source_root / name, target,
+                    object_publication=ObjectPublication.for_path(target))
+            if day_runner.load_reusable_day_pack(final_root / 'day_pack.arrow',
+                    final_root / 'receipt.json', expected_identity=expected_identity,
+                    materialize=False) is None:
+                raise ValueError(f'promoted daily pack failed complete readback: {day}')
     evidence_root = output_root / "daily_evidence" / f"date={day}"
     evidence_root.mkdir(parents=True, exist_ok=False)
     evidence_sources = [source for source in sorted(scratch_day.glob('scheduler*')) if source.is_file()]
@@ -585,7 +597,7 @@ def _priority_codes_from_completed(output_root, day, completed_dates):
 
 
 def _run_child(
-    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None, daily_output_root=None, cancel_event=None, priority_codes=None
+    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None, daily_output_root=None, cancel_event=None, priority_codes=None, source_complete=None
 ) -> float:
     command = [
         sys.executable,
@@ -611,6 +623,11 @@ def _run_child(
         command.extend(["--reuse-depth-root", str(reuse_depth_root)])
     if daily_output_root is not None:
         command.extend(["--daily-output-root", str(daily_output_root)])
+    ready_path = child_root / 'source_ready.json'
+    if source_complete is not None:
+        if ready_path.exists() or cancel_event is None:
+            raise ValueError('source handoff requires a fresh child and a cancellation owner')
+        command.extend(['--source-ready-path', str(ready_path)])
     execution = {}
     if priority_codes is not None:
         child_env = os.environ.copy()
@@ -626,10 +643,21 @@ def _run_child(
                                     stderr=subprocess.STDOUT, check=False, **execution)
             returncode = result.returncode
         else:
+            notified = False
             with subprocess.Popen(command, cwd=REPO_ROOT, stdout=log,
                     stderr=subprocess.STDOUT, start_new_session=os.name == "posix", **execution) as process:
-                while process.poll() is None:
-                    if cancel_event.wait(.25):
+                try:
+                    while process.poll() is None:
+                        if source_complete is not None and not notified and ready_path.is_file():
+                            ready = _load_mapping(ready_path, 'source handoff')
+                            if ready != dict(date=day, native_source_complete=True):
+                                raise ValueError('source handoff identity differs')
+                            source_complete()
+                            notified = True
+                        if cancel_event.wait(.25):
+                            raise RuntimeError(f"date collection cancelled after another date failed: {day}")
+                finally:
+                    if process.poll() is None:
                         if os.name == "posix":
                             os.killpg(process.pid, signal.SIGTERM)
                         else:
@@ -645,7 +673,6 @@ def _run_child(
                             else:
                                 process.kill()
                             process.wait()
-                        raise RuntimeError(f"date collection cancelled after another date failed: {day}")
                 returncode = process.returncode
         wall = time.perf_counter() - started
         log.write(
@@ -699,6 +726,17 @@ def validate_collection_resources(config, concurrency):
         raise ValueError("overlapping collection requires one extractor and one internal thread per day")
 
 
+def validate_t1_collection(config, concurrency, stop_after_collection):
+    if not stop_after_collection or concurrency not in (1, 2):
+        raise ValueError('T1 collection requires structural-only freeze and at most two dates')
+    if concurrency == 2 and (not day_runner.child_runs_in_scratch(config)
+            or not config['structural_calibration'].get('preserve_failed_day')
+            or not os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_ROOT')
+            or int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '0')) != 16):
+        raise ValueError('T1 date overlap requires local children, retained failures and shared sixteen-core slots')
+    validate_collection_resources(config, concurrency)
+
+
 def _bounded_collection(dates, worker, concurrency):
     if concurrency == 1:
         for day in dates:
@@ -730,6 +768,26 @@ def _bounded_collection(dates, worker, concurrency):
                 cancelled.set()
                 for future in pending:
                     future.cancel()
+
+
+def _ordered_t1_collection(dates, worker, *, state_path):
+    from contextlib import closing
+    from snapshot.day_pipeline import DayPipeline
+    pipeline = DayPipeline(max_days=2)
+    try:
+        with closing(pipeline.map(dates,
+                lambda day, source_complete: worker(day, pipeline.stopped, source_complete))) as results:
+            for result in results:
+                if result.error is not None:
+                    raise result.error
+                if pipeline.stopped.is_set():
+                    raise RuntimeError('T1 date preparation failed; no further dates may be signed')
+                yield result.item, result.value
+    finally:
+        atomic_write_json(state_path, dict(schema_version='open5m-t1-date-pipeline-v1',
+            peak_days=pipeline.peak_days, dispatched=pipeline.dispatched,
+            accepted=pipeline.delivered, unaccepted=pipeline.unaccepted,
+            publication_contract='only the ordered parent writes persistent daily artifacts'))
 
 
 def _peak_rss_bytes() -> int:
@@ -868,9 +926,8 @@ def run(args: argparse.Namespace) -> int:
     from algobench.formal_calibration_scope import T1_STRUCTURAL_GROUPS, configured_parameter_groups
     storage_budget = None
     if configured_parameter_groups(raw_config) == T1_STRUCTURAL_GROUPS:
-        if (getattr(args, 'collection_day_concurrency', 1) != 1
-                or not getattr(args, 'stop_after_collection', False)):
-            raise ValueError('T1 full-period collection requires one day at a time and structural-only freeze')
+        validate_t1_collection(raw_config, getattr(args, 'collection_day_concurrency', 1),
+            getattr(args, 'stop_after_collection', False))
         from _open5m_t1_storage import T1StorageBudget
         storage_budget = T1StorageBudget(output_root=output_root, scratch_root=scratch_root,
             progress_path=args.progress_path.absolute())
@@ -1004,12 +1061,14 @@ def run(args: argparse.Namespace) -> int:
             rows_by_date=rows_by_date, phase="resume_validation_complete", reused_dates=reused_dates)
 
     concurrency = getattr(args, "collection_day_concurrency", 1)
+    staged_t1 = storage_budget is not None and concurrency == 2
     if storage_budget is not None:
+        storage_budget.collection_day_concurrency = concurrency
         storage_budget.checkpoint(rows_by_date)
     child_owner = scratch_root if day_runner.child_runs_in_scratch(raw_config) else output_root
     workload_dates = list(rows_by_date)
     workload_lock = threading.Lock()
-    def collect_day(day, cancel_event=None):
+    def collect_day(day, cancel_event=None, source_complete=None):
         with workload_lock:
             priority_sources = tuple(workload_dates)
         priority_codes = _priority_codes_from_completed(output_root, day, priority_sources)
@@ -1017,6 +1076,8 @@ def run(args: argparse.Namespace) -> int:
         child_root = child_owner / ".day_runs" / f"date={day}"
         scratch_day = scratch_root / f"date={day}"
         if child_root.exists() or scratch_day.exists():
+            if staged_t1:
+                raise ValueError(f'T1 unsigned local date retained for inspection: {day}')
             _retry_record(
                 output_root=output_root,
                 day=day,
@@ -1028,7 +1089,8 @@ def run(args: argparse.Namespace) -> int:
             _safe_remove_tree(child_root, allowed_root=child_owner)
             _safe_remove_tree(scratch_day, allowed_root=scratch_root)
         for attempt in range(1, args.max_day_attempts + 1):
-            log_path = output_root / "daily_logs" / f"date={day}-attempt={attempt:02d}.log"
+            log_name = f"date={day}-attempt={attempt:02d}.log"
+            log_path = (child_root if staged_t1 else output_root / 'daily_logs') / log_name
             try:
                 collection_started = time.perf_counter()
                 child_command_seconds = _run_child(
@@ -1040,11 +1102,15 @@ def run(args: argparse.Namespace) -> int:
                     log_path=log_path,
                     kernel_bundle=getattr(args, "kernel_bundle", None),
                     reuse_depth_root=getattr(args, "reuse_depth_root", None),
-                    daily_output_root=output_root,
+                    daily_output_root=None if staged_t1 else output_root,
                     priority_codes=priority_codes,
                     **({"cancel_event": cancel_event} if cancel_event is not None else {}),
+                    **({'source_complete': source_complete} if source_complete is not None else {}),
                 )
                 scratch_bytes = int(_tree_inventory(scratch_day)["total_bytes"])
+                if staged_t1:
+                    return (dict(child_root=child_root, scratch_day=scratch_day, log_path=log_path),
+                        scratch_bytes, collection_started, child_command_seconds)
                 row = _publish_child_day(
                     output_root=output_root,
                     scratch_root=scratch_root,
@@ -1059,6 +1125,8 @@ def run(args: argparse.Namespace) -> int:
                 )
                 break
             except Exception as exc:
+                if staged_t1:
+                    raise
                 _retry_record(
                     output_root=output_root,
                     day=day,
@@ -1080,24 +1148,42 @@ def run(args: argparse.Namespace) -> int:
     pending_dates = [day for day in run_dates if day not in rows_by_date]
     _write_progress(path=args.progress_path.absolute(), dates=dates,
         rows_by_date=rows_by_date, phase="computing_dates", reused_dates=reused_dates)
-    for day, (row, scratch_bytes, collection_started, child_command_seconds) in _bounded_collection(pending_dates, collect_day, concurrency):
-        rows_by_date[day] = row
-        scratch_peak = max(scratch_peak, scratch_bytes)
-        _write_manifest(output_root=output_root, dates=dates,
-            selected_dates_sha256=args.expected_dates_sha256, rows_by_date=rows_by_date)
-        atomic_write_json(output_root / "daily_evidence" / f"date={day}" / "collection_timing.json", {
-            "date": day, "child_command_wall_seconds": child_command_seconds,
-            "collection_and_publication_wall_seconds": time.perf_counter() - collection_started,
-            "boundary": "before child launch through child exit, daily publication validation and manifest write",
-            "collection_day_concurrency": concurrency,
-        })
-        _write_progress(path=args.progress_path.absolute(), dates=dates,
-            rows_by_date=rows_by_date, phase="date_published", active_date=day, reused_dates=reused_dates)
-        if storage_budget is not None:
-            storage_budget.checkpoint(rows_by_date, day=day,
-                day_seconds=time.perf_counter() - collection_started)
-        print(json.dumps({"date": day, "completed": len(rows_by_date), "selected": len(dates),
-                          "pack_bytes": row["bytes"]}, ensure_ascii=False, sort_keys=True), flush=True)
+    collection = (_ordered_t1_collection(pending_dates, collect_day,
+        state_path=args.progress_path.absolute().parent / 'date_pipeline.json') if staged_t1
+        else _bounded_collection(pending_dates, collect_day, concurrency))
+    from contextlib import closing
+    with closing(collection):
+        for day, (row, scratch_bytes, collection_started, child_command_seconds) in collection:
+            if staged_t1:
+                from algobench.artifact_io import publish_file, ObjectPublication
+                from algobench.formal_parallel_structural_pairs import structural_cpu_slot
+                identity, metadata = expected_by_date[day]
+                with structural_cpu_slot(os.environ['SIRUI_STRUCTURAL_CPU_SLOT_ROOT'], capacity=16):
+                    target = output_root / 'daily_logs' / row['log_path'].name
+                    publish_file(row['log_path'], target, object_publication=ObjectPublication.for_path(target))
+                    row = _publish_child_day(output_root=output_root, scratch_root=scratch_root,
+                        child_root=row['child_root'], scratch_day=row['scratch_day'], day=day,
+                        expected_identity=identity, expected_metadata=metadata,
+                        selected_dates_sha256=args.expected_dates_sha256, compress_progress=True)
+                with workload_lock:
+                    workload_dates.append(day)
+            rows_by_date[day] = row
+            scratch_peak = max(scratch_peak, scratch_bytes)
+            _write_manifest(output_root=output_root, dates=dates,
+                selected_dates_sha256=args.expected_dates_sha256, rows_by_date=rows_by_date)
+            atomic_write_json(output_root / "daily_evidence" / f"date={day}" / "collection_timing.json", {
+                "date": day, "child_command_wall_seconds": child_command_seconds,
+                "collection_and_publication_wall_seconds": time.perf_counter() - collection_started,
+                "boundary": "before child launch through child exit, daily publication validation and manifest write",
+                "collection_day_concurrency": concurrency,
+            })
+            _write_progress(path=args.progress_path.absolute(), dates=dates,
+                rows_by_date=rows_by_date, phase="date_published", active_date=day, reused_dates=reused_dates)
+            if storage_budget is not None:
+                storage_budget.checkpoint(rows_by_date, day=day,
+                    day_seconds=time.perf_counter() - collection_started)
+            print(json.dumps({"date": day, "completed": len(rows_by_date), "selected": len(dates),
+                              "pack_bytes": row["bytes"]}, ensure_ascii=False, sort_keys=True), flush=True)
 
     if collection_date is not None or getattr(args, 'stop_after_collection', False):
         verified = all(_validate_completed_day(output_root=output_root, day=day,

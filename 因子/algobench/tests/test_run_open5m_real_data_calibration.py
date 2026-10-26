@@ -605,3 +605,28 @@ def test_streamed_f40_persistence_requires_full_readback_and_uploads_only_contro
         assert not local_manifest.exists()
     assert sorted(uploads) == ['f40_source_validation.json','f40_sources.json']
     assert reads.count('f40_sources.tar') == 1
+
+
+@pytest.mark.parametrize('handoff', [False, True])
+def test_source_handoff_releases_extraction_before_next_date(monkeypatch, handoff):
+    from contextlib import contextmanager
+    import snapshot.replay.inputs as inputs
+    import algobench.formal_parallel_structural_pairs as slots
+    runner = _load()
+    trace=[]
+    @contextmanager
+    def lease(*a,**kw):
+        trace.append('acquired')
+        try: yield
+        finally: trace.append('released')
+    def source(plan, **kwargs):
+        kwargs['on_source_complete']('2026-04-22')
+        yield 'remaining-stock'
+    monkeypatch.setattr(slots,'structural_extraction_slots',lease)
+    monkeypatch.setattr(inputs,'iter_channel_closed_inputs',source)
+    callback=(lambda day:trace.append('next-source')) if handoff else None
+    stream=runner.structural_streaming_loader(object(),on_source_complete=callback)
+    assert next(stream)=='remaining-stock'
+    assert trace == (['acquired','released','next-source'] if handoff else ['acquired'])
+    stream.close()
+    assert trace.count('released')==1

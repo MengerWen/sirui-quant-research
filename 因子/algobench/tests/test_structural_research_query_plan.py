@@ -51,3 +51,22 @@ def test_structural_collection_overlaps_queries_and_preserves_complete_channel_p
     for item in (first, *stream):
         assert closure_evidence_identity(item.channel_closure_evidence) == closure_evidence_identity(
             expected[item.code].channel_closure_evidence)
+
+
+def test_source_handoff_follows_complete_channel_evidence(monkeypatch):
+    sys.path.insert(0,str(ROOT/'scripts/tests'))
+    from test_channel_closed_calibration_inputs import source_items
+    from snapshot.query_plan import QueryPlan
+    from snapshot.replay.inputs import iter_channel_closed_inputs
+    import snapshot.query_plan as gateway
+    trace=[]
+    def read(*a,**kw):
+        for item in source_items():
+            trace.append(item.code)
+            yield item
+    monkeypatch.setattr(gateway,'iter_raw_day_by_code',read)
+    plan=QueryPlan.for_research('2026-06-30',['000001','000002'],tables=('order','trade','cancel'),
+        data_time_upper_bound='2026-06-30 09:35:00')
+    source=list(iter_channel_closed_inputs(plan,on_source_complete=lambda day:trace.append('ready:'+day)))
+    assert trace == ['000001','000002','ready:2026-06-30']
+    assert len(source)==2 and all(item.channel_closure_evidence is not None for item in source)

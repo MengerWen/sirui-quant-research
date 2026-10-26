@@ -1028,16 +1028,22 @@ def structural_query_plan(day, codes, columns_by_table):
     )
 
 
-def structural_streaming_loader(plan, **kwargs):
+def structural_streaming_loader(plan, *, on_source_complete=None, **kwargs):
+    from contextlib import ExitStack
     from snapshot.replay.inputs import iter_channel_closed_inputs
     root = os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_ROOT')
     from algobench.formal_parallel_structural_pairs import structural_extraction_slots
     capacity = int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '12'))
     early_limit = int(os.environ.get('SIRUI_STRUCTURAL_EARLY_ROW_LIMIT', '3000001'))
-    with structural_extraction_slots(root, capacity=capacity,
-            parser_threads=int(kwargs.get('arrow_threads') or 4)):
+    with ExitStack() as admission:
+        admission.enter_context(structural_extraction_slots(root, capacity=capacity,
+            parser_threads=int(kwargs.get('arrow_threads') or 4)))
+        def source_complete(day):
+            if on_source_complete is not None:
+                admission.close()
+                on_source_complete(day)
         yield from iter_channel_closed_inputs(plan, overlap_preparation=True, early_row_limit=early_limit,
-            early_witness_policy='observed', **kwargs)
+            early_witness_policy='observed', on_source_complete=source_complete, **kwargs)
 
 
 def validate_depth_reuse_source(root):
@@ -1192,6 +1198,16 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         handler = consumer
     if section.get("feature_scope_identity"):
         kwargs["streaming_loader"] = streaming_loader or structural_streaming_loader
+        ready_path = getattr(args, 'source_ready_path', None)
+        if ready_path is not None:
+            if streaming_loader is not None:
+                raise ValueError('source-ready handoff requires the certified structural loader')
+            def source_complete(day):
+                if day != args.date:
+                    raise ValueError('source-ready handoff date differs')
+                atomic_write_json(ready_path, dict(date=day, native_source_complete=True))
+            kwargs['streaming_loader'] = partial(structural_streaming_loader,
+                on_source_complete=source_complete)
     scheduler = DailyScheduler(settings, telemetry_sink=lambda row: query_telemetry.append(asdict(row)), **kwargs)
     scheduler.register("open5m_structural_calibration_v2", handler)
     plan = structural_query_plan(args.date, codes, FORMAL_L2_COLUMNS_BY_TABLE)
@@ -1375,6 +1391,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--mode", choices=("single-day-benchmark",), required=True)
     parser.add_argument("--progress-path", type=Path)
+    parser.add_argument("--source-ready-path", type=Path)
     return parser.parse_args(argv)
 
 
@@ -1412,6 +1429,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         else args.output_root / "progress.json"
     )
     raw = _load_raw_config(args.config)
+    if args.source_ready_path is not None:
+        from algobench.formal_calibration_scope import T1_STRUCTURAL_GROUPS, configured_parameter_groups
+        args.source_ready_path = args.source_ready_path.resolve()
+        if (configured_parameter_groups(raw) != T1_STRUCTURAL_GROUPS
+                or args.source_ready_path != args.output_root / 'source_ready.json'
+                or 'hdd-store' in args.output_root.parts or args.source_ready_path.exists()):
+            raise ValueError('T1 source-ready handoff requires a fresh marker in its local child root')
     validate_daily_output_owner(args, raw)
     validate_run_contract(
         start_date=args.date,
