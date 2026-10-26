@@ -380,7 +380,7 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
         compute_logical_fingerprint=fingerprint,
         batch_config=PairCandidateBatchConfig(cancel_batch_size=2, max_pairs_per_batch=3))
     reference, sink = (PairReducerSink(plan, response_execution_mode='optimized',
-        capture_exactness_evidence=True) for _ in range(2))
+        capture_exactness_evidence=True, enable_adaptive_response_prelookup=True) for _ in range(2))
     for current in (reference, sink): current.bind_context(context)
     expected = _produce_pair_candidate_source(lifecycle, prestate, pair_candidate_sinks=(reference,), **kwargs)
     ledger = ResourceLedger(str(tmp_path/'ledger'), 4, 16*1024**3)
@@ -401,6 +401,9 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
     for key, frame in reference.result.transformed_local_best.items():
         assert_frame_equal(sink.result.transformed_local_best[key], frame, check_exact=True)
     assert sink.result.telemetry_details.get('response_winner_exactness_evidence') == reference.result.telemetry_details.get('response_winner_exactness_evidence')
+    if bbo:
+        assert all(row['response_evaluator']['response_adaptive_prelookup_enabled']
+            for row in sink.result.telemetry_details['response_execution_shards'])
     for key, value in reference.result.bbo_results.items():
         actual = sink.result.bbo_results[key]
         assert_frame_equal(actual.matches, value.matches, check_exact=True)

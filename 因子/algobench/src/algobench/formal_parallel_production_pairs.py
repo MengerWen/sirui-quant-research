@@ -49,7 +49,8 @@ def _run_shard(index):
     source = _FORK_INPUT
     started, cpu = time.perf_counter(), time.process_time()
     sink = _GraphShardSink(source['plan'], response_execution_mode='optimized',
-        capture_exactness_evidence=False)
+        capture_exactness_evidence=False,
+        enable_adaptive_response_prelookup=source.get('enable_adaptive_response_prelookup', False))
     sink.bind_context(source['context'])
     with pair_batch_execution(PairBatchExecution()):
         value = _produce_pair_candidate_source(source['lifecycle'], source['prestate'],
@@ -180,7 +181,8 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
             collect_replacement_order_ids=False, projected_columns=projected_columns,
             execution=replace(kwargs['execution'], create_parquet_sink=False, persist_full_pairs=False))
         shared = dict(lifecycle=lifecycle, prestate=prestate, context=context, plan=parallel_plan,
-            kwargs=child_kwargs, shards=lease.slots)
+            kwargs=child_kwargs, shards=lease.slots,
+            enable_adaptive_response_prelookup=sink.enable_adaptive_response_prelookup)
         _freeze_input(shared)
     except BaseException:
         lease.release()
