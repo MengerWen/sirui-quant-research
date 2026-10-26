@@ -110,3 +110,18 @@ def test_source_bytes_are_verified_and_copied_groups_cannot_be_overridden(compon
     path = tmp_path/'t1.json'; path.write_bytes(path.read_bytes()+b' ')
     with pytest.raises(ValueError, match='source file content'):
         compose_t1_structural(components[2])
+
+
+def test_existing_runtime_command_publishes_v3_conformance(components, tmp_path):
+    import build_open5m_runtime_parameters as command
+    structural = compose_t1_structural(components[2])
+    root = tmp_path/'delivery'; root.mkdir()
+    save(root/'calibration_bundle.json', structural)
+    output = root/'runtime_parameters.json'
+    assert command.main(['--kernel-bundle', components[0]['source_files']['kernel']['path'],
+        '--structural-root', str(root), '--output', str(output)]) == 0
+    runtime = json.loads(output.read_text(encoding='utf-8'))
+    conformance = json.loads((root/'parameter_conformance.json').read_text(encoding='utf-8'))
+    assert runtime['schema_version'] == T1_RUNTIME_SCHEMA
+    assert conformance['passed']
+    assert conformance['runtime_content_sha256'] == runtime['bundle_content_sha256']

@@ -177,8 +177,16 @@ def local_parameter_sources(paths):
 
 
 def read_verified_parameter_source(source):
+    from .artifact_io import ObjectPublication
     local = _LOCAL_PARAMETER_SOURCES.get() or {}
-    raw = Path(local.get(source['sha256'], source['path'])).read_bytes()
+    path = Path(local.get(source['sha256'], source['path']))
+    publication = ObjectPublication.for_path(path)
+    if publication is not None:
+        document, digest = publication.read_json(path, with_sha256=True)
+        if digest != source.get('sha256'):
+            raise ValueError('corrected 344 source file content differs')
+        return document
+    raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != source.get('sha256'):
         raise ValueError('corrected 344 source file content differs')
     return json.loads(raw)

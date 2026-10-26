@@ -15,6 +15,16 @@ def test_native_document_read_works_without_mount_visibility(tmp_path,monkeypatc
     assert publication.read_document(path)==({'accepted':True},'digest')
 
 
+def test_verified_parameter_source_reads_native_bytes_without_mount_visibility(tmp_path,monkeypatch):
+    from algobench.formal_runtime_corrected344 import read_verified_parameter_source
+    path=tmp_path/'invisible.json'
+    native=SimpleNamespace(read_json=lambda path,**kwargs:({'accepted':True},'digest'))
+    monkeypatch.setattr(publication.ObjectPublication,'for_path',lambda path:native)
+    assert read_verified_parameter_source(dict(path=str(path),sha256='digest'))=={'accepted':True}
+    with pytest.raises(ValueError,match='source file content'):
+        read_verified_parameter_source(dict(path=str(path),sha256='wrong'))
+
+
 def test_post_guard_acceptance_reads_native_documents_and_presence(tmp_path,monkeypatch):
     import build_open5m_selected_date_calibration_result as acceptance
     path=tmp_path/'invisible.json'

@@ -50,7 +50,9 @@ def main(argv=None):
                                   ("structural", structural_path, structural_sha))}
     specs = load_formal_evaluation_specs(ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
     window = specs.factor_windows["open5m_v1"]
-    corrected = structural.get("schema_version") == "open5m-structural-calibration-corrected-344-bundle-v1"
+    from algobench.formal_runtime_corrected344 import STRUCTURAL_SCHEMA, T1_STRUCTURAL_SCHEMA
+    corrected = structural.get("schema_version") in (STRUCTURAL_SCHEMA, T1_STRUCTURAL_SCHEMA)
+    t1 = structural.get('schema_version') == T1_STRUCTURAL_SCHEMA
     if corrected:
         if args.benchmark_only:
             raise ValueError("corrected 344 runtime requires a complete full-period calibration")
@@ -65,9 +67,11 @@ def main(argv=None):
     with tempfile.TemporaryDirectory(prefix="sirui-runtime-parameters-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
         staging = Path(local)/"runtime_parameters.json"
         atomic_write_json(staging, result)
-        catalog = PreregisterCatalog.from_path(ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml",
+        catalog = PreregisterCatalog.from_path(ROOT / ('PLAN/factor_preregister_intraday_open5m_raw_bank_v7.yaml'
+            if t1 else 'PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml'),
             frozen_parameters_path=staging, window_spec=window,
-            feature_manifest_path=(ROOT / "因子/algobench/configs/open5m_corrected_344_scope_v1.json") if corrected else None)
+            feature_manifest_path=(ROOT / ('因子/algobench/configs/open5m_corrected_344_scope_v3.json'
+                if t1 else '因子/algobench/configs/open5m_corrected_344_scope_v1.json')) if corrected else None)
         for spec in catalog.specifications:
             ScoreParameters.from_mapping(spec.parameters, registered_scale=spec.scale)
         binding = validate_structural_binding(structural, benchmark_only=args.benchmark_only)
