@@ -189,6 +189,32 @@ def full_scores(events,plan,sink):
     return columns,dict(before=dict(before.phase_seconds),after=dict(after.phase_seconds))
 
 
+def tiny_supports(value,code):
+    quote = resolve_quote_tick_metadata(date=R.DAY,code=code,exchange='XSHG')
+    result,_,_,variants = R.pilot.collect_structural(value,window_spec=R.pilot.SPEC,
+        quote=quote,scales=TINY['pilot_scales'])
+    from algobench.formal_public_marketability_calibration import collect_public_marketability
+    sample = collect_public_marketability(value,window_spec=R.pilot.SPEC,quote=quote)
+    supports = {name:R.pilot.support_identity(run) for name,run in result.supports.items()}
+    supports['theta_marketability_ticks'] = R.pilot.support_identity(sample.support)
+    variant = {name:R.pilot.support_identity(run) for name,run in variants.items()}
+    expected = next(r for r in TINY['structural_records'] if r['code']==code)
+    if supports!=expected['support_identity'] or variant!=expected['variant_identity']:
+        raise ValueError('tiny supports differ from frozen tiny-r01 identities')
+    return dict(supports=supports,variants=variant,exact=True)
+
+
+def tiny_worker(code):
+    started,cpu = time.perf_counter(),time.process_time()
+    try:
+        value,_ = R.public_input(code,projection=False)
+        result = dict(code=code,status='passed',tiny_supports=tiny_supports(value,code))
+    except Exception as error:
+        result = dict(code=code,status='error',error=str(error),traceback=traceback.format_exc(limit=12))
+    result.update(worker_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu)
+    return result
+
+
 def worker(code):
     started,cpu = time.perf_counter(),time.process_time()
     try:
@@ -199,18 +225,7 @@ def worker(code):
             value,_ = R.public_input(code,projection=False)
             candidate_only(value.events,None,sink,value=value,market='XSHG')
             if R.DAY=='2026-06-30' and code in {r['code'] for r in TINY['structural_records']}:
-                quote = resolve_quote_tick_metadata(date=R.DAY,code=code,exchange='XSHG')
-                result,_,_,variants = R.pilot.collect_structural(value,window_spec=R.pilot.SPEC,
-                    quote=quote,scales=TINY['pilot_scales'])
-                from algobench.formal_public_marketability_calibration import collect_public_marketability
-                sample = collect_public_marketability(value,window_spec=R.pilot.SPEC,quote=quote)
-                supports = {name:R.pilot.support_identity(run) for name,run in result.supports.items()}
-                supports['theta_marketability_ticks'] = R.pilot.support_identity(sample.support)
-                variant = {name:R.pilot.support_identity(run) for name,run in variants.items()}
-                expected = next(r for r in TINY['structural_records'] if r['code']==code)
-                if supports!=expected['support_identity'] or variant!=expected['variant_identity']:
-                    raise ValueError('tiny supports differ from frozen tiny-r01 identities')
-                supports = dict(supports=supports,variants=variant,exact=True)
+                supports = tiny_supports(value,code)
             columns = phases = None
         else:
             events,plan = native_inputs(code)
@@ -271,9 +286,9 @@ def run(research):
             if row['date']=='2026-06-30':
                 expected = {r['code']:r for r in TINY['structural_records']}
                 supports = {r['code']:r['tiny_supports'] for r in prior['records'] if r['tiny_supports'] is not None}
-                if set(supports)!=set(expected) or any(
+                if set(supports)!=set(expected).intersection(row['codes']) or any(
                         supports[c]['supports']!=expected[c]['support_identity'] or supports[c]['variants']!=expected[c]['variant_identity']
-                        for c in expected):
+                        for c in supports):
                     raise ValueError('resumed tiny support identities differ from the frozen reference')
             rows = prior['records']
             records.extend(rows)
@@ -292,6 +307,9 @@ def run(research):
         else:
             tables,_,source = R.read_szse_day(row['date'])
             codes = R.prepare_szse_native_day(row['date'],tables)
+            from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+            R.a.common.WINDOW = load_formal_evaluation_specs(
+                R.REPO/'因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml').factor_windows['open5m_v1']
             R.a.source.REPLAY = ReplayOptions(runtime['structural_calibration']['replay_options']['version'],True)
             SELECTED = set(row['codes'])
             from algobench.formal_runtime_corrected344 import local_parameter_sources
@@ -315,7 +333,18 @@ def run(research):
     sse = [r for r in records if r['market']=='XSHG']
     if len(sse)!=72 or sum(r['special_positive_gap_edges'] for r in sse)!=0:
         raise ValueError('SSE special-lane positive gap regression failed')
-    if sum(r['tiny_supports'] is not None for r in sse)!=5:
+    tiny = [dict(code=r['code'],**r['tiny_supports']) for r in sse if r['tiny_supports'] is not None]
+    missing_tiny = sorted({r['code'] for r in TINY['structural_records']}-{r['code'] for r in tiny})
+    if missing_tiny:
+        R.MARKET = 'XSHG'
+        _,_,paths,shared = R.read_sse_day('2026-06-30',clocks=True)
+        R.pilot.PHASE = 'special-lane-tiny-supports'
+        rows,timing = R.pilot.checked_pool(tiny_worker,missing_tiny,workers=16)
+        tiny.extend(dict(code=r['code'],**r['tiny_supports']) for r in rows)
+        timings.append(dict(market='XSHG',date=R.DAY,phase='tiny-additional-supports',**timing))
+        R.pilot.save(R.ROOT/'tiny-additional-supports.json',dict(records=rows,timing=timing))
+        R.release_sse_day(paths,shared)
+    if len(tiny)!=5:
         raise ValueError('tiny support inventory differs')
     scored = [r for r in records if r['columns'] is not None]
     if len(scored)!=16 or any(len(r['columns'])!=344 for r in scored):
@@ -339,7 +368,7 @@ def run(research):
         config_sha256=R.CONFIG_SHA,cohort_sha256=cohort_sha,tiny_reference_sha256=tiny_sha,
         runtime_sha256=R.CONFIG['szse_reference']['sha256'],totals=totals,
         changed_columns=changed,scored_stock_days=16,columns_per_stock_day=344,timings=timings,
-        tiny=[dict(code=r['code'],**r['tiny_supports']) for r in sse if r['tiny_supports'] is not None],
+        tiny=tiny,
         doris_queries=0)
     R.pilot.save(R.ROOT/'special-lane-summary.json',result)
     return dict(sse_stock_days=72,szse_scored_stock_days=16,changed_columns=len(changed),tiny_supports_exact=True,doris_queries=0)
