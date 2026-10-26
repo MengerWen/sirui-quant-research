@@ -12,8 +12,7 @@ from test_aggressive_clusters_v2 import node
 from pre_factor_adjacent_checks import adjacent_diagnostics
 
 
-@pytest.mark.parametrize('quantities', [[100,90,91,100,110,111],[10,11,12,10,0,-1],[100,100,100],[100,200,100],
-    [int(np.iinfo(np.int64).max)-1,int(np.iinfo(np.int64).max)]])
+@pytest.mark.parametrize('quantities', [[100,90,91,100,110,111],[10,11,12,10,0,-1],[100,100,100],[100,200,100]])
 def test_independent_size_expectation_equals_exhaustive_formal_integer_gate(quantities):
     rows=[node(i+1,i,qty) for i,qty in enumerate(quantities)]
     result=adjacent_diagnostics(adjacent(rows))
@@ -33,6 +32,13 @@ def test_expected_positions_use_time_gate_and_include_other_nodes_in_size_popula
 def test_empty_and_singleton_sides_have_no_expected_positions():
     result=adjacent_diagnostics(adjacent([node(1),node(2,side='S')]))
     assert result['expected_edges']==result['time_eligible_positions']==0
+
+
+def test_independent_size_diagnostic_handles_integer_upper_bound():
+    value=adjacent([node(1),node(2,1)])
+    value.nodes['submit_qty']=pd.Series([int(np.iinfo(np.int64).max)-1,int(np.iinfo(np.int64).max)],dtype='int64')
+    result=adjacent_diagnostics(value)
+    assert result['expected_edges']==result['actual_edges']==1
 
 
 @pytest.mark.parametrize('field,value',[
