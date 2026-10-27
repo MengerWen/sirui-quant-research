@@ -106,7 +106,7 @@ class NativeResponseBundle:
                 profiles.index(group.action_profile_signature), len(descriptors), evaluator._source_codes['no_shock'],
                 keep(descriptors, np.int64)))
         self._groups = (_Group*len(groups))(*groups)
-        self.config = _Config(len(parameters), len(groups), ct.cast(self._profiles, _P), ct.cast(self._groups, _P))
+        self.config = _Config(len(self._profiles), len(groups), ct.cast(self._profiles, _P), ct.cast(self._groups, _P))
 
     def retained_bytes(self):
         return 0 if self._closed else sum(a.nbytes for a in self._keep)+ct.sizeof(self._profiles)+ct.sizeof(self._groups)+sum(
