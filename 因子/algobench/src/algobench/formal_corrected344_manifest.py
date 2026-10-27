@@ -1,13 +1,15 @@
 """Candidate production scope independent of model feature usage."""
 from collections import Counter
 from copy import deepcopy
+from functools import lru_cache
+import hashlib
 import json
 from pathlib import Path
 
 from .formal_model328_manifest import (
     OLD_REGISTRY, REPO, content_hash, load_feature_manifest, validate_source_column,
 )
-from .formal_preregister_loader import load_count_proxy_registry
+from .formal_preregister_loader import load_count_proxy_registry, preregister_file_identity
 from .formal_calibration_scope import CORRECTED344_GROUPS
 
 SCHEMA = "open5m-corrected-344-scope-v1"
@@ -63,9 +65,32 @@ def validate_corrected344_manifest(document, *, registry=None, historical=False)
     version = {f'open5m-corrected-344-scope-v{v}':v for v in (1, 2, 3)}.get(document.get('schema_version'))
     if not historical and (version == 2 or registry is not None and registry.path.name.endswith('_v6.yaml')):
         raise ValueError('已否决：2026-10-26 G3；v6 登记与 v2 范围仅供显式历史复现')
-    if document != build_corrected344_manifest(registry=registry,method_version=version):
+    if registry is None and version in (1, 2, 3):
+        reference = _validated_manifest(version, _manifest_validation_identity(version))
+    else:
+        reference = build_corrected344_manifest(registry=registry, method_version=version)
+    if document != reference:
         raise ValueError("candidate scope differs from frozen 344 registry contract")
     return deepcopy(document)
+
+
+def _manifest_validation_identity(version):
+    sources = [OLD_REGISTRY]
+    if version in (2, 3):
+        sources.append(REPO / f'PLAN/factor_preregister_intraday_open5m_raw_bank_v{6 if version == 2 else 7}.yaml')
+    identity = {item for source in sources for item in preregister_file_identity(source)}
+    for name in ('szse_model328_feature_manifest_v1.json', 'szse_model328_authority_observation_v1.json'):
+        path = REPO / '因子/algobench/configs' / name
+        identity.add((str(path), hashlib.sha256(path.read_bytes()).hexdigest()))
+    return tuple(sorted(identity))
+
+
+@lru_cache(maxsize=12)
+def _validated_manifest(version, identity):
+    result = build_corrected344_manifest(method_version=version)
+    if _manifest_validation_identity(version) != identity:
+        raise ValueError('candidate scope dependencies changed during validation')
+    return result
 
 
 def load_corrected344_manifest(path=DEFAULT_SCOPE, *, historical=False):

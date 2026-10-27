@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, is_dataclass, replace
 from functools import lru_cache
 import hashlib
 import json
@@ -246,7 +246,53 @@ def _count_proxy_registry_hash(payload):
         sort_keys=True).encode("utf-8")).hexdigest()
 
 
+def preregister_file_identity(path: str | Path, *, _seen=frozenset()):
+    """Bind validation to every overlay dependency, including same-size edits."""
+    source = Path(path).expanduser().resolve()
+    if source in _seen:
+        raise ValueError(f"formal preregister overlay cycle: {source}")
+    content = source.read_bytes()
+    raw = _parsed_yaml(content.decode('utf-8'))
+    identity = ((str(source), hashlib.sha256(content).hexdigest()),)
+    if not isinstance(raw, Mapping) or raw.get('base_registry') is None:
+        return identity
+    base = raw['base_registry']
+    if not isinstance(base, str) or not base.strip():
+        raise ValueError('base_registry must be a non-empty relative path')
+    if Path(base).is_absolute():
+        raise ValueError('base_registry must be relative to the overlay')
+    return identity + preregister_file_identity(source.parent / base, _seen=_seen | {source})
+
+
+def _copy_registration(value):
+    if isinstance(value, Mapping):
+        copied = {key: _copy_registration(item) for key, item in value.items()}
+        return MappingProxyType(copied) if isinstance(value, MappingProxyType) else copied
+    if is_dataclass(value) and not isinstance(value, type):
+        return replace(value, **{item.name: _copy_registration(getattr(value, item.name))
+                                 for item in fields(value)})
+    if isinstance(value, tuple):
+        return tuple(_copy_registration(item) for item in value)
+    if isinstance(value, list):
+        return [_copy_registration(item) for item in value]
+    return deepcopy(value)
+
+
 def load_count_proxy_registry(path: str | Path, *, historical_registration=False) -> CountProxyRegistry:
+    source = Path(path).expanduser().resolve()
+    identity = preregister_file_identity(source)
+    return _copy_registration(_validated_count_proxy_registry(source, identity, historical_registration))
+
+
+@lru_cache(maxsize=16)
+def _validated_count_proxy_registry(source, identity, historical_registration):
+    result = _expand_count_proxy_registry(source, historical_registration=historical_registration)
+    if preregister_file_identity(source) != identity:
+        raise ValueError('formal preregister changed during validation')
+    return result
+
+
+def _expand_count_proxy_registry(path: str | Path, *, historical_registration=False) -> CountProxyRegistry:
     """Load and expand one versioned Open5m count-proxy declaration."""
 
     source = Path(path).expanduser().resolve()

@@ -1,0 +1,27 @@
+{
+  "kind": "component_diagnostic_only",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.13.7 (tags/v3.13.7:bcee1c3, Aug 14 2025, 14:15:11) [MSC v.1944 64 bit (AMD64)]",
+  "registry": [
+    {
+      "version": 5,
+      "original_cpu_seconds_per_load": 0.08333333333333333,
+      "warm_cpu_seconds_per_load": 0.003125,
+      "registry_hash": "8357a638363811d6f516ff8a872ed6bbf58170b5ce1178a1d05f4d5ead194fab",
+      "equal": true
+    },
+    {
+      "version": 7,
+      "original_cpu_seconds_per_load": 0.08333333333333333,
+      "warm_cpu_seconds_per_load": 0.003125,
+      "registry_hash": "29ec4d4b82b3fe4a474cc8ad2b78e3584e1f8a257036fdc9b83e22ef7456dd06",
+      "equal": true
+    }
+  ],
+  "scope": {
+    "original_build_cpu_seconds": 0.046875,
+    "warm_validation_cpu_seconds": 0.00703125,
+    "equal": true
+  },
+  "real_day_validation_pending": true
+}
