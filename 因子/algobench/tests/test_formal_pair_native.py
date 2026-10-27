@@ -929,6 +929,32 @@ def test_bbo_boundary_evidence_cross_checks_both_matching_objectives():
     assert not bbo_boundaries(a,b)['all_objective_margins_near_ties']
 
 
+def test_native_acceptance_proof_copies_preserve_original_references_and_checks(tmp_path):
+    import hashlib
+    from benchmark_pair_native_sources import local_compatibility_sources
+    import algobench.formal_calibration_compatibility as compatibility
+    original_path = compatibility.Path
+    original = str(tmp_path/'foreign'/'compatibility.json')
+    logical,empirical = b'logical proof',b'empirical proof'
+    references = dict(logical=dict(path=str(tmp_path/'foreign'/'logical'),sha256=hashlib.sha256(logical).hexdigest()),
+        empirical=dict(path=str(tmp_path/'foreign'/'empirical'),sha256=hashlib.sha256(empirical).hexdigest()))
+    raw = json.dumps(dict(schema_version=compatibility.SCHEMA,pairs=[dict(source_scientific_code_sha256='a'*64,
+        target_scientific_code_sha256='b'*64,proofs=references)])).encode()
+    rows = []
+    for name,path,value in [('declaration',original,raw),('logical',references['logical']['path'],logical),
+            ('empirical',references['empirical']['path'],empirical)]:
+        (tmp_path/name).write_bytes(value)
+        rows.append(dict(path=path,file=name,sha256=hashlib.sha256(value).hexdigest()))
+    (tmp_path/'compatibility-source-map.json').write_text(json.dumps(rows))
+    with local_compatibility_sources(tmp_path):
+        result = compatibility.load_compatibility_declaration(original,hashlib.sha256(raw).hexdigest())
+        assert result['path'] == original and result['sha256'] == rows[0]['sha256']
+        (tmp_path/'logical').write_bytes(b'changed')
+        with pytest.raises(ValueError,match='SHA'):
+            compatibility.load_compatibility_declaration(original,rows[0]['sha256'])
+    assert compatibility.Path is original_path
+
+
 def stock_score_view(fixture, config, order_segments, cancel_segments):
     from algobench.formal_pairing import PairCandidateBatchView
     from algobench.formal_pair_native_stock import VALUE_NAMES

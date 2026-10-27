@@ -218,6 +218,7 @@ def run_szse(args, settings, ledger):
     from algobench.formal_evaluation_specs import load_formal_evaluation_specs
     from algobench.formal_engine import load_frozen_gate_bundle
     from algobench.formal_runtime_corrected344 import local_parameter_sources
+    from benchmark_pair_native_sources import local_compatibility_sources
     from algobench.replay_options import ReplayOptions
     from snapshot.query_plan import QueryPlan
     runtime = json.loads(args.runtime.read_bytes())
@@ -238,7 +239,7 @@ def run_szse(args, settings, ledger):
     cfg = load_config(ROOT/'因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v8.yaml')
     if args.code not in set(load_formal_universe(cfg,[args.date]).code.astype(str)):
         raise ValueError('acceptance stock is outside the point-in-time formal universe')
-    with local_parameter_sources(sources):
+    with local_parameter_sources(sources),local_compatibility_sources(args.parameter_sources):
         gate = load_frozen_gate_bundle(args.runtime,window_spec=window)
     candidates = [ROOT/f'因子/algobench/configs/open5m_corrected_344_scope_v{version}.json' for version in (1,2,3)]
     matching = [path for path in candidates if json.loads(path.read_bytes())['content_sha256']
@@ -247,7 +248,7 @@ def run_szse(args, settings, ledger):
     manifest = matching[0]
     method = int(json.loads(manifest.read_bytes())['schema_version'].rsplit('v',1)[1])
     registry = ROOT/f'PLAN/factor_preregister_intraday_open5m_raw_bank_v{method+4}.yaml'
-    with local_parameter_sources(sources):
+    with local_parameter_sources(sources),local_compatibility_sources(args.parameter_sources):
         cfg = load_config(ROOT/'因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v8.yaml')
         def consumer(mode):
             return FormalPanelConsumer(cfg=cfg,output_root=args.hot/mode,
