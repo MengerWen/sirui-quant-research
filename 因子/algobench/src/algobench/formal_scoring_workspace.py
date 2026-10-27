@@ -33,6 +33,103 @@ _ACTIVE_WORKSPACE: ContextVar["ScoringWorkspace | None"] = ContextVar(
 )
 
 
+def score_output_arrays(scores, *, validate_bounds=True):
+    """Apply the formal Series coercion contract without constructing another Series."""
+    if not isinstance(scores, pd.Series):
+        raise TypeError('scorer must return a pandas Series indexed by order_id')
+    if scores.index.duplicated().any():
+        raise ValueError('scorer result index must contain unique order_ids')
+    try:
+        ids = scores.index.to_numpy(dtype=np.int64, copy=False)
+    except (TypeError, ValueError):
+        ids = np.asarray([int(value) for value in scores.index], dtype=np.int64)
+    try:
+        values = scores.to_numpy(dtype=np.float64, na_value=np.nan, copy=False)
+    except (TypeError, ValueError):
+        values = pd.to_numeric(scores, errors='coerce').to_numpy(dtype=np.float64, copy=False)
+    if validate_bounds and np.any(np.isfinite(values) & ((values < 0.) | (values > 1.))):
+        raise ValueError('scorer outputs must be inside [0, 1]')
+    return ids, values
+
+
+@dataclass(frozen=True)
+class ScorerMatrix(Mapping[str, np.ndarray]):
+    """One owned order axis and all scoring contributions for a stock-day."""
+
+    names: tuple[str, ...]
+    order_ids: np.ndarray
+    raw_scores: np.ndarray
+    contributions: np.ndarray
+    available: np.ndarray
+    score_na_counts: np.ndarray
+    right_censored_counts: np.ndarray
+    column_index: Mapping[str, int]
+
+    def __getitem__(self, name):
+        return self.contributions[:, self.column_index[name]]
+
+    def __iter__(self):
+        return iter(self.names)
+
+    def __len__(self):
+        return len(self.names)
+
+    @classmethod
+    def from_outputs(cls, order_ids, scores, horizon_masks, quality_mask):
+        ids = np.array(order_ids, dtype=np.int64, copy=True)
+        if ids.ndim != 1 or pd.Index(ids).has_duplicates:
+            raise ValueError('score matrix requires one unique order axis')
+        names = tuple(scores)
+        if set(horizon_masks) != set(names):
+            raise ValueError('score matrix horizon coverage differs from scoring members')
+        quality = np.asarray(quality_mask, dtype=bool)
+        if quality.shape != ids.shape:
+            raise ValueError('score matrix quality mask differs from its order axis')
+        source_ids, source_values, lengths, partial_columns, masks = [], [], [], [], []
+        raw = np.full((len(ids), len(names)), np.nan, dtype=np.float64)
+        for column, name in enumerate(names):
+            member_ids, values = score_output_arrays(scores[name], validate_bounds=False)
+            if len(member_ids) == len(ids) and np.array_equal(member_ids, ids):
+                raw[:, column] = values
+            else:
+                # The reference's generic alignment rejects infinite evidence;
+                # its already-aligned view retains it as unavailable.
+                if np.isinf(values).any():
+                    raise ValueError('scores must be inside [0, 1]')
+                source_ids.append(member_ids)
+                source_values.append(values)
+                lengths.append(len(values))
+                partial_columns.append(column)
+            mask = np.asarray(horizon_masks[name], dtype=bool)
+            if mask.shape != ids.shape:
+                raise ValueError('score matrix horizon mask differs from its order axis')
+            masks.append(mask)
+        flat_ids = np.concatenate(source_ids) if source_ids else np.empty(0, dtype=np.int64)
+        flat_values = np.concatenate(source_values) if source_values else np.empty(0, dtype=np.float64)
+        if source_ids:
+            # All partial members share one lookup; full axes need no mapping.
+            positions = pd.Index(ids).get_indexer(flat_ids)
+            if np.any(positions < 0):
+                unknown = sorted(set(map(int, flat_ids[positions < 0])))
+                raise KeyError(f'scores reference unknown order ids: {unknown}')
+            columns = np.repeat(np.asarray(partial_columns, dtype=np.intp), lengths)
+            keys = columns * len(ids) + positions
+            if pd.Index(keys).has_duplicates:
+                raise ValueError('scorer result index must contain unique order_ids after integer coercion')
+            raw[positions, columns] = flat_values
+        if np.any(np.isfinite(raw) & ((raw < 0.) | (raw > 1.))):
+            raise ValueError('scorer outputs must be inside [0, 1]')
+        horizons = np.column_stack(masks) if masks else np.empty(raw.shape, dtype=bool)
+        available = quality[:, None] & horizons & np.isfinite(raw)
+        contributions = np.where(available, raw, 0.)
+        missing = np.isnan(raw).sum(axis=0, dtype=np.int64)
+        censored = (quality[:, None] & ~horizons).sum(axis=0, dtype=np.int64)
+        for value in (ids, raw, contributions, available, missing, censored):
+            value.setflags(write=False)
+        return cls(names, ids, raw, contributions, available, missing, censored,
+            MappingProxyType({name: position for position, name in enumerate(names)}))
+
+
 def score_parameters_signature(params: object) -> tuple[tuple[str, object], ...]:
     """Return every frozen ScoreParameters field in declaration order."""
 

@@ -21,6 +21,8 @@ SZ2 的文件缓存沿用 `formal.preregister.load_count_proxy_registry` 的完�
 
 SZ5 复用 `prepare_raw_bank_audit` 的自有 Arrow 表、完整逻辑指纹及规范 dtype；`verify_order_audit`、`verify_scale_audit`、`verify_response_winners` 和既有 F40 正边一对一检查合成唯一逐股核对入口，由内存和持久回读共同调用。先提供该核对入口与计数/摘要合同，随后接入生产保存模式。正常日期只保留四类摘要，三日样本同时保留原四类明细和摘要，独立核对持久回读的结论、计数与指纹。现有 `verify_published_order_audits` 直接依赖四类全量组件，不能仅通过关闭写出满足 P4；需显式区分完整回读和内存核对凭证，不用空表或订单释放凭证代替未生成的明细。默认历史入口继续执行完整路径。每股四条摘要预计不超过 8 MiB/日；样本明细仍计入既定 14 GiB 包络。共享验收的沪市调用保持完整路径，沿用日桶、字典 dtype、空表和哈希篡改测试。
 
+SZ6 依据完整 P75 剖析实施：`build_order_context_matrix` 539.888 CPU 秒、用途因子 301.380 秒，评分优先 f26（413.558 秒）、主动改单周期（346.193 秒）、流动性切换（303.023 秒）。现有 `build_formal_proxy_bank` 已把基础评分、上下文、状态和共识合在一次 `reduce_count_directional_matrix`，直接复用这一归约合同，不把现有矩阵归约重复实现。扩展 `formal_scoring_workspace`，把逐股 69 个评分输出收集为同一有序矩阵：沿用 `_validated_scores` 的类型/缺失/范围合同，以一次订单索引映射批量散布全部输出，批量构造可用性、缺失计数和删失计数；后续机制、上下文、用途和最终列投影共用该矩阵。结构路径的执行开关和 Python 参照同时保留，先做矩阵组件与边界检查，再在引擎装配接入，并继续合并用途的逐次归约。矩阵增加的主要内存为每个订单每个成员 8 字节原评分、8 字节有效贡献及布尔可用性，按现有股票字节准入计入 80 GiB 计算预算；不保留原始行情。取消相位和深度来源沿用其现有批量数值实现，在最终逐股 344 列签收中共同验证。响应模板内部不改动。
+
 | 入口 | 合同、调用链与证据 | 决定 |
 |---|---|---|
 | `benchmark_corrected344_factors.prepare/run/accept` | prepare 从冻结 601 日输入收据选择 P75，校验股票池、报价、运行包和 scope；run 调用四来源、完整日签收及 `finalize_accepted_day`；accept 绑定完整 guard 时钟、资源和业务身份。r08 完整 388.554 秒，当前入口已有范围对照及 preflight 回归。 | 直接复用；增加薄编排，不另写评分或签收。 |

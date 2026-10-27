@@ -139,6 +139,7 @@ from .algorithm_purpose_factors import (
 )
 from .formal_scoring_workspace import (
     ScoringWorkspace,
+    score_output_arrays,
     aggregation_cache_key,
     scorer_output_cache_key,
 )
@@ -2570,36 +2571,7 @@ def _record_scorer_remainder(
 
 
 def _validated_scores(scores: pd.Series) -> pd.Series:
-    if not isinstance(scores, pd.Series):
-        raise TypeError("scorer must return a pandas Series indexed by order_id")
-    if scores.index.duplicated().any():
-        raise ValueError("scorer result index must contain unique order_ids")
-    try:
-        index_values = scores.index.to_numpy(
-            dtype=np.int64,
-            copy=False,
-        )
-    except (TypeError, ValueError):
-        index_values = np.asarray(
-            [int(value) for value in scores.index],
-            dtype=np.int64,
-        )
-    try:
-        values = scores.to_numpy(
-            dtype=np.float64,
-            na_value=np.nan,
-            copy=False,
-        )
-    except (TypeError, ValueError):
-        values = pd.to_numeric(
-            scores,
-            errors="coerce",
-        ).to_numpy(dtype=np.float64, copy=False)
-    invalid = np.isfinite(values) & (
-        (values < 0.0) | (values > 1.0)
-    )
-    if np.any(invalid):
-        raise ValueError("scorer outputs must be inside [0, 1]")
+    index_values, values = score_output_arrays(scores)
     if (
         scores.dtype == np.dtype("float64")
         and scores.index.name == "order_id"

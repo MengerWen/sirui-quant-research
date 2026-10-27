@@ -1,0 +1,43 @@
+{
+  "kind": "local_component_diagnostic",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "rows": [
+    {
+      "orders": 4000,
+      "scoring_members": 69,
+      "partial": false,
+      "reference_cpu_seconds": 0.003125,
+      "matrix_cpu_seconds": 0.00625,
+      "ratio": 2.0,
+      "values_bit_equal": true
+    },
+    {
+      "orders": 4000,
+      "scoring_members": 69,
+      "partial": true,
+      "reference_cpu_seconds": 0.034375,
+      "matrix_cpu_seconds": 0.003125,
+      "ratio": 0.09090909090909091,
+      "values_bit_equal": true
+    },
+    {
+      "orders": 20000,
+      "scoring_members": 69,
+      "partial": false,
+      "reference_cpu_seconds": 0.01875,
+      "matrix_cpu_seconds": 0.01875,
+      "ratio": 1.0,
+      "values_bit_equal": true
+    },
+    {
+      "orders": 20000,
+      "scoring_members": 69,
+      "partial": true,
+      "reference_cpu_seconds": 0.121875,
+      "matrix_cpu_seconds": 0.03125,
+      "ratio": 0.25641025641025644,
+      "values_bit_equal": true
+    }
+  ],
+  "production_integration_pending": true
+}
