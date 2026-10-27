@@ -859,6 +859,56 @@ def test_adaptive_pages_use_observed_density_and_preserve_complete_code_coverage
     assert [len(page) for page in calls] == [2, 4, 4]
 
 
+def test_completed_density_seeds_next_day_and_sparse_pages_exceed_512_codes(tmp_path,monkeypatch):
+    monkeypatch.setattr(query_plan_module,'account_sql_limit',lambda:1)
+    calls=[]
+    fail=[False]
+    def load(spec,**kwargs):
+        if fail[0]:
+            raise RuntimeError('failed day')
+        calls.append((spec.date,spec.codes))
+        kwargs['metrics'].bytes_read=len(spec.codes)*100
+        kwargs['metrics'].read_rows=len(spec.codes)*2
+        return {}
+    monkeypatch.setattr(query_plan_module,'load_table_code_range',load)
+    codes=tuple(f'{i:06d}' for i in range(1,2001))
+    history=tmp_path/'density.json'
+    telemetry=[]
+    def read(day):
+        plan=QueryPlan.for_research(day,codes,tables=('trade',),page_density_history_path=history)
+        return [row.code for row in iter_raw_day_by_code(plan,telemetry_sink=telemetry.append)]
+    assert read('2024-01-02')==list(codes)
+    assert [len(page) for _,page in calls]==[80,1920]
+    assert read('2024-01-03')==list(codes)
+    assert [len(page) for day,page in calls if day=='2024-01-03']==[2000]
+    assert telemetry[-1].density_seed_date=='2024-01-02'
+    before=history.read_bytes()
+    fail[0]=True
+    with pytest.raises(RuntimeError,match='failed day'):
+        read('2024-01-04')
+    assert history.read_bytes()==before
+
+
+def test_adaptive_page_shapes_preserve_szse_multiset_dtypes_and_group_order(monkeypatch):
+    import numpy as np
+    monkeypatch.setattr(query_plan_module,'account_sql_limit',lambda:1)
+    codes=tuple(f'{i:06d}' for i in range(1,1201))
+    def load(spec,**kwargs):
+        kwargs['metrics'].bytes_read=len(spec.codes)*64
+        kwargs['metrics'].read_rows=len(spec.codes)*2
+        return {code:pd.DataFrame(dict(code=pd.Series([code]*2,dtype='string'),
+            seq=np.array([2**54+1,2**54+3],dtype='int64'),
+            price=np.array([1.,np.nan],dtype='float64'))) for code in spec.codes}
+    monkeypatch.setattr(query_plan_module,'load_table_code_range',load)
+    def run(adaptive):
+        return list(iter_raw_day_by_code(QueryPlan.for_research('2024-01-02',codes,tables=('trade',),
+            adaptive_page_size=adaptive)))
+    fixed,adaptive=run(False),run(True)
+    assert [row.code for row in fixed]==[row.code for row in adaptive]==list(codes)
+    for a,b in zip(fixed,adaptive):
+        pd.testing.assert_frame_equal(a.trade,b.trade,check_exact=True)
+
+
 def test_code_range_stream_failure_emits_no_partial_telemetry(monkeypatch) -> None:
     def failing(spec, **kwargs):
         if spec.code_range == ("000003", "000003"):

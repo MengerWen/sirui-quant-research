@@ -575,7 +575,8 @@ class Calibration:
         ledger = self.a.control.parent/'cold-read-ledger.json'
         cold = record_day_read(ledger,day)
         with resource_lease(resource_ledger,4):
-            raw, telemetry = load_memory_day(day, maximum_bytes=8*1024**3 if resource_ledger else 16*1024**3)
+            raw, telemetry = load_memory_day(day, maximum_bytes=8*1024**3 if resource_ledger else 16*1024**3,
+                page_density_history_path=self.a.control/'paging-density.json')
         telemetry['cache_state'] = 'first_recorded_task_read' if cold else 'previously_read_task_date'
         telemetry['cpu_seconds']=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-extraction_cpu
         extraction = adapter.scope_sample()

@@ -34,6 +34,7 @@ from .io import (
     validate_date,
 )
 from .account_sql import account_sql_limit
+from .page_density import PageDensityHistory, density_width
 from .paths import DEFAULT_OUTPUT_ROOT
 from .storage_policy import assert_allowed_derived_artifact
 
@@ -65,6 +66,7 @@ class QueryPlan:
     code_range_page_size: int | None = None
     adaptive_page_size: bool = False
     range_priority_codes: tuple[str, ...] = ()
+    page_density_history_path: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.adaptive_page_size, bool):
@@ -280,6 +282,7 @@ class QueryPlan:
         code_range_page_size: int = 80,
         adaptive_page_size: bool = True,
         range_priority_codes: Sequence[str] = (),
+        page_density_history_path: str | Path | None = None,
     ) -> "QueryPlan":
         """后续研究任务入口：仅取需要的表，单查询范围分页。"""
         return cls(
@@ -289,6 +292,7 @@ class QueryPlan:
             code_range_page_size=code_range_page_size, table_parallelism=1,
             prestart_compute_pool=True, adaptive_page_size=adaptive_page_size,
             range_priority_codes=tuple(range_priority_codes),
+            page_density_history_path=None if page_density_history_path is None else str(page_density_history_path),
         )
 
     def code_range_blocks(self) -> tuple[tuple[str, ...], ...]:
@@ -429,6 +433,8 @@ class QueryTelemetry:
     grouping_seconds: float = 0.0
     max_completed_query_rows: int = 0
     max_completed_query_bytes: int = 0
+    initial_page_widths: tuple[int, ...] = ()
+    density_seed_date: str | None = None
 
 
 @dataclass(frozen=True)
@@ -958,6 +964,18 @@ def _iter_code_range_pages(
     loaded: Queue[tuple[str, object, object, object]] = Queue(maxsize=1)
     stop = threading.Event()
     admission = threading.Semaphore(2)
+    blocks = plan.code_range_blocks()
+    initial_widths = [int(plan.code_range_page_size or 80)] * len(blocks)
+    seed_date = None
+    history=None
+    if blocks and plan.adaptive_page_size and plan.page_density_history_path is not None:
+        shape=dict(blocks=blocks,tables=tables,columns=dict(plan.columns_by_table),
+            upper=plan.data_time_upper_bound.replace(plan.date,'{date}') if plan.data_time_upper_bound else None,
+            intervals={table:[{key:value.replace(plan.date,'{date}') if value else None
+                for key,value in asdict(interval).items()} for interval in intervals]
+                for table,intervals in plan.data_time_intervals_by_table.items()})
+        history=PageDensityHistory(plan.page_density_history_path,shape)
+        initial_widths,seed_date=history.starting_widths(blocks,initial_widths[0],plan.date)
 
     def put(item: tuple[str, object, object, object]) -> None:
         while not stop.is_set():
@@ -983,8 +1001,8 @@ def _iter_code_range_pages(
         limit = account_sql_limit()
         pool = ThreadPoolExecutor(max_workers=limit, thread_name_prefix="doris-range-sql")
         inflight = []
-        blocks = plan.code_range_blocks()
-        widths = [int(plan.code_range_page_size or 80)] * len(blocks)
+        widths = list(initial_widths)
+        densities=[[dict(codes=0,rows=0,bytes=0) for _ in tables] for _ in blocks]
         block_index, offset = 0, 0
         fixed = iter(pages)
         exhausted = False
@@ -1035,13 +1053,15 @@ def _iter_code_range_pages(
                     return
                 put(("page", page, specs, results))
                 if plan.adaptive_page_size:
-                    limits = [512]
-                    for _, metrics in results:
-                        if metrics.bytes_read:
-                            limits.append(int((48 << 20) * len(page) / metrics.bytes_read))
-                        if metrics.read_rows:
-                            limits.append(int(800_000 * len(page) / metrics.read_rows))
-                    widths[index] = max(1, min(limits))
+                    observations=[]
+                    for table_index,(_,metrics) in enumerate(results):
+                        item=dict(codes=len(page),rows=metrics.read_rows,bytes=metrics.bytes_read)
+                        observations.append(item)
+                        for key,value in item.items():
+                            densities[index][table_index][key]+=value
+                    widths[index]=density_width(len(blocks[index]),observations)
+            if history is not None:
+                history.record(plan.date,densities)
             put(("done", None, None, None))
         except BaseException as exc:  # noqa: BLE001 - relay exact query failure.
             for _, _, _, futures in inflight:
@@ -1142,6 +1162,8 @@ def _iter_code_range_pages(
                         grouping_seconds=sum(item.grouping_seconds for item in metrics_list),
                         max_completed_query_rows=max(item.max_completed_query_rows for item in metrics_list),
                         max_completed_query_bytes=max(item.max_completed_query_bytes for item in metrics_list),
+                        initial_page_widths=tuple(initial_widths),
+                        density_seed_date=seed_date,
                     )
                 )
     finally:

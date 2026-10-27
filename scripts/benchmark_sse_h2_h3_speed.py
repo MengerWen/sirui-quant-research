@@ -91,17 +91,22 @@ def sql_grade(args):
     from run_sse_adapter_acceptance import scope_sample
     definition=json.loads((CONTROL/'workload.json').read_text())
     selected=args.dates or definition['sql_grade_3_dates']
+    series=getattr(args,'sql_series',None)
+    label='sql-'+(series+'-' if series else '')+str(args.grade)
+    result_name='sql-grade-'+(series+'-' if series else '')+str(args.grade)+'.json'
+    if (CONTROL/result_name).exists():
+        raise FileExistsError('SQL grade evidence already exists: '+result_name)
     ledger=CONTROL/'cold-read-ledger.json'
     previous=json.loads(ledger.read_text()) if ledger.exists() else []
     if set(selected)&set(previous):
         raise ValueError('a SQL cold date may be read only once')
-    capacity_args=calibration_args(['--output',str(OUTPUT/('sql-'+str(args.grade))),
-        '--control',str(CONTROL/('sql-'+str(args.grade))), '--hot',str(HOT/('sql-'+str(args.grade))),
+    capacity_args=calibration_args(['--output',str(OUTPUT/label),
+        '--control',str(CONTROL/label), '--hot',str(HOT/label),
         '--expected-revision',args.expected_revision,'--dates',*selected,'--timing-only'])
     admission=Calibration(capacity_args).capacity()
-    persist('sql-admission-'+str(args.grade)+'.json',admission)
+    persist(label+'-admission.json',admission)
     configured=configure_account_sql(args.grade)
-    budget=Budget(CONTROL/('sql-'+str(args.grade)+'-query-budget'))
+    budget=Budget(CONTROL/(label+'-query-budget'))
     budget.value['XSHG'].update(max_queries=500*len(selected),max_bytes=5_000_000_000*len(selected))
     budget.install('sse-h2-h3-cold-sql-grade')
     records=[]
@@ -109,14 +114,15 @@ def sql_grade(args):
         previous.append(day)
         durable_json(ledger,previous)
         before=scope_sample()
-        raw,telemetry=load_memory_day(day,maximum_bytes=16*1024**3)
+        raw,telemetry=load_memory_day(day,maximum_bytes=16*1024**3,
+            page_density_history_path=CONTROL/label/'paging-density.json')
         after=scope_sample()
         rows=sum(item['retained_rows'] for item in telemetry['tables'])
         records.append(dict(date=day,rows=rows,seconds=telemetry['elapsed_seconds'],
             rows_per_second=rows/telemetry['elapsed_seconds'],cpu_seconds=after['cpu_seconds']-before['cpu_seconds'],
             telemetry=telemetry))
         del raw
-        persist('sql-grade-'+str(args.grade)+'.json',dict(configuration=configured,records=records))
+        persist(result_name,dict(revision=args.expected_revision,configuration=configured,records=records))
         print(json.dumps(records[-1]),flush=True)
 
 
@@ -421,7 +427,8 @@ def project(args):
         sql_rows=37_403_528
         sql_seconds=104.0188916158
     else:
-        grade=publication.read_json(OUTPUT/('sql-grade-'+str(sql_limit)+'.json'))
+        series=getattr(args,'sql_series',None)
+        grade=publication.read_json(OUTPUT/('sql-grade-'+(series+'-' if series else '')+str(sql_limit)+'.json'))
         sql_rows=sum(row['rows'] for row in grade['records'])
         sql_seconds=sum(row['seconds'] for row in grade['records'])
     cold_throughput=sql_rows/sql_seconds
@@ -482,12 +489,15 @@ def main(argv=None):
     parser.add_argument('mode',choices=('inventory','sql-grade','compare','project','anchor','profile'))
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--grade',type=int,default=3)
+    parser.add_argument('--sql-series')
     parser.add_argument('--dates',nargs='+')
     parser.add_argument('--baseline')
     parser.add_argument('--candidate')
     parser.add_argument('--response-block-size',type=int,choices=(1024,8192,65536),default=65536)
     parser.add_argument('--response-time-bucket-ns',type=int,choices=(250_000_000,1_000_000_000,3_110_000_000),default=250_000_000)
     args=parser.parse_args(argv)
+    if args.sql_series is not None and (not args.sql_series or any(c not in 'abcdefghijklmnopqrstuvwxyz0123456789-' for c in args.sql_series)):
+        parser.error('SQL series must use lowercase letters, digits and hyphens')
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=args.expected_revision:
         raise ValueError('speed gate requires the published revision')
     CONTROL.mkdir(parents=True,exist_ok=True)

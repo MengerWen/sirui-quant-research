@@ -16,17 +16,19 @@ COMPONENTS = ((600000,605999), (688000,689999))
 FIELDS = {name:tuple(c for c in TABLE_COLUMNS[name] if c != 'received_time') for name in TABLES}
 
 
-def context_plan(day):
+def context_plan(day, *, page_density_history_path=None):
     codes = tuple(f'{code:06}' for lower, upper in COMPONENTS for code in range(lower, upper+1))
     return QueryPlan.for_research(day, codes, tables=TABLES, columns_by_table=FIELDS,
-        data_time_upper_bound=day+' 09:35:00')
+        data_time_upper_bound=day+' 09:35:00',page_density_history_path=page_density_history_path)
 
 
-def load_memory_day(day, *, maximum_bytes=None):
+def load_memory_day(day, *, maximum_bytes=None,page_density_history_path=None):
     """Keep non-PIT context securities for the native channel sequence clock."""
     telemetry = []
     started = time.perf_counter()
-    raw = load_raw_day(context_plan(day), arrow_threads=4, telemetry_sink=telemetry.append)
+    plan=context_plan(day) if page_density_history_path is None else context_plan(day,
+        page_density_history_path=page_density_history_path)
+    raw = load_raw_day(plan, arrow_threads=4, telemetry_sink=telemetry.append)
     retained = raw.parent_retained_bytes()
     if maximum_bytes is not None and retained > maximum_bytes:
         raise ValueError('SSE memory day exceeds its admitted raw-input budget')
