@@ -185,7 +185,17 @@ Windows 22 通过、102 原生项跳过。wenjie/wangly 各通过 124 项（3.99
 
 ### 待完成工作
 
-基础条件与 general 窗口枚举、有惩罚 BBO 生产图、响应来源/评估、transform、分组/burst、F42 和全部归约的单循环融合尚未完成。F40 候选与矩形稀疏匹配已迁移，输入准备、图编排、遥测和候选列物化仍需合并到最终逐股循环。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+### E3：split/merge 跨批有界状态
+
+`2f4b52d43b7398f9b3fb75b82c3de2318d186438` 已进入本机 main、推送并在两台本线检出运行。函数级复用以 `_bounded_state_update_impl` 为准：保留固定槽布局、先后键、重复订单选择和全局 first-seen ordinal。C++ 接管插入/移动循环，Python 继续提供现有锚点位置和最终输出展开；没有增加另一套分组定义。既有 Numba 是参照，后续融合可直接复用此状态更新。
+
+Windows 51 通过、108 原生项跳过。两台分别 159 通过（6.37/6.42 秒）；覆盖 split/merge、2/5/8 槽、跨批重复、NaN/inf/有符号零排序键、超 2^53 身份，保留行及全部状态字节一致。两台源码 SHA 为 `6d547c54c1677de64a39cc0f2d819d63e825f8975e74aab670c21ab7f106c0fa`、库 SHA 为 `63708dad2744e393b1089af1ad7af16066ca276180abbd16da2a5f00b348feda`。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r07.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r07.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-groups-guard-r07.json)。
+
+250,000 合成候选、2048 组、每组最多 5 槽：当前 Numba 状态更新 CPU 0.004174970 秒，C++ 0.002468596 秒，约降 40.9%；墙钟 0.004176769/0.002468849 秒。状态分配包含在两侧计时，输入准备和最终分组评分不在此组件边界内。全部状态浮点位和离散字段一致，边界翻转为空。[计时](2026-10-27-pair-native-engine-evidence/wenjie-groups-cpu-r07.json)、[guard](2026-10-27-pair-native-engine-evidence/wenjie-groups-guard-r07.json)。
+
+### 待完成工作
+
+基础条件与 general 窗口枚举、有惩罚 BBO 生产图、响应来源/评估、transform、burst、F42 和全部归约的单循环融合尚未完成。F40 候选、矩形稀疏匹配和 split/merge 状态已迁移，输入准备、图编排、遥测和候选列物化仍需合并到最终逐股循环。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
 
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
 
