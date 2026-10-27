@@ -1,0 +1,18 @@
+{
+  "schema_version": "szse-compensated-stock-scores-unit-v1",
+  "passed": true,
+  "cases": "4 complete/component cases plus a repeated chain case extended to 8/19/257 nodes",
+  "checks": [
+    {
+      "path": ".artifacts\\z3-speed-20261027\\compensated-stock-matrix-r01.log",
+      "sha256": "69fe8d2af510bd2b96676f637f1cebeebafd3a0fa5496e9480239f1c5681da22",
+      "summary": "4 passed in 18.74s"
+    },
+    {
+      "path": ".artifacts\\z3-speed-20261027\\compensated-path-r02.log",
+      "sha256": "d8c48813099349ab7ce8c00525aa18055af16cd74b4f4fab61a157eb51ebecf8",
+      "summary": "1 passed in 6.52s"
+    }
+  ],
+  "equivalence": "strict IEEE bit comparison to Python scalar formulas, including compensated sum, missingness and all complete-engine audit fingerprints"
+}

@@ -26,14 +26,18 @@ def test_whole_stock_cluster_columns_match_scalar_formulas_and_missingness():
     actual = component_scores(frame, 'cluster', params)
     np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=0., equal_nan=True)
     np.testing.assert_array_equal(np.isnan(actual), np.isnan(expected))
+    np.testing.assert_array_equal(actual.view(np.uint64), np.asarray(expected).view(np.uint64))
     assert component_scores(frame.iloc[:0], 'cluster', params).shape == (0, 2)
 
 
 def test_whole_stock_chain_paths_keep_scalar_accumulation_order_and_empty_nan_rules():
-    paths = [[], [1], [1, 2, 3], [3, 2, 1], [4, 1], [5, 1]]
+    rng = np.random.default_rng(49)
+    extra = [list(range(10, 10+size)) for size in (8, 19, 257)]
+    paths = [[], [1], [1, 2, 3], [3, 2, 1], [4, 1], [5, 1], *extra]
     frame = pd.DataFrame(dict(order_ids=paths, completion_ratio=[.5]*len(paths),
         edge_quality_q20=[.7]*len(paths), node_count=list(map(len, paths))))
     marketability = {1:.1, 2:.8, 3:.3, 4:math.nan, 5:.0}
+    marketability.update({i: float(value) for i,value in zip(range(10,267),rng.random(257))})
     params = SimpleNamespace(theta_chain_length=4., c_marketability_gain=.5)
     expected = []
     for row in frame.itertuples(index=False):
@@ -48,3 +52,4 @@ def test_whole_stock_chain_paths_keep_scalar_accumulation_order_and_empty_nan_ru
     actual = component_scores(frame, 'chain', params, marketability)
     np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=0., equal_nan=True)
     np.testing.assert_array_equal(np.isnan(actual), np.isnan(expected))
+    np.testing.assert_array_equal(actual.view(np.uint64), np.asarray(expected).view(np.uint64))

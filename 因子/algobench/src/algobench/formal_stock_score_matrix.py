@@ -6,10 +6,20 @@ from numba import njit
 
 
 @njit(cache=True)
+def _sum_add(high, low, value):
+    total = high + value
+    if abs(high) >= abs(value):
+        low += (high-total) + value
+    else:
+        low += (value-total) + high
+    return total, low
+
+
+@njit(cache=True)
 def geometric_rows(values):
     output = np.empty(len(values), dtype=np.float64)
     for i in range(len(values)):
-        total, zero, invalid = 0., False, False
+        total, correction, zero, invalid = 0., 0., False, False
         for j in range(values.shape[1]):
             value = values[i, j]
             if not math.isfinite(value) or value < 0:
@@ -17,7 +27,8 @@ def geometric_rows(values):
             elif value == 0:
                 zero = True
             else:
-                total += math.log(value)
+                total, correction = _sum_add(total, correction, math.log(value))
+        total = total + correction if correction != 0. and math.isfinite(correction) else total
         output[i] = math.nan if invalid else 0. if zero else math.exp(total / values.shape[1])
     return output
 
@@ -45,16 +56,17 @@ def switching_scores(offsets, path, completion, quality, nodes, theta_length, ga
     for row in range(len(nodes)):
         start, end = offsets[row], offsets[row+1]
         invalid = start == end
-        increase, finish = 0., math.nan
+        increase, correction, finish = 0., 0., math.nan
         if not invalid:
             finish = path[start] if end == start+1 else path[start+1]
             for at in range(start, end):
                 invalid = invalid or math.isnan(path[at])
                 if at > start:
-                    increase += max(path[at]-path[at-1], 0.)
+                    increase, correction = _sum_add(increase, correction, max(path[at]-path[at-1], 0.))
                     finish = max(finish, path[at])
         motifs[row, 0] = math.nan if invalid else 1. - path[start]
         motifs[row, 1] = finish
+        increase = increase + correction if correction != 0. and math.isfinite(correction) else increase
         motifs[row, 2] = 1. - math.exp(-increase / gain_scale)
         motifs[row, 3] = completion[row]
     score = geometric_rows(motifs)
