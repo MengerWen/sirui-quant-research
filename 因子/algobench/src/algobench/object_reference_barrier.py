@@ -15,7 +15,7 @@ def publication_reference_barrier(*, exclusive=False):
     import fcntl
     path = Path(configured)
     if (not path.is_absolute() or path.parent.resolve() != path.parent
-            or path.parent.stat().st_uid != os.getuid()):
+            or os.stat(path.parent, follow_symlinks=False).st_uid != os.getuid()):
         raise ValueError('publication reference barrier requires an owned canonical local directory')
     descriptor = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
     try:
