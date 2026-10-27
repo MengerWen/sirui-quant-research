@@ -21,6 +21,7 @@ from compare_factor_computation_panels import compare_abcd
 
 
 def read_day(bank, hot, scope, publication):
+    hot.mkdir(parents=True, exist_ok=True)
     identity = publication.read_json(bank / 'run_identity.json')
     store = ReceiptStore(bank, hot, identity, load_corrected344_manifest(scope), publisher=publication)
     receipt = store.load('2026-03-19', 'model328')
