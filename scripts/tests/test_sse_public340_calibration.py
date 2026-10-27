@@ -65,3 +65,40 @@ def test_original_h2_structural_config_has_only_market_specific_changes():
     source['structural_calibration'].update(replay_version=NATIVE_SSE_CUTOFF_REPLAY,
         schema_version='sse-public340-structural-calibration-v1',feature_scope_identity={'content_sha256':job.SCOPE})
     assert source==target
+
+
+def test_workload_selection_pairs_distinct_cold_dates_across_strata():
+    import pandas as pd
+    from benchmark_sse_h2_h3_speed import select_workload
+    days=pd.bdate_range('2024-01-02',periods=601).strftime('%Y-%m-%d')
+    frame=pd.DataFrame(dict(date=days,code=['600000']*601,volume=np.arange(1,602)*100,num_trades=np.arange(1,602)))
+    result=select_workload(frame,days[:10])
+    assert result['proxy']=='num_trades'
+    assert len(set(result['dates']+result['sql_grade_3_dates']))==6
+    assert result['selected'][-1]['probability']==.9
+    assert not set(result['dates'])&set(days[:10])
+    assert result['full_proxy_total']==sum(range(1,602))
+
+
+@pytest.mark.skipif(sys.platform=='win32',reason='certified native numeric adapter runs on Linux')
+def test_native_candidate_gap_and_d9_monitor_use_public_v5_input():
+    sys.path.insert(0,str(ROOT/'因子/algobench/tests'))
+    from dataclasses import replace
+    from test_sse_order_flow import tables,book
+    from test_sse_public_adapter import adapt_tables,WINDOW
+    raw=tables(book()+[(4,'09:30:00',10,'B',100,9.98),(6,'09:30:02',11,'B',100,9.98)],[],
+        [(5,'09:30:01',10,'B',100)])
+    value,_=adapt_tables(raw,calibration_projection=True)
+    quote=job.resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
+    sink=job.SpecialGapSink()
+    summary=job.collect_kernels(value,window_spec=replace(WINDOW,market='XSHG'),quote=quote,
+        config=job.kernel_config(method_version=3),diagnostic_sinks=(sink,))
+    assert summary['candidate_edge_count']>0 and sink.count==0
+    scales=dict.fromkeys(job.kernel_config(method_version=3).scale_names,1.)
+    telemetry={}
+    job.collect_structural(value,window_spec=replace(WINDOW,market='XSHG'),quote=quote,scales=scales,
+        telemetry_out=telemetry,method_version=3)
+    assert telemetry['accepted_pair_rows']==telemetry['special_gap_audited_rows']>0
+    assert telemetry['special_positive_gap_edges']==0
+    counts=job.monitor_censoring(value,scales)
+    assert job.sum_censoring_counts([counts])['passed']

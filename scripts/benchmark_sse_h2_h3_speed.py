@@ -71,7 +71,7 @@ def inventory(args):
     result=select_workload(frame,excluded)
     result.update(revision=args.expected_revision,excluded_known_hot_dates=excluded,
         reference_identity=frame.attrs['xshg_reference_identity'])
-    history={row['date']:row['raw_rows'] for row in audit['days']}
+    history={row['date']:sum(row['raw_rows'].values()) for row in audit['days']}
     proxy={row['date']:row['proxy'] for row in result['days']}
     pairs=[(proxy[day],value) for day,value in history.items() if day in proxy]
     result['historical_proxy_vs_rows']=dict(dates=len(pairs),pearson=float(np.corrcoef(np.array(pairs).T)[0,1]),
