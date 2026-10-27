@@ -92,8 +92,8 @@
     "extreme_historical_cpu_seconds": 17188.579261000035,
     "ordinary_pipeline_hours": 59.83265678657672,
     "ordinary_pipeline_upper_hours": 63.31910099997764,
-    "sql_service_hours": 5.578507905888611,
-    "sql_two_slot_lower_hours": 2.7892539529443057,
+    "sql_service_hours": 8.448555793727298,
+    "sql_two_slot_lower_hours": 4.224277896863649,
     "serial_callback_and_release_hours": 4.827337472608463,
     "observed_canonical_interval_upper_hours": 62.01676375839152,
     "extreme_historical_day_hours": 3.7483549711128905,
@@ -106,6 +106,26 @@
   "comparison_wall_seconds": 261.48896943219006,
   "comparison_work_included": true,
   "sample_policy_upper_bound": true,
+  "cold_query_accounting": [
+    {
+      "date": "2024-03-20",
+      "observed_service_seconds": 21.62280895933509,
+      "first_baseline_service_seconds": 54.2745963819325,
+      "used_service_seconds": 54.2745963819325
+    },
+    {
+      "date": "2026-03-19",
+      "observed_service_seconds": 28.89468525350094,
+      "first_baseline_service_seconds": 24.54229592345655,
+      "used_service_seconds": 45.476784843951464
+    },
+    {
+      "date": "2026-06-15",
+      "observed_service_seconds": 33.35442326590419,
+      "first_baseline_service_seconds": 29.801562385633588,
+      "used_service_seconds": 33.35442326590419
+    }
+  ],
   "full_reconciliation": {
     "checkpoints": [
       50,
@@ -336,6 +356,10 @@
       "sha256": "3b750cc22c5a5aa3bea0eb05c66e7fc5e95310a4a548aaefb5bcc8b760e11d04"
     },
     {
+      "path": "reports\\2026-10\\2026-10-27-szse-speed-gate-evidence\\speed-baseline-r02-readback.json",
+      "sha256": "77df01c6393e51b25b88049694c84cfba5b96463c99a1fa829838e16ef246f8f"
+    },
+    {
       "path": "reports\\2026-10\\2026-10-26-production-pair-sharding-evidence\\r05-longtail.json",
       "sha256": "aa6e982e57ac1483f9b66ff2723f984372d8285b77e6f4b34193baba81258489"
     },
@@ -345,7 +369,7 @@
     },
     {
       "path": "D:\\MG\\\uff01Internship\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\reports\\2026-10\\2026-10-27-szse-speed-gate-evidence\\project_overlap_wall_clock.py",
-      "sha256": "c75d15803c9cef7d5a8ff1fc41db1e3069904f70043444f283318f1674081fbb"
+      "sha256": "1d47b6ba1760e0375508bbf0a8ed962b1954ad533aa92aa500a7afa2b7032861"
     }
   ]
 }

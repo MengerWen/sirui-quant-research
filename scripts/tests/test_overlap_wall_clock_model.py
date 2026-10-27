@@ -75,3 +75,15 @@ def test_serial_release_wait_is_included_even_when_it_consumes_no_cpu():
     assert after['components']['serial_callback_and_release_hours'] > before['forecast_upper_hours']
     assert after['forecast_hours'] > before['forecast_hours']
     assert after['forecast_upper_hours'] >= after['forecast_hours']
+
+
+def test_warm_remeasurements_retain_the_first_cold_query_service_cost():
+    values = fixture()
+    before = project(values)['components']['sql_service_hours']
+    for day in values[0]['days']:
+        for query in day['query_numeric']:
+            query['elapsed_seconds'] = 0.
+    after = project(values)
+    assert after['components']['sql_service_hours'] == before
+    assert all(row['used_service_seconds'] >= row['first_baseline_service_seconds'] > 0
+        for row in after['cold_query_accounting'])

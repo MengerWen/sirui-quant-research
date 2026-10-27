@@ -1,6 +1,7 @@
 """Project a bounded overlapping run using attributed CPU and explicit residual bounds."""
 from datetime import datetime
 import hashlib
+import json
 import math
 from pathlib import Path
 
@@ -61,7 +62,11 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence):
         multiplier = sum(row['bytes'] for row in workload['rows'] if row['date'] != extreme_day and stratum(row['bytes']) == slot)/sum(by_date[row['date']]['bytes'] for row in records)
         tail_cost += excess*multiplier
         tails.append(dict(stratum=slot, observed_days=len(records), idle_excess_seconds=excess, workload_multiplier=multiplier))
-    query_cost = [sum(row['elapsed_seconds'] for row in day['query_numeric']) for day in d['days']]
+    cold_path = evidence/'speed-baseline-r02-readback.json'
+    cold_days = {row['date']:row for row in json.loads(cold_path.read_text(encoding='utf-8'))['days']}
+    observed_query_cost = [sum(row['elapsed_seconds'] for row in day['query_numeric']) for day in d['days']]
+    cold_query_cost = [sum(row['elapsed_seconds'] for row in cold_days[day]['query_numeric']) for day in chosen]
+    query_cost = list(np.maximum(observed_query_cost, cold_query_cost))
     query_cost[chosen.index('2026-03-19')] = max(query_cost[chosen.index('2026-03-19')],
         sum(row['elapsed_seconds'] for row in meta['first_p75_extraction']['query']))
     query_seconds = float(np.dot(full_weights, query_cost))
@@ -95,7 +100,7 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence):
     common = extreme['wall_seconds']+tail_cost+initial_inventory+periodic+global_inventory+startup
     forecast, upper = pipeline+common, pipeline_upper+common
     floor = (ordinary_cpu+extreme['cpu_seconds'])/16
-    source_paths = [evidence/(attempt+'-readback.json'), evidence/'baseline-metadata.json',
+    source_paths = [evidence/(attempt+'-readback.json'), evidence/'baseline-metadata.json', cold_path,
         evidence.parent/'2026-10-26-production-pair-sharding-evidence/r05-longtail.json',
         evidence.parent/'2026-10-26-production-pair-sharding-evidence/full601-workload.json', Path(__file__)]
     return dict(schema_version='szse-full601-overlap-speed-forecast-v2', attempt=attempt,
@@ -121,6 +126,9 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence):
             global_inventory_upper_hours=global_inventory/3600, startup_closing_seconds=startup),
         comparison_wall_seconds=sum(row['comparison_seconds'] for row in measured['finalizations'].values()),
         comparison_work_included=True, sample_policy_upper_bound=True,
+        cold_query_accounting=[dict(date=day, observed_service_seconds=observed_query_cost[i],
+            first_baseline_service_seconds=cold_query_cost[i], used_service_seconds=float(query_cost[i]))
+            for i,day in enumerate(chosen)],
         full_reconciliation=dict(checkpoints=checks, date_checks=sum(checks), per_date_seconds=reconciliation),
         tail_extrapolation=tails, boundaries=[], equivalence=d['comparisons'],
         uncertainty=dict(proxy_cpu_pearson=.9453990129140845,

@@ -1,5 +1,5 @@
 {
-  "started_at": "2026-10-27T10:53:24.913108+00:00",
+  "started_at": "2026-10-27T11:48:33.371942+00:00",
   "command": [
     "C:\\Python313\\python.exe",
     "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
@@ -15,8 +15,8 @@
     "CREATE_NO_WINDOW",
     "CREATE_NEW_PROCESS_GROUP"
   ],
-  "pid": 51572,
+  "pid": 63988,
   "exit_code": 0,
-  "wall_seconds": 1.5492326999992656,
-  "result": "4 passed; completion CPU attribution, full-inflight requirement, residual accounting, and serial release waits"
+  "wall_seconds": 2.074767999998585,
+  "result": "5 passed: overlapping CPU attribution, residual accounting, full-inflight requirement, serial release waits, and cold-query cost retention"
 }
