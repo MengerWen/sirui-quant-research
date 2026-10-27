@@ -1,0 +1,75 @@
+"""把单股容差证据导出为逐例审阅表，保留来源身份和原始决定量。"""
+import argparse
+import ast
+import csv
+import gzip
+import hashlib
+import json
+from pathlib import Path
+
+
+def write_csv(path, rows):
+    columns = list(dict.fromkeys(key for row in rows for key in row))
+    with path.open('w', encoding='utf-8-sig', newline='') as stream:
+        writer = csv.DictWriter(stream, columns or ['case'])
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({key: json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+                if isinstance(value, (dict, list, tuple)) else value for key, value in row.items()})
+
+
+def number(value):
+    if isinstance(value, dict) and value.get('kind') == 'float':
+        return float.fromhex(value['value'])
+    return value
+
+
+def export(source, output):
+    packed = source.read_bytes()
+    data = gzip.decompress(packed) if source.suffix == '.gz' else packed
+    result = json.loads(data)
+    boundaries = result.get('boundaries') or {}
+    output.mkdir(parents=True, exist_ok=False)
+    definitions, response, bbo, formal = {}, [], [], []
+    identity = dict(date=result['date'], code=result['code'])
+    for row in boundaries.get('response', {}).get('boundary_flips', []):
+        row = dict(row)
+        definition = row.pop('output_identity')
+        digest = hashlib.sha256(definition.encode()).hexdigest()
+        definitions[digest] = definition
+        response.append(dict(identity, output=ast.literal_eval(definition)[0],
+            output_identity_sha256=digest, **row))
+    source_fields = ('action_ts', 'action_seq', 'cancel_order_id',
+        'replacement_submit_ts', 'replacement_submit_seq')
+    for group in boundaries.get('bbo', {}).get('boundary_flips', []):
+        common = {key: value for key, value in group.items() if key != 'changed_matches'}
+        for row in group.get('changed_matches', []):
+            old, new = row['reference'], row['native']
+            if old is not None and new is not None and all(old[key] == new[key] for key in source_fields):
+                continue
+            bbo.append({**identity, **common, **row})
+    comparison = boundaries.get('downstream_formal') or next(
+        (row for row in result.get('comparisons', []) if row['name'] == 'formal_output'), {})
+    for row in comparison.get('float_differences', []):
+        formal.append(dict(identity, **row, reference_value=number(row['left']),
+            native_value=number(row['right'])))
+    for name, rows in (('response', response), ('bbo', bbo), ('formal', formal)):
+        write_csv(output/(name+'.csv'), rows)
+    manifest = dict(schema_version='pair-native-boundary-review-tables-v1', **identity,
+        revision=result['revision'], source=str(source), source_sha256=hashlib.sha256(data).hexdigest(),
+        packed_sha256=hashlib.sha256(packed).hexdigest(), review_required=bool(response or bbo),
+        response_output_definitions=definitions, counts=dict(response=len(response), bbo=len(bbo), formal=len(formal)),
+        downstream_attribution=boundaries.get('counterfactual'),
+        files=[dict(file=path.name, bytes=path.stat().st_size, sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+            for path in sorted(output.glob('*.csv'))])
+    (output/'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+    return manifest
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('source', type=Path)
+    parser.add_argument('output', type=Path)
+    args = parser.parse_args()
+    manifest = export(args.source, args.output)
+    print(json.dumps(manifest['counts']))
