@@ -142,6 +142,7 @@ def run(a):
     def source(store_, adapters, day, name, attempt):
         if name == SOURCES[0]:
             # Full persisted tables remain available for independent bit comparison.
+            (store_.root / 'old256/runs' / day / attempt).mkdir(parents=True, exist_ok=True)
             store_.write_json(Path('old256/runs')/day/attempt/'KEEP_ORDER_AUDITS.json',
                 dict(purpose='bounded_speed_gate_bit_comparison', review_date='2026-11-09'))
         return complete_current_source(store_, adapters, day, name, attempt)
