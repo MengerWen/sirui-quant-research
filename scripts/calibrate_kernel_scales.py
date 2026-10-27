@@ -160,8 +160,10 @@ def load_full_period_calibration_config(
     corrected_schema = "formal_kernel_calibration_open5m_corrected_344_v1"
     corrected = isinstance(raw, dict) and raw.get("schema_version") == corrected_schema
     sse_schema = 'formal_kernel_calibration_sse_public_340_v1'
-    entry_schema = 'formal_kernel_calibration_sse_public_entry_340_v1'
-    entry = isinstance(raw, dict) and raw.get('schema_version') == entry_schema
+    entry_schemas = ('formal_kernel_calibration_sse_public_entry_340_v1',
+                     'formal_kernel_calibration_sse_public_entry_340_v2')
+    entry = isinstance(raw, dict) and raw.get('schema_version') in entry_schemas
+    entry_schema = raw['schema_version'] if entry else entry_schemas[0]
     sse = isinstance(raw, dict) and raw.get('schema_version') in (sse_schema, entry_schema)
     root = _strict_mapping(
         raw,
@@ -337,7 +339,8 @@ def load_full_period_calibration_config(
     provenance = None
     if sse:
         from algobench.formal_sse_calibration import scope_manifest, BINDING_VERSION
-        provenance = dict(feature_scope_sha256=scope_manifest()['content_sha256'],
+        method_version = 3 if entry_schema == entry_schemas[1] else 1
+        provenance = dict(feature_scope_sha256=scope_manifest(method_version=method_version)['content_sha256'],
             public_definition='v5', marketability_binding=BINDING_VERSION,
             evaluation_kind='full_period_observational', return_labels_read=False,
             candidate_retention_policy='none')

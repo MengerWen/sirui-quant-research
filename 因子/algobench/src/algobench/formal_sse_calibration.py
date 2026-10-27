@@ -74,16 +74,20 @@ def scope_manifest(*, method_version=1, historical=False):
     return {**result, 'content_sha256': content_hash(result)}
 
 
-def kernel_config(*, marketability_method='public-entry-v1'):
+def kernel_config(*, marketability_method='public-entry-v1', method_version=1):
     from calibrate_kernel_scales import load_full_period_calibration_config
     files = {'public-entry-v1': 'formal_kernel_calibration_sse_public_entry_340_v1.yaml',
              'bbo-reference-v1': 'formal_kernel_calibration_sse_public_340_v1.yaml'}
     if marketability_method not in files:
         raise ValueError('unknown SSE marketability method')
+    if method_version == 3 and marketability_method == 'public-entry-v1':
+        files[marketability_method] = 'formal_kernel_calibration_sse_public_entry_340_v2.yaml'
+    elif method_version != 1:
+        raise ValueError('SSE scope v3 requires independent public entry kernels')
     return load_full_period_calibration_config(REPO/'因子/algobench/configs'/files[marketability_method])
 
 
-def bind_marketability(scales, *, source_sha256, marketability_method='public-entry-v1'):
+def bind_marketability(scales, *, source_sha256, marketability_method='public-entry-v1', method_version=1):
     from .formal_public_marketability_calibration import METHOD, SOURCE_CONTRACT
     if marketability_method not in ('public-entry-v1', 'bbo-reference-v1'):
         raise ValueError('unknown SSE marketability method')
@@ -100,11 +104,11 @@ def bind_marketability(scales, *, source_sha256, marketability_method='public-en
         return values, dict(version=METHOD, independently_estimated=True,
             source_sha256=source_sha256, units='quote_tick', source_kind='public_order',
             source_column=SOURCE_CONTRACT[0], lane=SOURCE_CONTRACT[1],
-            scope_sha256=scope_manifest()['content_sha256'])
+            scope_sha256=scope_manifest(method_version=method_version)['content_sha256'])
     values['theta_marketability_ticks'] = values['theta_bbo_ticks']
     return values, dict(version=BINDING_VERSION, derived_from='theta_bbo_ticks',
         independently_estimated=False, source_sha256=source_sha256, units='quote_tick',
-        scope_sha256=scope_manifest()['content_sha256'])
+        scope_sha256=scope_manifest(method_version=method_version)['content_sha256'])
 
 
 def _build(value, *, window_spec, quote, sinks, execution, structural=True, direct_pairs=True,
@@ -234,7 +238,8 @@ class _PublicDualVariantReducer(_PublicVariantReducer):
 
 
 def collect_structural(value, *, window_spec, quote, scales, f40_source_path=None, both_variants=True,
-                       direct_pairs=True, share_window_features=True, telemetry_out=None,candidate_replay=None):
+                       direct_pairs=True, share_window_features=True, telemetry_out=None,candidate_replay=None,
+                       method_version=1):
     from .formal_real_data_calibration import _structural_pair_reducer_sink, _structural_pair_execution_plan
     from .formal_f40_stages import write_f40_source
     from .formal_calibration_lineage import observed_replay_lineage
@@ -276,6 +281,8 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
         source = write_f40_source(Path(f40_source_path), artifacts, date=quote.date, code=quote.code)
     lineage = observed_replay_lineage(artifacts.event_prestate,
         replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True), is_sse=True)
+    if method_version != 1:
+        lineage['feature_scope_sha256'] = scope_manifest(method_version=method_version)['content_sha256']
     close = getattr(artifacts.pair_candidates, 'close', None)
     if close:
         close(remove_owned_staging=True)
