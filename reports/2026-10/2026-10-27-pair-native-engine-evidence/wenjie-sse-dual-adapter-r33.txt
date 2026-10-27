@@ -1,0 +1,4 @@
+Running as unit: guard-pair-engine-sse-dual-adapter-r33-b5e7040a.scope; invocation ID: 1fe34f8b433c44a68ff1307710f20a9e
+/tmp/wenjie-pair-engine-20261027/native-build-r33/BUILD.json
+..........                                                               [100%]
+10 passed, 249 deselected in 2.25s

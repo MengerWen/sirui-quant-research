@@ -1,0 +1,239 @@
+"""复用正式股票消费者，在内存中核对配对引擎；不生成整日签收。"""
+from __future__ import annotations
+
+import argparse
+from contextlib import contextmanager
+from dataclasses import asdict, fields, replace
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import time
+
+import _bootstrap
+import numpy as np
+import pandas as pd
+
+from algobench.formal_pair_native import PairNativeExecution, pair_native_execution, current_native_library
+from algobench.formal_pair_reducers import PairReducerSink, PairReductionResult
+from algobench.formal_pair_stream import PairStreamSummarySink, PreparedPairCandidateInputs
+from algobench.formal_tolerance import frame_tolerance_comparison
+from snapshot.resource_ledger import ResourceLedger
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def measured(function):
+    from run_sse_adapter_acceptance import scope_sample
+    before = scope_sample()
+    wall, cpu = time.perf_counter(), time.process_time()
+    result = function()
+    after = scope_sample()
+    return result, dict(wall_seconds=time.perf_counter()-wall, cpu_seconds=time.process_time()-cpu,
+        scope_cpu_seconds=after['cpu_seconds']-before['cpu_seconds'], memory_peak_bytes=after['memory_peak_bytes'],
+        memory_current_bytes=after['memory_bytes'])
+
+
+@contextmanager
+def capture_pair_stream():
+    import algobench.formal_engine as engine
+    original, calls = engine.produce_pair_candidate_stream, []
+    def capture(lifecycle, prestate, **kwargs):
+        result, timing = measured(lambda:original(lifecycle, prestate, **kwargs))
+        calls.append(dict(lifecycle=lifecycle, prestate=prestate, kwargs=kwargs, result=result, timing=timing))
+        return result
+    engine.produce_pair_candidate_stream = capture
+    try:
+        yield calls
+    finally:
+        engine.produce_pair_candidate_stream = original
+
+
+def compare_streams(before, after):
+    comparisons = []
+    def table(name, left, right):
+        comparison = frame_tolerance_comparison(left,right)
+        comparisons.append(dict(name=name, **comparison))
+    def burst(values):
+        return pd.DataFrame(values, columns=('order_ids','score','anchor_ts','kind'))
+    # Batch, allocation and timing counters describe the chosen execution.
+    names = [f.name for f in fields(before.stats) if not f.name.endswith('_seconds') and f.name not in
+        ('batch_count','max_raw_pair_count','max_output_batch_rows','arrow_bytes')]
+    table('scientific_candidate_counts',pd.DataFrame([{name:getattr(before.stats,name) for name in names}]),
+        pd.DataFrame([{name:getattr(after.stats,name) for name in names}]))
+    left = [value for value in before.sink_results if isinstance(value,PairReductionResult)]
+    right = [value for value in after.sink_results if isinstance(value,PairReductionResult)]
+    if len(left) != len(right): raise ValueError('pair reducer inventory differs')
+    for index,(a,b) in enumerate(zip(left,right,strict=True)):
+        for attribute in ('local_best','transformed_local_best'):
+            x,y = getattr(a,attribute),getattr(b,attribute)
+            if set(x) != set(y): raise ValueError(attribute+' identity inventory differs')
+            for key in x: table(f'{index}/{attribute}/{key!r}',x[key],y[key])
+        for attribute in ('split_groups','merge_groups'):
+            x,y = getattr(a,attribute),getattr(b,attribute)
+            if set(x) != set(y): raise ValueError(attribute+' inventory differs')
+            for key in x:
+                if len(x[key]) or len(y[key]):
+                    table(f'{index}/{attribute}/{key!r}',x[key]._frame,y[key]._frame)
+        if set(a.burst_evidence) != set(b.burst_evidence): raise ValueError('burst inventory differs')
+        for key in a.burst_evidence:
+            table(f'{index}/burst/{key!r}',burst(a.burst_evidence[key]),burst(b.burst_evidence[key]))
+        if {key:str(error) for key,error in a.transform_errors.items()} != {key:str(error) for key,error in b.transform_errors.items()}:
+            raise ValueError('pair transform errors differ')
+        if set(a.bbo_results) != set(b.bbo_results): raise ValueError('BBO inventory differs')
+        for key in a.bbo_results:
+            x,y = a.bbo_results[key],b.bbo_results[key]
+            table(f'{index}/bbo_matches/{key!r}',x.matches,y.matches)
+            table(f'{index}/bbo_support/{key!r}',pd.DataFrame({'value':x.best_positive}),pd.DataFrame({'value':y.best_positive}))
+            counters = ('positive_response_candidates','penalty_rejected_candidates','matching_graph_edges','matched_edges')
+            table(f'{index}/bbo_counts/{key!r}',pd.DataFrame([{name:x.telemetry[name] for name in counters}]),
+                pd.DataFrame([{name:y.telemetry[name] for name in counters}]))
+    return comparisons
+
+
+def bounded_pair_comparison(call, settings, *, maximum_positions=1_000_000, maximum_cancels=32):
+    from algobench import formal_pairing as pairing
+    from algobench.formal_parallel_production_pairs import candidate_pair_workload
+    kwargs = dict(call['kwargs'])
+    sink = next(s for s in kwargs['sinks'] if isinstance(s,PairReducerSink))
+    prepared = kwargs.get('prepared_inputs')
+    if prepared is None:
+        orders = pairing._prepare_order_columns(call['lifecycle'])
+        prepared = PreparedPairCandidateInputs(orders,pairing._flatten_cancel_columns(orders),pairing._build_child_event_csr(orders))
+    workload = candidate_pair_workload(prepared,kwargs['max_wall_seconds'])
+    stop = max(1,min(maximum_cancels,int(np.searchsorted(np.cumsum(workload),maximum_positions,side='right'))))
+    stop = min(stop,len(prepared.cancels))
+    if int(workload[:stop].sum()) > maximum_positions:
+        raise ValueError('one cancellation exceeds the bounded Python comparison envelope')
+    cancels = replace(prepared.cancels, **{field.name:getattr(prepared.cancels,field.name)[:stop] for field in fields(prepared.cancels)})
+    kwargs['prepared_inputs'] = replace(prepared,cancels=cancels)
+    kwargs.update(cancel_shard_index=0,cancel_shard_count=1)
+    def run(execution):
+        summary = PairStreamSummarySink(compute_logical_fingerprint=False)
+        reducer = PairReducerSink(sink.plan,response_execution_mode='optimized',capture_exactness_evidence=True)
+        with pair_native_execution(execution):
+            reducer.bind_context(sink._native_artifacts)
+            from algobench.formal_pair_stream import produce_pair_candidate_stream
+            return measured(lambda:produce_pair_candidate_stream(call['lifecycle'],call['prestate'],
+                **dict(kwargs,sinks=(summary,reducer))))
+    (before,reference_timing),(after,native_timing) = run(PairNativeExecution()),run(settings)
+    return dict(cancel_prefix=stop,raw_window_upper_bound=int(workload[:stop].sum()),
+        maximum_positions=maximum_positions,reference=reference_timing,native=native_timing,
+        comparisons=compare_streams(before,after))
+
+
+def run_szse(args, settings, ledger):
+    from benchmark_production_pair_stock import read_matching_stock_input
+    from algobench.config import load_config
+    from algobench.formal_panel import FormalPanelConsumer, FORMAL_L2_COLUMNS_BY_TABLE, _dated_query_intervals
+    from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+    from algobench.formal_engine import load_frozen_gate_bundle
+    from algobench.formal_corrected344_manifest import DEFAULT_SCOPE
+    from algobench.formal_runtime_corrected344 import local_parameter_sources
+    from algobench.replay_options import ReplayOptions
+    from snapshot.query_plan import QueryPlan
+    runtime = json.loads(args.runtime.read_bytes())
+    sources = {source['sha256']:args.parameter_sources/(name+'.json')
+        for name,source in runtime['source_files'].items()} if args.parameter_sources else {}
+    specs = load_formal_evaluation_specs(ROOT/'因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml')
+    window = specs.factor_windows['open5m_v1']
+    intervals = specs.consumer_required_time_intervals(['intraday_open5m_vwap0944_0945_v1'],build_labels=False)
+    query = QueryPlan.for_research(args.date,[args.code],tables=tuple(FORMAL_L2_COLUMNS_BY_TABLE),
+        columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,data_time_intervals_by_table=_dated_query_intervals(args.date,intervals))
+    from algobench.formal_reference import load_formal_universe
+    cfg = load_config(ROOT/'因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v8.yaml')
+    if args.code not in set(load_formal_universe(cfg,[args.date]).code.astype(str)):
+        raise ValueError('acceptance stock is outside the point-in-time formal universe')
+    queries = []
+    item,read_timing = measured(lambda:read_matching_stock_input(query,code=args.code,
+        telemetry_sink=lambda value:queries.append(asdict(value))))
+    with local_parameter_sources(sources):
+        gate = load_frozen_gate_bundle(args.runtime,window_spec=window)
+        cfg = load_config(ROOT/'因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v8.yaml')
+        def consumer(mode):
+            return FormalPanelConsumer(cfg=cfg,output_root=args.hot/mode,
+                preregister_path=ROOT/'PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml',
+                feature_manifest_path=DEFAULT_SCOPE,frozen_parameters_path=args.runtime,phase='evaluation',
+                train_artifact_mode='sufficient',pair_scoring_mode='stream',event_replay_mode='fused',
+                response_execution_mode='optimized',capture_exactness_evidence=True,order_audit_storage='summary',
+                derived_scratch_root=args.hot/mode/'derived',derived_run_id='pair-native-single-stock',window_spec=window,
+                candidate_gate_config=gate.gate,frozen_gate_bundle_hash=gate.bundle_sha256,
+                replay_options=ReplayOptions(runtime['structural_calibration']['replay_options']['version'],True))
+        modes = (['python'] if args.reference_only else ['native'] if args.bounded_python else ['python','native'])
+        rows,outputs = {},{}
+        for mode in modes:
+            print(json.dumps(dict(phase='stock',mode=mode,date=args.date,code=args.code)),flush=True)
+            active = settings if mode == 'native' else PairNativeExecution()
+            with pair_native_execution(active),capture_pair_stream() as calls:
+                runner = consumer(mode)
+                runner.prepare_profile(item)
+                payload,timing = measured(lambda:runner(item).payload)
+            if len(calls) != 1: raise ValueError('single-stock pair stream coverage differs')
+            rows[mode] = dict(timing=timing,pair_timing=calls[0]['timing'],
+                stats=asdict(calls[0]['result'].stats),counts=payload.get('counts'),
+                pair_reduction=payload.get('pair_reduction_telemetry'),
+                factors=len(payload['row'].columns),derived_bytes=sum(path.stat().st_size for path in args.hot.rglob('*') if path.is_file()))
+            if rows[mode]['derived_bytes'] > 768*1024**2: raise MemoryError('single-stock derived outputs exceed retention budget')
+            outputs[mode] = payload,calls[0]
+        comparisons = []
+        if 'python' in outputs and 'native' in outputs:
+            comparisons = compare_streams(outputs['python'][1]['result'],outputs['native'][1]['result'])
+            comparisons.append(dict(name='formal_output',**frame_tolerance_comparison(outputs['python'][0]['row'],outputs['native'][0]['row'])))
+        bounded = bounded_pair_comparison(outputs['native'][1],settings) if args.bounded_python else None
+        return dict(read=read_timing,queries=queries,modes=rows,comparisons=comparisons,bounded_python=bounded,
+            runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest(),runtime_content_sha256=runtime['bundle_content_sha256'])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ('runtime','build-manifest','output','hot'):
+        parser.add_argument('--'+name,type=Path,required=True)
+    parser.add_argument('--parameter-sources',type=Path)
+    for name in ('expected-revision','date','code'): parser.add_argument('--'+name,required=True)
+    parser.add_argument('--threads',type=int,choices=(1,4,8,16),default=16)
+    parser.add_argument('--bounded-python',action='store_true')
+    parser.add_argument('--reference-only',action='store_true')
+    args = parser.parse_args()
+    if args.bounded_python and args.reference_only:
+        raise ValueError('bounded comparison requires the full native run')
+    revision = subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+    if revision != args.expected_revision: raise ValueError('native stock harness revision differs')
+    if args.code == '001391' and args.date == '2024-12-30' and not args.bounded_python:
+        raise ValueError('001391 requires the bounded Python comparison')
+    from algobench.formal_factor_resources import observe_scope_resources
+    resources = observe_scope_resources()
+    if resources['cpu_cores'] != 16 or resources['memory_max_bytes'] != 100*1024**3:
+        raise ValueError('single-stock acceptance requires the sixteen-core, 100 GiB guard')
+    if args.output.exists() or args.hot.exists(): raise FileExistsError('acceptance outputs must be new')
+    args.hot.mkdir(parents=True)
+    args.output.parent.mkdir(parents=True,exist_ok=True)
+    ledger = ResourceLedger(str(args.hot/'compute-ledger'),16,80*1024**3)
+    settings = PairNativeExecution(True,str(args.build_manifest),threads=args.threads,ledger=ledger,
+        fused_stock=True,maximum_workspace_bytes=512*1024**2,maximum_state_bytes=64*1024**3)
+    payload = dict(schema_version='pair-native-single-stock-acceptance-v1',revision=revision,date=args.date,code=args.code,
+        raw_data_persisted=False,complete_day_receipt=False,resources=resources,passed=False)
+    try:
+        with ledger.acquire(1,28*1024**3,label='pair-native-stock-parent'):
+            result = run_szse(args,settings,ledger)
+        payload.update(result)
+        all_comparisons = result['comparisons']+(result['bounded_python']['comparisons'] if result['bounded_python'] else [])
+        payload['comparison_performed'] = bool(all_comparisons)
+        payload['passed'] = bool(args.reference_only) or bool(all_comparisons) and all(row['passed'] for row in all_comparisons)
+        payload['ledger'] = ledger.snapshot()
+        with pair_native_execution(settings): payload['build_identity'] = current_native_library().identity
+        if not payload['passed']: raise ValueError('single-stock tolerance comparison failed')
+    except BaseException as error:
+        payload['error'] = str(error)
+        raise
+    finally:
+        def encode(value):
+            if isinstance(value,np.generic): return value.item()
+            if isinstance(value,(Path,pd.Timestamp)): return str(value)
+            if isinstance(value,np.ndarray): return value.tolist()
+            raise TypeError(type(value).__name__)
+        args.output.write_text(json.dumps(payload,ensure_ascii=False,indent=2,default=encode)+'\n',encoding='utf-8')
+        print(json.dumps({key:payload.get(key) for key in ('passed','error','date','code')}),flush=True)
+
+
+if __name__ == '__main__': main()
