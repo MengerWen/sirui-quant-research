@@ -1,0 +1,45 @@
+{
+  "schema_version": "pair-native-matching-component-v1",
+  "synthetic": true,
+  "edges": 221594,
+  "left": 500,
+  "right": 2000,
+  "reference": {
+    "wall_seconds": 0.0008147489279508591,
+    "cpu_seconds": 0.0008133630000000114,
+    "effective_cores": 0.9982989508751692
+  },
+  "native": {
+    "wall_seconds": 0.0007340181618928909,
+    "cpu_seconds": 0.0007335829999999266,
+    "effective_cores": 0.9994071510548974
+  },
+  "build_identity": {
+    "schema_version": "formal-pair-native-build-v1",
+    "abi": 1,
+    "source_sha256": "a00ba45e0b5e22471df9d706e0c5f47e364e13b42ffe154d3c4b6d592b0eb119",
+    "library_sha256": "9c3bf92eb8e9ef6f1e17ef38e502b6487764c0d6bee7a44d477731a5c74fb362",
+    "build_manifest_sha256": "69a8c2037fac2e6c79fc8bdfeb2e522f958422b9e4ab38755960209e0a68564f",
+    "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "flags": [
+      "-O3",
+      "-std=c++20",
+      "-fPIC",
+      "-shared",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-march=x86-64",
+      "-mtune=generic",
+      "-pthread"
+    ],
+    "third_party_notices": {
+      "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+    }
+  },
+  "discrete_bitwise_equal": true,
+  "boundary_flips": [],
+  "completed": true
+}
