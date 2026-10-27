@@ -249,6 +249,67 @@ def burst_probe(settings, rows):
         nodes=nodes, reference=before, native=after, build_identity=identity, comparisons=comparisons, completed=True)
 
 
+def response_probe(settings, rows):
+    from algobench.formal_response_actions import _replacement_features
+    from algobench.formal_pair_native import response_features
+    from algobench.formal_response_engine import (ResponseBatchEvaluator, ResponseActionProfileSignature,
+        build_pair_stock_context, _response_time_kernel_hybrid_exact_array)
+    from test_formal_response_engine import _empty_artifacts
+    rng = np.random.default_rng(49711)
+    floats = [rng.uniform(0, 1, rows), rng.integers(0, 1000, rows).astype(float),
+        rng.uniform(90, 110, rows), np.full(rows, 100.), rng.uniform(-3, 3, rows),
+        rng.uniform(98, 102, rows), rng.uniform(98, 102, rows), np.full(rows, 100.)]
+    boolean = [rng.integers(0, 2, rows).astype(bool) for _ in range(2)]
+    args = (*floats, *boolean, .347, 13.2, .2, 1., 1.)
+    def compare_arrays(expected, actual):
+        result = frame_tolerance_comparison(pd.DataFrame({str(i):a for i,a in enumerate(expected)}),
+            pd.DataFrame({str(i):a for i,a in enumerate(actual)}))
+        return dict(passed=result['passed'], columns=result['columns'],
+            discrete_differences=result['discrete_differences'], boundary_flips=result['boundary_flips'])
+    _replacement_features(*args)
+    expected, before = measured(lambda: _replacement_features(*args))
+    with pair_native_execution(settings):
+        response_features(*args)
+        actual, after = measured(lambda: response_features(*args))
+    features = dict(reference=before, native=after,
+        comparison=compare_arrays([*expected[0], *expected[1]], [*actual[0], *actual[1]]))
+    time_args = dict(shock_timestamps_ns=np.arange(rows, dtype=np.int64)*1000,
+        action_timestamps_ns=np.arange(rows, dtype=np.int64)*1000+999999,
+        shock_sequences=np.arange(rows, dtype=np.int64), action_sequences=np.arange(rows, dtype=np.int64)+17,
+        theta_wall_seconds=.347, theta_events=13.2, p=1., boundary_start_ts_ns=0, boundary_end_ts_ns=10**15)
+    def run_time():
+        return _response_time_kernel_hybrid_exact_array(**time_args)
+    run_time()
+    expected, before = measured(run_time)
+    with pair_native_execution(settings):
+        run_time()
+        actual, after = measured(run_time)
+    time_kernel = dict(reference=before, native=after, comparison=compare_arrays([expected], [actual]))
+    evaluator = object.__new__(ResponseBatchEvaluator)
+    evaluator.context = build_pair_stock_context(_empty_artifacts())
+    signature = ResponseActionProfileSignature('replacement_action_profile_v1', c_price=.3,
+        c_quantity_reduction=.7, c_queue_improvement=.4)
+    specs = (signature, replace(signature, c_price=.9), replace(signature, c_quantity_reduction=.2))
+    profile_args = dict(signatures=specs, cancel_ids=rng.choice([3, 7, 999], rows),
+        cancel_sequences=rng.choice([31, 71, 999], rows), replacement_ids=rng.choice([3, 7, 999], rows),
+        directed_changes=floats[4], cancel_remaining=floats[3], replacement_quantities=floats[2])
+    def run_profile():
+        return evaluator._batch_action_profiles(**profile_args)
+    run_profile()
+    expected, before = measured(run_profile)
+    with pair_native_execution(settings):
+        run_profile()
+        actual, after = measured(run_profile)
+        identity = current_native_library().identity
+    profiles = dict(reference=before, native=after, comparison=compare_arrays(
+        [a for s in specs for a in expected[s]], [a for s in specs for a in actual[s]]))
+    components = dict(features=features, time_kernel=time_kernel, profiles=profiles)
+    if not all(c['comparison']['passed'] for c in components.values()):
+        raise ValueError('native response components differ from the current Python path')
+    return dict(schema_version='pair-native-response-components-v1', synthetic=True, rows=rows,
+        components=components, build_identity=identity, completed=True)
+
+
 def reference_score(data, specs):
     view = PairCandidateBatchView.from_arrays(data, metadata={})
     sink, cache = PairReducerSink(PairReductionPlan(tuple(specs))), {}
@@ -258,30 +319,25 @@ def reference_score(data, specs):
 
 
 def main():
+    probes = {'bbo':bbo_probe, 'local-best':local_best_probe, 'gates':gate_probe, 'f40':f40_probe,
+        'matching':matching_probe, 'groups':groups_probe, 'burst':burst_probe, 'response':response_probe}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-manifest', required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--rows', type=int, default=250_000)
-    parser.add_argument('--bbo-only', action='store_true')
-    parser.add_argument('--local-best-only', action='store_true')
-    parser.add_argument('--gates-only', action='store_true')
-    parser.add_argument('--f40-only', action='store_true')
-    parser.add_argument('--matching-only', action='store_true')
-    parser.add_argument('--groups-only', action='store_true')
-    parser.add_argument('--burst-only', action='store_true')
+    for name in probes:
+        parser.add_argument('--'+name+'-only', action='store_true')
     args = parser.parse_args()
     if not 1 <= args.rows <= 1_000_000:
         raise ValueError('component probe requires one to one million synthetic rows')
     if args.output.exists():
         raise FileExistsError(args.output)
     settings = PairNativeExecution(True, args.build_manifest, maximum_workspace_bytes=512*1024**2)
-    if sum((args.bbo_only, args.local_best_only, args.gates_only, args.f40_only, args.matching_only, args.groups_only, args.burst_only)) > 1:
+    selected = [name for name in probes if getattr(args, name.replace('-', '_')+'_only')]
+    if len(selected) > 1:
         raise ValueError('select one component per bounded probe')
-    if args.bbo_only or args.local_best_only or args.gates_only or args.f40_only or args.matching_only or args.groups_only or args.burst_only:
-        probe = (bbo_probe if args.bbo_only else local_best_probe if args.local_best_only
-            else gate_probe if args.gates_only else f40_probe if args.f40_only
-            else matching_probe if args.matching_only else groups_probe if args.groups_only else burst_probe)
-        payload = probe(settings, args.rows)
+    if selected:
+        payload = probes[selected[0]](settings, args.rows)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)+'\n', encoding='utf-8')
         print(json.dumps({k:v for k,v in payload.items() if k not in ('comparisons', 'build_identity', 'price_tick_telemetry')}))

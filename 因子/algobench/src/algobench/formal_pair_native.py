@@ -130,8 +130,12 @@ class NativePairLibrary:
         self.library.pair_sparse_assignment.argtypes = [_I]*3 + [_P]*4
         self.library.pair_group_update.argtypes = [_I]*5 + [_P]*5
         self.library.pair_burst_union.argtypes = [_I]*2 + [_P]*7
+        self.library.pair_response_features.argtypes = [_I] + [_P]*6
+        self.library.pair_response_time.argtypes = [_I, _P] + [ct.c_double]*3 + [_I]*2 + [_P]
+        self.library.pair_response_profiles.argtypes = [_I]*2 + [_P]*3
         for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window', 'pair_bbo_support', 'pair_gate_many',
-                     'pair_f40_candidates', 'pair_sparse_assignment', 'pair_group_update', 'pair_burst_union'):
+                     'pair_f40_candidates', 'pair_sparse_assignment', 'pair_group_update', 'pair_burst_union',
+                     'pair_response_features', 'pair_response_time', 'pair_response_profiles'):
             getattr(self.library, name).restype = ct.c_int
 
     def check(self, code):
@@ -410,3 +414,51 @@ def burst_union(parent, first_seen, time_count, time_log_sum, time_zero, time_in
     fp = (_P*2)(*[_pointer(a) for a in floats])
     bp = (_P*4)(*[_pointer(a) for a in flags])
     native.check(native.library.pair_burst_union(rows, capacity, ip, fp, bp, *[_pointer(a) for a in edges]))
+
+
+def response_features(wall, events, quantity, remaining, directed, old_price, new_price,
+        bbo, buy, market, theta_wall, theta_events, theta_qty, theta_price, theta_market):
+    native = current_native_library()
+    rows = len(wall)
+    if rows*109 > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native response feature workspace exceeds the configured bound')
+    arrays = [_array(a, np.float64, rows) for a in (wall, events, quantity, remaining,
+        directed, old_price, new_price, bbo)]
+    buy, market = _array(buy, np.uint8, rows), _array(market, np.uint8, rows)
+    p = np.array((theta_wall, theta_events, theta_qty, theta_price, theta_market), np.float64)
+    values, reasons = np.empty((5, rows)), np.empty((3, rows), np.uint8)
+    pointers = (_P*8)(*[_pointer(a) for a in arrays])
+    native.check(native.library.pair_response_features(rows, pointers, _pointer(buy),
+        _pointer(market), _pointer(p), _pointer(values), _pointer(reasons)))
+    return values, reasons
+
+
+def response_time(shocks_ns, actions_ns, shocks_seq, actions_seq,
+        wall_scale, event_scale, power, boundary_start, boundary_end):
+    native = current_native_library()
+    rows = len(shocks_ns)
+    if rows*40 > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native response time workspace exceeds the configured bound')
+    arrays = [_array(a, np.int64, rows) for a in (shocks_ns, actions_ns, shocks_seq, actions_seq)]
+    pointers = (_P*4)(*[_pointer(a) for a in arrays])
+    result = np.empty(rows)
+    native.check(native.library.pair_response_time(rows, pointers, wall_scale, event_scale,
+        power, boundary_start, boundary_end, _pointer(result)))
+    return result
+
+
+def response_profiles(directed, old_quantity, new_quantity, old_ahead, new_ahead, signatures):
+    native = current_native_library()
+    signatures = tuple(signatures)
+    keys = tuple(dict.fromkeys((s.c_price, s.c_quantity_reduction, s.c_queue_improvement) for s in signatures))
+    rows = len(directed)
+    if rows*(40+len(keys)*24) > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native response profile workspace exceeds the configured bound')
+    arrays = [_array(a, np.float64, rows) for a in (directed, old_quantity, new_quantity, old_ahead, new_ahead)]
+    parameters = np.asarray(keys, np.float64)
+    pointers = (_P*5)(*[_pointer(a) for a in arrays])
+    result = np.empty((len(keys), 3, rows))
+    native.check(native.library.pair_response_profiles(rows, len(keys), pointers,
+        _pointer(parameters), _pointer(result)))
+    by_key = {key:tuple(result[i]) for i, key in enumerate(keys)}
+    return {s:by_key[(s.c_price, s.c_quantity_reduction, s.c_queue_improvement)] for s in signatures}

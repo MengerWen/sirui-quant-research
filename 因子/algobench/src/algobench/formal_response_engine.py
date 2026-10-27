@@ -2647,7 +2647,9 @@ def _response_time_kernel_hybrid_exact_array(
         == actions_seq.shape
     ):
         raise ValueError("response kernel batch arrays have different shapes")
-    return _response_time_kernel_hybrid_batch(
+    from .formal_pair_native import response_time
+    kernel = response_time if current_pair_native_execution().enabled else _response_time_kernel_hybrid_batch
+    return kernel(
         shocks_ns.ravel(), actions_ns.ravel(),
         shocks_seq.ravel(), actions_seq.ravel(),
         float(theta_wall_seconds), float(theta_events), float(p),
@@ -4576,6 +4578,17 @@ class ResponseBatchEvaluator:
                 ],
                 dtype=np.float64,
             )
+        if current_pair_native_execution().enabled:
+            from .formal_pair_native import response_profiles
+            result = response_profiles(directed_changes, cancel_remaining, replacement_quantities,
+                old_ahead, new_ahead, signatures)
+            if self.context.input_options is not None and self.context.input_options.public_order_behavior:
+                from .formal_factor_input import public_response_profiles
+                result = {signature:public_response_profiles(self.context, signature,
+                    cancel_ids=cancel_ids, cancel_sequences=cancel_sequences,
+                    replacement_ids=replacement_ids, cancel_remaining=cancel_remaining, profiles=values)
+                    for signature, values in result.items()}
+            return result
         queue_evidence = np.zeros(edge_count, dtype=np.float64)
         queue_available = (
             np.isfinite(old_ahead)

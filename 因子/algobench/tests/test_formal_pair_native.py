@@ -480,3 +480,73 @@ def test_native_burst_unions_preserve_merge_order_flags_and_log_sums(native_sett
                 assert frame_tolerance_comparison(pd.DataFrame({'sum':a}), pd.DataFrame({'sum':b}))['passed']
             else:
                 np.testing.assert_array_equal(a, b)
+
+
+@pytest.mark.parametrize('variant', ['native', 'px', 'act'])
+@pytest.mark.parametrize('definition', ['v3', 'v5'])
+def test_native_encoded_response_actions_preserve_all_arrays_audits_and_reasons(native_settings, variant, definition):
+    from test_formal_response_actions import inputs, KWARGS
+    from algobench.formal_response_templates import build_response_action_table
+    from algobench.formal_factor_input import FactorInputOptions
+    lifecycle, prestate, edges = inputs(120)
+    lifecycle['visible_has_add'] = np.arange(len(lifecycle))%2 == 0
+    lifecycle['visible_initial_quantity'] = np.arange(len(lifecycle), dtype=np.int64)%3
+    for column in ('abs_delta_t_seconds', 'replacement_submit_qty', 'directed_price_change_ticks'):
+        edges.loc[edges.index[::13], column] = np.nan
+    options = FactorInputOptions(public_order_behavior=variant != 'native', response_variant=variant,
+        public_definition=definition)
+    kwargs = dict(KWARGS, input_options=options)
+    expected = build_response_action_table(lifecycle, prestate, edges, **kwargs)
+    with pair_native_execution(native_settings):
+        actual = build_response_action_table(lifecycle, prestate, edges, **kwargs)
+    for a, b in zip(expected.action_arrays, actual.action_arrays, strict=True):
+        result = frame_tolerance_comparison(pd.DataFrame({'value':a}), pd.DataFrame({'value':b}))
+        assert result['passed'], result
+    assert expected.audit_columns.keys() == actual.audit_columns.keys()
+    for name in expected.audit_columns:
+        result = frame_tolerance_comparison(pd.DataFrame({'value':expected.audit_columns[name]}),
+            pd.DataFrame({'value':actual.audit_columns[name]}))
+        assert result['passed'], (name, result)
+
+
+@pytest.mark.parametrize('power', [.5, 1., 2.])
+def test_native_response_time_preserves_boundaries_negative_intervals_and_nanosecond_floor(native_settings, power):
+    from algobench.formal_response_engine import _response_time_kernel_hybrid_exact_array
+    rng = np.random.default_rng(99401)
+    shocks = rng.integers(-1, 10**10, 3007, dtype=np.int64)
+    actions = rng.integers(-1, 10**10, 3007, dtype=np.int64)
+    shocks[:8] = [0, 0, 999, 1000, 1001, 2*10**9+1, 3*10**9, -1]
+    actions[:8] = [1, 0, 0, 0, 0, 1, 3*10**9, 0]
+    arguments = dict(shock_timestamps_ns=shocks, action_timestamps_ns=actions,
+        shock_sequences=rng.integers(0, 100, len(shocks), dtype=np.int64),
+        action_sequences=rng.integers(0, 100, len(shocks), dtype=np.int64),
+        theta_wall_seconds=.347, theta_events=13.2, p=power,
+        boundary_start_ts_ns=0, boundary_end_ts_ns=3*10**9)
+    expected = _response_time_kernel_hybrid_exact_array(**arguments)
+    with pair_native_execution(native_settings):
+        actual = _response_time_kernel_hybrid_exact_array(**arguments)
+    result = frame_tolerance_comparison(pd.DataFrame({'kernel':expected}), pd.DataFrame({'kernel':actual}))
+    assert result['passed'], result
+
+
+def test_native_response_profiles_preserve_missing_lookup_and_shared_parameters(native_settings):
+    from test_formal_response_engine import _empty_artifacts
+    from algobench.formal_response_engine import build_pair_stock_context, ResponseBatchEvaluator, ResponseActionProfileSignature
+    rng = np.random.default_rng(38177)
+    evaluator = object.__new__(ResponseBatchEvaluator)
+    evaluator.context = build_pair_stock_context(_empty_artifacts())
+    rows = 1007
+    spec = ResponseActionProfileSignature('replacement_action_profile_v1', c_price=.3,
+        c_quantity_reduction=.7, c_queue_improvement=.4)
+    specs = (spec, replace(spec, c_price=.9), replace(spec, calibration='distinct-output'))
+    arguments = dict(signatures=specs, cancel_ids=rng.choice([3, 7, 999], rows),
+        cancel_sequences=rng.choice([31, 71, 999], rows), replacement_ids=rng.choice([3, 7, 999], rows),
+        directed_changes=rng.choice([np.nan, np.inf, -2., 0., 1.], rows),
+        cancel_remaining=rng.choice([np.nan, np.inf, -1., 0., 10.], rows),
+        replacement_quantities=rng.choice([np.nan, -1., 0., 5., 12.], rows))
+    expected = evaluator._batch_action_profiles(**arguments)
+    with pair_native_execution(native_settings):
+        actual = evaluator._batch_action_profiles(**arguments)
+    for signature in specs:
+        assert frame_tolerance_comparison(pd.DataFrame(np.array(expected[signature]).T),
+            pd.DataFrame(np.array(actual[signature]).T))['passed']

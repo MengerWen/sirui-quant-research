@@ -212,7 +212,9 @@ def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, 
     if not public:
         directed[visible_pure] = 0.0
     ahead[visible_pure] = 0.0 if public else np.nan
-    features, reason_codes = _replacement_features(wall, event_gap, quantity, remaining,
+    from .formal_pair_native import current_pair_native_execution, response_features
+    feature_kernel = response_features if current_pair_native_execution().enabled else _replacement_features
+    features, reason_codes = feature_kernel(wall, event_gap, quantity, remaining,
         directed, prices[old_position], prices[new_position],
         bbo, edge_side == "B", market, float(theta_wall_seconds), float(theta_events), float(theta_qty),
         float(theta_price_ticks), float(theta_marketability_ticks)*float(raw_units_per_tick))

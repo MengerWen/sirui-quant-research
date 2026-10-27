@@ -584,4 +584,92 @@ int pair_burst_union(std::int64_t rows, std::int64_t nodes,
         }
     });
 }
+
+int pair_response_features(std::int64_t rows, const double* const* input,
+                           const std::uint8_t* buy, const std::uint8_t* market,
+                           const double* p, double* values, std::uint8_t* reasons) noexcept {
+    return checked([&] {
+        std::fill(values, values+5*rows, missing);
+        std::fill(reasons, reasons+3*rows, 0);
+        for (std::int64_t i = 0; i < rows; ++i) {
+            const auto t = input[0][i], e = input[1][i], q = input[2][i], r = input[3][i];
+            std::uint8_t reason = 0;
+            if (!std::isfinite(t)) reason = 1;
+            else if (!std::isfinite(e)) reason = 2;
+            else if (!std::isfinite(q)) reason = 3;
+            else if (!std::isfinite(r)) reason = 4;
+            else if (t < 0 || t > 3.11 || e < 0) values[i] = 0;
+            else if (q <= 0 || r <= 0) reason = 5;
+            else if (std::max(q, r) / std::min(q, r) - 1.0 > 0.10) values[i] = 0;
+            else {
+                const auto residual = std::abs(std::log(q/r));
+                const auto strength = std::sqrt(std::exp(-t/p[0]) * std::exp(-e/p[1])) * std::exp(-residual/p[2]);
+                values[i] = std::clamp(strength, 0.0, 1.0);
+            }
+            reasons[i] = reason;
+            const auto directed = input[4][i], old_price = input[5][i], new_price = input[6][i], bbo = input[7][i];
+            if (std::isfinite(directed)) {
+                values[rows+i] = std::clamp(1.0-std::exp(-std::max(directed, 0.0)/p[3]), 0.0, 1.0);
+                values[4*rows+i] = std::clamp(1.0-std::exp(-std::max(-directed, 0.0)/p[3]), 0.0, 1.0);
+            } else reasons[rows+i] = 6;
+            if (!std::isfinite(old_price)) reasons[2*rows+i] = 7;
+            else if (!std::isfinite(bbo)) reasons[2*rows+i] = 8;
+            else if (!market[i] && !std::isfinite(new_price)) reasons[2*rows+i] = 9;
+            else {
+                const auto sign = buy[i] ? 1 : -1;
+                const auto old_m = std::exp(-std::max(sign*(bbo-old_price), 0.0)/p[4]);
+                const auto new_m = market[i] ? 1.0 : std::exp(-std::max(sign*(bbo-new_price), 0.0)/p[4]);
+                values[2*rows+i] = std::clamp(new_m-old_m, 0.0, 1.0);
+            }
+            if (reasons[rows+i] == 0 && reasons[2*rows+i] == 0)
+                values[3*rows+i] = std::max(values[rows+i], values[2*rows+i]);
+        }
+    });
+}
+
+int pair_response_time(std::int64_t rows, const std::int64_t* const* input,
+                       double wall_scale, double event_scale, double power,
+                       std::int64_t boundary_start, std::int64_t boundary_end, double* output) noexcept {
+    return checked([&] {
+        for (std::int64_t i = 0; i < rows; ++i) {
+            const auto shock = input[0][i], action = input[1][i];
+            if (!(boundary_start <= shock && shock < boundary_end
+                  && boundary_start <= action && action < boundary_end)) { output[i] = 0; continue; }
+            const auto delta = static_cast<__int128>(action)-shock;
+            auto seconds = delta / 1000000000;
+            auto fraction = delta % 1000000000;
+            if (fraction < 0) { --seconds; fraction += 1000000000; }
+            const double wall = std::abs(static_cast<double>(seconds)
+                + static_cast<double>(fraction / 1000) / 1000000.0);
+            auto gap = static_cast<__int128>(input[3][i])-input[2][i];
+            if (gap < 0) gap = -gap;
+            const double events = static_cast<double>(gap > 0 ? gap-1 : 0);
+            output[i] = std::sqrt(std::exp(-weighted(wall/wall_scale, power))
+                * std::exp(-weighted(events/event_scale, power)));
+        }
+    });
+}
+
+int pair_response_profiles(std::int64_t rows, std::int64_t count, const double* const* input,
+                           const double* parameters, double* output) noexcept {
+    return checked([&] {
+        for (std::int64_t row = 0; row < rows; ++row) {
+            const auto directed = input[0][row], old_qty = input[1][row], new_qty = input[2][row];
+            const auto old_queue = input[3][row], new_queue = input[4][row];
+            const double aggressive = std::isfinite(directed) ? std::max(directed, 0.0) : 0;
+            const double retreat_price = std::isfinite(directed) ? std::max(-directed, 0.0) : 0;
+            const double quantity = std::isfinite(old_qty) && old_qty > 0 && std::isfinite(new_qty) && new_qty >= 0
+                ? std::max(old_qty-new_qty, 0.0)/old_qty : 0;
+            const double queue = std::isfinite(old_queue) && old_queue > 0 && std::isfinite(new_queue) && new_queue >= 0
+                ? std::max(old_queue-new_queue, 0.0)/old_queue : 0;
+            for (std::int64_t s = 0; s < count; ++s) {
+                const auto* p = parameters+s*3;
+                output[(s*3)*rows+row] = 1.0-std::exp(-aggressive/p[0]);
+                const auto retreat = 1.0-std::exp(-retreat_price/p[0]), shrink = 1.0-std::exp(-quantity/p[1]);
+                output[(s*3+1)*rows+row] = std::isnan(retreat) || std::isnan(shrink) ? missing : std::max(retreat, shrink);
+                output[(s*3+2)*rows+row] = 1.0-std::exp(-queue/p[2]);
+            }
+        }
+    });
+}
 }
