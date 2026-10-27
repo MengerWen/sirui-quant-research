@@ -20,7 +20,7 @@ HOME = Path('/home/wangly')
 CONTROL = HOME / '.local/state/sirui' / TASK
 OUTPUT = HOME / 'hdd-store/outputs/sirui/published/szse-model328-factor-bank' / TASK
 HOT = Path('/tmp') / ('wangly-' + TASK)
-ENVELOPE = 6 * 1024**3
+ENVELOPE = 14 * 1024**3
 
 
 def checkpoint():
