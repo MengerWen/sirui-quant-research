@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 from dataclasses import asdict
 import json
 import os
@@ -10,6 +11,8 @@ import re
 import subprocess
 import time
 import uuid
+import urllib.request
+import urllib.error
 
 import _bootstrap
 from algobench.audits.server_inputs import Budget
@@ -33,9 +36,12 @@ class PrefixWriter:
         self.stream.close()
 
 
-def metadata(sql):
+def metadata(sql, *, headers=False):
+    command=gateway._mysql_command(login_path=gateway.DB_LOGIN_PATH,database=gateway.DB_NAME)
+    if headers:
+        command=[item for item in command if item!='--skip-column-names']
     with query_slot():
-        process=subprocess.run(gateway._mysql_command(login_path=gateway.DB_LOGIN_PATH,database=gateway.DB_NAME),
+        process=subprocess.run(command,
             input=sql+'\n',text=True,capture_output=True,timeout=30)
     if len(process.stdout)>4<<20:
         raise ValueError('profile metadata exceeded its admitted limit')
@@ -43,15 +49,69 @@ def metadata(sql):
         diagnostic=gateway._safe_diagnostic(process.stderr) if process.stderr else '')
 
 
+def fetch_profile(query_id):
+    tree=metadata("SHOW QUERY PROFILE '/"+query_id+"';")
+    listing=bool(re.match(r'[0-9a-fA-F-]+\tQUERY\t',tree['stdout']))
+    result=dict(query_id=query_id,sql_tree_status='summary_listing_only' if listing else 'profile_tree',
+        sql_status=tree['returncode'],sql_diagnostic=tree['diagnostic'])
+    texts=[] if listing else [tree['stdout']]
+    frontend=metadata('SHOW FRONTENDS;',headers=True)
+    if frontend['returncode']==0:
+        rows=list(csv.DictReader(frontend['stdout'].splitlines(),delimiter='\t'))
+        selected=next((row for row in rows if row.get('CurrentConnected','').lower()=='true'),None)
+        if selected is None:
+            result['http_status']='connected_frontend_unidentified'
+        else:
+            url='http://'+selected['Host']+':'+selected['HttpPort']+'/api/profile/text?query_id='+query_id
+            opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            try:
+                with opener.open(url,timeout=15) as response:
+                    raw=response.read((4<<20)+1)
+                    if len(raw)>4<<20:
+                        raise ValueError('profile text exceeded its budget')
+                    text=raw.decode()
+                    if text.lstrip().startswith('{'):
+                        value=json.loads(text)
+                        result['http_status']=dict(transport=response.status,business_code=value.get('code'),
+                            message=value.get('msg'),detail=value.get('data'))
+                        if value.get('code')==0 and isinstance(value.get('data'),str):
+                            texts.append(value['data'])
+                    else:
+                        result['http_status']=dict(transport=response.status)
+                        texts.append(text)
+            except urllib.error.HTTPError as error:
+                result['http_status']=dict(transport=error.code,reason=error.reason)
+            except Exception as error:
+                result['http_status']=dict(error=str(error))
+    else:
+        result['http_status']='frontend_metadata_unavailable'
+    result['profile_text']='\n'.join(texts)
+    result['selected_counters']=[line for text in texts for line in text.splitlines() if re.search(
+        r'(?:RowsRead|RawRowsRead|RowsReturned|KeyRange|ZoneMap|Zonemap|Remote.*Bytes|Local.*Bytes|Cache.*Hit)\s*:',line,re.I)]
+    return result
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--date',required=True)
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--control',type=Path,required=True)
+    parser.add_argument('--metadata-only',action='store_true')
     args=parser.parse_args()
     revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()
     if os.getuid()!=1005 or revision!=args.expected_revision:
         raise ValueError('profile requires wenjie and the published revision')
+    if args.metadata_only:
+        from run_sse_public340_calibration import check_signed
+        source=check_signed(json.loads((args.control/'profile.json').read_text()))
+        profiles=[fetch_profile(row['query_id']) for row in source['profiles']]
+        result=signed(dict(schema_version='sse-doris-profile-access-summary-v1',revision=revision,
+            source_sha256=source['content_sha256'],date=source['date'],sql=source['sql'],
+            telemetry=source['telemetry'],retained_rows=source['retained_rows'],profiles=profiles,
+            raw_queries_issued=0,scan_counters_observed=any(row['selected_counters'] for row in profiles)))
+        durable_json(args.control/'profile-access-summary.json',result)
+        print(json.dumps(result),flush=True)
+        return
     args.control.mkdir(parents=True,exist_ok=False)
     budget=Budget(args.control/'query-budget')
     budget.value['XSHG'].update(max_queries=3,max_bytes=150_000_000)
@@ -95,13 +155,10 @@ def main():
         query_id=row.split('\t')[0]
         if not re.fullmatch('[0-9a-fA-F-]{16,80}',query_id):
             raise ValueError('unrecognized own profile identifier')
-        tree=metadata("SHOW QUERY PROFILE '/"+query_id+"';")
-        profiles.append(dict(query_id=query_id,tree=tree,
-            selected_counters=[line for line in tree['stdout'].splitlines() if re.search(
-                'RowsRead|RawRowsRead|RowsReturned|KeyRange|ZoneMap|Zonemap|Remote|LocalBytes|Cache|Hit|data_time',line,re.I)]))
+        profiles.append(fetch_profile(query_id))
     result['profiles']=profiles
-    result['collection_status']='profile_tree_observed' if any(
-        p['tree']['returncode']==0 and p['tree']['stdout'] for p in profiles) else 'profile_unavailable'
+    result['collection_status']='scan_counters_observed' if any(
+        p['selected_counters'] for p in profiles) else 'scan_counters_unavailable'
     result=signed(result)
     durable_json(args.control/'profile.json',result)
     print(json.dumps(result),flush=True)
