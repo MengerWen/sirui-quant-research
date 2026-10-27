@@ -869,6 +869,9 @@ def stock_score_view(fixture, config, order_segments, cancel_segments):
         replacement_submit_seq=orders.submit_seq[new],
         cancel_ts=cancels.cancel_ts_ns[cancel].view('datetime64[ns]'),
         cancel_event_qty=cancels.cancel_event_qty[cancel], replacement_submit_qty=orders.submit_qty[new],
+        cancel_remaining_before=cancels.remaining_before[cancel],
+        replacement_submit_ts=orders.submit_ts_ns[new].view('datetime64[ns]'),
+        side=np.where(orders.side_code[cancels.cancel_old_position[cancel]] == 1, 'B', 'S'),
         sequence_mode=np.where(orders.submit_seq[new] > cancels.cancel_seq[cancel], 'cancel_first', 'replace_first'),
         price_gate_lane=np.where(np.isfinite(floating[2]), 'limit_tick', 'special_or_marketable'))
     return PairCandidateBatchView.from_arrays(data, metadata={}), counts
@@ -996,6 +999,133 @@ def stock_transform_specs():
     return tuple(TransformReductionSpec((name,), name, signature(), parameters) for name in (
         'same_level_refresh', 'aggressive_repost', 'price_saving_repost', 'queue_improving_repost',
         'cancel_to_marketable', 'urgent_repost'))
+
+
+def stock_response_setup(fixture, *, variant='native', definition='v5', power=1.):
+    from algobench.formal_engine import ScoreParameters
+    from algobench.formal_pair_reducers import PairReductionPlan
+    from algobench.formal_response_engine import (_build_response_stock_context, IntColumnarLookup,
+        CancelColumnarLookup)
+    from algobench.formal_impacts import MARKET_IMPACT_COLUMNS, MARKET_IMPACT_STRENGTH_COLUMNS
+    from algobench.formal_factor_input import FactorInputOptions
+    artifacts = stock_transform_artifacts(fixture)
+    orders, cancels = fixture[:2]
+    options = FactorInputOptions(public_order_behavior=variant != 'native', response_variant=variant,
+        public_definition=definition)
+    pre = artifacts.order_prestate.assign(visible_has_add=np.arange(len(orders))%3 == 0,
+        visible_side_sign=orders.side_code)
+    cancel_pre = artifacts.event_prestate.assign(qty=cancels.cancel_event_qty)
+    rows = []
+    base = int(orders.submit_ts_ns.min())
+    for i in range(37):
+        common = dict(date=orders.date, code=orders.code, channel_no=1, shock_seq=i*3+1,
+            shock_ts=pd.Timestamp(base+i*17000), shock_event_pos=i, shock_etype='order',
+            trigger_order_ids=(int(orders.order_id[i%len(orders)]),), normal_trade_qty=0., visible_trade_depth=0.,
+            short_volatility=0., normal_volatility=0.)
+        for side in ('B', 'S'):
+            common_values = {column:float((i+j+(side == 'S'))%7)/7 for j, column in enumerate(MARKET_IMPACT_STRENGTH_COLUMNS)}
+            rows.append(dict(common, response_side=side, **common_values))
+    impacts = pd.DataFrame(rows, columns=MARKET_IMPACT_COLUMNS)
+    response = _build_response_stock_context(impacts, code=orders.code, date=orders.date, block_size=16,
+        index_budget_bytes=8*1024**2, response_lookback_seconds=.003, evidence_start_ts_ns=base,
+        kernel_boundary_start_ts_ns=base-1, kernel_boundary_end_ts_ns=base+10**10)
+    context = replace(artifacts.pair_stock_context, response=response, input_options=options,
+        quote_tick_metadata=fixture[3], order_prestate=IntColumnarLookup.from_frame(pre, key_column='order_id'),
+        cancel_prestate=CancelColumnarLookup.from_event_prestate(cancel_pre))
+    artifacts = replace(artifacts, pair_stock_context=context, input_options=options, order_prestate=pre,
+        event_prestate=cancel_pre, market_impacts=impacts)
+    params = ScoreParameters(.0003, 40., p=power, theta_marketability_ticks=2., c_price=.7,
+        c_queue_improvement=.3, c_quantity_reduction=.5, matching='match_local_best', sequence='seq_both')
+    plan = PairReductionPlan.from_parameter_specs([(name, replace(params, registered_logic=registered)) for name, registered in (
+        ('trade_pressure_response', ''), ('imbalance_flip_response', ''), ('volatility_jump_response', ''),
+        ('queue_dilution_response', 'queue_dilution_response_formal'), ('spread_regime_response', 'spread_narrowing_response'),
+        ('spread_regime_response', 'spread_widening_response'))])
+    return artifacts, plan
+
+
+def reference_response_stock(fixture, config, os, cs, artifacts, plan):
+    from algobench.formal_response_engine import ResponseArrayLocalBestReducer, ResponseBatchEvaluator, ScoredPairArrays
+    from algobench.formal_pair_reducers import PairReducerSink
+    view, counts = stock_score_view(fixture, config, os, cs)
+    sink, cache = PairReducerSink(plan), {}
+    scored = {}
+    names = ('cancel_order_id', 'cancel_seq', 'replacement_order_id', 'replacement_submit_seq',
+        'abs_delta_t_seconds', 'time_similarity', 'quantity_similarity', 'price_similarity', 'edge_score',
+        'cancel_ts', 'replacement_submit_ts', 'directed_price_change_ticks', 'cancel_remaining_before',
+        'replacement_submit_qty', 'side')
+    for spec in plan.signatures:
+        arrays = sink._score_view_signature_arrays(view, spec, component_cache=cache)
+        scored[spec] = ScoredPairArrays({name:arrays.array(name) for name in names})
+    evaluator = ResponseBatchEvaluator(context=artifacts.pair_stock_context, plan=plan.response_plan,
+        execution_mode='optimized', enable_edge_pruning=False)
+    batches = evaluator.evaluate(None, scored)
+    result = {}
+    for spec in plan.response_plan.outputs:
+        group = spec.compute_group
+        signature = next(s for s in plan.signatures if s.cache_key == group.pair_score_signature)
+        reducer = ResponseArrayLocalBestReducer()
+        reducer.bind_context(artifacts.pair_stock_context)
+        reducer.consume_response(scored[signature], batches[spec.output_identity])
+        result[group] = reducer.finish(stats=None).loc[:, ['cancel_order_id', 'cancel_seq', 'replacement_order_id',
+            'time_similarity', 'quantity_similarity', 'price_similarity', 'edge_score', 'response_action_ts', 'response_source']]
+    return result, counts
+
+
+def native_response_frames(fixture, groups, labels, indices, scores):
+    orders, cancels = fixture[:2]
+    frames = native_local_frames(fixture, groups, indices[:3], scores)
+    result = {}
+    for position, (group, frame) in enumerate(zip(groups, frames, strict=True)):
+        selected = indices[:, indices[0] == position]
+        old_ids = orders.order_id[cancels.cancel_old_position[selected[1]]]
+        order = np.lexsort((orders.order_id[selected[2]], cancels.cancel_seq[selected[1]], old_ids))
+        frame['response_action_ts'] = selected[5, order].view('datetime64[ns]')
+        frame['response_source'] = np.asarray([labels[int(code)] for code in selected[3, order]], object)
+        result[group] = frame
+    return result
+
+
+@pytest.mark.parametrize('power', [.5, 1., 2.])
+@pytest.mark.parametrize('variant,definition', [('native', 'v5'), ('px', 'v3'), ('act', 'v3'), ('px', 'v5'), ('act', 'v5')])
+def test_fused_native_response_preserves_profiles_exclusions_sources_and_winners(native_settings, power, variant, definition):
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_response_engine import ResponseBatchEvaluator
+    from algobench.formal_pair_native_response import NativeResponseBundle
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
+    fixture = native_stock_fixture(code='600584' if variant != 'native' else '000001', scrambled=power != 1)
+    orders, cancels, csr, quote, spread, projection = fixture
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+    os, cs = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    artifacts, specs = stock_response_setup(fixture, variant=variant, definition=definition, power=power)
+    expected, expected_counts = reference_response_stock(fixture, config, os, cs, artifacts, specs)
+    first = None
+    for bound in (7, 127, 10000):
+        with pair_native_execution(native_settings):
+            evaluator = ResponseBatchEvaluator(context=artifacts.pair_stock_context, plan=specs.response_plan,
+                execution_mode='optimized')
+            cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=os,
+                cancel_segments=cs, cancel_spreads=spread, tick_projection=projection, config=config)
+            bundle = NativeResponseBundle(cursor, specs.signatures, evaluator)
+            plan = NativePairReducerPlan(cursor, specs.signatures, responses=bundle)
+            with pytest.raises(RuntimeError, match='leased'):
+                bundle.close()
+            counts = np.zeros(15, np.int64)
+            while not cursor.finished:
+                current, _ = plan.advance(bound)
+                counts += current
+            indices, scores, _ = plan.response_snapshot()
+            actual = native_response_frames(fixture, plan.response_groups, plan.response_source_labels, indices, scores)
+            plan.close()
+            bundle.close()
+            cursor.close()
+        np.testing.assert_array_equal(counts[:14], expected_counts[:14])
+        for group, frame in actual.items():
+            comparison = frame_tolerance_comparison(expected[group], frame)
+            assert comparison['passed'], (group, comparison)
+        if first is not None:
+            np.testing.assert_array_equal(first[0], indices)
+            np.testing.assert_array_equal(first[1].view(np.uint8), scores.view(np.uint8))
+        first = indices, scores
 
 
 def reference_transform_stock(fixture, config, os, cs, artifacts, specs):

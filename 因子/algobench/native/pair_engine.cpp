@@ -609,9 +609,9 @@ struct LocalWinner {
 };
 static_assert(sizeof(LocalWinner) == 56);
 
-void update_local_winner(LocalWinner& winner, const CandidateRow& row,
+bool update_local_winner(LocalWinner& winner, const CandidateRow& row,
                          const ScoreComponents& score, const CandidateStock& stock) {
-    if (!std::isfinite(score.score)) return;
+    if (!std::isfinite(score.score)) return false;
     if (score.score < 0 || score.score > 1) throw std::invalid_argument("edge score outside [0, 1]");
     bool better = winner.replacement < 0 || score.score > winner.values[3];
     if (!better && score.score == winner.values[3]) {
@@ -627,6 +627,7 @@ void update_local_winner(LocalWinner& winner, const CandidateRow& row,
         winner.values[0] = score.time; winner.values[1] = score.quantity;
         winner.values[2] = score.price; winner.values[3] = score.score;
     }
+    return better;
 }
 
 struct NativeLocalPlan {
@@ -801,12 +802,67 @@ double transform_score(const TransformSpec& p, const CandidateRow& row, double s
     throw std::invalid_argument("unknown native pair transform kind");
 }
 
+double response_saturation(double evidence, double scale) { return 1.0-std::exp(-evidence/scale); }
+
+struct ResponseProfile {
+    double price, quantity, queue, marketability, raw_tick;
+    std::int64_t public_mode;
+    const double *cancel_ahead, *new_ahead, *cancel_quantity, *new_quantity, *old_price, *side_sign, *opponent;
+    const std::uint8_t *pure, *cancel_valid, *new_valid;
+};
+static_assert(sizeof(ResponseProfile) == 128);
+struct ActionProfile { double values[3]; };
+
+ActionProfile response_profile(const ResponseProfile& p, const CandidateRow& row, const CandidateStock& stock) {
+    const auto directed = row.values[9], old = stock.floating[10][row.cancel], next = stock.floating[0][row.replacement];
+    const auto quantity_evidence = [](double a, double b) {
+        return std::isfinite(a) && a > 0 && std::isfinite(b) && b >= 0 ? std::max(a-b, 0.0)/a : 0.0;
+    };
+    const auto aggressive = std::isfinite(directed) ? std::max(directed, 0.0) : 0.0;
+    const auto retreat = std::isfinite(directed) ? std::max(-directed, 0.0) : 0.0;
+    ActionProfile result{{response_saturation(aggressive, p.price),
+        std::max(response_saturation(retreat, p.price), response_saturation(quantity_evidence(old, next), p.quantity)),
+        response_saturation(quantity_evidence(p.cancel_ahead[row.cancel], p.new_ahead[row.replacement]), p.queue)}};
+    if (p.public_mode && p.pure[row.replacement]) {
+        if (p.public_mode <= 2) {
+            const auto raw = old > 0 ? p.cancel_quantity[row.cancel]/old : 0.0;
+            result.values[1] = std::clamp(raw, 0.0, 1.0);
+        } else result.values[1] = response_saturation(quantity_evidence(old, p.new_quantity[row.replacement]), p.quantity);
+        if (p.public_mode == 2 || p.public_mode == 4) {
+            const auto directed_gap = p.side_sign[row.replacement]*(p.opponent[row.replacement]-p.old_price[row.cancel]);
+            const auto gap = std::isnan(directed_gap) ? missing : std::max(directed_gap, 0.0);
+            result.values[0] = std::clamp(response_saturation(gap, p.raw_tick*p.marketability), 0.0, 1.0);
+        }
+    }
+    return result;
+}
+
+struct ResponseSpec {
+    ResponseIndex* index;
+    std::int64_t signature, profile, rules, no_shock;
+    const std::int64_t* descriptors;
+};
+static_assert(sizeof(ResponseSpec) == 48);
+struct ResponsePlanConfig {
+    std::int64_t profiles, groups;
+    const ResponseProfile* profile;
+    const ResponseSpec* spec;
+};
+static_assert(sizeof(ResponsePlanConfig) == 32);
+struct ResponseWinner { LocalWinner local; std::int64_t kind = -1, shock_sequence = -1, action_timestamp = 0; };
+static_assert(sizeof(ResponseWinner) == 80);
+
 struct NativePairPlan {
     NativeLocalPlan local;
     std::vector<GroupState> groups;
     std::vector<BurstState> bursts;
     std::vector<TransformSpec> transforms;
     std::vector<LocalWinner> transformed_winners;
+    std::vector<ResponseSpec> responses;
+    std::vector<ResponseProfile> response_profiles;
+    std::vector<ActionProfile> action_profiles;
+    std::vector<ResponseWinner> response_winners;
+    std::int64_t response_counters[3] = {0, 0, 0};
     std::vector<std::int64_t> source_rows;
     NativePairPlan(CandidateCursor& cursor, std::int64_t signatures, const Signature* parameters,
                    const std::uint8_t* displayed, const std::uint8_t* visible,
@@ -854,9 +910,80 @@ struct NativePairPlan {
         std::int64_t result = local.retained()+sizeof(NativePairPlan)-sizeof(NativeLocalPlan)
             +groups.capacity()*sizeof(GroupState)+bursts.capacity()*sizeof(BurstState)+source_rows.capacity()*8
             +transforms.capacity()*sizeof(TransformSpec)+transformed_winners.capacity()*sizeof(LocalWinner);
+        result += responses.capacity()*sizeof(ResponseSpec)+response_profiles.capacity()*sizeof(ResponseProfile)
+            +action_profiles.capacity()*sizeof(ActionProfile)+response_winners.capacity()*sizeof(ResponseWinner);
         for (const auto& group : groups) result += group.retained();
         for (const auto& burst : bursts) result += burst.retained();
         return result;
+    }
+    void bind_response(const ResponsePlanConfig& config, std::int64_t budget) {
+        if (!responses.empty() || local.cursor.cancel || local.cursor.offset)
+            throw std::invalid_argument("native response binding requires an unconsumed pair plan");
+        const auto required = static_cast<__int128>(retained())+static_cast<__int128>(config.profiles)
+            *(sizeof(ResponseProfile)+sizeof(ActionProfile))+static_cast<__int128>(config.groups)
+            *(sizeof(ResponseSpec)+static_cast<__int128>(local.cursor.p.cancels)*sizeof(ResponseWinner));
+        if (config.groups < 0 || config.profiles < 0 || required > budget)
+            throw std::length_error("native response reducer state exceeds configured budget");
+        for (std::int64_t i = 0; i < config.groups; ++i) {
+            const auto& p = config.spec[i];
+            if (!p.index || p.signature < 0 || static_cast<std::size_t>(p.signature) >= local.signatures.size()
+                || p.profile < 0 || p.profile >= config.profiles || p.rules < 0)
+                throw std::invalid_argument("invalid native response group");
+            for (std::int64_t r = 0; r < p.rules; ++r)
+                if (p.descriptors[r*3] < 0 || p.descriptors[r*3] >= p.index->p.rules
+                    || p.descriptors[r*3+1] < 0 || p.descriptors[r*3+1] > 2)
+                    throw std::invalid_argument("invalid native response rule");
+        }
+        for (std::int64_t i = 0; i < config.profiles; ++i) {
+            const auto& p = config.profile[i];
+            if (!(std::isfinite(p.price) && p.price > 0 && std::isfinite(p.quantity) && p.quantity > 0
+                && std::isfinite(p.queue) && p.queue > 0) || p.public_mode < 0 || p.public_mode > 4
+                || !p.cancel_ahead || !p.new_ahead || !p.cancel_valid || !p.new_valid)
+                throw std::invalid_argument("invalid native response profile");
+        }
+        responses.assign(config.spec, config.spec+config.groups);
+        response_profiles.assign(config.profile, config.profile+config.profiles);
+        action_profiles.resize(config.profiles);
+        response_winners.resize(config.groups*local.cursor.p.cancels);
+    }
+    void consume_responses(const CandidateRow& row) {
+        const auto& stock = local.cursor.p;
+        const auto old = stock.integer[4][row.cancel];
+        const auto side = stock.side[old] == 1 ? 0 : 1;
+        const auto ts = std::min(stock.integer[6][row.cancel], stock.integer[2][row.replacement]);
+        const auto seq = std::min(stock.integer[5][row.cancel], stock.integer[1][row.replacement]);
+        const auto old_id = stock.integer[0][old], new_id = stock.integer[0][row.replacement];
+        for (std::size_t i = 0; i < response_profiles.size(); ++i)
+            action_profiles[i] = response_profile(response_profiles[i], row, stock);
+        for (std::size_t i = 0; i < responses.size(); ++i) {
+            const auto& p = responses[i];
+            auto score = local.components[p.signature];
+            if (!std::isfinite(score.score) || !response_profiles[p.profile].cancel_valid[row.cancel]
+                || !response_profiles[p.profile].new_valid[row.replacement]) continue;
+            auto& winner = response_winners[i*stock.cancels+row.cancel];
+            const auto& profile = action_profiles[p.profile];
+            double best = -std::numeric_limits<double>::infinity();
+            std::int64_t shock = -1, kind = -1;
+            const auto [left, right] = p.index->bounds(ts, seq);
+            for (std::int64_t rule = 0; rule < p.rules; ++rule) {
+                const auto* d = p.descriptors+rule*3;
+                const auto consistency = std::clamp(score.score*profile.values[d[1]], 0.0, 1.0);
+                if (consistency == 0) continue;
+                const auto hit = p.index->query_rule(left, right, ts, seq, side, d[0], old_id, new_id, response_counters);
+                if (hit.first < 0) continue;
+                const auto value = std::clamp(hit.second*consistency, 0.0, 1.0);
+                const auto shock_seq = p.index->p.sequences[hit.first];
+                if (best == -std::numeric_limits<double>::infinity() || value > best || (value == best
+                    && (shock_seq > shock || (shock_seq == shock && d[2] > kind)))) {
+                    best = value; shock = shock_seq; kind = d[2];
+                }
+            }
+            if (best == -std::numeric_limits<double>::infinity()) { best = 0; kind = p.no_shock; }
+            score.score = best;
+            if (update_local_winner(winner.local, row, score, stock)) {
+                winner.kind = kind; winner.shock_sequence = shock; winner.action_timestamp = ts;
+            }
+        }
     }
     void consume(const CandidateRow& row) {
         local.consume(row);
@@ -887,6 +1014,7 @@ struct NativePairPlan {
             score.score = transform_score(p, row, score.score);
             update_local_winner(transformed_winners[i*stock.cancels+row.cancel], row, score, stock);
         }
+        consume_responses(row);
         for (std::size_t s = 0; s < local.signatures.size(); ++s)
             if (local.signatures[s].sequence == 0 || local.signatures[s].sequence == sequence) ++source_rows[s];
     }
@@ -1042,6 +1170,31 @@ int pair_plan_transform_export(const void* handle, std::int64_t* indices, double
             for (std::int64_t column = 0; column < 4; ++column) values[column*count+output] = winner.values[column];
             ++output;
         }
+    });
+}
+int pair_plan_bind_response(void* handle, const ResponsePlanConfig* config, std::int64_t budget) noexcept {
+    return checked([&] { static_cast<NativePairPlan*>(handle)->bind_response(*config, budget); });
+}
+std::int64_t pair_plan_response_count(const void* handle) noexcept {
+    const auto& winners = static_cast<const NativePairPlan*>(handle)->response_winners;
+    return std::count_if(winners.begin(), winners.end(), [](const auto& winner) { return winner.local.cancel >= 0; });
+}
+int pair_plan_response_export(const void* handle, std::int64_t* indices, double* values,
+                              std::int64_t* counters) noexcept {
+    return checked([&] {
+        const auto& plan = *static_cast<const NativePairPlan*>(handle);
+        const auto count = pair_plan_response_count(handle), cancels = plan.local.cursor.p.cancels;
+        std::int64_t output = 0;
+        for (std::size_t i = 0; i < plan.response_winners.size(); ++i) {
+            const auto& winner = plan.response_winners[i];
+            if (winner.local.cancel < 0) continue;
+            const std::int64_t row[] = {static_cast<std::int64_t>(i)/cancels, winner.local.cancel,
+                winner.local.replacement, winner.kind, winner.shock_sequence, winner.action_timestamp};
+            for (std::int64_t column = 0; column < 6; ++column) indices[column*count+output] = row[column];
+            for (std::int64_t column = 0; column < 4; ++column) values[column*count+output] = winner.local.values[column];
+            ++output;
+        }
+        std::copy_n(plan.response_counters, 3, counters);
     });
 }
 std::int64_t pair_bbo_graph_size() noexcept { return sizeof(BboGraph); }
@@ -1709,14 +1862,14 @@ int pair_response_profiles(std::int64_t rows, std::int64_t count, const double* 
             for (std::int64_t s = 0; s < count; ++s) {
                 const auto* p = parameters+s*3;
                 if (reuse[s*3] < 0) {
-                    price_aggressive[s] = 1.0-std::exp(-aggressive/p[0]);
-                    price_retreat[s] = 1.0-std::exp(-retreat_price/p[0]);
+                    price_aggressive[s] = response_saturation(aggressive, p[0]);
+                    price_retreat[s] = response_saturation(retreat_price, p[0]);
                 } else {
                     price_aggressive[s] = price_aggressive[reuse[s*3]];
                     price_retreat[s] = price_retreat[reuse[s*3]];
                 }
-                shrink[s] = reuse[s*3+1] < 0 ? 1.0-std::exp(-quantity/p[1]) : shrink[reuse[s*3+1]];
-                queue_score[s] = reuse[s*3+2] < 0 ? 1.0-std::exp(-queue/p[2]) : queue_score[reuse[s*3+2]];
+                shrink[s] = reuse[s*3+1] < 0 ? response_saturation(quantity, p[1]) : shrink[reuse[s*3+1]];
+                queue_score[s] = reuse[s*3+2] < 0 ? response_saturation(queue, p[2]) : queue_score[reuse[s*3+2]];
                 output[(s*3)*rows+row] = price_aggressive[s];
                 output[(s*3+1)*rows+row] = std::isnan(price_retreat[s]) || std::isnan(shrink[s])
                     ? missing : std::max(price_retreat[s], shrink[s]);

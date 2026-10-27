@@ -189,6 +189,10 @@ class NativePairLibrary:
         self.library.pair_plan_transform_count.argtypes = [_P]
         self.library.pair_plan_transform_count.restype = _I
         self.library.pair_plan_transform_export.argtypes = [_P, _P, _P]
+        self.library.pair_plan_bind_response.argtypes = [_P, _P, _I]
+        self.library.pair_plan_response_count.argtypes = [_P]
+        self.library.pair_plan_response_count.restype = _I
+        self.library.pair_plan_response_export.argtypes = [_P, _P, _P, _P]
         for name, structure in (('pair_response_index_config_size', _ResponseIndexConfig),
                                 ('pair_response_strength_size', _StrengthColumn)):
             getattr(self.library, name).restype = _I
@@ -209,7 +213,8 @@ class NativePairLibrary:
                      'pair_candidate_create', 'pair_candidate_next',
                      'pair_local_plan_create', 'pair_local_plan_advance', 'pair_local_plan_export',
                      'pair_plan_create', 'pair_plan_advance', 'pair_plan_export', 'pair_plan_group_export',
-                     'pair_plan_burst_export', 'pair_plan_transform_export'):
+                     'pair_plan_burst_export', 'pair_plan_transform_export', 'pair_plan_bind_response',
+                     'pair_plan_response_export'):
             getattr(self.library, name).restype = ct.c_int
 
     def check(self, code):

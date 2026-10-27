@@ -583,6 +583,59 @@ def fused_transform_probe(settings, rows):
             boundary_flips=c['boundary_flips']) for c in comparisons], build_identity=identity, completed=True)
 
 
+def fused_response_probe(settings, rows):
+    from test_formal_pair_native import (native_stock_fixture, stock_response_setup,
+        reference_response_stock, native_response_frames)
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_response_engine import ResponseBatchEvaluator
+    from algobench.formal_pair_native_response import NativeResponseBundle
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan, COUNT_NAMES
+    fixture = native_stock_fixture(code='600584', count=max(173, min(rows//250, 1000)))
+    orders, cancels, csr, quote, spread, projection = fixture
+    os, cs = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    artifacts, specs = stock_response_setup(fixture, variant='act')
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+    warm = native_stock_fixture(code='600584')
+    wa, wp = stock_response_setup(warm, variant='act')
+    reference_response_stock(warm, config, np.zeros(len(warm[0]), np.int64), np.zeros(len(warm[1]), np.int64), wa, wp)
+    def reference():
+        return reference_response_stock(fixture, config, os, cs, artifacts, specs)
+    def optimized():
+        evaluator = ResponseBatchEvaluator(context=artifacts.pair_stock_context, plan=specs.response_plan,
+            execution_mode='optimized')
+        cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=os, cancel_segments=cs,
+            cancel_spreads=spread, tick_projection=projection, config=config)
+        plan = bundle = None
+        try:
+            bundle = NativeResponseBundle(cursor, specs.signatures, evaluator)
+            plan = NativePairReducerPlan(cursor, specs.signatures, responses=bundle)
+            counts = np.zeros(len(COUNT_NAMES), np.int64)
+            while not cursor.finished:
+                current, _ = plan.advance(rows)
+                counts += current
+            indices, values, telemetry = plan.response_snapshot()
+            return (native_response_frames(fixture, plan.response_groups, plan.response_source_labels, indices, values),
+                counts, plan.retained_bytes(), telemetry)
+        finally:
+            if plan is not None:
+                plan.close()
+            if bundle is not None:
+                bundle.close()
+            cursor.close()
+    expected, before = measured(reference)
+    with pair_native_execution(settings):
+        actual, after = measured(optimized)
+        identity = current_native_library().identity
+    comparisons = [frame_tolerance_comparison(frame, actual[0][group]) for group, frame in expected[0].items()]
+    if not all(c['passed'] for c in comparisons) or not np.array_equal(expected[1][:14], actual[1][:14]):
+        raise ValueError('native fused responses differ from the current Python path')
+    return dict(schema_version='pair-native-fused-response-component-v1', synthetic=True, orders=len(orders),
+        cancels=len(cancels), response_groups=len(expected[0]), counters=dict(zip(COUNT_NAMES, map(int, actual[1]))),
+        reference=before, native=after, candidate_output_arrays=0, native_retained_bytes=actual[2],
+        query_counters=actual[3].tolist(), comparisons=[dict(passed=c['passed'], columns=c['columns'], discrete_differences=c['discrete_differences'],
+            boundary_flips=c['boundary_flips']) for c in comparisons], build_identity=identity, completed=True)
+
+
 def reference_score(data, specs):
     view = PairCandidateBatchView.from_arrays(data, metadata={})
     sink, cache = PairReducerSink(PairReductionPlan(tuple(specs))), {}
@@ -598,7 +651,7 @@ def main():
         'bbo-graph':bbo_graph_probe, 'candidate':candidate_probe, 'fused-local':fused_local_probe,
         'fused-groups':lambda settings, rows:fused_local_probe(settings, rows, grouped=True),
         'fused-burst':lambda settings, rows:fused_local_probe(settings, rows, burst=True),
-        'fused-transforms':fused_transform_probe}
+        'fused-transforms':fused_transform_probe, 'fused-response':fused_response_probe}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-manifest', required=True)
     parser.add_argument('--output', type=Path, required=True)

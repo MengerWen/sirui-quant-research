@@ -168,9 +168,11 @@ class NativeCandidateCursor:
             flags[:size], modes[:size], counts)
 
 
-def _release_local_plan(cursor, destroy, handle):
+def _release_local_plan(cursor, destroy, handle, borrowed=()):
     destroy(handle)
     cursor._borrowers -= 1
+    for item in borrowed:
+        item.release()
 
 
 class NativeLocalReducerPlan:
@@ -200,7 +202,8 @@ class NativeLocalReducerPlan:
         self._create_native(parameters, displayed, visible, budget-displayed.nbytes-visible.nbytes)
         cursor._borrowers += 1
         self._release = weakref.finalize(self, _release_local_plan, cursor,
-            getattr(self.native.library, self._plan_prefix+'_destroy'), self._handle)
+            getattr(self.native.library, self._plan_prefix+'_destroy'), self._handle,
+            getattr(self, '_native_borrowed', ()))
 
     def _create_native(self, parameters, displayed, visible, budget):
         self.native.check(self.native.library.pair_local_plan_create(self.cursor._handle, len(self.signatures),
@@ -245,10 +248,16 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
 
     _plan_prefix = 'pair_plan'
 
-    def __init__(self, cursor, signatures, *, group_specs=(), burst_specs=(), transforms=(), order_displayed=None, state_budget=None):
+    def __init__(self, cursor, signatures, *, group_specs=(), burst_specs=(), transforms=(), responses=None,
+            order_displayed=None, state_budget=None):
         signatures = tuple(signatures)
         self.group_specs = tuple(group_specs)
         self.burst_specs = tuple(burst_specs)
+        if responses is not None and (responses.orders is not cursor.orders or responses.cancels is not cursor.cancels):
+            raise ValueError('native response bundle belongs to a different stock cursor')
+        self._response_bundle = responses
+        self.response_groups = () if responses is None else responses.groups
+        self.response_source_labels = () if responses is None else responses.source_labels
         transforms = tuple(transforms)
         self.transform_specs = tuple(t.spec for t in transforms)
         self._transform_aux = []
@@ -275,11 +284,44 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
         del self._transform_aux
 
     def _create_native(self, parameters, displayed, visible, budget):
+        budget -= sum(a.nbytes for a in self._transform_aux)
+        if self._response_bundle is not None:
+            budget -= self._response_bundle.retained_bytes()
         self.native.check(self.native.library.pair_plan_create(self.cursor._handle, len(self.signatures),
             parameters, _pointer(displayed), _pointer(visible), len(self.group_specs),
             _pointer(self._group_parameters), len(self.burst_specs), _pointer(self._burst_parameters),
-            len(self.transform_specs), self._transform_parameters, budget-sum(a.nbytes for a in self._transform_aux),
+            len(self.transform_specs), self._transform_parameters, budget,
             ct.byref(self._handle)))
+        if self._response_bundle is not None:
+            try:
+                self.native.check(self.native.library.pair_plan_bind_response(self._handle,
+                    ct.byref(self._response_bundle.config), budget))
+                self._response_bundle.acquire()
+                self._native_borrowed = (self._response_bundle,)
+            except BaseException:
+                self.native.library.pair_plan_destroy(self._handle)
+                raise
+
+    def retained_bytes(self):
+        base = super().retained_bytes()
+        return base+(self._response_bundle.retained_bytes() if base and self._response_bundle is not None else 0)
+
+    def close(self):
+        super().close()
+        self._response_bundle = None
+        self._native_borrowed = ()
+
+    def response_snapshot(self):
+        if not self._release.alive:
+            raise RuntimeError('native pair reducer is closed')
+        count = int(self.native.library.pair_plan_response_count(self._handle))
+        if count*80 > current_pair_native_execution().maximum_workspace_bytes:
+            raise MemoryError('native response winner export exceeds output workspace')
+        indices, values, counters = np.empty((6, count), np.int64), np.empty((4, count)), np.empty(3, np.int64)
+        self.native.check(self.native.library.pair_plan_response_export(self._handle,
+            _pointer(indices), _pointer(values), _pointer(counters)))
+        indices.flags.writeable = values.flags.writeable = counters.flags.writeable = False
+        return indices, values, counters
 
     def transform_snapshot(self):
         if not self._release.alive:
