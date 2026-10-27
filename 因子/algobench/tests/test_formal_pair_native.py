@@ -911,6 +911,24 @@ def test_native_selected_pairs_reuse_complete_candidate_visitor(native_settings)
             NativeCandidateCursor(orders,cancels,csr,selected_pairs=np.repeat(indices[:,:1],2,axis=1),**arguments)
 
 
+def test_bbo_boundary_evidence_cross_checks_both_matching_objectives():
+    from benchmark_pair_native_boundaries import bbo_boundaries
+    data = np.zeros((9,4),np.int64)
+    data[0],data[2] = [0,0,1,1],[10,11,10,11]
+    def graph(scores,positions):
+        matches = pd.DataFrame([dict(event_id=int(data[0,i]),side='B',replacement_order_id=int(data[2,i]),
+            action_ts=0,action_seq=0,cancel_order_id=1,replacement_submit_ts=0,
+            replacement_submit_seq=0,edge_score=scores[i]) for i in positions])
+        return dict(data=data,scores=np.array(scores),penalty=0.,matches=matches)
+    a = dict(bbo_graphs=[graph([.5,.5,.5,.5],[0,3])])
+    b = dict(bbo_graphs=[graph([.5,.5,.5,.5],[1,2])])
+    result = bbo_boundaries(a,b)
+    assert result['review_required'] and result['all_objective_margins_near_ties']
+    assert len(result['boundary_flips'][0]['changed_matches']) == 4
+    b['bbo_graphs'][0]['scores'][0] = .9
+    assert not bbo_boundaries(a,b)['all_objective_margins_near_ties']
+
+
 def stock_score_view(fixture, config, order_segments, cancel_segments):
     from algobench.formal_pairing import PairCandidateBatchView
     from algobench.formal_pair_native_stock import VALUE_NAMES

@@ -1,0 +1,178 @@
+"""用同一候选 visitor 交叉评估真实股票的响应赢家近并列。"""
+from dataclasses import replace
+import math
+
+import numpy as np
+import pandas as pd
+
+from algobench.formal_pair_native import PairNativeExecution, pair_native_execution
+
+
+def prepared_axes(call):
+    from algobench import formal_pairing as pairing
+    from algobench.formal_pair_stream import PreparedPairCandidateInputs
+    kwargs = call['kwargs']
+    prepared = kwargs.get('prepared_inputs')
+    if prepared is None:
+        orders = pairing._prepare_order_columns(call['lifecycle'])
+        prepared = PreparedPairCandidateInputs(orders,pairing._flatten_cancel_columns(orders),pairing._build_child_event_csr(orders))
+    orders,cancels = prepared.orders,prepared.cancels
+    segments = pairing._encode_segments(kwargs.get('source_events'))
+    os,cs = segments.lookup(orders.submit_seq),segments.lookup(cancels.cancel_seq)
+    spreads = pairing._prepare_spread_lookup(call['prestate']).lookup(cancels.cancel_seq,orders.order_id[cancels.cancel_old_position])
+    projection = pairing._prepare_pair_tick_projection(orders,spreads,kwargs['quote_tick_metadata'])
+    return prepared,os,cs,spreads,projection
+
+
+def response_probe(call, frames, settings, *, native):
+    from algobench import formal_pairing as pairing
+    from algobench.formal_pair_reducers import PairReducerSink
+    from algobench.formal_response_engine import ResponseBatchEvaluator
+    from algobench.formal_pair_native_stock import NativeCandidateCursor,NativePairReducerPlan
+    from algobench.formal_pair_native_response import NativeResponseBundle
+    from algobench.formal_factor_input import lookup_column
+    from algobench.formal_pairing import PairCandidateBatchView
+    source = next(s for s in call['kwargs']['sinks'] if isinstance(s,PairReducerSink))
+    prepared,os,cs,spread,projection = prepared_axes(call)
+    orders,cancels,csr = prepared.orders,prepared.cancels,prepared.child_csr
+    cancel_positions = {(int(order),int(seq)):i for i,(order,seq) in enumerate(zip(
+        orders.order_id[cancels.cancel_old_position],cancels.cancel_seq,strict=True))}
+    order_positions = {int(value):i for i,value in enumerate(orders.order_id)}
+    selected = np.asarray([(cancel_positions[int(row.cancel_order_id),int(row.cancel_seq)],
+        order_positions[int(row.replacement_order_id)]) for row in frames.itertuples(index=False)],np.int64).T
+    config,quote = call['kwargs']['candidate_gate_config'],call['kwargs']['quote_tick_metadata']
+    context = source._native_artifacts.pair_stock_context
+    scores = {}
+    with pair_native_execution(replace(settings,threads=1,fused_stock=False) if native else PairNativeExecution()):
+        if native:
+            cursor = NativeCandidateCursor(orders,cancels,csr,order_segments=os,cancel_segments=cs,
+                cancel_spreads=spread,tick_projection=projection,config=config,selected_pairs=selected)
+            bundle = NativeResponseBundle(cursor,source.plan.signatures,source._response_evaluator)
+            displayed = lookup_column(context.order_prestate,'visible_has_add',
+                context.order_prestate.positions(orders.order_id),default=0.) > 0
+            plan = None
+            try:
+                plan = NativePairReducerPlan(cursor,source.plan.signatures,responses=bundle,
+                    order_displayed=displayed,state_budget=settings.maximum_state_bytes//4)
+                while not cursor.finished: plan.advance(1_000_000)
+                indices,values,_ = plan.response_snapshot()
+                for i in range(indices.shape[1]):
+                    group,cancel,new = map(int,indices[:3,i])
+                    scores[bundle.groups[group],int(orders.order_id[cancels.cancel_old_position[cancel]]),
+                        int(cancels.cancel_seq[cancel]),int(orders.order_id[new])] = float(values[3,i])
+            finally:
+                if plan is not None: plan.close()
+                bundle.close(); cursor.close()
+        else:
+            batch = pairing._candidate_record_batch(orders,cancels,pairing._build_child_event_lookup(csr),
+                cancel_positions=selected[0],replacement_positions=selected[1],cancel_segments=cs,order_segments=os,
+                cancel_spreads=spread,wall_limit_ns=round(config.pair_horizon_seconds*1e9),event_limit=config.event_horizon,
+                candidate_gate_config=config,quote_tick_metadata=quote,indices_prefiltered=True,
+                encode_arrow=False,tick_projection=projection)
+            if len(batch.accepted_cancel_positions) != selected.shape[1]:
+                raise ValueError('response boundary probe includes a rejected candidate')
+            view = PairCandidateBatchView.from_arrays(batch.view_arrays,metadata={})
+            scorer = PairReducerSink(source.plan)
+            sources = {signature:scorer._score_view_signature_arrays(view,signature)
+                for signature in source.plan.signatures}
+            evaluator = ResponseBatchEvaluator(context=context,plan=source.plan.response_plan,
+                execution_mode='optimized',enable_edge_pruning=False)
+            batches = evaluator.evaluate(view,sources)
+            for output in source.plan.response_plan.outputs:
+                group = output.compute_group
+                signature = next(s for s in source.plan.signatures if s.cache_key == group.pair_score_signature)
+                arrays,result = sources[signature],batches[output.output_identity]
+                positions = np.arange(arrays.num_rows) if result.source_edge_positions is None else result.source_edge_positions
+                for i,position in enumerate(positions):
+                    scores[group,int(arrays.array('cancel_order_id')[position]),int(arrays.array('cancel_seq')[position]),
+                        int(arrays.array('replacement_order_id')[position])] = float(result.edge_score[i])
+    return scores
+
+
+def response_boundaries(before,after,settings):
+    from algobench.formal_pair_reducers import PairReducerSink
+    left = next(value for value in before['result'].sink_results if hasattr(value,'transformed_local_best'))
+    right = next(value for value in after['result'].sink_results if hasattr(value,'transformed_local_best'))
+    sink = next(value for value in after['kwargs']['sinks'] if isinstance(value,PairReducerSink))
+    output_groups = {output.output_identity:output.compute_group for output in sink.plan.response_plan.outputs}
+    records,unresolved = [],[]
+    for identity,a in left.transformed_local_best.items():
+        b = right.transformed_local_best[identity]
+        if identity not in output_groups or len(a) != len(b) or a.empty: continue
+        if not np.array_equal(a[['cancel_order_id','cancel_seq']].to_numpy(),b[['cancel_order_id','cancel_seq']].to_numpy()):
+            unresolved.append(dict(identity=repr(identity),reason='cancel_axis_changed'));continue
+        positions = np.flatnonzero(a.replacement_order_id.to_numpy() != b.replacement_order_id.to_numpy())
+        if not len(positions): continue
+        choices = a.iloc[positions].reset_index(drop=True),b.iloc[positions].reset_index(drop=True)
+        # Each endpoint contains exactly one candidate per cancellation; no
+        # local-best reduction can hide the cross-evaluated candidate.
+        scores = [[response_probe(after,choice,settings,native=native) for choice in choices] for native in (False,True)]
+        group = output_groups[identity]
+        finite = np.concatenate((np.abs(a.edge_score.to_numpy()),np.abs(b.edge_score.to_numpy())))
+        finite = finite[np.isfinite(finite) & (finite != 0)]
+        median = float(np.median(finite)) if len(finite) else 0.
+        for i,position in enumerate(positions):
+            old,new = choices[0].iloc[i],choices[1].iloc[i]
+            key_a = group,int(old.cancel_order_id),int(old.cancel_seq),int(old.replacement_order_id)
+            key_b = group,int(new.cancel_order_id),int(new.cancel_seq),int(new.replacement_order_id)
+            values = scores[0][0].get(key_a,math.nan),scores[0][1].get(key_b,math.nan),scores[1][0].get(key_a,math.nan),scores[1][1].get(key_b,math.nan)
+            x,y,z,w = values
+            consistent = (all(math.isfinite(value) for value in values)
+                and abs(x-float(old.edge_score)) <= 1e-12*max(abs(x),abs(old.edge_score),median)
+                and abs(w-float(new.edge_score)) <= 1e-12*max(abs(w),abs(new.edge_score),median))
+            near = consistent and abs(x-y) <= 1e-12*max(abs(x),abs(y),median) and abs(z-w) <= 1e-12*max(abs(z),abs(w),median)
+            record = dict(output_identity=repr(identity),row=int(position),cancel_order_id=int(old.cancel_order_id),
+                cancel_seq=int(old.cancel_seq),old_replacement_order_id=int(old.replacement_order_id),
+                new_replacement_order_id=int(new.replacement_order_id),reference_scores=[x,y],native_scores=[z,w],
+                reference_margin=x-y,native_margin=w-z,median_nonzero=median,
+                reference_winner_score=float(old.edge_score),native_winner_score=float(new.edge_score),
+                old_tie_key=[float(old.abs_delta_t_seconds),int(old.replacement_submit_seq),int(old.replacement_order_id)],
+                new_tie_key=[float(new.abs_delta_t_seconds),int(new.replacement_submit_seq),int(new.replacement_order_id)],
+                boundary=near,probe_consistent_with_full_winner=consistent,downstream_pair_row=int(position),
+                changed_pair_columns=[name for name in a.columns if str(old[name]) != str(new[name])])
+            (records if near else unresolved).append(record)
+    return dict(schema_version='pair-response-boundary-cross-score-v1',boundary_flips=records,
+        defects=unresolved,review_required=bool(records),all_cross_scores_near_ties=not unresolved)
+
+
+def bbo_boundaries(before,after):
+    """Cross-evaluate the two feasible matchings on both complete unique graphs."""
+    from algobench.formal_tolerance import frame_tolerance_comparison
+    left,right = before['bbo_graphs'],after['bbo_graphs']
+    if len(left) != len(right): raise ValueError('BBO graph capture inventory differs')
+    records,defects,comparisons = [],[],[]
+    def key(row): return int(row.event_id),0 if row.side == 'B' else 1,int(row.replacement_order_id)
+    for number,(a,b) in enumerate(zip(left,right,strict=True)):
+        maps = [{tuple(map(int,data[:3,i])):i for i in range(data.shape[1])} for data in (a['data'],b['data'])]
+        if set(maps[0]) != set(maps[1]):
+            defects.append(dict(graph=number,reason='complete_graph_edge_keys_differ'));continue
+        keys = sorted(maps[0])
+        values = [graph['scores'][[index[k] for k in keys]] for graph,index in zip((a,b),maps,strict=True)]
+        comparison = frame_tolerance_comparison(pd.DataFrame({'score':values[0]}),pd.DataFrame({'score':values[1]}))
+        comparisons.append(dict(graph=number,**comparison))
+        if not comparison['passed']:
+            defects.append(dict(graph=number,reason='complete_graph_scores_exceed_tolerance'))
+        matched = [{key(row):row for row in graph['matches'].itertuples(index=False)} for graph in (a,b)]
+        if a['penalty'] != b['penalty']: raise ValueError('BBO matching penalty changed')
+        objectives = [[math.fsum(float(graph['scores'][index[k]])-graph['penalty'] for k in chosen)
+            for chosen in matched] for graph,index in zip((a,b),maps,strict=True)]
+        x,y = objectives[0];z,w = objectives[1]
+        near = abs(x-y) <= 1e-12*max(abs(x),abs(y)) and abs(z-w) <= 1e-12*max(abs(z),abs(w))
+        changed = []
+        for k in sorted(set(matched[0]) | set(matched[1])):
+            old,new = matched[0].get(k),matched[1].get(k)
+            if old is not None and new is not None and old == new: continue
+            source_changed = (old is not None and new is not None and any(
+                getattr(old,name) != getattr(new,name) for name in ('action_ts','action_seq','cancel_order_id','replacement_submit_ts','replacement_submit_seq')))
+            changed.append(dict(event_id=k[0],side_code=k[1],replacement_order_id=k[2],
+                reference=None if old is None else old._asdict(),native=None if new is None else new._asdict(),
+                source_cross_score_pending=source_changed))
+        if changed:
+            record = dict(graph=number,reference_objectives=objectives[0],native_objectives=objectives[1],
+                reference_margin=x-y,native_margin=w-z,boundary=near,changed_matches=changed,
+                source_cross_score_pending=sum(row['source_cross_score_pending'] for row in changed))
+            (records if near and comparison['passed'] else defects).append(record)
+    return dict(schema_version='pair-bbo-boundary-cross-objective-v1',graphs=comparisons,
+        boundary_flips=records,defects=defects,review_required=bool(records),
+        source_cross_score_pending=sum(row.get('source_cross_score_pending',0) for row in records),
+        all_objective_margins_near_ties=not defects)

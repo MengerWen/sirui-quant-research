@@ -38,16 +38,30 @@ def measured(function):
 @contextmanager
 def capture_pair_stream():
     import algobench.formal_engine as engine
+    from algobench.formal_bbo_matching import BboEdgeAccumulator
     original, calls = engine.produce_pair_candidate_stream, []
+    original_match, graphs = BboEdgeAccumulator.match, []
+    def match(graph, ts, seq, penalty, **kwargs):
+        # Retain views only while comparing this stock. No candidate graph is
+        # serialized and the production matching work remains unchanged.
+        data, scores = graph.data[:, :graph.count],graph.scores[:graph.count]
+        if sum(value['data'].nbytes+value['scores'].nbytes for value in graphs)+data.nbytes+scores.nbytes > 512*1024**2:
+            raise MemoryError('single-stock matching evidence exceeds its RAM bound')
+        result = original_match(graph,ts,seq,penalty,**kwargs)
+        graphs.append(dict(data=data,scores=scores,ts=ts,seq=seq,penalty=penalty,matches=result))
+        return result
     def capture(lifecycle, prestate, **kwargs):
+        start = len(graphs)
         result, timing = measured(lambda:original(lifecycle, prestate, **kwargs))
-        calls.append(dict(lifecycle=lifecycle, prestate=prestate, kwargs=kwargs, result=result, timing=timing))
+        calls.append(dict(lifecycle=lifecycle, prestate=prestate, kwargs=kwargs, result=result, timing=timing,bbo_graphs=graphs[start:]))
         return result
     engine.produce_pair_candidate_stream = capture
+    BboEdgeAccumulator.match = match
     try:
         yield calls
     finally:
         engine.produce_pair_candidate_stream = original
+        BboEdgeAccumulator.match = original_match
 
 
 def compare_streams(before, after):
@@ -190,11 +204,16 @@ def run_szse(args, settings, ledger):
             if rows[mode]['derived_bytes'] > 768*1024**2: raise MemoryError('single-stock derived outputs exceed retention budget')
             outputs[mode] = payload,calls[0]
         comparisons = []
+        boundaries = None
         if 'python' in outputs and 'native' in outputs:
             comparisons = compare_streams(outputs['python'][1]['result'],outputs['native'][1]['result'])
             comparisons.append(dict(name='formal_output',**frame_tolerance_comparison(outputs['python'][0]['row'],outputs['native'][0]['row'])))
+            from benchmark_pair_native_boundaries import response_boundaries,bbo_boundaries
+            boundaries = dict(response=response_boundaries(outputs['python'][1],outputs['native'][1],settings),
+                bbo=bbo_boundaries(outputs['python'][1],outputs['native'][1]),
+                downstream_formal=comparisons[-1])
         bounded = bounded_pair_comparison(outputs['native'][1],settings) if args.bounded_python else None
-        return dict(read=read_timing,queries=queries,modes=rows,comparisons=comparisons,bounded_python=bounded,
+        return dict(read=read_timing,queries=queries,modes=rows,comparisons=comparisons,bounded_python=bounded,boundaries=boundaries,
             runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest(),runtime_content_sha256=runtime['bundle_content_sha256'],feature_manifest=str(manifest),preregister=str(registry))
 
 
