@@ -4019,7 +4019,7 @@ class _StockDayExecution:
         )
 
     def _prepare_scorers(self):
-        self.workspace = ScoringWorkspace()
+        self.workspace = ScoringWorkspace(matrix_scoring=self.engine.config.stock_scoring_mode == 'matrix')
         self.aggregation_context: AggregationContext | None = None
         self.capture_order_ids: np.ndarray | None = None
         self.capture_quality_mask: np.ndarray | None = None

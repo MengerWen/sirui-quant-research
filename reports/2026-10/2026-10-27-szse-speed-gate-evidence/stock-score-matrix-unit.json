@@ -1,0 +1,11 @@
+{
+  "schema_version": "szse-stock-score-matrix-unit-v1",
+  "passed": true,
+  "cases": 23,
+  "pytest_seconds": 18.07,
+  "log": ".artifacts\\z3-speed-20261027\\stock-score-matrix-r01.log",
+  "sha256": "ef0c3eaab419045d9da29eeb1263e02bbebbf3eb8d30212945afe7e7f56a5b0b",
+  "floating_contract": "PLAN/2026-10-27-factor-speedup.md section 2; scalar component checks rtol=1e-12, zero absolute tolerance; missingness exact",
+  "complete_engine": "scope v1 and v3: rows, full telemetry, shared identities, all four audit fingerprints exact",
+  "boundaries": []
+}

@@ -296,7 +296,8 @@ class ScorerOutputCachePlan:
 class ScoringWorkspace:
     """Per-stock cache container with observable hit/miss and phase totals."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, matrix_scoring=False) -> None:
+        self.matrix_scoring = bool(matrix_scoring)
         self._caches: dict[str, dict[object, object]] = defaultdict(dict)
         self._counts: Counter[str] = Counter()
         self._phase_seconds: Counter[str] = Counter()

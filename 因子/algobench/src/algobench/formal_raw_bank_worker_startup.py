@@ -149,6 +149,12 @@ if os.environ.get('SIRUI_RAW_BANK_PARAMETER_PRELOAD'):
         manifest = load_corrected344_manifest(CURRENT_METHOD_SCOPE)
         from .formal_model328_manifest import load_feature_registry
         load_feature_registry(CURRENT_METHOD_SCOPE)
+        from .formal_stock_score_matrix import cluster_score_matrix, switching_scores
+        cluster_fixture = np.ones((2, 7), dtype=np.float64)
+        for order in ('C', 'F'):
+            cluster_score_matrix(np.array(cluster_fixture, order=order), 1.)
+        switching_scores(np.array([0, 1], dtype=np.int64), np.ones(1), np.ones(1),
+            np.ones(1), np.ones(1), 1., 1.)
     if hashlib.sha256(parameter_path.read_bytes()).hexdigest() != parameter_preload['file_sha256']:
         raise ValueError('forkserver frozen parameter changed during preparation')
     del parameter_document

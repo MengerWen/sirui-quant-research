@@ -1270,6 +1270,10 @@ def score_aggressive_burst(
     """Factor 26: compact same-side formal-aggressor execution clusters."""
 
     cluster_artifact = _aggressive_cluster_artifact(artifacts, params, specification_id=specification_id)
+    workspace = current_scoring_workspace()
+    if workspace is not None and workspace.matrix_scoring:
+        values = _cluster_score_columns(cluster_artifact, params, workspace)
+        return _aggressive_cluster_output(artifacts, 'aggressive_burst', cluster_artifact, values[:, 0])
     scores: dict[str, float] = {}
     for cluster in cluster_artifact.clusters.itertuples(index=False):
         length = sat(max(int(cluster.node_count) - 1, 0), c=params.theta_chain_length)
@@ -1292,6 +1296,10 @@ def score_child_execution_sequence(
     """Factor 27: stable child execution with gradual completion/state timing."""
 
     cluster_artifact = _aggressive_cluster_artifact(artifacts, params, specification_id=specification_id)
+    workspace = current_scoring_workspace()
+    if workspace is not None and workspace.matrix_scoring:
+        values = _cluster_score_columns(cluster_artifact, params, workspace)
+        return _aggressive_cluster_output(artifacts, 'child_execution_sequence', cluster_artifact, values[:, 1])
     scores: dict[str, float] = {}
     for cluster in cluster_artifact.clusters.itertuples(index=False):
         length = sat(max(int(cluster.node_count) - 1, 0), c=params.theta_chain_length)
@@ -1319,6 +1327,11 @@ def score_liquidity_switching_cycle(
 
     chain_artifact = _chain_artifact(artifacts, params)
     marketability_by_order = _marketability_by_order(artifacts, params)
+    workspace = current_scoring_workspace()
+    if workspace is not None and workspace.matrix_scoring:
+        from .formal_stock_score_matrix import component_scores
+        values = component_scores(chain_artifact.chains, 'chain', params, marketability_by_order)
+        return _chain_output(artifacts, 'liquidity_switching_cycle', chain_artifact, values)
     scores: dict[str, float] = {}
     for chain in chain_artifact.chains.itertuples(index=False):
         path = [
@@ -2821,6 +2834,25 @@ def _aggressive_cluster_artifact(
     return workspace.get_or_compute("cluster", key, build, phase="cluster")
 
 
+def _cluster_score_columns(artifact, params, workspace):
+    from .formal_stock_score_matrix import component_scores
+    def build():
+        values = component_scores(artifact.clusters, 'cluster', params)
+        values.setflags(write=False)
+        return values
+    return workspace.get_or_compute('order_projection',
+        ('cluster_score_matrix', id(artifact), float(params.theta_chain_length)), build)
+
+
+def _component_score_values(values, component_ids):
+    if isinstance(values, np.ndarray):
+        if values.dtype != np.float64 or values.shape != (len(component_ids),):
+            raise ValueError('component score vector differs from the component axis')
+        return values
+    return np.fromiter((float(values.get(component_id, math.nan)) for component_id in component_ids),
+        dtype=np.float64, count=len(component_ids))
+
+
 def _chain_output(
     artifacts: SharedArtifacts,
     name: str,
@@ -2835,14 +2867,7 @@ def _chain_output(
             component_kind="chain",
         )
     )
-    component_scores = np.fromiter(
-        (
-            float(score_by_chain.get(component_id, math.nan))
-            for component_id in component_ids
-        ),
-        dtype=np.float64,
-        count=len(component_ids),
-    )
+    component_scores = _component_score_values(score_by_chain, component_ids)
     scores = np.zeros(len(order_ids), dtype=np.float64)
     finite = np.isfinite(component_scores)
     selected = finite[component_positions]
@@ -3048,14 +3073,7 @@ def _aggressive_cluster_output(
             component_kind="cluster",
         )
     )
-    component_scores = np.fromiter(
-        (
-            float(score_by_cluster.get(component_id, math.nan))
-            for component_id in component_ids
-        ),
-        dtype=np.float64,
-        count=len(component_ids),
-    )
+    component_scores = _component_score_values(score_by_cluster, component_ids)
     scores = np.zeros(len(order_ids), dtype=np.float64)
     finite = np.isfinite(component_scores)
     selected = finite[component_positions]
