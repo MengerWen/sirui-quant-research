@@ -502,6 +502,61 @@ void score_rows(std::int64_t begin, std::int64_t end, std::int64_t rows,
     }
 }
 
+void update_group_candidate(std::int64_t group, std::int64_t groups, std::int64_t maximum,
+                            std::int64_t ordinal, bool merge, const std::int64_t* integers,
+                            const double* values, std::int8_t* counts, std::int64_t* state_i, double* state_f) {
+    if (group < 0) return;
+    if (group >= groups) throw std::invalid_argument("bounded group position outside stock");
+    auto count = static_cast<std::int64_t>(counts[group]);
+    if (count < 0 || count > maximum) throw std::invalid_argument("bounded group count outside state");
+    const auto base = group * maximum * 6;
+    std::int64_t duplicate = -1;
+    for (std::int64_t slot = 0; slot < count; ++slot) {
+        const auto k = base + slot*6;
+        const bool same = merge ? state_i[k] == integers[0] && state_i[k+1] == integers[1]
+            : state_i[k+3] == integers[3];
+        if (same) { duplicate = slot; break; }
+    }
+    auto insert_at = count;
+    for (std::int64_t slot = 0; slot < count; ++slot) {
+        const auto k = base + slot*6;
+        const auto a = values[2], b = state_f[k+2], c = values[3], d = state_f[k+3];
+        const auto e = integers[merge ? 1 : 4], f = state_i[k+(merge ? 1 : 4)];
+        bool less = false;
+        if (std::isnan(b)) less = !std::isnan(a);
+        else if (!std::isnan(a)) {
+            if (a < b) less = true;
+            else if (a == b) {
+                if (std::isnan(d)) less = !std::isnan(c);
+                else if (!std::isnan(c)) {
+                    if (c < d) less = true;
+                    else if (c == d) less = e < f || (e == f && ordinal < state_i[k+5]);
+                }
+            }
+        }
+        if (less) { insert_at = slot; break; }
+    }
+    if (duplicate >= 0) {
+        if (insert_at > duplicate) return;
+        for (auto slot = duplicate; slot < count-1; ++slot) {
+            std::copy_n(state_i+base+(slot+1)*6, 6, state_i+base+slot*6);
+            std::copy_n(state_f+base+(slot+1)*6, 6, state_f+base+slot*6);
+        }
+        --count;
+    }
+    if (count >= maximum && insert_at >= maximum) return;
+    const auto output_count = std::min(count+1, maximum);
+    for (auto slot = output_count-1; slot > insert_at; --slot) {
+        std::copy_n(state_i+base+(slot-1)*6, 6, state_i+base+slot*6);
+        std::copy_n(state_f+base+(slot-1)*6, 6, state_f+base+slot*6);
+    }
+    const auto k = base+insert_at*6;
+    for (std::int64_t column = 0; column < 5; ++column) state_i[k+column] = integers[column];
+    state_i[k+5] = ordinal;
+    for (std::int64_t column = 0; column < 6; ++column) state_f[k+column] = values[column];
+    counts[group] = static_cast<std::int8_t>(output_count);
+}
+
 struct LocalWinner {
     std::int64_t cancel = -1, replacement = -1;
     double values[4] = {missing, missing, missing, -std::numeric_limits<double>::infinity()};
@@ -576,6 +631,80 @@ struct NativeLocalPlan {
         return std::count_if(winners.begin(), winners.end(), [](const auto& winner) { return winner.cancel >= 0; });
     }
 };
+
+struct GroupBuffer {
+    std::vector<std::int8_t> counts;
+    std::vector<std::int64_t> integers;
+    std::vector<double> floating;
+    GroupBuffer(std::int64_t size, std::int64_t maximum)
+        : counts(size, 0), integers(size*maximum*6, 0), floating(size*maximum*6, 0) {}
+    std::int64_t retained() const { return counts.capacity()+integers.capacity()*8+floating.capacity()*8; }
+    std::int64_t count() const {
+        std::int64_t result = 0;
+        for (const auto value : counts) result += value;
+        return result;
+    }
+};
+
+struct GroupState {
+    std::int64_t signature, maximum;
+    GroupBuffer split, merge;
+    GroupState(std::int64_t s, std::int64_t m, const CandidateStock& stock)
+        : signature(s), maximum(m), split(stock.cancels, m), merge(stock.orders, m) {}
+    std::int64_t retained() const { return split.retained()+merge.retained(); }
+};
+
+struct NativePairPlan {
+    NativeLocalPlan local;
+    std::vector<GroupState> groups;
+    std::vector<std::int64_t> source_rows;
+    NativePairPlan(CandidateCursor& cursor, std::int64_t signatures, const Signature* parameters,
+                   const std::uint8_t* displayed, const std::uint8_t* visible,
+                   std::int64_t group_count, const std::int64_t* group_specs, std::int64_t budget)
+        : local(cursor, signatures, parameters, displayed, visible, budget) {
+        auto required = static_cast<__int128>(local.retained())+sizeof(NativePairPlan)-sizeof(NativeLocalPlan)
+            +static_cast<__int128>(signatures)*8+static_cast<__int128>(group_count)*sizeof(GroupState);
+        if (group_count < 0 || required > budget) throw std::length_error("native pair reducer state exceeds budget");
+        for (std::int64_t i = 0; i < group_count; ++i) {
+            const auto signature = group_specs[i*2], maximum = group_specs[i*2+1];
+            if (signature < 0 || signature >= signatures || maximum < 1 || maximum > 127)
+                throw std::invalid_argument("invalid native bounded group specification");
+            required += (static_cast<__int128>(cursor.p.cancels)+cursor.p.orders)*(1+maximum*96);
+        }
+        if (required > budget) throw std::length_error("native pair reducer state exceeds budget");
+        groups.reserve(group_count);
+        for (std::int64_t i = 0; i < group_count; ++i)
+            groups.emplace_back(group_specs[i*2], group_specs[i*2+1], cursor.p);
+        source_rows.resize(signatures, 0);
+    }
+    std::int64_t retained() const {
+        std::int64_t result = local.retained()+sizeof(NativePairPlan)-sizeof(NativeLocalPlan)
+            +groups.capacity()*sizeof(GroupState)+source_rows.capacity()*8;
+        for (const auto& group : groups) result += group.retained();
+        return result;
+    }
+    void consume(const CandidateRow& row) {
+        local.consume(row);
+        const auto& stock = local.cursor.p;
+        const auto old = stock.integer[4][row.cancel];
+        const std::int64_t iv[5] = {stock.integer[0][old], stock.integer[5][row.cancel],
+            stock.integer[6][row.cancel], stock.integer[0][row.replacement], stock.integer[1][row.replacement]};
+        const auto sequence = row.mode & 1 ? 1 : 2;
+        for (auto& group : groups) {
+            const auto& signature = local.signatures[group.signature];
+            if (signature.sequence != 0 && signature.sequence != sequence) continue;
+            const auto& score = local.components[group.signature];
+            const double fv[6] = {stock.floating[9][row.cancel], stock.floating[0][row.replacement],
+                row.values[5], row.values[6], score.time, score.price};
+            update_group_candidate(row.cancel, stock.cancels, group.maximum, source_rows[group.signature], false,
+                iv, fv, group.split.counts.data(), group.split.integers.data(), group.split.floating.data());
+            update_group_candidate(row.replacement, stock.orders, group.maximum, source_rows[group.signature], true,
+                iv, fv, group.merge.counts.data(), group.merge.integers.data(), group.merge.floating.data());
+        }
+        for (std::size_t s = 0; s < local.signatures.size(); ++s)
+            if (local.signatures[s].sequence == 0 || local.signatures[s].sequence == sequence) ++source_rows[s];
+    }
+};
 }
 
 extern "C" {
@@ -641,6 +770,56 @@ int pair_local_plan_export(const void* handle, std::int64_t* signatures, std::in
                 if (winner.cancel < 0) continue;
                 signatures[output] = s; cancels[output] = winner.cancel; replacements[output] = winner.replacement;
                 for (std::int64_t column = 0; column < 4; ++column) values[column*count+output] = winner.values[column];
+                ++output;
+            }
+    });
+}
+int pair_plan_create(void* cursor, std::int64_t signatures, const Signature* parameters,
+                      const std::uint8_t* displayed, const std::uint8_t* visible,
+                      std::int64_t group_count, const std::int64_t* groups,
+                      std::int64_t budget, void** output) noexcept {
+    return checked([&] {
+        *output = nullptr;
+        *output = new NativePairPlan(*static_cast<CandidateCursor*>(cursor), signatures, parameters,
+            displayed, visible, group_count, groups, budget);
+    });
+}
+void pair_plan_destroy(void* handle) noexcept { delete static_cast<NativePairPlan*>(handle); }
+std::int64_t pair_plan_count(const void* handle) noexcept { return static_cast<const NativePairPlan*>(handle)->local.count(); }
+std::int64_t pair_plan_retained(const void* handle) noexcept { return static_cast<const NativePairPlan*>(handle)->retained(); }
+int pair_plan_advance(void* handle, std::int64_t bound, std::int64_t* counts, std::int64_t* emitted) noexcept {
+    return checked([&] {
+        if (bound < 1) throw std::invalid_argument("native pair reducer scan bound must be positive");
+        auto& plan = *static_cast<NativePairPlan*>(handle);
+        *emitted = plan.local.cursor.advance(bound, counts, [&](const CandidateRow& row, std::int64_t) { plan.consume(row); });
+    });
+}
+int pair_plan_export(const void* handle, std::int64_t* signatures, std::int64_t* cancels,
+                      std::int64_t* replacements, double* values) noexcept {
+    return pair_local_plan_export(&static_cast<const NativePairPlan*>(handle)->local, signatures, cancels, replacements, values);
+}
+std::int64_t pair_plan_group_count(const void* handle, std::int64_t index, std::int64_t merge) noexcept {
+    const auto& plan = *static_cast<const NativePairPlan*>(handle);
+    if (index < 0 || static_cast<std::size_t>(index) >= plan.groups.size()) return -1;
+    return (merge ? plan.groups[index].merge : plan.groups[index].split).count();
+}
+int pair_plan_group_export(const void* handle, std::int64_t index, std::int64_t merge,
+                            std::int64_t* integers, double* floating) noexcept {
+    return checked([&] {
+        const auto& plan = *static_cast<const NativePairPlan*>(handle);
+        if (index < 0 || static_cast<std::size_t>(index) >= plan.groups.size())
+            throw std::invalid_argument("native group index outside plan");
+        const auto& spec = plan.groups[index];
+        const auto& state = merge ? spec.merge : spec.split;
+        const auto rows = state.count();
+        std::int64_t output = 0;
+        for (std::size_t group = 0; group < state.counts.size(); ++group)
+            for (std::int64_t slot = 0; slot < state.counts[group]; ++slot) {
+                const auto source = (group*spec.maximum+slot)*6;
+                for (std::int64_t column = 0; column < 6; ++column) {
+                    integers[column*rows+output] = state.integers[source+column];
+                    floating[column*rows+output] = state.floating[source+column];
+                }
                 ++output;
             }
     });
@@ -1228,57 +1407,12 @@ int pair_group_update(std::int64_t rows, std::int64_t groups, std::int64_t maxim
             || ordinal > std::numeric_limits<std::int64_t>::max()-rows)
             throw std::invalid_argument("invalid bounded group axes or ordinal");
         for (std::int64_t row = 0; row < rows; ++row) {
-            const auto group = integers[0][row];
-            if (group < 0) continue;
-            if (group >= groups) throw std::invalid_argument("bounded group position outside stock");
-            auto count = static_cast<std::int64_t>(counts[group]);
-            if (count < 0 || count > maximum) throw std::invalid_argument("bounded group count outside state");
-            const auto base = group * maximum * 6;
-            std::int64_t duplicate = -1;
-            for (std::int64_t slot = 0; slot < count; ++slot) {
-                const auto k = base + slot*6;
-                const bool same = merge ? state_i[k] == integers[1][row] && state_i[k+1] == integers[2][row]
-                    : state_i[k+3] == integers[4][row];
-                if (same) { duplicate = slot; break; }
-            }
-            auto insert_at = count;
-            for (std::int64_t slot = 0; slot < count; ++slot) {
-                const auto k = base + slot*6;
-                const auto a = values[2][row], b = state_f[k+2], c = values[3][row], d = state_f[k+3];
-                const auto e = integers[merge ? 2 : 5][row], f = state_i[k+(merge ? 1 : 4)];
-                bool less = false;
-                if (std::isnan(b)) less = !std::isnan(a);
-                else if (!std::isnan(a)) {
-                    if (a < b) less = true;
-                    else if (a == b) {
-                        if (std::isnan(d)) less = !std::isnan(c);
-                        else if (!std::isnan(c)) {
-                            if (c < d) less = true;
-                            else if (c == d) less = e < f || (e == f && ordinal+row < state_i[k+5]);
-                        }
-                    }
-                }
-                if (less) { insert_at = slot; break; }
-            }
-            if (duplicate >= 0) {
-                if (insert_at > duplicate) continue;
-                for (auto slot = duplicate; slot < count-1; ++slot) {
-                    std::copy_n(state_i+base+(slot+1)*6, 6, state_i+base+slot*6);
-                    std::copy_n(state_f+base+(slot+1)*6, 6, state_f+base+slot*6);
-                }
-                --count;
-            }
-            if (count >= maximum && insert_at >= maximum) continue;
-            const auto output_count = std::min(count+1, maximum);
-            for (auto slot = output_count-1; slot > insert_at; --slot) {
-                std::copy_n(state_i+base+(slot-1)*6, 6, state_i+base+slot*6);
-                std::copy_n(state_f+base+(slot-1)*6, 6, state_f+base+slot*6);
-            }
-            const auto k = base+insert_at*6;
-            for (std::int64_t column = 0; column < 5; ++column) state_i[k+column] = integers[column+1][row];
-            state_i[k+5] = ordinal+row;
-            for (std::int64_t column = 0; column < 6; ++column) state_f[k+column] = values[column][row];
-            counts[group] = static_cast<std::int8_t>(output_count);
+            const std::int64_t iv[5] = {integers[1][row], integers[2][row], integers[3][row],
+                integers[4][row], integers[5][row]};
+            const double fv[6] = {values[0][row], values[1][row], values[2][row],
+                values[3][row], values[4][row], values[5][row]};
+            update_group_candidate(integers[0][row], groups, maximum, ordinal+row, merge != 0,
+                iv, fv, counts, state_i, state_f);
         }
     });
 }

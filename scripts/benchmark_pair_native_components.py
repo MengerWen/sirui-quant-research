@@ -471,34 +471,40 @@ def candidate_probe(settings, rows):
         build_identity=identity, completed=True)
 
 
-def fused_local_probe(settings, rows):
+def fused_local_probe(settings, rows, *, grouped=False):
     from test_formal_pair_native import (native_stock_fixture, local_stock_signatures,
-        reference_local_stock, native_local_frames)
+        reference_pair_stock, native_local_frames)
     from algobench.formal_pairing import CandidateGateConfig
-    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativeLocalReducerPlan, COUNT_NAMES
+    from algobench.formal_pair_reducers import GroupReductionSpec
+    from algobench.formal_pair_native_stock import (NativeCandidateCursor, NativeLocalReducerPlan,
+        NativePairReducerPlan, COUNT_NAMES)
     fixture = native_stock_fixture(count=max(173, min(rows//50, 20003)))
     orders, cancels, csr, quote, spread, projection = fixture
     config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
     order_segments, cancel_segments = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
     specs, visible = local_stock_signatures(), np.arange(len(orders))%3 != 0
+    group_specs = (GroupReductionSpec(specs[0], 2), GroupReductionSpec(specs[3], 5),
+        GroupReductionSpec(specs[4], 3)) if grouped else ()
     warm = native_stock_fixture()
-    reference_local_stock(warm, config, np.zeros(len(warm[0]), np.int64),
-        np.zeros(len(warm[1]), np.int64), specs, np.arange(len(warm[0]))%3 != 0)
+    reference_pair_stock(warm, config, np.zeros(len(warm[0]), np.int64),
+        np.zeros(len(warm[1]), np.int64), specs, np.arange(len(warm[0]))%3 != 0, group_specs)
     def reference():
-        return reference_local_stock(fixture, config, order_segments, cancel_segments, specs, visible)
+        return reference_pair_stock(fixture, config, order_segments, cancel_segments, specs, visible, group_specs)
     def optimized():
         cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=order_segments,
             cancel_segments=cancel_segments, cancel_spreads=spread, tick_projection=projection, config=config)
         plan = None
         try:
-            plan = NativeLocalReducerPlan(cursor, specs, order_displayed=visible)
+            plan = (NativePairReducerPlan(cursor, specs, group_specs=group_specs, order_displayed=visible)
+                if grouped else NativeLocalReducerPlan(cursor, specs, order_displayed=visible))
             counts = np.zeros(len(COUNT_NAMES), np.int64)
             while not cursor.finished:
                 current, _ = plan.advance(rows)
                 counts += current
             indices, scores = plan.snapshot()
             retained = plan.retained_bytes()
-            return native_local_frames(fixture, specs, indices, scores), counts, retained
+            groups = plan.group_views() if grouped else {}
+            return native_local_frames(fixture, specs, indices, scores), groups, counts, retained
         finally:
             if plan is not None:
                 plan.close()
@@ -512,12 +518,17 @@ def fused_local_probe(settings, rows):
         result = frame_tolerance_comparison(a, b)
         comparisons.append(dict(passed=result['passed'], columns=result['columns'],
             discrete_differences=result['discrete_differences'], boundary_flips=result['boundary_flips']))
-    if not all(c['passed'] for c in comparisons) or not np.array_equal(expected[1][:14], actual[1][:14]):
+    for spec in group_specs:
+        for a, b in zip(expected[1][spec], actual[1][spec], strict=True):
+            result = frame_tolerance_comparison(a._frame, b._frame)
+            comparisons.append(dict(passed=result['passed'], columns=result['columns'],
+                discrete_differences=result['discrete_differences'], boundary_flips=result['boundary_flips']))
+    if not all(c['passed'] for c in comparisons) or not np.array_equal(expected[2][:14], actual[2][:14]):
         raise ValueError('fused native local reducers differ from the current Python path')
-    return dict(schema_version='pair-native-fused-local-component-v1', synthetic=True,
+    return dict(schema_version='pair-native-fused-group-component-v1' if grouped else 'pair-native-fused-local-component-v1', synthetic=True,
         orders=len(orders), cancels=len(cancels), signatures=len(specs),
-        counters=dict(zip(COUNT_NAMES, map(int, actual[1]))), reference=before, native=after,
-        native_retained_bytes=actual[2], candidate_output_arrays=0,
+        group_specs=len(group_specs), counters=dict(zip(COUNT_NAMES, map(int, actual[2]))), reference=before, native=after,
+        native_retained_bytes=actual[3], candidate_output_arrays=0,
         comparisons=comparisons, build_identity=identity, completed=True)
 
 
@@ -533,7 +544,8 @@ def main():
     probes = {'bbo':bbo_probe, 'local-best':local_best_probe, 'gates':gate_probe, 'f40':f40_probe,
         'matching':matching_probe, 'groups':groups_probe, 'burst':burst_probe, 'response':response_probe,
         'response-query':response_query_probe, 'response-group':response_group_probe,
-        'bbo-graph':bbo_graph_probe, 'candidate':candidate_probe, 'fused-local':fused_local_probe}
+        'bbo-graph':bbo_graph_probe, 'candidate':candidate_probe, 'fused-local':fused_local_probe,
+        'fused-groups':lambda settings, rows:fused_local_probe(settings, rows, grouped=True)}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-manifest', required=True)
     parser.add_argument('--output', type=Path, required=True)

@@ -895,6 +895,28 @@ else:  # pragma: no cover - exercised by developer environments without Numba.
     _bounded_state_update = None
 
 
+def _bounded_group_frame(selected_integers, selected_floats, ordinal_column):
+    if selected_integers.shape[1] == 0:
+        return pd.DataFrame(columns=[*BOUNDED_GROUP_COLUMNS, ordinal_column])
+    return pd.DataFrame(
+        {
+            "cancel_order_id": selected_integers[0],
+            "cancel_seq": selected_integers[1],
+            "cancel_ts": pd.to_datetime(selected_integers[2], unit="ns"),
+            "cancel_event_qty": selected_floats[0],
+            "replacement_order_id": selected_integers[3],
+            "replacement_submit_seq": selected_integers[4],
+            "replacement_submit_qty": selected_floats[1],
+            "abs_delta_t_seconds": selected_floats[2],
+            "abs_delta_event_count": selected_floats[3],
+            "time_similarity": selected_floats[4],
+            "price_similarity": selected_floats[5],
+            ordinal_column: selected_integers[5],
+        },
+        columns=[*BOUNDED_GROUP_COLUMNS, ordinal_column],
+    )
+
+
 class _BoundedGroupReducer:
     _ORDINAL_COLUMN = "__group_reducer_ordinal"
 
@@ -1233,23 +1255,7 @@ class _BoundedGroupReducer:
         )
         selected_integers = integers[group_positions, slots, :].T
         selected_floats = floats[group_positions, slots, :].T
-        return pd.DataFrame(
-            {
-                "cancel_order_id": selected_integers[0],
-                "cancel_seq": selected_integers[1],
-                "cancel_ts": pd.to_datetime(selected_integers[2], unit="ns"),
-                "cancel_event_qty": selected_floats[0],
-                "replacement_order_id": selected_integers[3],
-                "replacement_submit_seq": selected_integers[4],
-                "replacement_submit_qty": selected_floats[1],
-                "abs_delta_t_seconds": selected_floats[2],
-                "abs_delta_event_count": selected_floats[3],
-                "time_similarity": selected_floats[4],
-                "price_similarity": selected_floats[5],
-                self._ORDINAL_COLUMN: selected_integers[5],
-            },
-            columns=[*BOUNDED_GROUP_COLUMNS, self._ORDINAL_COLUMN],
-        )
+        return _bounded_group_frame(selected_integers, selected_floats, self._ORDINAL_COLUMN)
 
 
 def _new_component_state(first_seen: int) -> dict[str, object]:

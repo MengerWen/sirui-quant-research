@@ -811,10 +811,8 @@ def local_stock_signatures():
         replace(signature(), w_t=0., w_q=.5, w_p=2.))
 
 
-def reference_local_stock(fixture, config, order_segments, cancel_segments, signatures, displayed):
+def stock_score_view(fixture, config, order_segments, cancel_segments):
     from algobench.formal_pairing import PairCandidateBatchView
-    from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
-    from algobench.formal_response_engine import ArrayLocalBestPairReducer, CancelColumnarLookup, ScoredPairArrays
     from algobench.formal_pair_native_stock import VALUE_NAMES
     orders, cancels = fixture[:2]
     integer, floating, counts = reference_stock_candidates(fixture, config, order_segments,
@@ -824,19 +822,38 @@ def reference_local_stock(fixture, config, order_segments, cancel_segments, sign
     data.update(cancel_order_id=orders.order_id[cancels.cancel_old_position[cancel]],
         cancel_seq=cancels.cancel_seq[cancel], replacement_order_id=orders.order_id[new],
         replacement_submit_seq=orders.submit_seq[new],
+        cancel_ts=cancels.cancel_ts_ns[cancel].view('datetime64[ns]'),
+        cancel_event_qty=cancels.cancel_event_qty[cancel], replacement_submit_qty=orders.submit_qty[new],
         sequence_mode=np.where(orders.submit_seq[new] > cancels.cancel_seq[cancel], 'cancel_first', 'replace_first'),
         price_gate_lane=np.where(np.isfinite(floating[2]), 'limit_tick', 'special_or_marketable'))
-    view = PairCandidateBatchView.from_arrays(data, metadata={})
+    return PairCandidateBatchView.from_arrays(data, metadata={}), counts
+
+
+def stock_reducer_context(fixture):
+    from algobench.formal_response_engine import CancelColumnarLookup, IntColumnarLookup
+    orders, cancels = fixture[:2]
     prestate = pd.DataFrame(dict(event_leg='cancel',
         action_order_id=orders.order_id[cancels.cancel_old_position], seq=cancels.cancel_seq))
-    context = SimpleNamespace(cancel_prestate=CancelColumnarLookup.from_event_prestate(prestate))
+    return SimpleNamespace(cancel_prestate=CancelColumnarLookup.from_event_prestate(prestate),
+        lifecycle=IntColumnarLookup.from_frame(pd.DataFrame({'order_id':orders.order_id}), key_column='order_id'))
+
+
+def reference_pair_stock(fixture, config, order_segments, cancel_segments, signatures, displayed, group_specs=()):
+    from algobench.formal_pair_reducers import (PairReducerSink, PairReductionPlan, _BoundedGroupReducer,
+        BOUNDED_GROUP_COLUMNS)
+    from algobench.formal_response_engine import ArrayLocalBestPairReducer, ScoredPairArrays
+    orders = fixture[0]
+    view, counts = stock_score_view(fixture, config, order_segments, cancel_segments)
+    context = stock_reducer_context(fixture)
     sink, cache, frames = PairReducerSink(PairReductionPlan(tuple(signatures))), {}, []
+    groups = {spec:_BoundedGroupReducer(spec.group_max_orders) for spec in group_specs}
+    for reducer in groups.values():
+        reducer.bind_context(context)
     visible_by_id = dict(zip(orders.order_id.tolist(), displayed.tolist()))
     for spec in signatures:
         arrays = sink._score_view_signature_arrays(view, spec, component_cache=cache)
-        arrays = ScoredPairArrays({name:arrays.array(name) for name in (
-            'cancel_order_id', 'cancel_seq', 'replacement_order_id', 'replacement_submit_seq',
-            'abs_delta_t_seconds', 'time_similarity', 'quantity_similarity', 'price_similarity', 'edge_score')})
+        names = tuple(dict.fromkeys((*BOUNDED_GROUP_COLUMNS, 'quantity_similarity', 'edge_score')))
+        arrays = ScoredPairArrays({name:arrays.array(name) for name in names})
         if spec.display_only:
             columns = {name:arrays.array(name) for name in arrays.columns}
             score = columns['edge_score'].copy()
@@ -850,6 +867,14 @@ def reference_local_stock(fixture, config, order_segments, cancel_segments, sign
         reducer.consume_arrays(arrays)
         frames.append(reducer.finish(stats=None).loc[:, ['cancel_order_id', 'cancel_seq',
             'replacement_order_id', 'time_similarity', 'quantity_similarity', 'price_similarity', 'edge_score']])
+        for group_spec, reducer in groups.items():
+            if group_spec.signature == spec:
+                reducer.consume(arrays)
+    return frames, {spec:(r.split, r.merge) for spec, r in groups.items()}, counts
+
+
+def reference_local_stock(fixture, config, order_segments, cancel_segments, signatures, displayed):
+    frames, _, counts = reference_pair_stock(fixture, config, order_segments, cancel_segments, signatures, displayed)
     return frames, counts
 
 
@@ -905,6 +930,50 @@ def test_fused_native_local_plan_retains_current_winners_without_candidate_array
             np.testing.assert_array_equal(first[0], indices)
             np.testing.assert_array_equal(first[1].view(np.uint8), scores.view(np.uint8))
         first = indices, scores
+
+
+@pytest.mark.parametrize('scrambled', [False, True])
+def test_fused_native_groups_preserve_selected_sequence_ordinals_and_compact_frames(native_settings, scrambled):
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_pair_reducers import GroupReductionSpec
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
+    fixture = native_stock_fixture(scrambled=scrambled)
+    orders, cancels, csr, quote, spread, projection = fixture
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+    order_segments, cancel_segments = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    specs, visible = local_stock_signatures(), np.arange(len(orders))%3 != 0
+    groups = (GroupReductionSpec(specs[0], 2), GroupReductionSpec(specs[3], 5), GroupReductionSpec(specs[4], 3))
+    expected_local, expected_groups, expected_counts = reference_pair_stock(
+        fixture, config, order_segments, cancel_segments, specs, visible, groups)
+    first = None
+    for bound in (7, 127, 10000):
+        with pair_native_execution(native_settings):
+            cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=order_segments,
+                cancel_segments=cancel_segments, cancel_spreads=spread, tick_projection=projection, config=config)
+            plan = NativePairReducerPlan(cursor, specs, group_specs=groups, order_displayed=visible)
+            counts = np.zeros(15, np.int64)
+            while not cursor.finished:
+                current, _ = plan.advance(bound)
+                counts += current
+            indices, scores = plan.snapshot()
+            actual_groups = plan.group_views()
+            plan.close()
+            cursor.close()
+        np.testing.assert_array_equal(counts[:14], expected_counts[:14])
+        for a, b in zip(expected_local, native_local_frames(fixture, specs, indices, scores), strict=True):
+            comparison = frame_tolerance_comparison(a, b)
+            assert comparison['passed'], comparison
+        for spec in groups:
+            for mode, (a, b) in enumerate(zip(expected_groups[spec], actual_groups[spec], strict=True)):
+                assert tuple(a) == tuple(b)
+                comparison = frame_tolerance_comparison(a._frame, b._frame)
+                assert comparison['passed'], comparison
+                for key in a:
+                    comparison = frame_tolerance_comparison(a[key], b[key])
+                    assert comparison['passed'], comparison
+                if first is not None:
+                    pd.testing.assert_frame_equal(first[spec][mode]._frame, b._frame, check_exact=True)
+        first = actual_groups
 
 
 @pytest.mark.parametrize('variant', ['native', 'px', 'act'])

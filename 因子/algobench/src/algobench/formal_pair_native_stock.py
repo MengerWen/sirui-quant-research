@@ -172,6 +172,8 @@ def _release_local_plan(cursor, destroy, handle):
 class NativeLocalReducerPlan:
     """在候选 visitor 内打分和保留局部赢家，不生成候选评分数组。"""
 
+    _plan_prefix = 'pair_local_plan'
+
     def __init__(self, cursor, signatures, *, order_displayed=None, state_budget=None):
         settings = current_pair_native_execution()
         if not cursor._release.alive or cursor._borrowers or cursor._started:
@@ -191,12 +193,14 @@ class NativeLocalReducerPlan:
             raise ValueError('native display-only signatures require explicit visibility evidence')
         self._keep = parameters, displayed, visible
         self._handle = _P()
-        self.native.check(self.native.library.pair_local_plan_create(cursor._handle, len(self.signatures),
-            parameters, _pointer(displayed), _pointer(visible), budget-displayed.nbytes-visible.nbytes,
-            ct.byref(self._handle)))
+        self._create_native(parameters, displayed, visible, budget-displayed.nbytes-visible.nbytes)
         cursor._borrowers += 1
         self._release = weakref.finalize(self, _release_local_plan, cursor,
-            self.native.library.pair_local_plan_destroy, self._handle)
+            getattr(self.native.library, self._plan_prefix+'_destroy'), self._handle)
+
+    def _create_native(self, parameters, displayed, visible, budget):
+        self.native.check(self.native.library.pair_local_plan_create(self.cursor._handle, len(self.signatures),
+            parameters, _pointer(displayed), _pointer(visible), budget, ct.byref(self._handle)))
 
     def close(self):
         self._release()
@@ -205,7 +209,7 @@ class NativeLocalReducerPlan:
     def retained_bytes(self):
         if not self._release.alive:
             return 0
-        return int(self.native.library.pair_local_plan_retained(self._handle)) + sum(
+        return int(getattr(self.native.library, self._plan_prefix+'_retained')(self._handle)) + sum(
             a.nbytes for a in self._keep[1:])
 
     def advance(self, maximum_scanned):
@@ -215,18 +219,63 @@ class NativeLocalReducerPlan:
             raise ValueError('native local reducer scan bound must be positive')
         counts, emitted = np.empty(len(COUNT_NAMES), np.int64), np.empty(1, np.int64)
         self.cursor._started = True
-        self.native.check(self.native.library.pair_local_plan_advance(self._handle, maximum_scanned,
+        self.native.check(getattr(self.native.library, self._plan_prefix+'_advance')(self._handle, maximum_scanned,
             _pointer(counts), _pointer(emitted)))
         return counts, int(emitted[0])
 
     def snapshot(self):
         if not self._release.alive:
             raise RuntimeError('native local reducer is closed')
-        count = int(self.native.library.pair_local_plan_count(self._handle))
+        count = int(getattr(self.native.library, self._plan_prefix+'_count')(self._handle))
         if count*56 > current_pair_native_execution().maximum_workspace_bytes:
             raise MemoryError('native local winner export exceeds output workspace')
         integers, values = np.empty((3, count), np.int64), np.empty((4, count))
-        self.native.check(self.native.library.pair_local_plan_export(self._handle,
+        self.native.check(getattr(self.native.library, self._plan_prefix+'_export')(self._handle,
             *[_pointer(a) for a in integers], _pointer(values)))
         integers.flags.writeable = values.flags.writeable = False
         return integers, values
+
+
+class NativePairReducerPlan(NativeLocalReducerPlan):
+    """同一候选 visitor 更新局部最优与 split/merge 固定槽状态。"""
+
+    _plan_prefix = 'pair_plan'
+
+    def __init__(self, cursor, signatures, *, group_specs=(), order_displayed=None, state_budget=None):
+        signatures = tuple(signatures)
+        self.group_specs = tuple(group_specs)
+        self._group_parameters = np.asarray([(signatures.index(spec.signature), spec.group_max_orders)
+            for spec in self.group_specs], np.int64).reshape(-1, 2)
+        super().__init__(cursor, signatures, order_displayed=order_displayed, state_budget=state_budget)
+        del self._group_parameters
+
+    def _create_native(self, parameters, displayed, visible, budget):
+        self.native.check(self.native.library.pair_plan_create(self.cursor._handle, len(self.signatures),
+            parameters, _pointer(displayed), _pointer(visible), len(self.group_specs),
+            _pointer(self._group_parameters), budget, ct.byref(self._handle)))
+
+    def group_views(self):
+        from types import MappingProxyType
+        from .formal_pair_reducers import _BoundedGroupView, _BoundedGroupReducer, _bounded_group_frame
+        if not self._release.alive:
+            raise RuntimeError('native pair reducer is closed')
+        result = {}
+        for index, spec in enumerate(self.group_specs):
+            views = []
+            for merge in (False, True):
+                count = int(self.native.library.pair_plan_group_count(self._handle, index, int(merge)))
+                if count < 0:
+                    raise RuntimeError('native group index outside plan')
+                if count*96 > current_pair_native_execution().maximum_workspace_bytes:
+                    raise MemoryError('native bounded group export exceeds output workspace')
+                integers, floating = np.empty((6, count), np.int64), np.empty((6, count))
+                self.native.check(self.native.library.pair_plan_group_export(self._handle, index, int(merge),
+                    _pointer(integers), _pointer(floating)))
+                keys = ('replacement_order_id',) if merge else ('cancel_order_id', 'cancel_seq')
+                frame = _bounded_group_frame(integers, floating, _BoundedGroupReducer._ORDINAL_COLUMN)
+                if len(frame):
+                    frame = frame.sort_values(list(keys), kind='stable').reset_index(drop=True)
+                views.append(_BoundedGroupView(frame, group_columns=keys,
+                    ordinal_column=_BoundedGroupReducer._ORDINAL_COLUMN))
+            result[spec] = tuple(views)
+        return MappingProxyType(result)
