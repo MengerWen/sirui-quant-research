@@ -1,4 +1,6 @@
 {
+  "comparison_work_included": false,
+  "comparison_wall_seconds": 0.0,
   "schema_version": "szse-full601-speed-forecast-v1",
   "attempt": "speed-baseline-r02",
   "revision": "f4137cb14362687df8c5fa8636d736353269ea9f",

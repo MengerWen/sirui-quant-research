@@ -10,6 +10,12 @@ meta=json.loads((evidence/'baseline-metadata.json').read_text(encoding='utf-8'))
 history=json.loads((root/'2026-10-26-production-pair-sharding-evidence/r05-longtail.json').read_text(encoding='utf-8'))
 workload=json.loads((root/'2026-10-26-production-pair-sharding-evidence/full601-workload.json').read_text(encoding='utf-8'))
 by_date={r['date']:r for r in workload['rows']}
+if d['definition'].get('overlap_days', 1) > 1:
+ from project_overlap_wall_clock import project_overlap
+ result=project_overlap(d,meta,history,workload,attempt=args.attempt,evidence=evidence)
+ (evidence/(args.attempt+'-projection.json')).write_text(json.dumps(result,indent=2),encoding='utf-8')
+ print(json.dumps({k:result[k] for k in ('forecast_hours','forecast_upper_hours','compute_floor_hours','gap_from_compute_floor_hours','measured','components','cpu_accounting')}))
+ raise SystemExit(0)
 bin_for=lambda b:int(np.searchsorted([18*1024**2,24*1024**2],b,side='right'))
 extreme='2024-12-30'; chosen=d['definition']['dates']; measured=d['result']; before=measured['counters_before']['cpu_seconds']
 cpus=[]
