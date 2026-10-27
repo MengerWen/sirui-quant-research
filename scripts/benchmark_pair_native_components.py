@@ -370,6 +370,28 @@ def response_group_probe(settings, rows):
         build_identity=identity, completed=True)
 
 
+def bbo_graph_probe(settings, rows):
+    from test_formal_pair_native import bbo_graph_fixture
+    components = {}
+    for method in ('ranges', 'event', 'interval'):
+        bbo_graph_fixture(method, 17, 250000)
+        expected, before = measured(lambda: bbo_graph_fixture(method, rows, 250000))
+        with pair_native_execution(settings):
+            bbo_graph_fixture(method, 17, 250000)
+            actual, after = measured(lambda: bbo_graph_fixture(method, rows, 250000))
+            identity = current_native_library().identity
+        a, b = expected[0], actual[0]
+        result = frame_tolerance_comparison(a.frame(*expected[1:]), b.frame(*actual[1:]))
+        if a.source_count != b.source_count or not result['passed']:
+            raise ValueError('native BBO complete graph differs from the current Python path')
+        components[method] = dict(reference=before, native=after, complete_candidates=a.source_count,
+            unique_edges=a.count, retained_bytes=b.retained_bytes(),
+            comparison=dict(passed=result['passed'], columns=result['columns'],
+                discrete_differences=result['discrete_differences'], boundary_flips=result['boundary_flips']))
+    return dict(schema_version='pair-native-bbo-graph-component-v1', synthetic=True, rows_per_pass=rows,
+        passes=2, components=components, build_identity=identity, completed=True)
+
+
 def reference_score(data, specs):
     view = PairCandidateBatchView.from_arrays(data, metadata={})
     sink, cache = PairReducerSink(PairReductionPlan(tuple(specs))), {}
@@ -381,7 +403,8 @@ def reference_score(data, specs):
 def main():
     probes = {'bbo':bbo_probe, 'local-best':local_best_probe, 'gates':gate_probe, 'f40':f40_probe,
         'matching':matching_probe, 'groups':groups_probe, 'burst':burst_probe, 'response':response_probe,
-        'response-query':response_query_probe, 'response-group':response_group_probe}
+        'response-query':response_query_probe, 'response-group':response_group_probe,
+        'bbo-graph':bbo_graph_probe}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-manifest', required=True)
     parser.add_argument('--output', type=Path, required=True)

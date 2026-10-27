@@ -9,6 +9,7 @@
 #include <string>
 #include <stdexcept>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 namespace {
@@ -29,6 +30,47 @@ struct Amplitude {
     std::int64_t value_count;
 };
 struct BboVariant { Amplitude aggressive, retreat; double* best; };
+
+struct BboGraph {
+    std::int64_t *slots, *data;
+    double* scores;
+    std::int64_t count, capacity, slot_count;
+    std::int64_t& at(std::int64_t column, std::int64_t row) { return data[column*capacity+row]; }
+    void validate() const {
+        if (count < 0 || capacity < count || slot_count < 2 || count >= slot_count || (slot_count & (slot_count-1)))
+            throw std::invalid_argument("invalid native BBO graph dimensions");
+    }
+    std::uint64_t slot(std::int64_t event, std::int64_t side, std::int64_t replacement) const {
+        const auto id = static_cast<std::uint64_t>(replacement);
+        auto hash = static_cast<std::uint32_t>(id ^ (id >> 32)
+            ^ (static_cast<std::uint64_t>(event)*2654435761ULL)
+            ^ (static_cast<std::uint64_t>(side)*2246822519ULL));
+        hash = (hash ^ (hash >> 16))*0x85ebca6bU;
+        hash = (hash ^ (hash >> 13))*0xc2b2ae35U;
+        return (hash ^ (hash >> 16)) & static_cast<std::uint64_t>(slot_count-1);
+    }
+    void put(std::int64_t event, std::int64_t side, std::int64_t replacement, double score,
+             std::int64_t action_ts, std::int64_t action_seq, std::int64_t cancel,
+             std::int64_t new_ts, std::int64_t new_seq, std::int64_t ordinal) {
+        auto index = slot(event, side, replacement);
+        auto row = slots[index];
+        for (std::int64_t probe = 0; row >= 0 && (at(0, row) != event || at(1, row) != side
+                || at(2, row) != replacement); ++probe) {
+            if (probe >= slot_count) throw std::invalid_argument("native BBO graph hash table is full");
+            index = (index+1)&(slot_count-1); row = slots[index];
+        }
+        if (row < 0) {
+            if (count >= capacity) throw std::invalid_argument("native BBO graph capacity exhausted");
+            row = count++; slots[index] = row;
+            at(0, row) = event; at(1, row) = side; at(2, row) = replacement;
+        } else if (score < scores[row] || (score == scores[row]
+                && std::tie(action_ts, action_seq, cancel) >= std::tie(at(3, row), at(4, row), at(5, row)))) return;
+        scores[row] = score;
+        at(3, row) = action_ts; at(4, row) = action_seq; at(5, row) = cancel;
+        at(6, row) = new_ts; at(7, row) = new_seq; at(8, row) = ordinal;
+    }
+};
+static_assert(sizeof(BboGraph) == 48);
 
 double weighted(double value, double power) {
     return power == 1.0 ? value : std::pow(value, power);
@@ -261,6 +303,176 @@ extern "C" {
 std::int64_t pair_engine_abi() noexcept { return 1; }
 std::int64_t pair_signature_size() noexcept { return sizeof(Signature); }
 const char* pair_engine_error() noexcept { return error.c_str(); }
+std::int64_t pair_bbo_graph_size() noexcept { return sizeof(BboGraph); }
+
+int pair_bbo_graph_rehash(BboGraph* graph) noexcept {
+    return checked([&] {
+        graph->validate();
+        std::fill(graph->slots, graph->slots+graph->slot_count, -1);
+        for (std::int64_t row = 0; row < graph->count; ++row) {
+            auto slot = graph->slot(graph->at(0, row), graph->at(1, row), graph->at(2, row));
+            while (graph->slots[slot] >= 0) slot = (slot+1)&(graph->slot_count-1);
+            graph->slots[slot] = row;
+        }
+    });
+}
+
+int pair_bbo_graph_edges(BboGraph* graph, std::int64_t rows, std::int64_t source_offset,
+                         const std::int64_t* const* input, const double* scores,
+                         const std::int64_t* ordinals) noexcept {
+    return checked([&] {
+        graph->validate();
+        for (std::int64_t row = 0; row < rows; ++row)
+            graph->put(input[0][row], input[1][row], input[2][row], scores[row],
+                input[3][row], input[4][row], input[5][row], input[6][row], input[7][row],
+                source_offset+(ordinals ? ordinals[row] : row));
+    });
+}
+
+void bbo_flush_event(BboGraph& graph, std::int64_t event, std::int64_t used,
+                     const std::int64_t* const* input, const std::uint8_t* buy,
+                     std::int64_t* const* work, const double* scores, std::uint8_t* present) {
+    for (std::int64_t i = 0; i < used; ++i) {
+        const auto row = work[2][i], original = work[0][row], source = input[4][original];
+        graph.put(event, buy[original] ? 0 : 1, input[5][source], scores[row],
+            input[6][original], input[7][original], input[8][source],
+            input[9][original], input[10][original], work[1][row]);
+        present[row] = 0;
+    }
+}
+
+int pair_bbo_graph_flush(BboGraph* graph, std::int64_t event, std::int64_t used,
+                         const std::int64_t* const* input, const std::uint8_t* buy,
+                         std::int64_t* const* work, const double* scores, std::uint8_t* present) noexcept {
+    return checked([&] {
+        graph->validate();
+        bbo_flush_event(*graph, event, used, input, buy, work, scores, present);
+    });
+}
+
+int pair_bbo_graph_ranges(BboGraph* graph, std::int64_t windows, std::int64_t limit,
+                          std::int64_t source_offset, std::int64_t event_mode,
+                          const std::int64_t* const* input, const double* const* values,
+                          const std::uint8_t* buy, std::int64_t* const* work,
+                          double* local_scores, std::uint8_t* present, std::int64_t* state) noexcept {
+    return checked([&] {
+        graph->validate();
+        auto candidate = state[0], amplitude = state[1], event = state[3], used = state[4];
+        std::int64_t consumed = 0;
+        if (candidate < 0 || candidate > windows || amplitude < 0 || limit < 0)
+            throw std::invalid_argument("invalid native BBO range cursor");
+        while (candidate < windows && consumed < limit) {
+            const auto window = event_mode ? input[12][candidate] : candidate;
+            if (amplitude >= input[1][window]) {
+                ++candidate;
+                if (candidate < windows) amplitude = input[0][event_mode ? input[12][candidate] : candidate];
+                continue;
+            }
+            const auto next_event = input[2][window];
+            if (event_mode && next_event != event) {
+                bbo_flush_event(*graph, event, used, input, buy, work, local_scores, present);
+                used = 0; event = next_event;
+            }
+            const auto kernel = values[0][window];
+            const auto stop = std::min(input[1][window], amplitude+limit-consumed);
+            const auto ordinal_offset = source_offset+(event_mode ? input[13][window]-input[0][window] : consumed-amplitude);
+            consumed += stop-amplitude;
+            for (; amplitude < stop; ++amplitude) {
+                const auto original = input[3][amplitude];
+                const auto score = kernel*values[1][amplitude];
+                if (event_mode) {
+                    const auto row = input[11][amplitude];
+                    bool wins = !present[row] || score > local_scores[row];
+                    if (!wins && score == local_scores[row]) {
+                        const auto previous = work[0][row];
+                        wins = std::tie(input[6][original], input[7][original], input[8][input[4][original]])
+                            < std::tie(input[6][previous], input[7][previous], input[8][input[4][previous]]);
+                    }
+                    if (wins) {
+                        if (!present[row]) { present[row] = 1; work[2][used++] = row; }
+                        local_scores[row] = score; work[0][row] = original; work[1][row] = ordinal_offset+amplitude;
+                    }
+                } else {
+                    const auto source = input[4][original];
+                    graph->put(next_event, buy[original] ? 0 : 1, input[5][source], score,
+                        input[6][original], input[7][original], input[8][source],
+                        input[9][original], input[10][original], ordinal_offset+amplitude);
+                }
+            }
+        }
+        state[0] = candidate; state[1] = amplitude; state[2] = consumed; state[3] = event; state[4] = used;
+    });
+}
+
+int pair_bbo_graph_indexed(BboGraph* graph, std::int64_t rows, std::int64_t event,
+                           const std::int64_t* winners, const double* scores, const std::int64_t* ordinals,
+                           const std::int64_t* const* input, const std::uint8_t* buy) noexcept {
+    return checked([&] {
+        graph->validate();
+        for (std::int64_t row = 0; row < rows; ++row) {
+            const auto amplitude = winners[row];
+            if (amplitude < 0) continue;
+            const auto original = input[3][amplitude], source = input[4][original];
+            graph->put(event, buy[original] ? 0 : 1, input[5][source], scores[row], input[6][original],
+                input[7][original], input[8][source], input[9][original], input[10][original], ordinals[row]);
+        }
+    });
+}
+
+int pair_bbo_graph_intervals(BboGraph* direct, BboGraph* fallback, std::int32_t* slots,
+                             const std::int64_t* const* grid, const std::int8_t* event_sides,
+                             const std::int64_t* const* input, const double* const* values,
+                             const std::int8_t* sides, std::int64_t windows, std::int64_t limit,
+                             std::int64_t source_offset, std::int64_t multiply, std::int64_t* state) noexcept {
+    return checked([&] {
+        fallback->validate();
+        auto candidate = state[0], amplitude = state[1];
+        std::int64_t consumed = 0, direct_count = 0;
+        while (candidate < windows && consumed < limit) {
+            if (amplitude >= input[1][candidate]) {
+                ++candidate;
+                if (candidate < windows) amplitude = input[0][candidate];
+                continue;
+            }
+            const auto event = input[2][candidate];
+            const auto stop = std::min(input[1][candidate], amplitude+limit-consumed);
+            const auto ordinal_offset = source_offset+consumed-amplitude;
+            consumed += stop-amplitude;
+            for (; amplitude < stop; ++amplitude) {
+                const auto code = input[11][amplitude];
+                const auto side = sides[amplitude];
+                const auto score = multiply ? values[0][candidate]*values[1][amplitude] : values[1][amplitude];
+                const bool in_interval = code >= 0 && grid[0][code] <= event && event < grid[1][code]
+                    && side == event_sides[event];
+                if (in_interval) {
+                    ++direct_count;
+                    const auto cell = grid[2][code]+event-grid[0][code];
+                    auto row = static_cast<std::int64_t>(slots[cell]);
+                    if (row >= 0 && score < direct->scores[row]) continue;
+                    const auto original = input[3][amplitude], source = input[4][original];
+                    if (row >= 0 && score == direct->scores[row]
+                        && std::tie(input[6][original], input[7][original], input[8][source])
+                            >= std::tie(direct->at(3, row), direct->at(4, row), direct->at(5, row))) continue;
+                    if (row < 0) {
+                        if (direct->count >= direct->capacity || direct->count > std::numeric_limits<std::int32_t>::max())
+                            throw std::invalid_argument("native BBO interval storage capacity exhausted");
+                        row = direct->count++; slots[cell] = static_cast<std::int32_t>(row);
+                        direct->at(0, row) = event; direct->at(1, row) = side; direct->at(2, row) = input[5][source];
+                    }
+                    direct->scores[row] = score;
+                    direct->at(3, row) = input[6][original]; direct->at(4, row) = input[7][original];
+                    direct->at(5, row) = input[8][source]; direct->at(6, row) = input[9][original];
+                    direct->at(7, row) = input[10][original]; direct->at(8, row) = ordinal_offset+amplitude;
+                } else {
+                    const auto original = input[3][amplitude], source = input[4][original];
+                    fallback->put(event, side, input[5][source], score, input[6][original], input[7][original],
+                        input[8][source], input[9][original], input[10][original], ordinal_offset+amplitude);
+                }
+            }
+        }
+        state[0] = candidate; state[1] = amplitude; state[2] = consumed; state[3] = direct_count;
+    });
+}
 std::int64_t pair_response_index_config_size() noexcept { return sizeof(ResponseIndexConfig); }
 std::int64_t pair_response_strength_size() noexcept { return sizeof(StrengthColumn); }
 

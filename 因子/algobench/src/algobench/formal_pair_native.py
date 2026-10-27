@@ -148,6 +148,15 @@ class NativePairLibrary:
         self.library.pair_response_time.argtypes = [_I, _P] + [ct.c_double]*3 + [_I]*2 + [_P]
         self.library.pair_response_profiles.argtypes = [_I]*2 + [_P]*3
         self.library.pair_response_group.argtypes = [_I]*5 + [_P]*6
+        self.library.pair_bbo_graph_size.restype = _I
+        if self.library.pair_bbo_graph_size() != 48:
+            raise ValueError('native BBO graph ABI mismatch')
+        self.library.pair_bbo_graph_rehash.argtypes = [_P]
+        self.library.pair_bbo_graph_edges.argtypes = [_P, _I, _I, _P, _P, _P]
+        self.library.pair_bbo_graph_ranges.argtypes = [_P]+[_I]*4+[_P]*7
+        self.library.pair_bbo_graph_flush.argtypes = [_P]+[_I]*2+[_P]*5
+        self.library.pair_bbo_graph_indexed.argtypes = [_P]+[_I]*2+[_P]*5
+        self.library.pair_bbo_graph_intervals.argtypes = [_P]*8+[_I]*4+[_P]
         for name, structure in (('pair_response_index_config_size', _ResponseIndexConfig),
                                 ('pair_response_strength_size', _StrengthColumn)):
             getattr(self.library, name).restype = _I
@@ -162,7 +171,9 @@ class NativePairLibrary:
         for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window', 'pair_bbo_support', 'pair_gate_many',
                      'pair_f40_candidates', 'pair_sparse_assignment', 'pair_group_update', 'pair_burst_union',
                      'pair_response_features', 'pair_response_time', 'pair_response_profiles',
-                     'pair_response_index_create', 'pair_response_index_query', 'pair_response_group'):
+                     'pair_response_index_create', 'pair_response_index_query', 'pair_response_group',
+                     'pair_bbo_graph_rehash', 'pair_bbo_graph_edges', 'pair_bbo_graph_ranges',
+                     'pair_bbo_graph_flush', 'pair_bbo_graph_indexed', 'pair_bbo_graph_intervals'):
             getattr(self.library, name).restype = ct.c_int
 
     def check(self, code):

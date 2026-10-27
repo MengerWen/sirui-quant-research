@@ -409,6 +409,13 @@ def _merge_graph_edges(slots, data, scores, count, incoming, values, source_offs
 _merge_graph_edges = njit(cache=True, nogil=True)(_merge_graph_edges) if njit else _merge_graph_edges
 
 
+def _graph_function(name, reference):
+    if current_pair_native_execution().enabled:
+        from . import formal_bbo_native
+        return getattr(formal_bbo_native, name)
+    return reference
+
+
 class BboEdgeAccumulator:
     """逐批保留完整图的唯一边，使用原始整数键核对哈希碰撞。"""
 
@@ -424,7 +431,7 @@ class BboEdgeAccumulator:
 
     def append(self, event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq):
         self._reserve(len(event))
-        self.count = _accumulate_edges(self.slots, self.data, self.scores, self.count,
+        self.count = _graph_function('accumulate_edges', _accumulate_edges)(self.slots, self.data, self.scores, self.count,
             event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq, self.source_count)
         self.source_count += len(event)
 
@@ -434,7 +441,7 @@ class BboEdgeAccumulator:
                 or len(scores) and (data[8].min() < 0 or data[8].max() >= source_count)):
             raise ValueError("BBO shard graph has invalid source ordinals")
         self._reserve(len(scores))
-        self.count = _merge_graph_edges(self.slots, self.data, self.scores, self.count,
+        self.count = _graph_function('merge_graph_edges', _merge_graph_edges)(self.slots, self.data, self.scores, self.count,
             data, scores, self.source_count)
         self.source_count += source_count
 
@@ -449,7 +456,7 @@ class BboEdgeAccumulator:
         if needed * 2 > len(self.slots):
             capacity = 1 << (max(16, needed * 2) - 1).bit_length()
             self.slots = np.full(capacity, -1, dtype=np.int64)
-            _rehash_edges(self.slots, self.data, self.count)
+            _graph_function('rehash_edges', _rehash_edges)(self.slots, self.data, self.count)
 
     def append_ranges(self, starts, stops, events, kernels, values, sources, prepared, *, block_size=250000):
         """Traverse every ragged candidate directly into the complete unique graph."""
@@ -462,7 +469,7 @@ class BboEdgeAccumulator:
         while remaining:
             limit = min(block_size, remaining)
             self._reserve(limit)
-            self.count, candidate, amplitude, consumed = _accumulate_ranges(
+            self.count, candidate, amplitude, consumed = _graph_function('accumulate_ranges', _accumulate_ranges)(
                 self.slots, self.data, self.scores, self.count, starts, stops, events, kernels,
                 values, sources, *arrays, candidate, amplitude, limit, self.source_count)
             if consumed != limit:
@@ -506,14 +513,15 @@ class BboEdgeAccumulator:
             limit = min(block_size, remaining)
             # 当前事件的唯一边跨块保留；预留其全部待归并边及本块最大新增量。
             self._reserve(limit + used)
-            self.count, candidate, amplitude, consumed, current_event, used = _accumulate_event_ranges(
+            self.count, candidate, amplitude, consumed, current_event, used = _graph_function(
+                'accumulate_event_ranges', _accumulate_event_ranges)(
                 self.slots, self.data, self.scores, self.count, starts, stops, events, kernels,
                 values, sources, *arrays, row_codes, order, offsets, local, local_scores, ordinals, touched, present,
                 candidate, amplitude, limit, self.source_count, current_event, used)
             if consumed != limit:
                 raise RuntimeError("BBO event traversal did not cover its declared candidates")
             remaining -= consumed
-        self.count = _flush_event_edges(self.slots, self.data, self.scores, self.count, current_event,
+        self.count = _graph_function('flush_event_edges', _flush_event_edges)(self.slots, self.data, self.scores, self.count, current_event,
             local, local_scores, ordinals, touched, used, present, *arrays)
         self.source_count += total
 
@@ -545,7 +553,7 @@ class BboEdgeAccumulator:
             winners, scores, ordinals, visits, evaluated = index.query(group_kernels, group_bases, penalty,
                 maxima=maxima, compact=True, successors=successors)
             self._reserve(int(np.count_nonzero(winners >= 0)))
-            self.count = _accumulate_indexed_edges(self.slots, self.data, self.scores, self.count,
+            self.count = _graph_function('accumulate_indexed_edges', _accumulate_indexed_edges)(self.slots, self.data, self.scores, self.count,
                 events[candidates[0]], winners, scores, ordinals, index.sources, *arrays)
             self.indexed_nodes_visited += visits
             self.indexed_candidates_evaluated += evaluated

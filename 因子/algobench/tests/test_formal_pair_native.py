@@ -616,6 +616,62 @@ def test_native_response_rule_selection_preserves_nan_zero_and_full_integer_ties
             np.testing.assert_array_equal(a, b)
 
 
+def bbo_graph_fixture(method, rows=3017, block_size=17):
+    from algobench.formal_bbo_matching import BboEdgeAccumulator
+    from algobench.formal_bbo_interval import BboIntervalAccumulator
+    rng = np.random.default_rng(3135)
+    count, event_count, amplitude_count = 103, 257, 4096
+    ids = np.r_[np.arange(128, dtype=np.int64)+2**60, np.iinfo(np.int64).min, np.iinfo(np.int64).max]
+    starts = rng.integers(0, 128, len(ids), dtype=np.int64)
+    stops = starts+rng.integers(1, 129, len(ids), dtype=np.int64)
+    sides = rng.integers(0, 2, event_count, dtype=np.int8)
+    accumulator = BboIntervalAccumulator(ids, starts, stops, sides) if method == 'interval' else BboEdgeAccumulator()
+    windows = (rows+31)//32
+    lower = rng.integers(0, amplitude_count-32, windows, dtype=np.int64)
+    upper = lower+32
+    upper[-1] = lower[-1]+rows-32*(windows-1)
+    events = rng.integers(0, event_count, windows, dtype=np.int64)
+    kernels = rng.choice([.1, .5, 1.], windows)
+    values = rng.choice([.1, .5, 1., np.nextafter(.5, 1.)], amplitude_count)
+    sources = rng.integers(0, count, amplitude_count, dtype=np.int64)
+    prepared = dict(positions=rng.permutation(count), buy=rng.integers(0, 2, count).astype(bool),
+        new_id=rng.choice(ids, count), old_id=rng.integers(0, 17, count, dtype=np.int64))
+    for name in ('action_ts', 'action_seq', 'new_ts', 'new_seq'):
+        prepared[name] = rng.integers(0, 31, count, dtype=np.int64)
+    function = accumulator.append_event_ranges if method == 'event' else accumulator.append_ranges
+    for _ in range(2):
+        function(lower, upper, events, kernels, values, sources, prepared, block_size=block_size)
+    return accumulator, np.arange(event_count)*7, np.arange(event_count)*11
+
+
+@pytest.mark.parametrize('method', ['ranges', 'event', 'interval'])
+@pytest.mark.parametrize('block_size', [1, 17, 250000])
+def test_native_bbo_complete_graph_preserves_candidates_sources_and_growth(native_settings, method, block_size):
+    expected, ts, seq = bbo_graph_fixture(method, block_size=block_size)
+    with pair_native_execution(native_settings):
+        actual, _, _ = bbo_graph_fixture(method, block_size=block_size)
+        actual_frame = actual.frame(ts, seq)
+        if method != 'interval':
+            # 原生 rehash 与当前整数混合规则共用相同桶布局。
+            np.testing.assert_array_equal(actual.slots, expected.slots)
+        else:
+            assert actual.direct_candidates == expected.direct_candidates
+            assert actual.fallback_candidates == expected.fallback_candidates
+        pd.testing.assert_frame_equal(expected.frame(ts, seq), actual_frame, check_exact=True)
+        expected_match = expected.match(ts, seq, .001)
+        actual_match = actual.match(ts, seq, .001)
+    assert expected.source_count == actual.source_count == 6034
+    result = frame_tolerance_comparison(expected_match, actual_match)
+    assert result['passed'], result
+
+
+@pytest.mark.parametrize('own', [False, True])
+def test_native_indexed_and_interval_bbo_batches_keep_complete_graph(native_settings, monkeypatch, own):
+    from test_formal_bbo_interval import test_indexed_and_interval_batches_share_exact_graph_winners_and_source_counts
+    with pair_native_execution(native_settings):
+        test_indexed_and_interval_batches_share_exact_graph_winners_and_source_counts(own, monkeypatch)
+
+
 @pytest.mark.parametrize('variant', ['native', 'px', 'act'])
 @pytest.mark.parametrize('definition', ['v3', 'v5'])
 def test_native_encoded_response_actions_preserve_all_arrays_audits_and_reasons(native_settings, variant, definition):

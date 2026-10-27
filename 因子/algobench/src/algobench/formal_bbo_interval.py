@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from .formal_bbo_matching import BboEdgeAccumulator, _put_edge, njit
+from .formal_bbo_matching import BboEdgeAccumulator, _put_edge, _graph_function, njit
 
 
 def _accumulate_intervals(slots, row_starts, row_stops, row_offsets, event_sides,
@@ -134,7 +134,7 @@ class BboIntervalAccumulator:
             self.direct._reserve(limit)
             self.fallback._reserve(limit)
             (self.direct.count, self.fallback.count, candidate, amplitude, consumed,
-                direct_count) = _accumulate_intervals(self.slots, self.starts, self.stops,
+                direct_count) = _graph_function('accumulate_intervals', _accumulate_intervals)(self.slots, self.starts, self.stops,
                     self.offsets, self.event_sides, self.direct.data, self.direct.scores, self.direct.count,
                     self.fallback.slots, self.fallback.data, self.fallback.scores, self.fallback.count,
                     starts, stops, events, kernels, values, sources, codes, sides, *arrays,
