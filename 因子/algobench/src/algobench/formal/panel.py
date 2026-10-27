@@ -2009,7 +2009,7 @@ def _assert_calibration_sufficient_equivalent(
         )
 
 
-@lru_cache(maxsize=None)
+@lru_cache(maxsize=4)
 def _cached_engine(
     output_root: str,
     preregister_path: str,
