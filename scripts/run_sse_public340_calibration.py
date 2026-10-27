@@ -56,6 +56,9 @@ def canonical(value):
 
 def sha(path):
     from algobench.artifact_io import sha256
+    publication = ObjectPublication.for_path(Path(path))
+    if publication is not None:
+        return publication.readback_sha256(Path(path))
     return sha256(Path(path))
 
 
@@ -345,6 +348,7 @@ class Calibration:
             longest_stock_seconds=max((row.get('worker_seconds',0) for row in rows), default=0),
             raw_rows=sum(item['retained_rows'] for item in telemetry['tables']))
         receipt = signed(dict(schema_version='sse-public340-calibration-day-v1', date=day, phase=phase,
+            executed_revision=self.a.expected_revision,
             identity_sha256=self.identity['content_sha256'], artifacts=artifacts,
             expected_stock_days=len(codes), passed_stock_days=len(good),
             status_counts={status: sum(row['status']==status for row in rows)
