@@ -311,13 +311,17 @@ def anchor(args):
     budget.install('sse-p75-correctness-anchor')
     settings.retain_day_memory=True
     try:
-        receipt=campaign.accepted('kernel',day)
-        if receipt is None:
+        receipt=None if args.mode=='profile' else campaign.accepted('kernel',day)
+        if args.mode=='profile':
+            campaign.prepare_day('kernel',day,codes,catalog,None)
+        elif receipt is None:
             receipt=campaign.collect_day('kernel',day,codes,catalog,None)
         else:
             campaign.prepare_day('kernel',day,codes,catalog,None)
         if args.mode=='profile':
             import cProfile,pstats
+            import algobench.formal_bbo_matching as matching
+            matching._PRUNED_ACTION_BLOCK=args.response_block_size
             code=max(codes,key=lambda item:sum(len(job.STATE['raw'].table_frames[name].get(item,())) for name in job.FIELDS))
             job.STATE.update(phase='structural',scales=research['pilot_scales'],hot=settings.hot/'profile')
             job.STATE['hot'].mkdir(parents=True,exist_ok=True)
@@ -328,12 +332,15 @@ def anchor(args):
             functions=[dict(file=key[0],line=key[1],function=key[2],primitive_calls=value[0],calls=value[1],
                 self_seconds=value[2],cumulative_seconds=value[3]) for key,value in stats.stats.items()]
             evidence=signed(dict(revision=args.expected_revision,code=code,passed=True,
+                response_block_size=args.response_block_size,
+                science={key:row[key] for key in ('input_identity','support_identity','variant_identity','censoring','f40_source')},
                 component_seconds={key:row.get(key) for key in ('cpu_seconds','normalize_seconds','public_input_seconds','structural_collect_seconds','d9_seconds')},
                 self_cost=sorted(functions,key=lambda value:-value['self_seconds'])[:40],
                 cumulative_cost=sorted(functions,key=lambda value:-value['cumulative_seconds'])[:50],
                 intended_use='single_heaviest_stock_component_diagnosis_only'))
             campaign.publish('PROFILE.json',evidence)
-            print(json.dumps(evidence),flush=True)
+            print(json.dumps({key:value for key,value in evidence.items() if key not in
+                ('science','cumulative_cost','self_cost')} | dict(self_cost=evidence['self_cost'][:10])),flush=True)
             return
         observed=publication.read_json(receipt['artifacts']['stocks']['path'])
         expected={row['code']:row for row in original['kernel_records']}
@@ -464,6 +471,7 @@ def main(argv=None):
     parser.add_argument('--dates',nargs='+')
     parser.add_argument('--baseline')
     parser.add_argument('--candidate')
+    parser.add_argument('--response-block-size',type=int,choices=(1024,8192,65536),default=65536)
     args=parser.parse_args(argv)
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=args.expected_revision:
         raise ValueError('speed gate requires the published revision')

@@ -279,7 +279,9 @@ def monitor_censoring(value, scales):
     from algobench.formal_production_audit import aggressive_censoring_counts
     params = ScoreParameters(theta_wall_seconds=scales['theta_wall_seconds'],
         theta_events=scales['theta_events'], theta_qty=scales['theta_qty'])
-    artifacts = SimpleNamespace(lifecycle=value.lifecycle, event_prestate=value.event_prestate,
+    required=('event_leg','action_order_id','opponent_depth_topn_pre','recent_trade_qty_pre')
+    prestate=value.event_prestate.loc[:,[name for name in required if name in value.event_prestate]]
+    artifacts = SimpleNamespace(lifecycle=value.lifecycle, event_prestate=prestate,
         pair_stock_context=None)
     with ScoringWorkspace().activate():
         scored = score_aggressive_burst(artifacts, params, specification_id='f26_adjacent_v2')
