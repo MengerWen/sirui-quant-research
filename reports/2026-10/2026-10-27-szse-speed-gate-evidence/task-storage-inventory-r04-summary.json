@@ -1,0 +1,124 @@
+{
+  "status": "complete",
+  "roots": [
+    {
+      "prefix": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/",
+      "complete": true,
+      "objects": 3140,
+      "bytes": 15646810400,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "full-profile-p75-r01": {
+          "bytes": 1587618,
+          "objects": 21
+        },
+        "full-profile-p75-r03": {
+          "bytes": 185211101,
+          "objects": 102
+        },
+        "speed-baseline-r01": {
+          "bytes": 171830,
+          "objects": 6
+        },
+        "speed-baseline-r02": {
+          "bytes": 5330235456,
+          "objects": 369
+        },
+        "speed-cpu-r01": {
+          "bytes": 546918178,
+          "objects": 283
+        },
+        "speed-inventory-r01": {
+          "bytes": 174693057,
+          "objects": 103
+        },
+        "speed-matrix-memory-r01": {
+          "bytes": 204170300,
+          "objects": 109
+        },
+        "speed-sz1-sz7-r01": {
+          "bytes": 870760,
+          "objects": 21
+        },
+        "speed-sz1-sz7-r02": {
+          "bytes": 464249653,
+          "objects": 65
+        },
+        "speed-sz1-sz7-r03": {
+          "bytes": 2872553721,
+          "objects": 217
+        },
+        "speed-sz1-sz7-r04": {
+          "bytes": 2909314524,
+          "objects": 308
+        },
+        "speed-sz1-sz7-r08": {
+          "bytes": 637891790,
+          "objects": 302
+        },
+        "speed-sz1-sz7-r09": {
+          "bytes": 637949676,
+          "objects": 302
+        },
+        "z3-b-r02": {
+          "bytes": 186660704,
+          "objects": 103
+        },
+        "z3-b-r03": {
+          "bytes": 183811933,
+          "objects": 103
+        },
+        "z3-c-r01": {
+          "bytes": 187821420,
+          "objects": 103
+        },
+        "z3-c-r02": {
+          "bytes": 188675501,
+          "objects": 103
+        },
+        "z3-c-r03": {
+          "bytes": 185822777,
+          "objects": 103
+        },
+        "z3-d-r01": {
+          "bytes": 187826483,
+          "objects": 103
+        },
+        "z3-d-r02": {
+          "bytes": 188680163,
+          "objects": 103
+        },
+        "z3-d-r03": {
+          "bytes": 185852338,
+          "objects": 105
+        },
+        "z3-d-r04": {
+          "bytes": 185841417,
+          "objects": 105
+        }
+      }
+    },
+    {
+      "prefix": "outputs/sirui/szse-z3-speed-20261027/",
+      "complete": true,
+      "objects": 132,
+      "bytes": 1876662473,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "z3-b-r01": {
+          "bytes": 1876662473,
+          "objects": 131
+        }
+      }
+    }
+  ],
+  "persistent_bytes": 17523472873,
+  "control_bytes": 36076183,
+  "hot_bytes": 168596725
+}

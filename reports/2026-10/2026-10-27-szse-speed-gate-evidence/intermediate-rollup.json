@@ -1,0 +1,15 @@
+{
+  "peak_ten_second_cpu_window": {
+    "effective_cores": 15.996723183212499,
+    "start": 8909597.597893696,
+    "end": 8909607.61367794,
+    "active_dates_start": [
+      "2026-06-15"
+    ],
+    "active_dates_end": [
+      "2026-06-15"
+    ]
+  },
+  "source_cpu_reduction_vs_r08_percent": 1.8241637036510467,
+  "retained_day_inventories": 637412271
+}
