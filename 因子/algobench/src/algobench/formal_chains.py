@@ -739,6 +739,24 @@ def _aggressive_cluster_statistics(node_rows, clusters, link_quality, *, qty_sca
             node["cluster_id"] = cluster_id
             node["schema_version"] = schema_version
             node["submit_qty"] = float(node["submit_qty"])
+        if len(group) == 1:
+            node = group[0]
+            quantity = node['submit_qty']
+            total = 0.0 + float(node['aggressive_traded_qty'])
+            submitted = 0.0 if math.isnan(quantity) else 0.0 + quantity
+            depth = float(node['opponent_depth_topn_pre'])
+            cluster_rows.append(dict(schema_version=schema_version, cluster_id=cluster_id,
+                date=str(node['date']), code=str(node['code']), side=str(node['side']),
+                order_ids=(int(node['order_id']),), node_count=1,
+                cluster_start_ts=pd.Timestamp(node['aggressive_first_ts']),
+                cluster_end_ts=pd.Timestamp(node['aggressive_last_ts']), interval_seconds=(),
+                interval_cv=math.nan, edge_time_quality_mean=0.0,
+                quantity_stability=1.0 if math.isfinite(quantity) and quantity > 0.0 else math.nan,
+                aggressive_traded_qty=total,
+                depth_consumption=sat(total / depth, c=depth_scale) if math.isfinite(depth) and depth > 0.0 else math.nan,
+                state_response=0.0, market_volume_alignment=0.0,
+                completion_ratio=min(total / submitted, 1.0) if submitted > 0.0 else math.nan))
+            continue
         intervals = [
             max(
                 (
