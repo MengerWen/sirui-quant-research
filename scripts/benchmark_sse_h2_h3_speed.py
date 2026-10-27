@@ -311,6 +311,25 @@ def anchor(args):
             receipt=campaign.collect_day('kernel',day,codes,catalog,None)
         else:
             campaign.prepare_day('kernel',day,codes,catalog,None)
+        if args.mode=='profile':
+            import cProfile,pstats
+            code=max(codes,key=lambda item:sum(len(job.STATE['raw'].table_frames[name].get(item,())) for name in job.FIELDS))
+            job.STATE.update(phase='structural',scales=research['pilot_scales'],hot=settings.hot/'profile')
+            job.STATE['hot'].mkdir(parents=True,exist_ok=True)
+            profiler=cProfile.Profile()
+            row=profiler.runcall(job.measured_stock_worker,code)
+            job.validate_stock_rows([row],[code])
+            stats=pstats.Stats(profiler)
+            functions=[dict(file=key[0],line=key[1],function=key[2],primitive_calls=value[0],calls=value[1],
+                self_seconds=value[2],cumulative_seconds=value[3]) for key,value in stats.stats.items()]
+            evidence=signed(dict(revision=args.expected_revision,code=code,passed=True,
+                component_seconds={key:row.get(key) for key in ('cpu_seconds','normalize_seconds','public_input_seconds','structural_collect_seconds','d9_seconds')},
+                self_cost=sorted(functions,key=lambda value:-value['self_seconds'])[:40],
+                cumulative_cost=sorted(functions,key=lambda value:-value['cumulative_seconds'])[:50],
+                intended_use='single_heaviest_stock_component_diagnosis_only'))
+            campaign.publish('PROFILE.json',evidence)
+            print(json.dumps(evidence),flush=True)
+            return
         observed=publication.read_json(receipt['artifacts']['stocks']['path'])
         expected={row['code']:row for row in original['kernel_records']}
         for row in observed:
@@ -434,7 +453,7 @@ def project(args):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode',choices=('inventory','sql-grade','compare','project','anchor'))
+    parser.add_argument('mode',choices=('inventory','sql-grade','compare','project','anchor','profile'))
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--grade',type=int,default=3)
     parser.add_argument('--dates',nargs='+')
@@ -451,7 +470,7 @@ def main(argv=None):
         sql_grade(args)
     elif args.mode=='compare':
         compare(args)
-    elif args.mode=='anchor':
+    elif args.mode in ('anchor','profile'):
         anchor(args)
     else:
         project(args)
