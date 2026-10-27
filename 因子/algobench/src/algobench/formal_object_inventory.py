@@ -5,7 +5,8 @@ from pathlib import Path
 import stat
 
 
-def measure_registered_artifacts(objects, root, paths, optional, expected, *, mount, uid, read, workers=8):
+def measure_registered_artifacts(objects, root, paths, optional, expected, *, mount, uid, read, workers=8,
+                                 include_identity=False):
     if type(workers) is not int or not 1<=workers<=16:
         raise ValueError('object inventory concurrency must be between one and sixteen')
     root=Path(os.path.abspath(root));mount=Path(os.path.abspath(mount))
@@ -28,7 +29,14 @@ def measure_registered_artifacts(objects, root, paths, optional, expected, *, mo
                 or type(identity.get('bytes')) is not int or identity['bytes']<0
                 or path in expected and identity['bytes']!=expected[path]):
             raise ValueError('registered artifact ownership, type or size differs')
-        return dict(key=key,bytes=identity['bytes'])
+        result=dict(key=key,bytes=identity['bytes'])
+        if include_identity:
+            if (identity.get('key',key)!=key or any(not isinstance(identity.get(name),str)
+                    or not identity[name] for name in ('etag','modified'))):
+                raise ValueError('registered artifact has no complete native object identity')
+            result.update(etag=identity['etag'],modified=identity['modified'],
+                uid=identity['uid'],mode=str(identity['mode']))
+        return result
     with ThreadPoolExecutor(max_workers=min(workers,max(1,len(selected)))) as pool:
         rows=[row for row in pool.map(measure,selected) if row is not None]
     return sorted(rows,key=lambda row:row['key'])

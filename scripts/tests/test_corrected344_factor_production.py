@@ -110,13 +110,19 @@ def test_inventory_record_is_immutable_and_its_bytes_are_included(monkeypatch):
         identity_hash='identity';record=None;writes=0
         def receipt_hash(self,*a):return 'source-sha'
         def read_json(self,*a,**k):return self.record
-        def write_json(self,path,value):self.record=copy.deepcopy(value);self.writes+=1
+        def write_json(self,path,value):
+            self.record=copy.deepcopy(value);self.writes+=1
+            return m.content_hash(value)
     store=Store();store.root=root
+    from types import SimpleNamespace
+    store.publisher=SimpleNamespace(read_json=lambda *a,**k:(store.record,m.content_hash(store.record)))
     monkeypatch.setattr(m,'registered_day_paths',lambda *a:({root/'a'},set(),{}))
     class Client:
-        def head(self,key):return dict(bytes=11 if key.endswith('/inventory.json') else 7,uid='1007',mode=str(0o100644))
+        def head(self,key):return dict(bytes=11 if key.endswith('/inventory.json') else 7,uid='1007',
+            mode=str(0o100644),etag='"same"',modified='fixed')
     first=m.registered_day_inventory(Client(),store,'2024-01-02',['r01'])
-    assert first['bytes']==18 and first['objects']==2
+    assert first['bytes']==sum(v['bytes'] for v in store.record['artifacts'])+11
+    assert first['objects']==len(store.record['artifacts'])+1
     assert m.registered_day_inventory(Client(),store,'2024-01-02',['r01'])==first and store.writes==1
     store.record['artifacts'][0]['bytes']=8
     with pytest.raises(ValueError):m.registered_day_inventory(Client(),store,'2024-01-02',['r01'])

@@ -131,7 +131,9 @@ def global_inventory(objects, store, attempts, months):
 
 def reconcile_inventories(objects, store, inventories, attempts):
     for day, expected in inventories.items():
-        if registered_day_inventory(objects, store, day, attempts) != expected:
+        if expected.get('method')=='accepted-artifact-head-v2':
+            reconcile_signed_inventory(objects,store,day,expected,attempts)
+        elif registered_day_inventory(objects, store, day, attempts) != expected:
             raise ValueError('accepted day inventory differs at full reconciliation: ' + day)
     return dict(dates=len(inventories), bytes=sum(row['bytes'] for row in inventories.values()))
 
@@ -369,30 +371,71 @@ def registered_day_paths(store,day,attempts):
     return paths|optional,optional,expected
 
 
-def measure_registered_files(objects,root,paths,optional,expected):
+def measure_registered_files(objects,root,paths,optional,expected,*,identities=False):
     from algobench.formal_object_inventory import measure_registered_artifacts
     return measure_registered_artifacts(objects,root,paths,optional,expected,
-        mount='/home/wangly/hdd-store',uid=1007,read=storage_read)
+        mount='/home/wangly/hdd-store',uid=1007,read=storage_read,include_identity=identities)
+
+
+def attempt_state_paths(store,day,attempts):
+    return {store.root/'attempts'/attempt/'source_states'/day/(source+'.json')
+        for attempt in attempts for source in SOURCES}
+
+
+def reconcile_signed_inventory(objects,store,day,expected,attempts):
+    path=store.root/'production_days'/day/'inventory.json'
+    mount=Path('/home/wangly/hdd-store')
+    record,digest=store.publisher.read_json(path,with_sha256=True)
+    if (digest!=expected['record_sha256'] or str(path)!=expected['record_path']
+            or expected['record_identity']['key']!=path.relative_to(mount).as_posix()
+            or record.get('schema_version')!='corrected344-registered-artifact-inventory-v2'
+            or record.get('date')!=day or record.get('run_identity_sha256')!=store.identity_hash):
+        raise ValueError('signed inventory identity differs: '+day)
+    original=[*record['artifacts'],expected['record_identity']]
+    paths={mount/row['key'] for row in original}
+    optional={mount/key for key in record['optional_absent']}
+    optional.update(attempt_state_paths(store,day,attempts)-paths)
+    actual=measure_registered_files(objects,store.root,paths|optional,optional,
+        {mount/row['key']:row['bytes'] for row in original},identities=True)
+    if (actual!=sorted(original,key=lambda row:row['key'])
+            or sum(row['bytes'] for row in actual)!=expected['bytes']
+            or len(actual)!=expected['objects']):
+        raise ValueError('accepted object identity differs at full reconciliation: '+day)
 
 
 def registered_day_inventory(objects,store,day,attempts):
-    paths,optional,expected=registered_day_paths(store,day,attempts)
-    rows=measure_registered_files(objects,store.root,paths,optional,expected)
     relative=Path('production_days')/day/'inventory.json'
-    source_hashes={source:store.receipt_hash(day,source) for source in (*SOURCES,'model328')}
     record=store.read_json(relative,optional=True)
+    identities=record is None or record.get('schema_version')=='corrected344-registered-artifact-inventory-v2'
+    paths,optional,expected=registered_day_paths(store,day,attempts)
+    if identities:
+        original_attempts=attempts if record is None else record['registered_attempts']
+        states=attempt_state_paths(store,day,original_attempts)
+        paths.update(states)
+        optional.update(states)
+        paths.update(store.root/'day_receipts'/day/source/'receipt.json' for source in (*SOURCES,'model328'))
+    rows=measure_registered_files(objects,store.root,paths,optional,expected,identities=identities)
+    source_hashes={source:store.receipt_hash(day,source) for source in (*SOURCES,'model328')}
+    schema='corrected344-registered-artifact-inventory-v'+('2' if identities else '1')
+    value=dict(schema_version=schema,date=day,
+        run_identity_sha256=store.identity_hash,source_receipts=source_hashes,artifacts=rows)
+    if identities:
+        value['registered_attempts']=list(original_attempts)
+        present={row['key'] for row in rows}
+        value['optional_absent']=sorted(path.relative_to('/home/wangly/hdd-store').as_posix()
+            for path in optional if path.relative_to('/home/wangly/hdd-store').as_posix() not in present)
     if record is not None:
-        if (record.get('schema_version')!='corrected344-registered-artifact-inventory-v1'
-                or record.get('run_identity_sha256')!=store.identity_hash or record.get('date')!=day
-                or record.get('source_receipts')!=source_hashes or record.get('artifacts')!=rows):
+        if record!=value:
             raise ValueError('registered artifact inventory changed after acceptance')
+        digest=store.publisher.read_json(store.root/relative,with_sha256=True)[1] if identities else None
     else:
-        record=dict(schema_version='corrected344-registered-artifact-inventory-v1',date=day,
-            run_identity_sha256=store.identity_hash,source_receipts=source_hashes,artifacts=rows)
-        store.write_json(relative,record)
-    own=measure_registered_files(objects,store.root,{store.root/relative},set(),{})
-    return dict(bytes=sum(v['bytes'] for v in rows+own),objects=len(rows)+1,
-        method='accepted-artifact-head-v1',record_path=str(store.root/relative))
+        digest=store.write_json(relative,value)
+    own=measure_registered_files(objects,store.root,{store.root/relative},set(),{},identities=identities)
+    result=dict(bytes=sum(v['bytes'] for v in rows+own),objects=len(rows)+1,
+        method='accepted-artifact-head-v'+('2' if identities else '1'),record_path=str(store.root/relative))
+    if identities:
+        result.update(record_sha256=digest,record_identity=own[0])
+    return result
 
 
 def counters():

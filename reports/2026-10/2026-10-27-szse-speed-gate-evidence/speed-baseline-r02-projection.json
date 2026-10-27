@@ -1,0 +1,134 @@
+{
+  "schema_version": "szse-full601-speed-forecast-v1",
+  "attempt": "speed-baseline-r02",
+  "revision": "f4137cb14362687df8c5fa8636d736353269ea9f",
+  "status": "over_target",
+  "target_hours": 32.0,
+  "forecast_hours": 64.90921223009346,
+  "compute_floor_hours": 37.996292399000346,
+  "gap_from_compute_floor_hours": 26.91291983109312,
+  "days": [
+    {
+      "date": "2024-03-20",
+      "stratum": 0,
+      "proxy_bytes": 14342754,
+      "ordinary_dates": 300,
+      "ordinary_bytes": 4519772688,
+      "weight": 315.1258599289927,
+      "cpu_seconds": 2679.480636,
+      "wall_seconds": 249.43469133414328
+    },
+    {
+      "date": "2026-03-19",
+      "stratum": 1,
+      "proxy_bytes": 21216946,
+      "ordinary_dates": 241,
+      "ordinary_bytes": 5244483730,
+      "weight": 247.18372427398364,
+      "cpu_seconds": 4150.008682,
+      "wall_seconds": 332.6351889241487
+    },
+    {
+      "date": "2026-06-15",
+      "stratum": 2,
+      "proxy_bytes": 26828586,
+      "ordinary_dates": 59,
+      "ordinary_bytes": 1608127206,
+      "weight": 59.9408111184093,
+      "cpu_seconds": 5025.117544,
+      "wall_seconds": 393.5695963334292
+    }
+  ],
+  "measured": {
+    "wall_seconds": 980.6519093122333,
+    "cpu_seconds": 11854.791024,
+    "effective_cores": 12.088683977900164,
+    "full_inflight_steady_seconds": 976.8152636829764,
+    "full_inflight_steady_cores": 12.134797629295665,
+    "scope_peak_bytes": 51624960000
+  },
+  "components": {
+    "ordinary_cpu_seconds": 2171397.8629214196,
+    "extreme_historical_cpu_seconds": 17188.579261000035,
+    "sql_service_hours": 8.38939985957333,
+    "sql_two_slot_lower_hours": 4.194699929786665,
+    "serial_callback_hours": 2.827886638178626,
+    "noncompute_stage_upper_hours": 14.935220567482158,
+    "ordinary_pipeline_hours": 51.22672423928241,
+    "extreme_historical_day_hours": 3.7483549711128905,
+    "ordinary_historical_tail_idle_hours": 3.836790839629823,
+    "initial_inventory_hours": 0.8305006914482348,
+    "periodic_full_reconciliation_hours": 5.2636643500957225,
+    "startup_closing_seconds": 11.437698687766638
+  },
+  "tail_extrapolation": [
+    {
+      "stratum": 0,
+      "observed_days": 226,
+      "idle_excess_seconds": 288.9166240252317,
+      "workload_multiplier": 1.370245812354881
+    },
+    {
+      "stratum": 1,
+      "observed_days": 70,
+      "idle_excess_seconds": 492.8659951268695,
+      "workload_multiplier": 3.568156819575135
+    },
+    {
+      "stratum": 2,
+      "observed_days": 10,
+      "idle_excess_seconds": 2007.519403663859,
+      "workload_multiplier": 5.807135435678445
+    }
+  ],
+  "full_reconciliation": {
+    "checkpoints": [
+      50,
+      100,
+      150,
+      200,
+      250,
+      300,
+      350,
+      400,
+      450,
+      500,
+      550,
+      600,
+      601
+    ],
+    "date_checks": 4501,
+    "per_date_seconds": 4.209995925426483,
+    "probe_source": "baseline-metadata.json"
+  },
+  "uncertainty": {
+    "proxy_cpu_pearson": 0.9453990129140845,
+    "historical_cpu_resampling_p95_absolute_error_percent": 9.285351508429336,
+    "extreme_day_not_recomputed": true,
+    "tail_cost_transferred_from_r05": true
+  },
+  "z3_d_bit_comparison": {
+    "columns": 346,
+    "differences": [],
+    "passed": true,
+    "rows": 2884
+  },
+  "sources": [
+    {
+      "path": "reports\\2026-10\\2026-10-27-szse-speed-gate-evidence\\speed-baseline-r02-readback.json",
+      "sha256": "77df01c6393e51b25b88049694c84cfba5b96463c99a1fa829838e16ef246f8f"
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-27-szse-speed-gate-evidence\\baseline-metadata.json",
+      "sha256": "3b750cc22c5a5aa3bea0eb05c66e7fc5e95310a4a548aaefb5bcc8b760e11d04"
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-26-production-pair-sharding-evidence\\r05-longtail.json",
+      "sha256": "aa6e982e57ac1483f9b66ff2723f984372d8285b77e6f4b34193baba81258489"
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-26-production-pair-sharding-evidence\\full601-workload.json",
+      "sha256": "c48ca8f3a1598812c99c70720b431d124a4791d73ce1eb4cb9ce8109a58e548e"
+    }
+  ]
+}

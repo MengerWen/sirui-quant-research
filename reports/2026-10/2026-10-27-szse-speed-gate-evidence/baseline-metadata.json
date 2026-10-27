@@ -1,0 +1,211 @@
+{
+  "guards": {
+    "speed-baseline-r02": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-baseline-r02_20261027T041825Z_1a66969e0c014faf90d955a9f575efe0.json",
+      "keys": [
+        "argv",
+        "business_command_timing",
+        "cleanup_elapsed_seconds",
+        "cpu_quota",
+        "end_ts",
+        "exit_code",
+        "git_revision",
+        "guard_error",
+        "hostname",
+        "killed_by_guard",
+        "lock_name",
+        "memory_high",
+        "memory_max",
+        "memory_swap_max",
+        "mode",
+        "name",
+        "parent_slice",
+        "peak_source",
+        "psi_memory",
+        "resource_evidence",
+        "resource_usage",
+        "scope",
+        "scope_cleanup_by_guard",
+        "scope_empty_after_cleanup",
+        "scope_kill_escalated",
+        "scope_memory_peak_bytes",
+        "scope_unit",
+        "sentinel_exit_code",
+        "start_ts",
+        "termination_reason",
+        "trading_window",
+        "watchdog"
+      ],
+      "times": {
+        "cleanup_elapsed_seconds": 0.0,
+        "end_ts": "2026-10-27T04:34:49.314731Z",
+        "exit_code": 0,
+        "killed_by_guard": false,
+        "scope_cleanup_by_guard": false,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 51624960000,
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-27T04:18:25.044995Z"
+      },
+      "resources": null
+    },
+    "speed-baseline-prepare-r02": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-baseline-prepare-r02_20261027T041820Z_7336332186e049238572a1849d187996.json",
+      "keys": [
+        "argv",
+        "business_command_timing",
+        "cleanup_elapsed_seconds",
+        "cpu_quota",
+        "end_ts",
+        "exit_code",
+        "git_revision",
+        "guard_error",
+        "hostname",
+        "killed_by_guard",
+        "lock_name",
+        "memory_high",
+        "memory_max",
+        "memory_swap_max",
+        "mode",
+        "name",
+        "parent_slice",
+        "peak_source",
+        "psi_memory",
+        "resource_evidence",
+        "resource_usage",
+        "scope",
+        "scope_cleanup_by_guard",
+        "scope_empty_after_cleanup",
+        "scope_kill_escalated",
+        "scope_memory_peak_bytes",
+        "scope_unit",
+        "sentinel_exit_code",
+        "start_ts",
+        "termination_reason",
+        "trading_window",
+        "watchdog"
+      ],
+      "times": {
+        "cleanup_elapsed_seconds": 0.0,
+        "end_ts": "2026-10-27T04:18:24.824882Z",
+        "exit_code": 0,
+        "killed_by_guard": false,
+        "scope_cleanup_by_guard": false,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 413188096,
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-27T04:18:20.684997Z"
+      },
+      "resources": null
+    },
+    "inventory-probe-r01": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/inventory-probe-r01_20261027T044334Z_e9b1971c0f564cd2ac4a7991ffd755c4.json",
+      "keys": [
+        "argv",
+        "business_command_timing",
+        "cleanup_elapsed_seconds",
+        "cpu_quota",
+        "end_ts",
+        "exit_code",
+        "git_revision",
+        "guard_error",
+        "hostname",
+        "killed_by_guard",
+        "lock_name",
+        "memory_high",
+        "memory_max",
+        "memory_swap_max",
+        "mode",
+        "name",
+        "parent_slice",
+        "peak_source",
+        "psi_memory",
+        "resource_evidence",
+        "resource_usage",
+        "scope",
+        "scope_cleanup_by_guard",
+        "scope_empty_after_cleanup",
+        "scope_kill_escalated",
+        "scope_memory_peak_bytes",
+        "scope_unit",
+        "sentinel_exit_code",
+        "start_ts",
+        "termination_reason",
+        "trading_window",
+        "watchdog"
+      ],
+      "times": {
+        "cleanup_elapsed_seconds": 0.0,
+        "end_ts": "2026-10-27T04:43:45.295579Z",
+        "exit_code": 0,
+        "killed_by_guard": false,
+        "scope_cleanup_by_guard": false,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 190509056,
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-27T04:43:34.588364Z"
+      },
+      "resources": null
+    }
+  },
+  "storage": [],
+  "control_bytes": 17485232,
+  "hot_bytes": 83132729,
+  "inventory_probe": {
+    "initial_seconds": 4.974712960422039,
+    "inventory": {
+      "bytes": 184268921,
+      "method": "accepted-artifact-head-v1",
+      "objects": 63,
+      "record_path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/z3-d-r04/production_days/2026-03-19/inventory.json"
+    },
+    "reconciliation": {
+      "bytes": 184268921,
+      "dates": 1
+    },
+    "reconciliation_seconds": 4.209995925426483
+  },
+  "storage_status": "task-prefix LIST timed out; retained capacity remains conservatively reserved",
+  "full601_preparation": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-d-r04-prepare_20261027T041146Z_e150347bfe784d3ba0a01d3440cfdc11.json",
+    "start_ts": "2026-10-27T04:11:46.700665Z",
+    "end_ts": "2026-10-27T04:11:50.380652Z"
+  },
+  "first_p75_extraction": {
+    "artifact": {
+      "bytes": 2449346,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse-z3-speed-20261027/z3-b-r01/depth24/days/2026-03-19/z3-b-r01/telemetry.json",
+      "role": "evidence",
+      "sha256": "c563c93a03f46d4fb67851e5d9ff6712b25f4378af2b8eed1d4ba1ad44585bff"
+    },
+    "query": [
+      {
+        "table": "order",
+        "date": "2026-03-19",
+        "elapsed_seconds": 20.41136460378766,
+        "read_rows": 15219573,
+        "retained_rows": 14224825,
+        "sql_first_byte_seconds": 4.271856168285012,
+        "sql_lock_wait_seconds": 0.06571027636528015
+      },
+      {
+        "table": "trade",
+        "date": "2026-03-19",
+        "elapsed_seconds": 14.977519212290645,
+        "read_rows": 7460723,
+        "retained_rows": 7460723,
+        "sql_first_byte_seconds": 4.784908449277282,
+        "sql_lock_wait_seconds": 0.075210215523839
+      },
+      {
+        "table": "cancel",
+        "date": "2026-03-19",
+        "elapsed_seconds": 10.087901027873158,
+        "read_rows": 2533937,
+        "retained_rows": 2533937,
+        "sql_first_byte_seconds": 3.361231965944171,
+        "sql_lock_wait_seconds": 0.014739861711859703
+      }
+    ]
+  }
+}
