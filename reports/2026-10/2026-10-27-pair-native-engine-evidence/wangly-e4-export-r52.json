@@ -1,0 +1,74 @@
+[
+  {
+    "source": "e4-szse-000988-r51.json",
+    "file": "e4-szse-000988-r51.json.gz",
+    "bytes": 12865657,
+    "source_sha256": "0353a253ccf7f267c00c17605693bc55ce841ba4cefee216f1ef2271c3f336be",
+    "packed_bytes": 604308,
+    "packed_sha256": "e0160e9288a3b05d8657fa8303fd954f91d02fad1e52abc52b43d2ad742d9d64"
+  },
+  {
+    "source": "e4-szse-002565-r51.json",
+    "file": "e4-szse-002565-r51.json.gz",
+    "bytes": 6880342,
+    "source_sha256": "4de660d1eba7d9eac5ecb2eeeca323d4aa540a400e62ffe6a1e47baa711b9975",
+    "packed_bytes": 339145,
+    "packed_sha256": "9d17250ae323c674d7fc86050451c81d36a2bda31554722afb258576969952f2"
+  },
+  {
+    "source": "e4-szse-300502-r51.json",
+    "file": "e4-szse-300502-r51.json.gz",
+    "bytes": 16069885,
+    "source_sha256": "cc1883c473f529fc36a171af97b6ef26cd037dd1adee434d6c4dd24fd2ae5b12",
+    "packed_bytes": 760271,
+    "packed_sha256": "656ea222d4da85544bcbff431d19836f49886ce8b7bec06b15ca29e86a788402"
+  },
+  {
+    "source": "e4-szse-300164-r51.json",
+    "file": "e4-szse-300164-r51.json.gz",
+    "bytes": 6132170,
+    "source_sha256": "46ada90a5d0ce910b15b98ab83011c237ba39a36c71783fe7866125fbce39754",
+    "packed_bytes": 303419,
+    "packed_sha256": "2b0c97b2aebdcbe4157e71c8a1ba75f1e22e4420dd0278a56cc1896f6a3f58ca"
+  },
+  {
+    "source": "e4-szse-300059-r49.json",
+    "file": "e4-szse-300059-r49.json.gz",
+    "bytes": 89926,
+    "source_sha256": "4e9a2ab7a6a14f35b6c79730724fede58047ac435e6dd6014c9e38cac3dfbec8",
+    "packed_bytes": 7490,
+    "packed_sha256": "5b1c12779cdc36f567778829183f51346e7775926b8e4aca520a19d0d3c509df"
+  },
+  {
+    "source": "e4-szse-300059-r49/python-checkpoint.json",
+    "file": "python-checkpoint.json.gz",
+    "bytes": 48872,
+    "source_sha256": "2c6209f26c3629004ced6e4363b6e6f9548c5dafebf891b357968a86050cfab8",
+    "packed_bytes": 6439,
+    "packed_sha256": "3bb9e140d651e42544dc9646457923ba235a643fa6c4e305711ddd6473b77ff6"
+  },
+  {
+    "source": "native-build-r51/BUILD.json",
+    "file": "native-build-r51-BUILD.json.gz",
+    "bytes": 1623,
+    "source_sha256": "ae498ef94aa1c8c97341b56031ba42d4e007256ba1d181e3de1a03e00d3be1b0",
+    "packed_bytes": 886,
+    "packed_sha256": "29f9af034e878ba5f33e1b2f0a1f231cacd58c27c774f3a31b5ab2c2558ec2a2"
+  },
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/pair-engine-p75-and-boundaries-r51_20261027T145124Z_0075f435d5334f67a4df13a3da52ba5a.json",
+    "file": "pair-engine-p75-and-boundaries-r51_20261027T145124Z_0075f435d5334f67a4df13a3da52ba5a.json.gz",
+    "bytes": 7565,
+    "source_sha256": "885e3eae10b03fa67f51a4c07215f6364a65199f1581b9529c80f390276cabdb",
+    "packed_bytes": 2103,
+    "packed_sha256": "331235a6caefbe0ad82e3aaa7e04db42f210e766e8614812f91659dbbc279547"
+  },
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/pair-engine-szse-heavy-300059-r49_20261027T135932Z_16648fb4c8fe4ef7a112be511ddfb30d.json",
+    "file": "pair-engine-szse-heavy-300059-r49_20261027T135932Z_16648fb4c8fe4ef7a112be511ddfb30d.json.gz",
+    "bytes": 7372,
+    "source_sha256": "440cde2b824190cb4e1d46e9a4a3d37115c2304dd67f13c5e8c577287777ebdb",
+    "packed_bytes": 2033,
+    "packed_sha256": "32c711ef271ca0c92828c1a1fa91383c689b8277f04c797bc74886d9ceac3689"
+  }
+]

@@ -1,0 +1,2877 @@
+{
+  "schema_version": "pair-native-boundary-review-tables-v1",
+  "date": "2026-03-19",
+  "code": "300164",
+  "revision": "d20513e90f0b8df7529f4842d8e9c632d9dd4710",
+  "source": "reports\\2026-10\\2026-10-27-pair-native-engine-evidence\\wangly-e4-szse-300164-r51.json.gz",
+  "source_sha256": "46ada90a5d0ce910b15b98ab83011c237ba39a36c71783fe7866125fbce39754",
+  "packed_sha256": "2b0c97b2aebdcbe4157e71c8a1ba75f1e22e4420dd0278a56cc1896f6a3f58ca",
+  "review_required": true,
+  "response_output_definitions": {
+    "0aa920551e6fb1dd2ed4ce9f4588cfb86af816dac4ee73bbcd9533e11659e2ef": "('depletion_or_large_trade_response', (('theta_wall_seconds', 1.933211354791211), ('theta_events', 24778.287327267946), ('p', 1.0), ('theta_qty', 0.1069152039165119), ('theta_price', 5.7707801635558535), ('theta_bbo_ticks', 2.8853900817779268), ('theta_marketability_ticks', 2.8853900817779268), ('c_price', 5.7707801635558535), ('display_only', False), ('c_depth_consumption', 1.0), ('c_quantity_reduction', 1.0), ('c_queue_improvement', 1.0), ('c_level_span', 1.0), ('theta_incident_strength', 1.0), ('theta_chain_length', 1.0), ('c_marketability_gain', 1.0), ('c_state_response_ratio', 1.0), ('c_z', 1.0), ('same_level_theta_ticks', 1.0), ('w_t', 1.0), ('w_q', 1.0), ('w_p', 1.0), ('group_max_orders', 6), ('sequence', 'seq_both'), ('matching', 'match_local_best'), ('calibration', 'calib_histmed_stock'), ('registered_logic', 'depletion_or_large_trade_response'), ('contract_version', 2), ('tau_hc', None), ('lambda42', 0.0)))",
+    "42a3281e102accfcda988c4820ed54a311699382e1623cb5c8e70556a1af6be1": "('imbalance_flip_response', (('theta_wall_seconds', 1.933211354791211), ('theta_events', 24778.287327267946), ('p', 1.0), ('theta_qty', 0.1069152039165119), ('theta_price', 5.7707801635558535), ('theta_bbo_ticks', 2.8853900817779268), ('theta_marketability_ticks', 2.8853900817779268), ('c_price', 5.7707801635558535), ('display_only', False), ('c_depth_consumption', 1.0), ('c_quantity_reduction', 1.0), ('c_queue_improvement', 1.0), ('c_level_span', 1.0), ('theta_incident_strength', 1.0), ('theta_chain_length', 1.0), ('c_marketability_gain', 1.0), ('c_state_response_ratio', 1.0), ('c_z', 1.0), ('same_level_theta_ticks', 1.0), ('w_t', 1.0), ('w_q', 1.0), ('w_p', 1.0), ('group_max_orders', 6), ('sequence', 'seq_both'), ('matching', 'match_local_best'), ('calibration', 'calib_histmed_liqfallback'), ('registered_logic', 'imbalance_flip_response'), ('contract_version', 2), ('tau_hc', None), ('lambda42', 0.0)))",
+    "eae9220a5ce11b263d41c990fd8e65443c1fb6a6cb6847b9f4640f116893e66a": "('queue_dilution_response', (('theta_wall_seconds', 1.933211354791211), ('theta_events', 24778.287327267946), ('p', 1.0), ('theta_qty', 0.1069152039165119), ('theta_price', 5.7707801635558535), ('theta_bbo_ticks', 2.8853900817779268), ('theta_marketability_ticks', 2.8853900817779268), ('c_price', 5.7707801635558535), ('display_only', False), ('c_depth_consumption', 1.0), ('c_quantity_reduction', 1.0), ('c_queue_improvement', 1.0), ('c_level_span', 1.0), ('theta_incident_strength', 1.0), ('theta_chain_length', 1.0), ('c_marketability_gain', 1.0), ('c_state_response_ratio', 1.0), ('c_z', 1.0), ('same_level_theta_ticks', 1.0), ('w_t', 1.0), ('w_q', 1.0), ('w_p', 1.0), ('group_max_orders', 6), ('sequence', 'seq_both'), ('matching', 'match_local_best'), ('calibration', 'calib_na'), ('registered_logic', 'queue_dilution_response_formal'), ('contract_version', 2), ('tau_hc', None), ('lambda42', 0.0)))",
+    "43de85a43e3fa460e16bf2ead05d08a228a2b9b829d7a0442de82a7496b26bc9": "('spread_regime_response', (('theta_wall_seconds', 1.933211354791211), ('theta_events', 24778.287327267946), ('p', 1.0), ('theta_qty', 0.1069152039165119), ('theta_price', 5.7707801635558535), ('theta_bbo_ticks', 2.8853900817779268), ('theta_marketability_ticks', 2.8853900817779268), ('c_price', 5.7707801635558535), ('display_only', False), ('c_depth_consumption', 1.0), ('c_quantity_reduction', 1.0), ('c_queue_improvement', 1.0), ('c_level_span', 1.0), ('theta_incident_strength', 1.0), ('theta_chain_length', 1.0), ('c_marketability_gain', 1.0), ('c_state_response_ratio', 1.0), ('c_z', 1.0), ('same_level_theta_ticks', 1.0), ('w_t', 1.0), ('w_q', 1.0), ('w_p', 1.0), ('group_max_orders', 6), ('sequence', 'seq_both'), ('matching', 'match_local_best'), ('calibration', 'calib_na'), ('registered_logic', 'spread_narrowing_response'), ('contract_version', 2), ('tau_hc', None), ('lambda42', 0.0)))",
+    "1755bbc0aa582e94500f7a77ae0f09a92d7e8c36b57c0cb73845099a8262f9ff": "('spread_regime_response', (('theta_wall_seconds', 1.933211354791211), ('theta_events', 24778.287327267946), ('p', 1.0), ('theta_qty', 0.1069152039165119), ('theta_price', 5.7707801635558535), ('theta_bbo_ticks', 2.8853900817779268), ('theta_marketability_ticks', 2.8853900817779268), ('c_price', 5.7707801635558535), ('display_only', False), ('c_depth_consumption', 1.0), ('c_quantity_reduction', 1.0), ('c_queue_improvement', 1.0), ('c_level_span', 1.0), ('theta_incident_strength', 1.0), ('theta_chain_length', 1.0), ('c_marketability_gain', 1.0), ('c_state_response_ratio', 1.0), ('c_z', 1.0), ('same_level_theta_ticks', 1.0), ('w_t', 1.0), ('w_q', 1.0), ('w_p', 1.0), ('group_max_orders', 6), ('sequence', 'seq_both'), ('matching', 'match_local_best'), ('calibration', 'calib_na'), ('registered_logic', 'spread_widening_response'), ('contract_version', 2), ('tau_hc', None), ('lambda42', 0.0)))",
+    "86e72af916c4b64b7789eab18ed9d280c0cac8892f40ad95336196b982edb255": "('volatility_jump_response', (('theta_wall_seconds', 1.933211354791211), ('theta_events', 24778.287327267946), ('p', 1.0), ('theta_qty', 0.1069152039165119), ('theta_price', 5.7707801635558535), ('theta_bbo_ticks', 2.8853900817779268), ('theta_marketability_ticks', 2.8853900817779268), ('c_price', 5.7707801635558535), ('display_only', False), ('c_depth_consumption', 1.0), ('c_quantity_reduction', 1.0), ('c_queue_improvement', 1.0), ('c_level_span', 1.0), ('theta_incident_strength', 1.0), ('theta_chain_length', 1.0), ('c_marketability_gain', 1.0), ('c_state_response_ratio', 1.0), ('c_z', 1.0), ('same_level_theta_ticks', 1.0), ('w_t', 1.0), ('w_q', 1.0), ('w_p', 1.0), ('group_max_orders', 6), ('sequence', 'seq_both'), ('matching', 'match_local_best'), ('calibration', 'calib_histmed_liqfallback'), ('registered_logic', 'volatility_jump_response'), ('contract_version', 2), ('tau_hc', None), ('lambda42', 0.0)))"
+  },
+  "counts": {
+    "response": 631,
+    "bbo": 698,
+    "formal": 131
+  },
+  "downstream_attribution": {
+    "timing": {
+      "wall_seconds": 10.959496218711138,
+      "cpu_seconds": 11.158707275000012,
+      "scope_cpu_seconds": 11.158210999999994,
+      "memory_peak_bytes": 7797899264,
+      "memory_current_bytes": 7004233728
+    },
+    "comparison": {
+      "schema_version": "formal-structural-tolerance-v1",
+      "rtol": 1e-12,
+      "median_policy": "pooled_finite_nonzero_absolute",
+      "passed": true,
+      "status": "passed",
+      "rows": 1,
+      "columns": {
+        "date": {
+          "dtype": "object",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "code": {
+          "dtype": "object",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "engine_schema_version": {
+          "dtype": "object",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "config_hash": {
+          "dtype": "object",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "registry_hash": {
+          "dtype": "object",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "scorer_registry_hash": {
+          "dtype": "object",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "f03_curg_hybrid_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.007547302002791643,
+          "nonfinite_mismatch": 0
+        },
+        "f03_curg_hybrid_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.004094530415027493,
+          "nonfinite_mismatch": 0
+        },
+        "f04_fastcancel_1s_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.003209197501665433,
+          "nonfinite_mismatch": 0
+        },
+        "f04_fastcancel_1s_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0014866361446221233,
+          "nonfinite_mismatch": 0
+        },
+        "f05_fleet_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.007547302002791643,
+          "nonfinite_mismatch": 0
+        },
+        "f05_fleet_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.004094530415027493,
+          "nonfinite_mismatch": 0
+        },
+        "f06_touchfleet_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0018972705529175632,
+          "nonfinite_mismatch": 0
+        },
+        "f06_touchfleet_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0009894502603810936,
+          "nonfinite_mismatch": 0
+        },
+        "f07_pfexit_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 7.329966814107234e-05,
+          "nonfinite_mismatch": 0
+        },
+        "f07_pfexit_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 8.872141204206259e-05,
+          "nonfinite_mismatch": 0
+        },
+        "f10_repost_cf_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.13069553439468035,
+          "nonfinite_mismatch": 0
+        },
+        "f10_repost_cf_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.1023478174532568,
+          "nonfinite_mismatch": 0
+        },
+        "f10_repost_rf_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.13025882205759695,
+          "nonfinite_mismatch": 0
+        },
+        "f10_repost_rf_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.10232449333796911,
+          "nonfinite_mismatch": 0
+        },
+        "f10_repost_both_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.14632286836099703,
+          "nonfinite_mismatch": 0
+        },
+        "f10_repost_both_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.11759708960446164,
+          "nonfinite_mismatch": 0
+        },
+        "f11_urgentrep_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.010732747181337002,
+          "nonfinite_mismatch": 0
+        },
+        "f11_urgentrep_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.005696149223894234,
+          "nonfinite_mismatch": 0
+        },
+        "f12_residrep_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.14632286836099703,
+          "nonfinite_mismatch": 0
+        },
+        "f12_residrep_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.11759708960446164,
+          "nonfinite_mismatch": 0
+        },
+        "f13_refresh_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.047905153459240186,
+          "nonfinite_mismatch": 0
+        },
+        "f13_refresh_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.040348337191245566,
+          "nonfinite_mismatch": 0
+        },
+        "f14_pricesave_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.07167585915899494,
+          "nonfinite_mismatch": 0
+        },
+        "f14_pricesave_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.10059889923908774,
+          "nonfinite_mismatch": 0
+        },
+        "f15_aggrep_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.1489875536798378,
+          "nonfinite_mismatch": 0
+        },
+        "f15_aggrep_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.13313254133746402,
+          "nonfinite_mismatch": 0
+        },
+        "f16_queueimp_same_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 4.637515957697676e-06,
+          "nonfinite_mismatch": 0
+        },
+        "f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 7.171913042323444e-06,
+          "nonfinite_mismatch": 0
+        },
+        "f16_priceprio_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.13619841447729128,
+          "nonfinite_mismatch": 0
+        },
+        "f16_priceprio_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.10993477480709572,
+          "nonfinite_mismatch": 0
+        },
+        "f16_frontkeep_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0,
+          "nonfinite_mismatch": 0
+        },
+        "f16_frontkeep_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0,
+          "nonfinite_mismatch": 0
+        },
+        "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.015265874254053437,
+          "nonfinite_mismatch": 0
+        },
+        "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.032480644956057035,
+          "nonfinite_mismatch": 0
+        },
+        "f19_c2mkt_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.1266884115070172,
+          "nonfinite_mismatch": 0
+        },
+        "f19_c2mkt_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.09775364499146301,
+          "nonfinite_mismatch": 0
+        },
+        "f51_revcycle_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.031191157870640036,
+          "nonfinite_mismatch": 0
+        },
+        "f51_revcycle_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.021953172617059664,
+          "nonfinite_mismatch": 0
+        },
+        "f26_aggburst_c__score_v2__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0028696732538536435,
+          "nonfinite_mismatch": 0
+        },
+        "f26_aggburst_c__score_v2__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0038518377374530018,
+          "nonfinite_mismatch": 0
+        },
+        "f27_childseq_c__score_v2__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.016623465938786244,
+          "nonfinite_mismatch": 0
+        },
+        "f27_childseq_c__score_v2__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.018091300835855265,
+          "nonfinite_mismatch": 0
+        },
+        "f28_liqswitch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.07539836749924497,
+          "nonfinite_mismatch": 0
+        },
+        "f28_liqswitch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.057991469611335514,
+          "nonfinite_mismatch": 0
+        },
+        "f29_softrun_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.10461560057846825,
+          "nonfinite_mismatch": 0
+        },
+        "f29_softrun_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.08302727193053118,
+          "nonfinite_mismatch": 0
+        },
+        "f30_longrun_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0007094701218034444,
+          "nonfinite_mismatch": 0
+        },
+        "f30_longrun_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0003761001023426721,
+          "nonfinite_mismatch": 0
+        },
+        "f31_hcrun_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0003692363877464734,
+          "nonfinite_mismatch": 0
+        },
+        "f31_hcrun_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.00015113045033447392,
+          "nonfinite_mismatch": 0
+        },
+        "f32_reprice_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.09613765329705015,
+          "nonfinite_mismatch": 0
+        },
+        "f32_reprice_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.07629678098718673,
+          "nonfinite_mismatch": 0
+        },
+        "f33_bbofollow_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 9.007671608776157e-05,
+          "nonfinite_mismatch": 0
+        },
+        "f33_bbofollow_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.00011455807874057909,
+          "nonfinite_mismatch": 0
+        },
+        "f34_queueopt_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.059716475016555054,
+          "nonfinite_mismatch": 0
+        },
+        "f34_queueopt_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.045136247932787026,
+          "nonfinite_mismatch": 0
+        },
+        "f35_costsave_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 9.735733332995197e-05,
+          "nonfinite_mismatch": 0
+        },
+        "f35_costsave_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0001325496540740109,
+          "nonfinite_mismatch": 0
+        },
+        "f36_escalate_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.10262186536107111,
+          "nonfinite_mismatch": 0
+        },
+        "f36_escalate_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.07967440870098168,
+          "nonfinite_mismatch": 0
+        },
+        "f37_complete_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 2.263011957570788e-16,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.06132441219051911,
+          "nonfinite_mismatch": 0
+        },
+        "f37_complete_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 3.0930377655511565e-16,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.04486782528936091,
+          "nonfinite_mismatch": 0
+        },
+        "f38_adaptive_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.06942088918913429,
+          "nonfinite_mismatch": 0
+        },
+        "f38_adaptive_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.04863448590575664,
+          "nonfinite_mismatch": 0
+        },
+        "f40_iceberg_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.16073872040315038,
+          "nonfinite_mismatch": 0
+        },
+        "f40_iceberg_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.12095935137018807,
+          "nonfinite_mismatch": 0
+        },
+        "f41_reactive_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.01903312869860181,
+          "nonfinite_mismatch": 0
+        },
+        "f41_reactive_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 2.410711853496893e-16,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.014391794469011123,
+          "nonfinite_mismatch": 0
+        },
+        "f42_bq_own_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.02734474765717223,
+          "nonfinite_mismatch": 0
+        },
+        "f42_bq_own_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.027732391883037937,
+          "nonfinite_mismatch": 0
+        },
+        "f42_bq_opp_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.02456132447586433,
+          "nonfinite_mismatch": 0
+        },
+        "f42_bq_opp_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.02596281758114138,
+          "nonfinite_mismatch": 0
+        },
+        "f42_bq_own_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.13960569856793675,
+          "nonfinite_mismatch": 0
+        },
+        "f42_bq_own_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.1337654926105026,
+          "nonfinite_mismatch": 0
+        },
+        "f42_bq_opp_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.11924651166991498,
+          "nonfinite_mismatch": 0
+        },
+        "f42_bq_opp_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.11758759628373519,
+          "nonfinite_mismatch": 0
+        },
+        "f42_bq_own_targetrepair_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.008912695473946674,
+          "nonfinite_mismatch": 0
+        },
+        "f42_bq_own_targetrepair_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.009226317669515129,
+          "nonfinite_mismatch": 0
+        },
+        "f42_bq_opp_targetrepair_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0055638343007346925,
+          "nonfinite_mismatch": 0
+        },
+        "f42_bq_opp_targetrepair_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.005061547988576052,
+          "nonfinite_mismatch": 0
+        },
+        "f43_qdformal_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.006387155304527726,
+          "nonfinite_mismatch": 0
+        },
+        "f43_qdformal_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.004931634689584962,
+          "nonfinite_mismatch": 0
+        },
+        "f43_qdformal_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.06305169100431754,
+          "nonfinite_mismatch": 0
+        },
+        "f43_qdformal_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0515141664726868,
+          "nonfinite_mismatch": 0
+        },
+        "f44_deplete_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.13472661938215666,
+          "nonfinite_mismatch": 0
+        },
+        "f44_deplete_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.123832864393613,
+          "nonfinite_mismatch": 0
+        },
+        "f44_deplete_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.166574657653845,
+          "nonfinite_mismatch": 0
+        },
+        "f44_deplete_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.1528141554201327,
+          "nonfinite_mismatch": 0
+        },
+        "f45_spread_nar_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.06254636628403161,
+          "nonfinite_mismatch": 0
+        },
+        "f45_spread_nar_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.057126557263923454,
+          "nonfinite_mismatch": 0
+        },
+        "f45_spread_wid_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.04977779303978785,
+          "nonfinite_mismatch": 0
+        },
+        "f45_spread_wid_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.07227609585230525,
+          "nonfinite_mismatch": 0
+        },
+        "f45_spread_nar_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.05645544032326009,
+          "nonfinite_mismatch": 0
+        },
+        "f45_spread_nar_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0471247957491583,
+          "nonfinite_mismatch": 0
+        },
+        "f45_spread_wid_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.10972739348075161,
+          "nonfinite_mismatch": 0
+        },
+        "f45_spread_wid_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.10885992779150344,
+          "nonfinite_mismatch": 0
+        },
+        "f46_imbflip_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.02496405909893151,
+          "nonfinite_mismatch": 0
+        },
+        "f46_imbflip_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.022864364829513137,
+          "nonfinite_mismatch": 0
+        },
+        "f46_imbflip_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.09321574781341421,
+          "nonfinite_mismatch": 0
+        },
+        "f46_imbflip_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.07677017566505809,
+          "nonfinite_mismatch": 0
+        },
+        "f47_voljump_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.06505792688469152,
+          "nonfinite_mismatch": 0
+        },
+        "f47_voljump_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.09161583212018477,
+          "nonfinite_mismatch": 0
+        },
+        "f47_voljump_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.12051110385236907,
+          "nonfinite_mismatch": 0
+        },
+        "f47_voljump_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.11594620949119079,
+          "nonfinite_mismatch": 0
+        },
+        "f81_algo_recent_jump_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.16270522438990634,
+          "nonfinite_mismatch": 0
+        },
+        "f81_algo_recent_jump_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.15009684891554956,
+          "nonfinite_mismatch": 0
+        },
+        "f66_algo_ofi8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0621066200726156,
+          "nonfinite_mismatch": 0
+        },
+        "f66_algo_ofi8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.05074395413195499,
+          "nonfinite_mismatch": 0
+        },
+        "f67_algo_ofi8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.1220137920447618,
+          "nonfinite_mismatch": 0
+        },
+        "f67_algo_ofi8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.11748783451913158,
+          "nonfinite_mismatch": 0
+        },
+        "f68_algo_ofi32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.062128189629499314,
+          "nonfinite_mismatch": 0
+        },
+        "f68_algo_ofi32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.050756268165948644,
+          "nonfinite_mismatch": 0
+        },
+        "f69_algo_ofi32_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.12209604098142238,
+          "nonfinite_mismatch": 0
+        },
+        "f69_algo_ofi32_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.11747894226040717,
+          "nonfinite_mismatch": 0
+        },
+        "f70_algo_tradeflow8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.06148273382363812,
+          "nonfinite_mismatch": 0
+        },
+        "f70_algo_tradeflow8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.050193022849509425,
+          "nonfinite_mismatch": 0
+        },
+        "f71_algo_tradeflow8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.1207163095501539,
+          "nonfinite_mismatch": 0
+        },
+        "f71_algo_tradeflow8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.11613890948039249,
+          "nonfinite_mismatch": 0
+        },
+        "f76_algo_trend8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.06006840417582871,
+          "nonfinite_mismatch": 0
+        },
+        "f76_algo_trend8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.049335661053220396,
+          "nonfinite_mismatch": 0
+        },
+        "f77_algo_trend8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.12185542124997893,
+          "nonfinite_mismatch": 0
+        },
+        "f77_algo_trend8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.11739565409538727,
+          "nonfinite_mismatch": 0
+        },
+        "f78_algo_trend32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.06007569200741264,
+          "nonfinite_mismatch": 0
+        },
+        "f78_algo_trend32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.049351203018569004,
+          "nonfinite_mismatch": 0
+        },
+        "f79_algo_trend32_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.12186160892660923,
+          "nonfinite_mismatch": 0
+        },
+        "f79_algo_trend32_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.11736406801017535,
+          "nonfinite_mismatch": 0
+        },
+        "f02_cfrac_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.11900100187244439,
+          "nonfinite_mismatch": 0
+        },
+        "f02_cfrac_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.10674701582864843,
+          "nonfinite_mismatch": 0
+        },
+        "f04_fastcancel_3s_c__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.015200501405454448,
+          "nonfinite_mismatch": 0
+        },
+        "f04_fastcancel_3s_c__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.00920078725715825,
+          "nonfinite_mismatch": 0
+        },
+        "f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.35317282922683113,
+          "nonfinite_mismatch": 0
+        },
+        "f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.31291676617375497,
+          "nonfinite_mismatch": 0
+        },
+        "f55_algo_family_breadth__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.17576621112173754,
+          "nonfinite_mismatch": 0
+        },
+        "f55_algo_family_breadth__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.15526848672979301,
+          "nonfinite_mismatch": 0
+        },
+        "f56_algo_second_strongest_family__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.20830094847026856,
+          "nonfinite_mismatch": 0
+        },
+        "f56_algo_second_strongest_family__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.19650094869850168,
+          "nonfinite_mismatch": 0
+        },
+        "f57_algo_third_strongest_family__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.1343096146902393,
+          "nonfinite_mismatch": 0
+        },
+        "f57_algo_third_strongest_family__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.10776525492905781,
+          "nonfinite_mismatch": 0
+        },
+        "f58_algo_spread_wide__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.15772183383313118,
+          "nonfinite_mismatch": 0
+        },
+        "f58_algo_spread_wide__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.13875406677745625,
+          "nonfinite_mismatch": 0
+        },
+        "f59_algo_queue_crowded__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.2225194347691904,
+          "nonfinite_mismatch": 0
+        },
+        "f59_algo_queue_crowded__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.21142197176054134,
+          "nonfinite_mismatch": 0
+        },
+        "f60_algo_opponent_thin__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0033717205743525546,
+          "nonfinite_mismatch": 0
+        },
+        "f60_algo_opponent_thin__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.005354990482125781,
+          "nonfinite_mismatch": 0
+        },
+        "f61_algo_book_align__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0012125480759359395,
+          "nonfinite_mismatch": 0
+        },
+        "f61_algo_book_align__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.030135239800631933,
+          "nonfinite_mismatch": 0
+        },
+        "f62_algo_book_oppose__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.167125557582768,
+          "nonfinite_mismatch": 0
+        },
+        "f62_algo_book_oppose__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.14520365900922289,
+          "nonfinite_mismatch": 0
+        },
+        "f63_algo_passive_neartouch__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.040004406215747045,
+          "nonfinite_mismatch": 0
+        },
+        "f63_algo_passive_neartouch__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.03742208021242969,
+          "nonfinite_mismatch": 0
+        },
+        "f64_algo_stale_quote_250ms__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0962091114947304,
+          "nonfinite_mismatch": 0
+        },
+        "f64_algo_stale_quote_250ms__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 1.5806465960773354e-16,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.08779816970001222,
+          "nonfinite_mismatch": 0
+        },
+        "f65_algo_stale_quote_1000ms__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.04178376849929447,
+          "nonfinite_mismatch": 0
+        },
+        "f65_algo_stale_quote_1000ms__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.03535456965856233,
+          "nonfinite_mismatch": 0
+        },
+        "f66_algo_ofi8_align__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.001285977294477595,
+          "nonfinite_mismatch": 0
+        },
+        "f66_algo_ofi8_align__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.001211462619510836,
+          "nonfinite_mismatch": 0
+        },
+        "f67_algo_ofi8_oppose__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0010200266243212694,
+          "nonfinite_mismatch": 0
+        },
+        "f67_algo_ofi8_oppose__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0010329056897752193,
+          "nonfinite_mismatch": 0
+        },
+        "f68_algo_ofi32_align__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.003750658443385305,
+          "nonfinite_mismatch": 0
+        },
+        "f68_algo_ofi32_align__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.003401273722111712,
+          "nonfinite_mismatch": 0
+        },
+        "f69_algo_ofi32_oppose__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0030091319713478177,
+          "nonfinite_mismatch": 0
+        },
+        "f69_algo_ofi32_oppose__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.002954494930680793,
+          "nonfinite_mismatch": 0
+        },
+        "f70_algo_tradeflow8_align__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.10895826936647758,
+          "nonfinite_mismatch": 0
+        },
+        "f70_algo_tradeflow8_align__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.08473211495127365,
+          "nonfinite_mismatch": 0
+        },
+        "f71_algo_tradeflow8_oppose__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.1344082301279345,
+          "nonfinite_mismatch": 0
+        },
+        "f71_algo_tradeflow8_oppose__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.13886739764931172,
+          "nonfinite_mismatch": 0
+        },
+        "f72_algo_aggressive__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.14557389020161954,
+          "nonfinite_mismatch": 0
+        },
+        "f72_algo_aggressive__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.11865460807144701,
+          "nonfinite_mismatch": 0
+        },
+        "f73_algo_depth_consuming__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.001242724912308936,
+          "nonfinite_mismatch": 0
+        },
+        "f73_algo_depth_consuming__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.001522823844539547,
+          "nonfinite_mismatch": 0
+        },
+        "f74_algo_multilevel_sweep__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.006164571855950659,
+          "nonfinite_mismatch": 0
+        },
+        "f74_algo_multilevel_sweep__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.00592788159030858,
+          "nonfinite_mismatch": 0
+        },
+        "f75_algo_instant_fill__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.17499069166227058,
+          "nonfinite_mismatch": 0
+        },
+        "f75_algo_instant_fill__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.13609207305744112,
+          "nonfinite_mismatch": 0
+        },
+        "f76_algo_trend8_align__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.031128806627864245,
+          "nonfinite_mismatch": 0
+        },
+        "f76_algo_trend8_align__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.02736325504739987,
+          "nonfinite_mismatch": 0
+        },
+        "f77_algo_trend8_oppose__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.025599656934222018,
+          "nonfinite_mismatch": 0
+        },
+        "f77_algo_trend8_oppose__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.023760237366414805,
+          "nonfinite_mismatch": 0
+        },
+        "f78_algo_trend32_align__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.05893843770803046,
+          "nonfinite_mismatch": 0
+        },
+        "f78_algo_trend32_align__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.051129338576088396,
+          "nonfinite_mismatch": 0
+        },
+        "f79_algo_trend32_oppose__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.04672864471607802,
+          "nonfinite_mismatch": 0
+        },
+        "f79_algo_trend32_oppose__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.044172131635047344,
+          "nonfinite_mismatch": 0
+        },
+        "f80_algo_short_volatility__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.024677241659820947,
+          "nonfinite_mismatch": 0
+        },
+        "f80_algo_short_volatility__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.021984067316666855,
+          "nonfinite_mismatch": 0
+        },
+        "f81_algo_recent_jump__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.09586817334582805,
+          "nonfinite_mismatch": 0
+        },
+        "f81_algo_recent_jump__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.08793056620178537,
+          "nonfinite_mismatch": 0
+        },
+        "f82_algo_same_book_frontloaded__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.16601056004425663,
+          "nonfinite_mismatch": 0
+        },
+        "f82_algo_same_book_frontloaded__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.14828769474990292,
+          "nonfinite_mismatch": 0
+        },
+        "f83_algo_opponent_book_frontloaded__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.020662455013305433,
+          "nonfinite_mismatch": 0
+        },
+        "f83_algo_opponent_book_frontloaded__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.019023060190735654,
+          "nonfinite_mismatch": 0
+        },
+        "f84_algo_same_best_thickness__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.07369125958734699,
+          "nonfinite_mismatch": 0
+        },
+        "f84_algo_same_best_thickness__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.00383755680202108,
+          "nonfinite_mismatch": 0
+        },
+        "f85_algo_opponent_best_thickness__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.3210136855249945,
+          "nonfinite_mismatch": 0
+        },
+        "f85_algo_opponent_best_thickness__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.2849532502106989,
+          "nonfinite_mismatch": 0
+        },
+        "f91_algo_trade_price_concentration__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.027120800682447325,
+          "nonfinite_mismatch": 0
+        },
+        "f91_algo_trade_price_concentration__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.024029462470749,
+          "nonfinite_mismatch": 0
+        },
+        "f92_algo_trade_direction_price_change_alignment__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.09197066424641942,
+          "nonfinite_mismatch": 0
+        },
+        "f92_algo_trade_direction_price_change_alignment__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.08148747711381232,
+          "nonfinite_mismatch": 0
+        },
+        "f96_algo_time_weighted_spread_wide__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.11790219387184216,
+          "nonfinite_mismatch": 0
+        },
+        "f96_algo_time_weighted_spread_wide__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.10446322643770664,
+          "nonfinite_mismatch": 0
+        },
+        "f98_maker_wide_spread__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.020468561987887973,
+          "nonfinite_mismatch": 0
+        },
+        "f98_maker_wide_spread__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.019858081554496185,
+          "nonfinite_mismatch": 0
+        },
+        "f99_maker_refresh__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.033016554685168696,
+          "nonfinite_mismatch": 0
+        },
+        "f99_maker_refresh__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.030350679581851434,
+          "nonfinite_mismatch": 0
+        },
+        "f100_maker_depletion_refill__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.001398362271089513,
+          "nonfinite_mismatch": 0
+        },
+        "f100_maker_depletion_refill__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0014348699488197694,
+          "nonfinite_mismatch": 0
+        },
+        "f101_maker_against_book__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.006784495845276072,
+          "nonfinite_mismatch": 0
+        },
+        "f101_maker_against_book__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.005848963643233939,
+          "nonfinite_mismatch": 0
+        },
+        "f103_maker_balanced_sides__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.019858081554496185,
+          "nonfinite_mismatch": 0
+        },
+        "f103_maker_balanced_sides__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.019858081554496185,
+          "nonfinite_mismatch": 0
+        },
+        "f104_stale_quote_refresh__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.022529250252037558,
+          "nonfinite_mismatch": 0
+        },
+        "f104_stale_quote_refresh__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.017936986404265658,
+          "nonfinite_mismatch": 0
+        },
+        "f105_queue_competition__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.04041123478775708,
+          "nonfinite_mismatch": 0
+        },
+        "f105_queue_competition__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.031066071699714856,
+          "nonfinite_mismatch": 0
+        },
+        "f106_taker_aggressive__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.14557389020162143,
+          "nonfinite_mismatch": 0
+        },
+        "f106_taker_aggressive__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 2.339190703736999e-16,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.11865460807144836,
+          "nonfinite_mismatch": 0
+        },
+        "f107_taker_depth_consuming__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 1.7448787929600494e-16,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0012427249123089412,
+          "nonfinite_mismatch": 0
+        },
+        "f107_taker_depth_consuming__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0015228238445395463,
+          "nonfinite_mismatch": 0
+        },
+        "f108_taker_multilevel_sweep__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.006164571855950659,
+          "nonfinite_mismatch": 0
+        },
+        "f108_taker_multilevel_sweep__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0059278815903085836,
+          "nonfinite_mismatch": 0
+        },
+        "f109_taker_child_execution__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.05592021388974372,
+          "nonfinite_mismatch": 0
+        },
+        "f109_taker_child_execution__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.045097855225294387,
+          "nonfinite_mismatch": 0
+        },
+        "f110_taker_buy_pressure__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0005902632094842712,
+          "nonfinite_mismatch": 0
+        },
+        "f111_taker_sell_pressure__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0004506675479402754,
+          "nonfinite_mismatch": 0
+        },
+        "f112_trend_execution_buy__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.017929795450771054,
+          "nonfinite_mismatch": 0
+        },
+        "f113_trend_execution_sell__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.015005189084781363,
+          "nonfinite_mismatch": 0
+        },
+        "f114_counterflow_buy_liquidity__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.00010788962347163376,
+          "nonfinite_mismatch": 0
+        },
+        "f115_counterflow_sell_liquidity__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.00011763627804430192,
+          "nonfinite_mismatch": 0
+        },
+        "f118_withdraw_spread_widening__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0061740605011803215,
+          "nonfinite_mismatch": 0
+        },
+        "f118_withdraw_spread_widening__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.004794424124589321,
+          "nonfinite_mismatch": 0
+        },
+        "f119_withdraw_volatility_jump__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.008244708490594001,
+          "nonfinite_mismatch": 0
+        },
+        "f119_withdraw_volatility_jump__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.005590027862657205,
+          "nonfinite_mismatch": 0
+        },
+        "f120_withdraw_imbalance_flip__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0015534787462875303,
+          "nonfinite_mismatch": 0
+        },
+        "f120_withdraw_imbalance_flip__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0011444442494558719,
+          "nonfinite_mismatch": 0
+        },
+        "f121_cancel_impact_signed_250ms__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0008530969089575521,
+          "nonfinite_mismatch": 0
+        },
+        "f121_cancel_impact_signed_250ms__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0002604318640910283,
+          "nonfinite_mismatch": 0
+        },
+        "f122_cancel_impact_abs_250ms__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.002828775404982232,
+          "nonfinite_mismatch": 0
+        },
+        "f122_cancel_impact_abs_250ms__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0017963049619112792,
+          "nonfinite_mismatch": 0
+        },
+        "f123_algo_refill_100ms__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.03275584227014829,
+          "nonfinite_mismatch": 0
+        },
+        "f123_algo_refill_100ms__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.02654219721081898,
+          "nonfinite_mismatch": 0
+        },
+        "f124_algo_refill_500ms__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0390178468716706,
+          "nonfinite_mismatch": 0
+        },
+        "f124_algo_refill_500ms__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.035285735493328765,
+          "nonfinite_mismatch": 0
+        },
+        "f125_algo_refill_1000ms__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.03970676846426235,
+          "nonfinite_mismatch": 0
+        },
+        "f125_algo_refill_1000ms__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.03655069568888384,
+          "nonfinite_mismatch": 0
+        },
+        "f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.008346646754737858,
+          "nonfinite_mismatch": 0
+        },
+        "f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.005494894386713176,
+          "nonfinite_mismatch": 0
+        },
+        "f127_algo_herding_follow__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.15932624311140606,
+          "nonfinite_mismatch": 0
+        },
+        "f127_algo_herding_follow__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.12007890306911362,
+          "nonfinite_mismatch": 0
+        },
+        "f128_algo_herding_contrarian__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.18208394436127004,
+          "nonfinite_mismatch": 0
+        },
+        "f128_algo_herding_contrarian__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.18283780723695867,
+          "nonfinite_mismatch": 0
+        },
+        "f131_maker_minus_taker__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.5688676209660146,
+          "nonfinite_mismatch": 0
+        },
+        "f131_maker_minus_taker__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.5204654759926077,
+          "nonfinite_mismatch": 0
+        },
+        "f132_refill_minus_withdrawal__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.7130079244307381,
+          "nonfinite_mismatch": 0
+        },
+        "f132_refill_minus_withdrawal__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.5858746651395462,
+          "nonfinite_mismatch": 0
+        },
+        "f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.5670532888707126,
+          "nonfinite_mismatch": 0
+        },
+        "f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.4329467111292873,
+          "nonfinite_mismatch": 0
+        },
+        "f87_algo_return_excess_kurtosis__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.3376501289591148,
+          "nonfinite_mismatch": 0
+        },
+        "f87_algo_return_excess_kurtosis__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.29916340586941914,
+          "nonfinite_mismatch": 0
+        },
+        "f88_algo_realized_semivariance_balance__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.10754995085993412,
+          "nonfinite_mismatch": 0
+        },
+        "f88_algo_realized_semivariance_balance__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.09529097382409868,
+          "nonfinite_mismatch": 0
+        },
+        "f89_algo_contiguous_path_efficiency__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.010137736538968179,
+          "nonfinite_mismatch": 0
+        },
+        "f89_algo_contiguous_path_efficiency__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.008982196453334737,
+          "nonfinite_mismatch": 0
+        },
+        "f90_algo_max_drawdown_strength__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.34434937130516446,
+          "nonfinite_mismatch": 0
+        },
+        "f90_algo_max_drawdown_strength__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.30509904156180634,
+          "nonfinite_mismatch": 0
+        },
+        "f93_algo_spread_normalized_realized_volatility__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.34307579239460956,
+          "nonfinite_mismatch": 0
+        },
+        "f93_algo_spread_normalized_realized_volatility__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.3039706303104924,
+          "nonfinite_mismatch": 0
+        },
+        "f94_algo_detected_jump_path_share__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.08421253279537806,
+          "nonfinite_mismatch": 0
+        },
+        "f94_algo_detected_jump_path_share__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.07461364876601617,
+          "nonfinite_mismatch": 0
+        },
+        "f95_algo_trade_count_impact_illiquidity__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.034575464576194224,
+          "nonfinite_mismatch": 0
+        },
+        "f95_algo_trade_count_impact_illiquidity__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.030634413716999386,
+          "nonfinite_mismatch": 0
+        },
+        "f135_algo_max_runup_strength__side_buy__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.3430310119803734,
+          "nonfinite_mismatch": 0
+        },
+        "f135_algo_max_runup_strength__side_sell__den_all_orders__win_0930_0935": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.3039309541484236,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "schema_differences": [],
+      "discrete_differences": [],
+      "boundary_flips": [],
+      "float_differences": [],
+      "discrete_identities": {
+        "left": {
+          "schema_version": "formal-discrete-tolerance-identity-v1",
+          "rows": 1,
+          "columns": [
+            "date",
+            "code",
+            "engine_schema_version",
+            "config_hash",
+            "registry_hash",
+            "scorer_registry_hash"
+          ],
+          "dtypes": {
+            "date": "object",
+            "code": "object",
+            "engine_schema_version": "object",
+            "config_hash": "object",
+            "registry_hash": "object",
+            "scorer_registry_hash": "object"
+          },
+          "values_sha256": "d11612d181efe662750194fa8714fa32a0d64a578741699cfb0a806ce648459a",
+          "null_mask_sha256": "0a8dc8623db2cc49836d42baebee16ab0f4accd726514fd2655722634a7cc45d"
+        },
+        "right": {
+          "schema_version": "formal-discrete-tolerance-identity-v1",
+          "rows": 1,
+          "columns": [
+            "date",
+            "code",
+            "engine_schema_version",
+            "config_hash",
+            "registry_hash",
+            "scorer_registry_hash"
+          ],
+          "dtypes": {
+            "date": "object",
+            "code": "object",
+            "engine_schema_version": "object",
+            "config_hash": "object",
+            "registry_hash": "object",
+            "scorer_registry_hash": "object"
+          },
+          "values_sha256": "d11612d181efe662750194fa8714fa32a0d64a578741699cfb0a806ce648459a",
+          "null_mask_sha256": "0a8dc8623db2cc49836d42baebee16ab0f4accd726514fd2655722634a7cc45d"
+        }
+      }
+    }
+  },
+  "files": [
+    {
+      "file": "bbo.csv",
+      "bytes": 339920,
+      "sha256": "bb9960b0b87882ed211e56b6751206d58a5aaf1e1b75589a7d33e840861a9463"
+    },
+    {
+      "file": "formal.csv",
+      "bytes": 35969,
+      "sha256": "6b697702c004eedb1aadf0c20ef58c7ded3c3859e2ef976b4bceb45b2a2eeb3f"
+    },
+    {
+      "file": "response.csv",
+      "bytes": 447654,
+      "sha256": "1a23d503ac92d04bfb5b13b43a8c4744c75ea1fc2715e19e1211d03d2e731266"
+    }
+  ]
+}
