@@ -841,18 +841,17 @@ class Calibration:
             token = page['next_token']
         else:
             raise ValueError('bounded calibration inventory did not terminate')
-        h1_bytes,h1_token=0,None
-        for _ in range(10):
-            phase_projection=objects.page(PHASE_ROOT.relative_to(MOUNT).as_posix()+'/',token=h1_token)
-            h1_bytes+=sum(row['bytes'] for row in phase_projection['rows'])
-            if phase_projection['complete']:
-                break
-            h1_token=phase_projection['next_token']
-        else:
-            raise ValueError('frozen H1 projection inventory exceeded its bounded pages')
+        if not hasattr(self,'h1_retained_bytes'):
+            frozen,digest=self.pub.read_json(PHASE_ROOT/'complete.json',with_sha256=True)
+            if (digest!='a3ec954eefd4c72526f3aca9e06c02abcd407aaa4739baf0e95b090468af564e'
+                    or frozen['completed']!=601 or not frozen['admitted']
+                    or self.pub.readback_sha256(PHASE_ROOT/'catalog.json')!=frozen['catalog_sha256']):
+                raise ValueError('frozen H1 storage ledger identity differs')
+            self.h1_retained_bytes=frozen['retained_bytes']+sum(self.pub.object_size(PHASE_ROOT/name)
+                for name in ('catalog.json','complete.json'))
+        h1_bytes=self.h1_retained_bytes
         if h1_bytes>1_000_000_000:
             raise ValueError('frozen H1 projection exceeded its kernel sub-budget')
-        self.h1_retained_bytes=h1_bytes
         control_limit = 64*1024**2 if self.a.timing_only else 300*1024**2
         future_control_budget=control_limit if self.a.timing_only else 900*1024**2
         required = 3*1024**3 + max(0, future_control_budget-control_bytes)
