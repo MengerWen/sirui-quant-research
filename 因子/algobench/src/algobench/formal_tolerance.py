@@ -153,6 +153,9 @@ def frame_tolerance_comparison(
             raise ValueError("duplicate boundary evidence")
         evidence[key] = boundary
     changes = {}
+    boundary_rows = np.zeros(len(left), dtype=bool)
+    for _, row in evidence:
+        boundary_rows[row] = True
     discrete_names = []
     for column in left:
         a, b = left[column], right[column]
@@ -184,11 +187,13 @@ def frame_tolerance_comparison(
                 over_tolerance_count=int((errors > RELATIVE_TOLERANCE).sum()),
                 nonfinite_mismatch=int(nonfinite.sum()), value_mismatch=int(bad.sum()))
             changed = missing | (~null_a & ~null_b & (x != y))
-            for i in np.flatnonzero(changed):
+            # 容差内的普通浮点变化只进入列统计；仅为边界审阅收集逐行载荷。
+            for i in np.flatnonzero(bad | (changed & boundary_rows)):
                 row = dict(column=column, row=int(i), left=_render(a.iloc[i]), right=_render(b.iloc[i]),
                            relative_error=float(errors[i]) if finite[i] else None,
                            reason="missing" if missing[i] else "nonfinite" if nonfinite[i] else "float")
-                changes.setdefault(int(i), []).append(row)
+                if boundary_rows[i]:
+                    changes.setdefault(int(i), []).append(row)
                 if bad[i]:
                     result["float_differences"].append(row)
         else:
@@ -203,7 +208,8 @@ def frame_tolerance_comparison(
             for i in np.flatnonzero(bad):
                 row = dict(column=column, row=int(i), left=_render(a.iloc[i]), right=_render(b.iloc[i]),
                            reason="missing" if missing[i] else "discrete")
-                changes.setdefault(int(i), []).append(row)
+                if boundary_rows[i]:
+                    changes.setdefault(int(i), []).append(row)
                 result["discrete_differences"].append(row)
     used = set()
     for row in result["discrete_differences"]:
