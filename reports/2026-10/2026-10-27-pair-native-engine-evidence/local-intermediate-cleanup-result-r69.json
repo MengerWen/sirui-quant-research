@@ -1,0 +1,35 @@
+{
+  "files_removed": 74,
+  "created_utc": "2026-10-27T17:08:55.7242252Z",
+  "forced": false,
+  "schema_version": "pair-native-local-intermediate-cleanup-result-v1",
+  "logical_bytes_removed": 11688737.0,
+  "targets": [
+    "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine",
+    "D:\\MG\\pair-native-engine-20261027\\.artifacts\\parameter-transfer-r44",
+    "D:\\MG\\pair-native-engine-20261027\\reports\\2026-10\\2026-10-27-pair-native-engine-evidence\\wangly-build-r02.json",
+    "D:\\MG\\pair-native-engine-20261027\\reports\\2026-10\\2026-10-27-pair-native-engine-evidence\\wangly-bbo-guard-r02.json",
+    "D:\\MG\\pair-native-engine-20261027\\reports\\2026-10\\2026-10-27-pair-native-engine-evidence\\wenjie-bbo-cpu-r02.json"
+  ],
+  "allocated_bytes_note": "Not measured; logical file sizes are reported separately.",
+  "root": "D:\\MG\\pair-native-engine-20261027",
+  "remaining": [],
+  "plan_sha256": "2e801f9801276f6ffae5f346af6bd49ec1c3ce6c583935952df7d511b99387ed",
+  "parameter_copies": "/tmp/wenjie-pair-engine-20261027/parameter-sources-r44",
+  "removed": true,
+  "retained_windows_tests": "windows-e1-original-tests.json.gz",
+  "allocated_bytes_removed": null,
+  "remote_parameter_files_verified": 10,
+  "remote_parameter_hashes": {
+    "compatibility-source-map.json": "4b81cab6786ba2b5d8106e1dac61e7475239a6464ab992b25fb92aa8b9d8bb10",
+    "empirical-proof.json": "54e125bb03831a1cbb471c555eebaa3bd931fa91768442a002269b691bca7a96",
+    "logical-proof.json": "8d739f1f3438a173b4d47e2ff545e49dfd9cee548fccdd65edd5d8c5236f7197",
+    "compatibility.json": "4e990caba43503067cd645e95c69160397ead356ed94b350a67ebc9e06357b83",
+    "t1.json": "31b24d7cce984d1dc55c9ce6fc6df686afb509c69c10fbe1a72d1f4a6b5751d4",
+    "f40.json": "82a5cf2d7171da74bd19d9df3a53879e6bb7c7697304399b707a92195518b4e6",
+    "core.json": "86af476daffd7609c89c98b6a8285b2bf012c3bff1b041dfc98ff02867f63a19",
+    "structural.json": "f6feee54239a1661bda0b4b9c24c851f633cc7ed4fdc11c7c7f6c0705292febf",
+    "kernel.json": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac",
+    "runtime.json": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb"
+  }
+}

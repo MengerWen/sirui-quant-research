@@ -1,0 +1,460 @@
+{
+  "files": [
+    {
+      "sha256": "a38f791c16c1cd98ab1c8ace6a8b237af41263c6730993dbb294c4f26a14a7c7",
+      "mtime_utc": "2026-10-27T09:00:57.2997023Z",
+      "bytes": 1088,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\bbo-graph-python-r01.log"
+    },
+    {
+      "sha256": "419ecc996225adede6b91f639c549b63358649e80345e2d984055cc58ed64a29",
+      "mtime_utc": "2026-10-27T09:00:58.2218599Z",
+      "bytes": 643,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\bbo-graph-python-r01.log.json"
+    },
+    {
+      "sha256": "eab2bd1333597ccb6e200cfa25450eb4ed4a2ef20625b984899170d284dd07f5",
+      "mtime_utc": "2026-10-27T06:16:28.4029877Z",
+      "bytes": 455,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\bbo-python-r01.log"
+    },
+    {
+      "sha256": "61c7d92b38a7e4bde272fa9c8e5123a3bdde10e35d736e7169bbee94e73892c7",
+      "mtime_utc": "2026-10-27T06:16:29.6610847Z",
+      "bytes": 614,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\bbo-python-r01.log.json"
+    },
+    {
+      "sha256": "f2ae7d70332a990c00b1db1ff54697169c654f57bc263f77c3384aab4e1b4ad4",
+      "mtime_utc": "2026-10-27T07:52:23.6142739Z",
+      "bytes": 843,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\burst-python-r01.log"
+    },
+    {
+      "sha256": "0218a40120a63143c73794ed18283ed2d55e75418f5269b700633800a5c5b6a2",
+      "mtime_utc": "2026-10-27T07:52:24.2860219Z",
+      "bytes": 586,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\burst-python-r01.log.json"
+    },
+    {
+      "sha256": "9c2252a92ed53c86bdfb548134f85953df22c3f4441da4f9f360de906d2d2ae2",
+      "mtime_utc": "2026-10-27T07:27:22.3056402Z",
+      "bytes": 762,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\context-tiling-r01.log"
+    },
+    {
+      "sha256": "95b1fbc10a7eeb0b873953a5ed82e4457d7456128d157b1f93cada17647a31cd",
+      "mtime_utc": "2026-10-27T07:27:22.9009813Z",
+      "bytes": 584,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\context-tiling-r01.log.json"
+    },
+    {
+      "sha256": "9b117457b3412a1eb40ec073372b17992183ca7198fe20c3a4891fe8b288fbce",
+      "mtime_utc": "2026-10-27T06:36:54.7056809Z",
+      "bytes": 198,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e1-downstream-r01.log"
+    },
+    {
+      "sha256": "df2d6112e2865c72f4fd1e9a1d7691814ce25c9ae731ea04be30f080b23a4f3d",
+      "mtime_utc": "2026-10-27T06:36:55.1548228Z",
+      "bytes": 604,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e1-downstream-r01.log.json"
+    },
+    {
+      "sha256": "efce640ac31516081a6858e222216dacf3ffcc3f3e53805f28befafd940db074",
+      "mtime_utc": "2026-10-27T06:31:23.1152270Z",
+      "bytes": 795,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e1-index-r01.log"
+    },
+    {
+      "sha256": "bcc15b4190a76422e739b072b31aee7470c8e2586e275d74b0b681f99c1482a8",
+      "mtime_utc": "2026-10-27T06:31:23.5199024Z",
+      "bytes": 604,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e1-index-r01.log.json"
+    },
+    {
+      "sha256": "f69f070a703875efbe317e07e12bc1a4a66a3a6fa1a79742cc836ba299b21642",
+      "mtime_utc": "2026-10-27T06:33:02.3780333Z",
+      "bytes": 1801,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e1-index-r02.log"
+    },
+    {
+      "sha256": "06f8d2d5f27b32f85709847ba18d2b201a9acde1588ccaf8937cf271ad6a0fd1",
+      "mtime_utc": "2026-10-27T06:33:02.7726596Z",
+      "bytes": 604,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e1-index-r02.log.json"
+    },
+    {
+      "sha256": "e7888d5c6f6c3e6402d561f59cf2f92c8bd9c9d250ac7afda2b5d35e61c16d2c",
+      "mtime_utc": "2026-10-27T06:33:43.7760900Z",
+      "bytes": 198,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e1-index-r03.log"
+    },
+    {
+      "sha256": "d6ad3f912e4568671977caabe25989a093d1be04cf003cbacbf6f85b2cbe41d3",
+      "mtime_utc": "2026-10-27T06:33:44.2079237Z",
+      "bytes": 604,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e1-index-r03.log.json"
+    },
+    {
+      "sha256": "4f1b61882fdf9e8e2a3ccc5283e0226368250b863d53f586682c44acf2ce837e",
+      "mtime_utc": "2026-10-27T05:44:43.0979231Z",
+      "bytes": 198,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e1-tests-r01.log"
+    },
+    {
+      "sha256": "1ac36215a9223fad151c3e6348a448ca276bbab40c6b847648641f5c78af9a16",
+      "mtime_utc": "2026-10-27T05:44:43.5279214Z",
+      "bytes": 553,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e1-tests-r01.log.json"
+    },
+    {
+      "sha256": "afc727bc0cc410f2c299b7147ffad44f39f11bb9944dfc2fc3e55d44a4fe7f3a",
+      "mtime_utc": "2026-10-27T05:45:41.9070975Z",
+      "bytes": 198,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e1-tests-r02.log"
+    },
+    {
+      "sha256": "7be6e0264a55b0afa8f15b2b27eb475d83030b767c41e38ecfff7ecb0992b147",
+      "mtime_utc": "2026-10-27T05:45:42.3281671Z",
+      "bytes": 651,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e1-tests-r02.log.json"
+    },
+    {
+      "sha256": "9637f87aa61fadd8ce649c4ed604dffbad8f31b053698561303555a4ca47bfd6",
+      "mtime_utc": "2026-10-27T06:06:53.7985634Z",
+      "bytes": 198,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e1-tests-r03.log"
+    },
+    {
+      "sha256": "986887dd791613ae06cd69e9380fb5cfebefd11d79abf62091cf81bb7800780b",
+      "mtime_utc": "2026-10-27T06:06:54.2478450Z",
+      "bytes": 604,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e1-tests-r03.log.json"
+    },
+    {
+      "sha256": "94e22bd3e2fc02a74499543dd24c152ab689455624d8628bf680caca06b2bf3a",
+      "mtime_utc": "2026-10-27T06:02:08.8816391Z",
+      "bytes": 292,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e3-python-r01.log"
+    },
+    {
+      "sha256": "c5c5a918831654b59f22d7527decbb6a5abc92970a76836898b5fa6c7b4b2793",
+      "mtime_utc": "2026-10-27T06:02:10.2636179Z",
+      "bytes": 679,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\e3-python-r01.log.json"
+    },
+    {
+      "sha256": "8dec34a8d39f498a7e7eefb6a21a620ed2d130bd319d298758a54eedd7d3555f",
+      "mtime_utc": "2026-10-27T07:33:26.8653953Z",
+      "bytes": 1005,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\f40-python-r01.log"
+    },
+    {
+      "sha256": "936443da713f3c559edc4660c17bd4daa9cde398639a44d3e0e023bd466070c0",
+      "mtime_utc": "2026-10-27T07:33:27.8434599Z",
+      "bytes": 654,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\f40-python-r01.log.json"
+    },
+    {
+      "sha256": "5716949f3dbda4b26f0897a95eec5fba5779b5d2c458afae5b0e5eb01b34768a",
+      "mtime_utc": "2026-10-27T11:16:10.2315702Z",
+      "bytes": 1005,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\f42-interval-python-r01.log"
+    },
+    {
+      "sha256": "5400c219df94c97dd48e0886cae500078963b63d3e1bf683e1930e5a3446c2b6",
+      "mtime_utc": "2026-10-27T11:16:11.0377853Z",
+      "bytes": 595,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\f42-interval-python-r01.log.json"
+    },
+    {
+      "sha256": "941a41b8e6c740819ea3c2134442686a9d904949ad9c961412343b65f7b8b0b1",
+      "mtime_utc": "2026-10-27T10:56:03.2182995Z",
+      "bytes": 1331,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\fused-bbo-python-r01.log"
+    },
+    {
+      "sha256": "cdcbbe9f5c3debf721d144e274675fd3c60a6dc8646d841f1e15c6d9a2f8d82c",
+      "mtime_utc": "2026-10-27T10:56:03.7049706Z",
+      "bytes": 646,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\fused-bbo-python-r01.log.json"
+    },
+    {
+      "sha256": "4c307212ec6ef3bce49db9765952265ad6663173597b5437cc50eb9d1836ce65",
+      "mtime_utc": "2026-10-27T10:13:32.3758115Z",
+      "bytes": 1007,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\fused-burst-python-r01.log"
+    },
+    {
+      "sha256": "e6625440a91d67ae7581125b950303725adb814e16212d8bb74d400e65f78f0d",
+      "mtime_utc": "2026-10-27T10:13:32.9905666Z",
+      "bytes": 644,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\fused-burst-python-r01.log.json"
+    },
+    {
+      "sha256": "250c778ba2d48c3b3d404c2aba6a84f21173223be5e5ed3b5ee0d142ac92be7a",
+      "mtime_utc": "2026-10-27T09:59:22.1542426Z",
+      "bytes": 1007,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\fused-groups-python-r01.log"
+    },
+    {
+      "sha256": "f3cbf3150a11b26af8eba191ac1bbc3ed3d2d14071a0982b85dffd9685c5e599",
+      "mtime_utc": "2026-10-27T09:59:22.8410926Z",
+      "bytes": 644,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\fused-groups-python-r01.log.json"
+    },
+    {
+      "sha256": "ed0afc5ac7f9cd2f4883dbfda600a95a63462a8de7b0504ddc9b1fb340ac4b7a",
+      "mtime_utc": "2026-10-27T09:43:45.8835065Z",
+      "bytes": 1007,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\fused-local-python-r01.log"
+    },
+    {
+      "sha256": "f37bf53f16d56974162973328fc9e33d77263aca674e9aa4860ef696749a967c",
+      "mtime_utc": "2026-10-27T09:43:46.3977502Z",
+      "bytes": 636,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\fused-local-python-r01.log.json"
+    },
+    {
+      "sha256": "51bf444a88d2f934071ab75553b2ec801bc1839555eb657a83dbb5d54a22b252",
+      "mtime_utc": "2026-10-27T10:35:05.7165111Z",
+      "bytes": 1088,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\fused-response-python-r01.log"
+    },
+    {
+      "sha256": "868e02a7593eab2534d2f72f70ed0c51cb2bf50998a05c83850cee8210f08dd2",
+      "mtime_utc": "2026-10-27T10:35:06.2679626Z",
+      "bytes": 648,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\fused-response-python-r01.log.json"
+    },
+    {
+      "sha256": "755a4696e50f90150c0755d93b8d39649b68c81c7d9e048d6e112c5aa063ddd3",
+      "mtime_utc": "2026-10-27T10:20:17.1158075Z",
+      "bytes": 1007,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\fused-transforms-python-r01.log"
+    },
+    {
+      "sha256": "4ef771b74de2368648952b3cf16b641b358635434941c91c2bfffeca3ff12d3d",
+      "mtime_utc": "2026-10-27T10:20:17.7199785Z",
+      "bytes": 644,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\fused-transforms-python-r01.log.json"
+    },
+    {
+      "sha256": "5c9ea6746e8340f0fa8d47c47b5bcce0722abb9ac97f3f20b1da4ea201da1ec9",
+      "mtime_utc": "2026-10-27T07:05:05.9818266Z",
+      "bytes": 939,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\gates-published-baseline-r01.log"
+    },
+    {
+      "sha256": "c72d72b46e1226eb1b0acea54ffc288e03685c1ea4ef017f0626f570876cff28",
+      "mtime_utc": "2026-10-27T07:05:06.3502522Z",
+      "bytes": 664,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\gates-published-baseline-r01.log.json"
+    },
+    {
+      "sha256": "f0a1c3d0618146ce420029b8fe155c62dc9dceeff3cee5d78272ec0ea35e3e0c",
+      "mtime_utc": "2026-10-27T07:16:17.3998901Z",
+      "bytes": 1563,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\gates-published-baseline-r02.log"
+    },
+    {
+      "sha256": "2ddffe0bbb1f49358f588f0e02f4e59aa0870db227d020b84bfcd49871f31970",
+      "mtime_utc": "2026-10-27T07:16:17.7406235Z",
+      "bytes": 806,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\gates-published-baseline-r02.log.json"
+    },
+    {
+      "sha256": "303a252698ee094d9186588c3fda928e4b5992b0548de4503529eed3b852b20c",
+      "mtime_utc": "2026-10-27T07:02:14.8952615Z",
+      "bytes": 2155,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\gates-python-r01.log"
+    },
+    {
+      "sha256": "50d2e7459f9da8581e953032d44c7ef81aec88ba8f16325b26f95435303f34bd",
+      "mtime_utc": "2026-10-27T07:02:15.5388996Z",
+      "bytes": 679,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\gates-python-r01.log.json"
+    },
+    {
+      "sha256": "46e2922e4f1b06eb2ed47d8c923cb269a803a14a4d0cfd6f9b93cde6194d18a9",
+      "mtime_utc": "2026-10-27T07:44:19.2145134Z",
+      "bytes": 843,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\groups-python-r01.log"
+    },
+    {
+      "sha256": "4404910dcb77dda59f3b9277b6ab291938d3255b5c649f5a424c872eff3a334b",
+      "mtime_utc": "2026-10-27T07:44:19.8101100Z",
+      "bytes": 585,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\groups-python-r01.log.json"
+    },
+    {
+      "sha256": "0412e5c4cffeaa5860ff1a85cbf2f3da39ebf9736f1a51fd6a1b98ea094f70ed",
+      "mtime_utc": "2026-10-27T07:04:58.6435905Z",
+      "bytes": 416,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\published_baseline_plugin.py"
+    },
+    {
+      "sha256": "27f9e8908a3d4730d4d0a53ed0d1058bb1045d8371fbb1dece497721c84615bb",
+      "mtime_utc": "2026-10-27T15:22:27.1766244Z",
+      "bytes": 16865,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\report-body.txt"
+    },
+    {
+      "sha256": "8d8fa1a6177002995b60630a7ae1b188560dd75637960f0ddc2392fe324ca59f",
+      "mtime_utc": "2026-10-27T08:07:09.8258968Z",
+      "bytes": 926,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\response-components-python-r01.log"
+    },
+    {
+      "sha256": "9016249f8377cd2c69fcb3069b6ef158dec40118828718452c95449a1a53a5f0",
+      "mtime_utc": "2026-10-27T08:07:10.5720687Z",
+      "bytes": 651,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\response-components-python-r01.log.json"
+    },
+    {
+      "sha256": "5682ae86dadeff8329e23cb8cc84f787feb903297e42d6f2a2d205e3aaf87cfe",
+      "mtime_utc": "2026-10-27T08:46:27.5385692Z",
+      "bytes": 843,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\response-group-python-r01.log"
+    },
+    {
+      "sha256": "3c22dd76c4656bac3b57302f66aa9e86a40d7722d9f57558debed93c880a8df7",
+      "mtime_utc": "2026-10-27T08:46:28.1077618Z",
+      "bytes": 588,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\response-group-python-r01.log.json"
+    },
+    {
+      "sha256": "a4a96d6e4e9b895d0a646f90873349a87c4b1331432e4d0e31bcf955d23db85c",
+      "mtime_utc": "2026-10-27T08:40:22.8727104Z",
+      "bytes": 843,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\response-query-python-r01.log"
+    },
+    {
+      "sha256": "c78e68f047608578b2e942a39995b58e2d052a6d30521cc90f94a95e7971cbae",
+      "mtime_utc": "2026-10-27T08:40:23.5929220Z",
+      "bytes": 588,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\response-query-python-r01.log.json"
+    },
+    {
+      "sha256": "08ef207e01f97280af20bc8a4fa621abd0dd26d9b1fdb757ac6261ff99b1b84d",
+      "mtime_utc": "2026-10-27T07:37:50.5581768Z",
+      "bytes": 762,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\sparse-python-r01.log"
+    },
+    {
+      "sha256": "d1998ac438dceed3ad73cbc71cc344f4e360c795699bff0ccfb01e8ba5ffc5af",
+      "mtime_utc": "2026-10-27T07:37:51.0567598Z",
+      "bytes": 590,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\sparse-python-r01.log.json"
+    },
+    {
+      "sha256": "3772b187eeaac321330895cfe1c9d6b887e534c8195266ce0697ad4013a73dcb",
+      "mtime_utc": "2026-10-27T09:25:14.8415001Z",
+      "bytes": 926,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\stock-cursor-python-r01.log"
+    },
+    {
+      "sha256": "aa445e16eb01d8249d9bbfcf7728b53323191d54c4b909d8f2e710f8eb799488",
+      "mtime_utc": "2026-10-27T09:25:15.4321795Z",
+      "bytes": 637,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\stock-cursor-python-r01.log.json"
+    },
+    {
+      "sha256": "29b04b9cd64740484c6d54fd85f6d3a66c97ff69da8d043fe380cf60ae5acce1",
+      "mtime_utc": "2026-10-27T07:05:00.3574698Z",
+      "bytes": 979,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine\\__pycache__\\published_baseline_plugin.cpython-313-pytest-9.1.1.pyc"
+    },
+    {
+      "sha256": "4b81cab6786ba2b5d8106e1dac61e7475239a6464ab992b25fb92aa8b9d8bb10",
+      "mtime_utc": "2026-10-27T13:34:55.3126048Z",
+      "bytes": 780,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\parameter-transfer-r44\\compatibility-source-map.json"
+    },
+    {
+      "sha256": "4e990caba43503067cd645e95c69160397ead356ed94b350a67ebc9e06357b83",
+      "mtime_utc": "2026-10-27T13:34:52.6405012Z",
+      "bytes": 13794,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\parameter-transfer-r44\\compatibility.json"
+    },
+    {
+      "sha256": "86af476daffd7609c89c98b6a8285b2bf012c3bff1b041dfc98ff02867f63a19",
+      "mtime_utc": "2026-10-27T13:29:54.1800427Z",
+      "bytes": 1657945,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\parameter-transfer-r44\\core.json"
+    },
+    {
+      "sha256": "54e125bb03831a1cbb471c555eebaa3bd931fa91768442a002269b691bca7a96",
+      "mtime_utc": "2026-10-27T13:34:54.7198061Z",
+      "bytes": 1932,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\parameter-transfer-r44\\empirical-proof.json"
+    },
+    {
+      "sha256": "82a5cf2d7171da74bd19d9df3a53879e6bb7c7697304399b707a92195518b4e6",
+      "mtime_utc": "2026-10-27T13:29:59.0520983Z",
+      "bytes": 2050086,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\parameter-transfer-r44\\f40.json"
+    },
+    {
+      "sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac",
+      "mtime_utc": "2026-10-27T13:22:51.9024620Z",
+      "bytes": 1356244,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\parameter-transfer-r44\\kernel.json"
+    },
+    {
+      "sha256": "8d739f1f3438a173b4d47e2ff545e49dfd9cee548fccdd65edd5d8c5236f7197",
+      "mtime_utc": "2026-10-27T13:34:53.5580505Z",
+      "bytes": 10528,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\parameter-transfer-r44\\logical-proof.json"
+    },
+    {
+      "sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+      "mtime_utc": "2026-10-27T13:22:50.5005717Z",
+      "bytes": 3079393,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\parameter-transfer-r44\\runtime.json"
+    },
+    {
+      "sha256": "f6feee54239a1661bda0b4b9c24c851f633cc7ed4fdc11c7c7f6c0705292febf",
+      "mtime_utc": "2026-10-27T13:22:54.1270451Z",
+      "bytes": 1995791,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\parameter-transfer-r44\\structural.json"
+    },
+    {
+      "sha256": "31b24d7cce984d1dc55c9ce6fc6df686afb509c69c10fbe1a72d1f4a6b5751d4",
+      "mtime_utc": "2026-10-27T13:30:04.0254470Z",
+      "bytes": 1449298,
+      "path": "D:\\MG\\pair-native-engine-20261027\\.artifacts\\parameter-transfer-r44\\t1.json"
+    },
+    {
+      "sha256": "05748a764638660e6b9fedeb47498c1e08a17b22b4a8955ef6dd7c4fa78b4335",
+      "mtime_utc": "2026-10-27T06:41:02.2457174Z",
+      "bytes": 1494,
+      "path": "D:\\MG\\pair-native-engine-20261027\\reports\\2026-10\\2026-10-27-pair-native-engine-evidence\\wangly-build-r02.json"
+    },
+    {
+      "sha256": "c03923d4a114ade38846430f8cd7b20bbde2c9fd6acd16d934b19d5d3db96e65",
+      "mtime_utc": "2026-10-27T06:41:03.1765041Z",
+      "bytes": 6261,
+      "path": "D:\\MG\\pair-native-engine-20261027\\reports\\2026-10\\2026-10-27-pair-native-engine-evidence\\wangly-bbo-guard-r02.json"
+    },
+    {
+      "sha256": "735e374dac39cfe37132fd5484f35b751f4286d77063ca20ee621d6304d861c8",
+      "mtime_utc": "2026-10-27T06:23:46.9870037Z",
+      "bytes": 3419,
+      "path": "D:\\MG\\pair-native-engine-20261027\\reports\\2026-10\\2026-10-27-pair-native-engine-evidence\\wenjie-bbo-cpu-r02.json"
+    }
+  ],
+  "command_references": [],
+  "root": "D:\\MG\\pair-native-engine-20261027",
+  "targets": [
+    "D:\\MG\\pair-native-engine-20261027\\.artifacts\\pair-native-engine",
+    "D:\\MG\\pair-native-engine-20261027\\.artifacts\\parameter-transfer-r44",
+    "D:\\MG\\pair-native-engine-20261027\\reports\\2026-10\\2026-10-27-pair-native-engine-evidence\\wangly-build-r02.json",
+    "D:\\MG\\pair-native-engine-20261027\\reports\\2026-10\\2026-10-27-pair-native-engine-evidence\\wangly-bbo-guard-r02.json",
+    "D:\\MG\\pair-native-engine-20261027\\reports\\2026-10\\2026-10-27-pair-native-engine-evidence\\wenjie-bbo-cpu-r02.json"
+  ],
+  "reason": "Final source, component metrics and Linux guards are published; original required Windows test records are retained. Parameter copies are frozen configuration duplicates and remain in the active wenjie worktree pending company retention.",
+  "logical_bytes": 11688737.0,
+  "schema_version": "pair-native-local-intermediate-cleanup-v1"
+}
