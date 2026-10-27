@@ -6,7 +6,7 @@
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
 - 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
-- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027` 当前为 `bd3589b50a5e69adeaa3020e54a06426a8b12d71`，`/tmp/wangly-pair-engine-20261027` 为 `d924446884745192b1c9e7b93cf9e5eca59159e4`。基础检出约 30 MiB，包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
+- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `9bd59211a516aa9567eeaf3b668e3c25b9ba30fa`，占用各约 43 MiB。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
 - 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
 - 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
 - 重计算和构建通过 `heavy_task` 串行；100 GiB scope、16 核账户总预算。输入只驻留公司服务器内存；持久结果只留有界派生比较、身份、计数、资源与编译凭证。
@@ -94,7 +94,7 @@ E0 本身没有修改计算，组件前后 CPU 不适用；没有新增跨版本
 
 E0 盘点和 E1 Linux 凭证已随 `ac9664e93a31b3c34e8f6e281869366ce29562de` 进入本机 main 并推送。E2 在本节记录后直接实施；当前没有等待设计审批。
 
-输入以逐股只读列数组表示：身份/序号/ns 时间/CSR 偏移为 int64，side/type/lane/sequence 为小整数，数量、tick 投影和尺度为 float64。Python 持有 ndarray 的所有权，ctypes 的 C ABI 借用连续 buffer；每次调用保留全部引用到 C++ 返回，C++ 不保存借用指针。现有准备、回放、quote 校验与事务入口继续复用。
+输入以逐股只读列数组表示：身份/序号/ns 时间/CSR 偏移为 int64，side/type/lane/sequence 为小整数，数量、tick 投影和尺度为 float64。Python 持有 ndarray 的所有权，ctypes 的 C ABI 借用连续 buffer；普通调用保留引用到返回，逐股索引句柄则由 Python 绑定保持输入引用到句柄销毁。现有准备、回放、quote 校验与事务入口继续复用。
 
 接口分为可单独核对的原生模块：窗口与门槛、多签名打分、局部最佳、响应/BBO、分组/burst、F40 与匹配。先让每个模块输出现行数组，用 E1 核对；再由逐股执行状态在同一个候选循环内调用它们，释放候选临时列，只保留需要的锚点、充分统计和正边图。最终 DataFrame 只在输出处生成。正边图不能用有损 cap 截断；超预算明确失败或按已经授权的 Python 回退重算，不能静默丢边。
 
@@ -161,7 +161,7 @@ BBO 组件 CPU 约降 24.2%，局部选择约降 65.7%。两项是预热后的�
 
 Windows 的候选流/门槛相关批次为 45 通过、3 项旧冻结参照 dtype 不同；这 3 项在已发布 `9e71edf8` 模块上逐项复现，差异是旧参照默认 `datetime64[s/us]` 与当前规范候选 `datetime64[ns]`。没有关闭 dtype 检查或改写科学输出；构造候选和窗口枚举函数的 AST 与基线一致。当前 Python 对照及原生门槛逐值核对通过，旧冻结参照测试不能充当本次通过凭证。[环境与复现记录](2026-10-27-pair-native-engine-evidence/gates-windows-baseline.json)。
 
-### 待完成工作
+### E3：工作区与线程配置
 
 评分批工作区控制与线程任务配置传递已在 `3864e8d36dfea88c37eda20d274df399b738e404` 进入本机 main 并推送。超预算批次按连续区间借用 Arrow/NumPy buffer，不复制整个批次，保持原候选顺序、外部批次数和候选总数；评分输出仍受配置上限约束。两个现有线程池入口显式复制任务上下文，沿用同一资源账本。Windows 51 通过、68 原生项跳过；wenjie 指定提交通过 119 项（5.61 秒），包含 1 行/3 行切分、赢家和分组核对、完整整数身份及线程任务开关传递，见 [guard](2026-10-27-pair-native-engine-evidence/wenjie-tiling-guard-r02.json)。这是执行合同修复，不单列 CPU 提速。
 
@@ -229,9 +229,17 @@ Windows 默认关闭检查 46 通过、126 原生项跳过；两台各 190 通�
 
 250,000 合成候选、2053 个冲击、3 条规则：当前 Python/Numba 完整查询 CPU 0.066048762 秒、墙钟 0.066051800 秒；C++ 冷入口含索引检查和缓存分配为 0.058900833/0.058901230 秒，约降 10.8%；热入口为 0.054891708/0.054892369 秒，约降 16.9%。本例缓存保留 58,720,592 字节，不能用这组重复动作分布代替真实重股性能。两台源码 SHA `2cfa9203f50562103057384791f941a1fba86d7cf1566b6bc954eee08d0af717`、库 SHA `4213c34f5f74cb8216fd792cb8b0fc2d8a0b517eeaeaade1015606bcac7f3e35` 相同。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r11.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r11.json)、[计时与比较](2026-10-27-pair-native-engine-evidence/wangly-response-query-cpu-r11.json)、[wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-response-query-guard-r11.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-response-query-guard-r11.json)保留完整记录。
 
+### E3：响应规则选择
+
+`9bd59211a516aa9567eeaf3b668e3c25b9ba30fa` 已进入本机 main、推送，并在两台本线检出运行。复用 `_response_group_scores_impl` 的 1/2 规则合同：乘一致性后截断、无冲击处理、零动作、上界，以及分数/冲击序号/来源码的同分顺序。普通与紧凑响应路径共用该原生入口，关闭开关仍使用现有 Numba。
+
+Windows 默认关闭检查 46 通过、128 原生项跳过；两台各 192 通过（wenjie 4.71 秒、wangly 5.00 秒）。新增 NaN/inf/正负零、超 2^53 序号与相同分数的规则选择检查；分数最大相对误差为 0，离散结果一致，边界翻转为空。250,000 合成行的现行 Numba CPU 0.001577775 秒、墙钟 0.001578698 秒，C++ 独立入口为 0.002582125/0.002583731 秒，CPU 增加约 63.7%。此结果不计作收益，单循环融合须再测包含调用与数组分配的整体边界。
+
+两台源码 SHA `85f65f2ee3c46e8679b6b987fd98a448ccdfd5d4a60fecf043364855a7506d63`、库 SHA `4d628473432d31606ef3fdacef3145f88502c0a9bed25aa3c0ac6b5a4c6bafa9` 相同。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r12.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r12.json)、[计时与比较](2026-10-27-pair-native-engine-evidence/wenjie-response-group-cpu-r12.json)、[wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-response-group-guard-r12.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-response-group-guard-r12.json)保留完整证据。
+
 ### 待完成工作
 
-基础条件与 general 窗口枚举、有惩罚 BBO 生产图、完整响应归约和模板库、transform、F42、最终输出与全部归约的单循环融合尚未完成。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态和 p=1 微秒对齐的响应查询已迁移，输入准备、图编排、遥测和候选列物化仍需合并到最终逐股循环。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+基础条件与 general 窗口枚举、有惩罚 BBO 生产图、响应最终状态与模板库、transform、F42、最终输出与全部归约的单循环融合尚未完成。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询和规则选择已迁移，输入准备、图编排、遥测和候选列物化仍需合并到最终逐股循环。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
 
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
 
