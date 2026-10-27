@@ -168,3 +168,15 @@ def test_arrow_nullable_integer_index_does_not_round_large_identity_values():
     assert not result['passed']
     assert result['discrete_differences'][0]['left']['value'] == 2**54+1
     assert result['discrete_identities']['left'] != result['discrete_identities']['right']
+
+
+def test_boundary_evidence_lists_declared_downstream_rows_within_float_tolerance():
+    left = pd.DataFrame(dict(winner=[7, 9], score=[1., 1.]))
+    right = pd.DataFrame(dict(winner=[8, 9], score=[1. + 1e-13, 1. + 2e-13]))
+    evidence = DecisionBoundary('winner', 0, 'tie', 1., 1., 1., 1., 1., downstream_rows=(1,))
+    result = frame_tolerance_comparison(left, right, boundaries=[evidence])
+    assert result['status'] == 'review_required'
+    assert {(row['row'], row['column']) for row in result['boundary_flips'][0]['downstream']} == {
+        (0, 'winner'), (0, 'score'), (1, 'score')}
+    with pytest.raises(ValueError, match='must exist'):
+        frame_tolerance_comparison(left, right, boundaries=[replace(evidence, downstream_rows=(2,))])

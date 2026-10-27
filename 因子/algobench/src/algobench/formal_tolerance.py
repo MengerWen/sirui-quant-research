@@ -31,6 +31,7 @@ class DecisionBoundary:
     median_nonzero: float
     left_key: object = None
     right_key: object = None
+    downstream_rows: tuple[int, ...] = ()
 
     def __post_init__(self):
         if self.kind not in ("threshold", "ranking", "tie"):
@@ -41,6 +42,10 @@ class DecisionBoundary:
                   self.right_boundary, self.median_nonzero)
         if not all(math.isfinite(x) for x in values) or self.median_nonzero < 0:
             raise ValueError("boundary evidence must be finite with a nonnegative median")
+        rows = tuple(self.downstream_rows)
+        if len(set(rows)) != len(rows) or any(type(row) is not int or row < 0 for row in rows):
+            raise ValueError('boundary downstream rows must be distinct nonnegative positions')
+        object.__setattr__(self, 'downstream_rows', rows)
 
 
 def _render(value):
@@ -164,14 +169,17 @@ def frame_tolerance_comparison(
     for boundary in boundaries:
         if not isinstance(boundary, DecisionBoundary) or boundary.row >= len(left) or boundary.column not in left:
             raise ValueError("boundary evidence must identify an existing aligned cell")
+        if any(row >= len(left) for row in boundary.downstream_rows):
+            raise ValueError('boundary downstream rows must exist in the aligned output')
         key = (boundary.column, boundary.row)
         if key in evidence:
             raise ValueError("duplicate boundary evidence")
         evidence[key] = boundary
     changes = {}
     boundary_rows = np.zeros(len(left), dtype=bool)
-    for _, row in evidence:
-        boundary_rows[row] = True
+    for boundary in evidence.values():
+        boundary_rows[boundary.row] = True
+        boundary_rows[list(boundary.downstream_rows)] = True
     discrete_names = []
     for column in left:
         a, b = left[column], right[column]
@@ -239,7 +247,9 @@ def frame_tolerance_comparison(
         if boundary is not None:
             used.add(key)
         if payload is not None:
-            result["boundary_flips"].append(dict(**row, **payload, downstream=changes[row["row"]]))
+            positions = tuple(dict.fromkeys((boundary.row, *boundary.downstream_rows)))
+            result["boundary_flips"].append(dict(**row, **payload,
+                downstream=[change for position in positions for change in changes.get(position, ())]))
     if evidence.keys() - used:
         raise ValueError("boundary evidence must correspond to a discrete value difference")
     if discrete_names:
