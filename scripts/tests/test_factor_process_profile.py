@@ -35,9 +35,10 @@ def test_forkserver_workers_have_independent_cpu_profiles(tmp_path):
         import pytest
         pytest.skip('formal worker start method is Linux forkserver')
     program = tmp_path / 'worker_program.py'
-    program.write_text('''import multiprocessing
+    program.write_text('''import multiprocessing,time
 from concurrent.futures import ProcessPoolExecutor
 def numerical_work(value):
+ time.sleep(.05)
  return sum(i*i for i in range(value))
 if __name__ == '__main__':
  with ProcessPoolExecutor(max_workers=2,mp_context=multiprocessing.get_context('forkserver')) as pool:

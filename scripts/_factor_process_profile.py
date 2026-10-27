@@ -16,6 +16,13 @@ _installed = False
 _main_saved = False
 
 
+class _ForkHook:
+    pass
+
+
+_fork_hook = _ForkHook()
+
+
 def _save(profile, label):
     profile.disable()
     root = Path(os.environ['SIRUI_FACTOR_PROFILE_ROOT'])
@@ -46,7 +53,7 @@ def _start_main():
     _main_profile.enable()
 
 
-def _after_fork():
+def _after_fork(unused=None):
     _start_main()
     # multiprocessing workers exit through their finalizer registry, not atexit.
     from multiprocessing.util import Finalize
@@ -62,6 +69,9 @@ def install():
     if not root.is_dir():
         raise ValueError('diagnostic CPU profile directory is unavailable')
     atexit.register(_save_main)
+    from multiprocessing.util import register_after_fork
+    # multiprocessing clears inherited finalizers before invoking these hooks.
+    register_after_fork(_fork_hook, _after_fork)
     if hasattr(os, 'register_at_fork'):
-        os.register_at_fork(after_in_child=_after_fork)
+        os.register_at_fork(after_in_child=_start_main)
     _start_main()
