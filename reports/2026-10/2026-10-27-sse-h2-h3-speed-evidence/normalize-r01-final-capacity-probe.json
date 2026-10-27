@@ -1,0 +1,116 @@
+{
+  "schema_version": "sse-final-capacity-equivalent-check-v1",
+  "output_root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01",
+  "run_revision": "192f711ec3c9d4665fc4c0a6aacacf3455b9786a",
+  "complete_sha256": "f1f76838e5866d617ba3553f16101c83373c6c6538a4eb6c5e406d812cf9a7f8",
+  "check_revision": "ddf352e414e08f37e90b4daa3cc7fca0bc7e14b9",
+  "capacity": {
+    "account": {
+      "name": "wenjie",
+      "size": 143492891370,
+      "objects": 214056,
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 113257,
+        "BETWEEN_1024_B_AND_64_KB": 84481,
+        "BETWEEN_10_MB_AND_64_MB": 2910,
+        "BETWEEN_128_MB_AND_512_MB": 63,
+        "BETWEEN_1_MB_AND_10_MB": 13215,
+        "BETWEEN_256_KB_AND_512_KB": 3771,
+        "BETWEEN_512_KB_AND_1_MB": 6062,
+        "BETWEEN_64_KB_AND_256_KB": 18943,
+        "BETWEEN_64_MB_AND_128_MB": 78,
+        "GREATER_THAN_512_MB": 7,
+        "LESS_THAN_1024_B": 84526
+      },
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 214056
+      },
+      "details": {
+        "versioning": false,
+        "versioningSuspended": false,
+        "locking": false,
+        "replication": false,
+        "tags": null,
+        "quota": {
+          "quota": 644245094400,
+          "size": 0,
+          "rate": 0,
+          "requests": 0,
+          "quotatype": "hard"
+        }
+      },
+      "prefixUsage": {
+        ".cache": 0,
+        ".cache/": 0,
+        ".venvs": 5702372844,
+        ".venvs/": 0,
+        "bin": 66144008,
+        "bin/": 0,
+        "data/": 0,
+        "outputs": 137229256994,
+        "outputs/": 0,
+        "python-envs": 163568796,
+        "python-envs/": 0,
+        "scratch": 59134966,
+        "scratch/": 0,
+        "sirui-quant-research": 190880428,
+        "sirui-quant-research-a4f9d35": 32379764,
+        "sirui-quant-research-a4f9d35/": 0,
+        "sirui-quant-research-zero-pair": 29054485,
+        "sirui-quant-research-zero-pair/": 0,
+        "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+        "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+        "sirui-quant-research/": 0,
+        "tmp/": 0
+      },
+      "created": "2026-07-13T07:29:58.833312257Z",
+      "access": {
+        "read": true,
+        "write": true
+      }
+    },
+    "known_write_bytes": 6298029012,
+    "objects": 548,
+    "envelope_bytes": 8000000000,
+    "conservative_peak_bytes": 229790920382,
+    "hard_quota_bytes": 644245094400,
+    "system": {
+      "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6101104  10000000 10000000          125155       0       0        \n",
+      "available_bytes": 3992469504
+    },
+    "control_bytes": 3007858,
+    "hot_bytes": 80191012,
+    "control_limit_bytes": 67108864,
+    "required_system_free_bytes": 3285326478,
+    "completed": 3,
+    "kernel": {
+      "written_bytes": 59666841,
+      "forecast_bytes": null,
+      "envelope_bytes": 5000000000
+    },
+    "structural": {
+      "written_bytes": 665485313,
+      "forecast_bytes": null,
+      "envelope_bytes": 320000000000
+    },
+    "active_wall_seconds": 0.03020823746919632,
+    "cpu_seconds": 0.01243015000000014
+  },
+  "published_reference": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/final_capacity.json",
+    "sha256": "f3e8273091b25b8cbf47be1e45efdb14e95a87021a13c682f659ac75719c742e",
+    "bytes": 2862
+  },
+  "seconds": 0.8994611818343401,
+  "cpu_seconds": 0.11304200000000009,
+  "raw_queries": 0,
+  "numerical_recomputations": 0,
+  "intended_use": "control_only_change_reuses_accepted_numerical_run_under_proportional_checks",
+  "content_sha256": "c2ecee2f67e1a69ae825af76bfc6d1dbc19caea700f7cd4c56989286e3438ecb"
+}

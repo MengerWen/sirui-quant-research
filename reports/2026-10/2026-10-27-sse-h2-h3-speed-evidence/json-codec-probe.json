@@ -1,0 +1,100 @@
+{
+  "records": [
+    {
+      "phase": "kernel",
+      "date": "2024-02-22",
+      "kind": "receipt",
+      "raw_bytes": 5831971,
+      "gzip_bytes": 618467,
+      "cpu_seconds": 0.021520201999999933
+    },
+    {
+      "phase": "kernel",
+      "date": "2024-02-22",
+      "kind": "stocks",
+      "raw_bytes": 16842761,
+      "gzip_bytes": 2937475,
+      "cpu_seconds": 0.08783271100000001
+    },
+    {
+      "phase": "kernel",
+      "date": "2025-02-10",
+      "kind": "receipt",
+      "raw_bytes": 5867368,
+      "gzip_bytes": 625618,
+      "cpu_seconds": 0.020392722999999835
+    },
+    {
+      "phase": "kernel",
+      "date": "2025-02-10",
+      "kind": "stocks",
+      "raw_bytes": 16926499,
+      "gzip_bytes": 2965149,
+      "cpu_seconds": 0.086210377
+    },
+    {
+      "phase": "kernel",
+      "date": "2026-06-10",
+      "kind": "receipt",
+      "raw_bytes": 5976000,
+      "gzip_bytes": 649219,
+      "cpu_seconds": 0.020719410000000105
+    },
+    {
+      "phase": "kernel",
+      "date": "2026-06-10",
+      "kind": "stocks",
+      "raw_bytes": 17216703,
+      "gzip_bytes": 3031484,
+      "cpu_seconds": 0.09156761499999999
+    },
+    {
+      "phase": "structural",
+      "date": "2024-02-22",
+      "kind": "receipt",
+      "raw_bytes": 12371,
+      "gzip_bytes": 3417,
+      "cpu_seconds": 0.00018741800000010578
+    },
+    {
+      "phase": "structural",
+      "date": "2024-02-22",
+      "kind": "stocks",
+      "raw_bytes": 20177968,
+      "gzip_bytes": 3803792,
+      "cpu_seconds": 0.10999495700000006
+    },
+    {
+      "phase": "structural",
+      "date": "2025-02-10",
+      "kind": "receipt",
+      "raw_bytes": 9645,
+      "gzip_bytes": 3043,
+      "cpu_seconds": 0.0001740390000000147
+    },
+    {
+      "phase": "structural",
+      "date": "2025-02-10",
+      "kind": "stocks",
+      "raw_bytes": 20276751,
+      "gzip_bytes": 3864698,
+      "cpu_seconds": 0.1149965690000001
+    },
+    {
+      "phase": "structural",
+      "date": "2026-06-10",
+      "kind": "receipt",
+      "raw_bytes": 9477,
+      "gzip_bytes": 2954,
+      "cpu_seconds": 0.00017072900000014712
+    },
+    {
+      "phase": "structural",
+      "date": "2026-06-10",
+      "kind": "stocks",
+      "raw_bytes": 20634020,
+      "gzip_bytes": 3967584,
+      "cpu_seconds": 0.12014184899999991
+    }
+  ]
+}

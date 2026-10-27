@@ -1,0 +1,15 @@
+{
+  "complete": true,
+  "plan_sha256": "f4d31e7494eacc211c6876b032f2892012b983d3077caf0f5b2356d2d2acdd6d",
+  "removed_files": 45,
+  "removed_bytes": 24666634,
+  "retained_archive": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles.tar.gz",
+    "sha256": "949ee10d5fcbf242aa8b92e24d2ff2161c00438f689bc034d8e47ab6ea1ab6ed",
+    "bytes": 7693686,
+    "files": 44,
+    "intended_use": "function_cpu_call_graph_evidence_for_engine_handoff",
+    "content_sha256": "c5686f716596a5949a2a2530ead00f5edc58f7ee622cb9858948e2344f02a6ac"
+  },
+  "content_sha256": "9a7ba0f2500032630878c2ca2d7f41a57f9947a6c95bc73b4f0f8260f01e81ba"
+}

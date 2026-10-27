@@ -1,0 +1,479 @@
+{
+  "schema_version": "sse-f40-completed-cache-retention-v1",
+  "bucket": "wenjie",
+  "allowed_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/f40/f40_episode_cache/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/f40/f40_episode_cache/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/f40/f40_episode_cache/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/f40/f40_episode_cache/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/f40/f40_episode_cache/"
+  ],
+  "retained": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/FROZEN_KERNEL_SCALE_BUNDLE.json",
+      "sha256": "baf1cbe13164eba493b5926d83b21000f994c39e9573d6759ac224390a625bec"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/FROZEN_STRUCTURAL_BUNDLE.json",
+      "sha256": "26f11de753a8cd882d10dbf1f565b29de8cab390ad99c83999cfb47c32968f0e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/FROZEN_KERNEL_SCALE_BUNDLE.json",
+      "sha256": "91a98ae2e647e6efde642afc31e0a237544ef2cd363bf3df1730b3d7204beddd"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/FROZEN_STRUCTURAL_BUNDLE.json",
+      "sha256": "71bd1558e5f72959b6bbb24366a698029d18da3c5b2945d20516c3d2b5fe2bc7"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/FROZEN_KERNEL_SCALE_BUNDLE.json",
+      "sha256": "7154443119ddd608b7e96fde3a0de4c3a710087da4b192a9011a7ea04d4adfa4"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/FROZEN_STRUCTURAL_BUNDLE.json",
+      "sha256": "60099f40b053f295f0d89d4a04bbbc24560d218e02c7c71849a664d4cf00695c"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/FROZEN_KERNEL_SCALE_BUNDLE.json",
+      "sha256": "9b684a6d92c506505368d5d0992a76fcdb4aeb66bfb4ae2d79ac95b49d1c14a7"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/FROZEN_STRUCTURAL_BUNDLE.json",
+      "sha256": "45438da5afc036f5c255a2fad040cb7bdf7de6a62eaafced5bd63c67794abbc8"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/FROZEN_KERNEL_SCALE_BUNDLE.json",
+      "sha256": "ebdb3d4d66dbcafdf2c180dc24b34cd1bcf55b6b494381ccc05147edeb9a1182"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/FROZEN_STRUCTURAL_BUNDLE.json",
+      "sha256": "fdc0c329901233bb1c3c6b94d66931adfc755c3f7b8d2ae999ef17cc82e15318"
+    }
+  ],
+  "entries": [
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62863409,
+        "etag": "\"5701d377a43ad3b15a8fdd1f9a2c2f2b-4\"",
+        "modified": "Tue, 27 Oct 2026 04:32:57 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "baseline-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "721e5c185c81d5084d21118e9cbdae768c0e8d13e3d64adcd388157ad87bc800",
+      "sha256": "762468cdf7cb67aa9b9ca42f2a33b09da4625015a96b3c10dd62960abf950d79"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/manifest.json",
+        "bytes": 896047,
+        "etag": "\"d64931449132d1da625da3436d5d680a\"",
+        "modified": "Tue, 27 Oct 2026 04:32:57 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "baseline-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "721e5c185c81d5084d21118e9cbdae768c0e8d13e3d64adcd388157ad87bc800",
+      "sha256": "86abeec822ba3a5917068b879580e1ea8abe20ffdee055b0e79517fb655fbaa0"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 94110086,
+        "etag": "\"b82b2a3e9ba8c58598e6bb3d25ff7cb0-6\"",
+        "modified": "Tue, 27 Oct 2026 04:34:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "baseline-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "721e5c185c81d5084d21118e9cbdae768c0e8d13e3d64adcd388157ad87bc800",
+      "sha256": "2f31fd282303cef17a87300d6854229af5709ccb8eaec8edcb242ebe74003389"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/manifest.json",
+        "bytes": 900790,
+        "etag": "\"32984da51a14f6b7aab6a8fb221cb56d\"",
+        "modified": "Tue, 27 Oct 2026 04:34:43 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "baseline-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "721e5c185c81d5084d21118e9cbdae768c0e8d13e3d64adcd388157ad87bc800",
+      "sha256": "5bb74beede93b22c9a54682d1d486a27a694054e40bcea18efc98cc5cb7464b6"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131339096,
+        "etag": "\"bde4efd203b0d0bf86c0413a580df64a-8\"",
+        "modified": "Tue, 27 Oct 2026 04:36:27 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "baseline-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "721e5c185c81d5084d21118e9cbdae768c0e8d13e3d64adcd388157ad87bc800",
+      "sha256": "8ff3e4fbbf930d9e92f7af3cf1bba768540619718dc958c86986581afa4a8ff9"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/manifest.json",
+        "bytes": 916136,
+        "etag": "\"f29404ea1e7ff81c2c111617dd78a03d\"",
+        "modified": "Tue, 27 Oct 2026 04:36:28 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "baseline-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "721e5c185c81d5084d21118e9cbdae768c0e8d13e3d64adcd388157ad87bc800",
+      "sha256": "222a1c77108576bb28a1f8711fe0be49ca93097f40d4d5b273fc9118bf895be2"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62729174,
+        "etag": "\"a6e7be10d069531958ee009b06fdaece-4\"",
+        "modified": "Tue, 27 Oct 2026 04:56:13 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "overlap-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "ae93ab38847c941b2dcf0ceb6e8d730f194b27e52340517fec919fea2d1ba85f",
+      "sha256": "5c54761299da092f46d36f07505e1e8ebe9c36fac7a537e2f24124d0b132e7b1"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/manifest.json",
+        "bytes": 896046,
+        "etag": "\"0169201d46e3608ece2e7c8c87e6c1c4\"",
+        "modified": "Tue, 27 Oct 2026 04:56:14 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "overlap-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "ae93ab38847c941b2dcf0ceb6e8d730f194b27e52340517fec919fea2d1ba85f",
+      "sha256": "d97da465d93f0e6a3de227960489f49ad93d0994acd7eb23e04e89591ee697a5"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 94129184,
+        "etag": "\"8715347ac618c66b398ae5cc49d97a86-6\"",
+        "modified": "Tue, 27 Oct 2026 04:56:19 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "overlap-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "ae93ab38847c941b2dcf0ceb6e8d730f194b27e52340517fec919fea2d1ba85f",
+      "sha256": "83291dba9e374ed71c0462cb4ca9b7d8162c46f8512ceaed94501d78bd093e79"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/manifest.json",
+        "bytes": 900787,
+        "etag": "\"6f2e05f4d9a6199306e3f25a5bb888f7\"",
+        "modified": "Tue, 27 Oct 2026 04:56:21 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "overlap-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "ae93ab38847c941b2dcf0ceb6e8d730f194b27e52340517fec919fea2d1ba85f",
+      "sha256": "6f407485178277a44a6dbbb9ce775ba215dffb566d143213fa5f1aeae78fd203"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131557694,
+        "etag": "\"00f850333d332e3e05e81cd8393dcbba-8\"",
+        "modified": "Tue, 27 Oct 2026 04:56:25 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "overlap-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "ae93ab38847c941b2dcf0ceb6e8d730f194b27e52340517fec919fea2d1ba85f",
+      "sha256": "88416f0fb7613819c0d9a47c23bbaef207c273e935f9a0d26f96ef7187356fa6"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/manifest.json",
+        "bytes": 916138,
+        "etag": "\"c2f7927bab73fd4240b1c627199d93fb\"",
+        "modified": "Tue, 27 Oct 2026 04:56:27 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "overlap-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "ae93ab38847c941b2dcf0ceb6e8d730f194b27e52340517fec919fea2d1ba85f",
+      "sha256": "be13de4cf08ee378d50c9a7288eb29ee68c249be11a3e61dcc7d37bd80afd320"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62732976,
+        "etag": "\"62188b58edd0652677032208a6ee3e74-4\"",
+        "modified": "Tue, 27 Oct 2026 05:24:56 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "cpu-fork-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "beeba23efc04163bbe8ac765acc61417d47316620beddc3124c93e33b2b7e767",
+      "sha256": "fb433deb5e0f0395c80bb09da49001d0df0134138769519f9089d2c74eaced5d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/manifest.json",
+        "bytes": 896049,
+        "etag": "\"81e5bcba9cd808320fec4b01359f6caf\"",
+        "modified": "Tue, 27 Oct 2026 05:24:57 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "cpu-fork-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "beeba23efc04163bbe8ac765acc61417d47316620beddc3124c93e33b2b7e767",
+      "sha256": "2a12b493864a95121a2c646206b3e5438269f4c0b3eecd14765398a0c1128d24"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 93987931,
+        "etag": "\"4e1bf210e3c26a591bb053739178fe4b-6\"",
+        "modified": "Tue, 27 Oct 2026 05:25:02 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "cpu-fork-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "beeba23efc04163bbe8ac765acc61417d47316620beddc3124c93e33b2b7e767",
+      "sha256": "e2489e43738ff85a044ae9d3109b070a617da604bcd6d0fdc4e52aba622b7453"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/manifest.json",
+        "bytes": 900790,
+        "etag": "\"61f7841d461818da9045dc06025e4bcb\"",
+        "modified": "Tue, 27 Oct 2026 05:25:07 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "cpu-fork-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "beeba23efc04163bbe8ac765acc61417d47316620beddc3124c93e33b2b7e767",
+      "sha256": "ee3f0722281392f6625c5a5b2c4d5f7489c588a7ebdd494f28620e2b03dc5063"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131431522,
+        "etag": "\"f82376377c00a7ec2090a0b6c4aba529-8\"",
+        "modified": "Tue, 27 Oct 2026 05:25:13 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "cpu-fork-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "beeba23efc04163bbe8ac765acc61417d47316620beddc3124c93e33b2b7e767",
+      "sha256": "9ff1bf129d738515c26c31dc2f0a4ad35f1edb9273164010bf71ec890c1fa8e1"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/manifest.json",
+        "bytes": 916139,
+        "etag": "\"65af41076c8f4103e496f5cbb4f15045\"",
+        "modified": "Tue, 27 Oct 2026 05:25:14 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "cpu-fork-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "beeba23efc04163bbe8ac765acc61417d47316620beddc3124c93e33b2b7e767",
+      "sha256": "464d86221d7cfe5b00176e6d1fc244c9e950851404e294794027b674213a1b5a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62788897,
+        "etag": "\"780ddd06a503781bdfca8819ec77cc8c-4\"",
+        "modified": "Tue, 27 Oct 2026 06:44:37 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "paging-v2-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "0c7f944f0a4ab3a60836b3a2e32c0c1bf7a2cf6b52fe7171b9309ec9f15fa217",
+      "sha256": "d6b4f0810000334c1e7ad6544e9a79339eeb8d6a2c9f9b1b94340bb5733e4b38"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/manifest.json",
+        "bytes": 896045,
+        "etag": "\"30d72856dd9bb9d7d7a19ee4f60525d5\"",
+        "modified": "Tue, 27 Oct 2026 06:44:38 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "paging-v2-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "0c7f944f0a4ab3a60836b3a2e32c0c1bf7a2cf6b52fe7171b9309ec9f15fa217",
+      "sha256": "6765bc6019def69b304a46ea9a0d88431f3a1632dc643719130a12918abe9088"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 94037677,
+        "etag": "\"72cfee695672cce908f1d75b44b75f41-6\"",
+        "modified": "Tue, 27 Oct 2026 06:44:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "paging-v2-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "0c7f944f0a4ab3a60836b3a2e32c0c1bf7a2cf6b52fe7171b9309ec9f15fa217",
+      "sha256": "1b02db4aa4138011bd27851ba26540224b779bd6b06cf351d6e62ed3049d00ce"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/manifest.json",
+        "bytes": 900789,
+        "etag": "\"e0e6d943cdbcd2f06e75c5143923c992\"",
+        "modified": "Tue, 27 Oct 2026 06:44:43 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "paging-v2-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "0c7f944f0a4ab3a60836b3a2e32c0c1bf7a2cf6b52fe7171b9309ec9f15fa217",
+      "sha256": "9bb89291100afccf5c8531d7ae163bc5e3a5021780b00ab759b731de22400d67"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131494169,
+        "etag": "\"1908e623fe5e610a3cc4a99d1ff8df40-8\"",
+        "modified": "Tue, 27 Oct 2026 06:44:48 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "paging-v2-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "0c7f944f0a4ab3a60836b3a2e32c0c1bf7a2cf6b52fe7171b9309ec9f15fa217",
+      "sha256": "90170d5411eac992b8c5a7681fbd30fbc4c9a4f36e4fa112215bea5811e6c154"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/manifest.json",
+        "bytes": 916140,
+        "etag": "\"883715c607c736c95ff2b02dc9907c75\"",
+        "modified": "Tue, 27 Oct 2026 06:44:49 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "paging-v2-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "0c7f944f0a4ab3a60836b3a2e32c0c1bf7a2cf6b52fe7171b9309ec9f15fa217",
+      "sha256": "15db099b51993bab2b1561186a39c3bc8151a5525df5a01c1c37779a116c840d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62719265,
+        "etag": "\"2e85b3563410044d5246b5bc43afc467-4\"",
+        "modified": "Tue, 27 Oct 2026 06:55:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "normalize-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "f1f76838e5866d617ba3553f16101c83373c6c6538a4eb6c5e406d812cf9a7f8",
+      "sha256": "45ca6a3b46f5712f5105cf2bcf84526ba6a7641f146c8c99fdeb2655efd36262"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/manifest.json",
+        "bytes": 896049,
+        "etag": "\"6a494f0e5b5e5430d0236c8b67584d52\"",
+        "modified": "Tue, 27 Oct 2026 06:55:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "normalize-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "f1f76838e5866d617ba3553f16101c83373c6c6538a4eb6c5e406d812cf9a7f8",
+      "sha256": "1dfc86a1be506bd1fe4e49c1dc150e415c1e6ab6c175d01ce466fee3c516b49f"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 94004724,
+        "etag": "\"b74155949e55d662fbaab751f0155ac0-6\"",
+        "modified": "Tue, 27 Oct 2026 06:55:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "normalize-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "f1f76838e5866d617ba3553f16101c83373c6c6538a4eb6c5e406d812cf9a7f8",
+      "sha256": "7a4552d84afa697cd74e32b4952a211a5b889ad6ae16f6d7282b17539535d804"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/manifest.json",
+        "bytes": 900788,
+        "etag": "\"baefceb870bff1be80a797558ae2d05f\"",
+        "modified": "Tue, 27 Oct 2026 06:55:25 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "normalize-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "f1f76838e5866d617ba3553f16101c83373c6c6538a4eb6c5e406d812cf9a7f8",
+      "sha256": "ad2a92664cee26967ba7109bd0b5758c1e9d54dd6a7845fb10d53ab745892c53"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131382296,
+        "etag": "\"3b817dc94356cd18a146efea11213278-8\"",
+        "modified": "Tue, 27 Oct 2026 06:55:30 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "normalize-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "f1f76838e5866d617ba3553f16101c83373c6c6538a4eb6c5e406d812cf9a7f8",
+      "sha256": "fe2f0e7fda85824b2e8f05759bfd09b6f70567629f99bf261b89b8ad47a3e5c1"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/manifest.json",
+        "bytes": 916138,
+        "etag": "\"15501a6558000bd96dd67883096df872\"",
+        "modified": "Tue, 27 Oct 2026 06:55:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "run": "normalize-r01",
+      "reason": "all_four_stages_and_runtime_accepted",
+      "complete_sha256": "f1f76838e5866d617ba3553f16101c83373c6c6538a4eb6c5e406d812cf9a7f8",
+      "sha256": "b20f305668b5a659bfcba4174550220bb4a037ff73db1e4489f21f00943e916b"
+    }
+  ],
+  "bytes": 1454872971,
+  "rebuild_from": "retained_original_f40_facts_and_frozen_episode_parameters",
+  "numerical_supports_receipts_facts_and_timing_retained": true,
+  "content_sha256": "77867009e40d650436b1fcf5cf724ec2b7c35b7465f13790cbcccaa01d2b116d"
+}

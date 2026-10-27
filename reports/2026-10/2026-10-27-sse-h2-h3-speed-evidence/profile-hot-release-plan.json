@@ -1,0 +1,332 @@
+{
+  "schema_version": "sse-profile-hot-copy-release-v1",
+  "root": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02",
+  "retained_archive": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles.tar.gz",
+    "sha256": "949ee10d5fcbf242aa8b92e24d2ff2161c00438f689bc034d8e47ab6ea1ab6ed",
+    "bytes": 7693686,
+    "files": 44,
+    "intended_use": "function_cpu_call_graph_evidence_for_engine_handoff",
+    "content_sha256": "c5686f716596a5949a2a2530ead00f5edc58f7ee622cb9858948e2344f02a6ac"
+  },
+  "files": [
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/clock-292448.pstats",
+      "bytes": 151805,
+      "sha256": "64e96c2dbdbe7f7650a1ca365909b12a2940c5220b9182e1b48d007210e4cba5",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/clock-292449.pstats",
+      "bytes": 151805,
+      "sha256": "a469a0c3fc8f47a4330734afe219f43f6cd08b8792cf5b0559759be0ce267481",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/clock-292450.pstats",
+      "bytes": 151980,
+      "sha256": "4f501d8296c843585e827738d7cc730866680002d003ecb26855a96b59eb3244",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/clock-292451.pstats",
+      "bytes": 151805,
+      "sha256": "b9fb2ee0b321f057e88e9d08f260ef3114084c984e35d940c28bc6e98888b8af",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/clock-292452.pstats",
+      "bytes": 151805,
+      "sha256": "745af27cc554724799f116595ecc917232d56d9151982bce51a01261e3cb884c",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/clock-292453.pstats",
+      "bytes": 151805,
+      "sha256": "1de01b6846835e8f01e2f3432f06dd23755fcda386d0c21ddb84d92b3f5c009d",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295124.pstats",
+      "bytes": 426787,
+      "sha256": "ed400e63ca68014d41500f0878ce744412518453221edba760af11375e8b04e3",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295143.pstats",
+      "bytes": 426787,
+      "sha256": "c0801da281691c9e9a8478f0b1201a1be1961aa8385fe3350dbf984f1aeab98d",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295144.pstats",
+      "bytes": 426787,
+      "sha256": "05312e436d697fdbaa360ed7df26276b2e91e9b55ae53664cb4f9a18131d13f5",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295147.pstats",
+      "bytes": 427161,
+      "sha256": "d0484667221f34667505fc3a1dcc5e4d77bfb74d76e3713f52e12ae963cb3944",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295152.pstats",
+      "bytes": 427161,
+      "sha256": "5e17bbef490208ccbd9146c89158d3dcb902e388c95de76988152fb7bd6f46c4",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295155.pstats",
+      "bytes": 426717,
+      "sha256": "b08756da53acf577c80f2c5de4f31a3b1224c25010d78c1698c9fee0be5ebea2",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295158.pstats",
+      "bytes": 427161,
+      "sha256": "f50849cb8bf143c9027818efd1516aa7b3160bccb65abaf1b61ed475902f166e",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295161.pstats",
+      "bytes": 426717,
+      "sha256": "454f8c393cae8fbe90db9646b19bf1bde956450c45686e4c2cf8aa27eb88a71a",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295162.pstats",
+      "bytes": 427161,
+      "sha256": "6902fa8bb60d35bbd66a2d83e0f35d07116066c2c3e0e33cc9baee0eeb61d601",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295165.pstats",
+      "bytes": 429064,
+      "sha256": "0c477a71bcd4978c864eb180f362060b0ba5b02055fe2c1a3b5f7a0fa6b34014",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295168.pstats",
+      "bytes": 429064,
+      "sha256": "b15b4c3138a6f9c204bc384b91385f6165df094c9a5fe6b14ee01ff08796bd17",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295172.pstats",
+      "bytes": 429134,
+      "sha256": "49f7a908e1d0d31d6e200a695268bf0beec43cf3c0acc65b40a087d697c184e8",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295177.pstats",
+      "bytes": 428898,
+      "sha256": "9b59214a7e29a842592c82b309fd01da1dbe4484cdb330c29f014caa95eee0dc",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295178.pstats",
+      "bytes": 428863,
+      "sha256": "f93e0d3a3852b4025d319988200fa9bf15f34f9d25006ac50c45bf78b74f9c0f",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295179.pstats",
+      "bytes": 428863,
+      "sha256": "fb6f8a703d71c2be6a60deca32ce59a1c56b447c98ee2ff9b60321647eaa35cc",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/kernel/stock-295180.pstats",
+      "bytes": 426717,
+      "sha256": "c60a8afd06b141bdfdb5b0093dd551b224d363c3cd68dfcafa7e1eb8a3841ae9",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/clock-311192.pstats",
+      "bytes": 151805,
+      "sha256": "3c4bd0f4728ad80b303a4dffee02db3c621dc67d7dd54a3bbba5e9fcc3008a98",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/clock-311193.pstats",
+      "bytes": 151805,
+      "sha256": "4ac941f127a92d70d3362bf2ec79404f6233e7af4866e88452286eef9ac466ed",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/clock-311194.pstats",
+      "bytes": 151980,
+      "sha256": "65de677416b168a1fcc548bb7c51650301c3423d4079f7d707873a82f47150ea",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/clock-311195.pstats",
+      "bytes": 151805,
+      "sha256": "1b0dea18f085e8eb490d544342bd6237645d701616cf86737acf31437add2c68",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/clock-311196.pstats",
+      "bytes": 151805,
+      "sha256": "b977f8d1bc4834cd62354a7e824697f28094ee6a2358a94f6876d857856475ce",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/clock-311200.pstats",
+      "bytes": 151805,
+      "sha256": "2af39af7bccb0b3ac6f661d5eda0c9d4ac0fe5bd727058d31d58019d5c1d9214",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313604.pstats",
+      "bytes": 519980,
+      "sha256": "9ccdad97bc575f1641d2007561cef0146dbba25b1999e8c499d21948835ee380",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313605.pstats",
+      "bytes": 518088,
+      "sha256": "728eab43ebb3ccdf51b8f595f3f8c1c9863501a19846e276006364bfc055c288",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313606.pstats",
+      "bytes": 520015,
+      "sha256": "63c892630ea30c02f32cf4aec9e194c3fde4f3197e5d9d4e1c3879b23ac758d5",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313607.pstats",
+      "bytes": 519910,
+      "sha256": "234398dd65379065e061dc83b0ccf86d2818266ddc752e843f04a92b73dd98d6",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313608.pstats",
+      "bytes": 519945,
+      "sha256": "e89248c790517d379b73beac6a01d0a727b4cefb66def1c0077aa4b0e8510750",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313611.pstats",
+      "bytes": 519910,
+      "sha256": "06fdbf328abdb8d2579fbd65f26967f1ac8f2a9aca0305c2e08844194660a51a",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313616.pstats",
+      "bytes": 519066,
+      "sha256": "b792252bc01e814620ee89555b7cf6b05a9885d32f48e16765aa9e08933b84b1",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313617.pstats",
+      "bytes": 519945,
+      "sha256": "b04b67716643900be5cc4777051084d42df01dfe45961d3ed092d0bb0dc57189",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313618.pstats",
+      "bytes": 518018,
+      "sha256": "eb76616997a3a24abbb3c33855106a1580be83e5a74ce34a61722bc41ddeb49c",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313619.pstats",
+      "bytes": 518018,
+      "sha256": "fd7f89b6e1e55fb47615d04042605529227b7fb4576fbcb694f5eb3426609006",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313620.pstats",
+      "bytes": 519910,
+      "sha256": "71a15298347b1b330509aff8560b46a0ed445344d29a438be9b2e1588046e54d",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313621.pstats",
+      "bytes": 519875,
+      "sha256": "6de38af936a4e572d8bf7cbabbe0a06921992348e29cef48b7d99b1de9230d9d",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313622.pstats",
+      "bytes": 519031,
+      "sha256": "e93591355e65282c6400d6014da40cb035d8a74778094a38eb27de4f08219e1c",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313623.pstats",
+      "bytes": 518018,
+      "sha256": "ad2d87beca652db3e96591100bbe4f4d69f59f2ebeb7f11d9936b96b54926bcf",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313624.pstats",
+      "bytes": 519031,
+      "sha256": "337d653790eb43338d96aae37bd4ae991c126e4d65f1187c8b067bc2dce717bc",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles/structural/stock-313625.pstats",
+      "bytes": 519136,
+      "sha256": "c4425da7b4a632f22eeaeeeb5cca6a2c38551fa0825c6011295a686bad8ca7c3",
+      "uid": 1005,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles.tar.gz",
+      "bytes": 7693686,
+      "sha256": "949ee10d5fcbf242aa8b92e24d2ff2161c00438f689bc034d8e47ab6ea1ab6ed",
+      "uid": 1005,
+      "device": 37
+    }
+  ],
+  "bytes": 24666634,
+  "scope": "exact_files_only",
+  "content_sha256": "f4d31e7494eacc211c6876b032f2892012b983d3077caf0f5b2356d2d2acdd6d"
+}

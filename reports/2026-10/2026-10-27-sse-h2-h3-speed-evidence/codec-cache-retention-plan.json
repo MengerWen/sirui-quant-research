@@ -1,0 +1,372 @@
+{
+  "schema_version": "sse-completed-cache-retention-v1",
+  "bucket": "wenjie",
+  "allowed_prefix": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/f40/f40_episode_cache/",
+  "entries": [
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62816976,
+        "etag": "\"d55bd01e7b23b7b07c0100ef550a7223-4\"",
+        "modified": "Tue, 27 Oct 2026 08:06:39 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d9e50a5e5fa1da601d3af90c2684258b7b147f8dcc6f2ad2905755563b375266",
+      "reason": "all_four_stages_runtime_and_comparison_accepted"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/manifest.json",
+        "bytes": 896042,
+        "etag": "\"4332c8b77e36a45f97ef7b3138d74bee\"",
+        "modified": "Tue, 27 Oct 2026 08:06:40 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "15d640546bf7c86d663c5262929ffe145b764a96dfb37ef056630975331c78a0",
+      "reason": "all_four_stages_runtime_and_comparison_accepted"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 94131115,
+        "etag": "\"244d72db5e6f75a9d6d2740a3fa50b13-6\"",
+        "modified": "Tue, 27 Oct 2026 08:06:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2140bbe5c5ba85a1c10f7092baa4fecfb075c9468c2a2c78671d8881e0b18782",
+      "reason": "all_four_stages_runtime_and_comparison_accepted"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/manifest.json",
+        "bytes": 900790,
+        "etag": "\"10f0696b7a854b76a48ff3a10cf43efb\"",
+        "modified": "Tue, 27 Oct 2026 08:06:46 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "70f1cf0e7c036cbb192270407951c83ff020f1ea5601e51f06174f4262b10248",
+      "reason": "all_four_stages_runtime_and_comparison_accepted"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131575715,
+        "etag": "\"3a8b48b64c54560bf67c26498fb58cac-8\"",
+        "modified": "Tue, 27 Oct 2026 08:06:51 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a9e7fff8260a81636787026bd2085e77b0298da9e7d8ab73d08e7898d9afef0b",
+      "reason": "all_four_stages_runtime_and_comparison_accepted"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/manifest.json",
+        "bytes": 916140,
+        "etag": "\"479ccd896940e139753add13d43702ef\"",
+        "modified": "Tue, 27 Oct 2026 08:06:53 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "41987236bcf5b37ccad00a06ab805e5a8a38f082206fce10f65ef2c6c1107030",
+      "reason": "all_four_stages_runtime_and_comparison_accepted"
+    }
+  ],
+  "retained": [
+    {
+      "phase": "kernel",
+      "date": "2024-02-22",
+      "artifact": "supports",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/kernel/2024-02-22/day_pack.arrow",
+        "bytes": 2671058,
+        "etag": "\"ca9d19fc57f8411c35f8e99125368293\"",
+        "modified": "Tue, 27 Oct 2026 08:02:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "897dc091be2eb351c5fc61df36b1945307f238f00bb503a08290f1bb82e1231b"
+    },
+    {
+      "phase": "kernel",
+      "date": "2024-02-22",
+      "artifact": "stocks",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/kernel/2024-02-22/stocks.json.gz",
+        "bytes": 2084497,
+        "etag": "\"5b2cd78b4c13b0735889f5234c2df7f8\"",
+        "modified": "Tue, 27 Oct 2026 08:02:04 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "04b49e7b161cf9188f670caf2103373ac9eaa9c2a2f53963bc4f8200a23a0d26"
+    },
+    {
+      "phase": "kernel",
+      "date": "2025-02-10",
+      "artifact": "supports",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/kernel/2025-02-10/day_pack.arrow",
+        "bytes": 2788018,
+        "etag": "\"55953d081098be8a7928e8c0d78f89ec\"",
+        "modified": "Tue, 27 Oct 2026 08:02:08 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "eceb99f6eeab3a11382c15a6ea8a6a4fe2c5efe9e38f0c4ec54775c110e2bb60"
+    },
+    {
+      "phase": "kernel",
+      "date": "2025-02-10",
+      "artifact": "stocks",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/kernel/2025-02-10/stocks.json.gz",
+        "bytes": 2113219,
+        "etag": "\"56c1f90d3a54d76bd853b515e8d2aa06\"",
+        "modified": "Tue, 27 Oct 2026 08:02:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "28b10106cc4f32549673d2c0da5ad6a6130a25f28899c28f1236bdfea636fbf5"
+    },
+    {
+      "phase": "kernel",
+      "date": "2026-06-10",
+      "artifact": "supports",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/kernel/2026-06-10/day_pack.arrow",
+        "bytes": 3221802,
+        "etag": "\"9031fd9b3417a2c1b75cf93e3739ac73\"",
+        "modified": "Tue, 27 Oct 2026 08:03:04 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "248e7677d5edcadec7a441a89973fb89c654c0a085756b6e29e637d15c1f5ceb"
+    },
+    {
+      "phase": "kernel",
+      "date": "2026-06-10",
+      "artifact": "stocks",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/kernel/2026-06-10/stocks.json.gz",
+        "bytes": 2169678,
+        "etag": "\"cc00a6d72e886db52583d48051caf88e\"",
+        "modified": "Tue, 27 Oct 2026 08:03:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3925462eea3d643ca8fd2cc3f5cca31c36c2963ea0ed5a719ab6697243b7665f"
+    },
+    {
+      "phase": "structural",
+      "date": "2024-02-22",
+      "artifact": "supports",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/structural/2024-02-22/day_pack.arrow",
+        "bytes": 47447250,
+        "etag": "\"66af1ccec9e0d73d043baa98b74988c3\"",
+        "modified": "Tue, 27 Oct 2026 08:04:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "cb2da9b728ab447fedf52b1f49b7e7fd518fb7a289db5cced77571522cb97893"
+    },
+    {
+      "phase": "structural",
+      "date": "2024-02-22",
+      "artifact": "f40_archive",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+        "bytes": 84167363,
+        "etag": "\"0bdb812612258ff01e785647473af80c\"",
+        "modified": "Tue, 27 Oct 2026 08:04:38 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c318071aa889b9875d87555a16dd8efb98b596b035ab15023de3d16d8a2b51be"
+    },
+    {
+      "phase": "structural",
+      "date": "2024-02-22",
+      "artifact": "f40_sources",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/structural/2024-02-22/f40_sources.json",
+        "bytes": 776270,
+        "etag": "\"0d6c83b6f80a2b4efe23a1adc3fa0f41\"",
+        "modified": "Tue, 27 Oct 2026 08:04:39 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "abed52530cdff2d655fb4825db65bfc043202fd1a574816b035d5e38849459f2"
+    },
+    {
+      "phase": "structural",
+      "date": "2024-02-22",
+      "artifact": "stocks",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/structural/2024-02-22/stocks.json.gz",
+        "bytes": 2851269,
+        "etag": "\"23cbbf0e797f1ca38cdcf7ba5f82222b\"",
+        "modified": "Tue, 27 Oct 2026 08:04:40 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ee9d9b8c4951bc57f8b234a067b79c28049e7eba343e23de61975c45d75d03d7"
+    },
+    {
+      "phase": "structural",
+      "date": "2025-02-10",
+      "artifact": "supports",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/structural/2025-02-10/day_pack.arrow",
+        "bytes": 65958154,
+        "etag": "\"28d8d455f5c1b96a53fdb3a8c8d5b7ce\"",
+        "modified": "Tue, 27 Oct 2026 08:04:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d23f7a05a43f35e8109ffc888f4ebeca742a5600fc30a3578b6b186613b11faf"
+    },
+    {
+      "phase": "structural",
+      "date": "2025-02-10",
+      "artifact": "f40_archive",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+        "bytes": 129298709,
+        "etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+        "modified": "Tue, 27 Oct 2026 08:04:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "936320be446de8f57c65d4f0a48c2998bb3f7dfd114bd9167ae10556a4853417"
+    },
+    {
+      "phase": "structural",
+      "date": "2025-02-10",
+      "artifact": "f40_sources",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/structural/2025-02-10/f40_sources.json",
+        "bytes": 780650,
+        "etag": "\"d4482364a0c2947f526b8d8fa0fe0aa1\"",
+        "modified": "Tue, 27 Oct 2026 08:04:45 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "5f820a331e7808331d1a0e451527f06003e489558f104355dc8801bb137b0b09"
+    },
+    {
+      "phase": "structural",
+      "date": "2025-02-10",
+      "artifact": "stocks",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/structural/2025-02-10/stocks.json.gz",
+        "bytes": 2906256,
+        "etag": "\"de7c86e31861a7ab99d40d18374f9cac\"",
+        "modified": "Tue, 27 Oct 2026 08:04:46 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "9f8a3e650efade488e7880814227d63ada0c4a02e37f2fbacf725b757145d35d"
+    },
+    {
+      "phase": "structural",
+      "date": "2026-06-10",
+      "artifact": "supports",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/structural/2026-06-10/day_pack.arrow",
+        "bytes": 95095482,
+        "etag": "\"c268829c30e2eaa3d4f8a5b3ea3688d0\"",
+        "modified": "Tue, 27 Oct 2026 08:06:15 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "20b1fb267a2d50947e9d831448d57b8e8fef3fe7fab804b8258ccaad6772ef81"
+    },
+    {
+      "phase": "structural",
+      "date": "2026-06-10",
+      "artifact": "f40_archive",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+        "bytes": 180078711,
+        "etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+        "modified": "Tue, 27 Oct 2026 08:06:20 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3323db4dcbea98ec6c9624545743d694d8c6579850888a586535607fdf618bfc"
+    },
+    {
+      "phase": "structural",
+      "date": "2026-06-10",
+      "artifact": "f40_sources",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/structural/2026-06-10/f40_sources.json",
+        "bytes": 793985,
+        "etag": "\"6539a337cd2935a4f3005f975a52a820\"",
+        "modified": "Tue, 27 Oct 2026 08:06:21 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "edcfca39f056cb6dfc4e056df09090c7acc147fa5d5254c7db8cc4924dc9dce8"
+    },
+    {
+      "phase": "structural",
+      "date": "2026-06-10",
+      "artifact": "stocks",
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/structural/2026-06-10/stocks.json.gz",
+        "bytes": 3001261,
+        "etag": "\"9a490b431b3ec70cb864af3e4f568a98\"",
+        "modified": "Tue, 27 Oct 2026 08:06:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6125e0eb10332853f9223da03c647c73ddeeb2287d563d12927762e02fad6094"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/COMPLETE.json",
+        "bytes": 984,
+        "etag": "\"68202614429b941ae3da4fb00fde216c\"",
+        "modified": "Tue, 27 Oct 2026 08:08:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "eb2f8d3d02dee999063fc538182a0d09c8c76ccc825db82a11e20297a6d5ac6a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/runtime_parameters.json",
+        "bytes": 868593,
+        "etag": "\"7a61295be1f5d21d3df6c33f86871b70\"",
+        "modified": "Tue, 27 Oct 2026 08:07:59 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e138770338f2f6bde72f89e24338668c15d34b21ab80420740a659756c5096a0"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/FROZEN_KERNEL_SCALE_BUNDLE.json",
+        "bytes": 3573,
+        "etag": "\"bbe94fa8fd0640c3346d78d5b77bb88e\"",
+        "modified": "Tue, 27 Oct 2026 08:03:14 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "070eaa7f0c0f111e98e1cb5fa98ad209d1d962a67ee821978c7c80ef786fa07d"
+    }
+  ],
+  "bytes": 291236778,
+  "complete_sha256": "c8cbfbfe85b702057c4d73797b6d1cb42795f8c497b337259f33e887a769c37f",
+  "comparison_sha256": "1f80b4551a711b382cfea1c8f1a82dd56a2603ba195279b8d356d516c20c2602",
+  "rebuild_from": "retained_original_f40_facts_and_frozen_episode_parameters",
+  "reference_outputs_receipts_timing_retained": true,
+  "content_sha256": "ab33f42497f945910925db7d14ab491416016acb0c424f0b37bf3ad7be1d963a"
+}

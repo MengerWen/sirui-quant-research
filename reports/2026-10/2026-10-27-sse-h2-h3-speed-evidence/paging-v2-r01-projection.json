@@ -1,0 +1,85 @@
+{
+  "schema_version": "sse-h2-h3-speed-projection-v1",
+  "attempt": "paging-v2-r01",
+  "method": "proxy_CPU_filled_pipeline_effective_cores_cold_SQL_date_count_followup",
+  "proxy_scale": 194.46184781037388,
+  "phases": {
+    "kernel": {
+      "cpu_seconds": 262034.06921018285,
+      "compute_lower_bound_seconds": 16377.129325636428,
+      "measured_extraction_wall_seconds": 11955.37022043352,
+      "cold_extraction_wall_seconds": 15407.625589006202,
+      "measured_wall_extrapolation_seconds": 18467.00982190352,
+      "overlap_days": 2,
+      "steady": {
+        "seconds": 42.81746603921056,
+        "cpu_seconds": 627.194965,
+        "effective_cores": 14.64811029278658,
+        "boundary": "after_first_compute_start_and_all_day_slots_occupied"
+      },
+      "cpu_proxy_backtest": {
+        "pearson": 0.9899345706390279,
+        "leave_one_out_relative_errors": [
+          -0.1706188754664576,
+          0.05667439461048884,
+          0.09360842109309231
+        ],
+        "maximum_absolute_relative_error": 0.1706188754664576
+      },
+      "serial_residual_seconds": 4932.488157583568,
+      "per_date_control_seconds": 532.3124039086202,
+      "fill_and_drain_seconds": 46.1053762473166,
+      "longest_observed_stock_seconds": 9.948112543672323,
+      "dates": [
+        "2024-02-22",
+        "2025-02-10",
+        "2026-06-10"
+      ]
+    },
+    "structural": {
+      "cpu_seconds": 417444.0807032523,
+      "compute_lower_bound_seconds": 26090.255043953268,
+      "measured_extraction_wall_seconds": 10635.121633984027,
+      "cold_extraction_wall_seconds": 15407.625589006202,
+      "measured_wall_extrapolation_seconds": 34850.95926564,
+      "overlap_days": 2,
+      "steady": {
+        "seconds": 87.90969306975603,
+        "cpu_seconds": 1108.915382,
+        "effective_cores": 12.614256099382345,
+        "boundary": "after_first_compute_start_and_all_day_slots_occupied"
+      },
+      "cpu_proxy_backtest": {
+        "pearson": 0.9770576853527086,
+        "leave_one_out_relative_errors": [
+          -0.14604930357011026,
+          0.12470838837727416,
+          0.014342045482273358
+        ],
+        "maximum_absolute_relative_error": 0.14604930357011026
+      },
+      "serial_residual_seconds": 13416.967195371497,
+      "per_date_control_seconds": 1699.8303243418534,
+      "fill_and_drain_seconds": 58.08901770785451,
+      "longest_observed_stock_seconds": 23.56333127990365,
+      "dates": [
+        "2024-02-22",
+        "2025-02-10",
+        "2026-06-10"
+      ]
+    }
+  },
+  "followup_measured_seconds": 107.71268846280873,
+  "followup_extrapolated_seconds": 21578.441922049347,
+  "fixed_seconds": 8.341711213812232,
+  "full_period_wall_seconds": 74904.75272080667,
+  "full_period_wall_hours": 20.806875755779632,
+  "lower_bound_seconds": 49822.082842152195,
+  "f40_cpu_in_lower_bound": true,
+  "gap_to_compute_lower_bound_seconds": 25082.66987865448,
+  "sql_limit": 3,
+  "cold_rows_per_second": 472075.2803531881,
+  "passed": false,
+  "second_pass_extraction_cache": "repeat_read_measured_cold_throughput_applied_to_both_passes",
+  "content_sha256": "033fdf224cd0124aed689a7029eb16ea1c8664138add87fced4237c02d3a7cd2"
+}

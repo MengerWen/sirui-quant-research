@@ -1,0 +1,30 @@
+{
+  "seconds": 73.76977134868503,
+  "cpu_seconds": 619.1443199999999,
+  "stages": {
+    "episode": {
+      "startup_wall_seconds": 0.08576948940753937,
+      "startup_cpu_seconds": 0.10781199999973978,
+      "wall_seconds": 5.4812129735946655,
+      "cpu_seconds": 40.98226899999963
+    },
+    "anchor": {
+      "startup_wall_seconds": 0.10034224949777126,
+      "startup_cpu_seconds": 0.12074500000016997,
+      "wall_seconds": 18.764092134311795,
+      "cpu_seconds": 104.08417000000009
+    },
+    "cost": {
+      "startup_wall_seconds": 0.0982395987957716,
+      "startup_cpu_seconds": 0.1208400000000438,
+      "wall_seconds": 12.292467704042792,
+      "cpu_seconds": 101.5848719999999
+    },
+    "match_1": {
+      "startup_wall_seconds": 0.10785656794905663,
+      "startup_cpu_seconds": 0.13240599999971892,
+      "wall_seconds": 35.87689150124788,
+      "cpu_seconds": 371.59954199999993
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "schema_version": "sse-completed-f40-cache-release-v1",
+  "plan_sha256": "77867009e40d650436b1fcf5cf724ec2b7c35b7465f13790cbcccaa01d2b116d",
+  "complete": true,
+  "removed_objects": 30,
+  "removed_bytes": 1454872971,
+  "retained_runs": [
+    {
+      "run": "baseline-r01",
+      "complete_sha256": "721e5c185c81d5084d21118e9cbdae768c0e8d13e3d64adcd388157ad87bc800"
+    },
+    {
+      "run": "overlap-r01",
+      "complete_sha256": "ae93ab38847c941b2dcf0ceb6e8d730f194b27e52340517fec919fea2d1ba85f"
+    },
+    {
+      "run": "cpu-fork-r01",
+      "complete_sha256": "beeba23efc04163bbe8ac765acc61417d47316620beddc3124c93e33b2b7e767"
+    },
+    {
+      "run": "paging-v2-r01",
+      "complete_sha256": "0c7f944f0a4ab3a60836b3a2e32c0c1bf7a2cf6b52fe7171b9309ec9f15fa217"
+    },
+    {
+      "run": "normalize-r01",
+      "complete_sha256": "f1f76838e5866d617ba3553f16101c83373c6c6538a4eb6c5e406d812cf9a7f8"
+    }
+  ],
+  "numerical_supports_facts_receipts_parameters_and_timings_preserved": true,
+  "content_sha256": "f604ad523ce23e3d70f8e04cfe2dc2966ea0c40413fa29809429c2387d7c4f91"
+}

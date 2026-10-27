@@ -1,0 +1,8 @@
+{
+  "complete": true,
+  "plan_sha256": "ab33f42497f945910925db7d14ab491416016acb0c424f0b37bf3ad7be1d963a",
+  "removed_objects": 6,
+  "removed_bytes": 291236778,
+  "retained_objects_verified": 21,
+  "content_sha256": "7b9ad42204b46d26470dfa12013c109cbdb38e6161a8351935b114dd358a25cf"
+}

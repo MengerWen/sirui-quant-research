@@ -1,0 +1,2017 @@
+{
+  "schema_version": "sse-speed-guard-time-ledger-v1",
+  "revision": "7630e0ac2ecf3897ac41fa11cd69fd7cdba71985",
+  "as_of_utc": "2026-10-27T08:13:38.754339+00:00",
+  "records": [
+    {
+      "name": "sse-h2-h3-anchor-r01",
+      "category": "correctness_and_stock_profiles",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-anchor-r01_20261027T044312Z_879609fc1796456eb26a934f86bdf106.json",
+      "manifest_sha256": "dc70dd0bc793ab5aa18d4994257d67155e2f6edb13157a6bede200ec4c08818d",
+      "start_ts": "2026-10-27T04:43:12.001739Z",
+      "end_ts": "2026-10-27T04:44:26.856276Z",
+      "exit_code": 1,
+      "active_seconds": 74.20480640046299,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 585.893497,
+      "trading_window": {
+        "active_wall_seconds": 74.66288320720196,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-anchor-r01-21bc325c.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000156,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-anchor-r02",
+      "category": "correctness_and_stock_profiles",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-anchor-r02_20261027T044618Z_70d5ad5d866540f8a6c0ed37d07c05cc.json",
+      "manifest_sha256": "e15d440e0d14515e8cdb29ebddab253ffb3d560a502ab5c2a1c20ac7a5cdfbbe",
+      "start_ts": "2026-10-27T04:46:18.761457Z",
+      "end_ts": "2026-10-27T04:49:14.811503Z",
+      "exit_code": 0,
+      "active_seconds": 175.39818734675646,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 401.237684,
+      "trading_window": {
+        "active_wall_seconds": 175.84527027606964,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-anchor-r02-17cc3c07.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000291,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-baseline-r01",
+      "category": "calibration_campaigns",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-baseline-r01_20261027T034407Z_5ab52544373d4438bfe5ad8f7d2310b9.json",
+      "manifest_sha256": "d991fd37c5aadf25d5661399bfca15021bff39565cdc35154b76adb5d8dce2ec",
+      "start_ts": "2026-10-27T03:44:07.491614Z",
+      "end_ts": "2026-10-27T03:48:02.123912Z",
+      "exit_code": 1,
+      "active_seconds": 234.40521321631968,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 1316.925985,
+      "trading_window": {
+        "active_wall_seconds": 234.43047017231584,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-baseline-r01-54e438d1.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000202,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-baseline-r02",
+      "category": "calibration_campaigns",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-baseline-r02_20261027T040232Z_0de9f0f3a2494ab2a9cbdefcc59ffeca.json",
+      "manifest_sha256": "bd0c899276afde1313382409d0fa936c6e13ec52f2883f5f07928c83c3e1c4d5",
+      "start_ts": "2026-10-27T04:02:32.373937Z",
+      "end_ts": "2026-10-27T04:02:43.571292Z",
+      "exit_code": 1,
+      "active_seconds": 10.645120367407799,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 6.590692,
+      "trading_window": {
+        "active_wall_seconds": 11.027591390535235,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-baseline-r02-7d33aaf7.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000309,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-baseline-r03",
+      "category": "calibration_campaigns",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-baseline-r03_20261027T042613Z_a2abde0cacee4458a9d395c8f634c770.json",
+      "manifest_sha256": "c251ba3a33f75f272c9639435400a82532490ddd14b6abc55d32731d596893ab",
+      "start_ts": "2026-10-27T04:26:13.076763Z",
+      "end_ts": "2026-10-27T04:41:53.170039Z",
+      "exit_code": 0,
+      "active_seconds": 939.4722215440124,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 3217.538423,
+      "trading_window": {
+        "active_wall_seconds": 939.7931186426431,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-baseline-r03-cda68fbd.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00028399999999999996,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-cache-release-verification-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-cache-release-verification-r01_20261027T072004Z_b89e1662b1964a48a9f5dfd9181192bd.json",
+      "manifest_sha256": "48e6bccdd141b585fc5326e0ef700989da412e5dd9df0b43388ff61f79363aee",
+      "start_ts": "2026-10-27T07:20:04.324863Z",
+      "end_ts": "2026-10-27T07:20:11.042496Z",
+      "exit_code": 0,
+      "active_seconds": 6.290208442136645,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 7.451516,
+      "trading_window": {
+        "active_wall_seconds": 6.522801568731666,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-cache-release-verification-r01-1db26497.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000223,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-codec-acceptance-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-codec-acceptance-r01_20261027T080837Z_c5bf8261c90645a09083f2968d8ec041.json",
+      "manifest_sha256": "1dc313eb479459ffdc6745ac162e5906af93e1b43a8106e44e8b40bf34848bbb",
+      "start_ts": "2026-10-27T08:08:37.826015Z",
+      "end_ts": "2026-10-27T08:09:04.029764Z",
+      "exit_code": 0,
+      "active_seconds": 25.86235175654292,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 19.410242,
+      "trading_window": {
+        "active_wall_seconds": 26.0520478207618,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-codec-acceptance-r01-89ef82c7.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000175,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-codec-cache-release-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-codec-cache-release-r01_20261027T081028Z_325a6c09ef52442a90cd1d6a4f8de987.json",
+      "manifest_sha256": "af04215fa97bd57a5b0fc56f7180b712be943f864aa0d9d3dd2ab682dccf68f1",
+      "start_ts": "2026-10-27T08:10:28.365544Z",
+      "end_ts": "2026-10-27T08:10:30.070627Z",
+      "exit_code": 0,
+      "active_seconds": 1.3793635163456202,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 1.288643,
+      "trading_window": {
+        "active_wall_seconds": 1.5157714560627937,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-codec-cache-release-r01-e7a7dc28.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000161,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-codec-gate-r01",
+      "category": "calibration_campaigns",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-codec-gate-r01_20261027T074643Z_585e25396c9a4375b8baf210db6e8759.json",
+      "manifest_sha256": "cae93f56d6266ded87bcd3ae472be71d94b967bbb3b1321c0e37ba017aeea54e",
+      "start_ts": "2026-10-27T07:46:43.044138Z",
+      "end_ts": "2026-10-27T07:47:23.317277Z",
+      "exit_code": 1,
+      "active_seconds": 39.84058463945985,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 1.847407,
+      "trading_window": {
+        "active_wall_seconds": 40.072388879954815,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-codec-gate-r01-749ec144.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000322,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-codec-gate-r02",
+      "category": "calibration_campaigns",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-codec-gate-r02_20261027T080054Z_c7cce05f8cd848d1841f35832b5a73e5.json",
+      "manifest_sha256": "c64fb2b45e74567cfbf0a0b7f9c7b2bfdd43a4f9018351c9fce570e591e4fe92",
+      "start_ts": "2026-10-27T08:00:54.566268Z",
+      "end_ts": "2026-10-27T08:08:06.299141Z",
+      "exit_code": 0,
+      "active_seconds": 431.39756183698773,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 3858.010938,
+      "trading_window": {
+        "active_wall_seconds": 431.5264056585729,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-codec-gate-r02-1bbe6335.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000218,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-codec-retention-plan-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-codec-retention-plan-r01_20261027T080948Z_962990be6d3e42aaa8020c8340b4c6ab.json",
+      "manifest_sha256": "51f53b08550849bd1462f6f0eb6eb85d5dc9328f7883e59fc13a0a368e1b75cf",
+      "start_ts": "2026-10-27T08:09:48.230167Z",
+      "end_ts": "2026-10-27T08:09:49.934693Z",
+      "exit_code": 1,
+      "active_seconds": 1.4723816085606813,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 0.975258,
+      "trading_window": {
+        "active_wall_seconds": 1.5161804649978876,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-codec-retention-plan-r01-7f3158af.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000165,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-codec-retention-plan-r02",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-codec-retention-plan-r02_20261027T081014Z_61b36b45acf14ead946765c2bf6dda67.json",
+      "manifest_sha256": "5363575a32b09d40fa3714cc042541c301e3f77ac135a35a6804b927d60c41e0",
+      "start_ts": "2026-10-27T08:10:14.263289Z",
+      "end_ts": "2026-10-27T08:10:17.999490Z",
+      "exit_code": 0,
+      "active_seconds": 3.0943084713071585,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 2.075371,
+      "trading_window": {
+        "active_wall_seconds": 3.51726858317852,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-codec-retention-plan-r02-2e8b7c1a.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000231,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-codec-retention-verify-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-codec-retention-verify-r01_20261027T081102Z_d6260b60a0aa4a8aa20c45585dd32354.json",
+      "manifest_sha256": "31fc9738dc441a22f52949a04394c11f4f4190e717ef2ed7c0fc33c915fdee3c",
+      "start_ts": "2026-10-27T08:11:02.837000Z",
+      "end_ts": "2026-10-27T08:11:13.031490Z",
+      "exit_code": 1,
+      "active_seconds": 9.65290062315762,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 1.891708,
+      "trading_window": {
+        "active_wall_seconds": 10.028007248416543,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-codec-retention-verify-r01-20cc6e66.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00026,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-codec-retention-verify-r02",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-codec-retention-verify-r02_20261027T081153Z_5d36d358d6d34bb0a4c7f47b874f4030.json",
+      "manifest_sha256": "af1d3cebc733135e21a0c40d56fdcabad36f347d23b366c9a5616fef05c23e6c",
+      "start_ts": "2026-10-27T08:11:53.103022Z",
+      "end_ts": "2026-10-27T08:12:03.330768Z",
+      "exit_code": 0,
+      "active_seconds": 9.580045631155372,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 1.890327,
+      "trading_window": {
+        "active_wall_seconds": 10.029393892735243,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-codec-retention-verify-r02-692ed66e.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000158,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-complete-boundary-analysis-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-complete-boundary-analysis-r01_20261027T070908Z_8998f51c88a54454a5d380ee13d4e795.json",
+      "manifest_sha256": "06435578ac250e555fac5982fdf71000eab4830c9f951678fff2df19423880c2",
+      "start_ts": "2026-10-27T07:09:08.048790Z",
+      "end_ts": "2026-10-27T07:09:14.265255Z",
+      "exit_code": 0,
+      "active_seconds": 5.870783030986786,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 2.476658,
+      "trading_window": {
+        "active_wall_seconds": 6.022677004337311,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-complete-boundary-analysis-r01-f446c596.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000158,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-completed-cache-release-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-completed-cache-release-r01_20261027T071827Z_a27d74625ea6426dae6542f3d2ee8b34.json",
+      "manifest_sha256": "c2262dd8ee912cdacc4b2878733e55006bfbaaf80c15b373d49c16636c8422cb",
+      "start_ts": "2026-10-27T07:18:27.898075Z",
+      "end_ts": "2026-10-27T07:18:31.073432Z",
+      "exit_code": 0,
+      "active_seconds": 2.734936099499464,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 1.123855,
+      "trading_window": {
+        "active_wall_seconds": 3.017209379002452,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-completed-cache-release-r01-253748c4.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000166,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-cpu-fork-compare-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-cpu-fork-compare-r01_20261027T052722Z_5a6cc084824646afb4d961c5d66162a9.json",
+      "manifest_sha256": "a8b1b36c1b0f6ec4d1cbe86dd4d13ff5984b6b0b15627cb9b84f7a8389e144c9",
+      "start_ts": "2026-10-27T05:27:22.566924Z",
+      "end_ts": "2026-10-27T05:27:43.757728Z",
+      "exit_code": 0,
+      "active_seconds": 20.647257709875703,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 16.437973,
+      "trading_window": {
+        "active_wall_seconds": 21.0458984375,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-cpu-fork-compare-r01-50832a4d.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000164,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-cpu-fork-r01",
+      "category": "calibration_campaigns",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-cpu-fork-r01_20261027T051829Z_7c7677be09324b77b9683fa07a9d16df.json",
+      "manifest_sha256": "0310599c65e236ed32510f1e52b1b1db5dde70d9e46eaaa45a9b5075f7d12cfe",
+      "start_ts": "2026-10-27T05:18:29.864697Z",
+      "end_ts": "2026-10-27T05:18:33.054777Z",
+      "exit_code": 1,
+      "active_seconds": 2.8394085485488176,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 1.848039,
+      "trading_window": {
+        "active_wall_seconds": 3.0180671960115433,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-cpu-fork-r01-1a1e1e64.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000279,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-cpu-fork-r02",
+      "category": "calibration_campaigns",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-cpu-fork-r02_20261027T051927Z_f4670fbdc4f04f7e845cd463d785534b.json",
+      "manifest_sha256": "033985351708fad85c26a53cb5e4909585ecc2d7856f6bfd0c59fbebd7797238",
+      "start_ts": "2026-10-27T05:19:27.888711Z",
+      "end_ts": "2026-10-27T05:26:41.096400Z",
+      "exit_code": 0,
+      "active_seconds": 432.85048861801624,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 3836.428142,
+      "trading_window": {
+        "active_wall_seconds": 433.04390426911414,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-cpu-fork-r02-bd570947.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000131,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-doris-profile-metadata-r01",
+      "category": "correctness_and_stock_profiles",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-doris-profile-metadata-r01_20261027T063400Z_23e4719c60b94fe59a9b11f57b6bf44c.json",
+      "manifest_sha256": "e5e91f1faee70875779bb5f5d79b1955be79095a3971feb9c27f412de7b14b9e",
+      "start_ts": "2026-10-27T06:34:00.490712Z",
+      "end_ts": "2026-10-27T06:34:02.166768Z",
+      "exit_code": 0,
+      "active_seconds": 1.1229792963713408,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 1.086437,
+      "trading_window": {
+        "active_wall_seconds": 1.5157559979707003,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-doris-profile-metadata-r01-e1084d1e.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000279,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-doris-profile-metadata-r02",
+      "category": "correctness_and_stock_profiles",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-doris-profile-metadata-r02_20261027T064944Z_eccd882538934b1b8f5829249d5afefc.json",
+      "manifest_sha256": "f6286715b373cf7d213e98a4a99b65f2927da1b5fe0f159b201a43b016431cc1",
+      "start_ts": "2026-10-27T06:49:44.093744Z",
+      "end_ts": "2026-10-27T06:49:45.781930Z",
+      "exit_code": 0,
+      "active_seconds": 1.0516678038984537,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 1.029678,
+      "trading_window": {
+        "active_wall_seconds": 1.5153744034469128,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-doris-profile-metadata-r02-a420f8cf.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000149,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-doris-profile-r01",
+      "category": "correctness_and_stock_profiles",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-doris-profile-r01_20261027T062906Z_4e94274b622d4afcbfa01839834bd811.json",
+      "manifest_sha256": "a76754751af0f8ab80fefa439331c859b7fdeb513fd253bcfddcc91f28d2c62f",
+      "start_ts": "2026-10-27T06:29:06.977810Z",
+      "end_ts": "2026-10-27T06:29:14.153269Z",
+      "exit_code": 0,
+      "active_seconds": 6.653527487069368,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 1.397741,
+      "trading_window": {
+        "active_wall_seconds": 7.022381596267223,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-doris-profile-r01-5bdda1e0.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00031900000000000006,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-evidence-retention-plan-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-evidence-retention-plan-r01_20261027T071730Z_df26054ea1304aacb56dd16e48faba19.json",
+      "manifest_sha256": "6a101cc57d57909218c5d0e7779848808ecade1ac894dac4286b7d17b1d59170",
+      "start_ts": "2026-10-27T07:17:30.635666Z",
+      "end_ts": "2026-10-27T07:17:38.805614Z",
+      "exit_code": 0,
+      "active_seconds": 7.932350721210241,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 4.658722,
+      "trading_window": {
+        "active_wall_seconds": 8.025063496083021,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-evidence-retention-plan-r01-464cec5d.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00016900000000000002,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-f40-fork-unit-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-f40-fork-unit-r01_20261027T051726Z_032d23c6e7b9462b95aa95e025949bf4.json",
+      "manifest_sha256": "1d892cc098ffd816b45bf171ce3929f41bdf466ec8a80a06264c8e3d13786d59",
+      "start_ts": "2026-10-27T05:17:26.168589Z",
+      "end_ts": "2026-10-27T05:17:29.849526Z",
+      "exit_code": 0,
+      "active_seconds": 3.2408608440309763,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 3.137342,
+      "trading_window": {
+        "active_wall_seconds": 3.5191631950438023,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-f40-fork-unit-r01-a724c969.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00028000000000000003,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-whole-day-profile-analysis-r01",
+      "category": "full_day_profile_and_analysis",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-whole-day-profile-analysis-r01_20261027T061139Z_e9aa8162d1b143b7aacbe431a3504045.json",
+      "manifest_sha256": "aef9971508b013a5e5d03226f4315b3dbcbe330091b36c267e036782efd19ece",
+      "start_ts": "2026-10-27T06:11:39.628975Z",
+      "end_ts": "2026-10-27T06:11:45.815386Z",
+      "exit_code": 0,
+      "active_seconds": 5.948756953701377,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 5.201569,
+      "trading_window": {
+        "active_wall_seconds": 6.022246079519391,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-whole-day-profile-analysis-r01-6a292fe1.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000102,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-whole-day-profile-analysis-r02",
+      "category": "full_day_profile_and_analysis",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-whole-day-profile-analysis-r02_20261027T061427Z_6f62f037ecbd43d9842e21dba1446a10.json",
+      "manifest_sha256": "4e7f1e957f5272adeb8ccf1ae31abffea8f6b69ac55d63e74393ab4c9fde32d2",
+      "start_ts": "2026-10-27T06:14:27.733719Z",
+      "end_ts": "2026-10-27T06:14:32.963640Z",
+      "exit_code": 0,
+      "active_seconds": 4.779519969597459,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 5.181026,
+      "trading_window": {
+        "active_wall_seconds": 5.022831073030829,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-whole-day-profile-analysis-r02-1d110333.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000174,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-whole-day-profile-r01",
+      "category": "full_day_profile_and_analysis",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-whole-day-profile-r01_20261027T055745Z_9f010b91268e42a79c1089ddfc0d849d.json",
+      "manifest_sha256": "7f2b330d13eb91b6deda4ae0b5ef853851b1affc4dc4f0b15b86c14a95226130",
+      "start_ts": "2026-10-27T05:57:45.493032Z",
+      "end_ts": "2026-10-27T05:58:44.809814Z",
+      "exit_code": 139,
+      "active_seconds": 56.65866956859827,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 126.599297,
+      "trading_window": {
+        "active_wall_seconds": 57.11698314547539,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-whole-day-profile-r01-8ae89060.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000246,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-whole-day-profile-r02",
+      "category": "full_day_profile_and_analysis",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-whole-day-profile-r02_20261027T060633Z_68ce4451166e495aa9ccdfc1681cd4ad.json",
+      "manifest_sha256": "170c2e508619d911f34b2e6042eec8b1ab75f3b5a28e3a9daeda4dc0176fe372",
+      "start_ts": "2026-10-27T06:06:33.758718Z",
+      "end_ts": "2026-10-27T06:11:07.066606Z",
+      "exit_code": 0,
+      "active_seconds": 273.059621270746,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 2728.929868,
+      "trading_window": {
+        "active_wall_seconds": 273.1622243002057,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-whole-day-profile-r02-259223ef.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00027800000000000004,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-linux-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-linux-r01_20261027T033941Z_c11c58c4a2b347619950ebeac071234d.json",
+      "manifest_sha256": "46a3076077c371edaf7bd7c2993436849e2fb60bd34dbf645e8383c344522a46",
+      "start_ts": "2026-10-27T03:39:41.038508Z",
+      "end_ts": "2026-10-27T03:40:00.223178Z",
+      "exit_code": 0,
+      "active_seconds": 18.54769353568554,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 18.226475,
+      "trading_window": {
+        "active_wall_seconds": 19.04705766029656,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-linux-r01-4a8c2f01.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000308,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-native-io-r03",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-native-io-r03_20261027T042513Z_c389f2bdb7cc4424869f9e4537e26d4c.json",
+      "manifest_sha256": "c44a0cae040ba3fe2014926c09271ecb797b2445ae37379e933d78c85c7edd36",
+      "start_ts": "2026-10-27T04:25:13.088781Z",
+      "end_ts": "2026-10-27T04:25:16.799101Z",
+      "exit_code": 1,
+      "active_seconds": 3.2722898852080107,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 3.125844,
+      "trading_window": {
+        "active_wall_seconds": 3.51818984746933,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-native-io-r03-fad5ed50.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000296,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-native-io-r04",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-native-io-r04_20261027T042531Z_35246341948e4e268ec39bd517d87488.json",
+      "manifest_sha256": "7c60b04937c80538448ddf2b459ed60fe858a3553d72ed28b80ef868b695d8d1",
+      "start_ts": "2026-10-27T04:25:31.683842Z",
+      "end_ts": "2026-10-27T04:25:42.402064Z",
+      "exit_code": 0,
+      "active_seconds": 10.49084929190576,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 11.761969,
+      "trading_window": {
+        "active_wall_seconds": 10.531060816720128,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-native-io-r04-33aeaa71.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000136,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-native-tiny-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-native-tiny-r01_20261027T034251Z_150e67833b524dfe9e3356b6bc6a5659.json",
+      "manifest_sha256": "c20875ef3a600860beca1c9316dbae995b56e009b94b7523f9705e4790387179",
+      "start_ts": "2026-10-27T03:42:51.397150Z",
+      "end_ts": "2026-10-27T03:42:53.543700Z",
+      "exit_code": 1,
+      "active_seconds": 1.5124991610646248,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 1.512106,
+      "trading_window": {
+        "active_wall_seconds": 2.014948284253478,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-native-tiny-r01-044c49d0.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000209,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-native-tiny-r02",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-native-tiny-r02_20261027T034405Z_21957c7b7a5e4dcda9e34341b43e5d85.json",
+      "manifest_sha256": "96b0c6ef3cf667aee521c77ead1b4d6e2ec3e6029fb4aa23a010a6a89f63911f",
+      "start_ts": "2026-10-27T03:44:05.483383Z",
+      "end_ts": "2026-10-27T03:44:07.207188Z",
+      "exit_code": 0,
+      "active_seconds": 1.497444473206997,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 1.497303,
+      "trading_window": {
+        "active_wall_seconds": 1.5165374167263508,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-native-tiny-r02-6719cf4f.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000163,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-normalize-compare-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-normalize-compare-r01_20261027T065850Z_546db7158ef3457cb444e4d25fb0b93e.json",
+      "manifest_sha256": "b0b5122b40debc1a4b986da9699dbaebcf0576c03354b3d2603a03717501e319",
+      "start_ts": "2026-10-27T06:58:50.876757Z",
+      "end_ts": "2026-10-27T06:59:07.613451Z",
+      "exit_code": 0,
+      "active_seconds": 16.398767871782184,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 15.780579,
+      "trading_window": {
+        "active_wall_seconds": 16.535854810848832,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-normalize-compare-r01-ec012242.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000183,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-normalize-gate-r01",
+      "category": "calibration_campaigns",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-normalize-gate-r01_20261027T064945Z_1c9bf976ae134a8daaffbcd3039dab97.json",
+      "manifest_sha256": "dad5da3f80cf81e2ab63b69fc5494f2a1cfd00880747b7d1a836bec75173d17e",
+      "start_ts": "2026-10-27T06:49:45.985575Z",
+      "end_ts": "2026-10-27T06:56:41.605936Z",
+      "exit_code": 0,
+      "active_seconds": 415.3757066372782,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 3861.357373,
+      "trading_window": {
+        "active_wall_seconds": 415.4788702391088,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-normalize-gate-r01-8d320195.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000144,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-normalize-minimal-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-normalize-minimal-r01_20261027T064942Z_aa0c1a256f4f4a57b5b348d081c475b3.json",
+      "manifest_sha256": "d92e64db2bbcd690f78659c4a337c9218ddafb7039df6248e2f15aa0227ad572",
+      "start_ts": "2026-10-27T06:49:42.267194Z",
+      "end_ts": "2026-10-27T06:49:43.898514Z",
+      "exit_code": 0,
+      "active_seconds": 1.107266191393137,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 1.10325,
+      "trading_window": {
+        "active_wall_seconds": 1.5174730625003576,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-normalize-minimal-r01-cc3b195d.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000117,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-overlap-compare-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-overlap-compare-r01_20261027T045907Z_caf919a0b80f446695e97eb811731cef.json",
+      "manifest_sha256": "93a057cebdafad6f6e59ae566911c690850638d60eb2b87c4fe8c8c8458a6dc9",
+      "start_ts": "2026-10-27T04:59:07.560018Z",
+      "end_ts": "2026-10-27T04:59:32.370549Z",
+      "exit_code": 0,
+      "active_seconds": 24.13242124579847,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 16.707926,
+      "trading_window": {
+        "active_wall_seconds": 24.554521970450878,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-overlap-compare-r01-a04533f0.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000392,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-overlap-r01",
+      "category": "calibration_campaigns",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-overlap-r01_20261027T045008Z_d1ff0847a82748759adaa3a442ec2ab8.json",
+      "manifest_sha256": "c8e348e8bfc4225d214d92f755bd84f34843eea186a78c6de8a5ff0dc8b588ab",
+      "start_ts": "2026-10-27T04:50:08.909057Z",
+      "end_ts": "2026-10-27T04:57:56.414434Z",
+      "exit_code": 0,
+      "active_seconds": 467.0231186784804,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 4238.994474,
+      "trading_window": {
+        "active_wall_seconds": 467.21056975610554,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-overlap-r01-5ed229c0.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000294,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-paging-v2-compare-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-paging-v2-compare-r01_20261027T064738Z_fc22474e639545d4812bdc3de57e1110.json",
+      "manifest_sha256": "7b904cb2ca31212f0c1287d65249479d251ef91a98919e9b3343c58ffcd9fee4",
+      "start_ts": "2026-10-27T06:47:38.323255Z",
+      "end_ts": "2026-10-27T06:48:03.579964Z",
+      "exit_code": 0,
+      "active_seconds": 24.612765930593014,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 16.603967,
+      "trading_window": {
+        "active_wall_seconds": 25.054268656298518,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-paging-v2-compare-r01-445f82b7.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000153,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-paging-v2-gate-r01",
+      "category": "calibration_campaigns",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-paging-v2-gate-r01_20261027T063754Z_b604dc22976c4cc2a788e7fe40223975.json",
+      "manifest_sha256": "9fca215fc52ffdab14b927a7ff08a4c61a3fb7e70853dc3127226c6b7580156c",
+      "start_ts": "2026-10-27T06:37:54.088311Z",
+      "end_ts": "2026-10-27T06:46:13.998100Z",
+      "exit_code": 0,
+      "active_seconds": 499.26740174368024,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 4106.390142,
+      "trading_window": {
+        "active_wall_seconds": 499.74569175206125,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-paging-v2-gate-r01-93e3d640.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000277,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-paging-v2-sql3-r02",
+      "category": "cold_sql_grades",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-paging-v2-sql3-r02_20261027T062253Z_5a85c795748f4866ad7b8d49400773d4.json",
+      "manifest_sha256": "560c0d1bfa6521366dd5503744bc7e40ef3423f8a6417a5b64470832a0f2dcd9",
+      "start_ts": "2026-10-27T06:22:53.853286Z",
+      "end_ts": "2026-10-27T06:24:22.138263Z",
+      "exit_code": 0,
+      "active_seconds": 88.06202578544617,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 75.830985,
+      "trading_window": {
+        "active_wall_seconds": 88.153694992885,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-paging-v2-sql3-r02-822d2934.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000161,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-paging-v2-sql4-r01",
+      "category": "cold_sql_grades",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-paging-v2-sql4-r01_20261027T063402Z_c5886ef0fb06414d9f0b2667d1d77865.json",
+      "manifest_sha256": "cd1f247a27f9e49d9b9d495344788cec645811f4bb0f23545d2e00d4dc8f186c",
+      "start_ts": "2026-10-27T06:34:02.886201Z",
+      "end_ts": "2026-10-27T06:35:32.281727Z",
+      "exit_code": 0,
+      "active_seconds": 89.04314633831382,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 83.544547,
+      "trading_window": {
+        "active_wall_seconds": 89.18045313283801,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-paging-v2-sql4-r01-db0def3f.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000192,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-profile-b1024-r01",
+      "category": "correctness_and_stock_profiles",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-profile-b1024-r01_20261027T051150Z_6f2b49f1cbae45c8aed8b29622c94c06.json",
+      "manifest_sha256": "740fc512e728d45e83d414afaa5a4e42ca2550331108c22b6260ac6f53011994",
+      "start_ts": "2026-10-27T05:11:50.630856Z",
+      "end_ts": "2026-10-27T05:12:43.921499Z",
+      "exit_code": 0,
+      "active_seconds": 52.732504203915596,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 85.857731,
+      "trading_window": {
+        "active_wall_seconds": 53.08923175558448,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-profile-b1024-r01-7902882b.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000144,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-profile-b65536-r01",
+      "category": "correctness_and_stock_profiles",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-profile-b65536-r01_20261027T050926Z_566b340ecc5846238e57cc86adb96301.json",
+      "manifest_sha256": "fb7735fd6b4690d617976651707cf78d7a905fc772e9b45a07346e94eb07f2ed",
+      "start_ts": "2026-10-27T05:09:26.455002Z",
+      "end_ts": "2026-10-27T05:10:43.789751Z",
+      "exit_code": 0,
+      "active_seconds": 77.09505501203239,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 135.711287,
+      "trading_window": {
+        "active_wall_seconds": 77.1363584138453,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-profile-b65536-r01-10e1aa4f.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000256,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-profile-b8192-r01",
+      "category": "correctness_and_stock_profiles",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-profile-b8192-r01_20261027T051044Z_ca77bea2fa7b426cbc6f5be815911964.json",
+      "manifest_sha256": "000c570e1369695f7fbd6967b5749702ed05c925e9944dbe8c7d34a7a9f1e004",
+      "start_ts": "2026-10-27T05:10:44.055837Z",
+      "end_ts": "2026-10-27T05:11:50.323573Z",
+      "exit_code": 0,
+      "active_seconds": 65.63111885264516,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 107.204528,
+      "trading_window": {
+        "active_wall_seconds": 66.10448450036347,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-profile-b8192-r01-dcd70482.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000137,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-profile-hot-release-r01",
+      "category": "correctness_and_stock_profiles",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-profile-hot-release-r01_20261027T072039Z_d990b8bef8ac4a5e85d548d8c37fb9ef.json",
+      "manifest_sha256": "53dd427b3f2e83dd3bcc3cd11596584d3b03a84f0294b0a78f2d2f000de39ffa",
+      "start_ts": "2026-10-27T07:20:39.691902Z",
+      "end_ts": "2026-10-27T07:20:40.868989Z",
+      "exit_code": 0,
+      "active_seconds": 0.9337722957134247,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 0.905485,
+      "trading_window": {
+        "active_wall_seconds": 1.014753770083189,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-profile-hot-release-r01-5c567be2.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00027,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-profile-r01",
+      "category": "correctness_and_stock_profiles",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-profile-r01_20261027T045933Z_153a727373964ca69d7f5acb0a5157fc.json",
+      "manifest_sha256": "33896e970250b806078851d03a0d2b25aa2b29e0942357e0f0a736cf4377e212",
+      "start_ts": "2026-10-27T04:59:33.296382Z",
+      "end_ts": "2026-10-27T04:59:39.455357Z",
+      "exit_code": 1,
+      "active_seconds": 5.721081277355552,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 2.424674,
+      "trading_window": {
+        "active_wall_seconds": 6.021416692063212,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-profile-r01-5f561856.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00017,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-profile-r02",
+      "category": "correctness_and_stock_profiles",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-profile-r02_20261027T050114Z_aae4fa7f69ee42acb756afb28db8e0a9.json",
+      "manifest_sha256": "1778c30285296ad7afd89ea9f51c3faa9f226838ed37ee8555be66b3e0ccd2a9",
+      "start_ts": "2026-10-27T05:01:14.502409Z",
+      "end_ts": "2026-10-27T05:02:39.288834Z",
+      "exit_code": 0,
+      "active_seconds": 84.33834254182875,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 160.048031,
+      "trading_window": {
+        "active_wall_seconds": 84.65118693932891,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-profile-r02-6d0ac243.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 8.999999999999999e-05,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-projection-unit-r03",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-projection-unit-r03_20261027T044307Z_80b75cb7471c4027b53d6ead9036d2e1.json",
+      "manifest_sha256": "45770d89bb3e55c10a4d122f62af1b74ec984c0d564bacb4ae2c385bc01e9018",
+      "start_ts": "2026-10-27T04:43:07.335274Z",
+      "end_ts": "2026-10-27T04:43:09.552937Z",
+      "exit_code": 0,
+      "active_seconds": 1.8611857071518898,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 1.539578,
+      "trading_window": {
+        "active_wall_seconds": 2.015982985496521,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-projection-unit-r03-d2bfaaf3.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000185,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-cold-sql3-r01",
+      "category": "cold_sql_grades",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-cold-sql3-r01_20261027T035530Z_75ab6ccf0a7245569324a0e65f8dd093.json",
+      "manifest_sha256": "009632efaff0a56ed25c415bd8474e35921170cd571a760fb7407f5424844de2",
+      "start_ts": "2026-10-27T03:55:30.037916Z",
+      "end_ts": "2026-10-27T03:56:46.326962Z",
+      "exit_code": 0,
+      "active_seconds": 75.74994155578315,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 72.29747,
+      "trading_window": {
+        "active_wall_seconds": 76.15196836553514,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-cold-sql3-r01-9788b352.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000292,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-cold-sql4-r01",
+      "category": "cold_sql_grades",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-cold-sql4-r01_20261027T035822Z_cbfd19c8ad63447b96ee6d9cc6e4786f.json",
+      "manifest_sha256": "2aeceee3439d38001354c31079a812cacd6ee50d07fbac84514027128722f658",
+      "start_ts": "2026-10-27T03:58:22.772795Z",
+      "end_ts": "2026-10-27T03:59:50.045129Z",
+      "exit_code": 0,
+      "active_seconds": 86.73962901718915,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 90.400978,
+      "trading_window": {
+        "active_wall_seconds": 87.15657157450914,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-cold-sql4-r01-eace244a.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00027,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-workload-r01",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-workload-r01_20261027T034001Z_9fc305c60f1846e2b2eac8e3b03f3922.json",
+      "manifest_sha256": "df38378c80d23699da2d3ad74ae27fe01877ac689ee6e59b19cf07afc6f3134a",
+      "start_ts": "2026-10-27T03:40:01.877409Z",
+      "end_ts": "2026-10-27T03:40:03.063964Z",
+      "exit_code": 1,
+      "active_seconds": 0.8436049651354551,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 0.843381,
+      "trading_window": {
+        "active_wall_seconds": 1.0130758211016655,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-workload-r01-7cec46b8.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000163,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-workload-r02",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-workload-r02_20261027T034028Z_5afec2cafbea43a28c7379494e9303b2.json",
+      "manifest_sha256": "fb47e33ba87abf2d820c149c733e6c275d86bcca416b844f1a2b81c757228f65",
+      "start_ts": "2026-10-27T03:40:28.756270Z",
+      "end_ts": "2026-10-27T03:40:46.494639Z",
+      "exit_code": 1,
+      "active_seconds": 17.51049861498177,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 5.078666,
+      "trading_window": {
+        "active_wall_seconds": 17.542205372825265,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-workload-r02-084b2905.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00017999999999999998,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "name": "sse-h2-h3-workload-r03",
+      "category": "preparation_comparison_storage",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-h2-h3-workload-r03_20261027T034302Z_3836b1c6afd54da09bbb14ef51459805.json",
+      "manifest_sha256": "c7cbe0b88bdd80ce1721a3e1e1c5e2298a31f1334bac9981c118770e9ebb51fc",
+      "start_ts": "2026-10-27T03:43:02.994483Z",
+      "end_ts": "2026-10-27T03:43:09.181752Z",
+      "exit_code": 0,
+      "active_seconds": 5.937565967440605,
+      "active_timing_source": "business_command_timing",
+      "cpu_seconds": 4.952558,
+      "trading_window": {
+        "active_wall_seconds": 6.021205628290772,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-27T08:57:00+08:00",
+            "missing_started": "2026-10-27T08:52:00+08:00",
+            "thaw": "2026-10-27T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-h2-h3-workload-r03-67484548.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00013900000000000002,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    }
+  ],
+  "category_active_seconds": {
+    "calibration_campaigns": 3473.1168258301914,
+    "cold_sql_grades": 339.5947426967323,
+    "correctness_and_stock_profiles": 544.8830425180495,
+    "full_day_profile_and_analysis": 340.4465677626431,
+    "preparation_comparison_storage": 225.48260129615664
+  },
+  "total_guard_active_seconds": 4923.523780103773,
+  "span_seconds": 16342.29226,
+  "failed_guards": 13,
+  "coverage": "all_completed_guard_pointers_in_this_task_control_root_including_failed_attempts; excludes local editing and short unguarded metadata calls",
+  "content_sha256": "8c165d9311a79474fdbda2d5c41d31757562f453743413822a4b3ecafb31f05a"
+}

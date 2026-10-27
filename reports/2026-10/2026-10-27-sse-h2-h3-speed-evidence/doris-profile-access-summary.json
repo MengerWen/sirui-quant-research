@@ -1,0 +1,47 @@
+{
+  "schema_version": "sse-doris-profile-access-summary-v1",
+  "revision": "192f711ec3c9d4665fc4c0a6aacacf3455b9786a",
+  "source_sha256": "d294a48b32a8e5d2fab94d08f256dce1e9c1c2116f038fe33fabc688667b4b78",
+  "date": "2025-11-26",
+  "sql": "SELECT seq, channel_no, code, qty, price, data_time, side, order_id, ord_type\nFROM `order`\nWHERE date = '2025-11-26' AND (data_time < '2025-11-26 09:35:00') AND code >= '600000' AND code <= '600079';",
+  "telemetry": {
+    "rows": 266197,
+    "read_rows": 266197,
+    "retained_rows": 266197,
+    "discarded_rows": 0,
+    "bytes_read": 16899388,
+    "first_row_seconds": 3.301026025786996,
+    "elapsed_seconds": 5.618014417588711,
+    "peak_rss_bytes": 422899712,
+    "query_count": 1,
+    "drain_seconds": 5.495217142626643,
+    "sql_lock_wait_seconds": 9.212084114551544e-05,
+    "trading_window_wait_seconds": 4.718080163002014e-05,
+    "sql_first_byte_seconds": 3.2997356448322535,
+    "transfer_after_first_byte_seconds": 2.193877637386322,
+    "parse_seconds": 0.07191883027553558,
+    "grouping_seconds": 0.04539638198912144,
+    "max_completed_query_rows": 266197,
+    "max_completed_query_bytes": 16899388
+  },
+  "retained_rows": 266197,
+  "profiles": [
+    {
+      "query_id": "c8ece756a7641a8-98694279e6a1a9d0",
+      "sql_tree_status": "summary_listing_only",
+      "sql_status": 0,
+      "sql_diagnostic": "",
+      "http_status": {
+        "transport": 200,
+        "business_code": 401,
+        "message": "Unauthorized",
+        "detail": "Need auth information."
+      },
+      "profile_text": "",
+      "selected_counters": []
+    }
+  ],
+  "raw_queries_issued": 0,
+  "scan_counters_observed": false,
+  "content_sha256": "7a240cf47aba8e0527ad8fe84e669ddf155e74e759ff44c18e44d2c13cb271a1"
+}

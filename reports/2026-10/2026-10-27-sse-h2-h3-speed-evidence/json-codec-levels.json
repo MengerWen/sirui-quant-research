@@ -1,0 +1,130 @@
+{
+  "records": [
+    {
+      "date": "2024-02-22",
+      "kind": "receipt",
+      "level": 3,
+      "bytes": 397781,
+      "cpu_seconds": 0.012719307000000013
+    },
+    {
+      "date": "2024-02-22",
+      "kind": "receipt",
+      "level": 6,
+      "bytes": 310835,
+      "cpu_seconds": 0.02631128599999999
+    },
+    {
+      "date": "2024-02-22",
+      "kind": "receipt",
+      "level": 9,
+      "bytes": 259321,
+      "cpu_seconds": 0.111878068
+    },
+    {
+      "date": "2024-02-22",
+      "kind": "stocks",
+      "level": 3,
+      "bytes": 2525563,
+      "cpu_seconds": 0.06642094799999998
+    },
+    {
+      "date": "2024-02-22",
+      "kind": "stocks",
+      "level": 6,
+      "bytes": 2089643,
+      "cpu_seconds": 0.12154598500000002
+    },
+    {
+      "date": "2024-02-22",
+      "kind": "stocks",
+      "level": 9,
+      "bytes": 1903214,
+      "cpu_seconds": 0.426538587
+    },
+    {
+      "date": "2025-02-10",
+      "kind": "receipt",
+      "level": 3,
+      "bytes": 402496,
+      "cpu_seconds": 0.012998773999999935
+    },
+    {
+      "date": "2025-02-10",
+      "kind": "receipt",
+      "level": 6,
+      "bytes": 316284,
+      "cpu_seconds": 0.02656810300000001
+    },
+    {
+      "date": "2025-02-10",
+      "kind": "receipt",
+      "level": 9,
+      "bytes": 264406,
+      "cpu_seconds": 0.11298378799999997
+    },
+    {
+      "date": "2025-02-10",
+      "kind": "stocks",
+      "level": 3,
+      "bytes": 2545703,
+      "cpu_seconds": 0.06640922800000038
+    },
+    {
+      "date": "2025-02-10",
+      "kind": "stocks",
+      "level": 6,
+      "bytes": 2111895,
+      "cpu_seconds": 0.12190022199999984
+    },
+    {
+      "date": "2025-02-10",
+      "kind": "stocks",
+      "level": 9,
+      "bytes": 1925300,
+      "cpu_seconds": 0.4306545580000001
+    },
+    {
+      "date": "2026-06-10",
+      "kind": "receipt",
+      "level": 3,
+      "bytes": 421969,
+      "cpu_seconds": 0.01371586700000016
+    },
+    {
+      "date": "2026-06-10",
+      "kind": "receipt",
+      "level": 6,
+      "bytes": 332974,
+      "cpu_seconds": 0.027313486000000164
+    },
+    {
+      "date": "2026-06-10",
+      "kind": "receipt",
+      "level": 9,
+      "bytes": 280067,
+      "cpu_seconds": 0.11567416099999983
+    },
+    {
+      "date": "2026-06-10",
+      "kind": "stocks",
+      "level": 3,
+      "bytes": 2608614,
+      "cpu_seconds": 0.06951771800000017
+    },
+    {
+      "date": "2026-06-10",
+      "kind": "stocks",
+      "level": 6,
+      "bytes": 2169669,
+      "cpu_seconds": 0.12712521100000007
+    },
+    {
+      "date": "2026-06-10",
+      "kind": "stocks",
+      "level": 9,
+      "bytes": 1979737,
+      "cpu_seconds": 0.44260759100000024
+    }
+  ]
+}

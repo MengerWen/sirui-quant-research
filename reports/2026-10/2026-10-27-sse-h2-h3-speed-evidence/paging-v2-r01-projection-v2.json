@@ -1,0 +1,263 @@
+{
+  "schema_version": "sse-h2-h3-speed-projection-v2",
+  "attempt": "paging-v2-r01",
+  "method": "complete_guard_boundary_with_all_post_CPU_and_runtime_date_scaling",
+  "proxy_scale": 194.46184781037388,
+  "phases": {
+    "kernel": {
+      "cpu_seconds": 262580.6150664865,
+      "compute_lower_bound_seconds": 16411.288441655408,
+      "parent_control_cpu_seconds": 546.5458563037032,
+      "measured_extraction_wall_seconds": 11955.37022043352,
+      "cold_extraction_wall_seconds": 15407.625589006202,
+      "measured_wall_extrapolation_seconds": 18504.32151913813,
+      "overlap_days": 2,
+      "steady": {
+        "seconds": 42.81746603921056,
+        "cpu_seconds": 627.194965,
+        "effective_cores": 14.64811029278658,
+        "boundary": "after_first_compute_start_and_all_day_slots_occupied"
+      },
+      "cpu_proxy_backtest": {
+        "pearson": 0.9899345706390279,
+        "leave_one_out_relative_errors": [
+          -0.1706188754664576,
+          0.05667439461048884,
+          0.09360842109309231
+        ],
+        "maximum_absolute_relative_error": 0.1706188754664576
+      },
+      "serial_residual_seconds": 4932.488157583568,
+      "per_date_control_seconds": 532.3124039086202,
+      "fill_and_drain_seconds": 46.1053762473166,
+      "longest_observed_stock_seconds": 9.948112543672323,
+      "dates": [
+        "2024-02-22",
+        "2025-02-10",
+        "2026-06-10"
+      ]
+    },
+    "structural": {
+      "cpu_seconds": 418067.12431267096,
+      "compute_lower_bound_seconds": 26129.195269541935,
+      "parent_control_cpu_seconds": 623.0436094186972,
+      "measured_extraction_wall_seconds": 10635.121633984027,
+      "cold_extraction_wall_seconds": 15407.625589006202,
+      "measured_wall_extrapolation_seconds": 34900.35128721543,
+      "overlap_days": 2,
+      "steady": {
+        "seconds": 87.90969306975603,
+        "cpu_seconds": 1108.915382,
+        "effective_cores": 12.614256099382345,
+        "boundary": "after_first_compute_start_and_all_day_slots_occupied"
+      },
+      "cpu_proxy_backtest": {
+        "pearson": 0.9770576853527086,
+        "leave_one_out_relative_errors": [
+          -0.14604930357011026,
+          0.12470838837727416,
+          0.014342045482273358
+        ],
+        "maximum_absolute_relative_error": 0.14604930357011026
+      },
+      "serial_residual_seconds": 13416.967195371497,
+      "per_date_control_seconds": 1699.8303243418534,
+      "fill_and_drain_seconds": 58.08901770785451,
+      "longest_observed_stock_seconds": 23.56333127990365,
+      "dates": [
+        "2024-02-22",
+        "2025-02-10",
+        "2026-06-10"
+      ]
+    }
+  },
+  "followup_measured_seconds": 108.6997479237616,
+  "followup_extrapolated_seconds": 21681.070027250797,
+  "fixed_seconds": 242.28384400655824,
+  "full_period_wall_seconds": 75328.02667761092,
+  "full_period_wall_hours": 20.924451854891924,
+  "lower_bound_seconds": 50080.921427721674,
+  "f40_cpu_in_lower_bound": true,
+  "gap_to_compute_lower_bound_seconds": 25247.105249889246,
+  "sql_limit": 3,
+  "cold_rows_per_second": 472075.2803531881,
+  "passed": false,
+  "second_pass_extraction_cache": "repeat_read_measured_cold_throughput_applied_to_both_passes",
+  "run_revision": "221719b595f93225168a134876e7b952155f526b",
+  "guard_manifest": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-paging-v2-gate-r01_20261027T063754Z_b604dc22976c4cc2a788e7fe40223975.json",
+    "sha256": "9fca215fc52ffdab14b927a7ff08a4c61a3fb7e70853dc3127226c6b7580156c"
+  },
+  "guard_business_active_seconds": 499.26740174368024,
+  "global_steps": {
+    "kernel_freeze": {
+      "measured_wall_seconds": 2.441095618531108,
+      "measured_cpu_seconds": 0.44097499999998035,
+      "fixed_startup_seconds": 0,
+      "fixed_startup_cpu_seconds": 0,
+      "forecast_wall_seconds": 489.03282224573195,
+      "forecast_cpu_seconds": 88.34199166666274
+    },
+    "structural_freeze": {
+      "measured_wall_seconds": 12.550132689997554,
+      "measured_cpu_seconds": 13.730555000000095,
+      "fixed_startup_seconds": 0,
+      "fixed_startup_cpu_seconds": 0,
+      "forecast_wall_seconds": 2514.2099155628434,
+      "forecast_cpu_seconds": 2750.6878516666857
+    },
+    "f40": {
+      "measured_wall_seconds": 92.72146015428007,
+      "measured_cpu_seconds": 587.3968829999999,
+      "fixed_startup_seconds": 0.47715454921126366,
+      "fixed_startup_cpu_seconds": 0.5769270000005235,
+      "forecast_wall_seconds": 18480.08637743133,
+      "forecast_cpu_seconds": 117560.17477899988
+    },
+    "runtime_build_and_resolve": {
+      "measured_wall_seconds": 0.987059460952878,
+      "measured_cpu_seconds": 0.31450800000038726,
+      "fixed_startup_seconds": 0,
+      "fixed_startup_cpu_seconds": 0,
+      "forecast_wall_seconds": 197.74091201089323,
+      "forecast_cpu_seconds": 63.006436000077585
+    }
+  },
+  "startup_and_shutdown_seconds": 9.007826119661331,
+  "startup_and_shutdown_cpu_seconds": 4.522683999999572,
+  "capacity_only_tail": {
+    "schema_version": "sse-final-capacity-equivalent-check-v1",
+    "output_root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01",
+    "run_revision": "221719b595f93225168a134876e7b952155f526b",
+    "complete_sha256": "0c7f944f0a4ab3a60836b3a2e32c0c1bf7a2cf6b52fe7171b9309ec9f15fa217",
+    "check_revision": "ddf352e414e08f37e90b4daa3cc7fca0bc7e14b9",
+    "capacity": {
+      "account": {
+        "name": "wenjie",
+        "size": 143492891370,
+        "objects": 214056,
+        "objectHistogram": {
+          "BETWEEN_1024B_AND_1_MB": 113257,
+          "BETWEEN_1024_B_AND_64_KB": 84481,
+          "BETWEEN_10_MB_AND_64_MB": 2910,
+          "BETWEEN_128_MB_AND_512_MB": 63,
+          "BETWEEN_1_MB_AND_10_MB": 13215,
+          "BETWEEN_256_KB_AND_512_KB": 3771,
+          "BETWEEN_512_KB_AND_1_MB": 6062,
+          "BETWEEN_64_KB_AND_256_KB": 18943,
+          "BETWEEN_64_MB_AND_128_MB": 78,
+          "GREATER_THAN_512_MB": 7,
+          "LESS_THAN_1024_B": 84526
+        },
+        "objectsVersionsHistogram": {
+          "BETWEEN_1000_AND_10000": 0,
+          "BETWEEN_100_AND_1000": 0,
+          "BETWEEN_10_AND_100": 0,
+          "BETWEEN_2_AND_10": 0,
+          "GREATER_THAN_10000": 0,
+          "SINGLE_VERSION": 0,
+          "UNVERSIONED": 214056
+        },
+        "details": {
+          "versioning": false,
+          "versioningSuspended": false,
+          "locking": false,
+          "replication": false,
+          "tags": null,
+          "quota": {
+            "quota": 644245094400,
+            "size": 0,
+            "rate": 0,
+            "requests": 0,
+            "quotatype": "hard"
+          }
+        },
+        "prefixUsage": {
+          ".cache": 0,
+          ".cache/": 0,
+          ".venvs": 5702372844,
+          ".venvs/": 0,
+          "bin": 66144008,
+          "bin/": 0,
+          "data/": 0,
+          "outputs": 137229256994,
+          "outputs/": 0,
+          "python-envs": 163568796,
+          "python-envs/": 0,
+          "scratch": 59134966,
+          "scratch/": 0,
+          "sirui-quant-research": 190880428,
+          "sirui-quant-research-a4f9d35": 32379764,
+          "sirui-quant-research-a4f9d35/": 0,
+          "sirui-quant-research-zero-pair": 29054485,
+          "sirui-quant-research-zero-pair/": 0,
+          "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+          "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+          "sirui-quant-research/": 0,
+          "tmp/": 0
+        },
+        "created": "2026-07-13T07:29:58.833312257Z",
+        "access": {
+          "read": true,
+          "write": true
+        }
+      },
+      "known_write_bytes": 6298022152,
+      "objects": 546,
+      "envelope_bytes": 8000000000,
+      "conservative_peak_bytes": 229790913522,
+      "hard_quota_bytes": 644245094400,
+      "system": {
+        "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6101100  10000000 10000000          125154       0       0        \n",
+        "available_bytes": 3992473600
+      },
+      "control_bytes": 3000584,
+      "hot_bytes": 80191012,
+      "control_limit_bytes": 67108864,
+      "required_system_free_bytes": 3285333752,
+      "completed": 3,
+      "kernel": {
+        "written_bytes": 59670243,
+        "forecast_bytes": null,
+        "envelope_bytes": 5000000000
+      },
+      "structural": {
+        "written_bytes": 665485878,
+        "forecast_bytes": null,
+        "envelope_bytes": 320000000000
+      },
+      "active_wall_seconds": 0.6689911168068647,
+      "cpu_seconds": 0.027131529000000043
+    },
+    "published_reference": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/final_capacity.json",
+      "sha256": "62a8986339d902b0c47335e7d0aa275f7a529b3fed660cf884402fbaaab8a229",
+      "bytes": 2862
+    },
+    "seconds": 0.795140203088522,
+    "cpu_seconds": 0.10911099999999996,
+    "raw_queries": 0,
+    "numerical_recomputations": 0,
+    "intended_use": "control_only_change_reuses_accepted_numerical_run_under_proportional_checks",
+    "content_sha256": "b2f1875861e2bf96159499df7167a65bb3bf4fb36e95cb1de0c1e159678a276e"
+  },
+  "inventory_projection": {
+    "projected_objects": 19433,
+    "measured_inventory_pages": 1,
+    "projected_inventory_pages": 20,
+    "required_peak_page_units": 600,
+    "included_conservative_page_units": 402.6666666666667,
+    "extra_wall_seconds": 132.01424704988796,
+    "extra_cpu_seconds": 5.353955056000008
+  },
+  "d8_once": {
+    "wall_seconds": 100.46663063392043,
+    "cpu_seconds": 174.80665599999998,
+    "reference_revision": "c108f4cc112c8e00eceda270996ff3d28c295ff0",
+    "reference_sha256": "0d4e18892ccad6586d422afcbce52d730a3677fda9424e4205c9f47028b6d2e3",
+    "status": "historical_timing_allowance_final_code_anchor_pending"
+  },
+  "total_forecast_cpu_seconds": 801294.7428435468,
+  "all_measured_stage_cpu_in_lower_bound": true,
+  "content_sha256": "1899384c8f3ae078ba5fe6bb28a814a067b4cf3d97c398effc09c826332d80c0"
+}
