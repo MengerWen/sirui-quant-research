@@ -1,0 +1,8 @@
+Running as unit: guard-pair-engine-fused-groups-r17-7d63e856.scope; invocation ID: 3e3f9aa9150e4675adc985e9116a306b
+/tmp/wenjie-pair-engine-20261027/native-build-r17/BUILD.json
+........................................................................ [ 27%]
+........................................................................ [ 54%]
+........................................................................ [ 81%]
+................................................                         [100%]
+264 passed in 13.13s
+{"schema_version": "pair-native-fused-group-component-v1", "synthetic": true, "orders": 5000, "cancels": 715, "signatures": 8, "group_specs": 3, "counters": {"raw_pair_count": 415798, "basic_rejected_count": 295123, "segment_rejected_count": 0, "missing_segment_rejected_count": 0, "quantity_unobservable_rejected_count": 6362, "quantity_distance_rejected_count": 0, "ordinary_price_unobservable_rejected_count": 0, "limit_price_gate_rejected_count": 0, "special_price_unobservable_rejected_count": 1559, "gate_accepted_count": 112754, "overlap_checked_count": 112754, "replace_first_live_count": 2000, "replace_first_traded_count": 122, "accepted_pair_count": 98365, "scanned_window_positions": 415798}, "reference": {"wall_seconds": 0.15202588587999344, "cpu_seconds": 0.15201268099999998, "effective_cores": 0.9999131405818357}, "native": {"wall_seconds": 0.06002728082239628, "cpu_seconds": 0.06002740900000003, "effective_cores": 1.0000021353225066}, "native_retained_bytes": 5830889, "candidate_output_arrays": 0, "completed": true}

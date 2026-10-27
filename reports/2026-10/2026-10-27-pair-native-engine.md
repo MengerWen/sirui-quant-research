@@ -6,7 +6,7 @@
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
 - 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
-- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `138ad30503c9a4e0f76a8750aa1ab9e029f31207`，构建前占用约 47/48 MiB。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
+- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `daded264d102b69b75b08bb8ccdc25d82d645a19`，构建前占用约 47/48 MiB。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
 - 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
 - 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
 - 重计算和构建通过 `heavy_task` 串行；100 GiB scope、16 核账户总预算。输入只驻留公司服务器内存；持久结果只留有界派生比较、身份、计数、资源与编译凭证。
@@ -283,9 +283,19 @@ Windows 默认关闭检查 73 通过、191 原生项跳过；两台各 264 通�
 
 两台源码 SHA `f00e4791f42ee03d6368caaf2ad115c72bc56bbfabb4c1a14ab36338bdc3fa98`、库 SHA `734bab30ca93aa71916a36546c4bde40819bbc8846acac684f3b05ecd193f7a0` 相同。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r16.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r16.json)、[完整比较与 CPU](2026-10-27-pair-native-engine-evidence/wangly-fused-local-cpu-r16.json)、[wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-fused-local-guard-r16.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-fused-local-guard-r16.json)保留指定版本与资源。该融合入口尚未接管正式 stream 的全部消费者。
 
+### E3：split/merge 与候选循环融合
+
+`daded264d102b69b75b08bb8ccdc25d82d645a19` 已进入本机 main、推送；两台本线 worktree 已同步该版本，构建为 `native-build-r17`。复用评核覆盖 `_BoundedGroupReducer._materialize_state` 和 `pair_group_update`：批接口与融合 visitor 共用 `update_group_candidate`，最终展开共用 `_bounded_group_frame`。固定槽按完整撤单锚点和新单位置索引，每个签名的源序号只随其 sequence 选中的候选递增；没有候选评分或分组中间数组。状态在分配前按撤单、新单、签名和组大小核算，不合预算时报错。
+
+Windows 71 通过、193 原生项跳过；两台各 264 通过（wenjie 13.13 秒、wangly 13.25 秒）。新增三组 split/merge 检查覆盖两种时间轴、sequence、含/去价签名、2/3/5 槽、7/127/10000 位置续接，逐组比较内部帧与切片；同版本续接上限变化逐位一致。14 项比较器检查通过，最大相对误差 `1.6377661703682433e-16`，离散差异和边界翻转为空。
+
+5000 个合成订单、715 个撤单、415,798 个窗口候选、98,365 个最终候选，8 签名加三组分组的“窗口准备→候选→门槛→打分→局部最优与分组→最终展开”参照 CPU 0.152012681 秒、墙钟 0.152025886 秒，融合 C++ 为 0.060027409/0.060027281 秒，CPU 约降 60.5%。状态保留 5,830,889 字节，另借用逐股输入和窗口索引；该数值不是进程峰值。不将此组件收益外推为完整配对流。
+
+源码 SHA `13d8fe4da68a4c288ec37164e571e9ba228ba04ce3a5438e90c6426d0d1dfc8c`，库 SHA `7a52fc018d7dae6a5ff5db76223ae69ba86d86e11eaf70aea7f8734e88e75c87`。[完整比较与 CPU](2026-10-27-pair-native-engine-evidence/wenjie-fused-groups-r17.json)、[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r17.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r17.json)及两台测试日志保留实际结果。heavy_task guard 分别为 `pair-engine-fused-groups-r17_20261027T101024Z_142a7389e62f4eee8c1bb634be934cec.json`、`pair-engine-fused-groups-r17_20261027T101024Z_035c44253a2b40bea65f6c1118b3935a.json`，位于各账户 `hdd-store/outputs/sirui/algobench/reports/guard/`。
+
 ### 待完成工作
 
-分组/burst/transform/response/BBO 的候选循环融合、正式 stream 遥测与哈希集成、BBO 有惩罚窗口、响应最终状态与模板库、F42 和最终输出尚未完成。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询、规则选择、BBO 完整图更新已迁移；候选、打分与局部最优已有无数组融合入口。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+burst/transform/response/BBO 的候选循环融合、正式 stream 遥测与哈希集成、BBO 有惩罚窗口、响应最终状态与模板库、F42 和最终输出尚未完成。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询、规则选择、BBO 完整图更新已迁移；候选、打分、局部最优与 split/merge 已有无数组融合入口。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
 
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
 
