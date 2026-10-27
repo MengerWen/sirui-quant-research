@@ -107,13 +107,26 @@ def test_committed_summary_retains_complete_checks_and_samples_compare_readback(
         from pathlib import Path
         import sys
         sys.path.insert(0, str(Path(__file__).resolve().parents[3]/'scripts'))
-        from benchmark_factor_speed_gate import comparable_derived_kinds
+        from benchmark_factor_speed_gate import comparable_derived_kinds, canonical_science
+        from compare_formal_window_outputs import _stable_artifact_payload
         baseline = deepcopy(bucket)
         del baseline['metadata']['entries']['order_audit_summary']
         assert comparable_derived_kinds([baseline, bucket], [{}, result]) == sorted(tables)
         changed_receipt = {**result, 'memory_summary_sha256': '0'*64}
         with pytest.raises(ValueError, match='memory receipt'):
             comparable_derived_kinds([baseline, bucket], [{}, changed_receipt])
+        science = dict(exactness=[], calibration=dict(manifests=[dict(path='bucket', stable=_stable_artifact_payload(bucket))]))
+        expected_science = deepcopy(science)
+        summary_rows = expected_science['calibration']['manifests'][0]['stable']['entries'].pop('order_audit_summary')
+        expected_science['calibration']['manifests'][0]['stable']['row_count'] -= sum(row['row_count'] for row in summary_rows.values())
+        assert canonical_science(science, memory_summary_bucket=bucket, memory_verification=result) == expected_science
+        assert canonical_science(science) != expected_science
+        with pytest.raises(ValueError, match='memory receipt'):
+            canonical_science(science, memory_summary_bucket=bucket, memory_verification=changed_receipt)
+        changed_science = deepcopy(science)
+        changed_science['calibration']['manifests'][0]['stable']['row_count'] += 1
+        with pytest.raises(ValueError, match='scientific bucket projection'):
+            canonical_science(changed_science, memory_summary_bucket=bucket, memory_verification=result)
     changed = deepcopy(manifest)
     changed['stock_proxy_bank_telemetry'][0]['f40_matching'][0]['matched_edge_count'] += 1
     with pytest.raises(ValueError, match='scientific evidence'):

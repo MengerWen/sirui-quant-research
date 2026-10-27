@@ -265,13 +265,28 @@ def run(a):
     print(json.dumps(dict(wall_seconds=wall, cpu_seconds=result['cpu_seconds'], effective_cores=result['effective_cores'])))
 
 
-def canonical_science(science):
+def canonical_science(science, *, memory_summary_bucket=None, memory_verification=None):
     result = deepcopy(science)
     for row in result['exactness']:
         if set(row.get('input_table_multisets', {})) != {'order', 'trade', 'cancel'}:
             raise ValueError('speed comparison requires complete row-order-independent raw input identities')
         for key in ('input_tables', 'input_tables_sha256', 'stock_day_sha256'):
             row.pop(key)
+    if memory_summary_bucket is not None or memory_verification is not None:
+        from algobench.formal_order_audit_storage import accepted_summary_inventory
+        from algobench.formal_derived_fragments import ORDER_AUDIT_SUMMARY_KIND
+        from compare_formal_window_outputs import _stable_artifact_payload
+        if memory_summary_bucket is None or memory_verification is None:
+            raise ValueError('memory summary normalization requires its complete dual-path proof')
+        accepted_summary_inventory(memory_summary_bucket, memory_verification, mode='both')
+        expected = _stable_artifact_payload(memory_summary_bucket)
+        matches = [row['stable'] for row in result.get('calibration', {}).get('manifests', ())
+                   if row['stable'] == expected]
+        if len(matches) != 1:
+            raise ValueError('scientific bucket projection differs from its verified summary inventory')
+        stable = matches[0]
+        summaries = stable['entries'].pop(ORDER_AUDIT_SUMMARY_KIND)
+        stable['row_count'] -= sum(row['row_count'] for row in summaries.values())
     return result
 
 
@@ -341,9 +356,9 @@ def compare(a):
             receipt = store.load(day, 'model328')
             artifact = next(r for r in receipt['artifacts'] if r['role'] == 'panel')
             panels.append(source_panel_frame(store, artifact).sort_values(['date', 'code'], kind='stable').reset_index(drop=True))
-            science.append(canonical_science(scientific_audits(
+            raw_science = scientific_audits(
                 dict(date=day, output_root=str(store.root), object_publication=asdict(publication)),
-                audit_frame_identity=frame_exactness_identity)))
+                audit_frame_identity=frame_exactness_identity)
             old = store.load(day, 'old')
             source_manifest = next(row for row in old['artifacts'] if row['role'] == 'manifest')
             source_record, source_digest = publication.read_json(source_manifest['path'], with_sha256=True)
@@ -355,7 +370,14 @@ def compare(a):
             audit_verifications.append(accepted['order_audits'][0])
             raw = store.root/'old256/runs'/day/old['attempt']
             bucket = formal_day_bucket_root(raw, day, window_token='win_0930_0935')
-            manifest = publication.read_json(bucket/'manifest.json')
+            manifest, manifest_digest = publication.read_json(bucket/'manifest.json', with_sha256=True)
+            if accepted['order_audits'][0]['manifest'] != dict(path=str(bucket/'manifest.json'), file_sha256=manifest_digest):
+                raise ValueError('comparison bucket differs from completed scientific readback')
+            if 'order_audit_summary' in manifest['metadata']['entries']:
+                science.append(canonical_science(raw_science, memory_summary_bucket=manifest,
+                    memory_verification=accepted['order_audits'][0]))
+            else:
+                science.append(canonical_science(raw_science))
             components = resolve_artifact_components(bucket, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION,
                 object_publication=publication, manifest_snapshot=manifest)
             buckets.append((manifest, components))
