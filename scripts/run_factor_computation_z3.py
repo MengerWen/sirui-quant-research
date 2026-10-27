@@ -65,6 +65,8 @@ def command(body, *, label):
 
 
 def configure_environment():
+    os.environ['PYTHONPATH'] = os.pathsep.join(str(ROOT / name) for name in
+        ('scripts', '因子/algobench/src', 'lv2_snapshot_workspace/src', '因子/lowlat/src'))
     os.environ.update(NUMBA_CACHE_DIR=str(HOT / 'numba'), PYTHONPYCACHEPREFIX=str(HOT / 'pycache'),
         SIRUI_GUARD_RUNTIME_ROOT=str(CONTROL / 'guard-runtime'),
         NUMPY_MADVISE_HUGEPAGE='0', MIMALLOC_ALLOW_THP='0', ARROW_DEFAULT_MEMORY_POOL='mimalloc',
