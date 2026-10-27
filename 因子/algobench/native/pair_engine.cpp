@@ -1,10 +1,11 @@
-// 两市场共用的有界配对数值内核；C ABI 不跨调用持有输入指针。
+// 两市场共用的有界配对数值内核；索引句柄借用的输入由绑定层保持存活。
 #include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <exception>
 #include <limits>
+#include <memory>
 #include <string>
 #include <stdexcept>
 #include <thread>
@@ -32,6 +33,181 @@ struct BboVariant { Amplitude aggressive, retreat; double* best; };
 double weighted(double value, double power) {
     return power == 1.0 ? value : std::pow(value, power);
 }
+
+double response_time_value(std::int64_t shock, std::int64_t action,
+                          std::int64_t shock_seq, std::int64_t action_seq,
+                          double wall_scale, double event_scale, double power,
+                          std::int64_t boundary_start, std::int64_t boundary_end) {
+    if (!(boundary_start <= shock && shock < boundary_end
+          && boundary_start <= action && action < boundary_end)) return 0;
+    const auto delta = static_cast<__int128>(action)-shock;
+    auto seconds = delta / 1000000000;
+    auto fraction = delta % 1000000000;
+    if (fraction < 0) { --seconds; fraction += 1000000000; }
+    const double wall = std::abs(static_cast<double>(seconds)
+        + static_cast<double>(fraction / 1000) / 1000000.0);
+    auto gap = static_cast<__int128>(action_seq)-shock_seq;
+    if (gap < 0) gap = -gap;
+    const double events = static_cast<double>(gap > 0 ? gap-1 : 0);
+    return std::sqrt(std::exp(-weighted(wall/wall_scale, power))
+        * std::exp(-weighted(events/event_scale, power)));
+}
+
+struct StrengthColumn {
+    const double* dense;
+    const void* positions;
+    const double* values;
+    std::int64_t count, index_width;
+    double at(std::int64_t index) const {
+        if (dense) return dense[index];
+        std::int64_t left = 0, right = count;
+        while (left < right) {
+            const auto middle = left+(right-left)/2;
+            const auto value = index_width == 4 ? static_cast<const std::int32_t*>(positions)[middle]
+                : static_cast<const std::int64_t*>(positions)[middle];
+            if (value < index) left = middle+1; else right = middle;
+        }
+        if (left == count) return 0;
+        const auto value = index_width == 4 ? static_cast<const std::int32_t*>(positions)[left]
+            : static_cast<const std::int64_t*>(positions)[left];
+        return value == index ? values[left] : 0;
+    }
+};
+static_assert(sizeof(StrengthColumn) == 40);
+
+struct ResponseIndexConfig {
+    std::int64_t events, rules, blocks, levels, block_size, index_width;
+    std::int64_t boundary_start, boundary_end, evidence_start, lookback, cache_budget;
+    double wall_scale, event_scale, power;
+    const std::int64_t *timestamps, *sequences, *trigger_offsets, *trigger_ids;
+    const void* sparse_levels;
+    const double* weighted_values;
+    const StrengthColumn* strengths;
+};
+static_assert(sizeof(ResponseIndexConfig) == 168);
+
+struct ResponseCacheSlot {
+    std::int64_t timestamp, sequence, side, rule, winner;
+    double raw;
+    std::atomic<std::uint8_t> ready{0};
+};
+static_assert(sizeof(ResponseCacheSlot) == 56);
+
+std::uint64_t mix_key(std::uint64_t x) {
+    x ^= x >> 30; x *= 0xbf58476d1ce4e5b9ULL;
+    x ^= x >> 27; x *= 0x94d049bb133111ebULL;
+    return x ^ (x >> 31);
+}
+
+struct ResponseIndex {
+    ResponseIndexConfig p;
+    std::vector<StrengthColumn> strengths;
+    std::unique_ptr<ResponseCacheSlot[]> cache;
+    std::uint64_t capacity = 0;
+    std::atomic<std::uint64_t> used{0};
+    explicit ResponseIndex(const ResponseIndexConfig& config) : p(config),
+        strengths(config.strengths, config.strengths+config.rules) {
+        const auto maximum = static_cast<std::uint64_t>(p.cache_budget)/sizeof(ResponseCacheSlot);
+        if (maximum >= 2) {
+            capacity = 2;
+            while (capacity <= maximum/2) capacity *= 2;
+            cache = std::make_unique<ResponseCacheSlot[]>(capacity);
+        }
+    }
+    std::int64_t retained() const { return sizeof(ResponseIndex)+strengths.size()*sizeof(StrengthColumn)
+        +capacity*sizeof(ResponseCacheSlot); }
+    std::uint64_t key(std::int64_t ts, std::int64_t seq, std::int64_t side, std::int64_t rule) const {
+        return mix_key(static_cast<std::uint64_t>(ts)) ^ mix_key(static_cast<std::uint64_t>(seq)+0x9e3779b97f4a7c15ULL)
+            ^ mix_key(static_cast<std::uint64_t>(side)*p.rules+rule+17);
+    }
+    bool cached(std::int64_t ts, std::int64_t seq, std::int64_t side, std::int64_t rule,
+                std::int64_t& winner, double& raw) const {
+        if (!capacity) return false;
+        const auto hash = key(ts, seq, side, rule);
+        for (std::uint64_t probe = 0; probe < capacity; ++probe) {
+            const auto& slot = cache[(hash+probe)&(capacity-1)];
+            const auto ready = slot.ready.load(std::memory_order_acquire);
+            if (!ready) return false;
+            if (ready == 2 && slot.timestamp == ts && slot.sequence == seq && slot.side == side && slot.rule == rule) {
+                winner = slot.winner; raw = slot.raw; return true;
+            }
+        }
+        return false;
+    }
+    void remember(std::int64_t ts, std::int64_t seq, std::int64_t side, std::int64_t rule,
+                  std::int64_t winner, double raw) {
+        if (!capacity) return;
+        auto count = used.load(std::memory_order_relaxed);
+        do { if (count >= capacity/2) return; }
+        while (!used.compare_exchange_weak(count, count+1, std::memory_order_relaxed));
+        const auto hash = key(ts, seq, side, rule);
+        for (std::uint64_t probe = 0; probe < capacity; ++probe) {
+            auto& slot = cache[(hash+probe)&(capacity-1)];
+            std::uint8_t empty = 0;
+            if (!slot.ready.compare_exchange_strong(empty, 1, std::memory_order_acquire)) continue;
+            slot.timestamp = ts; slot.sequence = seq; slot.side = side; slot.rule = rule;
+            slot.winner = winner; slot.raw = raw;
+            slot.ready.store(2, std::memory_order_release);
+            return;
+        }
+        used.fetch_sub(1, std::memory_order_relaxed);
+    }
+    double value(std::int64_t side, std::int64_t rule, std::int64_t event) const {
+        return p.weighted_values[(side*p.rules+rule)*p.events+event];
+    }
+    std::int64_t tree(std::int64_t level, std::int64_t side, std::int64_t rule, std::int64_t block) const {
+        const auto at = ((level*2+side)*p.rules+rule)*p.blocks+block;
+        return p.index_width == 4 ? static_cast<const std::int32_t*>(p.sparse_levels)[at]
+            : static_cast<const std::int64_t*>(p.sparse_levels)[at];
+    }
+    bool excluded(std::int64_t event, std::int64_t cancel, std::int64_t replacement) const {
+        if (event < 0) return false;
+        for (auto position = p.trigger_offsets[event]; position < p.trigger_offsets[event+1]; ++position) {
+            const auto id = p.trigger_ids[position];
+            if (id == cancel || id == replacement) return true;
+        }
+        return false;
+    }
+    std::int64_t range(std::int64_t left, std::int64_t right, std::int64_t side, std::int64_t rule) const {
+        if (right <= left) return -1;
+        const auto full_left = (left+p.block_size-1)/p.block_size, full_right = right/p.block_size;
+        std::int64_t best = -1;
+        double maximum = -std::numeric_limits<double>::infinity();
+        auto consider = [&](std::int64_t event) {
+            if (event < 0) return;
+            const auto score = value(side, rule, event);
+            if (score > maximum || (score == maximum && event > best)) { best = event; maximum = score; }
+        };
+        const auto length = full_right-full_left;
+        if (length > 0) {
+            std::int64_t level = 0, width = 1;
+            while ((width << 1) <= length) { width <<= 1; ++level; }
+            const auto first = tree(level, side, rule, full_left);
+            if (first >= 0) { best = first; maximum = value(side, rule, first); }
+            consider(tree(level, side, rule, full_right-width));
+        }
+        const auto first_end = std::min(right, full_left*p.block_size);
+        for (auto event = left; event < first_end; ++event) consider(event);
+        for (auto event = std::max(first_end, full_right*p.block_size); event < right; ++event) consider(event);
+        return maximum > 0 ? best : -1;
+    }
+    std::int64_t excluding_range(std::int64_t left, std::int64_t right, std::int64_t side,
+                                std::int64_t rule, std::int64_t cancel, std::int64_t replacement) const {
+        std::int64_t best = -1;
+        double maximum = 0;
+        for (auto event = left; event < right; ++event) {
+            const auto score = value(side, rule, event);
+            if (score < maximum || (score == maximum && event <= best)) continue;
+            if (!excluded(event, cancel, replacement) && score > 0) { best = event; maximum = score; }
+        }
+        return best;
+    }
+    double score(std::int64_t event, std::int64_t ts, std::int64_t seq, std::int64_t side, std::int64_t rule) const {
+        return event < 0 ? 0 : strengths[rule].at(side*p.events+event)
+            *response_time_value(p.timestamps[event], ts, p.sequences[event], seq,
+                p.wall_scale, p.event_scale, p.power, p.boundary_start, p.boundary_end);
+    }
+};
 
 template<class Function> int checked(Function function) noexcept {
     error.clear();
@@ -85,6 +261,76 @@ extern "C" {
 std::int64_t pair_engine_abi() noexcept { return 1; }
 std::int64_t pair_signature_size() noexcept { return sizeof(Signature); }
 const char* pair_engine_error() noexcept { return error.c_str(); }
+std::int64_t pair_response_index_config_size() noexcept { return sizeof(ResponseIndexConfig); }
+std::int64_t pair_response_strength_size() noexcept { return sizeof(StrengthColumn); }
+
+int pair_response_index_create(const ResponseIndexConfig* config, void** output) noexcept {
+    return checked([&] {
+        *output = nullptr;
+        const auto& p = *config;
+        if (p.events < 0 || p.rules < 0 || p.blocks < 0 || p.levels < 0 || p.block_size <= 0
+            || (p.index_width != 4 && p.index_width != 8) || p.lookback < 0 || p.cache_budget < 0
+            || !(p.wall_scale > 0 && p.event_scale > 0 && p.power == 1))
+            throw std::invalid_argument("invalid native response index configuration");
+        if (p.blocks != (p.events+p.block_size-1)/p.block_size)
+            throw std::invalid_argument("native response block count differs from event axis");
+        *output = new ResponseIndex(p);
+    });
+}
+void pair_response_index_destroy(void* handle) noexcept { delete static_cast<ResponseIndex*>(handle); }
+std::int64_t pair_response_index_retained(const void* handle) noexcept {
+    return static_cast<const ResponseIndex*>(handle)->retained();
+}
+
+int pair_response_index_query(void* handle, std::int64_t rows, std::int64_t rules,
+                              const std::int64_t* const* input, const std::int8_t* sides,
+                              const std::uint8_t* active, const std::int64_t* rule_positions,
+                              std::int64_t* bounds, double* raw, std::int64_t* winners,
+                              std::int64_t* shock_sequences, std::int64_t* counters) noexcept {
+    return checked([&] {
+        auto& index = *static_cast<ResponseIndex*>(handle);
+        const auto& p = index.p;
+        if (rows < 0 || rules < 0) throw std::invalid_argument("invalid response query dimensions");
+        std::fill(counters, counters+3, 0);
+        for (std::int64_t rule = 0; rule < rules; ++rule)
+            if (rule_positions[rule] < 0 || rule_positions[rule] >= p.rules)
+                throw std::invalid_argument("response query rule outside index");
+        for (std::int64_t row = 0; row < rows; ++row) {
+            const auto ts = input[0][row], seq = input[1][row];
+            const auto lower = std::max(static_cast<__int128>(ts)-p.lookback,
+                static_cast<__int128>(p.evidence_start));
+            const auto safe_lower = static_cast<std::int64_t>(std::clamp(lower,
+                static_cast<__int128>(std::numeric_limits<std::int64_t>::min()),
+                static_cast<__int128>(std::numeric_limits<std::int64_t>::max())));
+            const auto left = std::lower_bound(p.timestamps, p.timestamps+p.events, safe_lower)-p.timestamps;
+            const auto right = std::min(std::upper_bound(p.timestamps, p.timestamps+p.events, ts)-p.timestamps,
+                std::lower_bound(p.sequences, p.sequences+p.events, seq)-p.sequences);
+            bounds[row] = left; bounds[rows+row] = right;
+            if (sides[row] < 0 || sides[row] > 1) throw std::invalid_argument("invalid response query side");
+            for (std::int64_t selected = 0; selected < rules; ++selected) {
+                const auto at = selected*rows+row, rule = rule_positions[selected];
+                std::int64_t winner = -1;
+                double score = 0;
+                if (active[row]) {
+                    if (index.cached(ts, seq, sides[row], rule, winner, score)) ++counters[0];
+                    else {
+                        ++counters[1];
+                        winner = index.range(left, right, sides[row], rule);
+                        score = index.score(winner, ts, seq, sides[row], rule);
+                        index.remember(ts, seq, sides[row], rule, winner, score);
+                    }
+                    if (index.excluded(winner, input[2][row], input[3][row])) {
+                        ++counters[2];
+                        winner = index.excluding_range(left, right, sides[row], rule, input[2][row], input[3][row]);
+                        score = index.score(winner, ts, seq, sides[row], rule);
+                    }
+                }
+                winners[at] = winner; raw[at] = score;
+                shock_sequences[at] = winner >= 0 ? p.sequences[winner] : -1;
+            }
+        }
+    });
+}
 
 int pair_score_many(std::int64_t rows, std::int64_t count, const Signature* signatures,
                     const double* const* inputs, const std::int8_t* lanes,
@@ -632,20 +878,8 @@ int pair_response_time(std::int64_t rows, const std::int64_t* const* input,
                        std::int64_t boundary_start, std::int64_t boundary_end, double* output) noexcept {
     return checked([&] {
         for (std::int64_t i = 0; i < rows; ++i) {
-            const auto shock = input[0][i], action = input[1][i];
-            if (!(boundary_start <= shock && shock < boundary_end
-                  && boundary_start <= action && action < boundary_end)) { output[i] = 0; continue; }
-            const auto delta = static_cast<__int128>(action)-shock;
-            auto seconds = delta / 1000000000;
-            auto fraction = delta % 1000000000;
-            if (fraction < 0) { --seconds; fraction += 1000000000; }
-            const double wall = std::abs(static_cast<double>(seconds)
-                + static_cast<double>(fraction / 1000) / 1000000.0);
-            auto gap = static_cast<__int128>(input[3][i])-input[2][i];
-            if (gap < 0) gap = -gap;
-            const double events = static_cast<double>(gap > 0 ? gap-1 : 0);
-            output[i] = std::sqrt(std::exp(-weighted(wall/wall_scale, power))
-                * std::exp(-weighted(events/event_scale, power)));
+            output[i] = response_time_value(input[0][i], input[1][i], input[2][i], input[3][i],
+                wall_scale, event_scale, power, boundary_start, boundary_end);
         }
     });
 }

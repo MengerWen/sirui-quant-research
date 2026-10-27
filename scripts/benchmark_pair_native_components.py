@@ -310,6 +310,40 @@ def response_probe(settings, rows):
         components=components, build_identity=identity, completed=True)
 
 
+def response_query_probe(settings, rows):
+    from test_formal_pair_native import response_query_fixture
+    evaluator, kernel = response_query_fixture()
+    action = np.arange(rows, dtype=np.int64)//17%70
+    rng = np.random.default_rng(79413)
+    query = dict(action_sequences=action*60, action_timestamps_ns=action*30000,
+        sides=np.where(action%2, 'B', 'S'), cancel_ids=rng.integers(0, 10, rows, dtype=np.int64)+2**60,
+        replacement_ids=rng.integers(0, 10, rows, dtype=np.int64)+2**60,
+        group_positions=(0,), edge_mask=np.arange(rows)%11 != 0)
+    def run():
+        return evaluator._time_weighted_batch_lookup(**query)
+    run()
+    expected, before = measured(run)
+    with pair_native_execution(settings):
+        cold, cold_time = measured(run)
+        actual, warm_time = measured(run)
+        identity = current_native_library().identity
+    comparisons = []
+    for result in (cold, actual):
+        expected_arrays = [*expected[:2], *(a for values in expected[2].values() for a in values)]
+        actual_arrays = [*result[:2], *(a for key in expected[2] for a in result[2][key])]
+        comparison = frame_tolerance_comparison(pd.DataFrame({str(i):a for i,a in enumerate(expected_arrays)}),
+            pd.DataFrame({str(i):a for i,a in enumerate(actual_arrays)}))
+        comparisons.append(dict(passed=comparison['passed'], columns=comparison['columns'],
+            discrete_differences=comparison['discrete_differences'], boundary_flips=comparison['boundary_flips']))
+    if not all(c['passed'] for c in comparisons):
+        raise ValueError('native response query differs from the current Python path')
+    return dict(schema_version='pair-native-response-query-component-v1', synthetic=True,
+        rows=rows, events=evaluator.context.response.event_count, rules=3,
+        reference=before, native_cold=cold_time, native_warm=warm_time,
+        native_retained_bytes=sum(index.retained_bytes() for index in evaluator._native_response_indices.values()),
+        query_telemetry=dict(evaluator._telemetry), comparisons=comparisons, build_identity=identity, completed=True)
+
+
 def reference_score(data, specs):
     view = PairCandidateBatchView.from_arrays(data, metadata={})
     sink, cache = PairReducerSink(PairReductionPlan(tuple(specs))), {}
@@ -320,7 +354,8 @@ def reference_score(data, specs):
 
 def main():
     probes = {'bbo':bbo_probe, 'local-best':local_best_probe, 'gates':gate_probe, 'f40':f40_probe,
-        'matching':matching_probe, 'groups':groups_probe, 'burst':burst_probe, 'response':response_probe}
+        'matching':matching_probe, 'groups':groups_probe, 'burst':burst_probe, 'response':response_probe,
+        'response-query':response_query_probe}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-manifest', required=True)
     parser.add_argument('--output', type=Path, required=True)

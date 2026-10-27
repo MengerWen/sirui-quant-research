@@ -10,6 +10,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import weakref
 
 import numpy as np
 
@@ -92,6 +93,19 @@ class _BboVariant(ct.Structure):
     _fields_ = [('aggressive', _Amplitude), ('retreat', _Amplitude), ('best', _P)]
 
 
+class _StrengthColumn(ct.Structure):
+    _fields_ = [(name, _P) for name in ('dense', 'positions', 'values')] + [
+        (name, _I) for name in ('count', 'index_width')]
+
+
+class _ResponseIndexConfig(ct.Structure):
+    _fields_ = [(name, _I) for name in ('events', 'rules', 'blocks', 'levels', 'block_size',
+        'index_width', 'boundary_start', 'boundary_end', 'evidence_start', 'lookback', 'cache_budget')] + [
+        (name, ct.c_double) for name in ('wall_scale', 'event_scale', 'power')] + [
+        (name, _P) for name in ('timestamps', 'sequences', 'trigger_offsets', 'trigger_ids',
+            'sparse_levels', 'weighted_values', 'strengths')]
+
+
 class NativePairLibrary:
     def __init__(self, manifest):
         manifest = Path(manifest).resolve(strict=True)
@@ -133,9 +147,21 @@ class NativePairLibrary:
         self.library.pair_response_features.argtypes = [_I] + [_P]*6
         self.library.pair_response_time.argtypes = [_I, _P] + [ct.c_double]*3 + [_I]*2 + [_P]
         self.library.pair_response_profiles.argtypes = [_I]*2 + [_P]*3
+        for name, structure in (('pair_response_index_config_size', _ResponseIndexConfig),
+                                ('pair_response_strength_size', _StrengthColumn)):
+            getattr(self.library, name).restype = _I
+            if getattr(self.library, name)() != ct.sizeof(structure):
+                raise ValueError('native response index ABI mismatch')
+        self.library.pair_response_index_create.argtypes = [ct.POINTER(_ResponseIndexConfig), ct.POINTER(_P)]
+        self.library.pair_response_index_destroy.argtypes = [_P]
+        self.library.pair_response_index_destroy.restype = None
+        self.library.pair_response_index_retained.argtypes = [_P]
+        self.library.pair_response_index_retained.restype = _I
+        self.library.pair_response_index_query.argtypes = [_P, _I, _I] + [_P]*9
         for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window', 'pair_bbo_support', 'pair_gate_many',
                      'pair_f40_candidates', 'pair_sparse_assignment', 'pair_group_update', 'pair_burst_union',
-                     'pair_response_features', 'pair_response_time', 'pair_response_profiles'):
+                     'pair_response_features', 'pair_response_time', 'pair_response_profiles',
+                     'pair_response_index_create', 'pair_response_index_query'):
             getattr(self.library, name).restype = ct.c_int
 
     def check(self, code):
@@ -462,3 +488,99 @@ def response_profiles(directed, old_quantity, new_quantity, old_ahead, new_ahead
         _pointer(parameters), _pointer(result)))
     by_key = {key:tuple(result[i]) for i, key in enumerate(keys)}
     return {s:by_key[(s.c_price, s.c_quantity_reduction, s.c_queue_improvement)] for s in signatures}
+
+
+class NativeResponseIndex:
+    """借用现有逐股 RMQ buffer，缓存有固定容量且不保存被排除的赢家。"""
+
+    def __init__(self, response, kernel, weighted_values, sparse_levels, *, cache_budget):
+        self.native = current_native_library()
+        settings = current_pair_native_execution()
+        if type(cache_budget) is not int or not 0 <= cache_budget <= settings.maximum_workspace_bytes//4:
+            raise MemoryError('native response cache exceeds the configured bound')
+        self._keep = []
+
+        def borrow(values, dtype, shape):
+            array = np.asarray(values)
+            if array.dtype != np.dtype(dtype) or array.shape != shape or not array.flags.c_contiguous:
+                raise ValueError('native response index requires typed contiguous immutable input axes')
+            self._keep.append(array)
+            return _pointer(array)
+
+        events = int(response.event_count)
+        rules = len(response.block_index.rule_columns)
+        levels = np.asarray(sparse_levels)
+        if levels.dtype not in (np.dtype('int32'), np.dtype('int64')) or levels.ndim != 4:
+            raise ValueError('native response sparse index has invalid storage')
+        blocks = (events+response.block_index.block_size-1)//response.block_index.block_size
+        count = max(blocks.bit_length(), 1) if blocks else 0
+        if levels.shape != (count, 2, rules, blocks):
+            raise ValueError('native response sparse index has invalid shape')
+        if np.any(levels < -1) or np.any(levels >= events):
+            raise ValueError('native response sparse winners are outside event axis')
+        descriptors = []
+        for column in response.block_index.rule_columns:
+            strength = response.strengths[column]
+            if strength.logical_length != 2*events:
+                raise ValueError('native response strength length differs from event axis')
+            if strength.dense is not None:
+                descriptors.append(_StrengthColumn(borrow(strength.dense, np.float64, (2*events,)), None, None, 0, 8))
+            else:
+                positions, values = strength.sparse_positions, strength.sparse_values
+                if positions.dtype not in (np.dtype('int32'), np.dtype('int64')):
+                    raise ValueError('native response sparse strength index has invalid dtype')
+                if (np.any(positions < 0) or np.any(positions >= 2*events)
+                    or np.any(positions[1:] <= positions[:-1])):
+                    raise ValueError('native response sparse strength positions are outside ordered axis')
+                descriptors.append(_StrengthColumn(None, borrow(positions, positions.dtype, (len(positions),)),
+                    borrow(values, np.float64, (len(positions),)), len(positions), positions.dtype.itemsize))
+        descriptor_array = (_StrengthColumn*rules)(*descriptors)
+        self._keep.append(descriptor_array)
+        timestamps = response.shock_timestamps.view(np.int64)
+        sequences = response.shock_sequences
+        offsets = response.trigger_offsets
+        if (len(offsets) != events+1 or offsets[0] != 0 or np.any(offsets[1:] < offsets[:-1])
+            or offsets[-1] != len(response.trigger_order_ids)
+            or np.any(timestamps[1:] < timestamps[:-1]) or np.any(sequences[1:] < sequences[:-1])):
+            raise ValueError('native response index axes or trigger CSR are invalid')
+        config = _ResponseIndexConfig(events, rules, blocks, count, response.block_index.block_size,
+            levels.dtype.itemsize, response.kernel_boundary_start_ts_ns, response.kernel_boundary_end_ts_ns,
+            response.evidence_start_ts_ns, round(response.response_lookback_seconds*1_000_000_000), cache_budget,
+            kernel.theta_wall_seconds, kernel.theta_events, kernel.p,
+            borrow(timestamps, np.int64, (events,)), borrow(sequences, np.int64, (events,)),
+            borrow(offsets, np.int64, (events+1,)),
+            borrow(response.trigger_order_ids, np.int64, (len(response.trigger_order_ids),)),
+            borrow(levels, levels.dtype, (count, 2, rules, blocks)),
+            borrow(weighted_values, np.float64, (2, rules, events)), ct.cast(descriptor_array, _P))
+        self._handle = _P()
+        self.native.check(self.native.library.pair_response_index_create(ct.byref(config), ct.byref(self._handle)))
+        self._release = weakref.finalize(self, self.native.library.pair_response_index_destroy, self._handle)
+
+    def close(self):
+        self._release()
+
+    def retained_bytes(self):
+        return self.native.library.pair_response_index_retained(self._handle) if self._release.alive else 0
+
+    def query(self, timestamps, sequences, sides, cancel_ids, replacement_ids, rules, active=None):
+        if not self._release.alive:
+            raise RuntimeError('native response index is closed')
+        rows = len(timestamps)
+        rules = _array(rules, np.int64)
+        if rows*(50+24*len(rules))+rules.nbytes > current_pair_native_execution().maximum_workspace_bytes:
+            raise MemoryError('native response query workspace exceeds the configured bound')
+        arrays = [_array(a, np.int64, rows) for a in (timestamps, sequences, cancel_ids, replacement_ids)]
+        side = _array(sides, np.int8, rows)
+        if np.any((side < 0) | (side > 1)):
+            raise ValueError('native response query has invalid side')
+        mask = np.ones(rows, np.uint8) if active is None else _array(active, np.uint8, rows)
+        pointers = (_P*4)(*[_pointer(a) for a in arrays])
+        bounds = np.empty((2, rows), np.int64)
+        raw = np.empty((len(rules), rows))
+        winners = np.empty((len(rules), rows), np.int64)
+        shock_sequences = np.empty_like(winners)
+        counters = np.empty(3, np.int64)
+        self.native.check(self.native.library.pair_response_index_query(self._handle, rows, len(rules), pointers,
+            _pointer(side), _pointer(mask), _pointer(rules), _pointer(bounds), _pointer(raw),
+            _pointer(winners), _pointer(shock_sequences), _pointer(counters)))
+        return bounds[0], bounds[1], raw, shock_sequences, winners, counters

@@ -482,6 +482,118 @@ def test_native_burst_unions_preserve_merge_order_flags_and_log_sums(native_sett
                 np.testing.assert_array_equal(a, b)
 
 
+def response_query_fixture(events=2053, index_dtype=np.int32):
+    from collections import defaultdict
+    from algobench.formal_response_engine import ResponseBatchEvaluator, ResponseKernelSignature, StrengthColumn
+    rng = np.random.default_rng(47319)
+    rules, size = 3, 64
+    weights = rng.integers(0, 8, (2, rules, events)).astype(float)/8
+    weights[:, 1, :] *= np.arange(events)%97 == 0
+    weights[:, 2, :] = 0
+    blocks = (events+size-1)//size
+    levels = np.full((blocks.bit_length(), 2, rules, blocks), -1, index_dtype)
+    # 独立窗口最大值确定各跨度的最晚同分位置，不依赖原生树构造。
+    for power in range(len(levels)):
+        for block in range(blocks-(1 << power)+1):
+            start, stop = block*size, min((block+(1 << power))*size, events)
+            part = weights[:, :, start:stop]
+            levels[power, :, :, block] = stop-1-np.argmax(part[:, :, ::-1], axis=2)
+    strengths = {str(r):StrengthColumn.from_values(weights[:, r, :].reshape(-1)) for r in range(rules)}
+    kernel = ResponseKernelSignature(.347, 83., 1.)
+    response = SimpleNamespace(event_count=events,
+        shock_timestamps=(np.arange(events, dtype=np.int64)*1000).view('datetime64[ns]'),
+        shock_sequences=np.arange(events, dtype=np.int64)*2+1,
+        trigger_offsets=np.arange(events+1, dtype=np.int64),
+        trigger_order_ids=np.arange(events, dtype=np.int64)%7+2**60,
+        evidence_start_ts_ns=0, kernel_boundary_start_ts_ns=0, kernel_boundary_end_ts_ns=10**10,
+        response_lookback_seconds=.001, strengths=strengths,
+        block_index=SimpleNamespace(enabled=True, block_size=size, rule_columns=tuple(str(r) for r in range(rules))))
+    evaluator = object.__new__(ResponseBatchEvaluator)
+    evaluator.context, evaluator.execution_mode = SimpleNamespace(response=response), 'optimized'
+    evaluator.compute_groups = (SimpleNamespace(kernel_signature=kernel,
+        rule_specs=tuple(SimpleNamespace(strength_column=str(r)) for r in range(rules))),)
+    evaluator._index_rule_positions = {str(r):r for r in range(rules)}
+    evaluator._time_weighted_event_values = {kernel:weights}
+    evaluator._time_weighted_block_sparse_argmax = {kernel:levels}
+    evaluator._native_response_indices = {}
+    evaluator._telemetry = defaultdict(int)
+    return evaluator, kernel
+
+
+@pytest.mark.parametrize('index_dtype', [np.int32, np.int64])
+@pytest.mark.parametrize('cache_budget', [0, 224, 65536])
+def test_native_response_query_matches_current_rmq_exclusions_and_exact_time(native_settings, index_dtype, cache_budget):
+    from concurrent.futures import ThreadPoolExecutor
+    from algobench.formal_pair_native import NativeResponseIndex
+    evaluator, kernel = response_query_fixture(index_dtype=index_dtype)
+    rng = np.random.default_rng(79413)
+    count = 3017
+    actions = rng.integers(0, 70, count, dtype=np.int64)
+    query = dict(action_sequences=actions*60, action_timestamps_ns=actions*30000,
+        sides=np.where(actions%2, 'B', 'S'), cancel_ids=rng.integers(0, 10, count, dtype=np.int64)+2**60,
+        replacement_ids=rng.integers(0, 10, count, dtype=np.int64)+2**60,
+        group_positions=(0,), edge_mask=np.arange(count)%11 != 0)
+    expected_left, expected_right, expected = evaluator._time_weighted_batch_lookup(**query)
+    response = evaluator.context.response
+    with pair_native_execution(native_settings):
+        index = NativeResponseIndex(response, kernel, evaluator._time_weighted_event_values[kernel],
+            evaluator._time_weighted_block_sparse_argmax[kernel], cache_budget=cache_budget)
+        assert index.retained_bytes() <= cache_budget+3*40+512
+        side = np.where(query['sides'] == 'B', 0, 1).astype(np.int8)
+        def run():
+            return index.query(query['action_timestamps_ns'], query['action_sequences'], side,
+                query['cancel_ids'], query['replacement_ids'], (0, 1, 2), query['edge_mask'])
+        first = run()
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            results = [submit_pair_task(executor, run) for _ in range(4)]
+            results = [future.result() for future in results]
+        actual_left, actual_right, actual = evaluator._time_weighted_batch_lookup(**query)
+        for native_result in [first, *results]:
+            np.testing.assert_array_equal(native_result[0], expected_left)
+            np.testing.assert_array_equal(native_result[1], expected_right)
+            for rule in (0, 1, 2):
+                for target, offset in zip(expected[(kernel, rule)], (2, 3, 4)):
+                    value = native_result[offset][rule]
+                    if target.dtype.kind == 'f':
+                        comparison = frame_tolerance_comparison(pd.DataFrame({'v':target}), pd.DataFrame({'v':value}))
+                        assert comparison['passed'], comparison
+                    else:
+                        np.testing.assert_array_equal(target, value)
+            for a, b in zip(first[:5], native_result[:5]):
+                np.testing.assert_array_equal(a.view(np.uint8), b.view(np.uint8))
+        np.testing.assert_array_equal(actual_left, expected_left)
+        np.testing.assert_array_equal(actual_right, expected_right)
+        for key in expected:
+            for a, b in zip(expected[key], actual[key]):
+                np.testing.assert_array_equal(a.view(np.uint8), b.view(np.uint8))
+        assert first[-1][2] > 0
+        if cache_budget >= 65536:
+            assert results[-1][-1][0] > 0
+        index.close()
+        assert index.retained_bytes() == 0
+        with pytest.raises(RuntimeError, match='closed'):
+            run()
+
+
+def test_native_response_query_memory_and_invalid_axes_are_rejected(native_settings):
+    from algobench.formal_pair_native import NativeResponseIndex
+    evaluator, kernel = response_query_fixture()
+    response = evaluator.context.response
+    args = (response, kernel, evaluator._time_weighted_event_values[kernel],
+        evaluator._time_weighted_block_sparse_argmax[kernel])
+    with pair_native_execution(native_settings):
+        index = NativeResponseIndex(*args, cache_budget=0)
+        with pytest.raises(ValueError, match='side'):
+            index.query([1000], [5], [-1], [9], [10], [0])
+        with pytest.raises(RuntimeError, match='rule'):
+            index.query([1000], [5], [0], [9], [10], [99])
+    with pair_native_execution(replace(native_settings, maximum_workspace_bytes=1)):
+        with pytest.raises(MemoryError):
+            index.query([1000], [5], [0], [9], [10], [0])
+        with pytest.raises(MemoryError):
+            NativeResponseIndex(*args, cache_budget=1)
+
+
 @pytest.mark.parametrize('variant', ['native', 'px', 'act'])
 @pytest.mark.parametrize('definition', ['v3', 'v5'])
 def test_native_encoded_response_actions_preserve_all_arrays_audits_and_reasons(native_settings, variant, definition):

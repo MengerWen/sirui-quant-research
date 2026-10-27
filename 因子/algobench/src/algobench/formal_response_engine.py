@@ -3148,6 +3148,7 @@ class ResponseBatchEvaluator:
         self._time_weighted_block_sparse_argmax = (
             self._build_time_weighted_block_sparse_argmax()
         )
+        self._native_response_indices: dict[ResponseKernelSignature, object] = {}
         self._trigger_event_positions_by_order = (
             self._build_trigger_event_positions_by_order()
         )
@@ -4077,6 +4078,12 @@ class ResponseBatchEvaluator:
                 "unsupported_kernel_or_sparse_index"
             )
             return None
+        from .formal_pair_native import current_pair_native_execution
+        if current_pair_native_execution().enabled:
+            return self._native_time_weighted_batch_lookup(
+                action_sequences=action_sequences, action_timestamps_ns=action_timestamps_ns,
+                sides=sides, cancel_ids=cancel_ids, replacement_ids=replacement_ids,
+                group_positions=group_positions, edge_mask=edge_mask)
         lookback_ns = round(
             response.response_lookback_seconds * 1_000_000_000
         )
@@ -4281,6 +4288,59 @@ class ResponseBatchEvaluator:
         self._telemetry["response_time_weighted_batch_seconds"] = float(
             self._telemetry["response_time_weighted_batch_seconds"]
         ) + (time.perf_counter() - started)
+        return left, right, lookup
+
+    def _native_time_weighted_batch_lookup(self, *, action_sequences, action_timestamps_ns,
+            sides, cancel_ids, replacement_ids, group_positions, edge_mask):
+        from .formal_pair_native import NativeResponseIndex, current_pair_native_execution
+        started = time.perf_counter()
+        rows = len(action_sequences)
+        side_positions = np.full(rows, -1, np.int8)
+        side_positions[np.asarray(sides) == 'B'] = 0
+        side_positions[np.asarray(sides) == 'S'] = 1
+        if np.any(side_positions < 0):
+            return None
+        active = np.ones(rows, bool) if edge_mask is None else np.asarray(edge_mask, bool)
+        if active.shape != action_sequences.shape:
+            raise ValueError('response prelookup edge mask has invalid shape')
+        rule_keys = tuple(dict.fromkeys((self.compute_groups[position].kernel_signature,
+            int(self._index_rule_positions[rule.strength_column]))
+            for position in group_positions for rule in self.compute_groups[position].rule_specs))
+        by_kernel = {}
+        for kernel, rule in rule_keys:
+            by_kernel.setdefault(kernel, []).append(rule)
+        settings = current_pair_native_execution()
+        if rows*(82+24*len(rule_keys))+8*len(rule_keys) > settings.maximum_workspace_bytes:
+            raise MemoryError('native response batch workspace exceeds the configured bound')
+        kernel_count = max(len(self._time_weighted_block_sparse_argmax), 1)
+        cache_budget = min(settings.maximum_workspace_bytes//4, 64*1024**2)//kernel_count
+        lookup = {}
+        left, right = np.empty(rows, np.int64), np.empty(rows, np.int64)
+        totals = np.zeros(3, np.int64)
+        for kernel, rules in by_kernel.items():
+            index = self._native_response_indices.get(kernel)
+            if index is None:
+                index = NativeResponseIndex(self.context.response, kernel,
+                    self._time_weighted_event_values[kernel], self._time_weighted_block_sparse_argmax[kernel],
+                    cache_budget=cache_budget)
+                self._native_response_indices[kernel] = index
+            left, right, raw, shock_sequences, winners, counters = index.query(
+                action_timestamps_ns, action_sequences, side_positions, cancel_ids, replacement_ids, rules, active)
+            totals += counters
+            for i, rule in enumerate(rules):
+                lookup[(kernel, rule)] = (raw[i], shock_sequences[i], winners[i])
+        for key, value in zip(('response_native_query_cache_hits', 'response_native_query_cache_misses',
+                'response_native_query_exclusion_retries'), totals):
+            self._telemetry[key] = int(self._telemetry.get(key, 0))+int(value)
+        self._telemetry['response_exclusion_rejects'] = int(self._telemetry['response_exclusion_rejects'])+int(totals[2])
+        self._telemetry['response_time_weighted_range_exclusion_retries'] = int(
+            self._telemetry['response_time_weighted_range_exclusion_retries'])+int(totals[2])
+        for key, value in (('response_time_weighted_batch_queries', 1),
+            ('response_time_weighted_batch_edges', np.count_nonzero(active)),
+            ('response_time_weighted_prelookup_edges_pruned', rows-np.count_nonzero(active))):
+            self._telemetry[key] = int(self._telemetry[key])+int(value)
+        self._telemetry['response_time_weighted_batch_seconds'] = float(
+            self._telemetry['response_time_weighted_batch_seconds'])+time.perf_counter()-started
         return left, right, lookup
 
     def _record_time_weighted_batch_fallback(
@@ -5464,6 +5524,7 @@ class ResponseBatchEvaluator:
     def retained_bytes(self) -> int:
         return int(
             self._local_best.retained_bytes()
+            + sum(index.retained_bytes() for index in self._native_response_indices.values())
             + sum(
                 values.nbytes
                 for values in self._time_weighted_node_maxima.values()
