@@ -96,6 +96,41 @@ def test_checkpoint_compatibility_preserves_every_consumed_scorer_body():
     assert job.calibration_scorer_ast(source)!=job.calibration_scorer_ast(changed)
 
 
+def test_external_cpu_and_memory_lease_is_released_on_failure(tmp_path):
+    from snapshot.resource_ledger import ResourceLedger
+    ledger=ResourceLedger(str(tmp_path/'ledger'),16,64*1024**3)
+    with pytest.raises(RuntimeError,match='failed publication'):
+        with job.resource_lease(ledger,4,2*1024**3):
+            assert ledger.snapshot()['active_slots']==4
+            raise RuntimeError('failed publication')
+    assert ledger.snapshot()['active_slots']==0
+    assert ledger.snapshot()['reserved_bytes']==0
+
+
+def _delayed_day_receipt(task):
+    import time
+    phase,day,codes=task
+    time.sleep(.2 if day=='2026-06-01' else .01)
+    return dict(date=day,phase=phase,stocks=codes)
+
+
+@pytest.mark.skipif(sys.platform!='linux',reason='formal day owners use Linux fork')
+def test_two_inflight_days_deliver_canonical_receipts_with_a_shared_lifetime(tmp_path,monkeypatch):
+    campaign=object.__new__(job.Calibration)
+    campaign.a=SimpleNamespace(overlap_days=2,hot=tmp_path)
+    campaign.identity={'content_sha256':'a'*64}
+    campaign.accepted=lambda phase,day:None
+    published=[]
+    campaign.publish=lambda name,value:published.append((str(name),value))
+    monkeypatch.setattr(job,'collect_day_process',_delayed_day_receipt)
+    days=['2026-06-01','2026-06-02','2026-06-03']
+    records=list(campaign.iter_days('kernel',days,{day:['600000'] for day in days},{},None))
+    assert [row['date'] for row in records]==days
+    pipeline=published[-1][1]
+    assert pipeline['peak_days']==2
+    assert pipeline['delivered']==days and pipeline['unaccepted']==[]
+
+
 @pytest.mark.skipif(sys.platform=='win32',reason='certified native numeric adapter runs on Linux')
 def test_native_candidate_gap_and_d9_monitor_use_public_v5_input():
     sys.path.insert(0,str(ROOT/'因子/algobench/tests'))
