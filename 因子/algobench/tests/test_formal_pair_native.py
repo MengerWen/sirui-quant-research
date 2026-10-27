@@ -922,6 +922,96 @@ def reference_local_stock(fixture, config, order_segments, cancel_segments, sign
     return frames, counts
 
 
+def stock_transform_artifacts(fixture):
+    from algobench.formal_engine import SharedArtifacts
+    from algobench.formal_response_engine import PairStockContext, IntColumnarLookup, CancelColumnarLookup
+    orders, cancels = fixture[:2]
+    life = pd.DataFrame(dict(order_id=orders.order_id, submit_seq=orders.submit_seq,
+        submit_ts=orders.submit_ts_ns.view('datetime64[ns]'), submit_qty=orders.submit_qty,
+        side=np.where(orders.side_code == 1, 'B', 'S'),
+        ord_type=np.asarray(['', 'L', 'M', 'U', 'V'])[orders.ord_type_code],
+        submit_price_tick=orders.submit_price_tick, trade_events=orders.trade_events))
+    pre = pd.DataFrame(dict(order_id=orders.order_id, qty_ahead_pre=np.resize([np.nan, -1., 0., 13., 31.], len(orders)),
+        best_bid_tick_pre=orders.pre_best_bid_tick, best_ask_tick_pre=orders.pre_best_ask_tick))
+    cancel_pre = pd.DataFrame(dict(event_leg='cancel', action_order_id=orders.order_id[cancels.cancel_old_position],
+        seq=cancels.cancel_seq, qty_ahead_pre=np.resize([np.nan, -1., 0., 7., 43.], len(cancels))))
+    response = SimpleNamespace(kernel_boundary_start_ts_ns=np.iinfo(np.int64).min,
+        kernel_boundary_end_ts_ns=np.iinfo(np.int64).max)
+    context = PairStockContext(orders.code, orders.date, IntColumnarLookup.from_frame(life, key_column='order_id'),
+        IntColumnarLookup.from_frame(pre, key_column='order_id'), CancelColumnarLookup.from_event_prestate(cancel_pre), response)
+    return SharedArtifacts(code=orders.code, date=orders.date, lifecycle=life, event_prestate=cancel_pre,
+        order_prestate=pre, pair_candidates=pd.DataFrame(), pair_stock_context=context, quote_tick_metadata=fixture[3])
+
+
+def stock_transform_specs():
+    from algobench.formal_engine import ScoreParameters
+    from algobench.formal_pair_reducers import TransformReductionSpec
+    parameters = ScoreParameters(.3, 40., theta_marketability_ticks=2., matching='match_local_best',
+        c_price=.7, c_queue_improvement=.3, same_level_theta_ticks=1.3)
+    return tuple(TransformReductionSpec((name,), name, signature(), parameters) for name in (
+        'same_level_refresh', 'aggressive_repost', 'price_saving_repost', 'queue_improving_repost',
+        'cancel_to_marketable', 'urgent_repost'))
+
+
+def reference_transform_stock(fixture, config, os, cs, artifacts, specs):
+    from algobench.formal_scorers import build_pair_stream_array_transform
+    from algobench.formal_response_engine import ArrayLocalBestPairReducer, ScoredPairArrays
+    from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
+    view, counts = stock_score_view(fixture, config, os, cs)
+    signatures = tuple(dict.fromkeys(s.signature for s in specs))
+    sink, cache = PairReducerSink(PairReductionPlan(signatures)), {}
+    scored = {spec:sink._score_view_signature_arrays(view, spec, component_cache=cache) for spec in signatures}
+    frames = []
+    for spec in specs:
+        arrays = scored[spec.signature]
+        score = build_pair_stream_array_transform(artifacts, spec.params, base_logic=spec.base_logic)(arrays)
+        projected = {name:arrays.array(name) for name in ('cancel_order_id', 'cancel_seq', 'replacement_order_id',
+            'replacement_submit_seq', 'abs_delta_t_seconds', 'time_similarity', 'quantity_similarity', 'price_similarity')}
+        projected['edge_score'] = score
+        reducer = ArrayLocalBestPairReducer()
+        reducer.bind_context(artifacts.pair_stock_context)
+        reducer.consume_arrays(ScoredPairArrays(projected))
+        frames.append(reducer.finish(stats=None).loc[:, ['cancel_order_id', 'cancel_seq', 'replacement_order_id',
+            'time_similarity', 'quantity_similarity', 'price_similarity', 'edge_score']])
+    return frames, counts
+
+
+@pytest.mark.parametrize('scrambled', [False, True])
+@pytest.mark.parametrize('code', ['000001', '600584'])
+def test_fused_native_transforms_reuse_projections_and_preserve_selection(native_settings, scrambled, code):
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_pair_native_transforms import prepare_pair_native_transforms
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
+    fixture = native_stock_fixture(code=code, scrambled=scrambled)
+    orders, cancels, csr, quote, spread, projection = fixture
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+    os, cs = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    artifacts, specs = stock_transform_artifacts(fixture), stock_transform_specs()
+    expected, expected_counts = reference_transform_stock(fixture, config, os, cs, artifacts, specs)
+    first = None
+    for bound in (7, 127, 10000):
+        with pair_native_execution(native_settings):
+            cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=os,
+                cancel_segments=cs, cancel_spreads=spread, tick_projection=projection, config=config)
+            transforms = prepare_pair_native_transforms(cursor, artifacts, specs)
+            plan = NativePairReducerPlan(cursor, (signature(),), transforms=transforms)
+            counts = np.zeros(15, np.int64)
+            while not cursor.finished:
+                current, _ = plan.advance(bound)
+                counts += current
+            indices, scores = plan.transform_snapshot()
+            plan.close()
+            cursor.close()
+        np.testing.assert_array_equal(counts[:14], expected_counts[:14])
+        for a, b in zip(expected, native_local_frames(fixture, specs, indices, scores), strict=True):
+            comparison = frame_tolerance_comparison(a, b)
+            assert comparison['passed'], comparison
+        if first is not None:
+            np.testing.assert_array_equal(first[0], indices)
+            np.testing.assert_array_equal(first[1].view(np.uint8), scores.view(np.uint8))
+        first = indices, scores
+
+
 def native_local_frames(fixture, signatures, indices, scores):
     orders, cancels = fixture[:2]
     frames = []

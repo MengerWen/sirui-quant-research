@@ -16,6 +16,10 @@ class _Stock(ct.Structure):
         (name, _P) for name in ('integer', 'floating', 'side', 'kind')]
 
 
+class _Transform(ct.Structure):
+    _fields_ = [('signature', _I), ('kind', _I), ('scale', ct.c_double), ('left', _P), ('right', _P)]
+
+
 COUNT_NAMES = ('raw_pair_count', 'basic_rejected_count', 'segment_rejected_count',
     'missing_segment_rejected_count', 'quantity_unobservable_rejected_count',
     'quantity_distance_rejected_count', 'ordinary_price_unobservable_rejected_count',
@@ -241,22 +245,52 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
 
     _plan_prefix = 'pair_plan'
 
-    def __init__(self, cursor, signatures, *, group_specs=(), burst_specs=(), order_displayed=None, state_budget=None):
+    def __init__(self, cursor, signatures, *, group_specs=(), burst_specs=(), transforms=(), order_displayed=None, state_budget=None):
         signatures = tuple(signatures)
         self.group_specs = tuple(group_specs)
         self.burst_specs = tuple(burst_specs)
+        transforms = tuple(transforms)
+        self.transform_specs = tuple(t.spec for t in transforms)
+        self._transform_aux = []
+        parameters = []
+        for transform in transforms:
+            left, right = None, None
+            if transform.kind >= 4:
+                left = _array(transform.left, np.float64, len(cursor.orders) if transform.kind == 5 else len(cursor.cancels))
+                self._transform_aux.append(left)
+            if transform.kind in (4, 5):
+                right = _array(transform.right, np.float64, len(cursor.orders))
+                self._transform_aux.append(right)
+            parameters.append(_Transform(signatures.index(transform.spec.signature), transform.kind, transform.scale,
+                _pointer(left) if left is not None else None, _pointer(right) if right is not None else None))
+        self._transform_parameters = (_Transform*len(parameters))(*parameters)
         self._burst_parameters = np.asarray([signatures.index(spec.signature) for spec in self.burst_specs], np.int64)
         self._group_parameters = np.asarray([(signatures.index(spec.signature), spec.group_max_orders)
             for spec in self.group_specs], np.int64).reshape(-1, 2)
         super().__init__(cursor, signatures, order_displayed=order_displayed, state_budget=state_budget)
+        self._keep = (*self._keep, *self._transform_aux)
         del self._group_parameters
         del self._burst_parameters
+        del self._transform_parameters
+        del self._transform_aux
 
     def _create_native(self, parameters, displayed, visible, budget):
         self.native.check(self.native.library.pair_plan_create(self.cursor._handle, len(self.signatures),
             parameters, _pointer(displayed), _pointer(visible), len(self.group_specs),
             _pointer(self._group_parameters), len(self.burst_specs), _pointer(self._burst_parameters),
-            budget, ct.byref(self._handle)))
+            len(self.transform_specs), self._transform_parameters, budget-sum(a.nbytes for a in self._transform_aux),
+            ct.byref(self._handle)))
+
+    def transform_snapshot(self):
+        if not self._release.alive:
+            raise RuntimeError('native pair reducer is closed')
+        count = int(self.native.library.pair_plan_transform_count(self._handle))
+        if count*56 > current_pair_native_execution().maximum_workspace_bytes:
+            raise MemoryError('native transform winner export exceeds output workspace')
+        indices, values = np.empty((3, count), np.int64), np.empty((4, count))
+        self.native.check(self.native.library.pair_plan_transform_export(self._handle, _pointer(indices), _pointer(values)))
+        indices.flags.writeable = values.flags.writeable = False
+        return indices, values
 
     def burst_evidence(self):
         from types import MappingProxyType
@@ -265,7 +299,7 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
             raise RuntimeError('native pair reducer is closed')
         orders, cancels = self.cursor.orders, self.cursor.cancels
         total = len(orders)+len(cancels)
-        if total*160 > current_pair_native_execution().maximum_workspace_bytes:
+        if total*256 > current_pair_native_execution().maximum_workspace_bytes:
             raise MemoryError('native burst export exceeds output workspace')
         result = {}
         for index, spec in enumerate(self.burst_specs):

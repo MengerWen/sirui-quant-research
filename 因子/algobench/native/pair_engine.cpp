@@ -564,6 +564,26 @@ struct LocalWinner {
 };
 static_assert(sizeof(LocalWinner) == 56);
 
+void update_local_winner(LocalWinner& winner, const CandidateRow& row,
+                         const ScoreComponents& score, const CandidateStock& stock) {
+    if (!std::isfinite(score.score)) return;
+    if (score.score < 0 || score.score > 1) throw std::invalid_argument("edge score outside [0, 1]");
+    bool better = winner.replacement < 0 || score.score > winner.values[3];
+    if (!better && score.score == winner.values[3]) {
+        if (row.values[5] != winner.delta_time) better = row.values[5] < winner.delta_time;
+        else {
+            const auto next_seq = stock.integer[1][row.replacement], previous_seq = stock.integer[1][winner.replacement];
+            better = next_seq < previous_seq || (next_seq == previous_seq
+                && stock.integer[0][row.replacement] < stock.integer[0][winner.replacement]);
+        }
+    }
+    if (better) {
+        winner.cancel = row.cancel; winner.replacement = row.replacement; winner.delta_time = row.values[5];
+        winner.values[0] = score.time; winner.values[1] = score.quantity;
+        winner.values[2] = score.price; winner.values[3] = score.score;
+    }
+}
+
 struct NativeLocalPlan {
     CandidateCursor& cursor;
     std::vector<Signature> signatures;
@@ -608,23 +628,8 @@ struct NativeLocalPlan {
                 });
             if (signature_display[s] && !order_display[row.replacement]) score.score = missing;
             components[s] = score;
-            if (!std::isfinite(score.score)) continue;
-            if (score.score < 0 || score.score > 1) throw std::invalid_argument("edge score outside [0, 1]");
             auto& winner = winners[s*stock.cancels+row.cancel];
-            bool better = winner.replacement < 0 || score.score > winner.values[3];
-            if (!better && score.score == winner.values[3]) {
-                if (row.values[5] != winner.delta_time) better = row.values[5] < winner.delta_time;
-                else {
-                    const auto next_seq = stock.integer[1][row.replacement], previous_seq = stock.integer[1][winner.replacement];
-                    better = next_seq < previous_seq || (next_seq == previous_seq
-                        && stock.integer[0][row.replacement] < stock.integer[0][winner.replacement]);
-                }
-            }
-            if (better) {
-                winner.cancel = row.cancel; winner.replacement = row.replacement; winner.delta_time = row.values[5];
-                winner.values[0] = score.time; winner.values[1] = score.quantity;
-                winner.values[2] = score.price; winner.values[3] = score.score;
-            }
+            update_local_winner(winner, row, score, stock);
         }
     }
     std::int64_t count() const {
@@ -726,15 +731,43 @@ struct BurstState {
     }
 };
 
+struct TransformSpec {
+    std::int64_t signature, kind;
+    double scale;
+    const double *left, *right;
+};
+static_assert(sizeof(TransformSpec) == 40);
+
+double transform_score(const TransformSpec& p, const CandidateRow& row, double score) {
+    const auto directed = row.values[9];
+    if (p.kind == 1) return score*std::exp(-std::abs(directed)/p.scale);
+    if (p.kind == 2 || p.kind == 3) {
+        const auto evidence = std::isnan(directed) ? missing : std::max((p.kind == 2 ? 1 : -1)*directed, 0.0);
+        return score*(1.0-std::exp(-evidence/p.scale));
+    }
+    if (p.kind == 4) {
+        const auto old = p.left[row.cancel], next = p.right[row.replacement];
+        if (!std::isfinite(old) || old < 0 || !std::isfinite(next) || next < 0) return missing;
+        const auto improvement = old > 0 ? 1.0-std::exp(-(std::max(old-next, 0.0)/old)/p.scale) : 0.0;
+        return score*improvement;
+    }
+    if (p.kind == 5) return (score*p.left[row.replacement])*p.right[row.replacement];
+    if (p.kind == 6) return score*p.left[row.cancel];
+    throw std::invalid_argument("unknown native pair transform kind");
+}
+
 struct NativePairPlan {
     NativeLocalPlan local;
     std::vector<GroupState> groups;
     std::vector<BurstState> bursts;
+    std::vector<TransformSpec> transforms;
+    std::vector<LocalWinner> transformed_winners;
     std::vector<std::int64_t> source_rows;
     NativePairPlan(CandidateCursor& cursor, std::int64_t signatures, const Signature* parameters,
                    const std::uint8_t* displayed, const std::uint8_t* visible,
                    std::int64_t group_count, const std::int64_t* group_specs,
-                   std::int64_t burst_count, const std::int64_t* burst_specs, std::int64_t budget)
+                   std::int64_t burst_count, const std::int64_t* burst_specs,
+                   std::int64_t transform_count, const TransformSpec* transform_specs, std::int64_t budget)
         : local(cursor, signatures, parameters, displayed, visible, budget) {
         auto required = static_cast<__int128>(local.retained())+sizeof(NativePairPlan)-sizeof(NativeLocalPlan)
             +static_cast<__int128>(signatures)*8+static_cast<__int128>(group_count)*sizeof(GroupState);
@@ -751,6 +784,16 @@ struct NativePairPlan {
         for (std::int64_t i = 0; i < burst_count; ++i)
             if (burst_specs[i] < 0 || burst_specs[i] >= signatures)
                 throw std::invalid_argument("invalid native burst signature");
+        if (transform_count < 0) throw std::invalid_argument("invalid native transform specification count");
+        required += static_cast<__int128>(transform_count)*(sizeof(TransformSpec)
+            +static_cast<__int128>(cursor.p.cancels)*sizeof(LocalWinner));
+        for (std::int64_t i = 0; i < transform_count; ++i) {
+            const auto& p = transform_specs[i];
+            if (p.signature < 0 || p.signature >= signatures || p.kind < 1 || p.kind > 6
+                || !std::isfinite(p.scale) || p.scale <= 0
+                || (p.kind >= 4 && !p.left) || ((p.kind == 4 || p.kind == 5) && !p.right))
+                throw std::invalid_argument("invalid native pair transform specification");
+        }
         if (required > budget) throw std::length_error("native pair reducer state exceeds budget");
         groups.reserve(group_count);
         for (std::int64_t i = 0; i < group_count; ++i)
@@ -758,11 +801,14 @@ struct NativePairPlan {
         bursts.reserve(burst_count);
         for (std::int64_t i = 0; i < burst_count; ++i)
             bursts.emplace_back(burst_specs[i], local.signatures[burst_specs[i]], cursor.p);
+        transforms.assign(transform_specs, transform_specs+transform_count);
+        transformed_winners.resize(transform_count*cursor.p.cancels);
         source_rows.resize(signatures, 0);
     }
     std::int64_t retained() const {
         std::int64_t result = local.retained()+sizeof(NativePairPlan)-sizeof(NativeLocalPlan)
-            +groups.capacity()*sizeof(GroupState)+bursts.capacity()*sizeof(BurstState)+source_rows.capacity()*8;
+            +groups.capacity()*sizeof(GroupState)+bursts.capacity()*sizeof(BurstState)+source_rows.capacity()*8
+            +transforms.capacity()*sizeof(TransformSpec)+transformed_winners.capacity()*sizeof(LocalWinner);
         for (const auto& group : groups) result += group.retained();
         for (const auto& burst : bursts) result += burst.retained();
         return result;
@@ -789,6 +835,12 @@ struct NativePairPlan {
             const auto& signature = local.signatures[burst.signature];
             if (signature.sequence == 0 || signature.sequence == sequence)
                 burst.consume(row, local.components[burst.signature], stock);
+        }
+        for (std::size_t i = 0; i < transforms.size(); ++i) {
+            const auto& p = transforms[i];
+            auto score = local.components[p.signature];
+            score.score = transform_score(p, row, score.score);
+            update_local_winner(transformed_winners[i*stock.cancels+row.cancel], row, score, stock);
         }
         for (std::size_t s = 0; s < local.signatures.size(); ++s)
             if (local.signatures[s].sequence == 0 || local.signatures[s].sequence == sequence) ++source_rows[s];
@@ -867,11 +919,12 @@ int pair_plan_create(void* cursor, std::int64_t signatures, const Signature* par
                       const std::uint8_t* displayed, const std::uint8_t* visible,
                       std::int64_t group_count, const std::int64_t* groups,
                       std::int64_t burst_count, const std::int64_t* bursts,
+                      std::int64_t transform_count, const TransformSpec* transforms,
                       std::int64_t budget, void** output) noexcept {
     return checked([&] {
         *output = nullptr;
         *output = new NativePairPlan(*static_cast<CandidateCursor*>(cursor), signatures, parameters,
-            displayed, visible, group_count, groups, burst_count, bursts, budget);
+            displayed, visible, group_count, groups, burst_count, bursts, transform_count, transforms, budget);
     });
 }
 void pair_plan_destroy(void* handle) noexcept { delete static_cast<NativePairPlan*>(handle); }
@@ -924,6 +977,26 @@ int pair_plan_burst_export(const void* handle, std::int64_t index, std::int64_t*
         std::copy(state.integers.begin(), state.integers.end(), integers);
         std::copy(state.sums.begin(), state.sums.end(), sums);
         std::copy(state.flags.begin(), state.flags.end(), flags);
+    });
+}
+std::int64_t pair_plan_transform_count(const void* handle) noexcept {
+    const auto& winners = static_cast<const NativePairPlan*>(handle)->transformed_winners;
+    return std::count_if(winners.begin(), winners.end(), [](const auto& winner) { return winner.cancel >= 0; });
+}
+int pair_plan_transform_export(const void* handle, std::int64_t* indices, double* values) noexcept {
+    return checked([&] {
+        const auto& plan = *static_cast<const NativePairPlan*>(handle);
+        const auto count = pair_plan_transform_count(handle), cancels = plan.local.cursor.p.cancels;
+        std::int64_t output = 0;
+        for (std::size_t i = 0; i < plan.transformed_winners.size(); ++i) {
+            const auto& winner = plan.transformed_winners[i];
+            if (winner.cancel < 0) continue;
+            indices[output] = static_cast<std::int64_t>(i)/cancels;
+            indices[count+output] = winner.cancel;
+            indices[count*2+output] = winner.replacement;
+            for (std::int64_t column = 0; column < 4; ++column) values[column*count+output] = winner.values[column];
+            ++output;
+        }
     });
 }
 std::int64_t pair_bbo_graph_size() noexcept { return sizeof(BboGraph); }
