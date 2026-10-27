@@ -65,6 +65,16 @@ def test_determinism_check_uses_one_worker_and_reversed_sixteen_worker_order(tmp
         job.check_day_determinism(codes,rows)
 
 
+def test_daily_profile_mode_cannot_start_a_formal_or_multiple_date_campaign():
+    common=['--output','output','--control','control','--hot','hot','--expected-revision','a'*40,
+        '--profile-daily-only','--dates','2025-02-10']
+    with pytest.raises(SystemExit):
+        job.parse_args(common)
+    assert job.parse_args(common+['--timing-only']).profile_daily_only
+    with pytest.raises(SystemExit):
+        job.parse_args(common+['2025-02-11','--timing-only'])
+
+
 def test_daily_pack_keeps_every_stock_and_dual_variant_support(tmp_path):
     campaign=object.__new__(job.Calibration)
     campaign.a=SimpleNamespace(expected_revision='a'*40)

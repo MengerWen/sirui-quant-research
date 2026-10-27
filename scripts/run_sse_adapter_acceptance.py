@@ -201,20 +201,24 @@ def cleanup_hot(paths, label):
 def channel_worker(channel):
     index = build_channel_index(CLOCK_TABLES['trade'], CLOCK_TABLES['order'], CLOCK_TABLES['cancel'],
         day=DAY, channel_no=int(channel), clock=EQUITY_CLOCK, input_sha256=CLOCK_INPUT_SHA)
-    return dict(code=str(channel), status='completed', index=index)
+    return dict(code=str(channel), status='completed', index=index,worker_pid=os.getpid())
 
 
 def channel_indices(tables, *, input_sha256=None, directory=None):
     global CLOCK_TABLES, CLOCK_INPUT_SHA
     CLOCK_TABLES, CLOCK_INPUT_SHA = tables, input_sha256
     result = {}
+    worker_pids=set()
     channels = sorted(set().union(*(set(f.channel_no) for f in tables.values())))
     def consume(row):
+        if 'worker_pid' in row:
+            worker_pids.add(row['worker_pid'])
         index = row['index']
         result[index.channel_no] = index
         if directory is not None:
             index.save(directory/f'equity-{DAY}-channel-{index.channel_no}.npz')
     _, timing = pool_run(channel_worker, channels, budget=600, consume=consume)
+    timing['worker_pids']=sorted(worker_pids)
     CLOCK_TABLES = {}
     return result, timing
 

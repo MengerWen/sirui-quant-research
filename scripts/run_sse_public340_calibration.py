@@ -409,7 +409,8 @@ def measured_stock_worker(code):
     row = stock_worker(code)
     if row['status']=='error' and stop is not None:
         stop.set()
-    row.update(worker_seconds=active_monotonic()-start, cpu_seconds=time.process_time()-cpu)
+    row.update(worker_seconds=active_monotonic()-start, cpu_seconds=time.process_time()-cpu,
+        worker_pid=os.getpid())
     return row
 
 
@@ -658,6 +659,7 @@ class Calibration:
                     if key not in ('supports','variants','f40_source')})
             artifacts['stocks'] = self.publish(Path(phase)/day/'stocks.json', science_rows)
             timing = dict(date=day, phase=phase, extraction=telemetry, clock=clock_timing, compute=compute,
+                day_owner_pid=os.getpid(),
                 started_active_seconds=start,compute_started_active_seconds=compute_started,
                 compute_ended_active_seconds=compute_ended,ended_active_seconds=active_monotonic(),
                 extraction_cpu_seconds=telemetry['cpu_seconds'],
@@ -956,6 +958,16 @@ class Calibration:
                     self.a.p75_date=p75['date']
                     self.publish('D8_P75_DATE.json',p75)
                 values,kernel,kernel_reference = self.freeze_kernels(dates,receipts)
+        if self.a.profile_daily_only:
+            result=signed(dict(schema_version='sse-two-pass-daily-profile-complete-v1',
+                revision=self.a.expected_revision,dates=dates,formal_601_days_started=False,
+                engineering_kernel_source_sha256=self.a.engineering_kernel_sha256,
+                daily_receipts={phase:[row['content_sha256'] for row in receipts] for phase,receipts in
+                    (('kernel',kernel_receipts),('structural',structural_receipts))},
+                active_wall_seconds=active_monotonic()-started,
+                intended_use='whole_day_function_cost_diagnosis_excluded_from_speed_gate'))
+            self.publish('DAILY_PROFILE_COMPLETE.json',result)
+            return result
         from calibrate_open5m_f40_stages import calibrate_f40_stages
         stage_start,stage_cpu = active_monotonic(),adapter.scope_sample()['cpu_seconds']
         stage_measurements={}
@@ -998,6 +1010,7 @@ def parse_args(argv=None):
     parser.add_argument('--dates', nargs='+')
     parser.add_argument('--timing-only', action='store_true')
     parser.add_argument('--formal-run', action='store_true')
+    parser.add_argument('--profile-daily-only',action='store_true')
     parser.add_argument('--engineering-kernel', type=Path)
     parser.add_argument('--engineering-kernel-sha256')
     parser.add_argument('--workers', type=int, choices=(1,4,8,16), default=16)
@@ -1007,7 +1020,10 @@ def parse_args(argv=None):
     parser.add_argument('--sql-limit', type=int, default=2)
     parser.add_argument('--structural-config', type=Path,
         default=REPO/'因子/algobench/configs/formal_real_data_calibration_sse_public_340_v1.yaml')
-    return parser.parse_args(argv)
+    args=parser.parse_args(argv)
+    if args.profile_daily_only and (not args.timing_only or len(args.dates or [])!=1):
+        parser.error('daily profiling requires timing-only and exactly one date')
+    return args
 
 
 def main(argv=None):
