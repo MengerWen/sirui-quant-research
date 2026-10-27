@@ -467,7 +467,8 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
     probe=None
     if args.capacity_probe is not None:
         probe=check_signed(json.loads(args.capacity_probe.read_text()))
-        if probe['output_root']!=str(root) or probe['run_revision']!=result['revision']:
+        if (probe['output_root']!=str(root) or probe['run_revision']!=result['revision']
+                or probe['complete_sha256']!=result['content_sha256']):
             raise ValueError('capacity-only check is bound to a different scientific run')
         extra_tail_wall,extra_tail_cpu=probe['seconds'],probe['cpu_seconds']
         capacity=probe['capacity']
