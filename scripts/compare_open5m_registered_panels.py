@@ -35,6 +35,8 @@ def compare_registered(reference, actual, columns, *, relative_tolerance=1e-12, 
         raise ValueError('bitwise comparison requires zero tolerance')
     rows = []
     for column in columns:
+        if bitwise and left[column].dtype != right[column].dtype:
+            raise ValueError('registered panel dtype differs: ' + column)
         x = left[column].to_numpy(dtype=float)
         y = right[column].to_numpy(dtype=float)
         nx, ny = np.isnan(x), np.isnan(y)

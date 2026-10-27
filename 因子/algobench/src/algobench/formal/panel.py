@@ -1539,9 +1539,10 @@ class FormalPanelConsumer:
                 frame, expected_code=item.code, table=table, allow_sse=adapted
             )
         input_validation_seconds = time.perf_counter() - validation_started
-        input_exactness = (
+        from ..formal_exactness import frame_input_identities
+        input_identities = (
             {
-                table: frame_exactness_identity(frame)
+                table: frame_input_identities(frame)
                 for table, frame in (
                     ("order", item.order),
                     ("trade", item.trade),
@@ -1551,6 +1552,7 @@ class FormalPanelConsumer:
             if self.capture_exactness_evidence
             else {}
         )
+        input_exactness = {table: identities['ordered'] for table, identities in input_identities.items()}
 
         event_started = time.perf_counter()
         events = events_from_tables(
@@ -1891,6 +1893,7 @@ class FormalPanelConsumer:
                 "stock_day_sha256": identities_sha256(
                     exactness_payload
                 ),
+                "input_table_multisets": {table: identities['multiset'] for table, identities in input_identities.items()},
             }
         return ConsumerOutput(
             artifact_paths=tuple(artifact_paths),

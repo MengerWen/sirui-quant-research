@@ -88,6 +88,14 @@ def test_equal_parameters_require_all_cd_columns_and_widen_z5_gate(contract):
     assert not t1_values_equal(bundle(penalty=0.), bundle(penalty=-0.))
 
 
+def test_gate_requires_the_same_column_dtype(contract):
+    panels, gaps = inputs(contract)
+    column = ordinary(contract)
+    panels['B'][column] = panels['B'][column].astype('float32')
+    with pytest.raises(ValueError, match='dtype differs'):
+        compare_abcd(panels, gaps, bundle(), bundle(tau=.45), contract=contract)
+
+
 @pytest.mark.parametrize('fault', ['missing', 'unknown', 'float', 'duplicate', 'population'])
 def test_gap_evidence_cannot_silently_remove_stocks_from_gate(contract, fault):
     panels, gaps = inputs(contract)

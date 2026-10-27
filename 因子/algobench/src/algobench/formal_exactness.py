@@ -28,6 +28,28 @@ def frame_exactness_identity(frame: pd.DataFrame) -> dict[str, object]:
     return frame_exactness_identities(frame, {"frame": tuple(frame.columns)})["frame"]
 
 
+def frame_input_identities(frame: pd.DataFrame) -> dict[str, dict]:
+    """Retain ordered diagnostics and a dtype-preserving raw-row multiset identity."""
+    if not isinstance(frame, pd.DataFrame) or not frame.columns.is_unique:
+        raise ValueError('input identities require a dataframe with unique columns')
+    hashes = {column: hash_array(_hashable_series(frame[column])._values).astype('<u8', copy=False)
+        for column in frame.columns}
+    ordered = frame_exactness_identities(frame, {'frame': tuple(frame.columns)}, _column_hashes=hashes)['frame']
+    keys = [hashes[column] for column in frame.columns]
+    positions = np.lexsort(tuple(reversed(keys))) if keys else np.arange(len(frame))
+    header = json.dumps([str(c) for c in frame.columns], ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    values, nulls = hashlib.sha256(header), hashlib.sha256(header)
+    for column in frame.columns:
+        label = str(column).encode('utf-8')
+        values.update(label + b'\0' + str(frame[column].dtype).encode('utf-8') + b'\0')
+        values.update(hashes[column][positions].tobytes())
+        nulls.update(label + b'\0' + np.packbits(frame[column].isna().to_numpy(dtype=np.uint8)[positions], bitorder='little').tobytes())
+    multiset = dict(schema_version='formal-input-row-multiset-v1', rows=len(frame),
+        columns=ordered['columns'], dtypes=ordered['dtypes'], values_sha256=values.hexdigest(),
+        null_mask_sha256=nulls.hexdigest())
+    return dict(ordered=ordered, multiset=multiset)
+
+
 def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row_positions: Mapping | None = None,
         _column_hashes=None) -> dict:
     """Compute ordered column projections in one bounded v1 normalization pass."""
