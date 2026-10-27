@@ -24,11 +24,28 @@ def number(value):
     return value
 
 
-def export(source, output, *, bounded=False):
+def export(source, output, *, bounded=False, bbo_review=None):
     packed = source.read_bytes()
     data = gzip.decompress(packed) if source.suffix == '.gz' else packed
     result = json.loads(data)
     boundaries = ((result.get('bounded_python') or {}).get('boundaries') if bounded else result.get('boundaries')) or {}
+    if bounded and 'cancel_prefix' in (result.get('diagnostic') or {}):
+        boundaries = result.get('boundaries') or {}
+    supplement = None
+    if bbo_review is not None:
+        if bounded:
+            raise ValueError('a saved full-stock supplement cannot replace bounded comparison evidence')
+        proof_bytes = bbo_review.read_bytes()
+        if bbo_review.suffix == '.gz': proof_bytes = gzip.decompress(proof_bytes)
+        proof = json.loads(proof_bytes)
+        if (not proof.get('diagnostic_complete') or not proof.get('input_identity_matched')
+                or proof.get('reference_sha256') != hashlib.sha256(data).hexdigest()
+                or any(proof.get(key) != result.get(key) for key in ('date','code','runtime_sha256','input_identity'))
+                or proof['build_identity']['source_sha256'] != result['build_identity']['source_sha256']):
+            raise ValueError('BBO supplement does not verify the completed source run and input')
+        boundaries = dict(boundaries,bbo=proof['diagnostic'])
+        supplement = dict(source=str(bbo_review),source_sha256=hashlib.sha256(proof_bytes).hexdigest(),
+            revision=proof['revision'],input_identity_matched=True)
     output.mkdir(parents=True, exist_ok=False)
     definitions, response, bbo, formal = {}, [], [], []
     identity = dict(date=result['date'], code=result['code'])
@@ -66,6 +83,7 @@ def export(source, output, *, bounded=False):
         write_csv(output/(name+'.csv'), rows)
     manifest = dict(schema_version='pair-native-boundary-review-tables-v1', **identity,
         comparison_scope='bounded_python' if bounded else 'full_stock',
+        bbo_source_supplement=supplement,
         revision=result['revision'], source=str(source), source_sha256=hashlib.sha256(data).hexdigest(),
         packed_sha256=hashlib.sha256(packed).hexdigest(), review_required=bool(response or bbo),
         response_output_definitions=definitions, counts=dict(response=len(response), bbo=len(bbo), formal=len(formal)),
@@ -81,6 +99,7 @@ if __name__ == '__main__':
     parser.add_argument('source', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--bounded', action='store_true')
+    parser.add_argument('--bbo-review', type=Path)
     args = parser.parse_args()
-    manifest = export(args.source, args.output, bounded=args.bounded)
+    manifest = export(args.source, args.output, bounded=args.bounded, bbo_review=args.bbo_review)
     print(json.dumps(manifest['counts']))

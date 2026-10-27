@@ -16,6 +16,31 @@ from snapshot.resource_ledger import ResourceLedger
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def unclassified_bounded_comparisons(diagnostic):
+    boundaries = diagnostic.get('boundaries') or {}
+    response = {}
+    for row in boundaries.get('response',{}).get('boundary_flips',[]):
+        response.setdefault(row['output_identity'],set()).add(row['row'])
+    matching = {row['graph'] for row in boundaries.get('bbo',{}).get('boundary_flips',[])}
+    comparisons = diagnostic.get('comparisons',[])
+    bbo = {row['name']:index for index,row in enumerate(
+        value for value in comparisons if '/bbo_matches/' in value['name'])}
+    unresolved = []
+    for row in comparisons:
+        if row['passed']: continue
+        name = row['name']
+        changes = row.get('discrete_differences',[])+row.get('float_differences',[])
+        covered = name in bbo and bbo[name] in matching and not row.get('schema_differences')
+        if '/transformed_local_best/' in name and not row.get('schema_differences'):
+            allowed = response.get(name.split('/transformed_local_best/',1)[1],set())
+            covered = bool(changes) and all(value['row'] in allowed for value in changes)
+        if '/bbo_counts/' in name and not row.get('schema_differences'):
+            group = bbo.get(name.replace('/bbo_counts/','/bbo_matches/'))
+            covered = group in matching and bool(changes) and all(value['column']=='matched_edges' for value in changes)
+        if not covered: unresolved.append(name)
+    return unresolved
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('runtime','reference','build-manifest','output','hot'):
@@ -64,6 +89,7 @@ def main():
     payload = dict(schema_version='pair-native-selected-source-review-v1',revision=revision,
         date=stock.date,code=stock.code,reference=str(args.reference),reference_sha256=hashlib.sha256(raw).hexdigest(),
         raw_data_persisted=False,complete_day_receipt=False,resources=resources,passed=False,
+        bounded_comparison=args.bounded,
         runtime_sha256=reference['runtime_sha256'])
     try:
         expected = reference.get('input_identity')
@@ -79,7 +105,9 @@ def main():
         diagnostic = result['diagnostic']
         boundaries = diagnostic.get('boundaries') if args.bounded else dict(bbo=diagnostic)
         payload['boundaries'] = boundaries
-        payload['diagnostic_complete'] = all(not value.get('defects') for value in (boundaries or {}).values())
+        payload['unclassified_comparisons'] = unclassified_bounded_comparisons(diagnostic) if args.bounded else []
+        payload['diagnostic_complete'] = not payload['unclassified_comparisons'] and all(
+            not value.get('defects') for value in (boundaries or {}).values())
         payload['passed'] = payload['diagnostic_complete'] and not any(value.get('review_required') for value in (boundaries or {}).values())
         payload['ledger'] = ledger.snapshot()
         if not payload['diagnostic_complete']: raise ValueError('selected source boundary has an unresolved defect')
