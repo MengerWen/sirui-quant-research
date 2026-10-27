@@ -1,0 +1,624 @@
+"""Coordinate two XSHG memory-only passes, exact reductions and runtime acceptance."""
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict
+import gc
+import hashlib
+import json
+import math
+import multiprocessing
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import time
+import traceback
+from types import SimpleNamespace
+
+runpy.run_path(str(Path(__file__).with_name('_bootstrap.py')))
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+
+from algobench.artifact_io import ObjectPublication, publish_file
+from algobench.durable_control import durable_json
+from algobench.formal_model328_manifest import content_hash
+from algobench.formal_sse_calibration import (
+    collect_kernels, collect_structural, kernel_config, bind_marketability, scope_manifest,
+)
+from algobench.formal_sse_inputs import load_memory_day, stock_row_identity, FIELDS
+from algobench.formal_calibration_quantiles import merge_equal_stock_days, WeightedSupportRun
+from algobench.formal_calibration_scope import CORRECTED344_GROUPS
+from algobench.formal_production_audit import sum_censoring_counts
+from algobench.formal_structural_calibration import StructuralCalibrationParameters
+from algobench.formal_price_units import resolve_quote_tick_metadata
+from algobench.sse_phase import SSEDayExcluded
+from sirui_trading_window import active_monotonic
+import run_sse_adapter_acceptance as adapter
+from algobench.formal_sse_calibration_records import cleaned, support_identity
+import run_open5m_real_data_calibration as day_runner
+import build_open5m_selected_date_calibration_result as reducer
+from calibrate_kernel_scales import calibrate_hierarchical_kernel_scales
+from factor_computation_sse_phases import OUTPUT as PHASE_ROOT, read_day
+from certify_sse_native_replay_r2 import SPEC
+
+REPO = Path(__file__).resolve().parents[1]
+MOUNT = Path('/home/wenjie/hdd-store')
+SCOPE = '4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666'
+STATE = {}
+
+
+def canonical(value):
+    return json.dumps(cleaned(value), ensure_ascii=False, sort_keys=True,
+        separators=(',', ':'), allow_nan=False).encode()
+
+
+def sha(path):
+    from algobench.artifact_io import sha256
+    return sha256(Path(path))
+
+
+def signed(value):
+    return {**value, 'content_sha256': hashlib.sha256(canonical(value)).hexdigest()}
+
+
+def check_signed(value):
+    if value.get('content_sha256') != hashlib.sha256(canonical(
+            {k: v for k, v in value.items() if k != 'content_sha256'})).hexdigest():
+        raise ValueError('calibration receipt content changed')
+    return value
+
+
+def monitor_censoring(value, scales):
+    from algobench.formal_engine import ScoreParameters
+    from algobench.formal_scorers import score_aggressive_burst, _aggressive_cluster_artifact
+    from algobench.formal_scoring_workspace import ScoringWorkspace
+    from algobench.formal_chains import aggressive_observation_spec
+    from algobench.formal_aggregation import AggregationContext, factor_observability
+    from algobench.formal_production_audit import aggressive_censoring_counts
+    params = ScoreParameters(**scales)
+    artifacts = SimpleNamespace(lifecycle=value.lifecycle, event_prestate=value.event_prestate,
+        pair_stock_context=None)
+    with ScoringWorkspace().activate():
+        scored = score_aggressive_burst(artifacts, params, specification_id='f26_adjacent_v2')
+        cluster = _aggressive_cluster_artifact(artifacts, params, specification_id='f26_adjacent_v2')
+    context = AggregationContext.from_lifecycle(value.lifecycle, price_tick_scale=10000)
+    scores = scored.scores.reindex(context.order_id).to_numpy(float)
+    anchors = scored.horizon_anchors.reindex(context.order_id)
+    observable = factor_observability(anchors, aggressive_observation_spec('f26_adjacent_v2', params),
+        window_spec=SPEC).to_numpy(bool)
+    return aggressive_censoring_counts(context, cluster.nodes.order_id, scores, observable)
+
+
+class SpecialGapSink:
+    required_columns = ('price_gate_lane', 'special_marketability_tick_gap')
+
+    def __init__(self):
+        self.count = 0
+
+    def begin(self, **kwargs):
+        pass
+
+    def consume_view(self, view):
+        lane = np.asarray(view.array('price_gate_lane'))
+        gap = np.asarray(view.array('special_marketability_tick_gap'), dtype=np.float64)
+        self.count += int(np.count_nonzero((lane == 'special_or_marketable') & (gap > 0)))
+
+    def finish(self, **kwargs):
+        return self.count
+
+    def abort(self, error):
+        pass
+
+    def retained_bytes(self):
+        return 0
+
+
+def stock_worker(code):
+    start, cpu = active_monotonic(), time.process_time()
+    enabled = gc.isenabled()
+    gc.disable()
+    try:
+        day, phase = STATE['day'], STATE['phase']
+        status = STATE['phases'][code]
+        frames = [STATE['raw'].table_frames[name].get(code) for name in FIELDS]
+        rows = {name: 0 if frame is None else len(frame) for name, frame in zip(FIELDS, frames)}
+        identity = {}
+        for name, frame in zip(FIELDS, frames):
+            if frame is not None:
+                identity[name] = stock_row_identity(frame, FIELDS[name], frame.dtypes.to_dict())
+            else:
+                identity[name] = None
+        row = dict(code=code, rows=rows, input_identity=identity, phase_present=status.present,
+            special_positive_gap_edges=0)
+        if status.excluded:
+            return {**row, 'status': 'excluded', 'reason': 'certified_phase'}
+        if not any(rows.values()):
+            return {**row, 'status': 'no_evidence', 'reason': 'empty_three_table_stock_day'}
+        template = {name: STATE['templates'][name] for name in FIELDS}
+        frames = [template[name].iloc[:0] if frame is None else frame.copy()
+            for name, frame in zip(FIELDS, frames)]
+        for frame in frames:
+            frame['data_time'] = pd.to_datetime(frame.data_time, format='mixed')
+        mark = active_monotonic()
+        events = adapter.build_event_stream(*frames)
+        events = events.loc[events.ts.lt(day+' 09:35:00')].copy()
+        events = events.drop_duplicates([name for name in events if name != 'received_ts'])
+        events = events.sort_values(['channel_no', 'seq'], kind='stable').reset_index(drop=True)
+        events['event_pos'] = np.arange(len(events), dtype=np.int64)
+        if events.channel_no.nunique() != 1:
+            raise ValueError('stock requires one certified channel')
+        row['normalize_seconds'] = active_monotonic()-mark
+        mark = active_monotonic()
+        value, diagnostics = adapter.build_public_input(events, window_spec=SPEC,
+            channel_index=STATE['clocks'][int(events.channel_no.iloc[0])], phase=status,
+            kernel_projection=phase == 'kernel', calibration_projection=phase == 'structural')
+        row.update(events=len(events), orders=len(value.lifecycle), public_input_seconds=active_monotonic()-mark,
+            adapter_phases=diagnostics['phases'])
+        quote = resolve_quote_tick_metadata(date=day, code=code, exchange='XSHG')
+        if phase == 'kernel':
+            entry = {}
+            gap = SpecialGapSink()
+            row['kernel'] = collect_kernels(value, window_spec=SPEC, quote=quote,
+                config=STATE['config'], marketability_out=entry, diagnostic_sinks=(gap,))
+            row['special_positive_gap_edges'] = gap.count
+            row['supports'] = {'theta_marketability_ticks': entry['sample'].support}
+        else:
+            telemetry = {}
+            result, facts, lineage, variants = collect_structural(value, window_spec=SPEC, quote=quote,
+                scales=STATE['scales'], f40_source_path=STATE['hot']/'f40_sources'/f'{code}.parquet',
+                telemetry_out=telemetry, method_version=3)
+            row.update(supports=dict(result.supports), variants=variants, f40_source=facts,
+                lineage=lineage, collector_seconds=dict(result.telemetry.collector_seconds), execution=telemetry)
+            row['special_positive_gap_edges'] = telemetry['special_positive_gap_edges']
+            row['censoring'] = monitor_censoring(value, STATE['scales'])
+        if row['special_positive_gap_edges']:
+            raise ValueError('SSE special lane has positive-gap edges')
+        row['support_identity'] = {name: support_identity(run) for name, run in row['supports'].items()}
+        row['variant_identity'] = {name: support_identity(run) for name, run in row.get('variants', {}).items()}
+        row['status'] = 'passed'
+        return row
+    except SSEDayExcluded as error:
+        return dict(code=code, status='excluded', reason=error.reason)
+    except Exception as error:
+        return dict(code=code, status='error', error=str(error), traceback=traceback.format_exc())
+    finally:
+        gc.collect(0)
+        if enabled:
+            gc.enable()
+        # Timings are attached by the wrapper so early returns remain measured.
+
+
+def measured_stock_worker(code):
+    start, cpu = active_monotonic(), time.process_time()
+    row = stock_worker(code)
+    row.update(worker_seconds=active_monotonic()-start, cpu_seconds=time.process_time()-cpu)
+    return row
+
+
+def validate_stock_rows(rows, codes):
+    if sorted(row['code'] for row in rows) != sorted(codes):
+        raise ValueError('SSE stock coverage differs')
+    errors = [row for row in rows if row['status'] == 'error']
+    if errors:
+        raise ValueError('D7 unexplained stock day: '+str(errors[:1]))
+    if any(row.get('special_positive_gap_edges', 0) for row in rows):
+        raise ValueError('SSE positive special-gap invariant failed')
+
+
+class Calibration:
+    def __init__(self, args):
+        self.a = args
+        self.pub = ObjectPublication(str(MOUNT), 'quota/wenjie')
+        self.a.control.mkdir(parents=True, exist_ok=True)
+        self.a.hot.mkdir(parents=True, exist_ok=True)
+        self.timings = []
+        self.config = kernel_config(method_version=3)
+        self.identity = None
+
+    def publish(self, relative, value):
+        local = self.a.control / relative
+        durable_json(local, cleaned(value))
+        result = self.publish_file(local, self.a.output / relative)
+        local.unlink()
+        return result
+
+    def publish_file(self, local, target):
+        digest = sha(local)
+        publish_file(local, target, expected_sha256=digest, prepare_parent=False, object_publication=self.pub)
+        return dict(path=str(target), sha256=digest, bytes=local.stat().st_size)
+
+    def references(self):
+        from algobench.audits.server_inputs import cfg
+        from algobench.formal_reference import load_formal_universe
+        catalog, catalog_sha = self.pub.read_json(PHASE_ROOT/'catalog.json', with_sha256=True)
+        complete = self.pub.read_json(PHASE_ROOT/'COMPLETE.json', optional=True)
+        all_dates = sorted(catalog['days'])
+        if len(all_dates) != 601:
+            raise ValueError('H1 phase inventory is incomplete')
+        dates = self.a.dates or all_dates
+        if (dates != sorted(set(dates)) or not set(dates) <= set(all_dates)
+                or (not self.a.timing_only and dates != all_dates)):
+            raise ValueError('formal calibration requires the complete calendar')
+        universe = load_formal_universe(cfg(), dates, exchanges=('XSHG',))
+        members = {day: sorted(frame.code.astype(str)) for day, frame in universe.groupby('date')}
+        if set(members) != set(dates):
+            raise ValueError('SSE PIT universe missing')
+        self.identity = signed(dict(schema_version='sse-public340-calibration-identity-v1',
+            kernel_config_sha256=self.config.config_hash, scope_sha256=SCOPE,
+            structural_config_sha256=sha(self.a.structural_config),
+            phase_catalog_sha256=catalog_sha, dates=dates, timing_only=self.a.timing_only,
+            stock_keys={day: content_hash(codes) for day, codes in members.items()},
+            scientific_code=self.scientific_code(), engineering_kernel=self.a.engineering_kernel_sha256))
+        prior = self.pub.read_json(self.a.output/'run_identity.json', optional=True)
+        if prior is not None and prior != self.identity:
+            raise ValueError('calibration resume scientific identity differs')
+        self.publish('run_identity.json', self.identity)
+        return dates, members, catalog
+
+    def scientific_code(self):
+        from algobench.formal_calibration_lineage import scientific_code_identity
+        return scientific_code_identity()
+
+    def accepted(self, phase, day):
+        path = self.a.output / phase / day / 'receipt.json'
+        receipt = self.pub.read_json(path, optional=True)
+        if receipt is None:
+            return None
+        check_signed(receipt)
+        if receipt['identity_sha256'] != self.identity['content_sha256']:
+            raise ValueError('completed day belongs to different science')
+        for item in receipt['artifacts'].values():
+            if self.pub.readback_sha256(item['path']) != item['sha256']:
+                raise ValueError('completed day artifact changed')
+        return receipt
+
+    def collect_day(self, phase, day, codes, catalog, scales):
+        global STATE
+        before, start = adapter.scope_sample(), active_monotonic()
+        ledger = self.a.control.parent/'cold-read-ledger.json'
+        read_dates = json.loads(ledger.read_text()) if ledger.exists() else []
+        cold = day not in read_dates
+        if cold:
+            durable_json(ledger,[*read_dates,day])
+        raw, telemetry = load_memory_day(day, maximum_bytes=16*1024**3)
+        telemetry['cache_state'] = 'first_recorded_task_read' if cold else 'previously_read_task_date'
+        extraction = adapter.scope_sample()
+        hot = self.a.hot / phase / day
+        hot.mkdir(parents=True, exist_ok=True)
+        phases = read_day(self.pub, catalog['days'][day], scratch=hot)
+        statuses = adapter.phase_statuses(phases, codes)
+        templates = {name: next(iter(raw.table_frames[name].values())) for name in FIELDS}
+        tables = {name: pd.concat(list(raw.table_frames[name].values()), ignore_index=True) for name in FIELDS}
+        adapter.DAY = day
+        clocks, clock_timing = adapter.channel_indices(tables, input_sha256=content_hash(
+            dict(date=day, tables=telemetry['tables'])))
+        del tables
+        STATE = dict(raw=raw, templates=templates, phases=statuses, clocks=clocks,
+            day=day, phase=phase, scales=scales, config=self.config, hot=hot)
+        weights = {code: sum(len(raw.table_frames[name].get(code, ())) for name in FIELDS) for code in codes}
+        ordered = sorted(codes, key=lambda code: (-weights[code], code))
+        rows, compute = adapter.pool_run(measured_stock_worker, ordered,
+            budget=self.a.day_timeout_seconds, max_workers=self.a.workers)
+        try:
+            validate_stock_rows(rows, codes)
+        except Exception:
+            self.publish(Path(phase)/day/'failure.json', dict(rows=[{k:v for k,v in row.items()
+                if k not in ('supports','variants')} for row in rows], telemetry=telemetry))
+            raise
+        after = adapter.scope_sample()
+        STATE = {}
+        del raw, clocks
+        gc.collect()
+        good = sorted((row for row in rows if row['status'] == 'passed'), key=lambda row: row['code'])
+        artifacts = {}
+        pack = self.make_pack(good, codes, day)
+        local = hot/'day_pack.arrow'
+        day_runner._write_day_pack_arrow(pack, local)
+        artifacts['supports'] = self.publish_file(local, self.a.output/phase/day/'day_pack.arrow')
+        local.unlink()
+        if phase == 'structural':
+            from algobench.formal_f40_stages import archive_f40_sources
+            sources = [row['f40_source'] for row in good]
+            archive = archive_f40_sources(hot/'f40_sources', hot/'f40-facts.tar.zst', sources, compression='zstd')
+            sidecar = Path('daily_supports')/('date='+day)
+            artifacts['f40_archive'] = self.publish_file(hot/'f40-facts.tar.zst', self.a.output/sidecar/'f40-facts.tar.zst')
+            source = dict(date=day, business_revision=self.a.expected_revision, universe_hash=content_hash(codes),
+                expected_stock_days=len(codes), sources=sources, archive=archive,
+                no_evidence_codes=sorted(set(codes)-{row['code'] for row in good}))
+            artifacts['f40_sources'] = self.publish(Path(phase)/day/'f40_sources.json', source)
+            reference = self.publish(sidecar/'f40_sources.json', source)
+            self.publish(sidecar/'receipt.json', dict(date=day, business_revision=self.a.expected_revision,
+                universe_hash=content_hash(codes), f40_sources_sha256=reference['sha256']))
+            (hot/'f40-facts.tar.zst').unlink()
+        science_rows = []
+        for row in sorted(rows, key=lambda row: row['code']):
+            science_rows.append({key: value for key, value in row.items()
+                if key not in ('supports','variants','f40_source')})
+        artifacts['stocks'] = self.publish(Path(phase)/day/'stocks.json', science_rows)
+        timing = dict(date=day, phase=phase, extraction=telemetry, clock=clock_timing, compute=compute,
+            extraction_cpu_seconds=extraction['cpu_seconds']-before['cpu_seconds'],
+            day_cpu_seconds=after['cpu_seconds']-before['cpu_seconds'],
+            compute_lower_bound_seconds=(after['cpu_seconds']-before['cpu_seconds'])/16,
+            longest_stock_seconds=max((row.get('worker_seconds',0) for row in rows), default=0),
+            raw_rows=sum(item['retained_rows'] for item in telemetry['tables']))
+        receipt = signed(dict(schema_version='sse-public340-calibration-day-v1', date=day, phase=phase,
+            identity_sha256=self.identity['content_sha256'], artifacts=artifacts,
+            expected_stock_days=len(codes), passed_stock_days=len(good),
+            status_counts={status: sum(row['status']==status for row in rows)
+                for status in ('passed','excluded','no_evidence','error')},
+            input_content_sha256=content_hash([(row['code'],row.get('input_identity')) for row in sorted(rows,key=lambda row:row['code'])]),
+            kernel_summaries=[row['kernel'] for row in good] if phase=='kernel' else None,
+            censoring=sum_censoring_counts(row['censoring'] for row in good) if phase=='structural' else None,
+            special_positive_gap_edges=0, timing=timing, active_wall_seconds=active_monotonic()-start))
+        self.publish(Path(phase)/day/'receipt.json', receipt)
+        self.timings.append(timing)
+        print(json.dumps(dict(event='day_accepted', phase=phase, date=day,
+            seconds=active_monotonic()-start, stocks=len(codes))), flush=True)
+        return receipt
+
+    def make_pack(self, rows, codes, day):
+        names = tuple(sorted(rows[0]['supports'])) if rows else ()
+        supports = {name: merge_equal_stock_days([row['supports'][name] for row in rows]) for name in names}
+        stock = {name: {row['code']: row['supports'][name] for row in rows} for name in names}
+        for variant in ('px','act'):
+            selected = [row['variants'][variant] for row in rows if variant in row.get('variants',{})]
+            if selected:
+                name = 'lambda42_'+variant
+                supports[name] = merge_equal_stock_days(selected)
+                stock[name] = {row['code']:row['variants'][variant] for row in rows}
+        coverage = {name: dict(eligible_stock_days=sum(run.eligible_observations>0 for run in stock[name].values()),
+            eligible_observations=sum(run.eligible_observations for run in stock[name].values()),
+            missing_stock_days=len(codes)-sum(run.eligible_observations>0 for run in stock[name].values())) for name in supports}
+        return dict(date=day, business_revision=self.a.expected_revision, supports=supports,
+            grouped_supports={}, stock_supports=stock, coverage=coverage,
+            stock_metadata={code:dict(exchange='XSHG',board='STAR' if code.startswith('688') else 'Main',
+                liquidity='global') for code in codes})
+
+    def capacity(self, *, completed=0, receipts=()):
+        from cleanup_s3_retired_trials import client
+        from release_factor_computation_h0 import quota
+        from _open5m_t1_storage import local_bytes
+        objects = client('wenjie')
+        account = objects.account()
+        system = quota()
+        control_bytes, hot_bytes = local_bytes(self.a.control), local_bytes(self.a.hot)
+        envelope = 8_000_000_000 if self.a.timing_only else 325_000_000_000
+        prefix = self.a.output.relative_to(MOUNT).as_posix()+'/'
+        known, count, token = 0, 0, None
+        for _ in range(100):
+            page = objects.page(prefix, token=token)
+            known += sum(row['bytes'] for row in page['rows'])
+            count += len(page['rows'])
+            if page['complete']:
+                break
+            token = page['next_token']
+        else:
+            raise ValueError('bounded calibration inventory did not terminate')
+        control_limit = 64*1024**2 if self.a.timing_only else 300*1024**2
+        required = 3*1024**3 + max(0, control_limit-control_bytes)
+        peak = account['size']+known+envelope+8_000_000_000+64_000_000_000
+        result = dict(account=account, known_write_bytes=known, objects=count, envelope_bytes=envelope,
+            conservative_peak_bytes=peak, hard_quota_bytes=644_245_094_400,
+            system=system, control_bytes=control_bytes, hot_bytes=hot_bytes,
+            control_limit_bytes=control_limit, required_system_free_bytes=required,
+            completed=completed)
+        if (peak > min(644_245_094_400, account['details']['quota']['quota']) or known>envelope
+                or system['available_bytes']<required or control_bytes>control_limit or hot_bytes>16*1024**3):
+            raise ValueError('SSE calibration capacity admission failed: '+str(result))
+        for phase, limit in (('kernel',5_000_000_000),('structural',320_000_000_000)):
+            selected = [row for row in receipts if row['phase']==phase]
+            size = sum(sum(item['bytes'] for item in row['artifacts'].values()) for row in selected)
+            forecast = size+size/len(selected)*(len(self.identity['dates'])-len(selected))*1.25 if len(selected)>=5 else None
+            result[phase] = dict(written_bytes=size, forecast_bytes=forecast, envelope_bytes=limit)
+            if size>limit or (forecast is not None and forecast>limit):
+                raise ValueError('SSE calibration five-date forecast exceeds envelope')
+        return result
+
+    def freeze_kernels(self, dates, receipts):
+        mark = active_monotonic()
+        summaries = [row for receipt in receipts for row in receipt['kernel_summaries']]
+        for row in summaries:
+            for name in self.config.scale_names:
+                if row[name+'__median'] is None:
+                    row[name+'__median'] = math.nan
+        fit = calibrate_hierarchical_kernel_scales(summaries, config=self.config, expected_dates=dates)
+        bundle = fit.as_bundle(config=self.config, input_manifest_hash=content_hash(
+            [row['content_sha256'] for row in receipts]), run_revision=self.a.expected_revision)
+        values, binding = bind_marketability({name: value.theta for name,value in fit.scales.items()},
+            source_sha256=content_hash(cleaned(summaries)), method_version=3)
+        bundle.update(marketability_binding=binding, timing_only=self.a.timing_only, scope_sha256=SCOPE)
+        from calibrate_kernel_scales import bundle_content_sha256
+        bundle['bundle_sha256'] = bundle_content_sha256(bundle)
+        reference = self.publish('FROZEN_KERNEL_SCALE_BUNDLE.json', bundle)
+        self.publish('date_medians.json', fit.date_medians)
+        self.publish('kernel_freeze_timing.json', dict(seconds=active_monotonic()-mark))
+        return values, bundle, reference
+
+    def freeze_structural(self, dates, receipts, kernel_reference, stages, members, values):
+        from algobench.formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION_CONTRACT
+        mark = active_monotonic()
+        rows = [dict(date=row['date'], pack_path=row['artifacts']['supports']['path']) for row in receipts]
+        names = ('f16.queue_improvement_ratio','f16.price_priority_ticks','f31.bottleneck_quality',
+            'lambda42.best_R','f85.two_sided_best_depth','lambda_RV.v32','p03.depletion', 'lambda42_px','lambda42_act')
+        quantiles, qualities = {}, {}
+        for name in names:
+            run, coverage = reducer._global_support(rows, name)
+            if not run.eligible_observations:
+                raise ValueError('required full-period structural support empty: '+name)
+            probabilities = (.01,.05,.1) if name.startswith('lambda42') else (.5,.75,.9) if name.startswith('f31') else (.1,) if name=='lambda_RV.v32' else (.5,)
+            from algobench.formal_calibration_quantiles import right_continuous_quantiles
+            quantiles[name] = right_continuous_quantiles([run],probabilities)
+            qualities[name] = reducer._support_quality(run,coverage)
+            del run
+        q = lambda name,p: quantiles[name][p]
+        group = reducer._group_result
+        groups = {}
+        groups['f16_priority_scales'] = group('f16_priority_scales','positive_weighted_median_div_ln2_v1',
+            dict(q0=0.,c_queue=q(names[0],.5)/math.log(2),c_priceprio=q(names[1],.5)/math.log(2)),
+            {name:qualities[name] for name in names[:2]})
+        groups['f31_bottleneck_threshold'] = group('f31_bottleneck_threshold','positive_weighted_quantile_p75_v1',
+            dict(tau_hc=q(names[2],.75),telemetry_quantiles=dict(p50=q(names[2],.5),p90=q(names[2],.9))),{names[2]:qualities[names[2]]})
+        for name,support,field,p,method in (
+            ('lambda42','lambda42.best_R','lambda42',.05,'combined_own_opp_positive_weighted_p05_v1'),
+            ('lambda_RV','lambda_RV.v32','lambda_RV',.1,'spread_normalized_contiguous_32s_positive_weighted_p10_v1'),
+            ('p03_depletion_scale','p03.depletion','theta_D_p03',.5,'positive_real_depletion_weighted_median_v1')):
+            groups[name] = group(name,method,{field:q(support,p)},{support:qualities[support]})
+        groups['lambda42']['values']['telemetry_quantiles'] = dict(p01=q('lambda42.best_R',.01),p10=q('lambda42.best_R',.1))
+        depth = reducer._depth_statistics(rows, 'f85.two_sided_best_depth', include_stock_scales=False)
+        assignments = {}
+        for key, metadata in depth['metadata_by_group'].items():
+            level, source, scale = reducer._resolve_group_fallback(metadata,depth)
+            assignments[key] = dict(theta_D_f85=scale,source_level=level,source_key=source)
+        history = {}
+        for day,codes in sorted(members.items()):
+            for code in codes:
+                if code not in history:
+                    history[code] = [dict(date=day, exchange='XSHG', board='STAR' if code.startswith('688') else 'Main',liquidity='global')]
+        groups['f85_depth_scale'] = group('f85_depth_scale','positive_weighted_median_preregistered_fallback_v1',
+            dict(theta_D_f85_by_exchange_board_liquidity=assignments,group_depth_scales=depth['group_scales'],
+                stock_metadata=depth['metadata_by_stock'],stock_metadata_history=history,minimum_group_stock_days=50),
+            {'global':qualities['f85.two_sided_best_depth'],'groups':depth['group_quality']})
+        parameters = stages['parameters']
+        groups['f40_matching_gates'] = group('f40_matching_gates','positive_weighted_p99_p999_single_match_path_v2',
+            dict(episode_wall_seconds=parameters['f40_episode_wall_seconds'],episode_event_gate=parameters['f40_episode_event_gap'],
+                search_wall_seconds=parameters['f40_search_wall_seconds'],search_event_gate=parameters['f40_search_event_gap'],
+                price_upper_ticks=parameters['f40_price_upper_ticks'],theta40_L=stages['theta40_L'],merge_rounds=1),dict(stages=stages['stages']))
+        groups['lambda40'] = group('lambda40','candidate_episode_positive_weighted_p05_v1',
+            dict(lambda40=parameters['lambda40']),dict(stages=[row for row in stages['stages'] if row['stage']=='cost']))
+        for item in groups.values():
+            item['calibrated_exchanges'] = ['XSHG']
+        result = dict(schema_version='sse-public340-structural-bundle-v1', dates=dates,
+            selected_dates_sha256=hashlib.sha256(('\n'.join(dates)+'\n').encode()).hexdigest(),
+            scope_sha256=SCOPE,calibration_status='complete', labels_or_returns_read=False,
+            kernel_source=kernel_reference, parameter_groups={name:groups[name] for name in CORRECTED344_GROUPS},
+            parameter_contracts={name:PARAMETER_CONTRACTS[name] for name in CORRECTED344_GROUPS},
+            execution_contract=PARAMETER_EXECUTION_CONTRACT,f40_stages=stages,
+            kernel_values_used=values, engineering_kernel_source_sha256=self.a.engineering_kernel_sha256,
+            response_variant_quantiles={name:quantiles['lambda42_'+name] for name in ('px','act')},
+            daily_receipts={row['date']:row['content_sha256'] for row in receipts})
+        result = json.loads(canonical(result))
+        reference = self.publish('FROZEN_STRUCTURAL_BUNDLE.json', result)
+        self.publish('structural_freeze_timing.json',dict(seconds=active_monotonic()-mark))
+        return result, reference
+
+    def run(self):
+        before, started = adapter.scope_sample(), active_monotonic()
+        dates,members,catalog = self.references()
+        admission = self.capacity()
+        self.publish('admission.json',admission)
+        from snapshot.account_sql import configure_account_sql
+        self.publish('account_sql.json',configure_account_sql(self.a.sql_limit))
+        from algobench.audits.server_inputs import Budget
+        budget = Budget(self.a.control/'query-budget')
+        budget.value['XSHG'].update(max_queries=len(dates)*300,max_bytes=len(dates)*8_000_000_000)
+        budget.install('sse-public340-two-pass-calibration')
+        from algobench.event_prestate_accel import prepare_event_prestate_kernel
+        from algobench.formal_lifecycle_accel import prepare_lifecycle_kernel
+        from algobench.formal_real_data_calibration import _prepare_structural_numeric_kernels
+        prepare_event_prestate_kernel(); prepare_lifecycle_kernel(); _prepare_structural_numeric_kernels()
+        kernel_receipts,structural_receipts = [],[]
+        values = None
+        for phase,receipts in (('kernel',kernel_receipts),('structural',structural_receipts)):
+            if phase=='structural' and self.a.timing_only:
+                if self.a.engineering_kernel is None or sha(self.a.engineering_kernel)!=self.a.engineering_kernel_sha256:
+                    raise ValueError('timing requires a signed engineering kernel source')
+                engineering = self.pub.read_json(self.a.engineering_kernel)
+                values = engineering.get('pilot_scales',engineering.get('parameters'))
+                if values is None or set(values)!=set(self.config.scale_names):
+                    raise ValueError('engineering kernel has no exact six-scale inventory')
+            for day in dates:
+                receipt = self.accepted(phase,day)
+                if receipt is None:
+                    receipt = self.collect_day(phase,day,members[day],catalog,values)
+                receipts.append(receipt)
+                if phase=='structural':
+                    month = sum_censoring_counts(row['censoring'] for row in receipts if row['date'][:7]==day[:7])
+                    self.publish(Path('monthly')/(day[:7]+'.json'),month)
+                    if not month['passed']:
+                        raise ValueError('D9 monthly right-censoring gate failed: '+day[:7])
+                self.publish('progress.json',dict(phase=phase,completed_dates=[row['date'] for row in receipts]))
+                if len(receipts)%50==0 or day==dates[-1] or len(receipts)==5:
+                    self.publish('capacity.json',self.capacity(completed=len(receipts),receipts=kernel_receipts+structural_receipts))
+            if phase=='kernel':
+                values,kernel,kernel_reference = self.freeze_kernels(dates,receipts)
+        from calibrate_open5m_f40_stages import calibrate_f40_stages
+        stage_start = active_monotonic()
+        stages = calibrate_f40_stages(output_root=self.a.output/'f40',source_root=self.a.output,
+            dates=dates,revision=self.a.expected_revision,
+            dates_sha256=hashlib.sha256(('\n'.join(dates)+'\n').encode()).hexdigest(),
+            workers=16,day_concurrency=self.a.f40_day_concurrency,component_workers=1,
+            initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3)
+        self.publish('f40_timing.json',dict(seconds=active_monotonic()-stage_start))
+        structural,structural_reference = self.freeze_structural(dates,structural_receipts,kernel_reference,stages,members,values)
+        from algobench.formal_sse_runtime import build_sse_runtime,verify_sse_resolvers
+        runtime = build_sse_runtime(kernel,structural,source_files=dict(kernel=kernel_reference,structural=structural_reference),
+            timing_only=self.a.timing_only)
+        acceptance = verify_sse_resolvers(runtime,members,timing_only=self.a.timing_only)
+        runtime_reference = self.publish('runtime_parameters.json',runtime)
+        after = adapter.scope_sample()
+        result = signed(dict(schema_version='sse-public340-calibration-complete-v1', timing_only=self.a.timing_only,
+            revision=self.a.expected_revision,identity_sha256=self.identity['content_sha256'],
+            runtime=runtime_reference,acceptance=acceptance,dates=dates,
+            active_wall_seconds=active_monotonic()-started,cpu_seconds=after['cpu_seconds']-before['cpu_seconds'],
+            memory_peak_bytes=after['memory_peak_bytes'],timings=self.timings,
+            engineering_kernel_used_for_second_pass=self.a.engineering_kernel_sha256,
+            formal_601_days_started=not self.a.timing_only))
+        self.publish('COMPLETE.json',result)
+        return result
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--control', type=Path, required=True)
+    parser.add_argument('--hot', type=Path, required=True)
+    parser.add_argument('--expected-revision', required=True)
+    parser.add_argument('--dates', nargs='+')
+    parser.add_argument('--timing-only', action='store_true')
+    parser.add_argument('--formal-run', action='store_true')
+    parser.add_argument('--engineering-kernel', type=Path)
+    parser.add_argument('--engineering-kernel-sha256')
+    parser.add_argument('--workers', type=int, choices=(1,4,8,16), default=16)
+    parser.add_argument('--day-timeout-seconds', type=int, default=1800)
+    parser.add_argument('--f40-day-concurrency', type=int, choices=(1,2), default=1)
+    parser.add_argument('--sql-limit', type=int, default=2)
+    parser.add_argument('--structural-config', type=Path,
+        default=REPO/'因子/algobench/configs/formal_real_data_calibration_sse_public_340_v1.yaml')
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    from algobench.formal_factor_resources import observe_scope_resources
+    resources = observe_scope_resources()
+    revision = subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()
+    if (os.name!='posix' or os.getuid()!=1005 or revision!=args.expected_revision
+            or resources['cpu_cores']!=16 or resources['memory_max_bytes']!=100*1024**3):
+        raise ValueError('SSE calibration requires wenjie, published SHA and 16-core/100-GiB guard')
+    if not args.timing_only and not args.formal_run:
+        raise ValueError('601-day formal run has not been authorized')
+    if args.timing_only and (not args.dates or not 1<=len(args.dates)<=5):
+        raise ValueError('bounded calibration requires one through five dates')
+    if args.timing_only and (not args.output.is_relative_to(MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027')
+            or not args.control.is_relative_to('/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027')
+            or not args.hot.is_relative_to('/tmp/wenjie-sse-h2-h3-speed-20261027')):
+        raise ValueError('bounded calibration paths must remain in the registered namespace')
+    if args.formal_run and (args.timing_only or args.engineering_kernel is not None
+            or not args.output.is_relative_to(MOUNT/'outputs/sirui')
+            or not args.output.name.startswith('sse-public340-calibration-')):
+        raise ValueError('formal calibration requires its own root and full-period kernels')
+    os.environ['SIRUI_F40_TEMP_ROOT'] = str(args.hot/'f40-temp')
+    Path(os.environ['SIRUI_F40_TEMP_ROOT']).mkdir(parents=True,exist_ok=True)
+    campaign = Calibration(args)
+    try:
+        campaign.run()
+    except Exception as error:
+        campaign.publish('STOPPED.json',dict(error=str(error),traceback=traceback.format_exc(),
+            stopped_new_dates=True,revision=revision))
+        raise
+
+
+if __name__=='__main__':
+    main()

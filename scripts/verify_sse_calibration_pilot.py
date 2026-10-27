@@ -31,6 +31,7 @@ from algobench.artifact_io import ObjectPublication, publish_file
 from algobench.sse_channel_sequence import ChannelSequenceIndex, EQUITY_CLOCK
 from algobench.sse_phase import SSEDayExcluded
 from calibrate_kernel_scales import calibrate_hierarchical_kernel_scales
+from algobench.formal_sse_calibration_records import cleaned, support_identity
 
 pd, np = a.pd, a.np
 DAY = '2026-06-30'
@@ -54,23 +55,6 @@ CONTROL_STAGING_ROOT = Path('/home/wenjie/.local/state/sirui/sse-calibration-spe
 CONTROL_TIMINGS = []
 MARKETABILITY_METHOD = 'public-entry-v1'
 VALIDATE_PUBLIC_ENTRY = False
-
-
-def cleaned(value):
-    if isinstance(value, dict):
-        return {str(k): cleaned(v) for k, v in value.items()}
-    if isinstance(value, (tuple, list)):
-        return [cleaned(v) for v in value]
-    if isinstance(value, (np.integer, np.floating)):
-        value = value.item()
-    if isinstance(value, float) and not math.isfinite(value):
-        return None
-    return value
-
-
-def support_identity(run):
-    return dict(observations=run.eligible_observations, unique_values=len(run.values),
-        sha256=hashlib.sha256(run.values.tobytes()+run.weights.tobytes()).hexdigest())
 
 
 def save(path, payload):

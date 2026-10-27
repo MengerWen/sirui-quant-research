@@ -33,3 +33,7 @@
 ## 当前状态
 
 2026-10-27：本轮主会话配置及原始 turn_context 均为 `gpt-6.1-sol / xhigh`。wenjie 初查 main 为 `a15f70c065401e2caed5709fcecca83e9a63d682`，无活动 guard scope；个人配额可用约 4.02 GB。尚未同步本轮代码，尚未执行新 Doris 查询或测速。
+
+配置提交 `4bf3cedf72887fa0354f51f1e2db5199673b50b6` 已推送并从 GitHub main 读回。v2 配置仅改 schema 与范围；结构配置相对 v7 仅改 XSHG、沪市原生回放/schema/范围，并移除深市专用源缺口登记。Windows 配置与协调合同 7 项通过（`coordinator-unit-r03.log`）。此前数值批次的 6 项失败发生于既有适配器时间列，Windows 不提供最终数值签收；Linux 复验待执行。
+
+协调器调用原采集器，新增 RAM 日输入的连接层、日收据和恢复。支持包沿用 `_write_day_pack_arrow`，六组归约直接使用 `_global_support` 和 `_depth_statistics`；股票与日期权重顺序不变。pilot 的 `cleaned/support_identity` 原函数体移到共享记录模块，pilot 保持同名导入，避免新入口加载只用于旧认证的 Unix 依赖。沪市 v3 结构入口额外导出既有 reducer 的特殊通道正 gap 审计计数；深市不调用该入口。

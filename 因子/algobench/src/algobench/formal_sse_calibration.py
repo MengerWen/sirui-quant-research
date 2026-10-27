@@ -276,6 +276,12 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
         telemetry_out.update(bbo_window_features=features.telemetry())
         if share_window_features:
             telemetry_out['bbo_window_features'].update(sink.shared_windows)
+    if telemetry_out is not None and method_version == 3:
+        details = sink.telemetry_details()
+        telemetry_out.update({name: details[name] for name in
+            ('special_positive_gap_edges', 'special_gap_audited_rows', 'accepted_pair_rows')})
+        if details['special_positive_gap_edges'] is None:
+            raise ValueError('SSE special-gap audit does not cover the complete candidate stream')
     source = None
     if f40_source_path is not None:
         source = write_f40_source(Path(f40_source_path), artifacts, date=quote.date, code=quote.code)
