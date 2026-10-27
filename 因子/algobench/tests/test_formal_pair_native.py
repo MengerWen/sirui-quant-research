@@ -1916,3 +1916,58 @@ def test_native_stock_fixed_partitions_preserve_groups_bursts_and_thread_bits(na
                 else: assert bits == first
                 plan.close(); audit.close(); cursor.close()
         assert ledger.snapshot()['active_slots'] == 0
+
+
+def test_streamed_bbo_partitions_preserve_sources_hashes_groups_and_thread_bits(native_settings,tmp_path):
+    import hashlib
+    from algobench.formal_pair_native_stock import NativeCandidateCursor,NativePairReducerPlan
+    from algobench.formal_pair_native_parallel import run_native_partitions
+    from algobench.formal_pair_native_audit import NativeCandidateAudit
+    from algobench.formal_pair_native_bbo import NativeBboBundle
+    from algobench.formal_bbo_matching import BboResponseCollector
+    from algobench.formal_pair_reducers import GroupReductionSpec,BurstReductionSpec
+    from algobench.formal_pairing import CandidateGateConfig
+    from snapshot.resource_ledger import ResourceLedger
+    from benchmark_pair_native_stock import frame_bit_identity
+    fixture = native_stock_fixture(count=373,two_cancels=True)
+    orders,cancels,csr,quote,spread,projection = fixture
+    artifacts,specs = stock_bbo_setup(fixture,event_count=103)
+    config = CandidateGateConfig(pair_horizon_seconds=.003,quantity_gate_fraction=1.)
+    os,cs = np.zeros(len(orders),np.int64),np.zeros(len(cancels),np.int64)
+    metadata = dict(schema_version='pair_candidate_v5',date=orders.date,code=orders.code,
+        raw_units_per_tick=quote.raw_units_per_tick,candidate_gate_config_hash=config.config_hash,
+        candidate_policy_schema_version='fixed_candidate_policy_v1',candidate_policy_hash='policy',
+        quantity_gate_fraction=config.quantity_gate_fraction,ordinary_price_hard_gate=False,quote_rule_sha256=quote.source_sha256)
+    ledger = ResourceLedger(str(tmp_path/'ledger'),16,16*1024**3)
+    first = None
+    for threads,graph_limit in ((1,0),(1,4096),(4,4096),(16,4096)):
+        with ledger.acquire(1,2*1024**3,label='stock-parent'),pair_native_execution(replace(native_settings,
+                threads=threads,ledger=ledger,minimum_parallel_rows=1,partition_graph_bytes=graph_limit)):
+            cursor = NativeCandidateCursor(orders,cancels,csr,order_segments=os,cancel_segments=cs,
+                cancel_spreads=spread,tick_projection=projection,config=config)
+            audit = NativeCandidateAudit(cursor,metadata,fingerprint=True)
+            collectors = [BboResponseCollector(artifacts,spec.params) for spec in specs.bbo_specs]
+            bundle = NativeBboBundle(cursor,specs.signatures,specs.bbo_specs,collectors)
+            plan = NativePairReducerPlan(cursor,specs.signatures,bbos=bundle,
+                group_specs=(GroupReductionSpec(specs.signatures[0],2),),
+                burst_specs=(BurstReductionSpec(specs.signatures[0]),),state_budget=1024**3)
+            summary = SimpleNamespace(_fingerprint_hasher=hashlib.sha256())
+            counts,calls,_,_,telemetry = run_native_partitions(plan,audit,[summary])
+            indices,scores = plan.snapshot()
+            chunks = list(plan.bbo_graph_chunks(0))
+            data = np.concatenate([value[0] for value in chunks],axis=1)
+            values = np.concatenate([value[1] for value in chunks])
+            order = np.lexsort(data[:3][::-1])
+            result = plan.bbo_results()[0]
+            bits = [counts[:14].tobytes(),indices.tobytes(),scores.tobytes(),summary._fingerprint_hasher.hexdigest(),
+                data[:,order].tobytes(),values[order].tobytes(),frame_bit_identity(result.matches),result.best_positive.tobytes()]
+            bits.append(tuple(result.telemetry[name] for name in ('positive_response_candidates',
+                'penalty_rejected_candidates','matching_graph_edges','matched_edges')))
+            bits += [frame_bit_identity(view._frame) for pair in plan.group_views().values() for view in pair]
+            bits += [frame_bit_identity(burst_frame(rows)) for rows in plan.burst_evidence().values()]
+            if first is None: first = bits
+            else: assert bits == first
+            if graph_limit:
+                assert telemetry['streamed_bbo_graphs'] and calls > telemetry['logical_partitions']
+            plan.close();audit.close();bundle.close();cursor.close()
+        assert ledger.snapshot()['active_slots'] == 0

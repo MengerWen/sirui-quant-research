@@ -11,6 +11,86 @@ from .formal_pair_native import _P, _pointer, _thread_slots, current_pair_native
 from .formal_pair_native_stock import COUNT_NAMES
 
 
+def _run_streamed_partitions(plan,audit,summaries,cuts,estimated,worker_budget,memory_limited_workers):
+    settings = current_pair_native_execution()
+    native,cursor = plan.native,plan.cursor
+    logical = len(cuts)-1
+    owners,completed = {},[]
+    counts = np.zeros(len(COUNT_NAMES),np.int64)
+    peak = maximum_scanned = maximum_emitted = scan_calls = flush_calls = 0
+    driver_cpu = 0.
+    def create(index):
+        wall,cpu = time.perf_counter(),time.thread_time()
+        handle = _P()
+        native.check(native.library.pair_partition_create(plan._handle,int(cuts[index]),int(cuts[index+1]),
+            int(audit.fingerprint),worker_budget,ct.byref(handle)))
+        return handle,dict(index=index,cpu_seconds=time.thread_time()-cpu,wall_seconds=time.perf_counter()-wall)
+    def advance(handle):
+        wall,cpu = time.perf_counter(),time.thread_time()
+        info = np.empty(5,np.int64)
+        native.check(native.library.pair_partition_advance(handle,1_000_000,_pointer(info)))
+        return info,time.thread_time()-cpu,time.perf_counter()-wall
+    with _thread_slots(replace(settings,threads=memory_limited_workers),estimated,worker_budget) as workers:
+        with (ThreadPoolExecutor(max_workers=workers) if workers > 1 else nullcontext(None)) as pool:
+            try:
+                for offset in range(0,logical,workers):
+                    indices = list(range(offset,min(offset+workers,logical)))
+                    pending = [submit_pair_task(pool,create,index) for index in indices] if pool else []
+                    timings,errors = {},[]
+                    for number,index in enumerate(indices):
+                        try:
+                            handle,timing = pending[number].result() if pool else create(index)
+                            owners[index],timings[index] = handle,timing
+                        except BaseException as error: errors.append(error)
+                    if errors: raise errors[0]
+                    for index in indices:
+                        native.check(native.library.pair_partition_stream(plan._handle,owners[index],settings.partition_graph_bytes))
+                    active = indices
+                    while active:
+                        pending = [submit_pair_task(pool,advance,owners[index]) for index in active] if pool else []
+                        following,errors = [],[]
+                        for number,index in enumerate(active):
+                            try:
+                                info,cpu,wall = pending[number].result() if pool else advance(owners[index])
+                                timings[index]['cpu_seconds'] += cpu;timings[index]['wall_seconds'] += wall
+                                scan_calls += 1
+                                peak = max(peak,int(info[1]))
+                                maximum_scanned = max(maximum_scanned,int(info[3]))
+                                maximum_emitted = max(maximum_emitted,int(info[4]))
+                                started = time.thread_time()
+                                native.check(native.library.pair_partition_flush_bbo(plan._handle,owners[index]))
+                                driver_cpu += time.thread_time()-started
+                                flush_calls += 1
+                                if not info[0]: following.append(index)
+                            except BaseException as error: errors.append(error)
+                        if errors: raise errors[0]
+                        active = following
+                    for index in indices:
+                        handle = owners[index]
+                        current,info = np.empty(len(COUNT_NAMES),np.int64),np.empty(2,np.int64)
+                        started = time.thread_time()
+                        native.check(native.library.pair_partition_merge(plan._handle,handle,_pointer(current),_pointer(info)))
+                        if audit.fingerprint and info[0]:
+                            pointer = native.library.pair_partition_hashes(handle)
+                            hashes = np.ctypeslib.as_array(ct.cast(pointer,ct.POINTER(ct.c_uint64)),shape=(int(info[0]),))
+                            for summary in summaries:
+                                if summary._fingerprint_hasher is not None: summary._fingerprint_hasher.update(hashes.view(np.uint8))
+                        driver_cpu += time.thread_time()-started
+                        counts += current;completed.append(timings[index])
+                        native.library.pair_partition_destroy(handle)
+                        del owners[index]
+            finally:
+                if pool: pool.shutdown(wait=True,cancel_futures=True)
+                for handle in owners.values(): native.library.pair_partition_destroy(handle)
+    return counts,scan_calls,maximum_scanned,maximum_emitted,dict(logical_partitions=logical,
+        actual_workers=workers,requested_workers=settings.threads,worker_state_budget=worker_budget,
+        memory_limited_workers=memory_limited_workers,peak_partition_bytes=peak,
+        root_state_budget=settings.root_state_bytes or settings.maximum_state_bytes//4,
+        estimated_window_positions=estimated,cuts=list(map(int,cuts)),partitions=completed,
+        streamed_bbo_graphs=True,partition_graph_limit=settings.partition_graph_bytes,
+        scan_calls=scan_calls,flush_calls=flush_calls,driver_cpu_seconds=driver_cpu)
+
+
 def run_native_partitions(plan, audit, summaries):
     from .formal_parallel_production_pairs import candidate_pair_workload, contiguous_workload_cuts
     from .formal_pair_stream import PreparedPairCandidateInputs
@@ -28,6 +108,9 @@ def run_native_partitions(plan, audit, summaries):
     worker_pool_budget = settings.maximum_state_bytes-root_budget
     worker_budget = settings.partition_state_bytes or worker_pool_budget//max(settings.threads, 1)
     memory_limited_workers = max(1,min(settings.threads,worker_pool_budget//worker_budget))
+    if settings.partition_graph_bytes and plan._bbo_bundle is not None and any(
+            not collector.support_only for collector in plan._bbo_bundle.collectors):
+        return _run_streamed_partitions(plan,audit,summaries,cuts,estimated,worker_budget,memory_limited_workers)
     fingerprint = audit.fingerprint
     handles, completed = [], []
 

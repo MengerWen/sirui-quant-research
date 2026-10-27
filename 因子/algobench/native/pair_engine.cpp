@@ -47,7 +47,7 @@ std::uint64_t bbo_hash_slot(std::int64_t event, std::int64_t side, std::int64_t 
 template<class Graph>
 void put_bbo_edge(Graph& graph, std::int64_t event, std::int64_t side, std::int64_t replacement, double score,
                   std::int64_t action_ts, std::int64_t action_seq, std::int64_t cancel,
-                  std::int64_t new_ts, std::int64_t new_seq, std::int64_t ordinal) {
+                  std::int64_t new_ts, std::int64_t new_seq, std::int64_t ordinal, std::int64_t origin = 0) {
     auto index = graph.slot(event, side, replacement);
     auto row = graph.slot_value(index);
     for (std::int64_t probe = 0; row >= 0 && (graph.at(0, row) != event || graph.at(1, row) != side
@@ -62,11 +62,23 @@ void put_bbo_edge(Graph& graph, std::int64_t event, std::int64_t side, std::int6
         }
         row = graph.count++; graph.slot_value(index) = row;
         graph.at(0, row) = event; graph.at(1, row) = side; graph.at(2, row) = replacement;
-    } else if (score < graph.score(row) || (score == graph.score(row)
-            && std::tie(action_ts, action_seq, cancel) >= std::tie(graph.at(3, row), graph.at(4, row), graph.at(5, row)))) return;
+    } else {
+        if (score < graph.score(row)) return;
+        if (score == graph.score(row)) {
+            const auto next = std::tie(action_ts,action_seq,cancel);
+            const auto previous = std::tie(graph.at(3,row),graph.at(4,row),graph.at(5,row));
+            if (next > previous) return;
+            if (next == previous) {
+                if constexpr (requires { graph.origin(row); }) {
+                    if (std::tie(origin,ordinal) >= std::tie(graph.origin(row),graph.at(8,row))) return;
+                } else return;
+            }
+        }
+    }
     graph.score(row) = score;
     graph.at(3, row) = action_ts; graph.at(4, row) = action_seq; graph.at(5, row) = cancel;
     graph.at(6, row) = new_ts; graph.at(7, row) = new_seq; graph.at(8, row) = ordinal;
+    if constexpr (requires { graph.origin(row); }) graph.origin(row) = origin;
 }
 
 struct BboGraph {
@@ -511,6 +523,7 @@ struct CandidateCursor {
     CandidateStock p;
     CandidateAudit* audit = nullptr;
     std::int64_t cancel = 0, offset = 0, stop;
+    std::function<bool()> pause_after_row;
     bool prepared = false;
     std::vector<std::int64_t> canonical_window;
     explicit CandidateCursor(const CandidateStock& stock) : p(stock), stop(stock.cancels) {}
@@ -614,6 +627,7 @@ struct CandidateCursor {
             row.values[12] = bbo_observable ? std::abs(gate_input[6]-gate_input[5]) : missing;
             if (audit) audit->consume(row, emitted);
             visit(row, emitted++);
+            if (pause_after_row && pause_after_row()) break;
         }
         counts[14] = scanned;
         return emitted;
@@ -1010,21 +1024,24 @@ static_assert(sizeof(ResponsePlanConfig) == 32);
 struct ResponseWinner { LocalWinner local; std::int64_t kind = -1, shock_sequence = -1, action_timestamp = 0; };
 static_assert(sizeof(ResponseWinner) == 80);
 
-struct BboRecord { std::int64_t integers[9]; double value; };
-static_assert(sizeof(BboRecord) == 80);
+struct BboRecord { std::int64_t integers[9]; double value; std::int64_t origin; };
+static_assert(sizeof(BboRecord) == 88);
 struct OwnedBboGraph {
     static constexpr std::int64_t block_size = 4096;
     std::int64_t count = 0, capacity = 0, slot_count = 128;
     std::vector<std::int64_t> slots = std::vector<std::int64_t>(slot_count, -1);
     std::vector<std::unique_ptr<BboRecord[]>> blocks;
+    std::vector<std::int64_t> source_offsets;
     std::function<void(std::int64_t)> admit;
     std::int64_t& at(std::int64_t column, std::int64_t row) { return blocks[row/block_size][row%block_size].integers[column]; }
     double& score(std::int64_t row) { return blocks[row/block_size][row%block_size].value; }
+    std::int64_t& origin(std::int64_t row) { return blocks[row/block_size][row%block_size].origin; }
     std::int64_t& slot_value(std::int64_t index) { return slots[index]; }
     std::uint64_t slot(std::int64_t event, std::int64_t side, std::int64_t replacement) const {
         return bbo_hash_slot(event, side, replacement, slot_count);
     }
-    std::int64_t retained() const { return slots.capacity()*8+capacity*sizeof(BboRecord)+blocks.capacity()*sizeof(void*); }
+    std::int64_t retained() const { return slots.capacity()*8+capacity*sizeof(BboRecord)+blocks.capacity()*sizeof(void*)
+        +source_offsets.capacity()*8; }
     bool prepare_insert() {
         const bool grow = count == capacity, rehash = (count+1)*2 >= slot_count;
         const bool grow_pointers = grow && blocks.size() == blocks.capacity();
@@ -1057,9 +1074,13 @@ void copy_bbo_graph(OwnedBboGraph& graph, std::int64_t offset, std::int64_t coun
         const auto start = position%OwnedBboGraph::block_size;
         const auto length = std::min(count-emitted,OwnedBboGraph::block_size-start);
         const auto* records = graph.blocks[position/OwnedBboGraph::block_size].get()+start;
-        for (std::int64_t column = 0; column < 9; ++column)
-            for (std::int64_t row = 0; row < length; ++row)
-                integers[column*stride+emitted+row] = records[row].integers[column];
+        for (std::int64_t column = 0; column < 9; ++column) {
+            if (column == 8 && !graph.source_offsets.empty()) {
+                for (std::int64_t row = 0; row < length; ++row)
+                    integers[column*stride+emitted+row] = records[row].integers[column]+graph.source_offsets[records[row].origin];
+            } else for (std::int64_t row = 0; row < length; ++row)
+                    integers[column*stride+emitted+row] = records[row].integers[column];
+        }
         for (std::int64_t row = 0; row < length; ++row) values[emitted+row] = records[row].value;
         emitted += length;
     }
@@ -1568,7 +1589,8 @@ struct PairPartition {
     std::unique_ptr<NativePairPlan> plan;
     std::unique_ptr<CandidateAudit> audit;
     std::vector<std::uint64_t> hashes;
-    std::int64_t counts[15]{}, emitted = 0, start, budget;
+    std::int64_t counts[15]{}, emitted = 0, start, budget, last_scanned = 0, last_emitted = 0;
+    bool streamed = false;
     PairPartition(NativePairPlan& source, std::int64_t begin, std::int64_t end, bool fingerprint,
                   std::int64_t state_budget) : cursor(source.local.cursor.p), start(begin), budget(state_budget) {
         if (begin < 0 || end < begin || end > cursor.p.cancels) throw std::invalid_argument("native partition outside cancel axis");
@@ -1612,17 +1634,23 @@ struct PairPartition {
         // BBO graph/window admission shares this partition's total budget.
         for (auto& state : plan->bbos) state->graph.admit = [this](std::int64_t extra) {
             if (static_cast<__int128>(retained())+extra > budget)
-                throw std::length_error("native partition BBO growth exceeds state budget");
+                throw std::length_error("native partition BBO growth exceeds state budget: retained="
+                    +std::to_string(retained())+" extra="+std::to_string(extra)+" budget="+std::to_string(budget));
         };
         cursor.cancel = begin; cursor.stop = end;
     }
     std::int64_t retained() const { return plan->retained()+(audit ? audit->retained() : 0)+hashes.capacity()*8; }
-    void run() {
-        const auto emitted_rows = cursor.advance(INT64_MAX,counts,[&](const CandidateRow& row,std::int64_t) {
+    void advance(std::int64_t bound) {
+        std::int64_t current[15]{};
+        if (!hashes.empty()) audit->hashes = hashes.data()+emitted;
+        const auto emitted_rows = cursor.advance(bound,current,[&](const CandidateRow& row,std::int64_t) {
             plan->consume(row);
         });
-        emitted = emitted_rows;
+        emitted += emitted_rows;
+        last_scanned = current[14]; last_emitted = emitted_rows;
+        for (std::int64_t i = 0; i < 15; ++i) counts[i] += current[i];
     }
+    void run() { advance(INT64_MAX); }
 };
 
 extern "C" {
@@ -1664,11 +1692,60 @@ int pair_partition_create(void* root, std::int64_t begin, std::int64_t end, std:
     return checked([&] { *output = new PairPartition(*static_cast<NativePairPlan*>(root),begin,end,fingerprint != 0,budget); });
 }
 int pair_partition_run(void* handle) noexcept { return checked([&] { static_cast<PairPartition*>(handle)->run(); }); }
+int pair_partition_stream(void* root, void* handle, std::int64_t graph_limit) noexcept {
+    return checked([&] {
+        auto& target = *static_cast<NativePairPlan*>(root); auto& part = *static_cast<PairPartition*>(handle);
+        if (part.emitted || graph_limit < 4096 || graph_limit >= part.budget)
+            throw std::invalid_argument("invalid native partition graph continuation limit");
+        for (auto& state : target.bbos) if (!state->p.support_only && state->graph.source_offsets.empty()) {
+            if (state->graph.count) throw std::invalid_argument("partition graph continuation requires an unused root graph");
+            state->graph.admit((target.local.cursor.p.cancels+1)*8);
+            state->graph.source_offsets.resize(target.local.cursor.p.cancels+1,0);
+        }
+        part.streamed = true;
+        part.cursor.pause_after_row = [&part,graph_limit] {
+            std::int64_t bytes = 0;
+            for (const auto& state : part.plan->bbos) if (!state->p.support_only) bytes += state->graph.retained();
+            return bytes >= graph_limit;
+        };
+    });
+}
+int pair_partition_advance(void* handle, std::int64_t bound, std::int64_t* info) noexcept {
+    return checked([&] {
+        if (bound < 1) throw std::invalid_argument("native partition continuation bound must be positive");
+        auto& part = *static_cast<PairPartition*>(handle);
+        part.advance(bound);
+        info[0] = part.cursor.cancel == part.cursor.stop; info[1] = part.retained(); info[2] = part.emitted;
+        info[3] = part.last_scanned; info[4] = part.last_emitted;
+    });
+}
+int pair_partition_flush_bbo(void* root, void* handle) noexcept {
+    return checked([&] {
+        auto& target = *static_cast<NativePairPlan*>(root); auto& part = *static_cast<PairPartition*>(handle);
+        if (!part.streamed || part.plan->bbos.size() != target.bbos.size())
+            throw std::invalid_argument("BBO continuation graph belongs to a different root plan");
+        for (std::size_t i = 0; i < part.plan->bbos.size(); ++i) {
+            auto& source = part.plan->bbos[i]->graph; auto& destination = target.bbos[i]->graph;
+            for (std::int64_t row = 0; row < source.count; ++row)
+                put_bbo_edge(destination,source.at(0,row),source.at(1,row),source.at(2,row),source.score(row),
+                    source.at(3,row),source.at(4,row),source.at(5,row),source.at(6,row),source.at(7,row),
+                    source.at(8,row),part.start);
+            const auto admission = source.admit;
+            source = OwnedBboGraph{};
+            source.admit = admission;
+        }
+    });
+}
 int pair_partition_merge(void* root, void* handle, std::int64_t* counts, std::int64_t* info) noexcept {
     return checked([&] {
         auto& target = *static_cast<NativePairPlan*>(root); auto& part = *static_cast<PairPartition*>(handle);
         if (target.local.cursor.cancel != part.start || part.cursor.cancel != part.cursor.stop)
             throw std::invalid_argument("native partitions must merge exactly once in cancel order");
+        if (part.streamed) for (std::size_t i = 0; i < part.plan->bbos.size(); ++i) {
+            if (part.plan->bbos[i]->graph.count) throw std::invalid_argument("native partition graph must flush before final merge");
+            auto& graph = target.bbos[i]->graph;
+            if (!graph.source_offsets.empty()) graph.source_offsets[part.start] = target.bbos[i]->sources;
+        }
         merge_pair_plan(target,*part.plan);
         if (part.audit) merge_candidate_audit(*target.local.cursor.audit,*part.audit);
         target.local.cursor.cancel = part.cursor.stop;

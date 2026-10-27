@@ -40,6 +40,7 @@ class PairNativeExecution:
     partition_state_bytes: int = 0
     finalization_state_bytes: int = 0
     root_state_bytes: int = 0
+    partition_graph_bytes: int = 0
 
     def __post_init__(self):
         if type(self.fused_stock) is not bool or type(self.enabled) is not bool or type(self.threads) is not int or not 1 <= self.threads <= 16:
@@ -55,6 +56,8 @@ class PairNativeExecution:
                     self.maximum_state_bytes-(self.root_state_bytes or self.maximum_state_bytes//4)
                 or type(self.finalization_state_bytes) is not int or not 0 <= self.finalization_state_bytes <= self.maximum_state_bytes):
             raise ValueError('native partition and finalization limits must fit the stock state budget')
+        if type(self.partition_graph_bytes) is not int or not 0 <= self.partition_graph_bytes < self.maximum_state_bytes:
+            raise ValueError('native partition graph continuation limit must fit the stock state budget')
 
 
 def current_pair_native_execution():
@@ -210,6 +213,11 @@ class NativePairLibrary:
         self.library.pair_plan_export.argtypes = [_P]*5
         self.library.pair_partition_create.argtypes = [_P, _I, _I, _I, _I, _P]
         self.library.pair_partition_run.argtypes = [_P]
+        self.library.pair_partition_stream.argtypes = [_P, _P, _I]
+        self.library.pair_partition_advance.argtypes = [_P, _I, _P]
+        self.library.pair_partition_flush_bbo.argtypes = [_P, _P]
+        for name in ('pair_partition_stream','pair_partition_advance','pair_partition_flush_bbo'):
+            getattr(self.library,name).restype = ct.c_int
         self.library.pair_partition_merge.argtypes = [_P, _P, _P, _P]
         self.library.pair_partition_hashes.argtypes = [_P]
         self.library.pair_partition_hashes.restype = _P
