@@ -128,6 +128,42 @@ def measured(function):
     return value, dict(wall_seconds=wall, cpu_seconds=cpu, effective_cores=cpu/wall)
 
 
+def f40_probe(settings, rows):
+    from algobench.formal_f40_candidates import linear_candidate_blocks, native_candidate_blocks
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+    episodes, orders = 20, max(1, rows//20)
+    rng = np.random.default_rng(10391)
+    arguments = (np.zeros(episodes, np.int64), np.full(episodes, orders, np.int64),
+        dict(sequence=np.arange(orders, dtype=float)+1, price=rng.uniform(99, 101, orders),
+            quantity=rng.uniform(50, 150, orders), order_id=np.arange(orders, dtype=float),
+            timestamp_ns=np.arange(orders, dtype=np.int64)*1000+1),
+        np.zeros(episodes, np.int64), np.full(episodes, 100.), np.full(episodes, 100.),
+        np.zeros(episodes, np.int64), 1., StructuralCalibrationParameters(f40_search_event_gap=1e9),
+        (np.inf, np.inf, 0.))
+    def python_run():
+        return list(linear_candidate_blocks(*arguments, max_pairs=rows))
+    def native_run():
+        return list(native_candidate_blocks(*arguments, max_pairs=rows))
+    python_run()
+    expected, before = measured(python_run)
+    with pair_native_execution(settings):
+        native_run()
+        actual, after = measured(native_run)
+        identity = current_native_library().identity
+    comparisons = []
+    for a, b in zip(expected, actual, strict=True):
+        result = frame_tolerance_comparison(pd.DataFrame(dict(episode=a[0], order=a[1], weight=a[2])),
+            pd.DataFrame(dict(episode=b[0], order=b[1], weight=b[2])))
+        comparisons.append(dict(passed=result['passed'] and a[3] == b[3], columns=result['columns'],
+            boundary_flips=result['boundary_flips'], discrete_differences=result['discrete_differences']))
+    if not all(c['passed'] for c in comparisons):
+        raise ValueError('native F40 candidates differ from the current Python path')
+    return dict(schema_version='pair-native-f40-component-v1', synthetic=True,
+        rows=orders*episodes, reference=before, native=after, build_identity=identity,
+        comparisons=comparisons, full_count=sum(b[3] for b in actual),
+        retained=sum(len(b[0]) for b in actual), completed=True)
+
+
 def reference_score(data, specs):
     view = PairCandidateBatchView.from_arrays(data, metadata={})
     sink, cache = PairReducerSink(PairReductionPlan(tuple(specs))), {}
@@ -144,16 +180,18 @@ def main():
     parser.add_argument('--bbo-only', action='store_true')
     parser.add_argument('--local-best-only', action='store_true')
     parser.add_argument('--gates-only', action='store_true')
+    parser.add_argument('--f40-only', action='store_true')
     args = parser.parse_args()
     if not 1 <= args.rows <= 1_000_000:
         raise ValueError('component probe requires one to one million synthetic rows')
     if args.output.exists():
         raise FileExistsError(args.output)
     settings = PairNativeExecution(True, args.build_manifest, maximum_workspace_bytes=512*1024**2)
-    if sum((args.bbo_only, args.local_best_only, args.gates_only)) > 1:
+    if sum((args.bbo_only, args.local_best_only, args.gates_only, args.f40_only)) > 1:
         raise ValueError('select one component per bounded probe')
-    if args.bbo_only or args.local_best_only or args.gates_only:
-        probe = bbo_probe if args.bbo_only else local_best_probe if args.local_best_only else gate_probe
+    if args.bbo_only or args.local_best_only or args.gates_only or args.f40_only:
+        probe = (bbo_probe if args.bbo_only else local_best_probe if args.local_best_only
+            else gate_probe if args.gates_only else f40_probe)
         payload = probe(settings, args.rows)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)+'\n', encoding='utf-8')

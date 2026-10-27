@@ -278,4 +278,59 @@ int pair_gate_many(std::int64_t rows, const double* const* input, const std::int
         }
     });
 }
+
+int pair_f40_candidates(std::int64_t episodes, std::int64_t orders, std::int64_t count,
+                        std::int64_t episode, std::int64_t order,
+                        const std::int64_t* const* integers, const double* const* values,
+                        const double* p, std::int64_t linear_pruning, std::int64_t best_only,
+                        std::int64_t* out_episode, std::int64_t* out_order,
+                        double* weights, std::int64_t* stats) noexcept {
+    return checked([&] {
+        if (episodes < 0 || orders < 0 || count < 0 || episode < 0 || order < 0)
+            throw std::invalid_argument("invalid F40 candidate axes");
+        std::int64_t retained = 0, full = 0, previous = -1;
+        double lower_bound = -std::numeric_limits<double>::infinity();
+        const bool bounded = std::isfinite(p[3]) || std::isfinite(p[4]);
+        for (std::int64_t cell = 0; cell < count; ++cell) {
+            while (episode < episodes && order >= integers[1][episode]) {
+                ++episode;
+                if (episode < episodes) order = integers[0][episode];
+            }
+            if (episode >= episodes || order >= orders)
+                throw std::invalid_argument("F40 candidate cursor outside input axes");
+            if (episode != previous) {
+                lower_bound = -std::numeric_limits<double>::infinity();
+                previous = episode;
+            }
+            const double gap = values[0][order] - static_cast<double>(integers[2][episode]);
+            const double price = values[1][order], qty = values[2][order];
+            const double ep_price = values[4][episode], consumed = values[5][episode];
+            const double distance = std::abs(price - ep_price) / p[0];
+            const bool eligible = std::isfinite(gap) && gap > 0 && gap <= p[1]
+                && std::isfinite(price) && std::isfinite(qty) && std::isfinite(values[3][order])
+                && std::isfinite(ep_price) && std::isfinite(consumed) && consumed > 0
+                && distance <= p[2];
+            if (eligible) {
+                ++full;
+                const double ratio = qty / consumed;
+                if (!bounded || (distance <= p[3] && ratio >= p[5] && ratio <= p[4])) {
+                    const double wall = static_cast<double>(integers[3][order] - integers[4][episode]) / 1e9;
+                    const double base = -0.5 * weighted(wall / p[6], p[10])
+                        -0.5 * weighted(gap / p[7], p[10]) - distance / p[8];
+                    if (!(linear_pruning && (base < p[11] || (best_only && base < lower_bound)))) {
+                        const double score = base - std::abs(std::log(ratio)) / p[9];
+                        out_episode[retained] = episode;
+                        out_order[retained] = order;
+                        weights[retained++] = std::exp(score / 3.0);
+                        if (linear_pruning && best_only && ratio > 0 && std::isfinite(score))
+                            lower_bound = std::max(lower_bound, score - 1e-10 * std::max(1.0, std::abs(score)));
+                    }
+                }
+            }
+            ++order;
+        }
+        stats[0] = retained;
+        stats[1] = full;
+    });
+}
 }

@@ -333,3 +333,54 @@ def test_native_gates_preserve_all_fields_and_price_telemetry(native_settings, q
             assert result['passed'], result
         else:
             assert a == b, field.name
+
+
+@pytest.mark.parametrize('power', [1., .5, 2.])
+@pytest.mark.parametrize('best_only', [False, True])
+@pytest.mark.parametrize('minimum_weight', [0., .1, .5, 1.])
+def test_f40_native_preserves_complete_graph_anchors_and_counts(native_settings, monkeypatch,
+        power, best_only, minimum_weight):
+    from test_f40_streaming_matching import graph_case
+    from algobench import formal_structural_calibration as structural
+    episodes, orders, parameters = graph_case(160)
+    parameters = replace(parameters, p=power)
+    monkeypatch.setattr(structural, '_F40_CANDIDATE_PAIR_BATCH', 97)
+    expected, anchors = structural.build_f40_candidates(episodes, orders, parameters,
+        minimum_weight=minimum_weight, best_only=best_only)
+    with pair_native_execution(native_settings):
+        actual, current_anchors = structural.build_f40_candidates(episodes, orders, parameters,
+            minimum_weight=minimum_weight, best_only=best_only)
+    result = frame_tolerance_comparison(expected, actual)
+    assert result['passed'], result
+    assert actual.attrs == expected.attrs
+    for name in anchors:
+        np.testing.assert_array_equal(current_anchors[name], anchors[name])
+
+
+def test_f40_native_bounds_and_nonfinite_eligibility_match_linear_reference(native_settings):
+    from algobench.formal_f40_candidates import native_candidate_blocks, linear_candidate_blocks
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+    rng = np.random.default_rng(38371)
+    n, m = 31, 997
+    starts = rng.integers(0, m, n, dtype=np.int64)
+    stops = starts+rng.integers(0, m-starts+1, n, dtype=np.int64)
+    index = dict(sequence=np.arange(m, dtype=float), price=rng.uniform(90, 110, m),
+        quantity=rng.uniform(0, 200, m), order_id=np.arange(m, dtype=float),
+        timestamp_ns=np.arange(m, dtype=np.int64)*100001)
+    for name in ('sequence', 'price', 'quantity', 'order_id'):
+        index[name][:3] = [np.nan, np.inf, -np.inf]
+    consumed = np.full(n, 100.)
+    consumed[:5] = [np.nan, np.inf, -1., 0., np.nextafter(0., 1.)]
+    arguments = (starts, stops, index, np.zeros(n, np.int64), np.full(n, 100.), consumed,
+        np.zeros(n, np.int64), .1, StructuralCalibrationParameters(), (np.inf, np.inf, 0.))
+    with np.errstate(all='ignore'):
+        expected = list(linear_candidate_blocks(*arguments, max_pairs=997))
+        with pair_native_execution(native_settings):
+            actual = list(native_candidate_blocks(*arguments, max_pairs=997))
+    for a, b in zip(expected, actual, strict=True):
+        assert a[3] == b[3]
+        assert frame_tolerance_comparison(pd.DataFrame(dict(episode=a[0], order=a[1], weight=a[2])),
+            pd.DataFrame(dict(episode=b[0], order=b[1], weight=b[2])))['passed']
+    with pair_native_execution(replace(native_settings, maximum_workspace_bytes=1)):
+        with pytest.raises(MemoryError):
+            list(native_candidate_blocks(*arguments, max_pairs=997))

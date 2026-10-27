@@ -695,6 +695,15 @@ _f40_eligible_pairs = (njit(cache=True, nogil=True)(_f40_eligible_pairs_impl)
 
 def _f40_weighted_blocks(starts, stops, index, end_sequence, episode_price, consumed,
         end_timestamp, raw_units, parameters, envelope, *, best_only=False, score_floor=-np.inf):
+    from .formal_pair_native import current_pair_native_execution
+    if current_pair_native_execution().enabled:
+        from .formal_f40_candidates import native_candidate_blocks
+        yield from native_candidate_blocks(starts, stops, index, end_sequence, episode_price, consumed,
+            end_timestamp, raw_units, parameters, envelope, max_pairs=_F40_CANDIDATE_PAIR_BATCH,
+            best_only=best_only, score_floor=score_floor, linear_pruning=(njit is not None and parameters.p == 1
+                and all(math.isfinite(v) and v > 0 for v in (parameters.theta_wall_seconds,
+                    parameters.theta_events, parameters.theta_price_ticks, parameters.theta_qty))))
+        return
     if njit is not None and parameters.p == 1 and all(math.isfinite(value) and value > 0 for value in (
             parameters.theta_wall_seconds, parameters.theta_events, parameters.theta_price_ticks, parameters.theta_qty)):
         from .formal_f40_candidates import linear_candidate_blocks

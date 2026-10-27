@@ -116,6 +116,47 @@ def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, c
         yield ep, op, weight, full_count
 
 
+def native_candidate_blocks(starts, stops, index, end_sequence, episode_price, consumed,
+        end_timestamp, raw_units, parameters, envelope, *, max_pairs, best_only=False,
+        score_floor=-np.inf, linear_pruning=True):
+    """借用逐股输入，在一个原生遍历中枚举、判门槛并计算 W。"""
+    from .formal_pair_native import (current_native_library, current_pair_native_execution,
+        _array, _pointer, _P)
+    settings, native = current_pair_native_execution(), current_native_library()
+    integers = [_array(v, np.int64) for v in (starts, stops, end_sequence,
+        index['timestamp_ns'], end_timestamp)]
+    episodes, orders = len(integers[0]), len(integers[3])
+    if any(len(integers[k]) != episodes for k in (1, 2, 4)):
+        raise ValueError('F40 episode columns have different lengths')
+    floats = [_array(index[name], np.float64, orders) for name in ('sequence', 'price', 'quantity', 'order_id')]
+    floats.extend(_array(v, np.float64, episodes) for v in (episode_price, consumed))
+    if np.any(integers[0] < 0) or np.any(integers[1] < integers[0]) or np.any(integers[1] > orders):
+        raise ValueError('F40 windows are outside the order axis')
+    # 这些转换至多每股一份，输出只占三个有界向量。
+    input_bytes = sum(v.nbytes for v in (*integers, *floats))
+    bound = min(max_pairs, (settings.maximum_workspace_bytes-input_bytes)//24)
+    if bound < 1:
+        raise MemoryError('native F40 candidate workspace exceeds the configured bound')
+    ip = (_P*len(integers))(*[_pointer(a) for a in integers])
+    fp = (_P*len(floats))(*[_pointer(a) for a in floats])
+    p = np.array((raw_units, parameters.f40_search_event_gap, parameters.f40_price_upper_ticks,
+        *envelope, parameters.theta_wall_seconds, parameters.theta_events, parameters.theta_price_ticks,
+        parameters.theta_qty, parameters.p, score_floor), np.float64)
+    cumulative = np.cumsum(integers[1]-integers[0], dtype=np.int64)
+    total = int(cumulative[-1]) if episodes else 0
+    for begin in range(0, total, bound):
+        episode = int(np.searchsorted(cumulative, begin, side='right'))
+        order = int(integers[0][episode] + begin - (cumulative[episode-1] if episode else 0))
+        count = min(bound, total-begin)
+        ep, op, weight = np.empty(count, np.int64), np.empty(count, np.int64), np.empty(count)
+        stats = np.empty(2, np.int64)
+        native.check(native.library.pair_f40_candidates(episodes, orders, count, episode, order,
+            ip, fp, _pointer(p), int(linear_pruning), int(best_only), _pointer(ep), _pointer(op),
+            _pointer(weight), _pointer(stats)))
+        retained, full_count = map(int, stats)
+        yield ep[:retained], op[:retained], weight[:retained], full_count
+
+
 @lru_cache(maxsize=1)
 def prepare_f40_candidate_kernel():
     if njit is None:
