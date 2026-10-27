@@ -18,6 +18,11 @@ def category(key):
     file,_,name=key
     if any(part in file.replace('\\','/') for part in ('/pandas/','/numpy/','/pyarrow/')):
         return 'numpy_pandas'
+    if file=='~' and any(token in name for token in ('numpy','ndarray','pandas')):
+        return 'numpy_pandas'
+    if file=='~' and ('builtins.' in name or any(f"of '{kind}'" in name
+            for kind in ('list','dict','tuple','str','set','bytes','frozenset'))):
+        return 'python'
     if file=='~' or '/numba/' in file.replace('\\','/') or 'CPUDispatcher' in name:
         return 'numba_native'
     return 'python'
@@ -41,6 +46,8 @@ def summarize_directory(root):
         return sum(row['cumulative_cpu_seconds'] for row in costs
             if row['file'].endswith(file) and row['function']==function)
     stages={
+        'equity_clock':cumulative('run_sse_adapter_acceptance.py','channel_worker'),
+        'input_identity':cumulative('formal_sse_inputs.py','stock_row_identity'),
         'public_input':cumulative('sse_public_adapter.py','build_public_input'),
         'kernel_collection':cumulative('formal_sse_calibration.py','collect_kernels'),
         'structural_collection':cumulative('formal_sse_calibration.py','collect_structural'),
