@@ -402,6 +402,11 @@ class _DateFilteredConsumer:
     def profile_output(self) -> object:
         return getattr(self.handler, "profile_output", None)
 
+    def prepare_profile(self, item):
+        prepare = getattr(self.handler, 'prepare_profile', None)
+        if prepare is not None and str(item.date) in self.active_dates:
+            prepare(item)
+
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput
 
@@ -1503,6 +1508,37 @@ class FormalPanelConsumer:
             if not str(self.derived_run_id).strip():
                 raise ValueError("derived_run_id is required")
 
+    def prepare_profile(self, item):
+        self._load_engine()
+
+    def _load_engine(self):
+        return _cached_engine(
+            str(Path(self.output_root).resolve()),
+            str(Path(self.preregister_path).resolve()),
+            (
+                str(Path(self.frozen_parameters_path).resolve())
+                if self.frozen_parameters_path is not None
+                else None
+            ),
+            self.phase,
+            self.train_artifact_mode,
+            self.pair_scoring_mode,
+            self.event_replay_mode,
+            self.response_execution_mode,
+            self.window_spec,
+            self.capture_exactness_evidence,
+            self.candidate_gate_config.pair_horizon_seconds,
+            self.candidate_gate_config.event_horizon,
+            self.candidate_gate_config.quantity_gate_fraction,
+            self.candidate_gate_config.limit_price_gate_ticks,
+            self.candidate_gate_config.response_lookback_seconds,
+            self.frozen_gate_bundle_hash,
+            self.frozen_calibration_replay_through_date,
+            feature_manifest_path=str(self.feature_manifest_path.resolve()) if self.feature_manifest_path else None,
+            scope_runtime_contrast=self.scope_runtime_contrast,
+            replay_options=self.replay_options,
+        )
+
     def __call__(self, item):
         from dataclasses import replace
         # Serialized consumer state works with spawn and persistent forkserver workers.
@@ -1584,32 +1620,7 @@ class FormalPanelConsumer:
             ),
         )
 
-        engine = _cached_engine(
-            str(Path(self.output_root).resolve()),
-            str(Path(self.preregister_path).resolve()),
-            (
-                str(Path(self.frozen_parameters_path).resolve())
-                if self.frozen_parameters_path is not None
-                else None
-            ),
-            self.phase,
-            self.train_artifact_mode,
-            self.pair_scoring_mode,
-            self.event_replay_mode,
-            self.response_execution_mode,
-            self.window_spec,
-            self.capture_exactness_evidence,
-            self.candidate_gate_config.pair_horizon_seconds,
-            self.candidate_gate_config.event_horizon,
-            self.candidate_gate_config.quantity_gate_fraction,
-            self.candidate_gate_config.limit_price_gate_ticks,
-            self.candidate_gate_config.response_lookback_seconds,
-            self.frozen_gate_bundle_hash,
-            self.frozen_calibration_replay_through_date,
-            feature_manifest_path=str(self.feature_manifest_path.resolve()) if self.feature_manifest_path else None,
-            scope_runtime_contrast=self.scope_runtime_contrast,
-            replay_options=self.replay_options,
-        )
+        engine = self._load_engine()
         pair_execution = engine.pair_execution_plan().require_valid()
         baseline_started = time.perf_counter()
         historical_baselines = load_hist_baseline_bundle(

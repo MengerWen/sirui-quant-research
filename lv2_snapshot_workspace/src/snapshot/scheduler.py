@@ -2648,6 +2648,9 @@ def _call_consumer_with_optional_profile(
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():
         raise FileExistsError(f"worker profile output already exists: {target}")
+    prepare = getattr(consumer.handler, 'prepare_profile', None)
+    if prepare is not None:
+        prepare(item)
     update_worker_progress(
         event_type="consumer_progress",
         immediate=True,
