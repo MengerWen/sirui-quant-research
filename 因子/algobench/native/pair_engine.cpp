@@ -653,6 +653,13 @@ int pair_response_time(std::int64_t rows, const std::int64_t* const* input,
 int pair_response_profiles(std::int64_t rows, std::int64_t count, const double* const* input,
                            const double* parameters, double* output) noexcept {
     return checked([&] {
+        std::vector<std::int64_t> reuse(count*3, -1);
+        for (std::int64_t s = 0; s < count; ++s)
+            for (std::int64_t previous = 0; previous < s; ++previous)
+                for (std::int64_t component = 0; component < 3; ++component)
+                    if (parameters[s*3+component] == parameters[previous*3+component])
+                        reuse[s*3+component] = previous;
+        std::vector<double> price_aggressive(count), price_retreat(count), shrink(count), queue_score(count);
         for (std::int64_t row = 0; row < rows; ++row) {
             const auto directed = input[0][row], old_qty = input[1][row], new_qty = input[2][row];
             const auto old_queue = input[3][row], new_queue = input[4][row];
@@ -664,10 +671,19 @@ int pair_response_profiles(std::int64_t rows, std::int64_t count, const double* 
                 ? std::max(old_queue-new_queue, 0.0)/old_queue : 0;
             for (std::int64_t s = 0; s < count; ++s) {
                 const auto* p = parameters+s*3;
-                output[(s*3)*rows+row] = 1.0-std::exp(-aggressive/p[0]);
-                const auto retreat = 1.0-std::exp(-retreat_price/p[0]), shrink = 1.0-std::exp(-quantity/p[1]);
-                output[(s*3+1)*rows+row] = std::isnan(retreat) || std::isnan(shrink) ? missing : std::max(retreat, shrink);
-                output[(s*3+2)*rows+row] = 1.0-std::exp(-queue/p[2]);
+                if (reuse[s*3] < 0) {
+                    price_aggressive[s] = 1.0-std::exp(-aggressive/p[0]);
+                    price_retreat[s] = 1.0-std::exp(-retreat_price/p[0]);
+                } else {
+                    price_aggressive[s] = price_aggressive[reuse[s*3]];
+                    price_retreat[s] = price_retreat[reuse[s*3]];
+                }
+                shrink[s] = reuse[s*3+1] < 0 ? 1.0-std::exp(-quantity/p[1]) : shrink[reuse[s*3+1]];
+                queue_score[s] = reuse[s*3+2] < 0 ? 1.0-std::exp(-queue/p[2]) : queue_score[reuse[s*3+2]];
+                output[(s*3)*rows+row] = price_aggressive[s];
+                output[(s*3+1)*rows+row] = std::isnan(price_retreat[s]) || std::isnan(shrink[s])
+                    ? missing : std::max(price_retreat[s], shrink[s]);
+                output[(s*3+2)*rows+row] = queue_score[s];
             }
         }
     });
