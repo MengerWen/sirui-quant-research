@@ -412,6 +412,7 @@ struct CandidateAudit {
     std::int64_t sequence[2]{}, lanes[3]{}, price[2][13]{}, samples[128]{};
     std::int64_t sample_count = 0, units, budget, entries = 0;
     std::uint64_t* hashes = nullptr;
+    std::function<void(std::int64_t)> admit;
     CandidateAudit(const CandidateStock& stock, std::int64_t count, const AuditField* columns,
                    std::int64_t histogram_count, const std::int64_t* specs, std::int64_t tick_units,
                    std::int64_t state_budget) : p(stock), replacements(stock.orders), units(tick_units), budget(state_budget) {
@@ -476,6 +477,7 @@ struct CandidateAudit {
                 auto found = h.counts.find(number);
                 if (found == h.counts.end()) {
                     if (retained()+128 > budget) throw std::length_error("native calibration histogram exceeds state budget");
+                    if (admit) admit(128);
                     h.counts.emplace(number, 1); ++entries;
                 } else ++found->second;
             }
@@ -507,10 +509,10 @@ struct CandidateAudit {
 struct CandidateCursor {
     CandidateStock p;
     CandidateAudit* audit = nullptr;
-    std::int64_t cancel = 0, offset = 0;
+    std::int64_t cancel = 0, offset = 0, stop;
     bool prepared = false;
     std::vector<std::int64_t> canonical_window;
-    explicit CandidateCursor(const CandidateStock& stock) : p(stock) {}
+    explicit CandidateCursor(const CandidateStock& stock) : p(stock), stop(stock.cancels) {}
 
     static double seconds_abs(std::int64_t later, std::int64_t earlier) {
         const auto delta = static_cast<__int128>(later)-earlier;
@@ -547,7 +549,7 @@ struct CandidateCursor {
     template<class Visitor> std::int64_t advance(std::int64_t bound, std::int64_t* counts, Visitor visit) {
         std::fill(counts, counts+15, 0);
         std::int64_t scanned = 0, emitted = 0;
-        while (cancel < p.cancels && scanned < bound) {
+        while (cancel < stop && scanned < bound) {
             if (!prepared) prepare();
             const auto end = p.canonical_axis ? p.integer[12][cancel] : static_cast<std::int64_t>(canonical_window.size());
             if (offset >= end) { ++cancel; prepared = false; continue; }
@@ -1378,6 +1380,180 @@ struct NativePairPlan {
 };
 }
 
+
+void merge_burst(BurstState& target, const BurstState& part) {
+    const auto n = target.nodes, shift = target.edges;
+    const auto root_of = [&](std::int64_t node) {
+        while (target.integers[node] != node) {
+            target.integers[node] = target.integers[target.integers[node]];
+            node = target.integers[node];
+        }
+        return node;
+    };
+    const auto join = [&](std::int64_t left, std::int64_t right) {
+        left = root_of(left); right = root_of(right);
+        if (left == right) return left;
+        const auto keep = std::min(left,right), drop = std::max(left,right);
+        target.integers[drop] = keep;
+        target.integers[n+keep] = std::min(target.integers[n+keep],target.integers[n+drop]);
+        for (std::int64_t j = 0; j < 2; ++j) {
+            target.integers[(j+2)*n+keep] += target.integers[(j+2)*n+drop];
+            target.sums[j*n+keep] += target.sums[j*n+drop];
+            for (std::int64_t k = 0; k < 2; ++k)
+                target.flags[(2*j+k)*n+keep] |= target.flags[(2*j+k)*n+drop];
+        }
+        return keep;
+    };
+    for (std::int64_t node = 0; node < n; ++node) if (part.integers[node] >= 0) {
+        const auto first = part.integers[4*n+node]+shift;
+        if (target.integers[node] < 0) {
+            target.integers[node] = node;
+            target.integers[n+node] = first;
+            target.integers[4*n+node] = first;
+        } else target.integers[4*n+node] = std::min(target.integers[4*n+node], first);
+    }
+    for (std::int64_t node = 0; node < n; ++node) if (part.integers[node] >= 0)
+        join(node, part.integers[node]);
+    for (std::int64_t node = 0; node < n; ++node) if (part.integers[node] == node) {
+        const auto root = root_of(node);
+        target.integers[n+root] = std::min(target.integers[n+root],part.integers[n+node]+shift);
+        for (std::int64_t j = 0; j < 2; ++j) {
+            target.integers[(j+2)*n+root] += part.integers[(j+2)*n+node];
+            target.sums[j*n+root] += part.sums[j*n+node];
+            for (std::int64_t k = 0; k < 2; ++k)
+                target.flags[(2*j+k)*n+root] |= part.flags[(2*j+k)*n+node];
+        }
+    }
+    target.edges += part.edges;
+}
+
+void merge_pair_plan(NativePairPlan& target, NativePairPlan& part) {
+    for (std::size_t i = 0; i < part.local.winners.size(); ++i)
+        if (part.local.winners[i].cancel >= 0) target.local.winners[i] = part.local.winners[i];
+    for (std::size_t i = 0; i < part.transformed_winners.size(); ++i)
+        if (part.transformed_winners[i].cancel >= 0) target.transformed_winners[i] = part.transformed_winners[i];
+    for (std::size_t i = 0; i < part.response_winners.size(); ++i)
+        if (part.response_winners[i].local.cancel >= 0) target.response_winners[i] = part.response_winners[i];
+    for (std::size_t i = 0; i < part.groups.size(); ++i) {
+        const auto& from = part.groups[i]; auto& to = target.groups[i];
+        for (const bool merge : {false,true}) {
+            const auto& source = merge ? from.merge : from.split;
+            auto& destination = merge ? to.merge : to.split;
+            const auto count = static_cast<std::int64_t>(source.counts.size());
+            for (std::int64_t group = 0; group < count; ++group)
+                for (std::int64_t slot = 0; slot < source.counts[group]; ++slot) {
+                    const auto offset = (group*from.maximum+slot)*6;
+                    update_group_candidate(group,count,from.maximum,
+                        source.integers[offset+5]+target.source_rows[from.signature],merge,
+                        source.integers.data()+offset,source.floating.data()+offset,
+                        destination.counts.data(),destination.integers.data(),destination.floating.data());
+                }
+        }
+    }
+    for (std::size_t i = 0; i < part.bursts.size(); ++i) merge_burst(target.bursts[i],part.bursts[i]);
+    for (std::size_t i = 0; i < part.bbos.size(); ++i) {
+        auto& from = *part.bbos[i]; auto& to = *target.bbos[i];
+        for (std::size_t j = 0; j < from.best.size(); ++j) to.best[j] = std::max(to.best[j],from.best[j]);
+        for (std::int64_t j = 0; j < from.graph.count; ++j) {
+            auto& graph = from.graph;
+            put_bbo_edge(to.graph,graph.at(0,j),graph.at(1,j),graph.at(2,j),graph.score(j),
+                graph.at(3,j),graph.at(4,j),graph.at(5,j),graph.at(6,j),graph.at(7,j),graph.at(8,j)+to.sources);
+        }
+        to.positive += from.positive; to.rejected += from.rejected; to.sources += from.sources;
+    }
+    for (std::size_t i = 0; i < part.bbo_geometries.size(); ++i) if (part.bbo_geometries[i]) {
+        target.bbo_geometries[i]->traversals += part.bbo_geometries[i]->traversals;
+        target.bbo_geometries[i]->hits += part.bbo_geometries[i]->hits;
+    }
+    for (std::size_t i = 0; i < part.source_rows.size(); ++i) target.source_rows[i] += part.source_rows[i];
+    for (std::int64_t i = 0; i < 3; ++i) target.response_counters[i] += part.response_counters[i];
+}
+
+void merge_candidate_audit(CandidateAudit& target, const CandidateAudit& part) {
+    for (std::size_t i = 0; i < part.replacements.size(); ++i) target.replacements[i] |= part.replacements[i];
+    for (std::int64_t i = 0; i < 2; ++i) target.sequence[i] += part.sequence[i];
+    for (std::int64_t i = 0; i < 3; ++i) target.lanes[i] += part.lanes[i];
+    for (std::int64_t i = 0; i < 2; ++i) for (std::int64_t j = 0; j < 13; ++j)
+        target.price[i][j] = j == 4 ? std::max(target.price[i][j],part.price[i][j]) : target.price[i][j]+part.price[i][j];
+    for (std::int64_t i = 0; i < part.sample_count && target.sample_count < 64; ++i) {
+        target.samples[target.sample_count] = part.samples[i];
+        target.samples[64+target.sample_count++] = part.samples[64+i];
+    }
+    for (std::size_t i = 0; i < part.histograms.size(); ++i) {
+        auto& to = target.histograms[i]; const auto& from = part.histograms[i];
+        to.positive += from.positive; to.zero += from.zero; to.missing_count += from.missing_count;
+        for (const auto& item : from.counts) {
+            auto found = to.counts.find(item.first);
+            if (found == to.counts.end()) {
+                if (target.retained()+128 > target.budget) throw std::length_error("native merged histogram exceeds state budget");
+                to.counts.emplace(item.first,item.second); ++target.entries;
+            } else found->second += item.second;
+        }
+    }
+}
+
+struct PairPartition {
+    CandidateCursor cursor;
+    std::unique_ptr<NativePairPlan> plan;
+    std::unique_ptr<CandidateAudit> audit;
+    std::vector<std::uint64_t> hashes;
+    std::int64_t counts[15]{}, emitted = 0, start, budget;
+    PairPartition(NativePairPlan& source, std::int64_t begin, std::int64_t end, bool fingerprint,
+                  std::int64_t state_budget) : cursor(source.local.cursor.p), start(begin), budget(state_budget) {
+        if (begin < 0 || end < begin || end > cursor.p.cancels) throw std::invalid_argument("native partition outside cancel axis");
+        std::vector<std::int64_t> groups, bursts;
+        for (const auto& group : source.groups) { groups.push_back(group.signature); groups.push_back(group.maximum); }
+        for (const auto& burst : source.bursts) bursts.push_back(burst.signature);
+        plan = std::make_unique<NativePairPlan>(cursor,source.local.signatures.size(),source.local.signatures.data(),
+            source.local.signature_display.data(),source.local.order_display,source.groups.size(),groups.data(),
+            bursts.size(),bursts.data(),source.transforms.size(),source.transforms.data(),budget);
+        if (!source.responses.empty()) {
+            const ResponsePlanConfig config{static_cast<std::int64_t>(source.response_profiles.size()),
+                static_cast<std::int64_t>(source.responses.size()),source.response_profiles.data(),source.responses.data()};
+            plan->bind_response(config,budget);
+        }
+        if (!source.bbos.empty()) {
+            std::vector<BboSpec> specs;
+            for (const auto& state : source.bbos) specs.push_back(state->p);
+            const BboPlanConfig config{static_cast<std::int64_t>(specs.size()),specs.data()};
+            plan->bind_bbo(config,budget);
+        }
+        if (source.local.cursor.audit) {
+            const auto& original = *source.local.cursor.audit;
+            std::vector<std::int64_t> specs;
+            for (const auto& histogram : original.histograms) { specs.push_back(histogram.value); specs.push_back(histogram.lane); }
+            audit = std::make_unique<CandidateAudit>(cursor.p,original.fields.size(),original.fields.data(),
+                original.histograms.size(),specs.data(),original.units,budget);
+            cursor.audit = audit.get();
+        }
+        if (fingerprint) {
+            __int128 rows = 0;
+            for (auto c = begin; c < end; ++c) rows += cursor.p.integer[12][c]-cursor.p.integer[11][c];
+            if (!audit || rows*8+retained() > budget) throw std::length_error("native partition audit output exceeds state budget");
+            hashes.resize(static_cast<std::size_t>(rows));
+            audit->hashes = hashes.data();
+        }
+        if (retained() > budget) throw std::length_error("native partition exceeds state budget");
+        if (audit) audit->admit = [this](std::int64_t extra) {
+            if (static_cast<__int128>(retained())+extra > budget)
+                throw std::length_error("native partition histogram growth exceeds state budget");
+        };
+        // BBO graph/window admission shares this partition's total budget.
+        for (auto& state : plan->bbos) state->graph.admit = [this](std::int64_t extra) {
+            if (static_cast<__int128>(retained())+extra > budget)
+                throw std::length_error("native partition BBO growth exceeds state budget");
+        };
+        cursor.cancel = begin; cursor.stop = end;
+    }
+    std::int64_t retained() const { return plan->retained()+(audit ? audit->retained() : 0)+hashes.capacity()*8; }
+    void run() {
+        const auto emitted_rows = cursor.advance(INT64_MAX,counts,[&](const CandidateRow& row,std::int64_t) {
+            plan->consume(row);
+        });
+        emitted = emitted_rows;
+    }
+};
+
 extern "C" {
 std::int64_t pair_engine_abi() noexcept { return 1; }
 std::int64_t pair_signature_size() noexcept { return sizeof(Signature); }
@@ -1395,7 +1571,7 @@ int pair_candidate_create(const CandidateStock* stock, void** output) noexcept {
 void pair_candidate_destroy(void* handle) noexcept { delete static_cast<CandidateCursor*>(handle); }
 std::int64_t pair_candidate_finished(const void* handle) noexcept {
     const auto& cursor = *static_cast<const CandidateCursor*>(handle);
-    return cursor.cancel >= cursor.p.cancels;
+    return cursor.cancel >= cursor.stop;
 }
 int pair_candidate_next(void* handle, std::int64_t bound, std::int64_t* const* indices,
                          double* values, std::uint32_t* flags, std::uint8_t* modes,
@@ -1411,6 +1587,26 @@ int pair_candidate_next(void* handle, std::int64_t bound, std::int64_t* const* i
     });
 }
 
+
+int pair_partition_create(void* root, std::int64_t begin, std::int64_t end, std::int64_t fingerprint,
+                          std::int64_t budget, void** output) noexcept {
+    return checked([&] { *output = new PairPartition(*static_cast<NativePairPlan*>(root),begin,end,fingerprint != 0,budget); });
+}
+int pair_partition_run(void* handle) noexcept { return checked([&] { static_cast<PairPartition*>(handle)->run(); }); }
+int pair_partition_merge(void* root, void* handle, std::int64_t* counts, std::int64_t* info) noexcept {
+    return checked([&] {
+        auto& target = *static_cast<NativePairPlan*>(root); auto& part = *static_cast<PairPartition*>(handle);
+        if (target.local.cursor.cancel != part.start || part.cursor.cancel != part.cursor.stop)
+            throw std::invalid_argument("native partitions must merge exactly once in cancel order");
+        merge_pair_plan(target,*part.plan);
+        if (part.audit) merge_candidate_audit(*target.local.cursor.audit,*part.audit);
+        target.local.cursor.cancel = part.cursor.stop;
+        std::copy_n(part.counts,15,counts);
+        info[0] = part.emitted; info[1] = part.retained();
+    });
+}
+void* pair_partition_hashes(void* handle) noexcept { return static_cast<PairPartition*>(handle)->hashes.data(); }
+void pair_partition_destroy(void* handle) noexcept { delete static_cast<PairPartition*>(handle); }
 int pair_audit_create(void* handle, std::int64_t fields, const AuditField* columns,
                       std::int64_t histograms, const std::int64_t* specs, std::int64_t units,
                       std::int64_t budget, void** output) noexcept {

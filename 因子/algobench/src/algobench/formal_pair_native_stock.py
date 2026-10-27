@@ -89,6 +89,7 @@ class NativeCandidateCursor:
         self._borrowers, self._started = 0, False
         self.orders, self.cancels = orders, cancels
         n, c = len(orders), len(cancels)
+        self._wall_seconds = config.pair_horizon_seconds
         wall_limit = round(config.pair_horizon_seconds*1_000_000_000)
         order_segments = _array(order_segments, np.int64, n)
         cancel_segments = _array(cancel_segments, np.int64, c)

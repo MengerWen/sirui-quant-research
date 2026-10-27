@@ -198,6 +198,14 @@ class NativePairLibrary:
             getattr(self.library, name).restype = _I
         self.library.pair_plan_advance.argtypes = [_P, _I, _P, _P]
         self.library.pair_plan_export.argtypes = [_P]*5
+        self.library.pair_partition_create.argtypes = [_P, _I, _I, _I, _I, _P]
+        self.library.pair_partition_run.argtypes = [_P]
+        self.library.pair_partition_merge.argtypes = [_P, _P, _P, _P]
+        self.library.pair_partition_hashes.argtypes = [_P]
+        self.library.pair_partition_hashes.restype = _P
+        self.library.pair_partition_destroy.argtypes = [_P]
+        self.library.pair_partition_destroy.restype = None
+
         self.library.pair_plan_group_count.argtypes = [_P, _I, _I]
         self.library.pair_plan_group_count.restype = _I
         self.library.pair_plan_group_export.argtypes = [_P, _I, _I, _P, _P]

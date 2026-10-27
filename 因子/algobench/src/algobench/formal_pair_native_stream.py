@@ -142,7 +142,7 @@ def produce_native_pair_stream(orders, cancels, csr, *, order_segments, cancel_s
     try:
         dispatcher.begin(schema=schema, metadata=metadata)
         audit = NativeCandidateAudit(cursor, metadata, fingerprint=any(s._compute_logical_fingerprint for s in summaries),
-            scale_contract=contract, state_budget=settings.maximum_state_bytes//4)
+            scale_contract=contract, state_budget=settings.maximum_state_bytes//16)
         sink = scores[0] if scores else None
         signatures = () if sink is None else sink.plan.signatures
         transforms, visible = (), None
@@ -159,20 +159,11 @@ def produce_native_pair_stream(orders, cancels, csr, *, order_segments, cancel_s
         plan = NativePairReducerPlan(cursor, signatures, group_specs=() if sink is None else sink.plan.group_specs,
             burst_specs=() if sink is None else sink.plan.burst_specs, transforms=transforms,
             responses=responses, bbos=bbos, order_displayed=visible,
-            state_budget=settings.maximum_state_bytes-audit.retained_bytes())
-        counts = np.zeros(len(COUNT_NAMES), np.int64)
-        calls = maximum_scanned = maximum_emitted = 0
-        scan_bound = min(2_000_000, settings.maximum_workspace_bytes//8)
+            state_budget=settings.maximum_state_bytes//4-audit.retained_bytes())
         prepare_seconds = time.perf_counter()-started
         compute_started = time.perf_counter()
-        while not cursor.finished:
-            current, emitted, hashes = audit.advance(plan, scan_bound)
-            counts += current
-            calls += 1
-            maximum_scanned, maximum_emitted = max(maximum_scanned, int(current[14])), max(maximum_emitted, emitted)
-            for summary in summaries:
-                if summary._fingerprint_hasher is not None:
-                    summary._fingerprint_hasher.update(hashes.tobytes())
+        from .formal_pair_native_parallel import run_native_partitions
+        counts, calls, maximum_scanned, maximum_emitted, parallel = run_native_partitions(plan, audit, summaries)
         elapsed = time.perf_counter()-compute_started
         replacements = audit.snapshot()[0]
         for summary in summaries:
@@ -186,6 +177,7 @@ def produce_native_pair_stream(orders, cancels, csr, *, order_segments, cancel_s
                     order_segments=order_segments, cancel_segments=cancel_segments, cancel_spreads=cancel_spreads,
                     tick_projection=tick_projection, metadata=metadata, schema=schema)
             sink._native_result = _reduction_result(sink, plan, cursor, factory, counts, elapsed)
+            sink._native_result.telemetry_details['native_pair_engine']['stock_parallel'] = parallel
         numbers = {field.name:0. for field in fields(PairCandidateBuildStats) if field.name.endswith('_seconds')}
         numbers.update(build_seconds=time.perf_counter()-started, prepare_seconds=prepare_seconds,
             dispatch_seconds=elapsed)

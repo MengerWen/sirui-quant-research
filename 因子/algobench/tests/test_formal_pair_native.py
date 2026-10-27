@@ -1704,7 +1704,7 @@ def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(
                 prepared_inputs=PreparedPairCandidateInputs(orders, cancels, csr))
             return result
     expected = run(PairNativeExecution())
-    actual = run(replace(native_settings, fused_stock=True))
+    actual = run(replace(native_settings, fused_stock=True, minimum_parallel_rows=1))
     for name in ('order_count','valid_cancel_count','raw_pair_count','basic_rejected_count','overlap_checked_count',
             'accepted_pair_count','replace_first_live_count','replace_first_traded_count','segment_rejected_count',
             'missing_segment_rejected_count','pair_qty_gate_rejected_count','pair_limit_price_gate_rejected_count',
@@ -1734,5 +1734,58 @@ def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(
             assert frame_tolerance_comparison(pd.DataFrame(a.event_best.T), pd.DataFrame(b.event_best.T))['passed']
             for name in ('positive_response_candidates', 'penalty_rejected_candidates', 'matching_graph_edges'):
                 assert a.telemetry[name] == b.telemetry[name]
-    again = run(replace(native_settings, fused_stock=True))
+    again = run(replace(native_settings, fused_stock=True, minimum_parallel_rows=1))
     assert actual.sink_results[0].logical_fingerprint == again.sink_results[0].logical_fingerprint
+
+
+
+def test_native_stock_fixed_partitions_preserve_groups_bursts_and_thread_bits(native_settings, tmp_path):
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
+    from algobench.formal_pair_native_parallel import run_native_partitions
+    from algobench.formal_pair_native_audit import NativeCandidateAudit
+    from algobench.formal_pair_reducers import GroupReductionSpec, BurstReductionSpec
+    from algobench.formal_pairing import CandidateGateConfig
+    from snapshot.resource_ledger import ResourceLedger
+    fixture = native_stock_fixture(count=373)
+    orders, cancels, csr, quote, spread, projection = fixture
+    os, cs = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    signatures, displayed = local_stock_signatures(), np.arange(len(orders))%3 != 0
+    groups = (GroupReductionSpec(signatures[0],2), GroupReductionSpec(signatures[3],5))
+    bursts = (BurstReductionSpec(signatures[0]),BurstReductionSpec(signatures[3]))
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+    expected = reference_pair_stock(fixture, config, os, cs, signatures, displayed, groups, bursts)
+    first = None
+    ledger = ResourceLedger(str(tmp_path/'ledger'),16,16*1024**3)
+    for threads in (1,4,8,16):
+        with ledger.acquire(1, 2*1024**3, label='stock-parent'):
+            with pair_native_execution(replace(native_settings, threads=threads, ledger=ledger, minimum_parallel_rows=1)):
+                cursor = NativeCandidateCursor(orders,cancels,csr,order_segments=os,cancel_segments=cs,
+                    cancel_spreads=spread,tick_projection=projection,config=config)
+                audit = NativeCandidateAudit(cursor, {'raw_units_per_tick':quote.raw_units_per_tick})
+                plan = NativePairReducerPlan(cursor,signatures,group_specs=groups,burst_specs=bursts,
+                    order_displayed=displayed,state_budget=1024**3)
+                counts, _, _, _, telemetry = run_native_partitions(plan,audit,[])
+                indices, values = plan.snapshot()
+                actual = native_local_frames(fixture,signatures,indices,values), plan.group_views(), plan.burst_evidence()
+                assert telemetry['actual_workers'] == threads
+                assert telemetry['logical_partitions'] == 16
+                np.testing.assert_array_equal(counts[:14],expected[2][:14])
+                for a,b in zip(expected[0],actual[0]): assert frame_tolerance_comparison(a,b)['passed']
+                for spec in groups:
+                    for a,b in zip(expected[1][spec],actual[1][spec]):
+                        assert frame_tolerance_comparison(a._frame,b._frame)['passed']
+                for spec in bursts:
+                    assert frame_tolerance_comparison(burst_frame(expected[3][spec]),burst_frame(actual[2][spec]))['passed']
+                import pyarrow as pa
+                def bytes_of(frame):
+                    table = pa.Table.from_pandas(frame, preserve_index=False)
+                    output = pa.BufferOutputStream()
+                    with pa.ipc.new_stream(output,table.schema) as writer: writer.write_table(table)
+                    return output.getvalue().to_pybytes()
+                bits = [bytes_of(frame) for frame in actual[0]]
+                bits += [bytes_of(view._frame) for pair in actual[1].values() for view in pair]
+                bits += [bytes_of(burst_frame(evidence)) for evidence in actual[2].values()]
+                if first is None: first = bits
+                else: assert bits == first
+                plan.close(); audit.close(); cursor.close()
+        assert ledger.snapshot()['active_slots'] == 0
