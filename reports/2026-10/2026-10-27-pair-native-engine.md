@@ -6,7 +6,7 @@
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
 - 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
-- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `91e6662866ec57baa9a7a459160ec77f4558d5cb`，构建前占用约 47/48 MiB。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
+- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `1ff67c63abf076eb8f27ffff5afa55191f09a21f`，构建为 `native-build-r49`。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements 及实际导入所需的已登记证据；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
 - 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
 - 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
 - 重计算和构建通过 `heavy_task` 串行；100 GiB scope、16 核账户总预算。输入只驻留公司服务器内存；持久结果只留有界派生比较、身份、计数、资源与编译凭证。
@@ -684,7 +684,9 @@ wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）�
 
 ### 待完成工作
 
-unexpected response 与响应模板库的复用验收尚未完成。股内并行已提供固定分区入口，仍待真实重股性能和确定性验收。正式 stream 已接 summary、校准和现有融合 reducer，真实数据下的最终输出仍待 E4。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询、规则选择、BBO 完整图更新已迁移；候选、打分、局部最优、split/merge、burst、六类标准 transform、正式 impact response 与 BBO 支持/完整图已有无数组融合入口。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+剩余 E4 包括深市其他 P75 重股、两只完整图长尾、真实进程/股票次序确定性，以及配对选择变化的下游归因。沪市三只 P75 股的 H2/H3 已通过 E1；深市 300164 已完成完整对照和近并列交叉得分，翻转待用户审阅。完整图长尾采用较大分区和根状态预算继续运行。
+
+当前 `open5m_corrected_344_scope_v3.json` 的 `excluded_computation.historical_baselines` 明确包含 f50；当前 v7 注册清单没有 `unexpected_response`。因此它保留历史 Python 分支，不进入本次正式 native 计划，也不加载历史延迟基准。响应模板库继续复用 `score_response_factor_bank` / `_score_response_factor_bank_indexed_kernel` 的 21 模板共用 Numba 扫描；它消费已归约的动作和事件，不重复枚举原始配对。市场线 P75 原始剖析中该银行为 103.865 / 11,952.021 CPU 秒，约 0.87%，见 `2026-10-27-szse-speed-gate-evidence/full-profile-p75-r03-summary.json`。原生已覆盖其配对动作输入及 F42 区间查询，模板库输出继续随完整正式单股与下游归因一起验收。
 
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
 

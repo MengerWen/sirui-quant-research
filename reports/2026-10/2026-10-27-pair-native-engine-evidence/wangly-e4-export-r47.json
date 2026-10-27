@@ -1,0 +1,58 @@
+[
+  {
+    "source": "e4-szse-300164-r40.json",
+    "file": "e4-szse-300164-r40.json.gz",
+    "bytes": 5842369,
+    "source_sha256": "d589f3664dba640ee0171b2898b0e450121e70a3c195b901e4faf43288f6f3d7",
+    "packed_bytes": 283326,
+    "packed_sha256": "355ed7b5e8a56daf51092c3254aae73ecca87b298cfa2693dbae8128a2723cfb"
+  },
+  {
+    "source": "e4-szse-300164-r34.json",
+    "file": "e4-szse-300164-r34.json.gz",
+    "bytes": 878,
+    "source_sha256": "4b098e99bada4f50d9e6d2db1386b63fcf73dd9b2e7f9d97ca91fc8e67b0cb89",
+    "packed_bytes": 495,
+    "packed_sha256": "2c2c6b58f4b2f939433598a5bfbba15c782ca797fe34cc2852ece2f9be66bb95"
+  },
+  {
+    "source": "e4-szse-300164-r35.json",
+    "file": "e4-szse-300164-r35.json.gz",
+    "bytes": 871,
+    "source_sha256": "019c6aab6e728f841643e2ea9053831cee7ebb73f6e1a2ccfd18eae9eec90174",
+    "packed_bytes": 493,
+    "packed_sha256": "d95108758e68b4b1c7ed671c9cb15b28caba25e5696f6dded220b9039e541583"
+  },
+  {
+    "source": "e4-szse-300164-r37.json",
+    "file": "e4-szse-300164-r37.json.gz",
+    "bytes": 853,
+    "source_sha256": "3447652b8a19d49f91948c968d2afb29719708f1e17d3738702b9a5867cb2d10",
+    "packed_bytes": 485,
+    "packed_sha256": "e045c6d50aec31326ec8d327abd66a4a08ebce2766c1997a63c31dd016a38bb2"
+  },
+  {
+    "source": "native-build-r34/BUILD.json",
+    "file": "native-build-r34-BUILD.json.gz",
+    "bytes": 1623,
+    "source_sha256": "cd7c885b6ecef29cdb01e741e539f3205392b25514b1426d2e7118c4c40ee925",
+    "packed_bytes": 890,
+    "packed_sha256": "c067e5f4b0479c7d93a4dc91bcb0f6604e871af789f2c735e8d72762da93bcec"
+  },
+  {
+    "source": "e4-szse-300164-r36.json",
+    "file": "e4-szse-300164-r36-summary.json.gz",
+    "bytes": 200636,
+    "source_sha256": "a88314e5dc163cd322b515bcd780d5323eb55d15502ded095b33d338518ab73f",
+    "packed_bytes": 16852,
+    "packed_sha256": "1e9bc1afb2373596db59ccc5099c9c8aa578b0c85f9eb779f78e7f8ea85d8153"
+  },
+  {
+    "source": "e4-szse-300164-r38.json",
+    "file": "e4-szse-300164-r38-summary.json.gz",
+    "bytes": 200634,
+    "source_sha256": "69e21698b1cf2b50cc3f1d602302472486f90f8ca9c8c5f2c98baef1e28b20dc",
+    "packed_bytes": 16837,
+    "packed_sha256": "be3142fb9fd1afd436771298437be688a96d3ef739243146e3b3ecfa8c8dceb0"
+  }
+]
