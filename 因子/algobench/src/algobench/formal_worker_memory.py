@@ -7,6 +7,19 @@ import os
 from pathlib import Path
 from time import perf_counter
 
+_WORKER_DAYS = set()
+_WORKER_STOCKS = 0
+
+
+def begin_worker_stock(day):
+    global _WORKER_STOCKS
+    _WORKER_STOCKS += 1
+    first = day not in _WORKER_DAYS
+    _WORKER_DAYS.add(day)
+    return dict(pid=os.getpid(), first_stock_for_worker=_WORKER_STOCKS == 1,
+        first_stock_for_date=first, stock_ordinal=_WORKER_STOCKS,
+        allocator_reclaim_attempted=False, allocator_reclaimed=False)
+
 
 class SharedByteBudget:
     """同一 fork 工作池内的原子内存准入，只登记实际保留的字节。"""

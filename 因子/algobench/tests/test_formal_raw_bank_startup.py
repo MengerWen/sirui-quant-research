@@ -242,6 +242,8 @@ def test_extra_pair_workers_require_reserved_cpu_in_both_settings_entrypoints(tm
 @pytest.mark.parametrize("variant", ["optimized", "reference"])
 def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, variant):
     import algobench.formal_panel as panel
+    import algobench.formal_raw_bank_startup as startup
+    monkeypatch.setattr(startup, 'prepare_worker_parameter_preload', lambda path: None)
     from test_formal_panel_runner import _MultiWindowEngine, _universe, DAY1
     from types import SimpleNamespace
     from algobench.formal_candidate_gates import CandidateGateConfig

@@ -131,6 +131,14 @@ def resolve_scheduler_settings(cfg, args):
         **scheduler_arguments(args))
 
 
+def prepare_worker_parameter_preload(runtime_path):
+    """Bind optional forkserver preparation to the exact frozen parameter file."""
+    import os
+    if sys.platform != 'linux':
+        return
+    os.environ['SIRUI_RAW_BANK_PARAMETER_PRELOAD'] = json.dumps(file_identity(runtime_path))
+
+
 def raw_bank_scheduler_factory():
     """Use the existing scheduler with Linux forkserver kernel inheritance."""
     from snapshot.scheduler import DailyScheduler

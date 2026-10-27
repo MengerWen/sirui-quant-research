@@ -77,6 +77,8 @@ def bind_run_identity(root, identity, *, resume, publication=None):
 
 
 def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, effective_config=None):
+    from algobench.formal_raw_bank_startup import prepare_worker_parameter_preload
+    prepare_worker_parameter_preload(args.runtime_parameters)
     audit_policy = getattr(args, 'order_audit_storage', 'full')
     if audit_policy != 'full' and len(dates) != 1:
         raise ValueError('memory order-audit policy requires one explicit production date')

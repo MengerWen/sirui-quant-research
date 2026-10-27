@@ -129,12 +129,37 @@ for width in (1, 2, 4, 8):
             np.array(["B", "S"], dtype=object))), 3)
 del hash_values
 numeric_hash_seconds = perf_counter() - hash_started
+parameter_started = perf_counter()
+parameter_preload = None
+if os.environ.get('SIRUI_RAW_BANK_PARAMETER_PRELOAD'):
+    import hashlib
+    from pathlib import Path
+    from .formal_engine import load_yaml_document
+    from .formal_runtime_corrected344 import RUNTIME_SCHEMAS, validate_runtime_parameters_corrected344
+    from .formal_corrected344_manifest import load_corrected344_manifest, CURRENT_METHOD_SCOPE
+    from .formal_evaluation_specs import default_factor_window_spec
+    parameter_preload = json.loads(os.environ['SIRUI_RAW_BANK_PARAMETER_PRELOAD'])
+    parameter_path = Path(parameter_preload['path'])
+    if hashlib.sha256(parameter_path.read_bytes()).hexdigest() != parameter_preload['file_sha256']:
+        raise ValueError('forkserver frozen parameter SHA-256 differs')
+    parameter_document = load_yaml_document(parameter_path)
+    if parameter_document.get('schema_version') in RUNTIME_SCHEMAS:
+        validate_runtime_parameters_corrected344(parameter_document)
+        validate_runtime_parameters_corrected344(parameter_document, window_spec=default_factor_window_spec())
+        manifest = load_corrected344_manifest(CURRENT_METHOD_SCOPE)
+        from .formal_model328_manifest import load_feature_registry
+        load_feature_registry(CURRENT_METHOD_SCOPE)
+    if hashlib.sha256(parameter_path.read_bytes()).hexdigest() != parameter_preload['file_sha256']:
+        raise ValueError('forkserver frozen parameter changed during preparation')
+    del parameter_document
+parameter_seconds = perf_counter() - parameter_started
 freeze_started = perf_counter()
 # 此模块只由业务 forkserver 预载，此时尚无股票任务数据。
 # 冻结常驻模块和已编译内核，子进程仍正常回收之后创建的业务对象。
 freeze_profile = freeze_shared_runtime()
 startup_profile = dict(prepared_pid=os.getpid(), book_seconds=book_seconds,
     numeric_hash_seconds=numeric_hash_seconds,
+    parameter_preload=parameter_preload, parameter_seconds=parameter_seconds,
     **freeze_profile,
     preparation_seconds=perf_counter()-started, started_monotonic=started,
     finished_monotonic=perf_counter())

@@ -11,6 +11,8 @@ from algobench import formal_factor_day_pipeline as module
 
 
 def fixture(tmp_path, monkeypatch, *, fail=False, sharding=False):
+    import algobench.formal_raw_bank_startup as startup
+    monkeypatch.setattr(startup, 'prepare_worker_parameter_preload', lambda path: None)
     resources=json.loads((Path(__file__).parents[1]/'configs/szse_model328_resources_v1.json').read_text())
     resources['production_pair_sharding']['enabled']=sharding
     events=[];saved={};receipts={};second=threading.Event()
@@ -36,7 +38,9 @@ def fixture(tmp_path, monkeypatch, *, fail=False, sharding=False):
         receipts[day,source]={'source':source}
     store=SimpleNamespace(root=tmp_path/'bank',load=lambda day,source:receipts.get((day,source)),
         write_json=lambda path,value:saved.__setitem__(str(path),copy.deepcopy(value)))
-    args=SimpleNamespace(hot_root=tmp_path/'hot',attempt='r01')
+    preflight=tmp_path/'inputs.json'
+    preflight.write_text(json.dumps(dict(fixed_inputs=dict(runtime=dict(path='frozen-runtime.json')))))
+    args=SimpleNamespace(hot_root=tmp_path/'hot',attempt='r01',input_preflight=preflight)
     stream=module.collect_factor_days(args,{'resource_configs':resources},{},store,
         ['2024-12-30','2024-12-31','2025-01-02'],admit=lambda day:events.append(('admit',day)),
         counters=lambda:{'cpu_seconds':1},complete_source=complete)

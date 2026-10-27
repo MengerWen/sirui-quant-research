@@ -1,0 +1,16 @@
+{
+  "schema_version": "szse-startup-cache-unit-v1",
+  "checks": [
+    {
+      "path": ".artifacts\\z3-speed-20261027\\validation-cache-r01.log",
+      "sha256": "c8cfb15d8b4dbc4dc7a96288e040b5a254c103b1edc06faa34425622d0c6cd4f",
+      "summary": "2 failed, 31 passed, 2 skipped in 45.47s"
+    },
+    {
+      "path": ".artifacts\\z3-speed-20261027\\startup-cache-r02.log",
+      "sha256": "7f29994266420c4ac4dffd65d9b93adfe125e9e4a943218c2ea9e3b7bca91045",
+      "summary": "27 passed, 2 skipped in 20.69s"
+    }
+  ],
+  "accepted": "27 passed, 2 skipped; prior batch also covered T1 compatibility and nested sources (31 passed, 2 skipped; two routing fixtures corrected for their mocked parameter input)."
+}

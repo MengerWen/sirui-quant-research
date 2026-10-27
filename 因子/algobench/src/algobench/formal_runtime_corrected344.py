@@ -6,6 +6,8 @@ from pathlib import Path
 from contextlib import contextmanager
 from contextvars import ContextVar
 import re
+from collections import OrderedDict
+from threading import RLock
 
 from .formal_calibration_scope import CORRECTED344_GROUPS, FULL_DATES_SHA256
 from .formal_corrected344_manifest import load_corrected344_manifest
@@ -23,6 +25,9 @@ STRUCTURAL_SCHEMA = "open5m-structural-calibration-corrected-344-bundle-v1"
 T1_RUNTIME_SCHEMA = "formal_open5m_runtime_parameters_corrected_344_v2"
 T1_STRUCTURAL_SCHEMA = "open5m-structural-calibration-corrected-344-bundle-v2"
 RUNTIME_SCHEMAS = (RUNTIME_SCHEMA, T1_RUNTIME_SCHEMA)
+_VALIDATED_RUNTIME = OrderedDict()
+_VALIDATION_LOCK = RLock()
+_SOURCE_TRACE = ContextVar('corrected344_validation_source_trace', default=None)
 
 
 def scope_identity(*, method_version=1):
@@ -54,6 +59,9 @@ def validate_replay_receipts(bundle, *, expected_scope=None):
     frozen_scope = scope_identity() if expected_scope is None else expected_scope
     from .formal_calibration_source_gaps import bundle_source_registry, match_source_gap, IDENTITY_FIELDS
     registry = bundle_source_registry(bundle)
+    trace = _SOURCE_TRACE.get()
+    if trace is not None and registry is not None:
+        trace['compatibility'][registry['path']] = registry['sha256']
     declaration = None
     if bundle.get('compatibility_declaration_sha256'):
         from .formal_calibration_lineage import REPO
@@ -65,6 +73,13 @@ def validate_replay_receipts(bundle, *, expected_scope=None):
             REPO / '因子/algobench/configs/open5m_calibration_compatibility_s1_v7_20261022.json')
         declaration = load_compatibility_declaration(path,
             bundle['compatibility_declaration_sha256'])
+        trace = _SOURCE_TRACE.get()
+        if trace is not None:
+            trace['compatibility'][declaration['path']] = declaration['sha256']
+            for pair in declaration['document']['pairs']:
+                for evidence in pair['proofs'].values():
+                    location = Path(evidence['path'])
+                    trace['compatibility'][str(location if location.is_absolute() else REPO / location)] = evidence['sha256']
     if (bundle.get("replay_options") != options.metadata()
             or bundle.get("feature_scope_identity") != frozen_scope
             or bundle.get("input_policy", {}).get("labels_or_returns_read") is not False
@@ -180,6 +195,9 @@ def read_verified_parameter_source(source):
     from .artifact_io import ObjectPublication
     local = _LOCAL_PARAMETER_SOURCES.get() or {}
     path = Path(local.get(source['sha256'], source['path']))
+    trace = _SOURCE_TRACE.get()
+    if trace is not None:
+        trace['sources'][(source['path'], source['sha256'])] = dict(source)
     publication = ObjectPublication.for_path(path)
     if publication is not None:
         document, digest = publication.read_json(path, with_sha256=True)
@@ -203,6 +221,40 @@ def _verify_sources(document):
 
 
 def validate_runtime_parameters_corrected344(document, *, window_spec=None):
+    """Reuse a validated immutable content identity after rechecking its file sources."""
+    digest = structural_content_hash(document)
+    scope = structural_content_hash((scope_identity(), scope_identity(method_version=3)))
+    window = None if window_spec is None else (
+        window_spec.window_id, window_spec.output_token, window_spec.spec_hash)
+    key = digest, scope, window
+    with _VALIDATION_LOCK:
+        cached = _VALIDATED_RUNTIME.get(key)
+    if cached is not None:
+        gate, dependencies, compatibility = cached
+        for source in dependencies:
+            read_verified_parameter_source(source)
+        for path, expected in compatibility:
+            if hashlib.sha256(Path(path).read_bytes()).hexdigest() != expected:
+                raise ValueError('corrected 344 compatibility source file content differs')
+        with _VALIDATION_LOCK:
+            if key in _VALIDATED_RUNTIME:
+                _VALIDATED_RUNTIME.move_to_end(key)
+        return gate
+    trace = dict(sources={}, compatibility={})
+    token = _SOURCE_TRACE.set(trace)
+    try:
+        gate = _validate_runtime_parameters_corrected344(document, window_spec=window_spec)
+    finally:
+        _SOURCE_TRACE.reset(token)
+    entry = gate, tuple(trace['sources'].values()), tuple(trace['compatibility'].items())
+    with _VALIDATION_LOCK:
+        _VALIDATED_RUNTIME[key] = entry
+        while len(_VALIDATED_RUNTIME) > 8:
+            _VALIDATED_RUNTIME.popitem(last=False)
+    return gate
+
+
+def _validate_runtime_parameters_corrected344(document, *, window_spec=None):
     from .formal_candidate_gates import CandidateGateConfig
     t1 = document.get('schema_version') == T1_RUNTIME_SCHEMA
     if (document.get("schema_version") not in RUNTIME_SCHEMAS

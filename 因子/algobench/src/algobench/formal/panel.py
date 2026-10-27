@@ -1559,16 +1559,21 @@ class FormalPanelConsumer:
         from ..formal_shared_depth_replay import capture_depth_replay
         shared = (capture_depth_replay(item, self.replay_options)
             if self.share_depth_replay and not str(item.code).startswith("6") else nullcontext())
+        from ..formal_worker_memory import begin_worker_stock
+        lifecycle = begin_worker_stock(item.date)
         # Serialized consumer state works with spawn and persistent forkserver workers.
         with f40_execution(replace(self.f40_resources, stock=f"{item.date}/{item.code}")), pair_batch_execution(self.pair_batch_resources), pair_shard_execution(replace(self.pair_shard_resources, input_rows=item.input_rows)), shared:
             try:
-                return self._consume(item)
+                result = self._consume(item)
             finally:
                 if self.release_worker_memory:
                     from ..formal_worker_memory import reclaim_worker_memory
                     from snapshot.scheduler import update_worker_progress
-                    update_worker_progress(phase="worker_memory_reclaim", **reclaim_worker_memory(
-                        minimum_resident_bytes=self.worker_reclaim_threshold_bytes))
+                    reclaimed = reclaim_worker_memory(minimum_resident_bytes=self.worker_reclaim_threshold_bytes)
+                    lifecycle.update(allocator_reclaim_attempted=True,
+                        allocator_reclaimed=reclaimed['reclaimed'], reclaim_seconds=reclaimed['reclaim_seconds'])
+                    update_worker_progress(phase="worker_memory_reclaim", **reclaimed)
+        return replace(result, payload={**result.payload, 'worker_lifecycle': lifecycle})
 
     def _consume(self, item):
         from snapshot.scheduler import ConsumerOutput, update_worker_progress
@@ -2720,6 +2725,7 @@ def _finalize_formal_day(
             stock_seconds.append(payload_phases["worker_total"])
             phase_row: dict[str, object] = {
                 "code": code,
+                "worker_lifecycle": dict(payload.get('worker_lifecycle', {})),
                 "evidence_status": "registered_source_gap" if payload.get("registered_source_gap") else "available",
                 "event_rows": int(task.input_rows),
                 "order_rows": int(complete_table_rows["order"]),
@@ -5196,6 +5202,7 @@ class _PanelExecution:
             self.stock_seconds.append(self.payload_phases["worker_total"])
             self.phase_row: dict[str, object] = {
                 "code": self.code,
+                "worker_lifecycle": dict(self.payload.get('worker_lifecycle', {})),
                 "evidence_status": "available",
                 "event_rows": int(self.task.input_rows),
                 "order_rows": int(self.complete_table_rows["order"]),
