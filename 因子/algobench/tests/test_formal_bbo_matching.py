@@ -77,6 +77,29 @@ def test_shared_zero_penalty_variants_preserve_exact_supports(monkeypatch,own,sc
     assert bool(shared)==same_geometry
 
 
+@pytest.mark.parametrize('bucket',[250_000_000,1_000_000_000,3_110_000_000])
+@pytest.mark.parametrize('own',[False,True])
+def test_pruned_action_visit_order_preserves_competing_exact_maxima(monkeypatch,bucket,own):
+    import algobench.formal_bbo_matching as matching
+    monkeypatch.setattr(matching,'_PRUNED_TIME_BUCKET_NS',bucket)
+    monkeypatch.setattr(matching,'_PRUNED_ACTION_BLOCK',2)
+    monkeypatch.setattr(matching,'_PRUNED_MIN_WINDOW_PAIRS',0)
+    artifacts=_fixture(bid_after=101 if own else 100,ask_after=104 if own else 105)
+    params=replace(PARAMS,lambda42=0.,registered_logic='best_quote_response_own_bbo' if own else 'best_quote_response_opposite_bbo')
+    reference=[BboResponseCollector(artifacts,params,support_only=True) for _ in range(2)]
+    observed=[BboResponseCollector(artifacts,params,support_only=True) for _ in range(2)]
+    batch=_pairs(edge_score=[.2,.99,.3,.7],cancel_order_id=[1]*4,replacement_order_id=[2]*4,side=['B']*4,
+        cancel_ts=[_ts(i) for i in (2.8,2.,1.4,2.2)],replacement_submit_ts=[_ts(i) for i in (2.81,2.01,1.41,2.21)],
+        cancel_seq=[38,30,24,32],replacement_submit_seq=[39,31,25,33],directed_price_change_ticks=[1.]*4,
+        cancel_remaining_before=[100.]*4,replacement_submit_qty=[100.]*4)
+    for collector in reference:
+        collector.consume(batch)
+    matching.consume_zero_penalty_variants(observed,[batch,batch])
+    for left,right in zip(reference,observed):
+        assert left.positive_count==right.positive_count
+        np.testing.assert_array_equal(left.best.view(np.uint64),right.best.view(np.uint64))
+
+
 def test_streaming_edge_accumulator_preserves_sort_oracle_across_growth_and_ties():
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     rng = np.random.default_rng(911195)

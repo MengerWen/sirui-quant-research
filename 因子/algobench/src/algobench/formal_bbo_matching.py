@@ -25,6 +25,7 @@ _INDEXED_MIN_CANDIDATES = 1000000
 _INDEXED_MIN_DENSITY = 16
 _PRUNED_MIN_WINDOW_PAIRS = 100000
 _PRUNED_ACTION_BLOCK = 65536
+_PRUNED_TIME_BUCKET_NS = 250_000_000
 
 
 def _first_action_per_order(data, positions, codes, count):
@@ -1332,7 +1333,7 @@ def _counted_response_windows(collectors,p,prepared,viable,amplitude_viability,*
     def pairs():
         for buy,kind,groups,axis,starts,stops in lanes:
             maxima=np.vstack([amplitudes[kind][2][groups] for _,amplitudes in prepared])
-            order=np.lexsort((-np.max(maxima,axis=0),p['action_ts'][groups]//250_000_000))
+            order=np.lexsort((-np.max(maxima,axis=0),p['action_ts'][groups]//_PRUNED_TIME_BUCKET_NS))
             for offset in range(0,len(order),_PRUNED_ACTION_BLOCK):
                 positions=order[offset:offset+_PRUNED_ACTION_BLOCK]
                 selected=groups[positions]
