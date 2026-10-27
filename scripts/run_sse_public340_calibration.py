@@ -785,6 +785,7 @@ class Calibration:
 
     def capacity(self, *, completed=0, receipts=()):
         started=active_monotonic()
+        cpu_started=time.process_time()
         from cleanup_s3_retired_trials import client
         from release_factor_computation_h0 import quota
         from _open5m_t1_storage import local_bytes
@@ -827,6 +828,7 @@ class Calibration:
             if size>limit or (forecast is not None and forecast>limit):
                 raise ValueError('SSE calibration five-date forecast exceeds envelope')
         result['active_wall_seconds']=active_monotonic()-started
+        result['cpu_seconds']=time.process_time()-cpu_started
         return result
 
     def freeze_kernels(self, dates, receipts):
@@ -1007,6 +1009,8 @@ class Calibration:
         runtime_reference = self.publish('runtime_parameters.json',runtime)
         self.publish('runtime_timing.json',dict(seconds=active_monotonic()-runtime_start,
             cpu_seconds=adapter.scope_sample()['cpu_seconds']-runtime_cpu))
+        self.publish('final_capacity.json',self.capacity(completed=len(dates),
+            receipts=kernel_receipts+structural_receipts))
         after = adapter.scope_sample()
         result = signed(dict(schema_version='sse-public340-calibration-complete-v1', timing_only=self.a.timing_only,
             revision=self.a.expected_revision,identity_sha256=self.identity['content_sha256'],

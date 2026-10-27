@@ -149,6 +149,20 @@ def test_speed_estimate_uses_only_filled_slots_after_initial_supply():
     assert proportional_backtest([1.,2.,3.],[3.,6.,9.])['maximum_absolute_relative_error']==0.
 
 
+def test_followup_projection_counts_resolvers_and_keeps_one_pool_startup():
+    from benchmark_sse_h2_h3_speed import project_followup,inventory_page_reserve
+    timings={'f40':dict(seconds=20.,cpu_seconds=100.,stages={'episode':dict(
+        startup_wall_seconds=2.,startup_cpu_seconds=3.)}),
+        'runtime_build_and_resolve':dict(seconds=4.,cpu_seconds=2.)}
+    result=project_followup(timings,2,10)
+    assert result['f40']['forecast_wall_seconds']==92.
+    assert result['f40']['forecast_cpu_seconds']==488.
+    assert result['runtime_build_and_resolve']['forecast_wall_seconds']==20.
+    reserve=inventory_page_reserve(100,200,2.,.1,3)
+    assert reserve['projected_inventory_pages']==21
+    assert reserve['extra_wall_seconds']>0 and reserve['extra_cpu_seconds']>0
+
+
 def test_checkpoint_compatibility_preserves_every_consumed_scorer_body():
     source='def score_response_template():\n return 1\ndef score_aggressive_burst():\n return 2\n'
     template=source.replace('return 1','return 3')

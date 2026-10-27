@@ -414,6 +414,104 @@ def anchor(args):
         gc.collect()
 
 
+def project_followup(timings,sample_days,full_days=601):
+    ratio=full_days/sample_days
+    rows={}
+    for name,timing in timings.items():
+        starts=list(timing.get('stages',{}).values()) if name=='f40' else []
+        fixed_wall=sum(item.get('startup_wall_seconds',0.) for item in starts)
+        fixed_cpu=sum(item.get('startup_cpu_seconds',0.) or 0. for item in starts)
+        rows[name]=dict(measured_wall_seconds=timing['seconds'],measured_cpu_seconds=timing['cpu_seconds'],
+            fixed_startup_seconds=fixed_wall,fixed_startup_cpu_seconds=fixed_cpu,
+            forecast_wall_seconds=max(0.,timing['seconds']-fixed_wall)*ratio+fixed_wall,
+            forecast_cpu_seconds=max(0.,timing['cpu_seconds']-fixed_cpu)*ratio+fixed_cpu)
+    return rows
+
+
+def inventory_page_reserve(sample_objects,inventory_objects,inventory_seconds,inventory_cpu,sample_days,full_days=601):
+    import math
+    def checks(days):
+        return len({*range(50,days+1,50),days,*([5] if days>=5 else [])})
+    current_pages=max(1,math.ceil(inventory_objects/1000))
+    full_pages=max(1,math.ceil(math.ceil(sample_objects*full_days/sample_days)/1000))
+    required=(2*checks(full_days)+2)*full_pages
+    included=(2*checks(sample_days)*full_days/sample_days+2)*current_pages
+    extra=max(0.,required-included)
+    return dict(projected_objects=math.ceil(sample_objects*full_days/sample_days),
+        measured_inventory_pages=current_pages,projected_inventory_pages=full_pages,
+        required_peak_page_units=required,included_conservative_page_units=included,
+        extra_wall_seconds=extra*inventory_seconds/current_pages,
+        extra_cpu_seconds=extra*inventory_cpu/current_pages)
+
+
+def project_complete_boundary(args,publication,root,result,phases,workload,prior):
+    from run_sse_public340_calibration import check_signed
+    from cleanup_s3_retired_trials import client
+    if args.guard_manifest is None:
+        raise ValueError('complete-boundary projection requires its actual guard manifest')
+    guard,guard_sha=publication.read_json(args.guard_manifest,with_sha256=True)
+    command=guard['business_command_timing']['command']
+    if (guard['exit_code']!=0 or guard['git_revision']!=result['revision']
+            or str(root) not in command or guard['cpu_quota']!='1600%' or guard['memory_max']!='100G'):
+        raise ValueError('projection guard identity or resource boundary differs')
+    timings={name:publication.read_json(root/file) for name,file in (
+        ('kernel_freeze','kernel_freeze_timing.json'),('structural_freeze','structural_freeze_timing.json'),
+        ('f40','f40_timing.json'),('runtime_build_and_resolve','runtime_timing.json'))}
+    followup=project_followup(timings,len(result['dates']))
+    phase_timings=[publication.read_json(root/(phase+'_phase_timing.json')) for phase in phases]
+    fixed_wall=max(0.,guard['business_command_timing']['active_wall_seconds']
+        -sum(t['active_wall_seconds'] for t in phase_timings)-sum(t['seconds'] for t in timings.values()))
+    fixed_cpu=max(0.,guard['resource_usage']['cpu_usage_seconds']
+        -sum(t['cpu_seconds'] for t in phase_timings)-sum(t['cpu_seconds'] for t in timings.values()))
+    extra_tail_wall=extra_tail_cpu=0.
+    probe=None
+    if args.capacity_probe is not None:
+        probe=check_signed(json.loads(args.capacity_probe.read_text()))
+        if probe['output_root']!=str(root) or probe['run_revision']!=result['revision']:
+            raise ValueError('capacity-only check is bound to a different scientific run')
+        extra_tail_wall,extra_tail_cpu=probe['seconds'],probe['cpu_seconds']
+        capacity=probe['capacity']
+    else:
+        capacity=publication.read_json(root/'final_capacity.json')
+    objects=client('wenjie')
+    prefix=root.relative_to(Path('/home/wenjie/hdd-store')).as_posix()+'/'
+    count,token=0,None
+    for _ in range(100):
+        page=objects.page(prefix,token=token)
+        count+=len(page['rows'])
+        if page['complete']:
+            break
+        token=page['next_token']
+    else:
+        raise ValueError('projection output inventory was incomplete')
+    inventory=inventory_page_reserve(count,capacity['objects'],capacity['active_wall_seconds'],
+        capacity.get('cpu_seconds',0.),len(result['dates']))
+    anchor=check_signed(publication.read_json(OUTPUT/'anchor-r01/ANCHOR.json'))
+    d8_checks=[next(row for row in anchor['heavy_checks'] if row['workers']==1),anchor['heavy_checks'][-1]]
+    d8_wall=sum(row['timing']['wall_seconds'] for row in d8_checks)
+    d8_cpu=sum(row['timing']['cpu_seconds'] for row in d8_checks)
+    fixed=fixed_wall+extra_tail_wall+d8_wall+inventory['extra_wall_seconds']
+    post_wall=sum(row['forecast_wall_seconds'] for row in followup.values())
+    estimate=sum(row['measured_wall_extrapolation_seconds'] for row in phases.values())+post_wall+fixed
+    total_cpu=sum(row['cpu_seconds'] for row in phases.values())+sum(row['forecast_cpu_seconds'] for row in followup.values())
+    total_cpu+=fixed_cpu+extra_tail_cpu+d8_cpu+inventory['extra_cpu_seconds']
+    lower=total_cpu/16
+    out={key:value for key,value in prior.items() if key!='content_sha256'}
+    out.update(schema_version='sse-h2-h3-speed-projection-v2',method='complete_guard_boundary_with_all_post_CPU_and_runtime_date_scaling',
+        run_revision=result['revision'],guard_manifest=dict(path=str(args.guard_manifest),sha256=guard_sha),
+        guard_business_active_seconds=guard['business_command_timing']['active_wall_seconds'],
+        global_steps=followup,followup_measured_seconds=sum(row['seconds'] for row in timings.values()),
+        followup_extrapolated_seconds=post_wall,fixed_seconds=fixed,
+        startup_and_shutdown_seconds=fixed_wall,startup_and_shutdown_cpu_seconds=fixed_cpu,
+        capacity_only_tail=probe,inventory_projection=inventory,
+        d8_once=dict(wall_seconds=d8_wall,cpu_seconds=d8_cpu,reference_revision=anchor['revision'],
+            reference_sha256=anchor['content_sha256'],status='historical_timing_allowance_final_code_anchor_pending'),
+        full_period_wall_seconds=estimate,full_period_wall_hours=estimate/3600,
+        lower_bound_seconds=lower,total_forecast_cpu_seconds=total_cpu,all_measured_stage_cpu_in_lower_bound=True,
+        gap_to_compute_lower_bound_seconds=estimate-lower,passed=estimate<=43200)
+    return signed(out)
+
+
 def project(args):
     publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
     workload=json.loads((CONTROL/'workload.json').read_text())
@@ -432,6 +530,7 @@ def project(args):
         sql_rows=sum(row['rows'] for row in grade['records'])
         sql_seconds=sum(row['seconds'] for row in grade['records'])
     cold_throughput=sql_rows/sql_seconds
+    version=getattr(args,'projection_version','v1')
     phases={}
     for phase in ('kernel','structural'):
         rows=[publication.read_json(root/phase/day/'receipt.json') for day in dates]
@@ -440,6 +539,9 @@ def project(args):
         extract=sum(row['extraction']['elapsed_seconds'] for row in times)*ratio
         cold_extract=sum(row['raw_rows'] for row in times)*ratio/cold_throughput
         phase_timing=publication.read_json(root/(phase+'_phase_timing.json'))
+        parent_cpu=max(0.,phase_timing['cpu_seconds']-sum(row['day_cpu_seconds'] for row in times))*601/len(dates)
+        if version=='v2':
+            cpu+=parent_cpu
         overlap=phase_timing['overlap_days']
         serial=sum(max(0,row['active_wall_seconds']-row['timing']['extraction']['elapsed_seconds']
             -row['timing']['clock']['wall_seconds']-row['timing']['compute']['wall_seconds']) for row in rows)*ratio
@@ -456,6 +558,7 @@ def project(args):
             wall=max(cpu/steady['effective_cores'],cold_extract,serial)+control+edge
         measured_cpu=[row['day_cpu_seconds'] for row in times]
         phases[phase]=dict(cpu_seconds=cpu,compute_lower_bound_seconds=cpu/16,
+            parent_control_cpu_seconds=parent_cpu,
             measured_extraction_wall_seconds=extract,cold_extraction_wall_seconds=cold_extract,
             measured_wall_extrapolation_seconds=wall,overlap_days=overlap,steady=steady,
             cpu_proxy_backtest=proportional_backtest([proxies[day] for day in dates],measured_cpu),
@@ -480,7 +583,9 @@ def project(args):
         gap_to_compute_lower_bound_seconds=estimate-lower,
         sql_limit=sql_limit,cold_rows_per_second=cold_throughput,
         passed=estimate<=43200,second_pass_extraction_cache='repeat_read_measured_cold_throughput_applied_to_both_passes'))
-    persist(args.candidate+'-projection.json',out)
+    if version=='v2':
+        out=project_complete_boundary(args,publication,root,result,phases,workload,out)
+    persist(args.candidate+'-projection'+('-v2' if version=='v2' else '')+'.json',out)
     print(json.dumps(out),flush=True)
 
 
@@ -490,6 +595,9 @@ def main(argv=None):
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--grade',type=int,default=3)
     parser.add_argument('--sql-series')
+    parser.add_argument('--projection-version',choices=('v1','v2'),default='v1')
+    parser.add_argument('--guard-manifest',type=Path)
+    parser.add_argument('--capacity-probe',type=Path)
     parser.add_argument('--dates',nargs='+')
     parser.add_argument('--baseline')
     parser.add_argument('--candidate')
