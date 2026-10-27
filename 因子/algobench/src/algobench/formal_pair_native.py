@@ -35,12 +35,15 @@ class PairNativeExecution:
     minimum_parallel_rows: int = 250_000
     maximum_workspace_bytes: int = 256 * 1024**2
     ledger: object = None
+    fused_stock: bool = False
+    maximum_state_bytes: int = 8 * 1024**3
 
     def __post_init__(self):
-        if type(self.enabled) is not bool or type(self.threads) is not int or not 1 <= self.threads <= 16:
+        if type(self.fused_stock) is not bool or type(self.enabled) is not bool or type(self.threads) is not int or not 1 <= self.threads <= 16:
             raise ValueError('native pair execution requires a boolean switch and one to sixteen threads')
         if (type(self.minimum_parallel_rows) is not int or self.minimum_parallel_rows < 1
-            or type(self.maximum_workspace_bytes) is not int or self.maximum_workspace_bytes < 1):
+            or type(self.maximum_workspace_bytes) is not int or self.maximum_workspace_bytes < 1
+            or type(self.maximum_state_bytes) is not int or self.maximum_state_bytes < 1):
             raise ValueError('native pair execution limits must be positive integers')
         if self.enabled and not self.build_manifest:
             raise ValueError('enabled native pair execution requires a frozen build manifest')

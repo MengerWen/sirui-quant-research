@@ -1665,3 +1665,50 @@ def test_fused_candidate_audit_hashes_and_calibration_histograms(native_settings
         np.testing.assert_array_equal(state.histograms['theta_qty'][0], values)
         np.testing.assert_array_equal(state.histograms['theta_qty'][1], counts)
         audit.close(); cursor.close()
+
+
+@pytest.mark.parametrize('score', [False, True])
+def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(native_settings, score):
+    from algobench.formal_pair_stream import produce_pair_candidate_stream, PreparedPairCandidateInputs, PairStreamSummarySink
+    from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
+    from algobench.formal_pairing import CandidateGateConfig
+    fixture = native_stock_fixture(count=173)
+    orders, cancels, csr, quote, spread, projection = fixture
+    artifacts = stock_transform_artifacts(fixture)
+    event_prestate = artifacts.event_prestate.assign(spread_ticks_pre=200.)
+    artifacts = replace(artifacts, event_prestate=event_prestate)
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+    plan = PairReductionPlan.from_parameter_specs([(spec.base_logic, spec.params) for spec in stock_transform_specs()])
+    def run(settings):
+        with pair_native_execution(settings):
+            summary = PairStreamSummarySink()
+            sink = PairReducerSink(plan, response_execution_mode='optimized') if score else None
+            if sink is not None: sink.bind_context(artifacts)
+            result = produce_pair_candidate_stream(artifacts.lifecycle, event_prestate,
+                sinks=[summary]+([sink] if sink is not None else []), max_wall_seconds=.003,
+                candidate_gate_config=config, quote_tick_metadata=quote,
+                prepared_inputs=PreparedPairCandidateInputs(orders, cancels, csr))
+            return result
+    expected = run(PairNativeExecution())
+    actual = run(replace(native_settings, fused_stock=True))
+    for name in ('order_count','valid_cancel_count','raw_pair_count','basic_rejected_count','overlap_checked_count',
+            'accepted_pair_count','replace_first_live_count','replace_first_traded_count','segment_rejected_count',
+            'missing_segment_rejected_count','pair_qty_gate_rejected_count','pair_limit_price_gate_rejected_count',
+            'pair_special_price_unobservable_rejected_count','pair_gate_accepted_count',
+            'pair_quantity_unobservable_rejected_count','pair_quantity_distance_rejected_count'):
+        assert getattr(expected.stats,name) == getattr(actual.stats,name), name
+    np.testing.assert_array_equal(expected.sink_results[0].replacement_order_ids, actual.sink_results[0].replacement_order_ids)
+    for name in ('ordinary','special_or_marketable'):
+        for key in ('checked_rows','observable_rows','unobservable_rows','raw_distance_sum','raw_distance_max',
+                'raw_price_distance_histogram','normalized_tick_distance_histogram'):
+            assert expected.telemetry.price_tick_telemetry[name][key] == actual.telemetry.price_tick_telemetry[name][key], (name,key)
+    if score:
+        before, after = expected.sink_results[1], actual.sink_results[1]
+        for key in before.local_best:
+            comparison = frame_tolerance_comparison(before.local_best[key],after.local_best[key])
+            assert comparison['passed'], comparison
+        for key in before.transformed_local_best:
+            comparison = frame_tolerance_comparison(before.transformed_local_best[key],after.transformed_local_best[key])
+            assert comparison['passed'], comparison
+    again = run(replace(native_settings, fused_stock=True))
+    assert actual.sink_results[0].logical_fingerprint == again.sink_results[0].logical_fingerprint

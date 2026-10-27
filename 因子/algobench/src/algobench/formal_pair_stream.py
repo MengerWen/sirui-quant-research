@@ -987,6 +987,16 @@ def produce_pair_candidate_stream(
         ]
     )
 
+    from .formal_pair_native import current_pair_native_execution
+    if current_pair_native_execution().enabled and current_pair_native_execution().fused_stock:
+        from .formal_pair_native_stream import produce_native_pair_stream
+        if cancel_shard_count != 1 or cancel_shard_index != 0:
+            raise ValueError('native stock fusion owns cancel partitioning; external shards must be disabled')
+        return produce_native_pair_stream(orders, cancels, csr, order_segments=order_segments,
+            cancel_segments=cancel_segments, cancel_spreads=cancel_spreads, tick_projection=tick_projection,
+            config=gate_config, metadata=metadata, quote=quote_metadata, schema=stream_schema,
+            dispatcher=dispatcher, started=started, telemetry_enabled=telemetry_enabled)
+
     basic_rejected_count = 0
     overlap_checked_count = 0
     candidate_row_count = 0

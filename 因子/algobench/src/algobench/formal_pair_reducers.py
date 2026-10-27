@@ -2074,6 +2074,7 @@ class PairReducerSink:
             for reducer in self.groups.values():
                 reducer.bind_context(context)
 
+        self._native_artifacts = artifacts
         from .formal_bbo_matching import BboResponseCollector, BboResponseInputs
         self._bbo_inputs = BboResponseInputs(artifacts) if self.plan.bbo_specs else None
         self._bbo_collectors = {spec: BboResponseCollector(artifacts, spec.params,
@@ -2615,6 +2616,9 @@ class PairReducerSink:
                 self._bbo_inputs.clear_batch()
 
     def finish(self, *, stats: PairCandidateBuildStats) -> object:
+        if hasattr(self, "_native_result"):
+            self.result = self._native_result
+            return self.result
         local = {
             signature: reducer.finish(stats=stats)
             for signature, reducer in self.locals.items()

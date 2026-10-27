@@ -187,8 +187,6 @@ class NativeLocalReducerPlan:
             raise ValueError('native local reducer requires an unconsumed exclusive candidate cursor')
         self.cursor, self.native = cursor, cursor.native
         self.signatures = tuple(signatures)
-        if not self.signatures:
-            raise ValueError('native local reducer requires at least one signature')
         budget = settings.maximum_workspace_bytes if state_budget is None else state_budget
         if type(budget) is not int or budget < 1:
             raise ValueError('native local reducer state budget must be a positive integer')

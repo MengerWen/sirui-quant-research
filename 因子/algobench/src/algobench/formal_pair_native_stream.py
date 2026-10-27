@@ -1,0 +1,220 @@
+"""正式配对流的逐股 native 适配；仅最终赢家重建公共输出列。"""
+from dataclasses import fields, replace
+import time
+from types import MappingProxyType
+
+import numpy as np
+
+from .formal_pair_native import current_pair_native_execution, current_native_library
+
+
+def _winner_frame(sink, cursor, indices, components, signature, *, config, quote,
+        order_segments, cancel_segments, cancel_spreads, tick_projection, metadata, schema):
+    from .formal_pairing import _candidate_record_batch, PairCandidateBatchView
+    from .formal_pair_reducers import _scored_pair_arrays_frame
+    cancel, replacement = indices
+    batch = _candidate_record_batch(cursor.orders, cursor.cancels, cursor._integer_csr,
+        cancel_positions=cancel, replacement_positions=replacement, cancel_segments=cancel_segments,
+        order_segments=order_segments, cancel_spreads=cancel_spreads,
+        wall_limit_ns=round(config.pair_horizon_seconds*1e9), event_limit=config.event_horizon,
+        candidate_gate_config=config, quote_tick_metadata=quote, indices_prefiltered=True,
+        projected_columns=schema.names, encode_arrow=False, tick_projection=tick_projection)
+    if len(batch.accepted_cancel_positions) != len(cancel):
+        raise ValueError('native winner fails the reference candidate contract')
+    view = PairCandidateBatchView.from_arrays(batch.view_arrays, metadata=metadata)
+    source = sink._score_view_signature_arrays(view, signature, native_components=dict(zip(
+        ('time_similarity', 'quantity_similarity', 'price_similarity', 'edge_score'), components)))
+    return _scored_pair_arrays_frame(source)
+
+
+def _reduction_result(sink, plan, cursor, row_factory, counts, elapsed):
+    from .formal_pair_reducers import PairReductionResult
+    signatures = plan.signatures
+    indices, components = plan.snapshot()
+    local = {}
+    for i, signature in enumerate(signatures):
+        selected = indices[0] == i
+        frame = (row_factory(indices[1:, selected], components[:, selected], signature)
+            if selected.any() else sink.locals[signature].finish(stats=None))
+        sink.locals[signature].result = frame
+        local[signature] = frame
+    indices, components = plan.transform_snapshot()
+    transformed = {}
+    for i, spec in enumerate(plan.transform_specs):
+        selected = indices[0] == i
+        frame = (row_factory(indices[1:, selected], components[:, selected], spec.signature)
+            if selected.any() else sink.transform_reducers[spec].finish(stats=None))
+        sink.transform_reducers[spec].result = frame
+        transformed[spec.identity] = frame
+    indices, components, response_counts = plan.response_snapshot()
+    for i, group in enumerate(plan.response_groups):
+        selected = indices[0] == i
+        specs = [spec for spec in sink.plan.transform_specs if any(
+            output.output_identity == spec.identity and output.compute_group == group
+            for output in sink.plan.response_plan.outputs)]
+        signature = next(s for s in signatures if s.cache_key == group.pair_score_signature)
+        if selected.any():
+            frame = row_factory(indices[1:3, selected], components[:, selected], signature)
+            import pandas as pd
+            frame['response_action_ts'] = pd.to_datetime(indices[5, selected], unit='ns')
+            frame['response_source'] = np.asarray([plan.response_source_labels[int(code)]
+                for code in indices[3, selected]], dtype=object)
+        else:
+            frame = sink.transform_reducers[specs[0]].finish(stats=None)
+        for spec in specs:
+            sink.transform_reducers[spec].result = frame
+            transformed[spec.identity] = frame
+    groups = plan.group_views()
+    sink._accepted_pair_rows = int(counts[13])
+    sink._native_identity = current_native_library().identity
+    sink._native_score_calls = 1
+    sink._native_score_seconds = elapsed
+    details = sink.telemetry_details()
+    details['native_pair_engine'].update(fused_stock=True, candidate_numeric_output_arrays=0,
+        retained_bytes=plan.retained_bytes(), response_queries=list(map(int, response_counts)),
+        component_clock_collected=False)
+    return PairReductionResult(local_best=MappingProxyType(local),
+        split_groups=MappingProxyType({spec:value[0] for spec, value in groups.items()}),
+        merge_groups=MappingProxyType({spec:value[1] for spec, value in groups.items()}),
+        burst_evidence=plan.burst_evidence(), transformed_local_best=MappingProxyType(transformed),
+        transform_errors=MappingProxyType({spec.identity:exc for spec, exc in sink._transform_errors.items()}),
+        telemetry_counts=sink.plan.telemetry_counts, telemetry_details=MappingProxyType(details),
+        bbo_results=MappingProxyType({spec.identity:result for spec, result in zip(sink.plan.bbo_specs,
+            plan.bbo_results() if sink.plan.bbo_specs else (), strict=True)}))
+
+
+def _price_telemetry(audit, metadata, config, quote, projection):
+    from .formal_pair_stream import _new_price_tick_accumulator
+    from .formal_pairing import _evaluate_candidate_gates_numpy
+    from .formal_price_tick_telemetry import TICK_BIN_NAMES, raw_distance_bin_names
+    _, _, lanes, price, samples = audit.snapshot()
+    result = _new_price_tick_accumulator(metadata)
+    for name, value in zip(('ordinary_lane_count', 'special_or_marketable_lane_count', 'unclassified_lane_count'), lanes):
+        result[name] = int(value)
+    count = int(samples[0])
+    cancel, new = samples[1:1+count], samples[65:65+count]
+    sampled = _evaluate_candidate_gates_numpy(audit.cursor.orders, audit.cursor.cancels,
+        cancel_index=cancel, old=audit.cursor.cancels.cancel_old_position[cancel], replacement=new,
+        config=config, quote_tick_metadata=quote, tick_projection=projection).price_tick_telemetry
+    for i, name in enumerate(('ordinary', 'special_or_marketable')):
+        target = result[name]
+        for key, value in zip(('checked_rows', 'observable_rows', 'unobservable_rows', 'raw_distance_sum', 'raw_distance_max'), price[i,:5]):
+            target[key] = int(value)
+        target['normalized_tick_distance_histogram'] = dict(zip(TICK_BIN_NAMES, map(int, price[i,5:])))
+        target['raw_price_distance_histogram'] = dict(zip(raw_distance_bin_names(int(metadata['raw_units_per_tick'])), map(int, price[i,5:])))
+        for key in ('scalar_vector_reconciliation_count', 'scalar_vector_mismatch_count'):
+            target[key] = int(sampled[name][key])
+    for key in ('scalar_vector_reconciliation_count', 'scalar_vector_mismatch_count'):
+        result[key] = int(sampled[key])
+    result['native_scalar_audit_scope'] = 'first_64_quantity_accepted_per_stock'
+    return result
+
+
+def produce_native_pair_stream(orders, cancels, csr, *, order_segments, cancel_segments,
+        cancel_spreads, tick_projection, config, metadata, quote, schema, dispatcher, started, telemetry_enabled):
+    from .formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan, COUNT_NAMES
+    from .formal_pair_native_audit import NativeCandidateAudit
+    from .formal_pair_native_transforms import prepare_pair_native_transforms
+    from .formal_pair_native_response import NativeResponseBundle
+    from .formal_pair_native_bbo import NativeBboBundle
+    from .formal_pair_stream import PairStreamSummarySink, PairStreamTelemetry, PairCandidateStreamResult
+    from .formal_pair_reducers import PairReducerSink
+    from .formal_pairing import PairCandidateBuildStats
+    from .formal_factor_input import lookup_column
+    sinks = dispatcher._sinks
+    scores = [s for s in sinks if isinstance(s, PairReducerSink)]
+    summaries = [s for s in sinks if isinstance(s, PairStreamSummarySink)]
+    calibration = [s for s in sinks if getattr(s, '_pair_sink_kind', None) == 'calibration'
+        and callable(getattr(s, 'export_state', None)) and callable(getattr(s, 'merge_state', None))]
+    if len(scores) > 1 or len(scores)+len(summaries)+len(calibration) != len(sinks):
+        raise ValueError('native stock stream requires registered score/summary/calibration sinks')
+    if any(getattr(s, '_compute_fingerprint', False) for s in calibration):
+        raise ValueError('calibration fingerprints require an explicit native field contract')
+    contract = {} if not calibration else calibration[0]._config.scale_contract
+    if any(s._config.scale_contract != contract for s in calibration):
+        raise ValueError('native calibration sinks must share a scale contract')
+    settings = current_pair_native_execution()
+    cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=order_segments, cancel_segments=cancel_segments,
+        cancel_spreads=cancel_spreads, tick_projection=tick_projection, config=config,
+        full_enumeration_audit=metadata['pair_enumeration_audit_scope'] == 'full_window_v1')
+    cursor._integer_csr = csr
+    audit = plan = responses = bbos = None
+    try:
+        dispatcher.begin(schema=schema, metadata=metadata)
+        audit = NativeCandidateAudit(cursor, metadata, fingerprint=any(s._compute_logical_fingerprint for s in summaries),
+            scale_contract=contract, state_budget=settings.maximum_state_bytes//4)
+        sink = scores[0] if scores else None
+        signatures = () if sink is None else sink.plan.signatures
+        transforms, visible = (), None
+        if sink is not None:
+            transforms = prepare_pair_native_transforms(cursor, sink._native_artifacts,
+                [spec for spec in sink.plan.transform_specs if spec.identity not in sink._array_response_identities])
+            if sink._response_evaluator is not None:
+                responses = NativeResponseBundle(cursor, signatures, sink._response_evaluator)
+            if sink.plan.bbo_specs:
+                bbos = NativeBboBundle(cursor, signatures, sink.plan.bbo_specs, sink._bbo_collectors.values())
+            context = sink._pair_stock_context
+            visible = lookup_column(context.order_prestate, 'visible_has_add',
+                context.order_prestate.positions(orders.order_id), default=0.) > 0
+        plan = NativePairReducerPlan(cursor, signatures, group_specs=() if sink is None else sink.plan.group_specs,
+            burst_specs=() if sink is None else sink.plan.burst_specs, transforms=transforms,
+            responses=responses, bbos=bbos, order_displayed=visible,
+            state_budget=settings.maximum_state_bytes-audit.retained_bytes())
+        counts = np.zeros(len(COUNT_NAMES), np.int64)
+        calls = maximum_scanned = maximum_emitted = 0
+        scan_bound = min(2_000_000, settings.maximum_workspace_bytes//8)
+        prepare_seconds = time.perf_counter()-started
+        compute_started = time.perf_counter()
+        while not cursor.finished:
+            current, emitted, hashes = audit.advance(plan, scan_bound)
+            counts += current
+            calls += 1
+            maximum_scanned, maximum_emitted = max(maximum_scanned, int(current[14])), max(maximum_emitted, emitted)
+            for summary in summaries:
+                if summary._fingerprint_hasher is not None:
+                    summary._fingerprint_hasher.update(hashes.tobytes())
+        elapsed = time.perf_counter()-compute_started
+        replacements = audit.snapshot()[0]
+        for summary in summaries:
+            if summary._collect_replacement_order_ids:
+                summary._replacement_order_ids = np.sort(orders.order_id[replacements != 0])
+        for calibration_sink in calibration:
+            calibration_sink.merge_state(audit.calibration_state(calibration_sink.export_state()))
+        if sink is not None:
+            def factory(indices, components, signature):
+                return _winner_frame(sink, cursor, indices, components, signature, config=config, quote=quote,
+                    order_segments=order_segments, cancel_segments=cancel_segments, cancel_spreads=cancel_spreads,
+                    tick_projection=tick_projection, metadata=metadata, schema=schema)
+            sink._native_result = _reduction_result(sink, plan, cursor, factory, counts, elapsed)
+        numbers = {field.name:0. for field in fields(PairCandidateBuildStats) if field.name.endswith('_seconds')}
+        numbers.update(build_seconds=time.perf_counter()-started, prepare_seconds=prepare_seconds,
+            dispatch_seconds=elapsed)
+        stats = PairCandidateBuildStats(order_count=len(orders), valid_cancel_count=len(cancels),
+            raw_pair_count=int(counts[0]), basic_rejected_count=int(counts[1]), overlap_checked_count=int(counts[10]),
+            accepted_pair_count=int(counts[13]), candidate_row_count=int(counts[13]), batch_count=calls,
+            max_raw_pair_count=maximum_scanned, max_output_batch_rows=maximum_emitted, arrow_bytes=0,
+            replace_first_live_count=int(counts[11]), replace_first_traded_count=int(counts[12]),
+            segment_rejected_count=int(counts[2]), missing_segment_rejected_count=int(counts[3]),
+            pair_qty_gate_rejected_count=int(counts[4]+counts[5]), pair_limit_price_gate_rejected_count=int(counts[7]),
+            pair_special_price_unobservable_rejected_count=int(counts[8]), pair_gate_accepted_count=int(counts[9]),
+            pair_quantity_unobservable_rejected_count=int(counts[4]), pair_quantity_distance_rejected_count=int(counts[5]),
+            pair_ordinary_price_unobservable_rejected_count=int(counts[6]), pair_ordinary_price_distance_rejected_count=int(counts[7]), **numbers)
+        results, finish_seconds = dispatcher.finish(stats=stats)
+        stats = replace(stats, sink_finish_seconds=finish_seconds, build_seconds=time.perf_counter()-started)
+        from .formal_pair_stream import PairStreamSummary
+        results = tuple(replace(result, stats=stats) if isinstance(result, PairStreamSummary) else result for result in results)
+        for summary in summaries:
+            summary.result = next(result for owner, result in zip(sinks, results) if owner is summary)
+        telemetry = PairStreamTelemetry(telemetry_enabled,
+            dict(pair_stream_prepare=prepare_seconds, pair_dispatch_total=elapsed, pair_sink_finish=finish_seconds),
+            dispatcher.telemetry(), _price_telemetry(audit, metadata, config, quote, tick_projection))
+        return PairCandidateStreamResult(stats, results, telemetry)
+    except BaseException as exc:
+        dispatcher.abort(exc)
+        raise
+    finally:
+        if plan is not None: plan.close()
+        if audit is not None: audit.close()
+        if responses is not None: responses.close()
+        if bbos is not None: bbos.close()
+        cursor.close()
