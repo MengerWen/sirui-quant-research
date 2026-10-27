@@ -1,0 +1,52 @@
+{
+  "schema_version": "sse-paging-v2-account-sql-decision-v1",
+  "grades": [
+    {
+      "grade": 3,
+      "revision": "adefbf967e5a28b3578234e09c8ad90476c6c412",
+      "dates": [
+        "2024-05-27",
+        "2025-03-03",
+        "2025-09-01"
+      ],
+      "rows": 37274410,
+      "seconds": 78.95861433818936,
+      "rows_per_second": 472075.2803531881,
+      "queries": 129,
+      "mean_sql_return_seconds": 1.0144215891238793,
+      "mean_first_byte_seconds": 0.39445066672944745,
+      "mean_transfer_seconds": 0.5726677270880504,
+      "client_cpu_seconds": 73.873662,
+      "discarded_overbudget_rows": 20771555
+    },
+    {
+      "grade": 4,
+      "revision": "221719b595f93225168a134876e7b952155f526b",
+      "dates": [
+        "2024-05-21",
+        "2025-08-01",
+        "2024-11-08"
+      ],
+      "rows": 38840456,
+      "seconds": 83.7387007586658,
+      "rows_per_second": 463829.2169344477,
+      "queries": 124,
+      "mean_sql_return_seconds": 1.3544911905191839,
+      "mean_first_byte_seconds": 0.37069906069025876,
+      "mean_transfer_seconds": 0.9382262365562061,
+      "client_cpu_seconds": 81.521435,
+      "discarded_overbudget_rows": 19826502
+    }
+  ],
+  "relative_throughput_change": -0.01746768738361182,
+  "selected_limit": 3,
+  "stop_reason": "next_grade_gain_below_ten_percent",
+  "configuration": {
+    "schema": "sirui-account-sql-v1",
+    "uid": 1005,
+    "limit": 3,
+    "previous_limit": 4,
+    "configured_at_unix": 1793082975.345046
+  },
+  "content_sha256": "67db15c517a8497ae49df8da92dbf2a92cd4cc374af05cf9722041d01f8c02e6"
+}

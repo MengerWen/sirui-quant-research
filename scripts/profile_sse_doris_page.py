@@ -58,7 +58,7 @@ def fetch_profile(query_id):
     frontend=metadata('SHOW FRONTENDS;',headers=True)
     if frontend['returncode']==0:
         rows=list(csv.DictReader(frontend['stdout'].splitlines(),delimiter='\t'))
-        selected=next((row for row in rows if row.get('CurrentConnected','').lower()=='true'),None)
+        selected=next((row for row in rows if row.get('CurrentConnected','').lower() in ('true','yes','1')),None)
         if selected is None:
             result['http_status']='connected_frontend_unidentified'
         else:
