@@ -21,9 +21,56 @@ class _Config(ct.Structure):
     _fields_ = [('profiles', _I), ('groups', _I), ('profile', _P), ('spec', _P)]
 
 
+def prepare_native_response_profiles(cursor, context, profiles):
+    from .formal_factor_input import lookup_column
+    keep_arrays = []
+    def keep(values, dtype=np.float64):
+        array = np.ascontiguousarray(values, dtype=dtype)
+        array.flags.writeable = False
+        keep_arrays.append(array)
+        return _pointer(array)
+
+    orders, cancels = cursor.orders, cursor.cancels
+    old_ids = orders.order_id[cancels.cancel_old_position]
+    cancel = context.cancel_prestate.positions(old_ids, cancels.cancel_seq)
+    new = context.order_prestate.positions(orders.order_id)
+    old_life = context.lifecycle.positions(old_ids)
+    new_life = context.lifecycle.positions(orders.order_id)
+    old_ahead = keep(lookup_column(context.cancel_prestate, 'qty_ahead_pre', cancel))
+    new_ahead = keep(lookup_column(context.order_prestate, 'qty_ahead_pre', new))
+    cancel_quantity = keep(lookup_column(context.cancel_prestate, 'qty', cancel))
+    new_quantity = keep(lookup_column(context.lifecycle, 'submit_qty', new_life))
+    old_price = keep(lookup_column(context.lifecycle, 'submit_price_tick', old_life))
+    side_values = lookup_column(context.order_prestate, 'visible_side_sign', new)
+    side = keep(side_values)
+    bid = lookup_column(context.order_prestate, 'best_bid_tick_pre', new)
+    ask = lookup_column(context.order_prestate, 'best_ask_tick_pre', new)
+    opponent = keep(np.where(side_values > 0, ask, bid))
+    pure_values = ~(lookup_column(context.order_prestate, 'visible_has_add', new, default=1.) > 0)
+    pure = keep(pure_values, np.uint8)
+    cancel_valid = keep((cancel >= 0) & (old_life >= 0), np.uint8)
+    new_valid = keep(new_life >= 0, np.uint8)
+    options = context.input_options
+    public_mode = 0
+    if options is not None and options.public_order_behavior:
+        public_mode = (1 if options.public_definition == 'v3' else 3)+(options.response_variant == 'act')
+    quote = context.quote_tick_metadata
+    tick = float(quote.raw_units_per_tick) if quote is not None else np.nan
+    parameters = []
+    for profile in profiles:
+        marketability = profile.theta_marketability_ticks
+        if public_mode in (2, 4) and np.any(pure_values) and (
+                not np.isfinite(tick) or tick <= 0 or marketability is None
+                or not np.isfinite(marketability) or marketability <= 0):
+            raise ValueError('public act native response requires verified tick and marketability scale')
+        parameters.append(_Profile(profile.c_price, profile.c_quantity_reduction, profile.c_queue_improvement,
+            1. if marketability is None else marketability, tick, public_mode, old_ahead, new_ahead,
+            cancel_quantity, new_quantity, old_price, side, opponent, pure, cancel_valid, new_valid))
+    return (_Profile*len(parameters))(*parameters), keep_arrays
+
+
 class NativeResponseBundle:
     def __init__(self, cursor, signatures, evaluator):
-        from .formal_factor_input import lookup_column
         from .formal_response_engine import RESPONSE_EVALUATOR_IMPACT
         self._borrowers, self._closed = 0, False
         self._keep, self._indices = [], {}
@@ -42,49 +89,14 @@ class NativeResponseBundle:
                 weighted = sparse = None
             self._indices[kernel] = NativeResponseIndex(response, kernel, weighted, sparse, cache_budget=cache_budget)
 
-        def keep(values, dtype=np.float64):
+        self._profiles, arrays = prepare_native_response_profiles(cursor, context, profiles)
+        self._keep.extend(arrays)
+
+        def keep(values, dtype):
             array = np.ascontiguousarray(values, dtype=dtype)
-            array.flags.writeable = False
             self._keep.append(array)
             return _pointer(array)
 
-        orders, cancels = cursor.orders, cursor.cancels
-        old_ids = orders.order_id[cancels.cancel_old_position]
-        cancel = context.cancel_prestate.positions(old_ids, cancels.cancel_seq)
-        new = context.order_prestate.positions(orders.order_id)
-        old_life = context.lifecycle.positions(old_ids)
-        new_life = context.lifecycle.positions(orders.order_id)
-        old_ahead = keep(lookup_column(context.cancel_prestate, 'qty_ahead_pre', cancel))
-        new_ahead = keep(lookup_column(context.order_prestate, 'qty_ahead_pre', new))
-        cancel_quantity = keep(lookup_column(context.cancel_prestate, 'qty', cancel))
-        new_quantity = keep(lookup_column(context.lifecycle, 'submit_qty', new_life))
-        old_price = keep(lookup_column(context.lifecycle, 'submit_price_tick', old_life))
-        side_values = lookup_column(context.order_prestate, 'visible_side_sign', new)
-        side = keep(side_values)
-        bid = lookup_column(context.order_prestate, 'best_bid_tick_pre', new)
-        ask = lookup_column(context.order_prestate, 'best_ask_tick_pre', new)
-        opponent = keep(np.where(side_values > 0, ask, bid))
-        pure_values = ~(lookup_column(context.order_prestate, 'visible_has_add', new, default=1.) > 0)
-        pure = keep(pure_values, np.uint8)
-        cancel_valid = keep((cancel >= 0) & (old_life >= 0), np.uint8)
-        new_valid = keep(new_life >= 0, np.uint8)
-        options = context.input_options
-        public_mode = 0
-        if options is not None and options.public_order_behavior:
-            public_mode = (1 if options.public_definition == 'v3' else 3)+(options.response_variant == 'act')
-        quote = context.quote_tick_metadata
-        tick = float(quote.raw_units_per_tick) if quote is not None else np.nan
-        parameters = []
-        for profile in profiles:
-            marketability = profile.theta_marketability_ticks
-            if public_mode in (2, 4) and np.any(pure_values) and (
-                    not np.isfinite(tick) or tick <= 0 or marketability is None
-                    or not np.isfinite(marketability) or marketability <= 0):
-                raise ValueError('public act native response requires verified tick and marketability scale')
-            parameters.append(_Profile(profile.c_price, profile.c_quantity_reduction, profile.c_queue_improvement,
-                1. if marketability is None else marketability, tick, public_mode, old_ahead, new_ahead,
-                cancel_quantity, new_quantity, old_price, side, opponent, pure, cancel_valid, new_valid))
-        self._profiles = (_Profile*len(parameters))(*parameters)
         positions = {signature.cache_key:i for i, signature in enumerate(signatures)}
         groups, modes = [], {'aggressive':0, 'retreat':1, 'queue':2}
         for group in self.groups:

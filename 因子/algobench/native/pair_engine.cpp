@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <exception>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <string>
@@ -31,6 +32,41 @@ struct Amplitude {
 };
 struct BboVariant { Amplitude aggressive, retreat; double* best; };
 
+std::uint64_t bbo_hash_slot(std::int64_t event, std::int64_t side, std::int64_t replacement, std::int64_t slots) {
+        const auto id = static_cast<std::uint64_t>(replacement);
+        auto hash = static_cast<std::uint32_t>(id ^ (id >> 32)
+            ^ (static_cast<std::uint64_t>(event)*2654435761ULL)
+            ^ (static_cast<std::uint64_t>(side)*2246822519ULL));
+        hash = (hash ^ (hash >> 16))*0x85ebca6bU;
+        hash = (hash ^ (hash >> 13))*0xc2b2ae35U;
+        return (hash ^ (hash >> 16)) & static_cast<std::uint64_t>(slots-1);
+}
+
+template<class Graph>
+void put_bbo_edge(Graph& graph, std::int64_t event, std::int64_t side, std::int64_t replacement, double score,
+                  std::int64_t action_ts, std::int64_t action_seq, std::int64_t cancel,
+                  std::int64_t new_ts, std::int64_t new_seq, std::int64_t ordinal) {
+    auto index = graph.slot(event, side, replacement);
+    auto row = graph.slot_value(index);
+    for (std::int64_t probe = 0; row >= 0 && (graph.at(0, row) != event || graph.at(1, row) != side
+            || graph.at(2, row) != replacement); ++probe) {
+        if (probe >= graph.slot_count) throw std::invalid_argument("native BBO graph hash table is full");
+        index = (index+1)&(graph.slot_count-1); row = graph.slot_value(index);
+    }
+    if (row < 0) {
+        if (graph.prepare_insert()) {
+            index = graph.slot(event, side, replacement);
+            while (graph.slot_value(index) >= 0) index = (index+1)&(graph.slot_count-1);
+        }
+        row = graph.count++; graph.slot_value(index) = row;
+        graph.at(0, row) = event; graph.at(1, row) = side; graph.at(2, row) = replacement;
+    } else if (score < graph.score(row) || (score == graph.score(row)
+            && std::tie(action_ts, action_seq, cancel) >= std::tie(graph.at(3, row), graph.at(4, row), graph.at(5, row)))) return;
+    graph.score(row) = score;
+    graph.at(3, row) = action_ts; graph.at(4, row) = action_seq; graph.at(5, row) = cancel;
+    graph.at(6, row) = new_ts; graph.at(7, row) = new_seq; graph.at(8, row) = ordinal;
+}
+
 struct BboGraph {
     std::int64_t *slots, *data;
     double* scores;
@@ -41,33 +77,18 @@ struct BboGraph {
             throw std::invalid_argument("invalid native BBO graph dimensions");
     }
     std::uint64_t slot(std::int64_t event, std::int64_t side, std::int64_t replacement) const {
-        const auto id = static_cast<std::uint64_t>(replacement);
-        auto hash = static_cast<std::uint32_t>(id ^ (id >> 32)
-            ^ (static_cast<std::uint64_t>(event)*2654435761ULL)
-            ^ (static_cast<std::uint64_t>(side)*2246822519ULL));
-        hash = (hash ^ (hash >> 16))*0x85ebca6bU;
-        hash = (hash ^ (hash >> 13))*0xc2b2ae35U;
-        return (hash ^ (hash >> 16)) & static_cast<std::uint64_t>(slot_count-1);
+        return bbo_hash_slot(event, side, replacement, slot_count);
     }
-    void put(std::int64_t event, std::int64_t side, std::int64_t replacement, double score,
+    std::int64_t& slot_value(std::int64_t index) { return slots[index]; }
+    double& score(std::int64_t row) { return scores[row]; }
+    bool prepare_insert() {
+        if (count >= capacity) throw std::invalid_argument("native BBO graph capacity exhausted");
+        return false;
+    }
+    void put(std::int64_t event, std::int64_t side, std::int64_t replacement, double value,
              std::int64_t action_ts, std::int64_t action_seq, std::int64_t cancel,
              std::int64_t new_ts, std::int64_t new_seq, std::int64_t ordinal) {
-        auto index = slot(event, side, replacement);
-        auto row = slots[index];
-        for (std::int64_t probe = 0; row >= 0 && (at(0, row) != event || at(1, row) != side
-                || at(2, row) != replacement); ++probe) {
-            if (probe >= slot_count) throw std::invalid_argument("native BBO graph hash table is full");
-            index = (index+1)&(slot_count-1); row = slots[index];
-        }
-        if (row < 0) {
-            if (count >= capacity) throw std::invalid_argument("native BBO graph capacity exhausted");
-            row = count++; slots[index] = row;
-            at(0, row) = event; at(1, row) = side; at(2, row) = replacement;
-        } else if (score < scores[row] || (score == scores[row]
-                && std::tie(action_ts, action_seq, cancel) >= std::tie(at(3, row), at(4, row), at(5, row)))) return;
-        scores[row] = score;
-        at(3, row) = action_ts; at(4, row) = action_seq; at(5, row) = cancel;
-        at(6, row) = new_ts; at(7, row) = new_seq; at(8, row) = ordinal;
+        put_bbo_edge(*this, event, side, replacement, value, action_ts, action_seq, cancel, new_ts, new_seq, ordinal);
     }
 };
 static_assert(sizeof(BboGraph) == 48);
@@ -813,16 +834,16 @@ struct ResponseProfile {
 static_assert(sizeof(ResponseProfile) == 128);
 struct ActionProfile { double values[3]; };
 
-ActionProfile response_profile(const ResponseProfile& p, const CandidateRow& row, const CandidateStock& stock) {
+ActionProfile response_profile(const ResponseProfile& p, const CandidateRow& row, const CandidateStock& stock, bool bbo = false) {
     const auto directed = row.values[9], old = stock.floating[10][row.cancel], next = stock.floating[0][row.replacement];
     const auto quantity_evidence = [](double a, double b) {
         return std::isfinite(a) && a > 0 && std::isfinite(b) && b >= 0 ? std::max(a-b, 0.0)/a : 0.0;
     };
     const auto aggressive = std::isfinite(directed) ? std::max(directed, 0.0) : 0.0;
     const auto retreat = std::isfinite(directed) ? std::max(-directed, 0.0) : 0.0;
-    ActionProfile result{{response_saturation(aggressive, p.price),
+    ActionProfile result{{bbo ? -std::expm1(-std::max(directed, 0.0)/p.price) : response_saturation(aggressive, p.price),
         std::max(response_saturation(retreat, p.price), response_saturation(quantity_evidence(old, next), p.quantity)),
-        response_saturation(quantity_evidence(p.cancel_ahead[row.cancel], p.new_ahead[row.replacement]), p.queue)}};
+        bbo ? 0.0 : response_saturation(quantity_evidence(p.cancel_ahead[row.cancel], p.new_ahead[row.replacement]), p.queue)}};
     if (p.public_mode && p.pure[row.replacement]) {
         if (p.public_mode <= 2) {
             const auto raw = old > 0 ? p.cancel_quantity[row.cancel]/old : 0.0;
@@ -852,6 +873,169 @@ static_assert(sizeof(ResponsePlanConfig) == 32);
 struct ResponseWinner { LocalWinner local; std::int64_t kind = -1, shock_sequence = -1, action_timestamp = 0; };
 static_assert(sizeof(ResponseWinner) == 80);
 
+struct BboRecord { std::int64_t integers[9]; double value; };
+static_assert(sizeof(BboRecord) == 80);
+struct OwnedBboGraph {
+    static constexpr std::int64_t block_size = 4096;
+    std::int64_t count = 0, capacity = 0, slot_count = 128;
+    std::vector<std::int64_t> slots = std::vector<std::int64_t>(slot_count, -1);
+    std::vector<std::unique_ptr<BboRecord[]>> blocks;
+    std::function<void(std::int64_t)> admit;
+    std::int64_t& at(std::int64_t column, std::int64_t row) { return blocks[row/block_size][row%block_size].integers[column]; }
+    double& score(std::int64_t row) { return blocks[row/block_size][row%block_size].value; }
+    std::int64_t& slot_value(std::int64_t index) { return slots[index]; }
+    std::uint64_t slot(std::int64_t event, std::int64_t side, std::int64_t replacement) const {
+        return bbo_hash_slot(event, side, replacement, slot_count);
+    }
+    std::int64_t retained() const { return slots.capacity()*8+capacity*sizeof(BboRecord)+blocks.capacity()*sizeof(void*); }
+    bool prepare_insert() {
+        const bool grow = count == capacity, rehash = (count+1)*2 >= slot_count;
+        const bool grow_pointers = grow && blocks.size() == blocks.capacity();
+        if (grow || rehash) admit((grow ? block_size*static_cast<std::int64_t>(sizeof(BboRecord)) : 0)
+            +(grow_pointers ? (blocks.size()+1)*sizeof(void*) : 0)
+            +(rehash ? slot_count*16 : 0));
+        if (grow) {
+            if (grow_pointers) blocks.reserve(blocks.size()+1);
+            blocks.push_back(std::make_unique<BboRecord[]>(block_size));
+            capacity += block_size;
+        }
+        if (rehash) {
+            std::vector<std::int64_t> next(slot_count*2, -1);
+            for (std::int64_t row = 0; row < count; ++row) {
+                auto index = bbo_hash_slot(at(0, row), at(1, row), at(2, row), slot_count*2);
+                while (next[index] >= 0) index = (index+1)&(slot_count*2-1);
+                next[index] = row;
+            }
+            slots.swap(next); slot_count *= 2;
+        }
+        return rehash;
+    }
+};
+
+std::pair<bool, double> bbo_response_weight(bool buying, bool own, double old_price, double submit_seq,
+        std::int64_t submit_ts, std::int64_t terminal_ts, double terminal_seq,
+        std::int64_t action_seq, std::int64_t action_ts, std::int64_t ts, std::int64_t seq,
+        double bid, double ask, bool changed, double strength, double wall_scale, double event_scale, double power) {
+    if (!((changed == buying) == own && (buying ? old_price < ask : old_price > bid)
+        && submit_seq < seq && seq < action_seq && submit_ts < ts && ts <= terminal_ts
+        && (!std::isfinite(terminal_seq) || seq <= terminal_seq))) return {false, 0};
+    const double wall = static_cast<double>(action_ts-ts)/1e9;
+    const double gap = static_cast<double>(std::max<std::int64_t>(action_seq-seq-1, 0));
+    return {true, strength*std::exp(-.5*weighted(wall/wall_scale, power)-.5*weighted(gap/event_scale, power))};
+}
+
+struct BboSpec {
+    std::int64_t signature, geometry, events, own, support_only, cache_budget;
+    double wall, event_scale, power, penalty;
+    const std::int64_t *timestamps, *sequences, *submit_timestamps, *terminal_timestamps;
+    const double *bid, *ask, *delta, *strength, *submit_sequences, *terminal_sequences, *old_price;
+    const std::uint8_t *changed, *is_limit;
+    const ResponseProfile* profile;
+};
+static_assert(sizeof(BboSpec) == 192);
+struct BboPlanConfig { std::int64_t count; const BboSpec* specs; };
+struct BboWindowRow { std::int64_t event; double weight; std::int64_t kind; };
+static_assert(sizeof(BboWindowRow) == 24);
+
+struct BboGeometry {
+    BboSpec p;
+    std::int64_t old = -1, timestamp = 0, sequence = 0, generation = 0, left = 0, right = 0;
+    std::vector<BboWindowRow> window;
+    std::int64_t positive[2] = {0, 0}, traversals = 0, hits = 0;
+    double minimum[2] = {0, 0};
+    bool cached = false;
+    explicit BboGeometry(const BboSpec& spec) : p(spec) {}
+    std::int64_t retained() const { return sizeof(BboGeometry)+window.capacity()*sizeof(BboWindowRow); }
+    std::pair<bool, double> weight(std::int64_t event, bool buy) const {
+        return bbo_response_weight(buy, p.own, p.old_price[old], p.submit_sequences[old],
+            p.submit_timestamps[old], p.terminal_timestamps[old], p.terminal_sequences[old], sequence, timestamp,
+            p.timestamps[event], p.sequences[event], p.bid[event], p.ask[event], p.changed[event], p.strength[event],
+            p.wall, p.event_scale, p.power);
+    }
+    void prepare(std::int64_t old_position, std::int64_t ts, std::int64_t seq, bool buy,
+                 const std::function<void(std::int64_t)>& admit) {
+        if (old == old_position && timestamp == ts && sequence == seq) { ++hits; return; }
+        old = old_position; timestamp = ts; sequence = seq; ++generation; ++traversals;
+        const auto lower = static_cast<std::int64_t>(std::max(static_cast<__int128>(ts)-3110000000LL,
+            static_cast<__int128>(std::numeric_limits<std::int64_t>::min())));
+        left = std::max(std::lower_bound(p.timestamps, p.timestamps+p.events, lower)-p.timestamps,
+            std::upper_bound(p.timestamps, p.timestamps+p.events, p.submit_timestamps[old])-p.timestamps);
+        right = std::max(left, std::min(std::upper_bound(p.timestamps, p.timestamps+p.events, ts)-p.timestamps,
+            std::upper_bound(p.timestamps, p.timestamps+p.events, p.terminal_timestamps[old])-p.timestamps));
+        cached = static_cast<__int128>(right-left)*sizeof(BboWindowRow) <= p.cache_budget;
+        window.clear();
+        if (!cached) return;
+        if (static_cast<std::uint64_t>(right-left) > window.capacity()) {
+            admit((right-left)*sizeof(BboWindowRow));
+            window.reserve(right-left);
+        }
+        std::fill_n(positive, 2, 0);
+        std::fill_n(minimum, 2, std::numeric_limits<double>::infinity());
+        for (auto event = left; event < right; ++event) {
+            const auto value = weight(event, buy);
+            if (!value.first) continue;
+            const std::int64_t kind = (buy ? 1 : -1)*p.delta[event] > 0 ? 0 : 1;
+            window.push_back({event, value.second, kind});
+            if (std::isfinite(value.second) && value.second > 0) {
+                ++positive[kind]; minimum[kind] = std::min(minimum[kind], value.second);
+            }
+        }
+    }
+};
+
+struct BboState {
+    BboSpec p;
+    BboGeometry& geometry;
+    std::vector<double> best;
+    OwnedBboGraph graph;
+    std::int64_t positive = 0, rejected = 0, sources = 0, generation = -1;
+    double maximum[2] = {0, 0};
+    BboState(const BboSpec& spec, BboGeometry& windows) : p(spec), geometry(windows), best(p.events*2, 0) {}
+    std::int64_t retained() const { return sizeof(BboState)+best.capacity()*8+graph.retained(); }
+    void consume(const CandidateRow& row, const ScoreComponents& components, const CandidateStock& stock) {
+        const auto old = stock.integer[4][row.cancel];
+        if (!(std::isfinite(components.score) && components.score > 0 && p.is_limit[old] && p.old_price[old] > 0)
+            || p.submit_timestamps[old] == std::numeric_limits<std::int64_t>::min()) return;
+        const auto profile = response_profile(*p.profile, row, stock, true);
+        const double amplitude[2] = {std::clamp(components.score*profile.values[0], 0.0, 1.0),
+            std::clamp(components.score*profile.values[1], 0.0, 1.0)};
+        if (!(amplitude[0] > 0 || amplitude[1] > 0)) return;
+        const bool buy = stock.side[old] == 1;
+        const auto ts = std::min(stock.integer[6][row.cancel], stock.integer[2][row.replacement]);
+        const auto seq = std::min(stock.integer[5][row.cancel], stock.integer[1][row.replacement]);
+        geometry.prepare(old, ts, seq, buy, graph.admit);
+        if (generation != geometry.generation) { generation = geometry.generation; std::fill_n(maximum, 2, 0); }
+        const auto apply = [&](const BboWindowRow& entry, bool count, bool update) {
+            const double value = entry.weight*amplitude[entry.kind];
+            if (!std::isfinite(value) || value <= 0) return;
+            if (count) {
+                ++positive;
+                if (value <= p.penalty) ++rejected;
+                else if (!p.support_only) put_bbo_edge(graph, entry.event, buy ? 0 : 1,
+                    stock.integer[0][row.replacement], value, ts, seq, stock.integer[0][old],
+                    stock.integer[2][row.replacement], stock.integer[1][row.replacement], sources++);
+            }
+            auto& previous = best[(buy ? 0 : p.events)+entry.event];
+            if (update && value > previous) previous = value;
+        };
+        if (geometry.cached && p.support_only && p.penalty == 0) {
+            for (std::int64_t kind = 0; kind < 2; ++kind) {
+                if (!std::isfinite(amplitude[kind]) || amplitude[kind] <= 0) continue;
+                const bool direct_count = geometry.minimum[kind]*amplitude[kind] > 0;
+                if (direct_count) positive += geometry.positive[kind];
+                const bool update = amplitude[kind] > maximum[kind];
+                if (!direct_count || update) for (const auto& entry : geometry.window)
+                    if (entry.kind == kind) apply(entry, !direct_count, update);
+                maximum[kind] = std::max(maximum[kind], amplitude[kind]);
+            }
+        } else if (geometry.cached) for (const auto& entry : geometry.window) apply(entry, true, true);
+        else for (auto event = geometry.left; event < geometry.right; ++event) {
+            const auto value = geometry.weight(event, buy);
+            if (value.first) apply({event, value.second, (buy ? 1 : -1)*p.delta[event] > 0 ? 0 : 1}, true, true);
+        }
+    }
+};
+
 struct NativePairPlan {
     NativeLocalPlan local;
     std::vector<GroupState> groups;
@@ -862,6 +1046,9 @@ struct NativePairPlan {
     std::vector<ResponseProfile> response_profiles;
     std::vector<ActionProfile> action_profiles;
     std::vector<ResponseWinner> response_winners;
+    std::vector<std::unique_ptr<BboGeometry>> bbo_geometries;
+    std::vector<std::unique_ptr<BboState>> bbos;
+    std::int64_t bbo_budget = 0;
     std::int64_t response_counters[3] = {0, 0, 0};
     std::vector<std::int64_t> source_rows;
     NativePairPlan(CandidateCursor& cursor, std::int64_t signatures, const Signature* parameters,
@@ -912,9 +1099,41 @@ struct NativePairPlan {
             +transforms.capacity()*sizeof(TransformSpec)+transformed_winners.capacity()*sizeof(LocalWinner);
         result += responses.capacity()*sizeof(ResponseSpec)+response_profiles.capacity()*sizeof(ResponseProfile)
             +action_profiles.capacity()*sizeof(ActionProfile)+response_winners.capacity()*sizeof(ResponseWinner);
+        result += bbo_geometries.capacity()*sizeof(void*)+bbos.capacity()*sizeof(void*);
+        for (const auto& geometry : bbo_geometries) if (geometry) result += geometry->retained();
+        for (const auto& state : bbos) result += state->retained();
         for (const auto& group : groups) result += group.retained();
         for (const auto& burst : bursts) result += burst.retained();
         return result;
+    }
+    void bind_bbo(const BboPlanConfig& config, std::int64_t budget) {
+        if (!bbos.empty() || local.cursor.cancel || local.cursor.offset || config.count < 0)
+            throw std::invalid_argument("native BBO binding requires an unconsumed pair plan");
+        auto required = static_cast<__int128>(retained())+static_cast<__int128>(config.count)
+            *(sizeof(BboState)+sizeof(BboGeometry)+1024+16);
+        for (std::int64_t i = 0; i < config.count; ++i) {
+            const auto& p = config.specs[i];
+            if (p.signature < 0 || static_cast<std::size_t>(p.signature) >= local.signatures.size()
+                || p.geometry < 0 || p.geometry >= config.count || p.events < 0 || p.cache_budget < 0 || !p.profile
+                || !(std::isfinite(p.wall) && p.wall > 0 && std::isfinite(p.event_scale) && p.event_scale > 0
+                    && std::isfinite(p.power) && p.power > 0 && std::isfinite(p.penalty) && p.penalty >= 0))
+                throw std::invalid_argument("invalid native BBO specification");
+            required += static_cast<__int128>(p.events)*16;
+        }
+        if (required > budget) throw std::length_error("native BBO state exceeds configured budget");
+        bbo_budget = budget;
+        bbo_geometries.resize(config.count);
+        bbos.reserve(config.count);
+        for (std::int64_t i = 0; i < config.count; ++i) {
+            const auto& p = config.specs[i];
+            if (!bbo_geometries[p.geometry]) bbo_geometries[p.geometry] = std::make_unique<BboGeometry>(p);
+            auto state = std::make_unique<BboState>(p, *bbo_geometries[p.geometry]);
+            state->graph.admit = [this](std::int64_t extra) {
+                if (extra < 0 || static_cast<__int128>(retained())+extra > bbo_budget)
+                    throw std::length_error("native BBO growth exceeds configured state budget");
+            };
+            bbos.push_back(std::move(state));
+        }
     }
     void bind_response(const ResponsePlanConfig& config, std::int64_t budget) {
         if (!responses.empty() || local.cursor.cancel || local.cursor.offset)
@@ -1015,6 +1234,7 @@ struct NativePairPlan {
             update_local_winner(transformed_winners[i*stock.cancels+row.cancel], row, score, stock);
         }
         consume_responses(row);
+        for (auto& state : bbos) state->consume(row, local.components[state->p.signature], stock);
         for (std::size_t s = 0; s < local.signatures.size(); ++s)
             if (local.signatures[s].sequence == 0 || local.signatures[s].sequence == sequence) ++source_rows[s];
     }
@@ -1174,6 +1394,43 @@ int pair_plan_transform_export(const void* handle, std::int64_t* indices, double
 }
 int pair_plan_bind_response(void* handle, const ResponsePlanConfig* config, std::int64_t budget) noexcept {
     return checked([&] { static_cast<NativePairPlan*>(handle)->bind_response(*config, budget); });
+}
+int pair_plan_bind_bbo(void* handle, const BboPlanConfig* config, std::int64_t budget) noexcept {
+    return checked([&] { static_cast<NativePairPlan*>(handle)->bind_bbo(*config, budget); });
+}
+int pair_plan_bbo_info(const void* handle, std::int64_t index, std::int64_t* output) noexcept {
+    return checked([&] {
+        const auto& plan = *static_cast<const NativePairPlan*>(handle);
+        if (index < 0 || static_cast<std::size_t>(index) >= plan.bbos.size())
+            throw std::invalid_argument("native BBO index outside pair plan");
+        const auto& state = *plan.bbos[index];
+        const std::int64_t values[] = {state.graph.count, state.positive, state.rejected, state.sources,
+            state.geometry.traversals, state.geometry.hits, state.retained(), state.p.events};
+        std::copy_n(values, 8, output);
+    });
+}
+int pair_plan_bbo_best(const void* handle, std::int64_t index, double* output) noexcept {
+    return checked([&] {
+        const auto& plan = *static_cast<const NativePairPlan*>(handle);
+        if (index < 0 || static_cast<std::size_t>(index) >= plan.bbos.size())
+            throw std::invalid_argument("native BBO index outside pair plan");
+        const auto& state = *plan.bbos[index];
+        std::copy(state.best.begin(), state.best.end(), output);
+    });
+}
+int pair_plan_bbo_graph(const void* handle, std::int64_t index, std::int64_t offset, std::int64_t bound,
+                         std::int64_t* integers, double* values) noexcept {
+    return checked([&] {
+        const auto& plan = *static_cast<const NativePairPlan*>(handle);
+        if (index < 0 || static_cast<std::size_t>(index) >= plan.bbos.size() || offset < 0 || bound < 0)
+            throw std::invalid_argument("invalid native BBO graph export");
+        auto& graph = plan.bbos[index]->graph;
+        const auto count = std::min(bound, std::max<std::int64_t>(graph.count-offset, 0));
+        for (std::int64_t row = 0; row < count; ++row) {
+            for (std::int64_t column = 0; column < 9; ++column) integers[column*count+row] = graph.at(column, offset+row);
+            values[row] = graph.score(offset+row);
+        }
+    });
 }
 std::int64_t pair_plan_response_count(const void* handle) noexcept {
     const auto& winners = static_cast<const NativePairPlan*>(handle)->response_winners;
@@ -1513,17 +1770,14 @@ int pair_bbo_support(std::int64_t rows, std::int64_t events, std::int64_t groups
                 || static_cast<std::uint64_t>(position) >= static_cast<std::uint64_t>(events))
                 throw std::invalid_argument("native BBO window positions are outside their axes");
             const bool buying = buy[group] != 0;
-            if (!(((changed[position] != 0) == buying) == (own != 0)
-                && (buying ? action_f[0][group] < event_f[1][position] : action_f[0][group] > event_f[0][position])
-                && action_f[1][group] < event_i[1][position] && event_i[1][position] < action_i[2][group]
-                && action_i[0][group] < event_i[0][position] && event_i[0][position] <= action_i[1][group]
-                && (!std::isfinite(action_f[2][group]) || event_i[1][position] <= action_f[2][group]))) continue;
+            const auto value = bbo_response_weight(buying, own != 0, action_f[0][group], action_f[1][group],
+                action_i[0][group], action_i[1][group], action_f[2][group], action_i[2][group], action_i[3][group],
+                event_i[0][position], event_i[1][position], event_f[0][position], event_f[1][position],
+                changed[position] != 0, event_f[3][position], theta_wall, theta_events, power);
+            if (!value.first) continue;
             ++*eligible;
             const bool chase = (buying ? 1 : -1) * event_f[2][position] > 0;
-            const double wall = static_cast<double>(action_i[3][group] - event_i[0][position]) / 1e9;
-            const double gap = static_cast<double>(std::max<std::int64_t>(action_i[2][group] - event_i[1][position] - 1, 0));
-            const double exponent = -.5 * weighted(wall / theta_wall, power) - .5 * weighted(gap / theta_events, power);
-            const double kernel = event_f[3][position] * std::exp(exponent);
+            const auto kernel = value.second;
             for (std::int64_t v = 0; v < variants; ++v) {
                 const auto& amplitude = chase ? state[v].aggressive : state[v].retreat;
                 const double response = kernel * amplitude.maximum[group];

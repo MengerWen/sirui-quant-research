@@ -1071,6 +1071,135 @@ def reference_response_stock(fixture, config, os, cs, artifacts, plan):
     return result, counts
 
 
+def stock_bbo_setup(fixture, *, variant='native', power=1., own=True, penalty=0., event_count=47):
+    from algobench.formal_pair_reducers import PairReductionPlan
+    artifacts, _ = stock_response_setup(fixture, variant=variant)
+    orders, cancels = fixture[:2]
+    base = int(orders.submit_ts_ns.min())
+    life = artifacts.lifecycle.assign(terminal_ts=pd.Timestamp(base+10**8),
+        terminal_seq=np.where(np.arange(len(orders))%3, np.nan, 10000.))
+    events, bid, ask = [], 9000., 11000.
+    for i in range(event_count):
+        events.append(dict(event_pos=i, seq=i*3+1, channel_no=1, ts=pd.Timestamp(base+i*23000),
+            best_bid_tick_pre=bid, best_ask_tick_pre=ask, event_leg='order', action_order_id=-1))
+        if i%2:
+            ask += 100. if i%4 == 1 else -100.
+        else:
+            bid += 100. if i%4 == 0 else -100.
+    cancel_rows = artifacts.event_prestate.assign(ts=cancels.cancel_ts_ns.view('datetime64[ns]'),
+        channel_no=1, best_bid_tick_pre=9000., best_ask_tick_pre=11000.)
+    event_prestate = pd.concat([pd.DataFrame(events), cancel_rows], ignore_index=True).sort_values('ts', kind='stable').reset_index(drop=True)
+    event_prestate['event_pos'] = np.arange(len(event_prestate), dtype=np.int64)
+    from algobench.formal_response_engine import IntColumnarLookup
+    context = replace(artifacts.pair_stock_context, lifecycle=IntColumnarLookup.from_frame(life, key_column='order_id'))
+    artifacts = replace(artifacts, lifecycle=life, event_prestate=event_prestate, pair_stock_context=context)
+    from algobench.formal_engine import ScoreParameters
+    params = ScoreParameters(.0003, 40., p=power, theta_marketability_ticks=2., c_price=.7,
+        c_queue_improvement=.3, c_quantity_reduction=.5, matching='match_global1to1', sequence='seq_both',
+        registered_logic='best_quote_response_own_bbo' if own else 'best_quote_response_opposite_bbo',
+        lambda42=penalty, contract_version=2)
+    return artifacts, PairReductionPlan.from_parameter_specs([('best_quote_response', params)])
+
+
+def reference_bbo_stock(fixture, config, os, cs, artifacts, specs, *, support_only):
+    from algobench.formal_pair_reducers import PairReducerSink
+    from algobench.formal_bbo_matching import BboResponseCollector
+    view, counts = stock_score_view(fixture, config, os, cs)
+    sink, cache = PairReducerSink(specs), {}
+    scored = {spec:sink._score_view_signature_arrays(view, spec, component_cache=cache) for spec in specs.signatures}
+    collectors = [BboResponseCollector(artifacts, spec.params, support_only=support_only) for spec in specs.bbo_specs]
+    for spec, collector in zip(specs.bbo_specs, collectors, strict=True):
+        collector.consume(scored[spec.signature])
+    return tuple(c.finish() for c in collectors), counts
+
+
+@pytest.mark.parametrize('own', [False, True])
+@pytest.mark.parametrize('variant,support,penalty,power', [('native', True, 0., .5), ('native', False, .001, 1.),
+    ('px', True, 0., 1.), ('act', True, 0., 2.), ('px', False, .001, 2.), ('act', False, .001, .5)])
+def test_fused_native_bbo_preserves_complete_graph_supports_counts_and_final_matching(native_settings, own, variant, support, penalty, power):
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_bbo_matching import BboResponseCollector
+    from algobench.formal_pair_native_bbo import NativeBboBundle
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
+    fixture = native_stock_fixture(code='600584' if variant != 'native' else '000001', scrambled=power != 1)
+    orders, cancels, csr, quote, spread, projection = fixture
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+    os, cs = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    artifacts, specs = stock_bbo_setup(fixture, variant=variant, power=power, own=own, penalty=penalty)
+    expected, expected_counts = reference_bbo_stock(fixture, config, os, cs, artifacts, specs, support_only=support)
+    first = None
+    for bound, cache_budget in ((7, 0), (127, None), (10000, None)):
+        with pair_native_execution(native_settings):
+            collectors = [BboResponseCollector(artifacts, spec.params, support_only=support) for spec in specs.bbo_specs]
+            cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=os,
+                cancel_segments=cs, cancel_spreads=spread, tick_projection=projection, config=config)
+            bundle = NativeBboBundle(cursor, specs.signatures, specs.bbo_specs, collectors, window_cache_bytes=cache_budget)
+            plan = NativePairReducerPlan(cursor, specs.signatures, bbos=bundle)
+            with pytest.raises(RuntimeError, match='leased'):
+                bundle.close()
+            counts = np.zeros(15, np.int64)
+            while not cursor.finished:
+                current, _ = plan.advance(bound)
+                counts += current
+            actual = plan.bbo_results()
+            plan.close()
+            bundle.close()
+            cursor.close()
+        np.testing.assert_array_equal(counts[:14], expected_counts[:14])
+        for a, b in zip(expected, actual, strict=True):
+            for name in ('positive_response_candidates', 'penalty_rejected_candidates', 'matching_graph_edges', 'matched_edges'):
+                assert a.telemetry[name] == b.telemetry[name], (name, a.telemetry, b.telemetry)
+            assert a.telemetry['positive_response_candidates'] > 0
+            comparison = frame_tolerance_comparison(a.matches, b.matches)
+            assert comparison['passed'], comparison
+            comparison = frame_tolerance_comparison(pd.DataFrame({'value':a.best_positive}), pd.DataFrame({'value':b.best_positive}))
+            assert comparison['passed'], comparison
+            if first is not None:
+                pd.testing.assert_frame_equal(first.matches, b.matches, check_exact=True)
+                np.testing.assert_array_equal(first.best_positive.view(np.uint8), b.best_positive.view(np.uint8))
+            first = b
+
+
+def test_fused_native_bbo_shares_geometry_between_public_px_and_act(native_settings):
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_factor_input import FactorInputOptions
+    from algobench.formal_bbo_matching import BboResponseCollector, consume_zero_penalty_variants
+    from algobench.formal_pair_native_bbo import NativeBboBundle
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
+    from algobench.formal_pair_reducers import PairReducerSink
+    fixture = native_stock_fixture(code='600584')
+    orders, cancels, csr, quote, spread, projection = fixture
+    artifacts, specs = stock_bbo_setup(fixture, variant='px')
+    options = FactorInputOptions(public_order_behavior=True, response_variant='act')
+    act = replace(artifacts, input_options=options, pair_stock_context=replace(artifacts.pair_stock_context, input_options=options))
+    spec = specs.bbo_specs[0]
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+    os, cs = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    view, _ = stock_score_view(fixture, config, os, cs)
+    arrays = PairReducerSink(specs)._score_view_signature_arrays(view, spec.signature, component_cache={})
+    reference = [BboResponseCollector(a, spec.params, support_only=True) for a in (artifacts, act)]
+    consume_zero_penalty_variants(reference, (arrays, arrays))
+    expected = [c.finish() for c in reference]
+    with pair_native_execution(native_settings):
+        collectors = [BboResponseCollector(a, spec.params, support_only=True) for a in (artifacts, act)]
+        cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=os, cancel_segments=cs,
+            cancel_spreads=spread, tick_projection=projection, config=config)
+        bundle = NativeBboBundle(cursor, specs.signatures, (spec, spec), collectors)
+        assert bundle._parameters[0].geometry == bundle._parameters[1].geometry
+        plan = NativePairReducerPlan(cursor, specs.signatures, bbos=bundle)
+        while not cursor.finished:
+            plan.advance(7)
+        actual = plan.bbo_results()
+        assert plan.bbo_info(0)[4] == plan.bbo_info(1)[4]
+        plan.close()
+        bundle.close()
+        cursor.close()
+    for a, b in zip(expected, actual, strict=True):
+        assert a.telemetry['positive_response_candidates'] == b.telemetry['positive_response_candidates']
+        comparison = frame_tolerance_comparison(pd.DataFrame(a.event_best), pd.DataFrame(b.event_best))
+        assert comparison['passed'], comparison
+
+
 def native_response_frames(fixture, groups, labels, indices, scores):
     orders, cancels = fixture[:2]
     frames = native_local_frames(fixture, groups, indices[:3], scores)

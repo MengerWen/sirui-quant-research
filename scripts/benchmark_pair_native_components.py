@@ -636,6 +636,64 @@ def fused_response_probe(settings, rows):
             boundary_flips=c['boundary_flips']) for c in comparisons], build_identity=identity, completed=True)
 
 
+def fused_bbo_probe(settings, rows, *, support_only=True):
+    from test_formal_pair_native import native_stock_fixture, stock_bbo_setup, reference_bbo_stock
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_bbo_matching import BboResponseCollector
+    from algobench.formal_pair_native_bbo import NativeBboBundle
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan, COUNT_NAMES
+    fixture = native_stock_fixture(code='600584', count=max(173, min(rows//250, 1000)))
+    orders, cancels, csr, quote, spread, projection = fixture
+    os, cs = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    artifacts, specs = stock_bbo_setup(fixture, variant='act', penalty=0. if support_only else .001, event_count=257)
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+    warm = native_stock_fixture(code='600584')
+    wa, wp = stock_bbo_setup(warm, variant='act', penalty=0. if support_only else .001)
+    reference_bbo_stock(warm, config, np.zeros(len(warm[0]), np.int64), np.zeros(len(warm[1]), np.int64),
+        wa, wp, support_only=support_only)
+    def reference():
+        return reference_bbo_stock(fixture, config, os, cs, artifacts, specs, support_only=support_only)
+    def optimized():
+        collectors = [BboResponseCollector(artifacts, spec.params, support_only=support_only) for spec in specs.bbo_specs]
+        cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=os, cancel_segments=cs,
+            cancel_spreads=spread, tick_projection=projection, config=config)
+        plan = bundle = None
+        try:
+            bundle = NativeBboBundle(cursor, specs.signatures, specs.bbo_specs, collectors)
+            plan = NativePairReducerPlan(cursor, specs.signatures, bbos=bundle)
+            counts = np.zeros(len(COUNT_NAMES), np.int64)
+            while not cursor.finished:
+                current, _ = plan.advance(rows)
+                counts += current
+            retained, telemetry = plan.retained_bytes(), plan.bbo_info(0).tolist()
+            return plan.bbo_results(), counts, retained, telemetry
+        finally:
+            if plan is not None:
+                plan.close()
+            if bundle is not None:
+                bundle.close()
+            cursor.close()
+    expected, before = measured(reference)
+    with pair_native_execution(settings):
+        actual, after = measured(optimized)
+        identity = current_native_library().identity
+    comparisons = []
+    for a, b in zip(expected[0], actual[0], strict=True):
+        for left, right in ((a.matches, b.matches),
+                (pd.DataFrame({'value':a.best_positive}), pd.DataFrame({'value':b.best_positive}))):
+            comparisons.append(frame_tolerance_comparison(left, right))
+        for name in ('positive_response_candidates', 'penalty_rejected_candidates', 'matching_graph_edges', 'matched_edges'):
+            if a.telemetry[name] != b.telemetry[name]:
+                raise ValueError('native BBO counts differ: '+name)
+    if not all(c['passed'] for c in comparisons) or not np.array_equal(expected[1][:14], actual[1][:14]):
+        raise ValueError('native fused BBO differs from the current Python path')
+    return dict(schema_version='pair-native-fused-bbo-component-v1', synthetic=True, orders=len(orders),
+        cancels=len(cancels), support_only=support_only, counters=dict(zip(COUNT_NAMES, map(int, actual[1]))),
+        reference=before, native=after, candidate_output_arrays=0, native_retained_bytes=actual[2], bbo_info=actual[3],
+        comparisons=[dict(passed=c['passed'], columns=c['columns'], discrete_differences=c['discrete_differences'],
+            boundary_flips=c['boundary_flips']) for c in comparisons], build_identity=identity, completed=True)
+
+
 def reference_score(data, specs):
     view = PairCandidateBatchView.from_arrays(data, metadata={})
     sink, cache = PairReducerSink(PairReductionPlan(tuple(specs))), {}
@@ -651,7 +709,8 @@ def main():
         'bbo-graph':bbo_graph_probe, 'candidate':candidate_probe, 'fused-local':fused_local_probe,
         'fused-groups':lambda settings, rows:fused_local_probe(settings, rows, grouped=True),
         'fused-burst':lambda settings, rows:fused_local_probe(settings, rows, burst=True),
-        'fused-transforms':fused_transform_probe, 'fused-response':fused_response_probe}
+        'fused-transforms':fused_transform_probe, 'fused-response':fused_response_probe,
+        'fused-bbo':fused_bbo_probe, 'fused-bbo-matching':lambda settings, rows:fused_bbo_probe(settings, rows, support_only=False)}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-manifest', required=True)
     parser.add_argument('--output', type=Path, required=True)

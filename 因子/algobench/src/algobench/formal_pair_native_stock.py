@@ -191,6 +191,7 @@ class NativeLocalReducerPlan:
         budget = settings.maximum_workspace_bytes if state_budget is None else state_budget
         if type(budget) is not int or budget < 1:
             raise ValueError('native local reducer state budget must be a positive integer')
+        self._state_budget = budget
         parameters = (_Signature*len(self.signatures))(*[_signature_parameter(s) for s in self.signatures])
         displayed = np.asarray([s.display_only for s in self.signatures], np.uint8)
         visible = np.ones(len(cursor.orders), np.uint8) if order_displayed is None else _array(
@@ -248,7 +249,7 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
 
     _plan_prefix = 'pair_plan'
 
-    def __init__(self, cursor, signatures, *, group_specs=(), burst_specs=(), transforms=(), responses=None,
+    def __init__(self, cursor, signatures, *, group_specs=(), burst_specs=(), transforms=(), responses=None, bbos=None,
             order_displayed=None, state_budget=None):
         signatures = tuple(signatures)
         self.group_specs = tuple(group_specs)
@@ -256,6 +257,10 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
         if responses is not None and (responses.orders is not cursor.orders or responses.cancels is not cursor.cancels):
             raise ValueError('native response bundle belongs to a different stock cursor')
         self._response_bundle = responses
+        if bbos is not None and (bbos.orders is not cursor.orders or bbos.cancels is not cursor.cancels):
+            raise ValueError('native BBO bundle belongs to a different stock cursor')
+        self._bbo_bundle = bbos
+        self._bbo_results = None
         self.response_groups = () if responses is None else responses.groups
         self.response_source_labels = () if responses is None else responses.source_labels
         transforms = tuple(transforms)
@@ -287,29 +292,90 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
         budget -= sum(a.nbytes for a in self._transform_aux)
         if self._response_bundle is not None:
             budget -= self._response_bundle.retained_bytes()
+        if self._bbo_bundle is not None:
+            budget -= self._bbo_bundle.retained_bytes()
         self.native.check(self.native.library.pair_plan_create(self.cursor._handle, len(self.signatures),
             parameters, _pointer(displayed), _pointer(visible), len(self.group_specs),
             _pointer(self._group_parameters), len(self.burst_specs), _pointer(self._burst_parameters),
             len(self.transform_specs), self._transform_parameters, budget,
             ct.byref(self._handle)))
-        if self._response_bundle is not None:
-            try:
-                self.native.check(self.native.library.pair_plan_bind_response(self._handle,
-                    ct.byref(self._response_bundle.config), budget))
-                self._response_bundle.acquire()
-                self._native_borrowed = (self._response_bundle,)
-            except BaseException:
-                self.native.library.pair_plan_destroy(self._handle)
-                raise
+        borrowed = []
+        try:
+            for bundle, name in ((self._response_bundle, 'response'), (self._bbo_bundle, 'bbo')):
+                if bundle is None:
+                    continue
+                self.native.check(getattr(self.native.library, 'pair_plan_bind_'+name)(self._handle,
+                    ct.byref(bundle.config), budget))
+                bundle.acquire()
+                borrowed.append(bundle)
+            self._native_borrowed = tuple(borrowed)
+        except BaseException:
+            for bundle in borrowed:
+                bundle.release()
+            self.native.library.pair_plan_destroy(self._handle)
+            raise
 
     def retained_bytes(self):
         base = super().retained_bytes()
-        return base+(self._response_bundle.retained_bytes() if base and self._response_bundle is not None else 0)
+        return base+(sum(bundle.retained_bytes() for bundle in (self._response_bundle, self._bbo_bundle)
+            if bundle is not None) if base else 0)
 
     def close(self):
         super().close()
         self._response_bundle = None
+        self._bbo_bundle = None
         self._native_borrowed = ()
+
+    def bbo_info(self, index):
+        if not self._release.alive:
+            raise RuntimeError('native pair reducer is closed')
+        output = np.empty(8, np.int64)
+        self.native.check(self.native.library.pair_plan_bbo_info(self._handle, index, _pointer(output)))
+        return output
+
+    def bbo_graph_chunks(self, index):
+        count = int(self.bbo_info(index)[0])
+        limit = current_pair_native_execution().maximum_workspace_bytes//80
+        if limit < 1:
+            raise MemoryError('native BBO graph export cannot fit one edge')
+        for offset in range(0, count, limit):
+            rows = min(limit, count-offset)
+            integers, scores = np.empty((9, rows), np.int64), np.empty(rows)
+            self.native.check(self.native.library.pair_plan_bbo_graph(self._handle, index, offset, rows,
+                _pointer(integers), _pointer(scores)))
+            yield integers, scores
+
+    def bbo_results(self):
+        from .formal_bbo_matching import BboEdgeAccumulator
+        if self._bbo_results is not None:
+            return self._bbo_results
+        if not self.cursor.finished or self._bbo_bundle is None:
+            raise RuntimeError('native BBO results require a complete candidate cursor and bound collectors')
+        results = []
+        for index, collector in enumerate(self._bbo_bundle.collectors):
+            info = self.bbo_info(index)
+            count = int(info[0])
+            if len(collector.ts)*16 > current_pair_native_execution().maximum_workspace_bytes:
+                raise MemoryError('native BBO event support export exceeds output workspace')
+            self.native.check(self.native.library.pair_plan_bbo_best(self._handle, index, _pointer(collector.best)))
+            collector.positive_count, collector.rejected_count = int(info[1]), int(info[2])
+            if not collector.support_only and count:
+                if count*80+self.retained_bytes() > self._state_budget:
+                    raise MemoryError('native BBO final graph transfer exceeds reducer state budget')
+                graph = BboEdgeAccumulator()
+                graph.data, graph.scores = np.empty((9, count), np.int64), np.empty(count)
+                graph.count, graph.source_count = count, int(info[3])
+                offset = 0
+                for integers, scores in self.bbo_graph_chunks(index):
+                    graph.data[:, offset:offset+len(scores)], graph.scores[offset:offset+len(scores)] = integers, scores
+                    offset += len(scores)
+                collector._accumulator = graph
+            result = collector.finish()
+            result.telemetry['native_fused'] = dict(window_traversals=int(info[4]), window_cache_hits=int(info[5]),
+                retained_bytes=int(info[6]), component_clock_collected=False)
+            results.append(result)
+        self._bbo_results = tuple(results)
+        return self._bbo_results
 
     def response_snapshot(self):
         if not self._release.alive:
