@@ -548,7 +548,19 @@ def build_event_prestate_accelerated(
         _attach_post_state(result, windows, events, output, top_n=int(top_n),
             trade_lookback_ms=int(trade_lookback_ms), columns=event_prestate_columns,
             replay_inputs=replay_inputs if compact_topn else None)
-    return attach_replay_metadata(result, replay_options, accelerated=True, plan=replay_plan)
+    projected = attach_replay_metadata(result, replay_options, accelerated=True, plan=replay_plan)
+    if _column_hashes is not None and projected is not result:
+        positions = result.index.get_indexer(projected.index)
+        if np.any(positions < 0):
+            raise ValueError('observable prestate projection lost source row identities')
+        for name, hashes in tuple(_column_hashes.items()):
+            if name == 'qty':
+                del _column_hashes[name]
+            else:
+                selected = hashes[positions]
+                selected.setflags(write=False)
+                _column_hashes[name] = selected
+    return projected
 
 
 def build_event_prestate_with_depth_accelerated(

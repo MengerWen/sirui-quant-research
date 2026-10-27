@@ -3287,8 +3287,6 @@ class _SharedArtifactBuild:
                 self.windows = projected
                 if projected.canonical_block is not None:
                     self.canonical_events = projected.canonical_block
-                self.prestate_column_hashes = None
-                self.lifecycle_column_hashes = None
             return value
 
         def resolved_quote_metadata() -> QuoteTickMetadata:

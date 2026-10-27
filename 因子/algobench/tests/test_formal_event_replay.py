@@ -18,6 +18,39 @@ from algobench.replay_options import ReplayOptions
 DAY = "2024-01-02"
 
 
+def test_observable_shared_exactness_reuses_only_matching_table_hashes(monkeypatch):
+    import algobench.formal_engine as module
+    from algobench.formal_artifact_graph import Artifact
+    from algobench.cancel_phase_panel import WINDOW
+    original = module.frame_exactness_identities
+    reused = []
+
+    def checked(frame, projections, **kwargs):
+        actual = original(frame, projections, **kwargs)
+        supplied = kwargs.get('_column_hashes')
+        if supplied:
+            reused.append(set(supplied))
+            uncached = {key:value for key,value in kwargs.items() if key != '_column_hashes'}
+            assert actual == original(frame, projections, **uncached)
+        return actual
+
+    monkeypatch.setattr(module, 'frame_exactness_identities', checked)
+    events = pd.DataFrame([
+        _event(1, '09:29:59.999', 'order', order_id=900, qty=100, price_tick=101, side='S', ord_type='L'),
+        _event(2, '09:30:00.000', 'order', order_id=10, qty=100, price_tick=0, side='B', ord_type='M'),
+        _event(3, '09:30:00.010', 'trade', bid_id=10, ask_id=900, qty=40, price_tick=101),
+        _event(4, '09:30:00.010', 'cancel', order_id=10, qty=60, side='B'),
+        _event(5, '09:30:00.100', 'order', order_id=20, qty=100, price_tick=99, side='B', ord_type='L'),
+        _event(6, '09:30:00.200', 'cancel', order_id=20, qty=100, side='B'),
+    ])
+    result = module.build_shared_artifacts(canonicalize_event_block(events, window_spec=WINDOW), window_spec=WINDOW,
+        event_replay_mode='fused', replay_options=ReplayOptions.corrected(),
+        required_artifacts=(Artifact.PRESTATE, Artifact.LIFECYCLE, Artifact.ORDER_PRESTATE),
+        capture_exactness_evidence=True)
+    assert result.event_prestate.attrs.get('szse_observable_projection')
+    assert len(reused) >= 2
+
+
 def _event(
     seq: int,
     time: str,
