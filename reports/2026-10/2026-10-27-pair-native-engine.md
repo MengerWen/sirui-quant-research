@@ -221,7 +221,17 @@ Windows 64 通过、119 原生项跳过；两台各 183 通过（wenjie 5.13、w
 
 ### 待完成工作
 
-基础条件与 general 窗口枚举、有惩罚 BBO 生产图、完整响应评估和模板库、transform、F42、最终输出与全部归约的单循环融合尚未完成。F40 候选、矩形稀疏匹配、split/merge 和 burst 数值状态已迁移，输入准备、图编排、遥测和候选列物化仍需合并到最终逐股循环。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+### E3：响应窗口、触发排除与动作缓存
+
+`1095237b8d6dc4e992721662f3f0a8e421244971` 已进入本机 main、推送，并在两台本线 `/tmp` 检出同步、构建和运行。复用评核以 `_time_weighted_batch_lookup`、`_time_weighted_range_winners_impl`、`_time_weighted_excluding_winners_impl` 为准：借用现有 weighted/RMQ 和 dense/sparse StrengthColumn，不复制整套索引；C++ 合并窗口边界、最晚同分赢家、完整 int64 触发订单排除及精确时间核。固定容量缓存仅保存未排除的动作赢家与原始分数，触发命中后按现行 Numba 窗口重查规则处理；容量不足只增加重算。查询与索引保留内存分别计入批预算和 evaluator retained_bytes，句柄销毁后释放缓存。
+
+Windows 默认关闭检查 46 通过、126 原生项跳过；两台各 190 通过（wenjie 5.02 秒、wangly 4.89 秒）。新增覆盖 int32/int64 RMQ、dense/sparse 强度、0/224/65536 字节缓存预算、无冲击规则、空窗、被剪枝候选、超 2^53 触发订单、错误输入和四线程共用句柄。冷/热及不同缓存容量的赢家和冲击序号精确一致；合成原始分数最大相对误差为 0，边界翻转为空。
+
+250,000 合成候选、2053 个冲击、3 条规则：当前 Python/Numba 完整查询 CPU 0.066048762 秒、墙钟 0.066051800 秒；C++ 冷入口含索引检查和缓存分配为 0.058900833/0.058901230 秒，约降 10.8%；热入口为 0.054891708/0.054892369 秒，约降 16.9%。本例缓存保留 58,720,592 字节，不能用这组重复动作分布代替真实重股性能。两台源码 SHA `2cfa9203f50562103057384791f941a1fba86d7cf1566b6bc954eee08d0af717`、库 SHA `4213c34f5f74cb8216fd792cb8b0fc2d8a0b517eeaeaade1015606bcac7f3e35` 相同。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r11.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r11.json)、[计时与比较](2026-10-27-pair-native-engine-evidence/wangly-response-query-cpu-r11.json)、[wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-response-query-guard-r11.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-response-query-guard-r11.json)保留完整记录。
+
+### 待完成工作
+
+基础条件与 general 窗口枚举、有惩罚 BBO 生产图、完整响应归约和模板库、transform、F42、最终输出与全部归约的单循环融合尚未完成。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态和 p=1 微秒对齐的响应查询已迁移，输入准备、图编排、遥测和候选列物化仍需合并到最终逐股循环。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
 
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
 
