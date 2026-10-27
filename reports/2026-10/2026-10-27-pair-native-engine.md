@@ -218,3 +218,7 @@ r52 使用 `1ded6b790d39fa820db0201d740775b1ef4e4b79`，000988、002565、300502
 集成由两市场线修改各自入口；本线没有改动 `formal_engine.py`、评分装配、聚合或市场定参编排。需要市场线显式构造 `PairNativeExecution(enabled=True, fused_stock=True, build_manifest=..., threads=..., ledger=现有共享账本, ...)`，通过 `pair_native_execution` 包住股票计算；并把结果 `native_pair_engine.identity` 纳入业务代码身份。
 
 父任务、root、工作分区、借用索引和最终 NumPy 图的预约须一起进入原资源模型；股内原生并行不能与旧配对分片叠加。重股参数须按实际内存需求准入，不使用有损图上限。构建和库身份失败直接报错，关闭执行配置恢复 Python；不会静默切换或吞错。完整 344 列、沪市各级定参与最终三日端到端速度门由市场线在集成后执行，本任务没有运行这些流程。
+
+### 真实候选逐值验收的复用决定
+
+`benchmark_pair_native_real_components.py` 复用 E3 已验证的 `reference_stock_candidates`、`NativeCandidateCursor.next`、`_candidate_record_batch`、`PairReducerSink._score_view_signature_arrays` 与 `score_many`，在真实输入上接同一份列数组，不新增枚举、门槛或打分算法。上下文和网关复用 `run_szse` / `prepared_axes`，审计与候选/打分 CPU 分开计时。只取最多 32 个撤单且原始窗口上界不超过 100 万位置；验收时的候选数组只在 RAM 内保留，输出仅含计数、身份、误差与异常。该入口尚待实际执行，不能以代码已提供代替通过。
