@@ -1,0 +1,21 @@
+{
+  "schema_version": "pair-native-retained-evidence-v1",
+  "account": "wenjie",
+  "utc": "2026-10-27T17:56:26.606379+00:00",
+  "purpose": "Completed full 001391 pair counts, timing and reducer identities before downstream scoring; integration reads this bounded stage receipt.",
+  "review_by": "2026-11-27",
+  "code_revision": "3e9448e0c71890c30562b5f93975bb8cdf4dd475",
+  "raw_data": false,
+  "files": [
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/e4-szse-001391-r64/native-pair-checkpoint.json",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r71/native-pair-checkpoint.json.gz",
+      "bytes": 4918,
+      "sha256": "5e7e5b732dcfa2bfee948f50310095a11d2c7658fa0f4f2c5b8972cef801d03d",
+      "unpacked_bytes": 25734,
+      "unpacked_sha256": "ee969dedee511f035fca0eb342ecf1ef02a1d81c8544ff2df293b27625505cf1"
+    }
+  ],
+  "bytes": 4918,
+  "build_and_parameters": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/receipt.json"
+}
