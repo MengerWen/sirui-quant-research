@@ -32,7 +32,7 @@ def worker(values):
     ledger = ResourceLedger(ledger_path,16,80*1024**3)
     settings = PairNativeExecution(True,manifest,threads=threads,ledger=ledger,fused_stock=True,
         maximum_workspace_bytes=512*1024**2,maximum_state_bytes=16*1024**3)
-    args = SimpleNamespace(date='2026-03-19',code=code,runtime=Path(runtime),parameter_sources=Path(sources),hot=hot,
+    args = SimpleNamespace(date='2026-03-19',code=code,runtime=Path(runtime),parameter_sources=None if sources is None else Path(sources),hot=hot,
         reference_only=False,bounded_python=True,profile_pair=False,counterfactual=False)
     lease = ledger.acquire(1,28*1024**3,label='pair-native-determinism-stock')
     while lease is None:
@@ -42,12 +42,13 @@ def worker(values):
         result = run_szse(args,settings,ledger)
     (hot/'result.json').write_text(json.dumps(result,ensure_ascii=False,default=encode)+'\n',encoding='utf-8')
     return dict(code=code,mode=mode,bits=result['native_bit_identity'],modes=result['modes'],
-        bounded_python=result['bounded_python'],queries=result['queries'])
+        bounded_python=result['bounded_python'],queries=result['queries'],input_identity=result['input_identity'])
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('runtime','parameter-sources','build-manifest','hot','output'): parser.add_argument('--'+name,type=Path,required=True)
+    for name in ('runtime','build-manifest','hot','output'): parser.add_argument('--'+name,type=Path,required=True)
+    parser.add_argument('--parameter-sources',type=Path)
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--codes',nargs='+',default=['000988','002565','300502'])
     args = parser.parse_args()
@@ -57,13 +58,17 @@ def main():
     args.hot.mkdir(parents=True)
     ledger_path = str(args.hot/'compute-ledger')
     def jobs(mode,threads,codes):
-        return [(code,mode,str(args.hot),str(args.runtime),str(args.parameter_sources),str(args.build_manifest),threads,ledger_path)
+        return [(code,mode,str(args.hot),str(args.runtime),None if args.parameter_sources is None else str(args.parameter_sources),str(args.build_manifest),threads,ledger_path)
             for code in codes]
     sequential = [worker(value) for value in jobs('one-process-one-thread',1,args.codes)]
     with ProcessPoolExecutor(max_workers=2,mp_context=multiprocessing.get_context('spawn')) as pool:
         concurrent = list(pool.map(worker,jobs('two-processes-sixteen-threads',16,list(reversed(args.codes)))))
     reference = {row['code']:row['bits'] for row in sequential}
-    comparisons = [dict(code=row['code'],passed=row['bits'] == reference[row['code']]) for row in concurrent]
+    inputs = {row['code']:row['input_identity'] for row in sequential}
+    comparisons = [dict(code=row['code'],output_bytes_equal=row['bits'] == reference[row['code']],
+        input_identity_equal=row['input_identity'] is not None and row['input_identity'] == inputs[row['code']],
+        passed=row['bits'] == reference[row['code']] and row['input_identity'] is not None
+            and row['input_identity'] == inputs[row['code']]) for row in concurrent]
     payload = dict(schema_version='pair-native-real-stock-determinism-v1',revision=revision,
         orders=[args.codes,list(reversed(args.codes))],processes=[1,2],threads=[1,16],
         comparisons=comparisons,passed=all(row['passed'] for row in comparisons),runs=sequential+concurrent,

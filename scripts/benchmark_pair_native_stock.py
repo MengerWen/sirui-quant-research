@@ -347,6 +347,7 @@ def run_szse(args, settings, ledger):
         bits = None if 'native' not in outputs else dict(formal=frame_bit_identity(outputs['native'][0]['row']),
             pair=stream_bit_identity(outputs['native'][1]['result']))
         return dict(read=read_timing,queries=queries,modes=rows,comparisons=comparisons,bounded_python=bounded,boundaries=boundaries,native_bit_identity=bits,
+            input_identity=next(iter(outputs.values()))[0].get('exactness_evidence',{}).get('input_tables'),
             runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest(),runtime_content_sha256=runtime['bundle_content_sha256'],feature_manifest=str(manifest),preregister=str(registry))
 
 
