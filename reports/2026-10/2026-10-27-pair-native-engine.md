@@ -6,7 +6,7 @@
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
 - 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
-- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `bd3589b50a5e69adeaa3020e54a06426a8b12d71`。基础检出约 30 MiB，包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
+- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027` 当前为 `bd3589b50a5e69adeaa3020e54a06426a8b12d71`，`/tmp/wangly-pair-engine-20261027` 为 `d924446884745192b1c9e7b93cf9e5eca59159e4`。基础检出约 30 MiB，包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
 - 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
 - 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
 - 重计算和构建通过 `heavy_task` 串行；100 GiB scope、16 核账户总预算。输入只驻留公司服务器内存；持久结果只留有界派生比较、身份、计数、资源与编译凭证。
@@ -213,7 +213,11 @@ Windows 64 通过、119 原生项跳过；两台各 183 通过（wenjie 5.13、w
 | 响应时间核 | 0.007929001 | 0.003965935 | 约降 50.0% |
 | 三组动作通道，含共同 lookup | 0.047319894 | 0.098356575 | 增加约 107.9%，需继续处理 |
 
-三项 E1 均通过，最大相对误差均为 0，离散差异与边界翻转为空；比较在计时外。[原始计时与逐列比较](2026-10-27-pair-native-engine-evidence/wangly-response-cpu-r09.json)保留回退结果。动作通道正在补充分量级参数复用并重测；没有把该项回退当成验收完成的性能结论。
+三项 E1 均通过，最大相对误差均为 0，离散差异与边界翻转为空；比较在计时外。[原始计时与逐列比较](2026-10-27-pair-native-engine-evidence/wangly-response-cpu-r09.json)保留实际运行记录。
+
+`d924446884745192b1c9e7b93cf9e5eca59159e4` 增加跨签名的价格、数量、排队分量复用，已进入本机 main、推送并在 wangly 本线检出运行。250,000 行、三组部分共享参数、含共同 lookup 的动作通道 CPU 为当前参照 0.047302564 秒、C++ 0.034842175 秒，约降 26.3%；墙钟 0.047317997/0.034844043 秒。受影响的 10 项检查通过（115 项未选，0.87 秒），全部通道 E1 通过、最大相对误差 0、无离散差异和边界翻转。分量复用不改变参数、公式和签名输出顺序。
+
+本次源码 SHA `87f087a72e9a78fd2807ba2dfde89ebd5caa315794038979e70e8b399f34875b`，库 SHA `6315920d10a742127f76fd7f3c72c837a7f667829c81dce961c3c4db19ef90ea`。[构建](2026-10-27-pair-native-engine-evidence/wangly-build-r10.json)、[计时与比较](2026-10-27-pair-native-engine-evidence/wangly-response-cpu-r10.json)、[guard](2026-10-27-pair-native-engine-evidence/wangly-response-guard-r10.json)保留实际版本与资源记录；首次 heavy_task 繁忙后按锁排队，未改动市场线运行检出。
 
 ### 待完成工作
 
