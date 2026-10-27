@@ -1,0 +1,448 @@
+{
+  "schema_version": "pair-bbo-interval-profile-v1",
+  "synthetic": true,
+  "records": {
+    "reference": {
+      "samples": [
+        {
+          "wall_seconds": 0.2054552659392357,
+          "cpu_seconds": 0.205178223,
+          "effective_cores": 0.9986515656438923
+        },
+        {
+          "wall_seconds": 0.2878701612353325,
+          "cpu_seconds": 0.28786260799999985,
+          "effective_cores": 0.9999737616594223
+        },
+        {
+          "wall_seconds": 0.19746863655745983,
+          "cpu_seconds": 0.19745693199999992,
+          "effective_cores": 0.9999407270052401
+        }
+      ],
+      "profile": [
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/tests/test_formal_pair_native.py",
+          "line": 619,
+          "function": "bbo_graph_fixture",
+          "calls": 1,
+          "self_cpu": 0.000290158,
+          "cumulative_cpu": 0.527059295
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_interval.py",
+          "line": 121,
+          "function": "append_ranges",
+          "calls": 2,
+          "self_cpu": 0.353840926,
+          "cumulative_cpu": 0.52642095
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_interval.py",
+          "line": 67,
+          "function": "_reserve",
+          "calls": 2,
+          "self_cpu": 0.161236489,
+          "cumulative_cpu": 0.161286481
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "line": 448,
+          "function": "_reserve",
+          "calls": 2,
+          "self_cpu": 0.009776115,
+          "cumulative_cpu": 0.011000256
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/numeric.py",
+          "line": 323,
+          "function": "full",
+          "calls": 5,
+          "self_cpu": 0.00115615,
+          "cumulative_cpu": 0.0011761
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_interval.py",
+          "line": 108,
+          "function": "_encoding",
+          "calls": 2,
+          "self_cpu": 2.572e-05,
+          "cumulative_cpu": 0.000208385
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 3827,
+          "function": "get_indexer",
+          "calls": 1,
+          "self_cpu": 1.3831e-05,
+          "cumulative_cpu": 0.00017847500000000001
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_interval.py",
+          "line": 83,
+          "function": "__init__",
+          "calls": 1,
+          "self_cpu": 2.5321e-05,
+          "cumulative_cpu": 0.00016032400000000002
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 475,
+          "function": "__new__",
+          "calls": 2,
+          "self_cpu": 2.8552e-05,
+          "cumulative_cpu": 0.00013603400000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method numpy.empty>",
+          "calls": 17,
+          "self_cpu": 0.000108863,
+          "cumulative_cpu": 0.000108863
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+          "line": 66,
+          "function": "_wrapreduction",
+          "calls": 20,
+          "self_cpu": 2.7701e-05,
+          "cumulative_cpu": 7.7011e-05
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+          "line": 3287,
+          "function": "prod",
+          "calls": 18,
+          "self_cpu": 1.0870000000000001e-05,
+          "cumulative_cpu": 7.327100000000001e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+          "calls": 22,
+          "self_cpu": 7.095e-05,
+          "cumulative_cpu": 7.095e-05
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 6725,
+          "function": "_maybe_cast_listlike_indexer",
+          "calls": 1,
+          "self_cpu": 4.26e-06,
+          "cumulative_cpu": 5.5031e-05
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 6324,
+          "function": "_index_as_unique",
+          "calls": 1,
+          "self_cpu": 1.6600000000000002e-06,
+          "cumulative_cpu": 5.4621000000000004e-05
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+          "line": 2436,
+          "function": "any",
+          "calls": 2,
+          "self_cpu": 8.081000000000001e-06,
+          "cumulative_cpu": 5.3232e-05
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 2320,
+          "function": "is_unique",
+          "calls": 1,
+          "self_cpu": 1.7440000000000002e-05,
+          "cumulative_cpu": 5.2961e-05
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 7659,
+          "function": "ensure_index",
+          "calls": 1,
+          "self_cpu": 3.5500000000000003e-06,
+          "cumulative_cpu": 5.0441e-05
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/lib/_index_tricks_impl.py",
+          "line": 343,
+          "function": "__getitem__",
+          "calls": 2,
+          "self_cpu": 3.6291e-05,
+          "cumulative_cpu": 4.5791e-05
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/_ufunc_config.py",
+          "line": 496,
+          "function": "inner",
+          "calls": 1,
+          "self_cpu": 4.0381000000000005e-05,
+          "cumulative_cpu": 4.5171000000000005e-05
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+          "line": 86,
+          "function": "_wrapreduction_any_all",
+          "calls": 2,
+          "self_cpu": 1.2901e-05,
+          "cumulative_cpu": 4.5151e-05
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/construction.py",
+          "line": 517,
+          "function": "sanitize_array",
+          "calls": 2,
+          "self_cpu": 2.5351000000000002e-05,
+          "cumulative_cpu": 4.1261000000000004e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 86,
+          "self_cpu": 2.178e-05,
+          "cumulative_cpu": 4.003e-05
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 843,
+          "function": "_engine",
+          "calls": 1,
+          "self_cpu": 1.3411000000000001e-05,
+          "cumulative_cpu": 3.5521e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+          "calls": 1,
+          "self_cpu": 2.464e-05,
+          "cumulative_cpu": 2.464e-05
+        }
+      ]
+    },
+    "native": {
+      "samples": [
+        {
+          "wall_seconds": 0.29683499597012997,
+          "cpu_seconds": 0.2968165260000002,
+          "effective_cores": 0.9999377769791954
+        },
+        {
+          "wall_seconds": 0.48958272486925125,
+          "cpu_seconds": 0.489545761,
+          "effective_cores": 0.9999244992370573
+        },
+        {
+          "wall_seconds": 0.17494473420083523,
+          "cpu_seconds": 0.17487695800000003,
+          "effective_cores": 0.9996125850763968
+        }
+      ],
+      "profile": [
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/tests/test_formal_pair_native.py",
+          "line": 619,
+          "function": "bbo_graph_fixture",
+          "calls": 1,
+          "self_cpu": 0.000303429,
+          "cumulative_cpu": 0.012704728
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_interval.py",
+          "line": 121,
+          "function": "append_ranges",
+          "calls": 2,
+          "self_cpu": 5.4263000000000005e-05,
+          "cumulative_cpu": 0.011999891
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_native.py",
+          "line": 123,
+          "function": "accumulate_intervals",
+          "calls": 2,
+          "self_cpu": 0.008045263,
+          "cumulative_cpu": 0.008307608000000001
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "line": 448,
+          "function": "_reserve",
+          "calls": 2,
+          "self_cpu": 0.0010357460000000001,
+          "cumulative_cpu": 0.0025467930000000003
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/numeric.py",
+          "line": 323,
+          "function": "full",
+          "calls": 5,
+          "self_cpu": 0.001014055,
+          "cumulative_cpu": 0.001020965
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_interval.py",
+          "line": 67,
+          "function": "_reserve",
+          "calls": 2,
+          "self_cpu": 0.0007937,
+          "cumulative_cpu": 0.0008260110000000001
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_native.py",
+          "line": 34,
+          "function": "rehash_edges",
+          "calls": 2,
+          "self_cpu": 0.000277087,
+          "cumulative_cpu": 0.00046457100000000005
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_interval.py",
+          "line": 108,
+          "function": "_encoding",
+          "calls": 2,
+          "self_cpu": 2.358e-05,
+          "cumulative_cpu": 0.000218025
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_pair_native.py",
+          "line": 189,
+          "function": "current_native_library",
+          "calls": 4,
+          "self_cpu": 2.1571e-05,
+          "cumulative_cpu": 0.000206905
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_interval.py",
+          "line": 83,
+          "function": "__init__",
+          "calls": 1,
+          "self_cpu": 2.839e-05,
+          "cumulative_cpu": 0.000193494
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 3827,
+          "function": "get_indexer",
+          "calls": 1,
+          "self_cpu": 1.535e-05,
+          "cumulative_cpu": 0.000191315
+        },
+        {
+          "file": "/usr/lib/python3.14/pathlib/__init__.py",
+          "line": 933,
+          "function": "resolve",
+          "calls": 4,
+          "self_cpu": 8.750000000000001e-06,
+          "cumulative_cpu": 0.00015300400000000001
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 475,
+          "function": "__new__",
+          "calls": 2,
+          "self_cpu": 3.5191e-05,
+          "cumulative_cpu": 0.000148504
+        },
+        {
+          "file": "<frozen posixpath>",
+          "line": 388,
+          "function": "realpath",
+          "calls": 4,
+          "self_cpu": 4.5412000000000005e-05,
+          "cumulative_cpu": 0.000135114
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_pair_native.py",
+          "line": 203,
+          "function": "_pointer",
+          "calls": 58,
+          "self_cpu": 8.8232e-05,
+          "cumulative_cpu": 0.00011541200000000001
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_native.py",
+          "line": 25,
+          "function": "_pointers",
+          "calls": 6,
+          "self_cpu": 2.7530000000000002e-05,
+          "cumulative_cpu": 0.000102712
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+          "line": 3287,
+          "function": "prod",
+          "calls": 18,
+          "self_cpu": 1.1380000000000001e-05,
+          "cumulative_cpu": 8.435200000000001e-05
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+          "line": 66,
+          "function": "_wrapreduction",
+          "calls": 20,
+          "self_cpu": 3.23e-05,
+          "cumulative_cpu": 7.9972e-05
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_native.py",
+          "line": 14,
+          "function": "_graph",
+          "calls": 6,
+          "self_cpu": 3.8282000000000004e-05,
+          "cumulative_cpu": 7.799200000000001e-05
+        },
+        {
+          "file": "/tmp/wangly-pair-engine-20261027/\u56e0\u5b50/algobench/src/algobench/formal_bbo_native.py",
+          "line": 26,
+          "function": "<genexpr>",
+          "calls": 44,
+          "self_cpu": 8.3e-06,
+          "cumulative_cpu": 7.4672e-05
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 6324,
+          "function": "_index_as_unique",
+          "calls": 1,
+          "self_cpu": 2.0500000000000003e-06,
+          "cumulative_cpu": 6.8452e-05
+        },
+        {
+          "file": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 2320,
+          "function": "is_unique",
+          "calls": 1,
+          "self_cpu": 2.2361e-05,
+          "cumulative_cpu": 6.6402e-05
+        },
+        {
+          "file": "/usr/lib/python3.14/pathlib/__init__.py",
+          "line": 250,
+          "function": "__str__",
+          "calls": 8,
+          "self_cpu": 2.0941e-05,
+          "cumulative_cpu": 6.0331e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method numpy.empty>",
+          "calls": 21,
+          "self_cpu": 5.3491e-05,
+          "cumulative_cpu": 5.3491e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method posix.fspath>",
+          "calls": 12,
+          "self_cpu": 3.531e-06,
+          "cumulative_cpu": 5.1132000000000004e-05
+        }
+      ]
+    }
+  }
+}

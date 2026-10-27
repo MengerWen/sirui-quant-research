@@ -6,7 +6,7 @@
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
 - 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
-- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `9bd59211a516aa9567eeaf3b668e3c25b9ba30fa`，占用各约 43 MiB。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
+- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `169373981933c1f8eb35e66e1febbfdfe1d6994d`，占用约 46/47 MiB。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
 - 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
 - 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
 - 重计算和构建通过 `heavy_task` 串行；100 GiB scope、16 核账户总预算。输入只驻留公司服务器内存；持久结果只留有界派生比较、身份、计数、资源与编译凭证。
@@ -239,7 +239,27 @@ Windows 默认关闭检查 46 通过、128 原生项跳过；两台各 192 通�
 
 ### 待完成工作
 
-基础条件与 general 窗口枚举、有惩罚 BBO 生产图、响应最终状态与模板库、transform、F42、最终输出与全部归约的单循环融合尚未完成。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询和规则选择已迁移，输入准备、图编排、遥测和候选列物化仍需合并到最终逐股循环。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+### E3：BBO 完整图的哈希、事件与直接区间更新
+
+`ebf97716f338cf787d9cbbfc8c7cc506bb0d8f6f` 已进入本机 main、推送并在两台本线检出运行。函数级复用覆盖 `_put_edge_impl`、rehash、直接/按事件/索引区间累加、分片图归并，以及正式生产使用的 `_accumulate_intervals`。C++ 保留完整整数哈希键、第一条同分来源、source ordinal、直接区间与区间外哈希分区，不截断正边图。容量分配、区间几何和最终小图 SciPy 匹配继续复用当前实现；大图使用已迁移的矩形稀疏匹配。此组件没有改变 BBO 候选定义或 lambda42。
+
+Windows 244 通过、139 原生项跳过；两台各 383 通过（wenjie 16.48 秒、wangly 16.86 秒）。新检查覆盖 1/17/250000 行分块、扩容、完整哈希桶布局、区间内外分流、跨批来源、int64 两端 ID、索引与区间混合批次及最终匹配。完整图字段逐值、来源顺序精确，所有浮点最大相对误差为 0，边界翻转为空。两台源码 SHA `95298de36d629a46089c4aeb2ffe79fbbff2b2f1c3a49411fe2d4aaba1acfb73`、库 SHA `d86a7d2b446d83579cddcbe1f6450f4a899f0d8c4abf5a3b9e94272f8860e6d9` 相同。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r13.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r13.json)、[wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-bbo-graph-guard-r13.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-bbo-graph-guard-r13.json)。
+
+初次完整包装器计时含输入准备、状态分配及扩容：直接区间 CPU 0.126172230/0.755406318 秒（参照/C++）。随后同版本三次重测区间 CPU 分别为参照 0.20518/0.28786/0.19746 秒、C++ 0.29682/0.48955/0.17488 秒；剖析中一次 C++ 完整调用为 0.01270 秒，参照为 0.52706 秒，扩容/复制占用明显波动。该现场不足以判定区间内核存在稳定的 6 倍回退，也不能用一次冷分配给出固定收益。[初次计时](2026-10-27-pair-native-engine-evidence/wangly-bbo-graph-cpu-r13.json)、[分配与调用剖析](2026-10-27-pair-native-engine-evidence/wangly-bbo-interval-profile-r13.json)、[诊断 guard](2026-10-27-pair-native-engine-evidence/wangly-bbo-interval-profile-guard-r13.json)保留实际记录。
+
+`169373981933c1f8eb35e66e1febbfdfe1d6994d` 只调整合成计时边界，不改生产实现：分别记录完整分配入口和已预留、触及内存的状态更新，后者保留 5 次测量和中位数。两台受影响的 33 项 BBO 检查再次通过（112 未选，1.74/1.85 秒）。每项两遍共处理 500,000 个候选，保留 24,153 条唯一边；比较均通过，最大相对误差 0，离散差异和边界翻转为空。
+
+| 已分配状态更新，CPU 秒 | wenjie 参照/C++ | wangly 参照/C++ |
+|---|---:|---:|
+| 完整哈希图 | 0.015632809 / 0.005676526 | 0.015689522 / 0.006051461 |
+| 按事件归并后入图 | 0.004474106 / 0.003942512 | 0.004915264 / 0.003742728 |
+| 直接区间与哈希回退 | 0.011638607 / 0.007830624 | 0.011503760 / 0.007690823 |
+
+状态更新分别约降 61%–64%、12%–24%、33%。含分配的区间入口此次为 wenjie 0.016016405/0.016496940 秒、wangly 0.095228971/0.039242516 秒，说明分配边界仍有明显波动；真实单股端到端必须包含它。哈希/事件图保留约 48.39 MB，区间与回退约 88.47 MB。全部 5 次采样、墙钟、有效核与分配入口见 [wenjie 计时](2026-10-27-pair-native-engine-evidence/wenjie-bbo-graph-cpu-r14.json)、[wangly 计时](2026-10-27-pair-native-engine-evidence/wangly-bbo-graph-cpu-r14.json)；[wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-bbo-state-guard-r14.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-bbo-state-guard-r14.json)记录指定版本与资源。
+
+### 待完成工作
+
+基础条件与 general 窗口枚举、BBO 有惩罚窗口与完整融合、响应最终状态与模板库、transform、F42、最终输出与全部归约的单循环融合尚未完成。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询、规则选择和 BBO 完整图更新已迁移，输入准备、图编排、遥测和候选列物化仍需合并到最终逐股循环。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
 
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
 

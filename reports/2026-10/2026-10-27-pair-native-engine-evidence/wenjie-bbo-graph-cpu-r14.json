@@ -1,0 +1,577 @@
+{
+  "schema_version": "pair-native-bbo-graph-component-v2",
+  "synthetic": true,
+  "rows_per_pass": 250000,
+  "passes": 2,
+  "components": {
+    "ranges": {
+      "reference": {
+        "wall_seconds": 0.01563321426510811,
+        "cpu_seconds": 0.01563280899999997,
+        "effective_cores": 0.9999728703368284
+      },
+      "native": {
+        "wall_seconds": 0.005676425993442535,
+        "cpu_seconds": 0.005676526000000015,
+        "effective_cores": 0.9999932146789551
+      },
+      "complete_candidates": 500000,
+      "unique_edges": 24153,
+      "retained_bytes": 48388608,
+      "timing_boundary": "two complete append passes with preallocated and touched graph state; inputs prepared before timing",
+      "samples": {
+        "reference": [
+          {
+            "wall_seconds": 0.016493383795022964,
+            "cpu_seconds": 0.01649157999999995,
+            "effective_cores": 0.9998906352361995
+          },
+          {
+            "wall_seconds": 0.015589091926813126,
+            "cpu_seconds": 0.015588669,
+            "effective_cores": 0.9999728703368284
+          },
+          {
+            "wall_seconds": 0.015604384243488312,
+            "cpu_seconds": 0.015604008999999919,
+            "effective_cores": 0.9999759526885177
+          },
+          {
+            "wall_seconds": 0.015713846310973167,
+            "cpu_seconds": 0.015713409000000067,
+            "effective_cores": 0.9999721703417199
+          },
+          {
+            "wall_seconds": 0.01563321426510811,
+            "cpu_seconds": 0.01563280899999997,
+            "effective_cores": 0.9999740766613144
+          }
+        ],
+        "native": [
+          {
+            "wall_seconds": 0.0067325010895729065,
+            "cpu_seconds": 0.006730824999999996,
+            "effective_cores": 0.9997510450350306
+          },
+          {
+            "wall_seconds": 0.005712764337658882,
+            "cpu_seconds": 0.005696156000000063,
+            "effective_cores": 0.9970927668853176
+          },
+          {
+            "wall_seconds": 0.005676425993442535,
+            "cpu_seconds": 0.005676526000000015,
+            "effective_cores": 1.000017617873922
+          },
+          {
+            "wall_seconds": 0.00565013661980629,
+            "cpu_seconds": 0.00565014499999994,
+            "effective_cores": 1.000001483184251
+          },
+          {
+            "wall_seconds": 0.005635984241962433,
+            "cpu_seconds": 0.005635945999999947,
+            "effective_cores": 0.9999932146789551
+          }
+        ]
+      },
+      "allocation_inclusive": {
+        "reference": {
+          "wall_seconds": 0.09700261987745762,
+          "cpu_seconds": 0.09685599300000003,
+          "effective_cores": 0.998488423532861
+        },
+        "native": {
+          "wall_seconds": 0.022459276020526886,
+          "cpu_seconds": 0.022458862999999996,
+          "effective_cores": 0.9999816102475203
+        }
+      },
+      "comparison": {
+        "passed": true,
+        "columns": {
+          "event_id": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "side": {
+            "dtype": "object",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "episode_end_ts": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "episode_end_seq": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "action_ts": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "action_seq": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "cancel_order_id": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "replacement_order_id": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "replacement_submit_ts": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "replacement_submit_seq": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "edge_score": {
+            "dtype": "float64",
+            "kind": "float",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0,
+            "median_nonzero": 1.0,
+            "nonfinite_mismatch": 0
+          }
+        },
+        "discrete_differences": [],
+        "boundary_flips": []
+      }
+    },
+    "event": {
+      "reference": {
+        "wall_seconds": 0.004474017769098282,
+        "cpu_seconds": 0.0044741060000002,
+        "effective_cores": 1.000007117091217
+      },
+      "native": {
+        "wall_seconds": 0.003940895199775696,
+        "cpu_seconds": 0.003942512000000065,
+        "effective_cores": 1.000337197134929
+      },
+      "complete_candidates": 500000,
+      "unique_edges": 24153,
+      "retained_bytes": 48393624,
+      "timing_boundary": "two complete append passes with preallocated and touched graph state; inputs prepared before timing",
+      "samples": {
+        "reference": [
+          {
+            "wall_seconds": 0.005217105150222778,
+            "cpu_seconds": 0.005216098999999863,
+            "effective_cores": 0.9998071439631857
+          },
+          {
+            "wall_seconds": 0.004474017769098282,
+            "cpu_seconds": 0.0044741060000002,
+            "effective_cores": 1.0000197207312245
+          },
+          {
+            "wall_seconds": 0.00443621538579464,
+            "cpu_seconds": 0.004436206999999914,
+            "effective_cores": 0.9999981096962172
+          },
+          {
+            "wall_seconds": 0.004437435418367386,
+            "cpu_seconds": 0.004437467000000028,
+            "effective_cores": 1.000007117091217
+          },
+          {
+            "wall_seconds": 0.004528596997261047,
+            "cpu_seconds": 0.004528735999999922,
+            "effective_cores": 1.0000306944378046
+          }
+        ],
+        "native": [
+          {
+            "wall_seconds": 0.005869811400771141,
+            "cpu_seconds": 0.0058684230000001225,
+            "effective_cores": 0.999763467567146
+          },
+          {
+            "wall_seconds": 0.0045058876276016235,
+            "cpu_seconds": 0.004507406999999963,
+            "effective_cores": 1.000337197134929
+          },
+          {
+            "wall_seconds": 0.003940895199775696,
+            "cpu_seconds": 0.003942512000000065,
+            "effective_cores": 1.0004102621720214
+          },
+          {
+            "wall_seconds": 0.00382298044860363,
+            "cpu_seconds": 0.0038248230000001993,
+            "effective_cores": 1.0004819672560037
+          },
+          {
+            "wall_seconds": 0.0038072802126407623,
+            "cpu_seconds": 0.0038083230000001134,
+            "effective_cores": 1.0002738929895123
+          }
+        ]
+      },
+      "allocation_inclusive": {
+        "reference": {
+          "wall_seconds": 0.34074549563229084,
+          "cpu_seconds": 0.34073601600000003,
+          "effective_cores": 0.9999721797282362
+        },
+        "native": {
+          "wall_seconds": 0.008467741310596466,
+          "cpu_seconds": 0.00846785799999994,
+          "effective_cores": 1.0000137804639033
+        }
+      },
+      "comparison": {
+        "passed": true,
+        "columns": {
+          "event_id": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "side": {
+            "dtype": "object",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "episode_end_ts": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "episode_end_seq": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "action_ts": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "action_seq": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "cancel_order_id": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "replacement_order_id": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "replacement_submit_ts": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "replacement_submit_seq": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "edge_score": {
+            "dtype": "float64",
+            "kind": "float",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0,
+            "median_nonzero": 1.0,
+            "nonfinite_mismatch": 0
+          }
+        },
+        "discrete_differences": [],
+        "boundary_flips": []
+      }
+    },
+    "interval": {
+      "reference": {
+        "wall_seconds": 0.011638898402452469,
+        "cpu_seconds": 0.011638606999999856,
+        "effective_cores": 0.9999749630555628
+      },
+      "native": {
+        "wall_seconds": 0.007830727845430374,
+        "cpu_seconds": 0.007830623999999897,
+        "effective_cores": 0.9999895508807826
+      },
+      "complete_candidates": 500000,
+      "unique_edges": 24153,
+      "retained_bytes": 88465645,
+      "timing_boundary": "two complete append passes with preallocated and touched graph state; inputs prepared before timing",
+      "samples": {
+        "reference": [
+          {
+            "wall_seconds": 0.012878218665719032,
+            "cpu_seconds": 0.012875656000000069,
+            "effective_cores": 0.9998010077491707
+          },
+          {
+            "wall_seconds": 0.011744391173124313,
+            "cpu_seconds": 0.011744246999999985,
+            "effective_cores": 0.9999877240869959
+          },
+          {
+            "wall_seconds": 0.011638898402452469,
+            "cpu_seconds": 0.011638606999999856,
+            "effective_cores": 0.9999749630555628
+          },
+          {
+            "wall_seconds": 0.011626826599240303,
+            "cpu_seconds": 0.011626537000000159,
+            "effective_cores": 0.9999750921510979
+          },
+          {
+            "wall_seconds": 0.011595167219638824,
+            "cpu_seconds": 0.011589837999999908,
+            "effective_cores": 0.999540393032893
+          }
+        ],
+        "native": [
+          {
+            "wall_seconds": 0.009331824257969856,
+            "cpu_seconds": 0.009330310000000175,
+            "effective_cores": 0.9998377318380821
+          },
+          {
+            "wall_seconds": 0.00790632888674736,
+            "cpu_seconds": 0.00790636400000011,
+            "effective_cores": 1.0000044411576159
+          },
+          {
+            "wall_seconds": 0.007830727845430374,
+            "cpu_seconds": 0.007830623999999897,
+            "effective_cores": 0.9999867387256297
+          },
+          {
+            "wall_seconds": 0.007825307548046112,
+            "cpu_seconds": 0.007825243999999731,
+            "effective_cores": 0.9999918791630884
+          },
+          {
+            "wall_seconds": 0.007820965722203255,
+            "cpu_seconds": 0.007820884000000028,
+            "effective_cores": 0.9999895508807826
+          }
+        ]
+      },
+      "allocation_inclusive": {
+        "reference": {
+          "wall_seconds": 0.01601640321314335,
+          "cpu_seconds": 0.01601640500000001,
+          "effective_cores": 1.0000001115641657
+        },
+        "native": {
+          "wall_seconds": 0.016497304663062096,
+          "cpu_seconds": 0.016496940000000127,
+          "effective_cores": 0.9999778955975284
+        }
+      },
+      "comparison": {
+        "passed": true,
+        "columns": {
+          "event_id": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "side": {
+            "dtype": "object",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "episode_end_ts": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "episode_end_seq": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "action_ts": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "action_seq": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "cancel_order_id": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "replacement_order_id": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "replacement_submit_ts": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "replacement_submit_seq": {
+            "dtype": "int64",
+            "kind": "discrete",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0
+          },
+          "edge_score": {
+            "dtype": "float64",
+            "kind": "float",
+            "missing_mismatch": 0,
+            "value_mismatch": 0,
+            "max_relative_error": 0.0,
+            "over_tolerance_count": 0,
+            "median_nonzero": 1.0,
+            "nonfinite_mismatch": 0
+          }
+        },
+        "discrete_differences": [],
+        "boundary_flips": []
+      }
+    }
+  },
+  "build_identity": {
+    "schema_version": "formal-pair-native-build-v1",
+    "abi": 1,
+    "source_sha256": "95298de36d629a46089c4aeb2ffe79fbbff2b2f1c3a49411fe2d4aaba1acfb73",
+    "library_sha256": "d86a7d2b446d83579cddcbe1f6450f4a899f0d8c4abf5a3b9e94272f8860e6d9",
+    "build_manifest_sha256": "3c4143b2ada97ace14149e9349165db75b0721a356d696260557ab89c29e3cde",
+    "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "flags": [
+      "-O3",
+      "-std=c++20",
+      "-fPIC",
+      "-shared",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-march=x86-64",
+      "-mtune=generic",
+      "-pthread"
+    ],
+    "third_party_notices": {
+      "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+    }
+  },
+  "completed": true
+}
