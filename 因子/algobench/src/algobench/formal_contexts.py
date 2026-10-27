@@ -1031,10 +1031,10 @@ def _frontloaded_vectors(
         zip(levels, quantities, strict=True)
     ):
         if (
-            isinstance(row_levels, (Sequence, np.ndarray))
-            and not isinstance(row_levels, (str, bytes))
-            and isinstance(row_quantities, (Sequence, np.ndarray))
-            and not isinstance(row_quantities, (str, bytes))
+            (type(row_levels) in (list, tuple, np.ndarray) or
+                isinstance(row_levels, (Sequence, np.ndarray)) and not isinstance(row_levels, (str, bytes)))
+            and (type(row_quantities) in (list, tuple, np.ndarray) or
+                isinstance(row_quantities, (Sequence, np.ndarray)) and not isinstance(row_quantities, (str, bytes)))
             and len(row_levels) == len(row_quantities)
             and len(row_levels) > 0
         ):

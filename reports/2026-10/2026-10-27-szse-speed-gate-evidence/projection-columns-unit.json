@@ -1,0 +1,14 @@
+{
+  "schema_version": "szse-projection-columns-unit-v1",
+  "passed": true,
+  "cases": 29,
+  "pytest_seconds": 13.0,
+  "log": ".artifacts\\z3-speed-20261027\\projection-columns-r01.log",
+  "sha256": "056536e539c86389e257f254934aa83439969527b54685f39b74f9a60ac4ec41",
+  "linux_prior_components": {
+    "revision": "4060a66a7e0284337a105c7aa7c0a51639311981",
+    "cases": 47,
+    "pytest_seconds": 44.1,
+    "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/unified-unit-r01_20261027T092801Z_3c0775c1ed63453ead64bb55b187f307.json"
+  }
+}

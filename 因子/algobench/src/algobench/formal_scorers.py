@@ -3131,24 +3131,13 @@ def _component_membership_projection(
             if component_kind == "chain"
             else "cluster_id"
         )
-        component_ids: list[str] = []
-        component_positions: list[int] = []
-        membership_positions: list[int] = []
-        for component_number, row in enumerate(
-            frame.itertuples(index=False)
-        ):
-            component_ids.append(str(getattr(row, id_column)))
-            for order_id in row.order_ids:
-                membership_positions.append(positions[int(order_id)])
-                component_positions.append(component_number)
-        component_position_array = np.asarray(
-            component_positions,
-            dtype=np.int64,
-        )
-        membership_position_array = np.asarray(
-            membership_positions,
-            dtype=np.int64,
-        )
+        component_ids = tuple(map(str, frame[id_column].to_numpy()))
+        paths = frame['order_ids'].to_numpy()
+        lengths = np.fromiter(map(len, paths), dtype=np.int64, count=len(paths))
+        component_position_array = np.repeat(np.arange(len(paths), dtype=np.int64), lengths)
+        membership_position_array = np.fromiter(
+            (positions[int(order_id)] for path in paths for order_id in path),
+            dtype=np.int64, count=int(lengths.sum()))
         component_position_array.setflags(write=False)
         membership_position_array.setflags(write=False)
         return (
