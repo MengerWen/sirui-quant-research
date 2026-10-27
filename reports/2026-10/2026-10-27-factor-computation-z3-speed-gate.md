@@ -18,9 +18,93 @@
 
 全日剖析使用正式 2026-03-19、默认资源。独立工具目录安装 py-spy 0.4.2，没有修改运行锁文件；`--native --subprocesses` 在业务初始化后以 SIGSEGV 退出，未获得完整函数样本。继续使用计划允许的全进程 cProfile 汇总：每个 forkserver 子进程创建独立 profile，multiprocessing finalizer 保存，Python 3.13+ monitoring 覆盖进程线程，时钟采用 `time.process_time`。同一进程内原生线程 CPU 共享计时，函数归属是诊断近似；另与 guard 总 CPU 核对。测试覆盖主线程/子线程工作均被记录，Linux 另验证两个 forkserver worker 各自留存。该入口只用于显式诊断，不参与速度门。
 
-最后一个完整、已签收的全期外推仍为基线 **64.909 小时**：计算下限 **37.996 小时**、普通日流水线 **51.227 小时**、极端历史日 **3.748 小时**、其余历史长尾空等 **3.837 小时**、首次日库存 **0.831 小时**、周期性完整复核 **5.264 小时**、启动收尾 **11.438 秒**。取数供给 **8.389 小时**、双 SQL 下限 **4.195 小时**、串行签收回调 **2.828 小时**，这些分项与流水线有重叠。完整墙钟离计算下限 **26.913 小时**。
+## 全日函数剖析（PLAN 4.2）
 
-对象身份清单的服务器检查已通过：D r03 共 67 个对象，初次盘点 8.587 秒、完整重查 0.0574 秒；旧路径初次 4.975 秒、重查 4.210 秒。按原复核频率估算净省约 4.6 小时，尚不作为新三日速度门结论。首轮候选低层日 2024-03-20 的 344 列、四类派生表及科学审计已全部逐位通过；比较器嵌套字典错误修复后直接验收既有输出，没有重算该日。候选订单载荷已释放，留存清单 68 个对象、174,518,292 字节。三日候选的完整外推待本轮结束更新。
+2026-03-19 正式默认配置的完整诊断已签收，业务版本为 `a04c1a264fc0f67befbcdccc821773cab394c1e9`。16 个股票 worker 的 2,878 次 `run_stock_day` 全部留存 profile，6 只无证据股票按现有合同处理。31 份进程 profile 共 28,933,934 字节；344 列与 Z3-D 逐位一致。业务墙钟 958.896 秒，guard 墙钟 973.725 秒、CPU 12,002.684 秒、平均 12.327 核、峰值 41,028,718,592 字节、无 swap。
+
+profile 归属 CPU 11,952.021 秒，与 guard 差 50.663 秒（0.42%）。Python 层 6,507.774 秒，numpy/pandas 内部 4,977.976 秒，Numba/原生边界 466.272 秒。cProfile 增加了 Python 调用开销，不能将这些 CPU 直接用作无插桩运行的外推；同进程多线程使用共享进程 CPU 时钟，原生内部只定位到 Python 调用边界。
+
+| 阶段 | 剖析 CPU 秒 |
+|---|---:|
+| 聚合 | 1799.595 |
+| 撤单相位来源 | 270.139 |
+| 深度来源 | 608.595 |
+| 其他启动、输入、发布与签收 | 1134.124 |
+| 持久订单审计回读 | 241.476 |
+| 评分 | 3323.179 |
+| 共享构造 | 4113.653 |
+| 股票引擎其他 | 461.262 |
+
+共享构造内，prestate 290.203 秒、生命周期 263.419 秒、冲击 235.817 秒、精确身份 889.069 秒；这些是嵌套分项。69 次逐评分对齐与归约的入口合计 176.063 秒，完整 `_reduce_outputs` 为 1,623.532 秒，不能只批量化对齐就称 SZ6 完成。
+
+**供引擎线使用：** 配对候选枚举到全部 reducer 的 `build_pairs` 为 2,289.779 秒，F40 候选/评分/匹配为 422.489 秒，响应模板因子库为 103.865 秒，三个生产根合计 **2,816.133 秒，占已归属 CPU 的 23.56%**。完整配对生产根包含输入准备和 reducer 收尾；不能只用 `produce_pair_candidate_stream` 的 1,325.029 秒代表全链。
+
+**SZ6 实施次序：** 先整合 `build_order_context_matrix`（539.888 秒）和完整聚合；评分先处理 `score_aggressive_burst`（413.558 秒）、`score_active_revision_cycle`（346.193 秒）、`score_liquidity_switching_cycle`（303.023 秒），再处理执行速度投影（两种配置合计约 194.470 秒）等。F40 和响应模板计算交引擎线，深市线只改自己拥有的装配与数组接口。`build_algorithm_purpose_factors` 为 301.380 秒，纳入同一矩阵的上下文/用途归约。完整调用链与嵌套关系见[剖析证据](2026-10-27-szse-speed-gate-evidence/full-profile-p75-r03-summary.json)。
+
+从首次工具 guard 启动到最后分析完成为 **2,758.317 秒（45.97 分钟）**，其中剖析、安装和分析 guard 合计活动墙钟 1,104.532 秒；本次全部不计入速度门。准备与准入累计已超过 1 小时，继续执行总量复核：不做配置矩阵，不复算极端整日，进程数与顺序只补一次含重股的小样本，逐位改动复用三日输出，结构组件按 30 分钟上限做最小检查。[原始 guard 与容量](2026-10-27-szse-speed-gate-evidence/full-profile-p75-r03-meta.json)保留计时依据。当前本任务控制目录 22,330,653 字节，热目录 141,192,715 字节。
+
+SZ2 的登记和清单 SHA 缓存已在 `62233876` 提交并推送。原展开与缓存输出、权威哈希、同大小同 mtime 更新、overlay 基础文件变化、历史 v6 拒绝、返回对象隔离、沪市 340/518 范围检查均通过；Windows 30 项、wangly 联合 SZ5 共 36 项通过。Windows 组件诊断中，v5/v7 每次登记读取约由 0.0833 CPU 秒降到 0.00313 秒，暖态范围校验约 0.00703 秒；这不是完整日收益。SZ2 的运行包复用及每日 worker 启动/回收统计仍在接入。
+
+SZ5 的统一完整核对入口已在 `79953fee` 提交并推送，内存/持久路径的四类结论、计数和摘要哈希检查通过。生产摘要保存模式尚未启用，不把此组件验收称为 SZ5 完成。当前 wangly 清洁 main 为 `dde1dc73158494d661426ea2b5d2dc1a2acc183a`，本机提交、GitHub 推送、wangly 同步及上述有界运行均已分别核对；最终 Z3 B/C/D、SZ8/SZ9 仍未执行。
+
+### self CPU 前 50 函数
+
+| 排名 | 函数与位置 | 类别 | self CPU 秒 |
+|---:|---|---|---:|
+| 1 | `<built-in method builtins.isinstance>` (builtin) | Python | 501.209 |
+| 2 | `<built-in method builtins.len>` (builtin) | Python | 279.755 |
+| 3 | `_hashable_series` (formal_exactness.py:259) | Python | 220.722 |
+| 4 | `<genexpr>` (formal_exactness.py:273) | Python | 207.762 |
+| 5 | `__iter__` (datetimes.py:647) | numpy/pandas | 193.605 |
+| 6 | `<lambda>` (object_array.py:439) | numpy/pandas | 159.843 |
+| 7 | `<method 'get' of 'dict' objects>` (builtin) | Python | 159.443 |
+| 8 | `from_tables` (szse.py:112) | Python | 144.048 |
+| 9 | `_hashable_numeric_sequences` (formal_exactness.py:332) | Python | 129.473 |
+| 10 | `_make` (__init__.py:453) | Python | 122.777 |
+| 11 | `<built-in method builtins.getattr>` (builtin) | Python | 98.977 |
+| 12 | `<method 'upper' of 'str' objects>` (builtin) | Python | 98.008 |
+| 13 | `<built-in method math.isfinite>` (builtin) | Numba/原生 | 90.916 |
+| 14 | `sanitize_array` (construction.py:517) | numpy/pandas | 90.440 |
+| 15 | `deepcopy` (copy.py:110) | Python | 88.058 |
+| 16 | `_instancecheck` (generic.py:42) | numpy/pandas | 85.270 |
+| 17 | `__finalize__` (generic.py:6258) | numpy/pandas | 81.530 |
+| 18 | `__init__` (series.py:392) | numpy/pandas | 79.676 |
+| 19 | `_str_map` (object_array.py:46) | numpy/pandas | 78.520 |
+| 20 | `_deepcopy_dict` (copy.py:198) | Python | 78.222 |
+| 21 | `_check` (generic.py:37) | numpy/pandas | 78.141 |
+| 22 | `<method 'append' of 'list' objects>` (builtin) | Python | 74.971 |
+| 23 | `<built-in method numpy.asarray>` (builtin) | numpy/pandas | 73.063 |
+| 24 | `_build_trigger_event_positions_by_order` (formal_response_engine.py:3556) | Python | 71.907 |
+| 25 | `__setattr__` (generic.py:6323) | numpy/pandas | 70.824 |
+| 26 | `_frontloaded_vectors` (formal_contexts.py:1013) | Python | 66.347 |
+| 27 | `factorize_array` (algorithms.py:548) | numpy/pandas | 66.275 |
+| 28 | `<method 'reduce' of 'numpy.ufunc' objects>` (builtin) | numpy/pandas | 64.660 |
+| 29 | `_str_map_str_or_object` (string_.py:486) | numpy/pandas | 64.388 |
+| 30 | `_take_nd_ndarray` (take.py:120) | numpy/pandas | 62.425 |
+| 31 | `<built-in method numpy.fromiter>` (builtin) | numpy/pandas | 61.299 |
+| 32 | `<method 'clear' of 'dict' objects>` (builtin) | Python | 59.885 |
+| 33 | `_finite` (formal_primitives.py:617) | Python | 59.321 |
+| 34 | `_build_event_axis` (formal_contexts.py:726) | Python | 57.278 |
+| 35 | `<lambda>` (object_array.py:488) | numpy/pandas | 57.262 |
+| 36 | `<method 'update' of '_hashlib.HASH' objects>` (builtin) | Numba/原生 | 56.694 |
+| 37 | `<built-in method builtins.issubclass>` (builtin) | Python | 56.363 |
+| 38 | `sat` (formal_primitives.py:123) | Python | 55.692 |
+| 39 | `<method 'copy' of 'numpy.ndarray' objects>` (builtin) | numpy/pandas | 55.246 |
+| 40 | `__subclasscheck__` (typing.py:1583) | Python | 54.777 |
+| 41 | `_isna_string_dtype` (missing.py:305) | numpy/pandas | 54.451 |
+| 42 | `clean_lifecycle` (formal_lifecycle_accel.py:111) | Python | 53.961 |
+| 43 | `iget` (managers.py:1031) | numpy/pandas | 53.249 |
+| 44 | `maybe_convert_platform` (cast.py:123) | numpy/pandas | 51.822 |
+| 45 | `build_aggressive_clusters` (formal_chains.py:412) | Python | 50.630 |
+| 46 | `_build_child_event_csr` (formal_pairing.py:1255) | Python | 50.607 |
+| 47 | `analyze_scalar` (emitter.py:626) | Python | 50.488 |
+| 48 | `<built-in method __new__ of type object at 0xa99760>` (builtin) | Numba/原生 | 50.167 |
+| 49 | `_iter_candidate_pair_windows` (formal_pairing.py:1774) | Python | 50.068 |
+| 50 | `<genexpr>` (formal_scorers.py:3635) | Python | 49.542 |
+
+初始完整基线外推为 **64.909 小时**：计算下限 **37.996 小时**、普通日流水线 **51.227 小时**、极端历史日 **3.748 小时**、其余历史长尾空等 **3.837 小时**、首次日库存 **0.831 小时**、周期性完整复核 **5.264 小时**、启动收尾 **11.438 秒**。取数供给 **8.389 小时**、双 SQL 下限 **4.195 小时**、串行签收回调 **2.828 小时**，这些分项与流水线有重叠。完整墙钟离计算下限 **26.913 小时**。
+
+对象身份清单的服务器检查已通过：D r03 共 67 个对象，初次盘点 8.587 秒、完整重查 0.0574 秒；旧路径初次 4.975 秒、重查 4.210 秒。按原复核频率估算净省约 4.6 小时，尚不作为新三日速度门结论。首轮候选低层日 2024-03-20 的 344 列、四类派生表及科学审计已全部逐位通过；比较器嵌套字典错误修复后直接验收既有输出，没有重算该日。候选订单载荷已释放，留存清单 68 个对象、174,518,292 字节。三日候选的完整观测口径见前节 72.965 小时。
 
 暖态单股剖析共 2.225 秒：共享构造约 0.995、评分 0.639、归约 0.334 秒；仅用于定位，不能代替新计划要求的全日函数级剖析。下一步在 2026-03-19 的正式配置上采样全部 worker，输出 self time 前 50、Python / numpy-pandas / Numba-原生分类、阶段 CPU 和配对流占比。诊断与速度门分别登记，不从诊断耗时推断提速收益。
 
