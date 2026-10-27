@@ -6,7 +6,7 @@
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
 - 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
-- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027` 当前为 `3e9448e0c71890c30562b5f93975bb8cdf4dd475`、构建 `native-build-r50`；`/tmp/wangly-pair-engine-20261027` 已完成验收并清理，最后运行版本为 `80577d838029c7c779221c4c64f24714f47a8cf4`、构建 `native-build-r51`。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements 及实际导入所需的已登记证据；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
+- 服务器 detached 稀疏 worktree 均已完成验收并清理：`/tmp/wenjie-pair-engine-20261027` 最后运行版本为 `3e9448e0c71890c30562b5f93975bb8cdf4dd475`、构建 `native-build-r50`；`/tmp/wangly-pair-engine-20261027` 最后运行版本为 `80577d838029c7c779221c4c64f24714f47a8cf4`、构建 `native-build-r51`。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements 及实际导入所需的已登记证据；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
 - 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
 - 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
 - 重计算和构建通过 `heavy_task` 串行；100 GiB scope、16 核账户总预算。输入只驻留公司服务器内存；持久结果只留有界派生比较、身份、计数、资源与编译凭证。
@@ -88,7 +88,7 @@ wangly 的真实 P75 四股已经复用该比较器完成全股对照，结果�
 
 迁移按完整门槛/多签名 → BBO/响应和动作准备 → transform/局部状态 → 分组/burst/F40/匹配推进。先处理调用层对象和重复投影，再处理已经在 Numba 中的叶循环；暖态单股不替代全日排名。
 
-深市完整剖析随后已签收：`a04c1a264fc0f67befbcdccc821773cab394c1e9`、2026-03-19，覆盖 16 个股票 worker 的 2878 次调用；归属 CPU 11,952.021 秒，与 guard 差 0.42%。完整配对生产根 2,289.779 秒、F40 422.489 秒、响应模板库 103.865 秒，合计 2,816.133 秒、占 23.56%。这些是插桩诊断 CPU，不能外推无插桩速度；完整配对根包括准备和收尾，不能用 stream 本身的 1,325.029 秒替代。原始 [汇总](2026-10-27-szse-speed-gate-evidence/full-profile-p75-r03-summary.json)据此将 F40 候选与匹配提前到下一项，其他覆盖范围不变。
+深市全日剖析：`a04c1a264fc0f67befbcdccc821773cab394c1e9`、2026-03-19，覆盖 16 个股票 worker 的 2878 次调用；归属 CPU 11,952.021 秒，与 guard 差 0.42%。完整配对生产根 2,289.779 秒、F40 422.489 秒、响应模板库 103.865 秒，合计 2,816.133 秒、占 23.56%。这些是插桩诊断 CPU，不能外推无插桩速度；完整配对根包括准备和收尾，不能用 stream 本身的 1,325.029 秒替代。原始 [汇总](2026-10-27-szse-speed-gate-evidence/full-profile-p75-r03-summary.json)支持优先处理 F40 候选与匹配，其余生产覆盖范围不变。
 
 E0 本身没有修改计算，组件前后 CPU 不适用，没有新增边界翻转；盘点与 E1 Linux 凭证提交为 `ac9664e93a31b3c34e8f6e281869366ce29562de`，已进入 main 并推送。
 
@@ -223,6 +223,12 @@ r64 的真实有界对照为 32 个撤单、704,886 个原始窗口位置，Pyth
 
 选中匹配的边界证据同时核对全局交叉目标和共同边来源的四分数，不能让大来源偏差在总和中抵消。两项合成检查通过，包含“目标差为零、来源分差超限”反例。`benchmark_pair_native_bbo_review.py` 已在 r58 实际完成 300059 的相同输入来源补核和 300502 的有界补核；只重算探针或已选来源，不重跑完整配对及完整 Python 参照。独立重取的有界对照与绑定原完整匹配的来源补核分别记录输入身份。
 
+### 真实候选逐值验收的复用决定
+
+`benchmark_pair_native_real_components.py` 复用 E3 已验证的 `reference_stock_candidates`、`NativeCandidateCursor.next`、`_candidate_record_batch`、`PairReducerSink._score_view_signature_arrays` 与 `score_many`，在真实输入上接同一份列数组，不新增枚举、门槛或打分算法。上下文和网关复用 `run_szse` / `prepared_axes`，审计与候选/打分 CPU 分开计时。入口提交 `80577d838029c7c779221c4c64f24714f47a8cf4` 已进入本机 main、推送并同步本线 wangly worktree；r66 实际执行通过。
+
+001391/2024-12-30 的 32 个撤单包含 704,886 个原始窗口位置、66,088 个最终候选，逐值比较全部 13 个候选数值字段、候选位置、序列/价格通道、14 项科学计数和 8 签名各 4 个分量。离散值精确，最大相对误差 5.087306385901368e-16，没有边界翻转。Python/native 候选 CPU 为 0.150900/0.021124 秒，打分 CPU 为 0.011590/0.011832 秒；计时不含 E1 比较本身。单线程验收 scope 峰值 8,675,495,936 字节，账本预约全部归还。候选数组只在 RAM 内保留，输出仅含计数、身份、误差与异常。[原文及 guard 清单](2026-10-27-pair-native-engine-evidence/wangly-e4-export-r66.json)。
+
 ### 同版本确定性
 
 r52 使用 `1ded6b790d39fa820db0201d740775b1ef4e4b79`，000988、002565、300502 的单进程单线程正序，与双进程请求 16 线程倒序比较通过。每股三张输入表身份相同，正式行、全部 local/transform/group/burst、BBO 支持及匹配、候选指纹字节一致，账本槽全部归还。并发时每股实际准入最多 15 个扫描线程。guard CPU 255.181 秒、墙钟 183.106 秒、峰值 11,369,607,168 字节、swap 0。[确定性证据清单](2026-10-27-pair-native-engine-evidence/wangly-determinism-export-r52.json)。
@@ -233,7 +239,7 @@ r58 进一步完成 P75 shared 最重的 300164 与 000988：同一真实输入�
 
 ### 检查总量及交付边界
 
-准备和检查累计超过 1 小时，已缩为受影响功能的最小检查；没有重复全套测试、冷热网格或全日取数。E4 的真实重股、当前 Python 300059、001391 完整 native 和有界逐值、最重股确定性均已完成；离散边界仍待用户审阅。真实 SSE、300059、最重股确定性及边界表已随 `917cfd54ab33b8a6cd65ece8d9e1f1f484bf7f6c` 进入本机 main 并推送，完整 001391 配对检查点随 `640f08f6ff9d4b7e6fdc15ee3ea32a24ac689f82` 发布；GitHub SHA 均已核对。当前剩余为本线 wenjie 与本机 worktree 收尾、E5 集成说明。
+准备和检查累计超过 1 小时，已缩为受影响功能的最小检查；没有重复全套测试、冷热网格或全日取数。E4 的真实重股、当前 Python 300059、001391 完整 native 和有界逐值、最重股确定性均已完成；离散边界仍待用户审阅。真实 SSE、300059、最重股确定性及边界表随 `917cfd54ab33b8a6cd65ece8d9e1f1f484bf7f6c` 进入本机 main 并推送，完整 001391 配对检查点随 `640f08f6ff9d4b7e6fdc15ee3ea32a24ac689f82`、完整单股结果随 `0f9e222447c331d1f069fee6f5b6c94c087c7832` 发布；GitHub SHA 均已核对。当前剩余为本机 worktree 收尾、E5 集成说明。
 
 ### 产物保留
 
@@ -241,24 +247,20 @@ r58 进一步完成 P75 shared 最重的 300164 与 000988：同一真实输入�
 
 wenjie 的最终三股 H2/H3 比较、有界 001391、精确 `native-build-r50` 和 10 份冻结参数/证明原字节已保存在 `/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/`，材料共 4,262,828 字节，全部回读 SHA 一致。[回执](2026-10-27-pair-native-engine-evidence/wenjie-retained-r70.json) SHA 为 `c9e6182e39560ef130c8e51211754e87b0497efa51e2446a0da2479015c35548`，含恢复说明，复查条件同上。写入前该账户实时占用为 150,483,928,878 / 644,245,094,400 字节，计入其他任务 72 GB 和本任务 64 MiB 后仍满足预算。001391 完整配对检查点另已保留到 `retained-r71/`，压缩后 4,918 字节，[回执](2026-10-27-pair-native-engine-evidence/wenjie-retained-r71.json) SHA 为 `bb24d609a28fbcfded7c19b86831dd4e9f1f64d8cbe940d94049be981d132333`。完整单股比较、guard 和当前 native 聚合行保存在 `retained-r73/`，材料 1,698,273 字节，[回执](2026-10-27-pair-native-engine-evidence/wenjie-retained-r73.json) SHA 为 `b5b84cb784ec217c6e63b732fbb55cb6f4b0e15068c48585d1cec2d758f305eb`，全部回读一致；公司存储保留聚合原字节，Git 保留有界比较与审阅表。
 
+### 临时检出收尾
+
+真实候选验收凭证已随 `fabfce891e90f39f1675b778212a51eac1e5309a` 进入本机 main 并推送，GitHub SHA 已核对。wangly 的有界候选原文和 guard 另保留在公司存储 `retained-r67/receipt.json`，回执 SHA 为 `a10b8ba689d375d9a61f5eaf5738bde8eca24ebf4d31e171ace05fff9ba35404`，材料共 7,478 字节。
+
+2026-10-27 17:02 UTC 已清理本线 wangly worktree。删除前核对全部 3,372 个文件的属主、设备、大小、mtime、SHA、链接边界及运行引用；没有未提交源码，HEAD 已在 GitHub main 中。删除和移除 worktree 登记均未使用 force。原路径与 Git worktree 登记均已消失，删除后重新回读 retained-r55/r56/r63/r67 的全部 35 个保留文件和四份回执，SHA 一致。删除逻辑字节 501,329,901、清单分配字节 508,461,056，均属 tmpfs；系统盘载荷释放为 0，不把共享 tmpfs 可用量的变化归因于本任务。[清理计划](2026-10-27-pair-native-engine-evidence/wangly-cleanup-plan-r68.json.gz)、[结果凭证](2026-10-27-pair-native-engine-evidence/wangly-cleanup-result-r68.json)。
+
+2026-10-27 18:09 UTC 已按同一流程清理本线 wenjie worktree，核对 3,341 个文件、删除 923 个自有未跟踪文件后，用普通 `git worktree remove` 移除检出和登记；没有 force、独有提交或未保存源码。删除逻辑字节 229,859,112、清单分配字节 236,961,792，均属 tmpfs。删除后重新回读 retained-r70/r71/r73 的全部 16 个文件和三份回执，SHA 一致。[清理计划](2026-10-27-pair-native-engine-evidence/wenjie-cleanup-plan-r74.json.gz)、[结果](2026-10-27-pair-native-engine-evidence/wenjie-cleanup-result-r74.json)。两台的额外清理凭证暂存目录也已移除，持久凭证仍在各自公司存储的 cleanup 前缀。当前源码、精确构建、正式聚合及比较证据可恢复；旧试跑日志、旧二进制和重复检查点的原字节恢复义务已结束。本机 worktree 仍用于最后的交付说明。
+
+本机已按 SHA 清单普通删除 74 个自有中间文件，逻辑字节 11,688,737，没有使用 force；包括已由正式组件证据替代的调试记录、旧构建凭证、已发布报告的输入草稿和冻结参数重复副本。必要的 Windows 原始检查记录已压缩保留；冻结参数与 wenjie 的同名副本逐项 SHA 相同，现已随完整单股材料归档到 retained-r70。[本机清理计划](2026-10-27-pair-native-engine-evidence/local-intermediate-cleanup-plan-r69.json)、[结果](2026-10-27-pair-native-engine-evidence/local-intermediate-cleanup-result-r69.json)。系统实际分配空间变化未测量，不以逻辑字节替代。
+
+审阅 CSV 与本机清理 JSON 凭证按原始字节保存；目录内 `.gitattributes` 关闭这些文件的文本换行归一化。核对范围包括工作区文件和 Git blob，清理结果中的计划 SHA 对应原始计划字节。
+
 ## 市场线接入约束
 
 集成由两市场线修改各自入口；本线没有改动 `formal_engine.py`、评分装配、聚合或市场定参编排。需要市场线在股票 worker 内显式构造 `PairNativeExecution(enabled=True, fused_stock=True, build_manifest=..., threads=..., ledger=现有共享账本, ...)`，通过 `pair_native_execution` 包住股票计算。构建身份可在该执行配置内读取 `current_native_library().identity`，纳入业务代码身份；评分 reducer 的结果也提供 `native_pair_engine.identity`，H2 没有评分 reducer 时使用前者。
 
 父任务、root、工作分区、借用索引和最终 NumPy 图的预约须一起进入原资源模型；股内原生并行不能与旧配对分片叠加。重股参数须按实际内存需求准入，不使用有损图上限。构建和库身份失败直接报错，关闭执行配置恢复 Python；不会静默切换或吞错。完整 344 列、沪市各级定参与最终三日端到端速度门由市场线在集成后执行，本任务没有运行这些流程。
-
-### 真实候选逐值验收的复用决定
-
-`benchmark_pair_native_real_components.py` 复用 E3 已验证的 `reference_stock_candidates`、`NativeCandidateCursor.next`、`_candidate_record_batch`、`PairReducerSink._score_view_signature_arrays` 与 `score_many`，在真实输入上接同一份列数组，不新增枚举、门槛或打分算法。上下文和网关复用 `run_szse` / `prepared_axes`，审计与候选/打分 CPU 分开计时。入口提交 `80577d838029c7c779221c4c64f24714f47a8cf4` 已进入本机 main、推送并同步本线 wangly worktree；r66 实际执行通过。
-
-001391/2024-12-30 的 32 个撤单包含 704,886 个原始窗口位置、66,088 个最终候选，逐值比较全部 13 个候选数值字段、候选位置、序列/价格通道、14 项科学计数和 8 签名各 4 个分量。离散值精确，最大相对误差 5.087306385901368e-16，没有边界翻转。Python/native 候选 CPU 为 0.150900/0.021124 秒，打分 CPU 为 0.011590/0.011832 秒；计时不含 E1 比较本身。单线程验收 scope 峰值 8,675,495,936 字节，账本预约全部归还。候选数组只在 RAM 内保留，输出仅含计数、身份、误差与异常。[原文及 guard 清单](2026-10-27-pair-native-engine-evidence/wangly-e4-export-r66.json)。
-
-### 临时检出收尾
-
-真实候选验收凭证已随 `fabfce891e90f39f1675b778212a51eac1e5309a` 进入本机 main 并推送，GitHub SHA 已核对。wangly 的有界候选原文和 guard 另保留在公司存储 `retained-r67/receipt.json`，回执 SHA 为 `a10b8ba689d375d9a61f5eaf5738bde8eca24ebf4d31e171ace05fff9ba35404`，材料共 7,478 字节。
-
-2026-10-27 17:02 UTC 已清理本线 wangly worktree。删除前核对全部 3,372 个文件的属主、设备、大小、mtime、SHA、链接边界及运行引用；没有未提交源码，HEAD 已在 GitHub main 中。删除和移除 worktree 登记均未使用 force。原路径与 Git worktree 登记均已消失，删除后重新回读 retained-r55/r56/r63/r67 的全部 35 个保留文件和四份回执，SHA 一致。删除逻辑字节 501,329,901、清单分配字节 508,461,056，均属 tmpfs；系统盘载荷释放为 0，不把共享 tmpfs 可用量的变化归因于本任务。[清理计划](2026-10-27-pair-native-engine-evidence/wangly-cleanup-plan-r68.json.gz)、[结果凭证](2026-10-27-pair-native-engine-evidence/wangly-cleanup-result-r68.json)。当前源码、精确构建、正式聚合及比较证据可恢复；旧试跑日志、旧二进制和重复检查点的原字节恢复义务已结束。wenjie worktree 仍由 001391 在途任务使用，本机 worktree 仍用于本线收尾，暂不删除。
-
-本机已按 SHA 清单普通删除 74 个自有中间文件，逻辑字节 11,688,737，没有使用 force；包括已由正式组件证据替代的调试记录、旧构建凭证、已发布报告的输入草稿和冻结参数重复副本。必要的 Windows 原始检查记录已压缩保留；冻结参数在 wenjie 的同名副本逐项 SHA 相同，正在被完整单股使用，后续随该股归档。[本机清理计划](2026-10-27-pair-native-engine-evidence/local-intermediate-cleanup-plan-r69.json)、[结果](2026-10-27-pair-native-engine-evidence/local-intermediate-cleanup-result-r69.json)。系统实际分配空间变化未测量，不以逻辑字节替代。
-
-审阅 CSV 与本机清理 JSON 凭证按原始字节保存；目录内 `.gitattributes` 关闭这些文件的文本换行归一化。核对范围包括工作区文件和 Git blob，清理结果中的计划 SHA 对应原始计划字节。

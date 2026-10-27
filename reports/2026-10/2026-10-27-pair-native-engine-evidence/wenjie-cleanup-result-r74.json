@@ -1,0 +1,33 @@
+{
+  "schema_version": "pair-native-cleanup-result-v1",
+  "account": "wenjie",
+  "root": "/tmp/wenjie-pair-engine-20261027",
+  "created_utc": "2026-10-27T18:09:05.177690+00:00",
+  "removed": true,
+  "registered_worktree_removed": true,
+  "forced": false,
+  "logical_bytes_removed": 229859112,
+  "planned_allocated_bytes_removed": 236961792,
+  "filesystem": "tmpfs",
+  "system_disk_payload_bytes_removed": 0,
+  "allocation_note": "Other tasks use shared tmpfs; shared free-space movement is not attributed to this cleanup.",
+  "plan_sha256": "083a356108da0b7d6348caa58d38d937938c7fe94f0654510d8441d7cc5bd4ac",
+  "retained_readback_after_removal": [
+    {
+      "receipt": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/receipt.json",
+      "sha256": "c9e6182e39560ef130c8e51211754e87b0497efa51e2446a0da2479015c35548",
+      "files_verified": 10
+    },
+    {
+      "receipt": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r71/receipt.json",
+      "sha256": "bb24d609a28fbcfded7c19b86831dd4e9f1f64d8cbe940d94049be981d132333",
+      "files_verified": 1
+    },
+    {
+      "receipt": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r73/receipt.json",
+      "sha256": "b5b84cb784ec217c6e63b732fbb55cb6f4b0e15068c48585d1cec2d758f305eb",
+      "files_verified": 5
+    }
+  ],
+  "quota_after": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6072372  10000000 10000000          120577       0       0        \n"
+}
