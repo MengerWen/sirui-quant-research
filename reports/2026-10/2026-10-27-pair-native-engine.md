@@ -104,4 +104,30 @@ E0 盘点和 E1 Linux 凭证已随 `ac9664e93a31b3c34e8f6e281869366ce29562de` �
 
 ## E3–E5 状态
 
-原生组件开始实施；尚未完成整条链路或真实单股验收，不具备集成放行条件。两市场全日函数剖析由市场线提供，reducer 顺序以最新原始报告为准。
+### E3：多签名打分与稳定选择的组件验收
+
+E2 设计提交为 `64f19a933c1f9e1440c60e2cf6bff1aec92394a2`。原生首批模块提交为 `a7b164541682ec200cedead594b3ae097923027b`；比较器的容差内诊断内存控制为 `329b581c1db2db73a179a804e4665ea6d1ddab8b`；合成 CPU 对照入口为 `ba22534f8d6ed4127be77d7673c503357f0ca330`。上述提交均进入本机 main 并已推送、核对远端；本线服务器检出已分别同步到 CPU 对照版本，市场线运行检出没有修改。
+
+已接入、默认关闭的模块为：8 个分量输入的一次多签名打分、grouped-time 窗口的有界数量过滤、按完整整数键的局部最佳选择。打分保持逐项 exp/乘法/开方顺序，按 sequence 和分量参数复用；原生额外线程通过现有 ResourceLedger 预约，不能取得槽位时使用 1 线程。模块只是首批组件，完整候选门槛和全部 reducer 还没有合入一个 C++ 候选循环。
+
+两服务器在 GCC 15.2、同一套冻结参数上构建，产出的 `.so` 字节相同：`7a7740058cf821db2447c7d922b16c5bb43709fa17f049b830ef8f1c7320b2ae`；源码 SHA 为 `25fc8151e2bd0ef67119f663cb06d58f0772669f0088476af9525e0eb0d7c3ad`。构建 manifest 记录在 [wenjie](2026-10-27-pair-native-engine-evidence/wenjie-build-r01.json)、[wangly](2026-10-27-pair-native-engine-evidence/wangly-build-r01.json)。加载器检查冻结参数、源码、库和 ABI，显式错误不静默回退。
+
+Windows 关闭开关的回归为 65 项通过、19 项原生检查跳过；随后增加的完整 stream sink 检查在 Linux 执行。wenjie 原生组件 23 项通过（3.58 秒）；wangly 加比较器共 40 项通过（4.77 秒）。覆盖 3 种数量参照、3 种幂、3 种 sequence、含价/去价、共享分量、特殊通道下溢、有界窗口续接、拒绝计数、stream 胜出行/分组、稳定大整数键、资源归还和 1/4/8/16 线程逐位一致。两台证据分别见 [wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-components-guard-r01.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-components-guard-r01.json)。当前合成组件没有边界翻转；真实单股尚未验证。
+
+CPU 对照在 wangly 的 `ba22534f`、heavy_task / 16 核 / 100 GiB 下运行：250,000 合成候选、8 个签名。参照是当前 `_score_view_signature_arrays`，复用同批 component_cache；不是复制 DataFrame 的旧入口。
+
+| 配置 | CPU 秒 | 墙钟秒 | 有效核 | 候选/秒 |
+|---|---:|---:|---:|---:|
+| 当前 Python/NumPy 数组参照 | 0.056246 | 0.056246 | 1.0000 | 4,444,776 |
+| C++ 1 线程 | 0.036487 | 0.036485 | 1.0000 | 6,852,126 |
+| C++ 4 线程 | 0.052271 | 0.023086 | 2.2642 | 10,829,127 |
+| C++ 8 线程 | 0.085269 | 0.036775 | 2.3187 | 6,798,101 |
+| C++ 16 线程 | 0.057958 | 0.011505 | 5.0376 | 21,729,489 |
+
+单线程 CPU 约降 35.1%；较高线程数在这个小批上增加了线程启动和资源准入开销，16 线程没有满核，不能据此给重股并行放行。默认仍为 1 线程，待实际重股测量后选择并行粒度。全部线程配置的分量均通过 E1，且与 1 线程逐位相同。原始精确数值见 [组件计时与比较](2026-10-27-pair-native-engine-evidence/wangly-component-cpu-r01.json)，[完整 guard](2026-10-27-pair-native-engine-evidence/wangly-component-cpu-guard-r01.json)峰值内存 435,011,584 字节、无 swap。该结果不外推完整配对流或全日速度。
+
+### 剩余范围与集成约束
+
+全门槛、general 窗口枚举、BBO/响应来源及评估、transform、分组/burst、F40/F42 和全局匹配尚未全部迁移并融合。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python；还需记录该 reducer 单独的前后 CPU。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+
+市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
