@@ -1667,25 +1667,35 @@ def test_fused_candidate_audit_hashes_and_calibration_histograms(native_settings
         audit.close(); cursor.close()
 
 
-@pytest.mark.parametrize('score', [False, True])
+@pytest.mark.parametrize('score', ['summary', 'transforms', 'response', 'calibration'])
 def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(native_settings, score):
     from algobench.formal_pair_stream import produce_pair_candidate_stream, PreparedPairCandidateInputs, PairStreamSummarySink
     from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
     from algobench.formal_pairing import CandidateGateConfig
     fixture = native_stock_fixture(count=173)
     orders, cancels, csr, quote, spread, projection = fixture
-    artifacts = stock_transform_artifacts(fixture)
+    artifacts, response_plan = stock_response_setup(fixture)
     event_prestate = artifacts.event_prestate.assign(spread_ticks_pre=200.)
     artifacts = replace(artifacts, event_prestate=event_prestate)
     config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
-    plan = PairReductionPlan.from_parameter_specs([(spec.base_logic, spec.params) for spec in stock_transform_specs()])
+    plan = response_plan if score == 'response' else PairReductionPlan.from_parameter_specs([(spec.base_logic, spec.params) for spec in stock_transform_specs()])
     def run(settings):
         with pair_native_execution(settings):
             summary = PairStreamSummarySink()
-            sink = PairReducerSink(plan, response_execution_mode='optimized') if score else None
+            sink = PairReducerSink(plan, response_execution_mode='optimized') if score in ('transforms', 'response') else None
+            calibration = []
+            if score == 'calibration':
+                from run_open5m_kernel_calibration_szse_history import _StreamingCalibrationSummarySink
+                contract = {'theta_qty':('qty_log_distance_best','all_accepted'),
+                    'theta_events':('abs_delta_event_count','all_accepted'),
+                    'theta_wall':('abs_delta_t_seconds','all_accepted'),
+                    'theta_price':('price_gate_distance_ticks','ordinary_limit_only'),
+                    'theta_marketability':('special_marketability_tick_gap','special_or_marketable_only')}
+                calibration = [_StreamingCalibrationSummarySink('.', run_id='unit', date=orders.date, code=orders.code,
+                    config=SimpleNamespace(scale_contract=contract, scale_names=tuple(contract)))]
             if sink is not None: sink.bind_context(artifacts)
             result = produce_pair_candidate_stream(artifacts.lifecycle, event_prestate,
-                sinks=[summary]+([sink] if sink is not None else []), max_wall_seconds=.003,
+                sinks=[summary]+([sink] if sink is not None else [])+calibration, max_wall_seconds=.003,
                 candidate_gate_config=config, quote_tick_metadata=quote,
                 prepared_inputs=PreparedPairCandidateInputs(orders, cancels, csr))
             return result
@@ -1702,7 +1712,10 @@ def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(
         for key in ('checked_rows','observable_rows','unobservable_rows','raw_distance_sum','raw_distance_max',
                 'raw_price_distance_histogram','normalized_tick_distance_histogram'):
             assert expected.telemetry.price_tick_telemetry[name][key] == actual.telemetry.price_tick_telemetry[name][key], (name,key)
-    if score:
+    if score == 'calibration':
+        assert frame_tolerance_comparison(pd.DataFrame([expected.sink_results[1].summary]),
+            pd.DataFrame([actual.sink_results[1].summary]))['passed']
+    if score in ('transforms', 'response'):
         before, after = expected.sink_results[1], actual.sink_results[1]
         for key in before.local_best:
             comparison = frame_tolerance_comparison(before.local_best[key],after.local_best[key])
