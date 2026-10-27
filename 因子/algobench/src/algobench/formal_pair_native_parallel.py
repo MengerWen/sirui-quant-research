@@ -24,7 +24,8 @@ def run_native_partitions(plan, audit, summaries):
     cursor._started = True
     # Root state and audit have a separate quarter of the configured total.
     # Each admitted worker reserves a complete bounded partition, including hashes.
-    worker_pool_budget = settings.maximum_state_bytes*3//4
+    root_budget = settings.root_state_bytes or settings.maximum_state_bytes//4
+    worker_pool_budget = settings.maximum_state_bytes-root_budget
     worker_budget = settings.partition_state_bytes or worker_pool_budget//max(settings.threads, 1)
     memory_limited_workers = max(1,min(settings.threads,worker_pool_budget//worker_budget))
     fingerprint = audit.fingerprint
@@ -86,5 +87,5 @@ def run_native_partitions(plan, audit, summaries):
     return counts, logical_partitions, maximum_scanned, maximum_emitted, dict(logical_partitions=logical_partitions,
         actual_workers=workers, requested_workers=settings.threads, worker_state_budget=worker_budget,
         memory_limited_workers=memory_limited_workers,
-        peak_partition_bytes=peak_partition, root_state_budget=settings.maximum_state_bytes//4,
+        peak_partition_bytes=peak_partition, root_state_budget=root_budget,
         estimated_window_positions=estimated, cuts=list(map(int,cuts)), partitions=completed)

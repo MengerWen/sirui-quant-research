@@ -9,6 +9,7 @@ from algobench.formal_pair_native import PairNativeExecution, pair_native_execut
 
 
 def prepared_axes(call):
+    if '_probe_axes' in call: return call['_probe_axes']
     from algobench import formal_pairing as pairing
     from algobench.formal_pair_stream import PreparedPairCandidateInputs
     kwargs = call['kwargs']
@@ -21,7 +22,19 @@ def prepared_axes(call):
     os,cs = segments.lookup(orders.submit_seq),segments.lookup(cancels.cancel_seq)
     spreads = pairing._prepare_spread_lookup(call['prestate']).lookup(cancels.cancel_seq,orders.order_id[cancels.cancel_old_position])
     projection = pairing._prepare_pair_tick_projection(orders,spreads,kwargs['quote_tick_metadata'])
-    return prepared,os,cs,spreads,projection
+    call['_probe_axes'] = prepared,os,cs,spreads,projection
+    return call['_probe_axes']
+
+
+def probe_lookups(call,prepared):
+    from algobench import formal_pairing as pairing
+    if '_probe_lookups' not in call:
+        orders,cancels = prepared.orders,prepared.cancels
+        call['_probe_lookups'] = (
+            {(int(order),int(seq)):i for i,(order,seq) in enumerate(zip(
+                orders.order_id[cancels.cancel_old_position],cancels.cancel_seq,strict=True))},
+            {int(value):i for i,value in enumerate(orders.order_id)},pairing._build_child_event_lookup(prepared.child_csr))
+    return call['_probe_lookups']
 
 
 def response_probe(call, frames, settings, *, native):
@@ -35,9 +48,7 @@ def response_probe(call, frames, settings, *, native):
     source = next(s for s in call['kwargs']['sinks'] if isinstance(s,PairReducerSink))
     prepared,os,cs,spread,projection = prepared_axes(call)
     orders,cancels,csr = prepared.orders,prepared.cancels,prepared.child_csr
-    cancel_positions = {(int(order),int(seq)):i for i,(order,seq) in enumerate(zip(
-        orders.order_id[cancels.cancel_old_position],cancels.cancel_seq,strict=True))}
-    order_positions = {int(value):i for i,value in enumerate(orders.order_id)}
+    cancel_positions,order_positions,child_lookup = probe_lookups(call,prepared)
     selected = np.asarray([(cancel_positions[int(row.cancel_order_id),int(row.cancel_seq)],
         order_positions[int(row.replacement_order_id)]) for row in frames.itertuples(index=False)],np.int64).T
     config,quote = call['kwargs']['candidate_gate_config'],call['kwargs']['quote_tick_metadata']
@@ -64,7 +75,7 @@ def response_probe(call, frames, settings, *, native):
                 if plan is not None: plan.close()
                 bundle.close(); cursor.close()
         else:
-            batch = pairing._candidate_record_batch(orders,cancels,pairing._build_child_event_lookup(csr),
+            batch = pairing._candidate_record_batch(orders,cancels,child_lookup,
                 cancel_positions=selected[0],replacement_positions=selected[1],cancel_segments=cs,order_segments=os,
                 cancel_spreads=spread,wall_limit_ns=round(config.pair_horizon_seconds*1e9),event_limit=config.event_horizon,
                 candidate_gate_config=config,quote_tick_metadata=quote,indices_prefiltered=True,
@@ -136,6 +147,7 @@ def response_boundaries(before,after,settings):
 
 
 def bbo_source_probe(call,number,choices,settings,*,native):
+    if not choices: return {}
     from algobench import formal_pairing as pairing
     from algobench.formal_pair_reducers import PairReducerSink
     from algobench.formal_bbo_matching import BboResponseCollector
@@ -146,7 +158,7 @@ def bbo_source_probe(call,number,choices,settings,*,native):
     spec = source.plan.bbo_specs[number]
     prepared,os,cs,spread,projection = prepared_axes(call)
     orders,cancels,csr = prepared.orders,prepared.cancels,prepared.child_csr
-    order_positions = {int(value):i for i,value in enumerate(orders.order_id)}
+    _,order_positions,child_lookup = probe_lookups(call,prepared)
     old_ids = orders.order_id[cancels.cancel_old_position]
     selected = []
     config,quote = call['kwargs']['candidate_gate_config'],call['kwargs']['quote_tick_metadata']
@@ -179,7 +191,7 @@ def bbo_source_probe(call,number,choices,settings,*,native):
                 if plan is not None: plan.close()
                 bundle.close();cursor.close()
         else:
-            batch = pairing._candidate_record_batch(orders,cancels,pairing._build_child_event_lookup(csr),
+            batch = pairing._candidate_record_batch(orders,cancels,child_lookup,
                 cancel_positions=selected[0],replacement_positions=selected[1],cancel_segments=cs,order_segments=os,
                 cancel_spreads=spread,wall_limit_ns=wall,event_limit=config.event_horizon,
                 candidate_gate_config=config,quote_tick_metadata=quote,indices_prefiltered=True,
@@ -201,6 +213,10 @@ def bbo_boundaries(before,after,settings=None):
     for number,(a,b) in enumerate(zip(left,right,strict=True)):
         if a['data'] is None or b['data'] is None:
             if settings is None: raise ValueError('selected matching evidence requires explicit native settings')
+            selected_comparison = frame_tolerance_comparison(a['matches'],b['matches'])
+            comparisons.append(dict(graph=number,complete_graph_comparison_performed=False,
+                scope='selected_matching_outputs',**selected_comparison))
+            if selected_comparison['passed']: continue
             choices = [graph['matches'].to_dict('records') for graph in (a,b)]
             probes = [[bbo_source_probe(after,number,choice,settings,native=native)
                 for choice in choices] for native in (False,True)]

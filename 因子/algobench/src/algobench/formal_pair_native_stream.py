@@ -160,11 +160,12 @@ def produce_native_pair_stream(orders, cancels, csr, *, child_lookup, order_segm
         cancel_spreads=cancel_spreads, tick_projection=tick_projection, config=config,
         full_enumeration_audit=metadata['pair_enumeration_audit_scope'] == 'full_window_v1')
     cursor._child_lookup = child_lookup
+    root_budget = settings.root_state_bytes or settings.maximum_state_bytes//4
     audit = plan = responses = bbos = None
     try:
         dispatcher.begin(schema=schema, metadata=metadata)
         audit = NativeCandidateAudit(cursor, metadata, fingerprint=any(s._compute_logical_fingerprint for s in summaries),
-            scale_contract=contract, state_budget=settings.maximum_state_bytes//16)
+            scale_contract=contract, state_budget=root_budget//4)
         sink = scores[0] if scores else None
         signatures = () if sink is None else sink.plan.signatures
         transforms, visible = (), None
@@ -185,7 +186,7 @@ def produce_native_pair_stream(orders, cancels, csr, *, child_lookup, order_segm
         plan = NativePairReducerPlan(cursor, signatures, group_specs=() if sink is None else sink.plan.group_specs,
             burst_specs=() if sink is None else sink.plan.burst_specs, transforms=transforms,
             responses=responses, bbos=bbos, order_displayed=visible,
-            state_budget=settings.maximum_state_bytes*3//16-audit.retained_bytes())
+            state_budget=root_budget*3//4-audit.retained_bytes())
         prepare_seconds = time.perf_counter()-started
         compute_started = time.perf_counter()
         from .formal_pair_native_parallel import run_native_partitions

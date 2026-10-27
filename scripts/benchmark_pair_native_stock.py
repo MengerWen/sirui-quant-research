@@ -25,6 +25,13 @@ from snapshot.resource_ledger import ResourceLedger
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def json_value(value):
+    if isinstance(value,np.generic): return value.item()
+    if isinstance(value,(Path,pd.Timestamp)): return str(value)
+    if isinstance(value,np.ndarray): return value.tolist()
+    raise TypeError(type(value).__name__)
+
+
 def measured(function):
     from run_sse_adapter_acceptance import scope_sample
     before = scope_sample()
@@ -182,12 +189,24 @@ def bounded_pair_comparison(call, settings, *, maximum_positions=1_000_000, maxi
         with pair_native_execution(execution):
             reducer.bind_context(sink._native_artifacts)
             from algobench.formal_pair_stream import produce_pair_candidate_stream
-            return measured(lambda:produce_pair_candidate_stream(call['lifecycle'],call['prestate'],
-                **dict(kwargs,sinks=(summary,reducer))))
-    (before,reference_timing),(after,native_timing) = run(PairNativeExecution()),run(settings)
+            arguments = dict(kwargs,sinks=(summary,reducer))
+            result,timing = measured(lambda:produce_pair_candidate_stream(call['lifecycle'],call['prestate'],**arguments))
+        envelope = dict(lifecycle=call['lifecycle'],prestate=call['prestate'],kwargs=arguments,result=result)
+        reduction = next(value for value in result.sink_results if isinstance(value,PairReductionResult))
+        envelope['bbo_graphs'] = [dict(data=None,scores=None,penalty=spec.params.lambda42,
+            matches=reduction.bbo_results[spec.identity].matches,
+            complete_graph_edges=reduction.bbo_results[spec.identity].telemetry['matching_graph_edges']) for spec in sink.plan.bbo_specs]
+        return result,timing,envelope
+    (before,reference_timing,before_call),(after,native_timing,after_call) = run(PairNativeExecution()),run(settings)
+    comparisons = compare_streams(before,after)
+    boundaries = None
+    if not all(row['passed'] for row in comparisons):
+        from benchmark_pair_native_boundaries import response_boundaries,bbo_boundaries
+        boundaries = dict(response=response_boundaries(before_call,after_call,settings),
+            bbo=bbo_boundaries(before_call,after_call,settings))
     return dict(cancel_prefix=stop,raw_window_upper_bound=int(workload[:stop].sum()),
         maximum_positions=maximum_positions,reference=reference_timing,native=native_timing,
-        comparisons=compare_streams(before,after))
+        comparisons=comparisons,boundaries=boundaries)
 
 
 def counterfactual_pair_choices(before,after,settings):
@@ -285,6 +304,17 @@ def run_szse(args, settings, ledger):
                 factors=len(payload['row'].columns),derived_bytes=sum(path.stat().st_size for path in args.hot.rglob('*') if path.is_file()))
             if rows[mode]['derived_bytes'] > 768*1024**2: raise MemoryError('single-stock derived outputs exceed retention budget')
             outputs[mode] = payload,calls[0]
+            # Aggregate rows are sufficient to retain the completed formal
+            # reference if a later native phase fails; source inputs stay in RAM.
+            import pyarrow as pa
+            import pyarrow.parquet as pq
+            row_path = args.hot/(mode+'-formal-row.parquet')
+            pq.write_table(pa.Table.from_pandas(payload['row'],preserve_index=True),row_path,compression='zstd')
+            checkpoint = dict(date=args.date,code=args.code,mode=mode,metrics=rows[mode],
+                formal_row=row_path.name,formal_row_sha256=hashlib.sha256(row_path.read_bytes()).hexdigest(),
+                revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+                runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest(),raw_data_persisted=False)
+            (args.hot/(mode+'-checkpoint.json')).write_text(json.dumps(checkpoint,ensure_ascii=False,default=json_value)+'\n',encoding='utf-8')
         comparisons = []
         boundaries = None
         if 'python' in outputs and 'native' in outputs:
@@ -333,16 +363,17 @@ def main():
     if args.output.exists() or args.hot.exists(): raise FileExistsError('acceptance outputs must be new')
     args.hot.mkdir(parents=True)
     args.output.parent.mkdir(parents=True,exist_ok=True)
-    ledger = ResourceLedger(str(args.hot/'compute-ledger'),16,80*1024**3)
+    heavy = args.code in ('001391','300059')
+    ledger = ResourceLedger(str(args.hot/'compute-ledger'),16,(96 if heavy else 80)*1024**3)
     settings = PairNativeExecution(True,str(args.build_manifest),threads=args.threads,ledger=ledger,
-        fused_stock=True,maximum_workspace_bytes=512*1024**2,maximum_state_bytes=64*1024**3,
-        partition_state_bytes=12*1024**3 if args.code == '001391' else 0,
-        finalization_state_bytes=32*1024**3 if args.code == '001391' else 0)
+        fused_stock=True,maximum_workspace_bytes=512*1024**2,maximum_state_bytes=(80 if heavy else 64)*1024**3,
+        partition_state_bytes=12*1024**3 if heavy else 0,
+        root_state_bytes=32*1024**3 if heavy else 0,finalization_state_bytes=44*1024**3 if heavy else 0)
     payload = dict(schema_version='pair-native-single-stock-acceptance-v1',revision=revision,date=args.date,code=args.code,
         raw_data_persisted=False,complete_day_receipt=False,resources=resources,passed=False,
         runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest())
     try:
-        with ledger.acquire(1,(48 if args.code == '001391' else 28)*1024**3,label='pair-native-stock-parent'):
+        with ledger.acquire(1,(56 if heavy else 28)*1024**3,label='pair-native-stock-parent'):
             result = run_szse(args,settings,ledger)
         payload.update(result)
         all_comparisons = result['comparisons']+(result['bounded_python']['comparisons'] if result['bounded_python'] else [])
@@ -355,12 +386,9 @@ def main():
         payload['error'] = str(error)
         raise
     finally:
-        def encode(value):
-            if isinstance(value,np.generic): return value.item()
-            if isinstance(value,(Path,pd.Timestamp)): return str(value)
-            if isinstance(value,np.ndarray): return value.tolist()
-            raise TypeError(type(value).__name__)
-        args.output.write_text(json.dumps(payload,ensure_ascii=False,indent=2,default=encode)+'\n',encoding='utf-8')
+        payload['completed_mode_checkpoints'] = {mode:json.loads(path.read_bytes()) for mode in ('python','native')
+            if (path := args.hot/(mode+'-checkpoint.json')).exists()}
+        args.output.write_text(json.dumps(payload,ensure_ascii=False,indent=2,default=json_value)+'\n',encoding='utf-8')
         print(json.dumps({key:payload.get(key) for key in ('passed','error','date','code')}),flush=True)
 
 
