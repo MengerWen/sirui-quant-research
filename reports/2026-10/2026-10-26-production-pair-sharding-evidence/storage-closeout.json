@@ -1,0 +1,200 @@
+{
+  "schema_version": "pair-shard-storage-closeout-v1",
+  "phases_separately_executed": true,
+  "records": {
+    "archive": {
+      "source_file": "archive-controls-r01-stdout.json",
+      "source_sha256": "8ac1ed36738d93763dba3e6a16120d32bd345e3e83c32f5517ccfdadfae27735",
+      "record": {
+        "receipt": "/home/wenjie/.local/state/sirui/pair-shards-20261026/control-archive-r01-receipt.json",
+        "receipt_target": "/home/wenjie/hdd-store/outputs/sirui/pair-shards-20261026/controls/control-archive-r01-receipt.json",
+        "receipt_sha256": "c85a3d1eeb747e7ffb57146c20e90e62f03fb66f3c6be6121cdf9c67f56ea86f",
+        "archive": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/pair-shards-20261026/controls/control-archive-r01.tar.gz",
+          "sha256": "24fcca06a494764a85e342154e68ba7f4f0d21e961924292f6740c4cbfe39089",
+          "bytes": 4412834
+        },
+        "files": 316,
+        "logical_bytes": 56390372,
+        "restored_member_verification_passed": true
+      }
+    },
+    "preparation": {
+      "source_file": "prepare-hot-retirement-r01-stdout.json",
+      "source_sha256": "b99b48d24e30a9b5fcc7d98ea61bb506335195c871322d0a1d247cf8d959a62b",
+      "record": {
+        "path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/hot-retirement-r01-preparation.json",
+        "sha256": "16c975e887093864b4a6ffc56bd6f3d9bdfbebfb5d4635be94bd0957d4d2d610",
+        "files": 2363,
+        "directories": 685,
+        "logical_bytes": 1540132387,
+        "allocated_bytes": 1545396224,
+        "retained_objects": 69,
+        "target": "/home/wenjie/hdd-store/outputs/sirui/pair-shards-20261026/controls/hot-retirement-r01-preparation.json"
+      }
+    },
+    "verification": {
+      "source_file": "finalize-hot-retirement-r01-stdout.json",
+      "source_sha256": "61e19448227b37611a515dda86c01dcb38f2be7c59a98069d3216c63bab64053",
+      "record": {
+        "result": {
+          "schema_version": "pair-shard-hot-retirement-result-v1",
+          "verified_unix": 1793060686.5581207,
+          "deletion_observation": {
+            "schema_version": "pair-shard-hot-deletion-observation-v1",
+            "finished_unix": 1793060654.2341342,
+            "preparation_sha256": "16c975e887093864b4a6ffc56bd6f3d9bdfbebfb5d4635be94bd0957d4d2d610",
+            "root": "/tmp/wenjie-pair-shards-20261026",
+            "root_absent": true,
+            "deleted_files": 2363,
+            "deleted_directories": 686,
+            "deleted_logical_bytes": 1540132387,
+            "deleted_allocated_bytes": 1545396224,
+            "system_quota_before": {
+              "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6077296  10000000 10000000          124092       0       0        \n",
+              "available_bytes": 4016848896
+            },
+            "system_quota_after": {
+              "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6078524  10000000 10000000          124093       0       0        \n",
+              "available_bytes": 4015591424
+            },
+            "filesystem_type": "tmpfs",
+            "server_receipt_written": false
+          },
+          "deletion_observation_source_sha256": "de2427b0868c121d934e3abd9d7b95d83146fd47ab1ecc6d976a56eaa86dfa5b",
+          "root": "/tmp/wenjie-pair-shards-20261026",
+          "root_absent": true,
+          "deleted_logical_bytes": 1540132387,
+          "deleted_allocated_bytes": 1545396224,
+          "retained_objects_verified_after_delete": 69,
+          "original_control_files_preserved": true,
+          "raw_L2_deleted": false,
+          "original_control_files_verified": 316
+        },
+        "path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/hot-retirement-r01-result.json",
+        "sha256": "d0be73e338c2ce105aa8b895032a107a837ee82fcffc519b94c1c9843a6e7ec1",
+        "target": "/home/wenjie/hdd-store/outputs/sirui/pair-shards-20261026/controls/hot-retirement-r01-result.json"
+      }
+    },
+    "final_status": {
+      "source_file": "final-status-r01-stdout.json",
+      "source_sha256": "c2341317a252a4dd5ef157c74a1eb497827aae1ec216137af4e6cd0675f3500b",
+      "record": {
+        "record": {
+          "schema_version": "pair-shard-final-native-status-v1",
+          "observed_unix": 1793060745.9254305,
+          "account": "wenjie",
+          "revision": "a15f70c065401e2caed5709fcecca83e9a63d682",
+          "branch": "main",
+          "clean_checkout": true,
+          "origin": "git@github.com:MengerWen/sirui-quant-research.git",
+          "business_code_sha256": "d12f49b24ff7d3e299e67ffebff2a3da6017230a2bbbcf689b179ada4318599b",
+          "business_code_files_verified": 1034,
+          "no_running_repository_or_hot_references": true,
+          "hot_root_absent": true,
+          "task_retained_before_status_bytes": 1525234321,
+          "task_retained_objects_before_status": 158,
+          "control_before_status_bytes": 57520505,
+          "system_quota": {
+            "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6078528  10000000 10000000          124094       0       0        \n",
+            "available_bytes": 4015587328
+          },
+          "account_storage_summary": {
+            "name": "wenjie",
+            "size": 143492891370,
+            "objects": 214056,
+            "objectHistogram": {
+              "BETWEEN_1024B_AND_1_MB": 113257,
+              "BETWEEN_1024_B_AND_64_KB": 84481,
+              "BETWEEN_10_MB_AND_64_MB": 2910,
+              "BETWEEN_128_MB_AND_512_MB": 63,
+              "BETWEEN_1_MB_AND_10_MB": 13215,
+              "BETWEEN_256_KB_AND_512_KB": 3771,
+              "BETWEEN_512_KB_AND_1_MB": 6062,
+              "BETWEEN_64_KB_AND_256_KB": 18943,
+              "BETWEEN_64_MB_AND_128_MB": 78,
+              "GREATER_THAN_512_MB": 7,
+              "LESS_THAN_1024_B": 84526
+            },
+            "objectsVersionsHistogram": {
+              "BETWEEN_1000_AND_10000": 0,
+              "BETWEEN_100_AND_1000": 0,
+              "BETWEEN_10_AND_100": 0,
+              "BETWEEN_2_AND_10": 0,
+              "GREATER_THAN_10000": 0,
+              "SINGLE_VERSION": 0,
+              "UNVERSIONED": 214056
+            },
+            "details": {
+              "versioning": false,
+              "versioningSuspended": false,
+              "locking": false,
+              "replication": false,
+              "tags": null,
+              "quota": {
+                "quota": 644245094400,
+                "size": 0,
+                "rate": 0,
+                "requests": 0,
+                "quotatype": "hard"
+              }
+            },
+            "prefixUsage": {
+              ".cache": 0,
+              ".cache/": 0,
+              ".venvs": 5702372844,
+              ".venvs/": 0,
+              "bin": 66144008,
+              "bin/": 0,
+              "data/": 0,
+              "outputs": 137229256994,
+              "outputs/": 0,
+              "python-envs": 163568796,
+              "python-envs/": 0,
+              "scratch": 59134966,
+              "scratch/": 0,
+              "sirui-quant-research": 190880428,
+              "sirui-quant-research-a4f9d35": 32379764,
+              "sirui-quant-research-a4f9d35/": 0,
+              "sirui-quant-research-zero-pair": 29054485,
+              "sirui-quant-research-zero-pair/": 0,
+              "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+              "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+              "sirui-quant-research/": 0,
+              "tmp/": 0
+            },
+            "created": "2026-07-13T07:29:58.833312257Z",
+            "access": {
+              "read": true,
+              "write": true
+            }
+          },
+          "native_read_events": [
+            {
+              "storage_inventory_page": 1,
+              "objects": 158,
+              "complete": true,
+              "seconds": 1.9061991814523935
+            }
+          ],
+          "task_retained_budget_bytes": 2147483648,
+          "control_budget_bytes": 67108864,
+          "source_sync_to_wangly_performed": false,
+          "whole_day_factor_runs_started": false,
+          "retention_review_by": "2026-11-09"
+        },
+        "path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/final-status-r01.json",
+        "sha256": "70a40cbff3ceca4eec7d056999c0bdd8e74bd6a3f430328b22a549fc3719b269",
+        "status_bytes": 3262,
+        "task_retained_after_status_bytes": 1525237583,
+        "control_after_status_bytes": 57523767,
+        "target": "/home/wenjie/hdd-store/outputs/sirui/pair-shards-20261026/controls/final-status-r01.json"
+      }
+    }
+  },
+  "only_task_hot_root_deleted": true,
+  "windows_files_deleted": false,
+  "repository_or_environment_deleted": false,
+  "raw_L2_persisted": false,
+  "persistent_retention_review_by": "2026-11-09"
+}

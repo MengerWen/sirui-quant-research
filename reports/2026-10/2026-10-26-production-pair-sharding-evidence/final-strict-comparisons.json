@@ -1,0 +1,2977 @@
+{
+  "schema_version": "pair-shard-final-strict-comparisons-v1",
+  "source_revision": "a15f70c065401e2caed5709fcecca83e9a63d682",
+  "comparison_guard_sha256": "61a41b05b732d568e06a1e7105f0852c68de6706658d22112c8f440080a7e7d5",
+  "native_comparisons": [
+    {
+      "name": "heavy-001391-strict-r03",
+      "exit_code": 0,
+      "stderr": "",
+      "result": {
+        "schema_version": "production-pair-stock-comparison-v1",
+        "date": "2024-12-30",
+        "code": "001391",
+        "passed": true,
+        "outputs": {
+          "factors.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 346,
+            "differences": []
+          },
+          "old-output.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 278,
+            "differences": []
+          },
+          "cancel_buy_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "cancel_sell_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "depth_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 103,
+            "differences": []
+          },
+          "derived:f40_matching_edges": {
+            "passed": true,
+            "rows": 115843,
+            "columns": 8,
+            "differences": []
+          },
+          "derived:f63_scale_comparison": {
+            "passed": true,
+            "rows": 548153,
+            "columns": 17,
+            "differences": []
+          },
+          "derived:raw_consensus_orders": {
+            "passed": true,
+            "rows": 2740765,
+            "columns": 9,
+            "differences": []
+          },
+          "derived:response_template_winners": {
+            "passed": true,
+            "rows": 3671949,
+            "columns": 38,
+            "differences": []
+          }
+        },
+        "scientific": {
+          "date": true,
+          "code": true,
+          "scientific_identity": true,
+          "cancel_input": true,
+          "old_exactness_evidence": true,
+          "pair_science_receipts": true,
+          "factor_statuses": true,
+          "reduction_inventory": true,
+          "derived_receipts": true,
+          "burst_evidence": true
+        },
+        "counts": {
+          "pair_raw_time_window_count": {
+            "baseline": 2387654560,
+            "candidate": 2387654560,
+            "equal": true
+          },
+          "pair_qty_gate_rejected_count": {
+            "baseline": 1074961907,
+            "candidate": 1074961907,
+            "equal": true
+          },
+          "pair_limit_price_gate_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_distance_rejected_count": {
+            "baseline": 1074961907,
+            "candidate": 1074961907,
+            "equal": true
+          },
+          "pair_ordinary_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_ordinary_price_distance_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_special_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_gate_accepted_count": {
+            "baseline": 694214003,
+            "candidate": 694214003,
+            "equal": true
+          },
+          "pair_candidate_raw_pair_count": {
+            "baseline": 2387654560,
+            "candidate": 2387654560,
+            "equal": true
+          },
+          "pair_candidate_basic_rejected_count": {
+            "baseline": 618478650,
+            "candidate": 618478650,
+            "equal": true
+          },
+          "pair_candidate_overlap_checked_count": {
+            "baseline": 694214003,
+            "candidate": 694214003,
+            "equal": true
+          },
+          "pair_candidate_accepted_pair_count": {
+            "baseline": 692866228,
+            "candidate": 692866228,
+            "equal": true
+          },
+          "pair_candidate_rows": {
+            "baseline": 692866228,
+            "candidate": 692866228,
+            "equal": true
+          },
+          "pair_candidate_max_raw_pairs": {
+            "baseline": 1000000,
+            "candidate": 1000000,
+            "equal": true
+          },
+          "pair_candidate_max_output_batch_rows": {
+            "baseline": 999936,
+            "candidate": 999936,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 541419,
+            "candidate": 541419,
+            "equal": true
+          },
+          "pair_candidate_persisted_column_count": {
+            "baseline": 38,
+            "candidate": 38,
+            "equal": true
+          },
+          "pair_candidate_derived_column_count": {
+            "baseline": 6,
+            "candidate": 6,
+            "equal": true
+          },
+          "pair_candidate_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_missing_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_replace_first_live_count": {
+            "baseline": 263252647,
+            "candidate": 263252647,
+            "equal": true
+          },
+          "pair_candidate_replace_first_traded_count": {
+            "baseline": 84060743,
+            "candidate": 84060743,
+            "equal": true
+          },
+          "special_gap_audited_rows": {
+            "baseline": 692866228,
+            "candidate": 692866228,
+            "equal": true
+          },
+          "special_positive_gap_edges": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          }
+        },
+        "pair_science": {
+          "pair_candidate_logical_fingerprint": {
+            "baseline": "pair_candidate_fingerprint_v5:23f07c7d0985b22a73ed1db1f04921a7b292388b2e4ee18019840e0bf8279d2d",
+            "candidate": "pair_candidate_fingerprint_v5:23f07c7d0985b22a73ed1db1f04921a7b292388b2e4ee18019840e0bf8279d2d",
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 541419,
+            "candidate": 541419,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_ids_hash": {
+            "baseline": "aab27fd448659c8919eeefe01aeba9ee8b2d903ebe4bb247b014ad9397f55281",
+            "candidate": "aab27fd448659c8919eeefe01aeba9ee8b2d903ebe4bb247b014ad9397f55281",
+            "equal": true
+          },
+          "pair_candidate_schema_version": {
+            "baseline": "pair_candidates_v5",
+            "candidate": "pair_candidates_v5",
+            "equal": true
+          },
+          "candidate_policy_schema_version": {
+            "baseline": "fixed_candidate_policy_v1",
+            "candidate": "fixed_candidate_policy_v1",
+            "equal": true
+          },
+          "candidate_policy_hash": {
+            "baseline": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "candidate": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "equal": true
+          },
+          "quantity_gate_fraction": {
+            "baseline": 0.1,
+            "candidate": 0.1,
+            "equal": true
+          },
+          "ordinary_price_hard_gate": {
+            "baseline": false,
+            "candidate": false,
+            "equal": true
+          },
+          "price_semantics_version": {
+            "baseline": "continuous_price_no_hard_gate_v1",
+            "candidate": "continuous_price_no_hard_gate_v1",
+            "equal": true
+          },
+          "pair_no_event_cap": {
+            "baseline": true,
+            "candidate": true,
+            "equal": true
+          }
+        },
+        "baseline": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-r02",
+          "revision": "886f2a14def231e6e235b5362235da8335f56b01",
+          "measurements": {
+            "read": {
+              "wall_seconds": 0.4475085139274597,
+              "cpu_seconds": 0.9077449999999999,
+              "effective_cores": 2.028441854733391,
+              "memory_peak_bytes": 677212160
+            },
+            "old": {
+              "wall_seconds": 13529.9682614021,
+              "cpu_seconds": 13527.567026,
+              "effective_cores": 0.9998225246833025,
+              "memory_peak_bytes": 42388029440
+            },
+            "auxiliary": {
+              "wall_seconds": 22.595639070495963,
+              "cpu_seconds": 22.592357999999876,
+              "effective_cores": 0.9998547918699776,
+              "memory_peak_bytes": 42388029440
+            },
+            "through_scores": {
+              "wall_seconds": 13553.710367869586,
+              "cpu_seconds": 13551.763006000001,
+              "effective_cores": 0.9998563225997361,
+              "memory_peak_bytes": 42388029440
+            }
+          }
+        },
+        "candidate": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-001391-auto-r02",
+          "revision": "bcff168a93feb51371afb27b8d69771f0e1a5af1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 0.7531342972069979,
+              "cpu_seconds": 1.2238,
+              "effective_cores": 1.6249425959466568,
+              "memory_peak_bytes": 697958400
+            },
+            "old": {
+              "wall_seconds": 5864.702547354624,
+              "cpu_seconds": 12477.030883,
+              "effective_cores": 2.127478892962437,
+              "memory_peak_bytes": 77543436288
+            },
+            "auxiliary": {
+              "wall_seconds": 10.95441609993577,
+              "cpu_seconds": 10.953709000001254,
+              "effective_cores": 0.9999354506960421,
+              "memory_peak_bytes": 77543436288
+            },
+            "through_scores": {
+              "wall_seconds": 5877.144146211445,
+              "cpu_seconds": 12489.939835000001,
+              "effective_cores": 2.1251716010830415,
+              "memory_peak_bytes": 77543436288
+            }
+          }
+        },
+        "result_sha256": {
+          "baseline": "28ea6b2e8bb2f99d175cfac05316113543b928f10a826040d99b14abca5f41ef",
+          "candidate": "719626e0abf8e1d5224c9e4417be168ba74ad211f6b614919a4a29b5889916ae"
+        }
+      },
+      "sha256": "ca0e93ce3196e1b4a74e915d92632e09158436fdbe90c8223c17a07e5d064390",
+      "bytes": 8617,
+      "comparator_revision": "a15f70c065401e2caed5709fcecca83e9a63d682",
+      "comparator_sha256": "7722cf9d9bd4ad57c3ab42625756c6c9652d554e2e1cbd7d48f8b7fb0cab595f",
+      "arrow_cpu_threads": 1,
+      "arrow_io_threads": 1,
+      "comparison_guard_sha256": "61a41b05b732d568e06a1e7105f0852c68de6706658d22112c8f440080a7e7d5",
+      "comparison_guard_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/pair-shards-final-comparisons-r01_20261027T002014Z_9d007d53bdc744c8836e3337ffff0081.json"
+    },
+    {
+      "name": "heavy-300059-auto-strict-r03",
+      "exit_code": 0,
+      "stderr": "",
+      "result": {
+        "schema_version": "production-pair-stock-comparison-v1",
+        "date": "2024-10-10",
+        "code": "300059",
+        "passed": true,
+        "outputs": {
+          "factors.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 346,
+            "differences": []
+          },
+          "old-output.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 278,
+            "differences": []
+          },
+          "cancel_buy_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "cancel_sell_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "depth_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 107,
+            "differences": []
+          },
+          "derived:f40_matching_edges": {
+            "passed": true,
+            "rows": 109311,
+            "columns": 8,
+            "differences": []
+          },
+          "derived:f63_scale_comparison": {
+            "passed": true,
+            "rows": 453997,
+            "columns": 17,
+            "differences": []
+          },
+          "derived:raw_consensus_orders": {
+            "passed": true,
+            "rows": 2269985,
+            "columns": 9,
+            "differences": []
+          },
+          "derived:response_template_winners": {
+            "passed": true,
+            "rows": 2917757,
+            "columns": 38,
+            "differences": []
+          }
+        },
+        "scientific": {
+          "date": true,
+          "code": true,
+          "scientific_identity": true,
+          "cancel_input": true,
+          "old_exactness_evidence": true,
+          "pair_science_receipts": true,
+          "factor_statuses": true,
+          "reduction_inventory": true,
+          "derived_receipts": true,
+          "burst_evidence": true
+        },
+        "counts": {
+          "pair_raw_time_window_count": {
+            "baseline": 1532664339,
+            "candidate": 1532664339,
+            "equal": true
+          },
+          "pair_qty_gate_rejected_count": {
+            "baseline": 1069971082,
+            "candidate": 1069971082,
+            "equal": true
+          },
+          "pair_limit_price_gate_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_distance_rejected_count": {
+            "baseline": 1069971082,
+            "candidate": 1069971082,
+            "equal": true
+          },
+          "pair_ordinary_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_ordinary_price_distance_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_special_price_unobservable_rejected_count": {
+            "baseline": 584435,
+            "candidate": 584435,
+            "equal": true
+          },
+          "pair_gate_accepted_count": {
+            "baseline": 62319479,
+            "candidate": 62319479,
+            "equal": true
+          },
+          "pair_candidate_raw_pair_count": {
+            "baseline": 1532664339,
+            "candidate": 1532664339,
+            "equal": true
+          },
+          "pair_candidate_basic_rejected_count": {
+            "baseline": 399789343,
+            "candidate": 399789343,
+            "equal": true
+          },
+          "pair_candidate_overlap_checked_count": {
+            "baseline": 62319479,
+            "candidate": 62319479,
+            "equal": true
+          },
+          "pair_candidate_accepted_pair_count": {
+            "baseline": 62048820,
+            "candidate": 62048820,
+            "equal": true
+          },
+          "pair_candidate_rows": {
+            "baseline": 62048820,
+            "candidate": 62048820,
+            "equal": true
+          },
+          "pair_candidate_max_raw_pairs": {
+            "baseline": 1000000,
+            "candidate": 1000000,
+            "equal": true
+          },
+          "pair_candidate_max_output_batch_rows": {
+            "baseline": 998610,
+            "candidate": 998610,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 428309,
+            "candidate": 428309,
+            "equal": true
+          },
+          "pair_candidate_persisted_column_count": {
+            "baseline": 38,
+            "candidate": 38,
+            "equal": true
+          },
+          "pair_candidate_derived_column_count": {
+            "baseline": 6,
+            "candidate": 6,
+            "equal": true
+          },
+          "pair_candidate_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_missing_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_replace_first_live_count": {
+            "baseline": 23756321,
+            "candidate": 23756321,
+            "equal": true
+          },
+          "pair_candidate_replace_first_traded_count": {
+            "baseline": 6738804,
+            "candidate": 6738804,
+            "equal": true
+          },
+          "special_gap_audited_rows": {
+            "baseline": 62048820,
+            "candidate": 62048820,
+            "equal": true
+          },
+          "special_positive_gap_edges": {
+            "baseline": 26603,
+            "candidate": 26603,
+            "equal": true
+          }
+        },
+        "pair_science": {
+          "pair_candidate_logical_fingerprint": {
+            "baseline": "pair_candidate_fingerprint_v5:c255bb27c6bcb9823e51086446e5556f4b8ad6955d8baf5f913c374c2fc4e578",
+            "candidate": "pair_candidate_fingerprint_v5:c255bb27c6bcb9823e51086446e5556f4b8ad6955d8baf5f913c374c2fc4e578",
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 428309,
+            "candidate": 428309,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_ids_hash": {
+            "baseline": "695d9bfa7855e5d93a287889786662ca1f507e96e5207db1d1dd13e46d67ff26",
+            "candidate": "695d9bfa7855e5d93a287889786662ca1f507e96e5207db1d1dd13e46d67ff26",
+            "equal": true
+          },
+          "pair_candidate_schema_version": {
+            "baseline": "pair_candidates_v5",
+            "candidate": "pair_candidates_v5",
+            "equal": true
+          },
+          "candidate_policy_schema_version": {
+            "baseline": "fixed_candidate_policy_v1",
+            "candidate": "fixed_candidate_policy_v1",
+            "equal": true
+          },
+          "candidate_policy_hash": {
+            "baseline": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "candidate": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "equal": true
+          },
+          "quantity_gate_fraction": {
+            "baseline": 0.1,
+            "candidate": 0.1,
+            "equal": true
+          },
+          "ordinary_price_hard_gate": {
+            "baseline": false,
+            "candidate": false,
+            "equal": true
+          },
+          "price_semantics_version": {
+            "baseline": "continuous_price_no_hard_gate_v1",
+            "candidate": "continuous_price_no_hard_gate_v1",
+            "equal": true
+          },
+          "pair_no_event_cap": {
+            "baseline": true,
+            "candidate": true,
+            "equal": true
+          }
+        },
+        "baseline": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-off-r01",
+          "revision": "1833060ce1fa3c7b81a00d89b59cb8963690baf1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 1.8920336663722992,
+              "cpu_seconds": 0.652035,
+              "effective_cores": 0.344621246222422,
+              "memory_peak_bytes": 536502272
+            },
+            "old": {
+              "wall_seconds": 1649.7542555052787,
+              "cpu_seconds": 1648.764255,
+              "effective_cores": 0.9993999103187793,
+              "memory_peak_bytes": 30783885312
+            },
+            "auxiliary": {
+              "wall_seconds": 8.12548292428255,
+              "cpu_seconds": 8.124278000000004,
+              "effective_cores": 0.9998517104406255,
+              "memory_peak_bytes": 30783885312
+            },
+            "through_scores": {
+              "wall_seconds": 1660.4751842413098,
+              "cpu_seconds": 1658.24317,
+              "effective_cores": 0.9986557978929811,
+              "memory_peak_bytes": 30783885312
+            }
+          }
+        },
+        "candidate": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-auto-r02",
+          "revision": "bcff168a93feb51371afb27b8d69771f0e1a5af1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 0.8313986696302891,
+              "cpu_seconds": 1.020648,
+              "effective_cores": 1.2276276560003005,
+              "memory_peak_bytes": 593448960
+            },
+            "old": {
+              "wall_seconds": 799.4653910025954,
+              "cpu_seconds": 1639.850412,
+              "effective_cores": 2.05118374160449,
+              "memory_peak_bytes": 55252340736
+            },
+            "auxiliary": {
+              "wall_seconds": 7.893067942932248,
+              "cpu_seconds": 7.890599000000066,
+              "effective_cores": 0.9996872011048133,
+              "memory_peak_bytes": 55252340736
+            },
+            "through_scores": {
+              "wall_seconds": 808.9045801255852,
+              "cpu_seconds": 1649.475167,
+              "effective_cores": 2.039146776426848,
+              "memory_peak_bytes": 55252340736
+            }
+          }
+        },
+        "result_sha256": {
+          "baseline": "2faccd4c0bca702ecbf5bc46461168b97fe0ac5ff1a8010f1bfe281a02856ee8",
+          "candidate": "bd652ad0655bfb7819276eca25cb5dc2295d5ddb9676d629a25b8cd7759b98ec"
+        }
+      },
+      "sha256": "a29a9f8b12261a7735e238e81698568801d7d9a491186b4b6afc233599cbcf0a",
+      "bytes": 8593,
+      "comparator_revision": "a15f70c065401e2caed5709fcecca83e9a63d682",
+      "comparator_sha256": "7722cf9d9bd4ad57c3ab42625756c6c9652d554e2e1cbd7d48f8b7fb0cab595f",
+      "arrow_cpu_threads": 1,
+      "arrow_io_threads": 1,
+      "comparison_guard_sha256": "61a41b05b732d568e06a1e7105f0852c68de6706658d22112c8f440080a7e7d5",
+      "comparison_guard_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/pair-shards-final-comparisons-r01_20261027T002014Z_9d007d53bdc744c8836e3337ffff0081.json"
+    },
+    {
+      "name": "heavy-300059-batch3-strict-r02",
+      "exit_code": 0,
+      "stderr": "",
+      "result": {
+        "schema_version": "production-pair-stock-comparison-v1",
+        "date": "2024-10-10",
+        "code": "300059",
+        "passed": true,
+        "outputs": {
+          "factors.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 346,
+            "differences": []
+          },
+          "old-output.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 278,
+            "differences": []
+          },
+          "cancel_buy_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "cancel_sell_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "depth_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 107,
+            "differences": []
+          },
+          "derived:f40_matching_edges": {
+            "passed": true,
+            "rows": 109311,
+            "columns": 8,
+            "differences": []
+          },
+          "derived:f63_scale_comparison": {
+            "passed": true,
+            "rows": 453997,
+            "columns": 17,
+            "differences": []
+          },
+          "derived:raw_consensus_orders": {
+            "passed": true,
+            "rows": 2269985,
+            "columns": 9,
+            "differences": []
+          },
+          "derived:response_template_winners": {
+            "passed": true,
+            "rows": 2917757,
+            "columns": 38,
+            "differences": []
+          }
+        },
+        "scientific": {
+          "date": true,
+          "code": true,
+          "scientific_identity": true,
+          "cancel_input": true,
+          "old_exactness_evidence": true,
+          "pair_science_receipts": true,
+          "factor_statuses": true,
+          "reduction_inventory": true,
+          "derived_receipts": true,
+          "burst_evidence": true
+        },
+        "counts": {
+          "pair_raw_time_window_count": {
+            "baseline": 1532664339,
+            "candidate": 1532664339,
+            "equal": true
+          },
+          "pair_qty_gate_rejected_count": {
+            "baseline": 1069971082,
+            "candidate": 1069971082,
+            "equal": true
+          },
+          "pair_limit_price_gate_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_distance_rejected_count": {
+            "baseline": 1069971082,
+            "candidate": 1069971082,
+            "equal": true
+          },
+          "pair_ordinary_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_ordinary_price_distance_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_special_price_unobservable_rejected_count": {
+            "baseline": 584435,
+            "candidate": 584435,
+            "equal": true
+          },
+          "pair_gate_accepted_count": {
+            "baseline": 62319479,
+            "candidate": 62319479,
+            "equal": true
+          },
+          "pair_candidate_raw_pair_count": {
+            "baseline": 1532664339,
+            "candidate": 1532664339,
+            "equal": true
+          },
+          "pair_candidate_basic_rejected_count": {
+            "baseline": 399789343,
+            "candidate": 399789343,
+            "equal": true
+          },
+          "pair_candidate_overlap_checked_count": {
+            "baseline": 62319479,
+            "candidate": 62319479,
+            "equal": true
+          },
+          "pair_candidate_accepted_pair_count": {
+            "baseline": 62048820,
+            "candidate": 62048820,
+            "equal": true
+          },
+          "pair_candidate_rows": {
+            "baseline": 62048820,
+            "candidate": 62048820,
+            "equal": true
+          },
+          "pair_candidate_max_raw_pairs": {
+            "baseline": 1000000,
+            "candidate": 1000000,
+            "equal": true
+          },
+          "pair_candidate_max_output_batch_rows": {
+            "baseline": 998610,
+            "candidate": 998610,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 428309,
+            "candidate": 428309,
+            "equal": true
+          },
+          "pair_candidate_persisted_column_count": {
+            "baseline": 38,
+            "candidate": 38,
+            "equal": true
+          },
+          "pair_candidate_derived_column_count": {
+            "baseline": 6,
+            "candidate": 6,
+            "equal": true
+          },
+          "pair_candidate_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_missing_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_replace_first_live_count": {
+            "baseline": 23756321,
+            "candidate": 23756321,
+            "equal": true
+          },
+          "pair_candidate_replace_first_traded_count": {
+            "baseline": 6738804,
+            "candidate": 6738804,
+            "equal": true
+          },
+          "special_gap_audited_rows": {
+            "baseline": 62048820,
+            "candidate": 62048820,
+            "equal": true
+          },
+          "special_positive_gap_edges": {
+            "baseline": 26603,
+            "candidate": 26603,
+            "equal": true
+          }
+        },
+        "pair_science": {
+          "pair_candidate_logical_fingerprint": {
+            "baseline": "pair_candidate_fingerprint_v5:c255bb27c6bcb9823e51086446e5556f4b8ad6955d8baf5f913c374c2fc4e578",
+            "candidate": "pair_candidate_fingerprint_v5:c255bb27c6bcb9823e51086446e5556f4b8ad6955d8baf5f913c374c2fc4e578",
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 428309,
+            "candidate": 428309,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_ids_hash": {
+            "baseline": "695d9bfa7855e5d93a287889786662ca1f507e96e5207db1d1dd13e46d67ff26",
+            "candidate": "695d9bfa7855e5d93a287889786662ca1f507e96e5207db1d1dd13e46d67ff26",
+            "equal": true
+          },
+          "pair_candidate_schema_version": {
+            "baseline": "pair_candidates_v5",
+            "candidate": "pair_candidates_v5",
+            "equal": true
+          },
+          "candidate_policy_schema_version": {
+            "baseline": "fixed_candidate_policy_v1",
+            "candidate": "fixed_candidate_policy_v1",
+            "equal": true
+          },
+          "candidate_policy_hash": {
+            "baseline": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "candidate": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "equal": true
+          },
+          "quantity_gate_fraction": {
+            "baseline": 0.1,
+            "candidate": 0.1,
+            "equal": true
+          },
+          "ordinary_price_hard_gate": {
+            "baseline": false,
+            "candidate": false,
+            "equal": true
+          },
+          "price_semantics_version": {
+            "baseline": "continuous_price_no_hard_gate_v1",
+            "candidate": "continuous_price_no_hard_gate_v1",
+            "equal": true
+          },
+          "pair_no_event_cap": {
+            "baseline": true,
+            "candidate": true,
+            "equal": true
+          }
+        },
+        "baseline": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-off-r01",
+          "revision": "1833060ce1fa3c7b81a00d89b59cb8963690baf1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 1.8920336663722992,
+              "cpu_seconds": 0.652035,
+              "effective_cores": 0.344621246222422,
+              "memory_peak_bytes": 536502272
+            },
+            "old": {
+              "wall_seconds": 1649.7542555052787,
+              "cpu_seconds": 1648.764255,
+              "effective_cores": 0.9993999103187793,
+              "memory_peak_bytes": 30783885312
+            },
+            "auxiliary": {
+              "wall_seconds": 8.12548292428255,
+              "cpu_seconds": 8.124278000000004,
+              "effective_cores": 0.9998517104406255,
+              "memory_peak_bytes": 30783885312
+            },
+            "through_scores": {
+              "wall_seconds": 1660.4751842413098,
+              "cpu_seconds": 1658.24317,
+              "effective_cores": 0.9986557978929811,
+              "memory_peak_bytes": 30783885312
+            }
+          }
+        },
+        "candidate": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-batch3-r01",
+          "revision": "bcff168a93feb51371afb27b8d69771f0e1a5af1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 0.6155660897493362,
+              "cpu_seconds": 0.990932,
+              "effective_cores": 1.6097897796863956,
+              "memory_peak_bytes": 588181504
+            },
+            "old": {
+              "wall_seconds": 1670.1736561078578,
+              "cpu_seconds": 1668.9156790000002,
+              "effective_cores": 0.999246798616864,
+              "memory_peak_bytes": 30779731968
+            },
+            "auxiliary": {
+              "wall_seconds": 8.182466115802526,
+              "cpu_seconds": 8.17945799999984,
+              "effective_cores": 0.9996323705151828,
+              "memory_peak_bytes": 30779731968
+            },
+            "through_scores": {
+              "wall_seconds": 1679.6930135060102,
+              "cpu_seconds": 1678.8043659999998,
+              "effective_cores": 0.9994709464772045,
+              "memory_peak_bytes": 30779731968
+            }
+          }
+        },
+        "result_sha256": {
+          "baseline": "2faccd4c0bca702ecbf5bc46461168b97fe0ac5ff1a8010f1bfe281a02856ee8",
+          "candidate": "a514f3ad648c092afce12f6de4dcda4bb0337f8e019300dc05d32f06603298b9"
+        }
+      },
+      "sha256": "44b8019755e7131c927737ebd9d96769f737deb5908f4d373ca5f5c0846c3781",
+      "bytes": 8612,
+      "comparator_revision": "a15f70c065401e2caed5709fcecca83e9a63d682",
+      "comparator_sha256": "7722cf9d9bd4ad57c3ab42625756c6c9652d554e2e1cbd7d48f8b7fb0cab595f",
+      "arrow_cpu_threads": 1,
+      "arrow_io_threads": 1,
+      "comparison_guard_sha256": "61a41b05b732d568e06a1e7105f0852c68de6706658d22112c8f440080a7e7d5",
+      "comparison_guard_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/pair-shards-final-comparisons-r01_20261027T002014Z_9d007d53bdc744c8836e3337ffff0081.json"
+    },
+    {
+      "name": "heavy-300059-three-strict-r03",
+      "exit_code": 0,
+      "stderr": "",
+      "result": {
+        "schema_version": "production-pair-stock-comparison-v1",
+        "date": "2024-10-10",
+        "code": "300059",
+        "passed": true,
+        "outputs": {
+          "factors.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 346,
+            "differences": []
+          },
+          "old-output.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 278,
+            "differences": []
+          },
+          "cancel_buy_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "cancel_sell_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "depth_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 107,
+            "differences": []
+          },
+          "derived:f40_matching_edges": {
+            "passed": true,
+            "rows": 109311,
+            "columns": 8,
+            "differences": []
+          },
+          "derived:f63_scale_comparison": {
+            "passed": true,
+            "rows": 453997,
+            "columns": 17,
+            "differences": []
+          },
+          "derived:raw_consensus_orders": {
+            "passed": true,
+            "rows": 2269985,
+            "columns": 9,
+            "differences": []
+          },
+          "derived:response_template_winners": {
+            "passed": true,
+            "rows": 2917757,
+            "columns": 38,
+            "differences": []
+          }
+        },
+        "scientific": {
+          "date": true,
+          "code": true,
+          "scientific_identity": true,
+          "cancel_input": true,
+          "old_exactness_evidence": true,
+          "pair_science_receipts": true,
+          "factor_statuses": true,
+          "reduction_inventory": true,
+          "derived_receipts": true,
+          "burst_evidence": true
+        },
+        "counts": {
+          "pair_raw_time_window_count": {
+            "baseline": 1532664339,
+            "candidate": 1532664339,
+            "equal": true
+          },
+          "pair_qty_gate_rejected_count": {
+            "baseline": 1069971082,
+            "candidate": 1069971082,
+            "equal": true
+          },
+          "pair_limit_price_gate_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_distance_rejected_count": {
+            "baseline": 1069971082,
+            "candidate": 1069971082,
+            "equal": true
+          },
+          "pair_ordinary_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_ordinary_price_distance_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_special_price_unobservable_rejected_count": {
+            "baseline": 584435,
+            "candidate": 584435,
+            "equal": true
+          },
+          "pair_gate_accepted_count": {
+            "baseline": 62319479,
+            "candidate": 62319479,
+            "equal": true
+          },
+          "pair_candidate_raw_pair_count": {
+            "baseline": 1532664339,
+            "candidate": 1532664339,
+            "equal": true
+          },
+          "pair_candidate_basic_rejected_count": {
+            "baseline": 399789343,
+            "candidate": 399789343,
+            "equal": true
+          },
+          "pair_candidate_overlap_checked_count": {
+            "baseline": 62319479,
+            "candidate": 62319479,
+            "equal": true
+          },
+          "pair_candidate_accepted_pair_count": {
+            "baseline": 62048820,
+            "candidate": 62048820,
+            "equal": true
+          },
+          "pair_candidate_rows": {
+            "baseline": 62048820,
+            "candidate": 62048820,
+            "equal": true
+          },
+          "pair_candidate_max_raw_pairs": {
+            "baseline": 1000000,
+            "candidate": 1000000,
+            "equal": true
+          },
+          "pair_candidate_max_output_batch_rows": {
+            "baseline": 998610,
+            "candidate": 998610,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 428309,
+            "candidate": 428309,
+            "equal": true
+          },
+          "pair_candidate_persisted_column_count": {
+            "baseline": 38,
+            "candidate": 38,
+            "equal": true
+          },
+          "pair_candidate_derived_column_count": {
+            "baseline": 6,
+            "candidate": 6,
+            "equal": true
+          },
+          "pair_candidate_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_missing_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_replace_first_live_count": {
+            "baseline": 23756321,
+            "candidate": 23756321,
+            "equal": true
+          },
+          "pair_candidate_replace_first_traded_count": {
+            "baseline": 6738804,
+            "candidate": 6738804,
+            "equal": true
+          },
+          "special_gap_audited_rows": {
+            "baseline": 62048820,
+            "candidate": 62048820,
+            "equal": true
+          },
+          "special_positive_gap_edges": {
+            "baseline": 26603,
+            "candidate": 26603,
+            "equal": true
+          }
+        },
+        "pair_science": {
+          "pair_candidate_logical_fingerprint": {
+            "baseline": "pair_candidate_fingerprint_v5:c255bb27c6bcb9823e51086446e5556f4b8ad6955d8baf5f913c374c2fc4e578",
+            "candidate": "pair_candidate_fingerprint_v5:c255bb27c6bcb9823e51086446e5556f4b8ad6955d8baf5f913c374c2fc4e578",
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 428309,
+            "candidate": 428309,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_ids_hash": {
+            "baseline": "695d9bfa7855e5d93a287889786662ca1f507e96e5207db1d1dd13e46d67ff26",
+            "candidate": "695d9bfa7855e5d93a287889786662ca1f507e96e5207db1d1dd13e46d67ff26",
+            "equal": true
+          },
+          "pair_candidate_schema_version": {
+            "baseline": "pair_candidates_v5",
+            "candidate": "pair_candidates_v5",
+            "equal": true
+          },
+          "candidate_policy_schema_version": {
+            "baseline": "fixed_candidate_policy_v1",
+            "candidate": "fixed_candidate_policy_v1",
+            "equal": true
+          },
+          "candidate_policy_hash": {
+            "baseline": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "candidate": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "equal": true
+          },
+          "quantity_gate_fraction": {
+            "baseline": 0.1,
+            "candidate": 0.1,
+            "equal": true
+          },
+          "ordinary_price_hard_gate": {
+            "baseline": false,
+            "candidate": false,
+            "equal": true
+          },
+          "price_semantics_version": {
+            "baseline": "continuous_price_no_hard_gate_v1",
+            "candidate": "continuous_price_no_hard_gate_v1",
+            "equal": true
+          },
+          "pair_no_event_cap": {
+            "baseline": true,
+            "candidate": true,
+            "equal": true
+          }
+        },
+        "baseline": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-off-r01",
+          "revision": "1833060ce1fa3c7b81a00d89b59cb8963690baf1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 1.8920336663722992,
+              "cpu_seconds": 0.652035,
+              "effective_cores": 0.344621246222422,
+              "memory_peak_bytes": 536502272
+            },
+            "old": {
+              "wall_seconds": 1649.7542555052787,
+              "cpu_seconds": 1648.764255,
+              "effective_cores": 0.9993999103187793,
+              "memory_peak_bytes": 30783885312
+            },
+            "auxiliary": {
+              "wall_seconds": 8.12548292428255,
+              "cpu_seconds": 8.124278000000004,
+              "effective_cores": 0.9998517104406255,
+              "memory_peak_bytes": 30783885312
+            },
+            "through_scores": {
+              "wall_seconds": 1660.4751842413098,
+              "cpu_seconds": 1658.24317,
+              "effective_cores": 0.9986557978929811,
+              "memory_peak_bytes": 30783885312
+            }
+          }
+        },
+        "candidate": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-on3-r01",
+          "revision": "1833060ce1fa3c7b81a00d89b59cb8963690baf1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 0.368818623945117,
+              "cpu_seconds": 0.711722,
+              "effective_cores": 1.9297344379927777,
+              "memory_peak_bytes": 572698624
+            },
+            "old": {
+              "wall_seconds": 898.3431981690228,
+              "cpu_seconds": 1627.4618409999998,
+              "effective_cores": 1.811625940194177,
+              "memory_peak_bytes": 51182415872
+            },
+            "auxiliary": {
+              "wall_seconds": 8.187601502984762,
+              "cpu_seconds": 8.185182000000168,
+              "effective_cores": 0.9997044918485942,
+              "memory_peak_bytes": 51182415872
+            },
+            "through_scores": {
+              "wall_seconds": 907.6052129585296,
+              "cpu_seconds": 1637.061228,
+              "effective_cores": 1.8037151006037697,
+              "memory_peak_bytes": 51182415872
+            }
+          }
+        },
+        "result_sha256": {
+          "baseline": "2faccd4c0bca702ecbf5bc46461168b97fe0ac5ff1a8010f1bfe281a02856ee8",
+          "candidate": "d150c91caa906162ae906389ecd028a4fabd791fb945be71cd1281fffb2aa18a"
+        }
+      },
+      "sha256": "8c0164dcd79a592d8b8151dcfa619a27e59a19e7119cd1d580c2e9002d7f968d",
+      "bytes": 8600,
+      "comparator_revision": "a15f70c065401e2caed5709fcecca83e9a63d682",
+      "comparator_sha256": "7722cf9d9bd4ad57c3ab42625756c6c9652d554e2e1cbd7d48f8b7fb0cab595f",
+      "arrow_cpu_threads": 1,
+      "arrow_io_threads": 1,
+      "comparison_guard_sha256": "61a41b05b732d568e06a1e7105f0852c68de6706658d22112c8f440080a7e7d5",
+      "comparison_guard_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/pair-shards-final-comparisons-r01_20261027T002014Z_9d007d53bdc744c8836e3337ffff0081.json"
+    },
+    {
+      "name": "ordinary-000001-strict-r04",
+      "exit_code": 0,
+      "stderr": "",
+      "result": {
+        "schema_version": "production-pair-stock-comparison-v1",
+        "date": "2024-12-30",
+        "code": "000001",
+        "passed": true,
+        "outputs": {
+          "factors.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 346,
+            "differences": []
+          },
+          "old-output.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 278,
+            "differences": []
+          },
+          "cancel_buy_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "cancel_sell_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "depth_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 103,
+            "differences": []
+          },
+          "derived:f40_matching_edges": {
+            "passed": true,
+            "rows": 2384,
+            "columns": 8,
+            "differences": []
+          },
+          "derived:f63_scale_comparison": {
+            "passed": true,
+            "rows": 9505,
+            "columns": 17,
+            "differences": []
+          },
+          "derived:raw_consensus_orders": {
+            "passed": true,
+            "rows": 47525,
+            "columns": 9,
+            "differences": []
+          },
+          "derived:response_template_winners": {
+            "passed": true,
+            "rows": 19699,
+            "columns": 38,
+            "differences": []
+          }
+        },
+        "scientific": {
+          "date": true,
+          "code": true,
+          "scientific_identity": true,
+          "cancel_input": true,
+          "old_exactness_evidence": true,
+          "pair_science_receipts": true,
+          "factor_statuses": true,
+          "reduction_inventory": true,
+          "derived_receipts": true,
+          "burst_evidence": true
+        },
+        "counts": {
+          "pair_raw_time_window_count": {
+            "baseline": 567077,
+            "candidate": 567077,
+            "equal": true
+          },
+          "pair_qty_gate_rejected_count": {
+            "baseline": 291873,
+            "candidate": 291873,
+            "equal": true
+          },
+          "pair_limit_price_gate_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_distance_rejected_count": {
+            "baseline": 291873,
+            "candidate": 291873,
+            "equal": true
+          },
+          "pair_ordinary_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_ordinary_price_distance_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_special_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_gate_accepted_count": {
+            "baseline": 23977,
+            "candidate": 23977,
+            "equal": true
+          },
+          "pair_candidate_raw_pair_count": {
+            "baseline": 567077,
+            "candidate": 567077,
+            "equal": true
+          },
+          "pair_candidate_basic_rejected_count": {
+            "baseline": 251227,
+            "candidate": 251227,
+            "equal": true
+          },
+          "pair_candidate_overlap_checked_count": {
+            "baseline": 23977,
+            "candidate": 23977,
+            "equal": true
+          },
+          "pair_candidate_accepted_pair_count": {
+            "baseline": 23137,
+            "candidate": 23137,
+            "equal": true
+          },
+          "pair_candidate_rows": {
+            "baseline": 23137,
+            "candidate": 23137,
+            "equal": true
+          },
+          "pair_candidate_max_raw_pairs": {
+            "baseline": 23977,
+            "candidate": 23977,
+            "equal": true
+          },
+          "pair_candidate_max_output_batch_rows": {
+            "baseline": 23137,
+            "candidate": 23137,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 4271,
+            "candidate": 4271,
+            "equal": true
+          },
+          "pair_candidate_persisted_column_count": {
+            "baseline": 38,
+            "candidate": 38,
+            "equal": true
+          },
+          "pair_candidate_derived_column_count": {
+            "baseline": 6,
+            "candidate": 6,
+            "equal": true
+          },
+          "pair_candidate_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_missing_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_replace_first_live_count": {
+            "baseline": 7333,
+            "candidate": 7333,
+            "equal": true
+          },
+          "pair_candidate_replace_first_traded_count": {
+            "baseline": 3923,
+            "candidate": 3923,
+            "equal": true
+          },
+          "special_gap_audited_rows": {
+            "baseline": 23137,
+            "candidate": 23137,
+            "equal": true
+          },
+          "special_positive_gap_edges": {
+            "baseline": 5,
+            "candidate": 5,
+            "equal": true
+          }
+        },
+        "pair_science": {
+          "pair_candidate_logical_fingerprint": {
+            "baseline": "pair_candidate_fingerprint_v5:4e080202e483422cd5d06bfba903e96d41edf1c50a755814182fc0c0e8e82134",
+            "candidate": "pair_candidate_fingerprint_v5:4e080202e483422cd5d06bfba903e96d41edf1c50a755814182fc0c0e8e82134",
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 4271,
+            "candidate": 4271,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_ids_hash": {
+            "baseline": "b6f9624a2e3a2d47979bf342d09778d3935dc898517d4bd95006aad6c81ffb6f",
+            "candidate": "b6f9624a2e3a2d47979bf342d09778d3935dc898517d4bd95006aad6c81ffb6f",
+            "equal": true
+          },
+          "pair_candidate_schema_version": {
+            "baseline": "pair_candidates_v5",
+            "candidate": "pair_candidates_v5",
+            "equal": true
+          },
+          "candidate_policy_schema_version": {
+            "baseline": "fixed_candidate_policy_v1",
+            "candidate": "fixed_candidate_policy_v1",
+            "equal": true
+          },
+          "candidate_policy_hash": {
+            "baseline": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "candidate": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "equal": true
+          },
+          "quantity_gate_fraction": {
+            "baseline": 0.1,
+            "candidate": 0.1,
+            "equal": true
+          },
+          "ordinary_price_hard_gate": {
+            "baseline": false,
+            "candidate": false,
+            "equal": true
+          },
+          "price_semantics_version": {
+            "baseline": "continuous_price_no_hard_gate_v1",
+            "candidate": "continuous_price_no_hard_gate_v1",
+            "equal": true
+          },
+          "pair_no_event_cap": {
+            "baseline": true,
+            "candidate": true,
+            "equal": true
+          }
+        },
+        "baseline": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-000001-off-r01",
+          "revision": "323b28ba9badbe71135140f2470a39d094477db9",
+          "measurements": {
+            "read": {
+              "wall_seconds": 1.8640125896781683,
+              "cpu_seconds": 0.06079000000000001,
+              "effective_cores": 0.032612440675894645,
+              "memory_peak_bytes": 196042752
+            },
+            "old": {
+              "wall_seconds": 3.354213923215866,
+              "cpu_seconds": 3.353426,
+              "effective_cores": 0.9997650945247073,
+              "memory_peak_bytes": 566743040
+            },
+            "auxiliary": {
+              "wall_seconds": 0.27308704517781734,
+              "cpu_seconds": 0.2730030000000001,
+              "effective_cores": 0.999692240333984,
+              "memory_peak_bytes": 566743040
+            },
+            "through_scores": {
+              "wall_seconds": 6.190863773226738,
+              "cpu_seconds": 4.386399,
+              "effective_cores": 0.7085277855684049,
+              "memory_peak_bytes": 566743040
+            }
+          }
+        },
+        "candidate": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-000001-on3-r02",
+          "revision": "1833060ce1fa3c7b81a00d89b59cb8963690baf1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 0.05061905272305012,
+              "cpu_seconds": 0.05593300000000001,
+              "effective_cores": 1.1049791924401247,
+              "memory_peak_bytes": 196284416
+            },
+            "old": {
+              "wall_seconds": 3.595325104892254,
+              "cpu_seconds": 4.104955,
+              "effective_cores": 1.1417479310603316,
+              "memory_peak_bytes": 738873344
+            },
+            "auxiliary": {
+              "wall_seconds": 0.2701006568968296,
+              "cpu_seconds": 0.2701830000000003,
+              "effective_cores": 1.0003048608030678,
+              "memory_peak_bytes": 738873344
+            },
+            "through_scores": {
+              "wall_seconds": 4.628712421283126,
+              "cpu_seconds": 5.141129,
+              "effective_cores": 1.1107039133303571,
+              "memory_peak_bytes": 738873344
+            }
+          }
+        },
+        "result_sha256": {
+          "baseline": "68539dc78823cee110018cc5dfbd568d8ee2851e0fdb511199ad66b59702c612",
+          "candidate": "7a5fd9a97898d0157d74a67915d6255b0c100085721da09145f3f4eac1317039"
+        }
+      },
+      "sha256": "810d073ebb5006221d6015c9ef162d9e68c85f7fc01300e774b02acc1c6205bb",
+      "bytes": 8485,
+      "comparator_revision": "a15f70c065401e2caed5709fcecca83e9a63d682",
+      "comparator_sha256": "7722cf9d9bd4ad57c3ab42625756c6c9652d554e2e1cbd7d48f8b7fb0cab595f",
+      "arrow_cpu_threads": 1,
+      "arrow_io_threads": 1,
+      "comparison_guard_sha256": "61a41b05b732d568e06a1e7105f0852c68de6706658d22112c8f440080a7e7d5",
+      "comparison_guard_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/pair-shards-final-comparisons-r01_20261027T002014Z_9d007d53bdc744c8836e3337ffff0081.json"
+    },
+    {
+      "name": "medium-000158-strict-r02",
+      "exit_code": 0,
+      "stderr": "",
+      "result": {
+        "schema_version": "production-pair-stock-comparison-v1",
+        "date": "2024-10-28",
+        "code": "000158",
+        "passed": true,
+        "outputs": {
+          "factors.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 346,
+            "differences": []
+          },
+          "old-output.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 278,
+            "differences": []
+          },
+          "cancel_buy_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "cancel_sell_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "depth_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 108,
+            "differences": []
+          },
+          "derived:f40_matching_edges": {
+            "passed": true,
+            "rows": 60485,
+            "columns": 8,
+            "differences": []
+          },
+          "derived:f63_scale_comparison": {
+            "passed": true,
+            "rows": 239160,
+            "columns": 17,
+            "differences": []
+          },
+          "derived:raw_consensus_orders": {
+            "passed": true,
+            "rows": 1195800,
+            "columns": 9,
+            "differences": []
+          },
+          "derived:response_template_winners": {
+            "passed": true,
+            "rows": 1322237,
+            "columns": 38,
+            "differences": []
+          }
+        },
+        "scientific": {
+          "date": true,
+          "code": true,
+          "scientific_identity": true,
+          "cancel_input": true,
+          "old_exactness_evidence": true,
+          "pair_science_receipts": true,
+          "factor_statuses": true,
+          "reduction_inventory": true,
+          "derived_receipts": true,
+          "burst_evidence": true
+        },
+        "counts": {
+          "pair_raw_time_window_count": {
+            "baseline": 450368262,
+            "candidate": 450368262,
+            "equal": true
+          },
+          "pair_qty_gate_rejected_count": {
+            "baseline": 247108402,
+            "candidate": 247108402,
+            "equal": true
+          },
+          "pair_limit_price_gate_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_distance_rejected_count": {
+            "baseline": 247108402,
+            "candidate": 247108402,
+            "equal": true
+          },
+          "pair_ordinary_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_ordinary_price_distance_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_special_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_gate_accepted_count": {
+            "baseline": 26424314,
+            "candidate": 26424314,
+            "equal": true
+          },
+          "pair_candidate_raw_pair_count": {
+            "baseline": 450368262,
+            "candidate": 450368262,
+            "equal": true
+          },
+          "pair_candidate_basic_rejected_count": {
+            "baseline": 176835546,
+            "candidate": 176835546,
+            "equal": true
+          },
+          "pair_candidate_overlap_checked_count": {
+            "baseline": 26424314,
+            "candidate": 26424314,
+            "equal": true
+          },
+          "pair_candidate_accepted_pair_count": {
+            "baseline": 26190598,
+            "candidate": 26190598,
+            "equal": true
+          },
+          "pair_candidate_rows": {
+            "baseline": 26190598,
+            "candidate": 26190598,
+            "equal": true
+          },
+          "pair_candidate_max_raw_pairs": {
+            "baseline": 1000000,
+            "candidate": 1000000,
+            "equal": true
+          },
+          "pair_candidate_max_output_batch_rows": {
+            "baseline": 993074,
+            "candidate": 993074,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 234618,
+            "candidate": 234618,
+            "equal": true
+          },
+          "pair_candidate_persisted_column_count": {
+            "baseline": 38,
+            "candidate": 38,
+            "equal": true
+          },
+          "pair_candidate_derived_column_count": {
+            "baseline": 6,
+            "candidate": 6,
+            "equal": true
+          },
+          "pair_candidate_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_missing_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_replace_first_live_count": {
+            "baseline": 8854443,
+            "candidate": 8854443,
+            "equal": true
+          },
+          "pair_candidate_replace_first_traded_count": {
+            "baseline": 3569153,
+            "candidate": 3569153,
+            "equal": true
+          },
+          "special_gap_audited_rows": {
+            "baseline": 26190598,
+            "candidate": 26190598,
+            "equal": true
+          },
+          "special_positive_gap_edges": {
+            "baseline": 12748,
+            "candidate": 12748,
+            "equal": true
+          }
+        },
+        "pair_science": {
+          "pair_candidate_logical_fingerprint": {
+            "baseline": "pair_candidate_fingerprint_v5:9b3e5b358bb0a63aace1f2b2a1443aaed427fe1f55b65f84569abcace81be07a",
+            "candidate": "pair_candidate_fingerprint_v5:9b3e5b358bb0a63aace1f2b2a1443aaed427fe1f55b65f84569abcace81be07a",
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 234618,
+            "candidate": 234618,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_ids_hash": {
+            "baseline": "187d4f4c71a204e2260d8983748a6e41db2f06ac1cd8bf48b2da5514f0c4c809",
+            "candidate": "187d4f4c71a204e2260d8983748a6e41db2f06ac1cd8bf48b2da5514f0c4c809",
+            "equal": true
+          },
+          "pair_candidate_schema_version": {
+            "baseline": "pair_candidates_v5",
+            "candidate": "pair_candidates_v5",
+            "equal": true
+          },
+          "candidate_policy_schema_version": {
+            "baseline": "fixed_candidate_policy_v1",
+            "candidate": "fixed_candidate_policy_v1",
+            "equal": true
+          },
+          "candidate_policy_hash": {
+            "baseline": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "candidate": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "equal": true
+          },
+          "quantity_gate_fraction": {
+            "baseline": 0.1,
+            "candidate": 0.1,
+            "equal": true
+          },
+          "ordinary_price_hard_gate": {
+            "baseline": false,
+            "candidate": false,
+            "equal": true
+          },
+          "price_semantics_version": {
+            "baseline": "continuous_price_no_hard_gate_v1",
+            "candidate": "continuous_price_no_hard_gate_v1",
+            "equal": true
+          },
+          "pair_no_event_cap": {
+            "baseline": true,
+            "candidate": true,
+            "equal": true
+          }
+        },
+        "baseline": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-000158-off-r01",
+          "revision": "bcff168a93feb51371afb27b8d69771f0e1a5af1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 2.3103668708354235,
+              "cpu_seconds": 0.3780119999999999,
+              "effective_cores": 0.16361557325452455,
+              "memory_peak_bytes": 408580096
+            },
+            "old": {
+              "wall_seconds": 496.1254218891263,
+              "cpu_seconds": 496.121785,
+              "effective_cores": 0.999992669415906,
+              "memory_peak_bytes": 16166166528
+            },
+            "auxiliary": {
+              "wall_seconds": 4.516657890751958,
+              "cpu_seconds": 4.5160379999999805,
+              "effective_cores": 0.9998627545483915,
+              "memory_peak_bytes": 16166166528
+            },
+            "through_scores": {
+              "wall_seconds": 503.65424381941557,
+              "cpu_seconds": 501.715181,
+              "effective_cores": 0.9961500119512329,
+              "memory_peak_bytes": 16166166528
+            }
+          }
+        },
+        "candidate": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-000158-on-r01",
+          "revision": "bcff168a93feb51371afb27b8d69771f0e1a5af1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 0.40656034648418427,
+              "cpu_seconds": 0.583919,
+              "effective_cores": 1.4362418889337383,
+              "memory_peak_bytes": 418091008
+            },
+            "old": {
+              "wall_seconds": 205.1233156900853,
+              "cpu_seconds": 583.799935,
+              "effective_cores": 2.8460925226172042,
+              "memory_peak_bytes": 40449380352
+            },
+            "auxiliary": {
+              "wall_seconds": 4.428632467985153,
+              "cpu_seconds": 4.427544000000012,
+              "effective_cores": 0.9997542202941856,
+              "memory_peak_bytes": 40449380352
+            },
+            "through_scores": {
+              "wall_seconds": 210.66357949376106,
+              "cpu_seconds": 589.516375,
+              "effective_cores": 2.7983782313803274,
+              "memory_peak_bytes": 40449380352
+            }
+          }
+        },
+        "result_sha256": {
+          "baseline": "83ed887727bc851f639c2c9eacbe471017db8b0fba244491038bdbc16b29c923",
+          "candidate": "415e25e33b36ef57d05a24d0c66bb6ba1a64339fe774d1c3dae5f2fbb67e837d"
+        }
+      },
+      "sha256": "9e4b8be02a08ce244106f2cfcdd501e1f1dc203e3e34c6198eefee79f6b7bf69",
+      "bytes": 8586,
+      "comparator_revision": "a15f70c065401e2caed5709fcecca83e9a63d682",
+      "comparator_sha256": "7722cf9d9bd4ad57c3ab42625756c6c9652d554e2e1cbd7d48f8b7fb0cab595f",
+      "arrow_cpu_threads": 1,
+      "arrow_io_threads": 1,
+      "comparison_guard_sha256": "61a41b05b732d568e06a1e7105f0852c68de6706658d22112c8f440080a7e7d5",
+      "comparison_guard_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/pair-shards-final-comparisons-r01_20261027T002014Z_9d007d53bdc744c8836e3337ffff0081.json"
+    },
+    {
+      "name": "medium-002195-strict-r02",
+      "exit_code": 0,
+      "stderr": "",
+      "result": {
+        "schema_version": "production-pair-stock-comparison-v1",
+        "date": "2025-03-12",
+        "code": "002195",
+        "passed": true,
+        "outputs": {
+          "factors.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 346,
+            "differences": []
+          },
+          "old-output.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 278,
+            "differences": []
+          },
+          "cancel_buy_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "cancel_sell_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "depth_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 105,
+            "differences": []
+          },
+          "derived:f40_matching_edges": {
+            "passed": true,
+            "rows": 84978,
+            "columns": 8,
+            "differences": []
+          },
+          "derived:f63_scale_comparison": {
+            "passed": true,
+            "rows": 254351,
+            "columns": 17,
+            "differences": []
+          },
+          "derived:raw_consensus_orders": {
+            "passed": true,
+            "rows": 1271755,
+            "columns": 9,
+            "differences": []
+          },
+          "derived:response_template_winners": {
+            "passed": true,
+            "rows": 679816,
+            "columns": 38,
+            "differences": []
+          }
+        },
+        "scientific": {
+          "date": true,
+          "code": true,
+          "scientific_identity": true,
+          "cancel_input": true,
+          "old_exactness_evidence": true,
+          "pair_science_receipts": true,
+          "factor_statuses": true,
+          "reduction_inventory": true,
+          "derived_receipts": true,
+          "burst_evidence": true
+        },
+        "counts": {
+          "pair_raw_time_window_count": {
+            "baseline": 244160069,
+            "candidate": 244160069,
+            "equal": true
+          },
+          "pair_qty_gate_rejected_count": {
+            "baseline": 133250096,
+            "candidate": 133250096,
+            "equal": true
+          },
+          "pair_limit_price_gate_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_distance_rejected_count": {
+            "baseline": 133250096,
+            "candidate": 133250096,
+            "equal": true
+          },
+          "pair_ordinary_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_ordinary_price_distance_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_special_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_gate_accepted_count": {
+            "baseline": 8969449,
+            "candidate": 8969449,
+            "equal": true
+          },
+          "pair_candidate_raw_pair_count": {
+            "baseline": 244160069,
+            "candidate": 244160069,
+            "equal": true
+          },
+          "pair_candidate_basic_rejected_count": {
+            "baseline": 101940524,
+            "candidate": 101940524,
+            "equal": true
+          },
+          "pair_candidate_overlap_checked_count": {
+            "baseline": 8969449,
+            "candidate": 8969449,
+            "equal": true
+          },
+          "pair_candidate_accepted_pair_count": {
+            "baseline": 8930208,
+            "candidate": 8930208,
+            "equal": true
+          },
+          "pair_candidate_rows": {
+            "baseline": 8930208,
+            "candidate": 8930208,
+            "equal": true
+          },
+          "pair_candidate_max_raw_pairs": {
+            "baseline": 1000000,
+            "candidate": 1000000,
+            "equal": true
+          },
+          "pair_candidate_max_output_batch_rows": {
+            "baseline": 994415,
+            "candidate": 994415,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 245398,
+            "candidate": 245398,
+            "equal": true
+          },
+          "pair_candidate_persisted_column_count": {
+            "baseline": 38,
+            "candidate": 38,
+            "equal": true
+          },
+          "pair_candidate_derived_column_count": {
+            "baseline": 6,
+            "candidate": 6,
+            "equal": true
+          },
+          "pair_candidate_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_missing_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_replace_first_live_count": {
+            "baseline": 2314767,
+            "candidate": 2314767,
+            "equal": true
+          },
+          "pair_candidate_replace_first_traded_count": {
+            "baseline": 1559600,
+            "candidate": 1559600,
+            "equal": true
+          },
+          "special_gap_audited_rows": {
+            "baseline": 8930208,
+            "candidate": 8930208,
+            "equal": true
+          },
+          "special_positive_gap_edges": {
+            "baseline": 2525,
+            "candidate": 2525,
+            "equal": true
+          }
+        },
+        "pair_science": {
+          "pair_candidate_logical_fingerprint": {
+            "baseline": "pair_candidate_fingerprint_v5:2932b60f0c49111a529eb728c36e3d630fb5192481e44035d6dd9e26d5cf8fbe",
+            "candidate": "pair_candidate_fingerprint_v5:2932b60f0c49111a529eb728c36e3d630fb5192481e44035d6dd9e26d5cf8fbe",
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 245398,
+            "candidate": 245398,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_ids_hash": {
+            "baseline": "1e8ae37620d876e5872bc0d811d81098f434859eb17f25043c8169a295bd8af8",
+            "candidate": "1e8ae37620d876e5872bc0d811d81098f434859eb17f25043c8169a295bd8af8",
+            "equal": true
+          },
+          "pair_candidate_schema_version": {
+            "baseline": "pair_candidates_v5",
+            "candidate": "pair_candidates_v5",
+            "equal": true
+          },
+          "candidate_policy_schema_version": {
+            "baseline": "fixed_candidate_policy_v1",
+            "candidate": "fixed_candidate_policy_v1",
+            "equal": true
+          },
+          "candidate_policy_hash": {
+            "baseline": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "candidate": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "equal": true
+          },
+          "quantity_gate_fraction": {
+            "baseline": 0.1,
+            "candidate": 0.1,
+            "equal": true
+          },
+          "ordinary_price_hard_gate": {
+            "baseline": false,
+            "candidate": false,
+            "equal": true
+          },
+          "price_semantics_version": {
+            "baseline": "continuous_price_no_hard_gate_v1",
+            "candidate": "continuous_price_no_hard_gate_v1",
+            "equal": true
+          },
+          "pair_no_event_cap": {
+            "baseline": true,
+            "candidate": true,
+            "equal": true
+          }
+        },
+        "baseline": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-002195-off-r01",
+          "revision": "bcff168a93feb51371afb27b8d69771f0e1a5af1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 2.1600819434970617,
+              "cpu_seconds": 0.4153849999999999,
+              "effective_cores": 0.19230057510110607,
+              "memory_peak_bytes": 428703744
+            },
+            "old": {
+              "wall_seconds": 193.21435219794512,
+              "cpu_seconds": 193.244056,
+              "effective_cores": 1.0001537349669782,
+              "memory_peak_bytes": 11791949824
+            },
+            "auxiliary": {
+              "wall_seconds": 4.648313619196415,
+              "cpu_seconds": 4.64748400000002,
+              "effective_cores": 0.9998215225425047,
+              "memory_peak_bytes": 11791949824
+            },
+            "through_scores": {
+              "wall_seconds": 200.7507712189108,
+              "cpu_seconds": 199.034894,
+              "effective_cores": 0.9914526992424866,
+              "memory_peak_bytes": 11791949824
+            }
+          }
+        },
+        "candidate": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-002195-on-r01",
+          "revision": "bcff168a93feb51371afb27b8d69771f0e1a5af1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 0.4036289360374212,
+              "cpu_seconds": 0.6487650000000001,
+              "effective_cores": 1.6073302532994114,
+              "memory_peak_bytes": 429535232
+            },
+            "old": {
+              "wall_seconds": 176.018560256809,
+              "cpu_seconds": 224.161023,
+              "effective_cores": 1.2735078770838242,
+              "memory_peak_bytes": 21720887296
+            },
+            "auxiliary": {
+              "wall_seconds": 4.557889947667718,
+              "cpu_seconds": 4.557532000000009,
+              "effective_cores": 0.9999214663645198,
+              "memory_peak_bytes": 21720887296
+            },
+            "through_scores": {
+              "wall_seconds": 181.70275832153857,
+              "cpu_seconds": 230.090235,
+              "effective_cores": 1.2663001768681776,
+              "memory_peak_bytes": 21720887296
+            }
+          }
+        },
+        "result_sha256": {
+          "baseline": "00fd4b237c96f3c98923684bbd3fc4c0cb4850e82119e75eafccf3a7728cb537",
+          "candidate": "3d8182265470aaa9acbe2a31e2c94b8fd89e0cadec4279d127c5c28f3aad8845"
+        }
+      },
+      "sha256": "cf1c2279d1521f997cc2b7d8b5ff5f9d75e1d972ec412bc16669790ee01de75d",
+      "bytes": 8580,
+      "comparator_revision": "a15f70c065401e2caed5709fcecca83e9a63d682",
+      "comparator_sha256": "7722cf9d9bd4ad57c3ab42625756c6c9652d554e2e1cbd7d48f8b7fb0cab595f",
+      "arrow_cpu_threads": 1,
+      "arrow_io_threads": 1,
+      "comparison_guard_sha256": "61a41b05b732d568e06a1e7105f0852c68de6706658d22112c8f440080a7e7d5",
+      "comparison_guard_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/pair-shards-final-comparisons-r01_20261027T002014Z_9d007d53bdc744c8836e3337ffff0081.json"
+    },
+    {
+      "name": "ordinary-eligible-002426-strict-r02",
+      "exit_code": 0,
+      "stderr": "",
+      "result": {
+        "schema_version": "production-pair-stock-comparison-v1",
+        "date": "2025-02-21",
+        "code": "002426",
+        "passed": true,
+        "outputs": {
+          "factors.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 346,
+            "differences": []
+          },
+          "old-output.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 278,
+            "differences": []
+          },
+          "cancel_buy_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "cancel_sell_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "depth_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 105,
+            "differences": []
+          },
+          "derived:f40_matching_edges": {
+            "passed": true,
+            "rows": 31213,
+            "columns": 8,
+            "differences": []
+          },
+          "derived:f63_scale_comparison": {
+            "passed": true,
+            "rows": 113388,
+            "columns": 17,
+            "differences": []
+          },
+          "derived:raw_consensus_orders": {
+            "passed": true,
+            "rows": 566940,
+            "columns": 9,
+            "differences": []
+          },
+          "derived:response_template_winners": {
+            "passed": true,
+            "rows": 346620,
+            "columns": 38,
+            "differences": []
+          }
+        },
+        "scientific": {
+          "date": true,
+          "code": true,
+          "scientific_identity": true,
+          "cancel_input": true,
+          "old_exactness_evidence": true,
+          "pair_science_receipts": true,
+          "factor_statuses": true,
+          "reduction_inventory": true,
+          "derived_receipts": true,
+          "burst_evidence": true
+        },
+        "counts": {
+          "pair_raw_time_window_count": {
+            "baseline": 53295769,
+            "candidate": 53295769,
+            "equal": true
+          },
+          "pair_qty_gate_rejected_count": {
+            "baseline": 22982694,
+            "candidate": 22982694,
+            "equal": true
+          },
+          "pair_limit_price_gate_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_distance_rejected_count": {
+            "baseline": 22982694,
+            "candidate": 22982694,
+            "equal": true
+          },
+          "pair_ordinary_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_ordinary_price_distance_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_special_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_gate_accepted_count": {
+            "baseline": 1239616,
+            "candidate": 1239616,
+            "equal": true
+          },
+          "pair_candidate_raw_pair_count": {
+            "baseline": 53295769,
+            "candidate": 53295769,
+            "equal": true
+          },
+          "pair_candidate_basic_rejected_count": {
+            "baseline": 29073459,
+            "candidate": 29073459,
+            "equal": true
+          },
+          "pair_candidate_overlap_checked_count": {
+            "baseline": 1239616,
+            "candidate": 1239616,
+            "equal": true
+          },
+          "pair_candidate_accepted_pair_count": {
+            "baseline": 1235930,
+            "candidate": 1235930,
+            "equal": true
+          },
+          "pair_candidate_rows": {
+            "baseline": 1235930,
+            "candidate": 1235930,
+            "equal": true
+          },
+          "pair_candidate_max_raw_pairs": {
+            "baseline": 220855,
+            "candidate": 220855,
+            "equal": true
+          },
+          "pair_candidate_max_output_batch_rows": {
+            "baseline": 219456,
+            "candidate": 219456,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 103925,
+            "candidate": 103925,
+            "equal": true
+          },
+          "pair_candidate_persisted_column_count": {
+            "baseline": 38,
+            "candidate": 38,
+            "equal": true
+          },
+          "pair_candidate_derived_column_count": {
+            "baseline": 6,
+            "candidate": 6,
+            "equal": true
+          },
+          "pair_candidate_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_missing_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_replace_first_live_count": {
+            "baseline": 328694,
+            "candidate": 328694,
+            "equal": true
+          },
+          "pair_candidate_replace_first_traded_count": {
+            "baseline": 238119,
+            "candidate": 238119,
+            "equal": true
+          },
+          "special_gap_audited_rows": {
+            "baseline": 1235930,
+            "candidate": 1235930,
+            "equal": true
+          },
+          "special_positive_gap_edges": {
+            "baseline": 331,
+            "candidate": 331,
+            "equal": true
+          }
+        },
+        "pair_science": {
+          "pair_candidate_logical_fingerprint": {
+            "baseline": "pair_candidate_fingerprint_v5:b77f8952d1720422e00e3e857bf5d10f7df640330a5efc34857d29ab9067099d",
+            "candidate": "pair_candidate_fingerprint_v5:b77f8952d1720422e00e3e857bf5d10f7df640330a5efc34857d29ab9067099d",
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 103925,
+            "candidate": 103925,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_ids_hash": {
+            "baseline": "4afd41feae0bdeb07e2a3628e1f3e9b8673de55c1eea564c1e8c399f707ba06a",
+            "candidate": "4afd41feae0bdeb07e2a3628e1f3e9b8673de55c1eea564c1e8c399f707ba06a",
+            "equal": true
+          },
+          "pair_candidate_schema_version": {
+            "baseline": "pair_candidates_v5",
+            "candidate": "pair_candidates_v5",
+            "equal": true
+          },
+          "candidate_policy_schema_version": {
+            "baseline": "fixed_candidate_policy_v1",
+            "candidate": "fixed_candidate_policy_v1",
+            "equal": true
+          },
+          "candidate_policy_hash": {
+            "baseline": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "candidate": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "equal": true
+          },
+          "quantity_gate_fraction": {
+            "baseline": 0.1,
+            "candidate": 0.1,
+            "equal": true
+          },
+          "ordinary_price_hard_gate": {
+            "baseline": false,
+            "candidate": false,
+            "equal": true
+          },
+          "price_semantics_version": {
+            "baseline": "continuous_price_no_hard_gate_v1",
+            "candidate": "continuous_price_no_hard_gate_v1",
+            "equal": true
+          },
+          "pair_no_event_cap": {
+            "baseline": true,
+            "candidate": true,
+            "equal": true
+          }
+        },
+        "baseline": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-off-r01",
+          "revision": "bcff168a93feb51371afb27b8d69771f0e1a5af1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 1.6558621525764465,
+              "cpu_seconds": 0.28572999999999993,
+              "effective_cores": 0.1725566343523324,
+              "memory_peak_bytes": 288980992
+            },
+            "old": {
+              "wall_seconds": 32.20596347749233,
+              "cpu_seconds": 32.221356,
+              "effective_cores": 1.0004779401342372,
+              "memory_peak_bytes": 4067106816
+            },
+            "auxiliary": {
+              "wall_seconds": 2.150914588943124,
+              "cpu_seconds": 2.1492390000000015,
+              "effective_cores": 0.9992209876897317,
+              "memory_peak_bytes": 4067106816
+            },
+            "through_scores": {
+              "wall_seconds": 36.76781488955021,
+              "cpu_seconds": 35.410881,
+              "effective_cores": 0.9630945191160691,
+              "memory_peak_bytes": 4067106816
+            }
+          }
+        },
+        "candidate": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-on2-r01",
+          "revision": "bcff168a93feb51371afb27b8d69771f0e1a5af1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 0.27604445815086365,
+              "cpu_seconds": 0.38443099999999986,
+              "effective_cores": 1.3926416149600833,
+              "memory_peak_bytes": 296935424
+            },
+            "old": {
+              "wall_seconds": 32.19979594834149,
+              "cpu_seconds": 39.896619,
+              "effective_cores": 1.2390332865464928,
+              "memory_peak_bytes": 6096678912
+            },
+            "auxiliary": {
+              "wall_seconds": 2.1866819579154253,
+              "cpu_seconds": 2.1838830000000016,
+              "effective_cores": 0.9987199977091813,
+              "memory_peak_bytes": 6096678912
+            },
+            "through_scores": {
+              "wall_seconds": 35.41426938585937,
+              "cpu_seconds": 43.216869,
+              "effective_cores": 1.2203236082361804,
+              "memory_peak_bytes": 6096678912
+            }
+          }
+        },
+        "result_sha256": {
+          "baseline": "72ec663057d3695a1c6d70a7bcd9371616bf886f9acc3b1e7b42367f3c36bac9",
+          "candidate": "a17c857a96f1e95494445a590e1929fd73a23e8b93f2b1e0471c3f1aade2cc6b"
+        }
+      },
+      "sha256": "f4017fc98c8bf6448a30633c8bfd796fc9769ec6f9a048c123f99fad5a9de4f9",
+      "bytes": 8579,
+      "comparator_revision": "a15f70c065401e2caed5709fcecca83e9a63d682",
+      "comparator_sha256": "7722cf9d9bd4ad57c3ab42625756c6c9652d554e2e1cbd7d48f8b7fb0cab595f",
+      "arrow_cpu_threads": 1,
+      "arrow_io_threads": 1,
+      "comparison_guard_sha256": "61a41b05b732d568e06a1e7105f0852c68de6706658d22112c8f440080a7e7d5",
+      "comparison_guard_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/pair-shards-final-comparisons-r01_20261027T002014Z_9d007d53bdc744c8836e3337ffff0081.json"
+    },
+    {
+      "name": "ordinary-threshold-002426-strict-r01",
+      "exit_code": 0,
+      "stderr": "",
+      "result": {
+        "schema_version": "production-pair-stock-comparison-v1",
+        "date": "2025-02-21",
+        "code": "002426",
+        "passed": true,
+        "outputs": {
+          "factors.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 346,
+            "differences": []
+          },
+          "old-output.parquet": {
+            "passed": true,
+            "rows": 1,
+            "columns": 278,
+            "differences": []
+          },
+          "cancel_buy_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "cancel_sell_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 16,
+            "differences": []
+          },
+          "depth_audit": {
+            "passed": true,
+            "rows": 1,
+            "columns": 105,
+            "differences": []
+          },
+          "derived:f40_matching_edges": {
+            "passed": true,
+            "rows": 31213,
+            "columns": 8,
+            "differences": []
+          },
+          "derived:f63_scale_comparison": {
+            "passed": true,
+            "rows": 113388,
+            "columns": 17,
+            "differences": []
+          },
+          "derived:raw_consensus_orders": {
+            "passed": true,
+            "rows": 566940,
+            "columns": 9,
+            "differences": []
+          },
+          "derived:response_template_winners": {
+            "passed": true,
+            "rows": 346620,
+            "columns": 38,
+            "differences": []
+          }
+        },
+        "scientific": {
+          "date": true,
+          "code": true,
+          "scientific_identity": true,
+          "cancel_input": true,
+          "old_exactness_evidence": true,
+          "pair_science_receipts": true,
+          "factor_statuses": true,
+          "reduction_inventory": true,
+          "derived_receipts": true,
+          "burst_evidence": true
+        },
+        "counts": {
+          "pair_raw_time_window_count": {
+            "baseline": 53295769,
+            "candidate": 53295769,
+            "equal": true
+          },
+          "pair_qty_gate_rejected_count": {
+            "baseline": 22982694,
+            "candidate": 22982694,
+            "equal": true
+          },
+          "pair_limit_price_gate_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_quantity_distance_rejected_count": {
+            "baseline": 22982694,
+            "candidate": 22982694,
+            "equal": true
+          },
+          "pair_ordinary_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_ordinary_price_distance_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_special_price_unobservable_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_gate_accepted_count": {
+            "baseline": 1239616,
+            "candidate": 1239616,
+            "equal": true
+          },
+          "pair_candidate_raw_pair_count": {
+            "baseline": 53295769,
+            "candidate": 53295769,
+            "equal": true
+          },
+          "pair_candidate_basic_rejected_count": {
+            "baseline": 29073459,
+            "candidate": 29073459,
+            "equal": true
+          },
+          "pair_candidate_overlap_checked_count": {
+            "baseline": 1239616,
+            "candidate": 1239616,
+            "equal": true
+          },
+          "pair_candidate_accepted_pair_count": {
+            "baseline": 1235930,
+            "candidate": 1235930,
+            "equal": true
+          },
+          "pair_candidate_rows": {
+            "baseline": 1235930,
+            "candidate": 1235930,
+            "equal": true
+          },
+          "pair_candidate_max_raw_pairs": {
+            "baseline": 220855,
+            "candidate": 220855,
+            "equal": true
+          },
+          "pair_candidate_max_output_batch_rows": {
+            "baseline": 219456,
+            "candidate": 219456,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 103925,
+            "candidate": 103925,
+            "equal": true
+          },
+          "pair_candidate_persisted_column_count": {
+            "baseline": 38,
+            "candidate": 38,
+            "equal": true
+          },
+          "pair_candidate_derived_column_count": {
+            "baseline": 6,
+            "candidate": 6,
+            "equal": true
+          },
+          "pair_candidate_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_missing_segment_rejected_count": {
+            "baseline": 0,
+            "candidate": 0,
+            "equal": true
+          },
+          "pair_candidate_replace_first_live_count": {
+            "baseline": 328694,
+            "candidate": 328694,
+            "equal": true
+          },
+          "pair_candidate_replace_first_traded_count": {
+            "baseline": 238119,
+            "candidate": 238119,
+            "equal": true
+          },
+          "special_gap_audited_rows": {
+            "baseline": 1235930,
+            "candidate": 1235930,
+            "equal": true
+          },
+          "special_positive_gap_edges": {
+            "baseline": 331,
+            "candidate": 331,
+            "equal": true
+          }
+        },
+        "pair_science": {
+          "pair_candidate_logical_fingerprint": {
+            "baseline": "pair_candidate_fingerprint_v5:b77f8952d1720422e00e3e857bf5d10f7df640330a5efc34857d29ab9067099d",
+            "candidate": "pair_candidate_fingerprint_v5:b77f8952d1720422e00e3e857bf5d10f7df640330a5efc34857d29ab9067099d",
+            "equal": true
+          },
+          "pair_candidate_replacement_order_id_count": {
+            "baseline": 103925,
+            "candidate": 103925,
+            "equal": true
+          },
+          "pair_candidate_replacement_order_ids_hash": {
+            "baseline": "4afd41feae0bdeb07e2a3628e1f3e9b8673de55c1eea564c1e8c399f707ba06a",
+            "candidate": "4afd41feae0bdeb07e2a3628e1f3e9b8673de55c1eea564c1e8c399f707ba06a",
+            "equal": true
+          },
+          "pair_candidate_schema_version": {
+            "baseline": "pair_candidates_v5",
+            "candidate": "pair_candidates_v5",
+            "equal": true
+          },
+          "candidate_policy_schema_version": {
+            "baseline": "fixed_candidate_policy_v1",
+            "candidate": "fixed_candidate_policy_v1",
+            "equal": true
+          },
+          "candidate_policy_hash": {
+            "baseline": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "candidate": "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead",
+            "equal": true
+          },
+          "quantity_gate_fraction": {
+            "baseline": 0.1,
+            "candidate": 0.1,
+            "equal": true
+          },
+          "ordinary_price_hard_gate": {
+            "baseline": false,
+            "candidate": false,
+            "equal": true
+          },
+          "price_semantics_version": {
+            "baseline": "continuous_price_no_hard_gate_v1",
+            "candidate": "continuous_price_no_hard_gate_v1",
+            "equal": true
+          },
+          "pair_no_event_cap": {
+            "baseline": true,
+            "candidate": true,
+            "equal": true
+          }
+        },
+        "baseline": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-off-r01",
+          "revision": "bcff168a93feb51371afb27b8d69771f0e1a5af1",
+          "measurements": {
+            "read": {
+              "wall_seconds": 1.6558621525764465,
+              "cpu_seconds": 0.28572999999999993,
+              "effective_cores": 0.1725566343523324,
+              "memory_peak_bytes": 288980992
+            },
+            "old": {
+              "wall_seconds": 32.20596347749233,
+              "cpu_seconds": 32.221356,
+              "effective_cores": 1.0004779401342372,
+              "memory_peak_bytes": 4067106816
+            },
+            "auxiliary": {
+              "wall_seconds": 2.150914588943124,
+              "cpu_seconds": 2.1492390000000015,
+              "effective_cores": 0.9992209876897317,
+              "memory_peak_bytes": 4067106816
+            },
+            "through_scores": {
+              "wall_seconds": 36.76781488955021,
+              "cpu_seconds": 35.410881,
+              "effective_cores": 0.9630945191160691,
+              "memory_peak_bytes": 4067106816
+            }
+          }
+        },
+        "candidate": {
+          "root": "/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-threshold-002426-on-r01",
+          "revision": "a15f70c065401e2caed5709fcecca83e9a63d682",
+          "measurements": {
+            "read": {
+              "wall_seconds": 0.259427597746253,
+              "cpu_seconds": 0.35043599999999997,
+              "effective_cores": 1.3508046292852873,
+              "memory_peak_bytes": 303149056
+            },
+            "old": {
+              "wall_seconds": 33.06991889514029,
+              "cpu_seconds": 33.089701,
+              "effective_cores": 1.0005981903046826,
+              "memory_peak_bytes": 4076740608
+            },
+            "auxiliary": {
+              "wall_seconds": 2.176871132105589,
+              "cpu_seconds": 2.176885999999996,
+              "effective_cores": 1.000006829937789,
+              "memory_peak_bytes": 4076740608
+            },
+            "through_scores": {
+              "wall_seconds": 36.239947114139795,
+              "cpu_seconds": 36.349990999999996,
+              "effective_cores": 1.0030365354980681,
+              "memory_peak_bytes": 4076740608
+            }
+          }
+        },
+        "result_sha256": {
+          "baseline": "72ec663057d3695a1c6d70a7bcd9371616bf886f9acc3b1e7b42367f3c36bac9",
+          "candidate": "96601d651568cd2e6e1448e1f99408c2f06592b9d828a9680a4cdaf3dd30b7c4"
+        }
+      },
+      "sha256": "79741ef342f670f285bcf4e897dc108c950b366e3eb6462101fb5722ab3362bd",
+      "bytes": 8584,
+      "comparator_revision": "a15f70c065401e2caed5709fcecca83e9a63d682",
+      "comparator_sha256": "7722cf9d9bd4ad57c3ab42625756c6c9652d554e2e1cbd7d48f8b7fb0cab595f",
+      "arrow_cpu_threads": 1,
+      "arrow_io_threads": 1,
+      "comparison_guard_sha256": "61a41b05b732d568e06a1e7105f0852c68de6706658d22112c8f440080a7e7d5",
+      "comparison_guard_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/pair-shards-final-comparisons-r01_20261027T002014Z_9d007d53bdc744c8836e3337ffff0081.json"
+    }
+  ]
+}

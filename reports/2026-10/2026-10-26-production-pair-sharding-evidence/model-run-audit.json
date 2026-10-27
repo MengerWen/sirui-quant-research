@@ -1,0 +1,70 @@
+{
+  "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\26\\rollout-2026-10-26T20-22-28-01a17829-81ed-75f2-a4dd-1875504384be.jsonl",
+  "observed_utc": "2026-10-27T00:31:29.997643+00:00",
+  "contexts": [
+    {
+      "timestamp": "2026-10-26T12:22:39.152Z",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "xhigh",
+      "turn_id": "01a17829-a647-79f0-8941-0fa01ea4c801"
+    },
+    {
+      "timestamp": "2026-10-26T12:36:08.353Z",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "xhigh",
+      "turn_id": "01a17829-a647-79f0-8941-0fa01ea4c801"
+    },
+    {
+      "timestamp": "2026-10-26T13:01:47.614Z",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "xhigh",
+      "turn_id": "01a17829-a647-79f0-8941-0fa01ea4c801"
+    },
+    {
+      "timestamp": "2026-10-26T13:31:39.047Z",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "xhigh",
+      "turn_id": "01a17829-a647-79f0-8941-0fa01ea4c801"
+    },
+    {
+      "timestamp": "2026-10-26T13:45:28.953Z",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "xhigh",
+      "turn_id": "01a17829-a647-79f0-8941-0fa01ea4c801"
+    },
+    {
+      "timestamp": "2026-10-26T14:11:16.853Z",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "xhigh",
+      "turn_id": "01a17829-a647-79f0-8941-0fa01ea4c801"
+    },
+    {
+      "timestamp": "2026-10-26T15:31:29.622Z",
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "xhigh",
+      "turn_id": "01a178d6-8e3a-7460-b5aa-920ef9cd6d13"
+    },
+    {
+      "timestamp": "2026-10-26T18:34:27.047Z",
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "xhigh",
+      "turn_id": "01a178d6-8e3a-7460-b5aa-920ef9cd6d13"
+    },
+    {
+      "timestamp": "2026-10-26T21:03:31.225Z",
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "xhigh",
+      "turn_id": "01a178d6-8e3a-7460-b5aa-920ef9cd6d13"
+    },
+    {
+      "timestamp": "2026-10-26T23:15:50.843Z",
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "xhigh",
+      "turn_id": "01a178d6-8e3a-7460-b5aa-920ef9cd6d13"
+    }
+  ],
+  "source_file_sha256_at_observation": "bd6d8ab1ee0a35e95e7c2e8c35e883fe27a9c9502062fdea02edb373ede3522c",
+  "source_bytes_at_observation": 32939439,
+  "historical_values_preserved": true,
+  "no_auxiliary_model_calls": true
+}

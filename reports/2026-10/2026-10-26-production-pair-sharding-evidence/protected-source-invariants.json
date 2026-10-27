@@ -1,0 +1,10 @@
+{
+  "schema_version": "pair-shard-protected-source-invariants-v1",
+  "baseline_revision": "886f2a14def231e6e235b5362235da8335f56b01",
+  "final_revision": "a15f70c065401e2caed5709fcecca83e9a63d682",
+  "byte_identical_files_sha256": {
+    "因子/algobench/src/algobench/formal_t1_structural_binding.py": "2d0c6138f116bba195ec2c9c7bdceca847285d3980b1234a1b1b6a26507ecb52",
+    "scripts/build_open5m_runtime_parameters.py": "61bdf9319536762b8cdcf64177af36ba42bfd684e18d117304d900b73a5e51c6"
+  },
+  "unchanged_Z4_capacity_source_sha256": "0b4ceabb05c2fd5b287d83d1aad20f05f50d6c009d4c41642e86ca6e0f10ad24"
+}

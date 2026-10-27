@@ -1,0 +1,225 @@
+{
+  "argv": [
+    "/bin/bash",
+    "-c",
+    "source scripts/server-env.sh && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-r02'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-001391-auto-r02'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-001391-strict-r03.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-auto-r02'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-auto-strict-r03.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-batch3-r01'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-batch3-strict-r02.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-on3-r01'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-three-strict-r03.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-000001-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-000001-on3-r02'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-000001-strict-r04.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-000158-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-000158-on-r01'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-000158-strict-r02.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-002195-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-002195-on-r01'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-002195-strict-r02.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-on2-r01'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-strict-r02.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-threshold-002426-on-r01'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-threshold-002426-strict-r01.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")'"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 21.951275328174233,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/bin/bash",
+      "-c",
+      "source scripts/server-env.sh && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-r02'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-001391-auto-r02'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-001391-strict-r03.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-auto-r02'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-auto-strict-r03.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-batch3-r01'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-batch3-strict-r02.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-on3-r01'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-three-strict-r03.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-000001-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-000001-on3-r02'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-000001-strict-r04.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-000158-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-000158-on-r01'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-000158-strict-r02.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-002195-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-002195-on-r01'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-002195-strict-r02.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-on2-r01'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-strict-r02.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")' && python -c 'import runpy,sys,pyarrow as pa;pa.set_cpu_count(1);pa.set_io_thread_count(1);sys.argv=['\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"', '\"'\"'--baseline'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-off-r01'\"'\"', '\"'\"'--candidate'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-threshold-002426-on-r01'\"'\"', '\"'\"'--output'\"'\"', '\"'\"'/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-threshold-002426-strict-r01.json'\"'\"'];runpy.run_path('\"'\"'/home/wenjie/src/sirui-quant-research/scripts/compare_production_pair_stock.py'\"'\"',run_name=\"__main__\")'"
+    ],
+    "end_epoch": 1793060436.245941,
+    "exit_code": 0,
+    "raw_wall_seconds": 21.95124034769833,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1793060414.294699
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-27T00:20:36.388607Z",
+  "exit_code": 0,
+  "git_revision": "a15f70c065401e2caed5709fcecca83e9a63d682",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "pair-shards-final-comparisons-r01",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 23010648,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 23010648,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 14963433472
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.06 avg300=0.02 total=20408308612\nfull avg10=0.00 avg60=0.06 avg300=0.02 total=20224391389",
+    "start": "some avg10=0.01 avg60=0.09 avg300=0.03 total=20408291979\nfull avg10=0.01 avg60=0.09 avg300=0.03 total=20224374794"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.9977937122469105,
+    "cpu_system_seconds": 7.025106,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 21.997429,
+    "cpu_user_seconds": 14.972324,
+    "io_read_bytes": 0,
+    "io_read_operations": 54850,
+    "io_write_bytes": 294912,
+    "io_write_operations": 83,
+    "memory_current_end_bytes": 13492224,
+    "memory_peak_bytes": 4645502976,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 22.046068971976638
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 4645502976,
+  "scope_unit": "guard-pair-shards-final-comparisons-r01-0ac9791c.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-27T00:20:14.207074Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 22.046068971976638,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-27T08:57:00+08:00",
+        "missing_started": "2026-10-27T08:52:00+08:00",
+        "thaw": "2026-10-27T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/home/wenjie/.local/state/sirui/pair-shards-20261026/guard-runtime/trading-events/guard-pair-shards-final-comparisons-r01-0ac9791c.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.00018800000000000002,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 30.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 0,
+      "marks": 0,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 27908
+    },
+    "enabled": true,
+    "idle_seconds": 0.23647703789174557,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-27T00:20:36.140904Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

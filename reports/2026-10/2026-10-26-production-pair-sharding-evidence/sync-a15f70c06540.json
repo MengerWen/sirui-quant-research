@@ -1,0 +1,30 @@
+{
+  "time_unix": 1793060273.7861466,
+  "account": "wenjie",
+  "repo": "/home/wenjie/src/sirui-quant-research",
+  "before": {
+    "head": "bcff168a93feb51371afb27b8d69771f0e1a5af1",
+    "branch": "main",
+    "origin": "git@github.com:MengerWen/sirui-quant-research.git",
+    "status": "",
+    "ignored": "!! .local-output/\n!! .pytest_cache/\n!! .pytest_tmp/\n!! lv2_snapshot_workspace/.pytest_cache/\n!! lv2_snapshot_workspace/src/__pycache__/\n!! lv2_snapshot_workspace/src/sirui_jsonl/__pycache__/\n!! lv2_snapshot_workspace/src/snapshot/__pycache__/\n!! lv2_snapshot_workspace/src/snapshot/replay/__pycache__/\n!! lv2_snapshot_workspace/tests/__pycache__/\n!! reports/2026-09/2026-09-11-old-factor-300s-evidence/__pycache__/\n!! reports/2026-09/2026-09-12-old-factor-performance-evidence/__pycache__/\n!! reports/2026-09/2026-09-16-complete-bbo-memory-evidence/\n!! reports/2026-09/2026-09-16-memory-growth-evidence/\n!! reports/2026-09/__pycache__/\n!! reports/2026-10/2026-10-08-sse-adapter-roundtrip-evidence/__pycache__/\n!! reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/__pycache__/\n!! scripts/__pycache__/\n!! scripts/tests/__pycache__/\n!! \"\\345\\233\\240\\345\\255\\220/algobench/.pytest_cache/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/algobench/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/research/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/scripts/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/anchors/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/audits/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/evalv2/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/evalx/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/formal/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/methods/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/ml/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/tests/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/tests/_tmp_evalv2_report_output/\"\n!! \"\\345\\233\\240\\345\\255\\220/clusterlob/src/clusterlob/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/clusterlob/tests/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/factor_lab/src/factor_lab/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/factor_lab/src/factor_lab/factors/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/factor_lab/tests/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/lowlat/src/lowlat/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/lowlat/tests/__pycache__/\"",
+    "worktrees": "worktree /home/wenjie/src/sirui-quant-research\nHEAD bcff168a93feb51371afb27b8d69771f0e1a5af1\nbranch refs/heads/main\n\nworktree /home/wenjie/src/sirui-sse60-20261025\nHEAD 785c5f94bc7598b5e9ea1692ebbc7de3d3370ea9\ndetached",
+    "submodules": ""
+  },
+  "github_main": "a15f70c065401e2caed5709fcecca83e9a63d682",
+  "target": "a15f70c065401e2caed5709fcecca83e9a63d682",
+  "head": "a15f70c065401e2caed5709fcecca83e9a63d682",
+  "instructions": {
+    "AGENT.md": "e057d304475d92d7f7d3d3100e01ab25ff5482c34fff4b6474b798ffe18988e7",
+    "AGENTS.md": "86f3e71475e168cb350a920da351a9c23fa91a830f4c90387c5418a76f09acb2",
+    "CLAUDE.md": "51428f40a1a16c7eeed65ac5592e7a1f171e0fc57457007b0cc0e9a684e0fdac"
+  },
+  "environment": {
+    "executable": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "version": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "numba": "0.66.0"
+  },
+  "business_run_started": false
+}

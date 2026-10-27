@@ -1,0 +1,14 @@
+[
+  {
+    "name": "final-code-identity.json",
+    "source_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/final-code-identity.json",
+    "bytes": 181272,
+    "sha256": "58c196246600947ff30f1edca2db1f256c4e61a8eabc2c11ab47d29cbee82374"
+  },
+  {
+    "name": "sync-a15f70c06540.json",
+    "source_path": "/home/wenjie/.local/state/sirui/pair-shards-20261026/sync-a15f70c06540.json",
+    "bytes": 3765,
+    "sha256": "b5b7c648d10203cb7418746e0952f9e40e85b890c6f603f5056570635ec90fb9"
+  }
+]
