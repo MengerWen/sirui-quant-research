@@ -1400,6 +1400,7 @@ class FormalPanelConsumer:
     event_replay_mode: str = "legacy"
     response_execution_mode: str = "legacy"
     stock_scoring_mode: str = "reference"
+    share_depth_replay: bool = False
     order_audit_storage: str = "full"
     capture_exactness_evidence: bool = False
     derived_scratch_root: Path | None = None
@@ -1454,6 +1455,8 @@ class FormalPanelConsumer:
         object.__setattr__(self, "event_replay_mode", replay_mode)
         if self.order_audit_storage not in ("full", "summary", "both"):
             raise ValueError("unsupported order audit storage mode")
+        if type(self.share_depth_replay) is not bool:
+            raise TypeError("share_depth_replay must be boolean")
         stock_mode = str(self.stock_scoring_mode).strip().lower()
         if stock_mode not in ("reference", "matrix"):
             raise ValueError("stock_scoring_mode must be reference or matrix")
@@ -1552,8 +1555,12 @@ class FormalPanelConsumer:
 
     def __call__(self, item):
         from dataclasses import replace
+        from contextlib import nullcontext
+        from ..formal_shared_depth_replay import capture_depth_replay
+        shared = (capture_depth_replay(item, self.replay_options)
+            if self.share_depth_replay and not str(item.code).startswith("6") else nullcontext())
         # Serialized consumer state works with spawn and persistent forkserver workers.
-        with f40_execution(replace(self.f40_resources, stock=f"{item.date}/{item.code}")), pair_batch_execution(self.pair_batch_resources), pair_shard_execution(replace(self.pair_shard_resources, input_rows=item.input_rows)):
+        with f40_execution(replace(self.f40_resources, stock=f"{item.date}/{item.code}")), pair_batch_execution(self.pair_batch_resources), pair_shard_execution(replace(self.pair_shard_resources, input_rows=item.input_rows)), shared:
             try:
                 return self._consume(item)
             finally:
@@ -2280,6 +2287,7 @@ def run_formal_panel(
     pair_scoring_mode: str = "store",
     event_replay_mode: str = "legacy",
     response_execution_mode: str = "legacy",
+    share_depth_replay: bool = False,
     stock_scoring_mode: str = "reference",
     order_audit_storage: str = "full",
     capture_exactness_evidence: bool = False,
@@ -2329,6 +2337,7 @@ def run_formal_panel(
             event_replay_mode=event_replay_mode,
             response_execution_mode=response_execution_mode,
             stock_scoring_mode=stock_scoring_mode,
+            share_depth_replay=share_depth_replay,
             order_audit_storage=order_audit_storage,
             capture_exactness_evidence=capture_exactness_evidence,
             derived_scratch_root=derived_scratch_root,
@@ -2472,6 +2481,7 @@ def run_formal_windows(
     pair_scoring_mode: str = "store",
     event_replay_mode: str = "legacy",
     response_execution_mode: str = "legacy",
+    share_depth_replay: bool = False,
     stock_scoring_mode: str = "reference",
     order_audit_storage: str = "full",
     capture_exactness_evidence: bool = False,
@@ -2525,6 +2535,7 @@ def run_formal_windows(
             event_replay_mode=event_replay_mode,
             response_execution_mode=response_execution_mode,
             stock_scoring_mode=stock_scoring_mode,
+            share_depth_replay=share_depth_replay,
             order_audit_storage=order_audit_storage,
             capture_exactness_evidence=capture_exactness_evidence,
             derived_scratch_root=derived_scratch_root,
@@ -4464,6 +4475,7 @@ class _PanelExecution:
         self.event_replay_mode = self.spec.execution.event_replay_mode
         self.response_execution_mode = self.spec.execution.response_execution_mode
         self.stock_scoring_mode = self.spec.execution.stock_scoring_mode
+        self.share_depth_replay = self.spec.execution.share_depth_replay
         self.order_audit_storage = self.spec.execution.order_audit_storage
         self.capture_exactness_evidence = self.spec.execution.capture_exactness_evidence
         self.derived_scratch_root = self.spec.execution.derived_scratch_root
@@ -4858,6 +4870,7 @@ class _PanelExecution:
                     event_replay_mode=self.replay_mode,
                     response_execution_mode=self.response_mode,
                     stock_scoring_mode=self.stock_scoring_mode,
+                    share_depth_replay=self.share_depth_replay,
                     order_audit_storage=self.order_audit_storage,
                     capture_exactness_evidence=bool(
                         self.capture_exactness_evidence
@@ -5702,6 +5715,7 @@ class _WindowExecution:
         self.event_replay_mode = self.spec.execution.event_replay_mode
         self.response_execution_mode = self.spec.execution.response_execution_mode
         self.stock_scoring_mode = self.spec.execution.stock_scoring_mode
+        self.share_depth_replay = self.spec.execution.share_depth_replay
         self.order_audit_storage = self.spec.execution.order_audit_storage
         self.capture_exactness_evidence = self.spec.execution.capture_exactness_evidence
         self.frozen_calibration_replay_through_date = self.spec.frozen_calibration_replay_through_date
@@ -6463,6 +6477,7 @@ class _WindowExecution:
                     event_replay_mode=self.replay_mode,
                     response_execution_mode=self.response_mode,
                     stock_scoring_mode=self.stock_scoring_mode,
+                    share_depth_replay=self.share_depth_replay,
                     order_audit_storage=self.order_audit_storage,
                     capture_exactness_evidence=bool(
                         self.capture_exactness_evidence

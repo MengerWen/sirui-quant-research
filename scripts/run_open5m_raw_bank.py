@@ -144,6 +144,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 response_execution_mode="legacy" if reference else "optimized", emit_stock_day_progress=True,
                 stock_scoring_mode="reference" if reference else getattr(args, "stock_scoring_mode", "reference"),
                 order_audit_storage=audit_storage,
+                share_depth_replay=getattr(args, "share_depth_replay", False),
                 capture_exactness_evidence=True,
                 codes=[args.diagnostic_stock] if args.diagnostic_stock else None,
                 profile_code=profile_stock or "", profile_date=args.date if profile_stock else "",
@@ -423,6 +424,7 @@ def main(argv=None, *, scheduler_factory=None, day_finalizer=None, day_manifest_
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--date")
     parser.add_argument("--range-priority-code", action="append", default=[], help="Read a measured complete stock range before remaining disjoint ranges")
+    parser.add_argument("--share-depth-replay", action="store_true")
     parser.add_argument("--order-audit-storage", choices=("full", "memory_summary"), default="full")
     parser.add_argument("--stock-scoring-mode", choices=("reference", "matrix"), default="reference")
     parser.add_argument("--pair-batch-workers", type=int, choices=(1, 3), default=1, help="Reserved CPU slots for independent heavy pair batch outputs")

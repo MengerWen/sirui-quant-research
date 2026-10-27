@@ -1,0 +1,57 @@
+{
+  "days": [
+    {
+      "date": "2024-03-20",
+      "outputs": {
+        "f40_matching_edges": {
+          "columns": 8,
+          "differences": [],
+          "passed": true,
+          "rows": 1800359
+        },
+        "f63_scale_comparison": {
+          "columns": 17,
+          "differences": [],
+          "passed": true,
+          "rows": 6440029
+        },
+        "panel": {
+          "columns": 346,
+          "differences": [],
+          "passed": true,
+          "rows": 2844
+        },
+        "raw_consensus_orders": {
+          "columns": 9,
+          "differences": [],
+          "passed": true,
+          "rows": 32200145
+        },
+        "response_template_winners": {
+          "columns": 38,
+          "differences": [],
+          "passed": true,
+          "rows": 14730076
+        }
+      },
+      "passed": true,
+      "science_sha256": [
+        "02f907d0419d0e742e37ccb5aa74b6c51604c88d1bd1fe1ffd90c3ebffb34166",
+        "02f907d0419d0e742e37ccb5aa74b6c51604c88d1bd1fe1ffd90c3ebffb34166"
+      ],
+      "scientific_receipts_equal": true
+    }
+  ],
+  "definitions": [
+    {
+      "file_sha256": "0041e13949d632d22c4020f489b34d713a391b83765f08920abd2c9d98bc0364",
+      "path": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-baseline-r02-definition.json"
+    },
+    {
+      "file_sha256": "80d621c19bf49d2556cab7a6b91af526e2c7914d60493817df51fcf674b67c78",
+      "path": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-matrix-memory-r01-definition.json"
+    }
+  ],
+  "passed": true,
+  "schema_version": "factor-speed-bit-comparison-v1"
+}

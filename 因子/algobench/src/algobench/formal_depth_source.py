@@ -38,7 +38,10 @@ class DepthConsumer:
             template = empty_depth(item.date, item.code)[1]
             return ConsumerOutput(payload=unavailable_result(item.date, item.code, depth_match_columns(),
                 template, gap, sum(len(getattr(item, table)) for table in QUERY_COLUMNS)))
-        return ConsumerOutput(payload=compute_batch((item,), replay_options=self.replay_options)[0])
+        from .formal_shared_depth_replay import consume_depth_replay
+        shared = consume_depth_replay(item, self.replay_options)
+        return ConsumerOutput(payload=compute_batch((item,), replay_options=self.replay_options,
+            shared_replay=shared)[0])
 
 
 def empty_depth(day, code):

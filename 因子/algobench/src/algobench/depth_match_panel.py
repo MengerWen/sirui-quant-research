@@ -174,7 +174,7 @@ def _canonical(frame: pd.DataFrame) -> CanonicalEventBlock:
 
 def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_ordered=False,
                                submission_evidence=None, replay_options=None, replay_plan=None,
-                               order_domain='v6_economic') -> pd.DataFrame:
+                               order_domain='v6_economic', shared_replay=None) -> pd.DataFrame:
     """Project one stock-day; discard forbidden events before inspecting their payload."""
     if events.empty:
         return pd.DataFrame(columns=PROJECT_COLUMNS)
@@ -205,12 +205,17 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
         return depth_projection(replay)
     if order_domain not in ('v6_economic', 'historical_all_submissions'):
         raise ValueError('unknown DM order domain')
+    plan_builds = 0
+    if order_domain == 'v6_economic' and replay_plan is None:
+        if shared_replay is not None:
+            replay_plan = shared_replay.plan_for(events, replay_options)
     if order_domain == 'v6_economic' and replay_plan is None:
         from .szse_replay import ReplayPlan
         from snapshot.replay.visible import OBSERVABLE_IMMEDIATE_RESIDUAL, LIMIT_TERMINAL_CLOSURE
         replay_plan = ReplayPlan.from_events(events,
             cancel_classification=OBSERVABLE_IMMEDIATE_RESIDUAL,
             terminal_closure=LIMIT_TERMINAL_CLOSURE)
+        plan_builds += 1
     if events.duplicated(['channel_no','seq']).any():
         events=events.drop_duplicates()
     if canonical_ordered:
@@ -232,6 +237,7 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
     if (events.qty <= 0).any() or (orders.order_id <= 0).any():
         raise ValueError('invalid quantity/order key')
     parts = []
+    replay_calls, shared_reuses = 0, 0
     multiple_channels = events.channel_no.nunique() > 1
     for channel, frame in events.groupby('channel_no', sort=False):
         block = _canonical(frame)
@@ -241,10 +247,16 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
         if not np.any(a.evidence & (a.kind == 0)):
             continue
         windows = split_event_windows(block)
-        replay = build_event_prestate_with_depth_accelerated(windows, top_n=2,
-            event_prestate_columns=PRE_COLUMNS, emitted_event_legs=('order',), include_future=False,
-            numeric_order_prestate=compact,
-            replay_options=replay_options, replay_plan=replay_plan)
+        replay = (shared_replay.replay_for(block, replay_options)
+            if compact and shared_replay is not None and replay_plan is shared_replay.plan else None)
+        if replay is None:
+            replay_calls += 1
+            replay = build_event_prestate_with_depth_accelerated(windows, top_n=2,
+                event_prestate_columns=PRE_COLUMNS, emitted_event_legs=('order',), include_future=False,
+                numeric_order_prestate=compact,
+                replay_options=replay_options, replay_plan=replay_plan)
+        else:
+            shared_reuses += 1
         if replay is None:
             raise ValueError('cannot establish legal numeric book')
         pre, checkpoints = replay
@@ -322,4 +334,6 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
     result.attrs['order_domain'] = order_domain
     if replay_options.enabled:
         result.attrs["replay_options"] = replay_options.metadata()
+    result.attrs.update(native_book_replays=replay_calls, shared_replay_reuses=shared_reuses,
+        replay_plan_builds=plan_builds)
     return result

@@ -503,7 +503,11 @@ def build_event_prestate_accelerated(
         }
     )
     # 负TopN只选择标量缓冲；扫描档数和公开元数据仍使用正的TopN。
-    compact_topn = needs_top_n and not bool(set(event_prestate_columns) & _TOPN_LIST_COLUMNS)
+    from .formal_shared_depth_replay import depth_capture_requested, remember_depth_replay
+    capture_depth = depth_capture_requested(windows, events, replay_options, top_n=top_n,
+        trade_lookback_ms=trade_lookback_ms)
+    needs_top_n = needs_top_n or capture_depth
+    compact_topn = needs_top_n and not capture_depth and not bool(set(event_prestate_columns) & _TOPN_LIST_COLUMNS)
     replay_inputs = (
         kind,
         evidence,
@@ -523,13 +527,23 @@ def build_event_prestate_accelerated(
         (-int(top_n) if compact_topn else int(top_n)) if needs_top_n else 0,
         int(trade_lookback_ms) * 1_000_000,
         emit_mask,
-        False,
+        capture_depth,
         False,
         deferred, release_slot, release_price,
         bool((capture_post and not defer_post) or 'qty_ahead_pre' in event_prestate_columns),
         bool(capture_post and not defer_post),
     )
     output = _compiled_replay(*replay_inputs)
+    if capture_depth:
+        order_rows = np.flatnonzero(output[1] == 0)
+        selected = events.iloc[output[0][order_rows]]
+        prestate = NumericOrderPrestate(event_pos=selected.event_pos.to_numpy(np.int64),
+            order_ids=output[2][order_rows], seq=selected.seq.to_numpy(np.int64),
+            bid_prices=output[8][order_rows, :2], bid_qty=output[9][order_rows, :2],
+            ask_prices=output[10][order_rows, :2], ask_qty=output[11][order_rows, :2],
+            best_bid=output[6][order_rows, _BEST_BID], best_ask=output[6][order_rows, _BEST_ASK])
+        remember_depth_replay(events, replay_options, replay_plan, prestate,
+            CompactDepthCheckpoints(ts_ns=ts_ns, seq=seq, values=output[-1]))
     result = _materialize(
         windows,
         events,

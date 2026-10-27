@@ -363,6 +363,7 @@ def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_
     instance.resources["f40_candidate_spool"] = spool
     instance.resources["persist_f40_matching_cache"] = persist_cache
     instance.resources["streaming_day_bucket_bytes"] = 256 * 1024**2
+    instance.resources["share_depth_replay"] = True
     instance.begin = lambda day: None
     import run_open5m_raw_bank
     class CapturedRunner(Exception):
@@ -376,6 +377,7 @@ def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_
         assert args.publication_workers == 16
         assert args.derived_bucket_count == instance.resources["derived_bucket_count"]
         assert args.streaming_day_bucket_bytes == instance.resources["streaming_day_bucket_bytes"]
+        assert args.share_depth_replay is True
         assert args.f40_candidate_spool is spool
         assert args.f40_candidate_memory_mib == instance.resources["f40_candidate_memory_mib"]
         assert args.persist_f40_matching_cache is persist_cache

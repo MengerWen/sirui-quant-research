@@ -105,6 +105,7 @@ class FormalExecution:
     event_replay_mode: str = 'legacy'
     response_execution_mode: str = 'legacy'
     stock_scoring_mode: str = 'reference'
+    share_depth_replay: bool = False
     order_audit_storage: str = 'full'
     capture_exactness_evidence: bool = False
     derived_scratch_root: str | Path | None = None
@@ -118,6 +119,8 @@ class FormalExecution:
     compress_day_manifests: bool = False
 
     def __post_init__(self):
+        if type(self.share_depth_replay) is not bool:
+            raise TypeError("share_depth_replay must be boolean")
         for name, allowed in (("train_artifact_mode", TRAIN_ARTIFACT_MODES),
                               ("pair_scoring_mode", PAIR_SCORING_MODES),
                               ("event_replay_mode", EVENT_REPLAY_MODES),

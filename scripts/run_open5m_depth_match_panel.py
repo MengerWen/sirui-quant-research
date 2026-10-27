@@ -51,18 +51,21 @@ def ensure_worker_kernels():
     return time.perf_counter()-started,time.process_time()-cpu
 
 
-def compute_batch(batch, *, replay_options=None):
+def compute_batch(batch, *, replay_options=None, shared_replay=None):
     import numpy as np
     from snapshot.events import build_event_stream
     from algobench.depth_match_panel import project_depth_match_events
     from algobench.depth_match_factors import aggregate_depth_match
     prepare_seconds,prepare_cpu=ensure_worker_kernels()
+    if shared_replay is not None and len(batch) != 1:
+        raise ValueError('shared depth replay belongs to one stock input')
     results=[]
     for raw in batch:
         started=time.perf_counter(); cpu=time.process_time()
         events=build_event_stream(raw.order,raw.trade,raw.cancel)
         normalized=time.perf_counter()
         projected=project_depth_match_events(events,canonical_ordered=True,
+            shared_replay=shared_replay,
             **({"replay_options": replay_options} if replay_options is not None else {}))
         replayed=time.perf_counter()
         values,diagnostics=aggregate_depth_match(projected)
@@ -78,6 +81,10 @@ def compute_batch(batch, *, replay_options=None):
         for c in ('side','ord_type','evtype'):
             h.update('\0'.join(events[c].astype(str)).encode())
         metrics=dict(code=raw.code,event_rows=len(events),input_hash=h.hexdigest(),
+            shared_replay_reused=bool(projected.attrs.get('shared_replay_reuses', 0)),
+            native_book_replays=projected.attrs.get('native_book_replays'),
+            replay_plan_builds=projected.attrs.get('replay_plan_builds'),
+            shared_replay_array_bytes=shared_replay.retained_array_bytes if shared_replay is not None else 0,
             parse_normalize_seconds=normalized-started,sort_replay_seconds=replayed-normalized,
             score_reduce_hash_seconds=time.perf_counter()-replayed,wall_seconds=time.perf_counter()-started,
             cpu_seconds=time.process_time()-cpu,worker_pid=os.getpid(),

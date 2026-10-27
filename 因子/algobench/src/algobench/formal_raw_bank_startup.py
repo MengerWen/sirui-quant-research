@@ -242,6 +242,7 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
             "diagnostic_column_count": len(registry.diagnostic_factor_ids)},
         "execution_variant": getattr(args, "execution_variant", "optimized"),
         "stock_scoring_mode": getattr(args, "stock_scoring_mode", "reference"),
+        "share_depth_replay": getattr(args, "share_depth_replay", False),
         "order_audit_storage": getattr(args, "order_audit_storage", "full"),
         "scoring_implementation_contract": SPECIAL_LANE_SIMILARITY_CONTRACT,
         "research_query_policy": "single-day-code-range-v1",

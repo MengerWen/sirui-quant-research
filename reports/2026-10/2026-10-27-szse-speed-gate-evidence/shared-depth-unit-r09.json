@@ -1,0 +1,112 @@
+{
+  "schema_version": "szse-shared-depth-unit-evidence-v1",
+  "published_reference": "153f2d13758f565b022cb1ba57e595b0aa7af049",
+  "baseline_method": "Load published build_event_prestate_accelerated and project_depth_match_events into their module globals before pytest collection; no checkout changes.",
+  "preexisting_failures_equal": true,
+  "records": [
+    {
+      "path": ".artifacts\\z3-speed-20261027\\shared-depth-published-baseline-r04.log",
+      "sha256": "1ffb43aac89b00fec7dfd7b0e6557542de88108e87ebc03d76034f72efa6b52c",
+      "failed_nodes": [
+        "因子\\algobench\\tests\\test_depth_match_event_contract.py::test_order_keys_duplicates_and_conservation",
+        "因子\\algobench\\tests\\test_depth_match_event_contract.py::test_two_channels_do_not_invent_book_or_adjacent_order",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_certified_numeric_public_input_matches_native_frames[0-pure]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_certified_numeric_public_input_matches_native_frames[0-residual]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_certified_numeric_public_input_matches_native_frames[0-resting]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_certified_numeric_public_input_matches_native_frames[9007199254741009-pure]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_certified_numeric_public_input_matches_native_frames[9007199254741009-residual]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_certified_numeric_public_input_matches_native_frames[9007199254741009-resting]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_public_factor_input_has_v5_entry_and_native_prestate[resting]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_public_factor_input_keeps_preopen_orders_in_context",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-pure-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-pure-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-residual-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-residual-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-resting-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-resting-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-pure-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-pure-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-residual-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-residual-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-resting-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-resting-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-pure-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-pure-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-residual-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-residual-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-resting-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-resting-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-pure-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-pure-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-residual-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-residual-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-resting-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-resting-True]"
+      ],
+      "summary": [
+        "34 failed, 24 passed, 67 warnings in 13.00s\r"
+      ]
+    },
+    {
+      "path": ".artifacts\\z3-speed-20261027\\shared-depth-integration-r02.log",
+      "sha256": "7d1d12b114ba8b359898c6e21d67d25cb5d7023f7b749ef9981db1fc93368341",
+      "failed_nodes": [
+        "因子\\algobench\\tests\\test_depth_match_event_contract.py::test_order_keys_duplicates_and_conservation",
+        "因子\\algobench\\tests\\test_depth_match_event_contract.py::test_two_channels_do_not_invent_book_or_adjacent_order",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_certified_numeric_public_input_matches_native_frames[0-pure]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_certified_numeric_public_input_matches_native_frames[0-residual]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_certified_numeric_public_input_matches_native_frames[0-resting]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_certified_numeric_public_input_matches_native_frames[9007199254741009-pure]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_certified_numeric_public_input_matches_native_frames[9007199254741009-residual]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_certified_numeric_public_input_matches_native_frames[9007199254741009-resting]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_public_factor_input_has_v5_entry_and_native_prestate[resting]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_public_factor_input_keeps_preopen_orders_in_context",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-pure-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-pure-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-residual-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-residual-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-resting-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-resting-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-pure-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-pure-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-residual-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-residual-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-resting-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-resting-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-pure-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-pure-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-residual-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-residual-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-resting-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-resting-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-pure-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-pure-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-residual-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-residual-True]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-resting-False]",
+        "因子\\algobench\\tests\\test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-resting-True]"
+      ],
+      "summary": [
+        "34 failed, 128 passed, 67 warnings in 48.10s\r"
+      ]
+    },
+    {
+      "path": ".artifacts\\z3-speed-20261027\\shared-depth-verified-r09.log",
+      "sha256": "f7174020c457748b74c339e3cf9f23590c018b2cdad4fdccc6fefd67bb91e461",
+      "failed_nodes": [],
+      "summary": [
+        "14 passed, 4 warnings in 13.41s\r"
+      ]
+    }
+  ],
+  "accepted_check": "14 passed: 10 native depth sharing checks and 4 SSE public adapter minimum equivalence checks.",
+  "checks": [
+    "main factor rows, telemetry and exactness identities",
+    "depth values, dtype and float bits",
+    "full and scalar TopN projections",
+    "v6 economic order and v7 cutoff replay",
+    "one-time input and replay option binding",
+    "native depth replay calls 1 -> 0 and ReplayPlan builds 1 -> 0",
+    "weak owner lifetime and read-only owned arrays"
+  ]
+}
