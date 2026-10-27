@@ -223,6 +223,12 @@ def run_szse(args, settings, ledger):
     runtime = json.loads(args.runtime.read_bytes())
     sources = {source['sha256']:args.parameter_sources/(name+'.json')
         for name,source in runtime['source_files'].items()} if args.parameter_sources else {}
+    if args.parameter_sources:
+        # Composite T1 bundles validate their retained core/F40/T1 sources too.
+        # Resolve byte-identical local files without changing any source identity.
+        for path in args.parameter_sources.glob('*.json'):
+            if path.stat().st_size > 8*1024**2: raise ValueError('local parameter source exceeds eight MiB')
+            sources.setdefault(hashlib.sha256(path.read_bytes()).hexdigest(),path)
     specs = load_formal_evaluation_specs(ROOT/'因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml')
     window = specs.factor_windows['open5m_v1']
     intervals = specs.consumer_required_time_intervals(['intraday_open5m_vwap0944_0945_v1'],build_labels=False)
