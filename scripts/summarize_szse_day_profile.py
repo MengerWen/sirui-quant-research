@@ -64,10 +64,17 @@ def summarize_profiles(root):
         profile_files=[dict(path=str(path), bytes=path.stat().st_size, sha256=sha256_file(path)) for path in files])
     summary['nested_diagnostic_cpu_seconds'] = dict(
         event_prestate=cumulative('event_prestate_accel.py', 'build_event_prestate_accelerated'),
-        lifecycle=cumulative('formal_lifecycle.py', 'clean_lifecycle'),
+        lifecycle=cumulative('formal_lifecycle.py', 'build_formal_lifecycle'),
         market_impacts=cumulative('formal_impacts.py', 'build_market_impacts'),
         exactness=cumulative('formal_engine.py', '_capture_exactness'),
         per_specification_alignment_and_reduce=aggregate)
+    modules = ('formal_scorers.py', 'formal_proxy_bank.py', 'formal_aggregation.py',
+               'formal_contexts.py', 'formal_chains.py', 'algorithm_purpose_factors.py')
+    summary['top50_scoring_and_aggregation_cumulative'] = sorted((
+        dict(file=key[0], line=key[1], function=key[2], calls=value[1],
+             self_cpu_seconds=value[2], cumulative_cpu_seconds=value[3])
+        for key, value in merged.stats.items() if key[0].endswith(modules)),
+        key=lambda row:-row['cumulative_cpu_seconds'])[:50]
     return summary
 
 
