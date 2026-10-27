@@ -376,6 +376,10 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
                     offset += len(scores)
                 collector._accumulator = graph
             result = collector.finish()
+            result.telemetry['action_diagnostics'] = dict(scope='native_fused_window_cache_v1',
+                requested_whole_day_actions=collector.whole_day_actions,
+                requested_action_diagnostics=collector.record_action_diagnostics,
+                window_traversals=int(info[4]), window_cache_hits=int(info[5]))
             result.telemetry['native_fused'] = dict(window_traversals=int(info[4]), window_cache_hits=int(info[5]),
                 retained_bytes=int(info[6]), component_clock_collected=False)
             results.append(result)

@@ -47,8 +47,6 @@ class NativeBboBundle:
         for spec, collector, geometry in zip(self.specs, self.collectors, geometry_keys, strict=True):
             if collector._finished is not None or collector.positive_count or collector.rejected_count or collector._accumulator.count:
                 raise ValueError('native BBO binding requires a pristine collector')
-            if collector.whole_day_actions or collector.record_action_diagnostics:
-                raise ValueError('native BBO action diagnostics require an explicit integration adapter')
             inputs, params = collector.inputs, collector.params
             if not isinstance(inputs.pair_context, PairStockContext):
                 raise ValueError('native BBO requires the shared pair stock context')

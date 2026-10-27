@@ -1667,22 +1667,26 @@ def test_fused_candidate_audit_hashes_and_calibration_histograms(native_settings
         audit.close(); cursor.close()
 
 
-@pytest.mark.parametrize('score', ['summary', 'transforms', 'response', 'calibration'])
+@pytest.mark.parametrize('score', ['summary', 'transforms', 'response', 'calibration', 'bbo_px', 'bbo_act'])
 def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(native_settings, score):
     from algobench.formal_pair_stream import produce_pair_candidate_stream, PreparedPairCandidateInputs, PairStreamSummarySink
     from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
     from algobench.formal_pairing import CandidateGateConfig
     fixture = native_stock_fixture(count=173)
     orders, cancels, csr, quote, spread, projection = fixture
-    artifacts, response_plan = stock_response_setup(fixture)
+    artifacts, response_plan = (stock_bbo_setup(fixture, variant=score[4:])
+        if score.startswith('bbo_') else stock_response_setup(fixture))
+    if score.startswith('bbo_'):
+        response_plan = replace(response_plan, bbo_support_only=True, bbo_whole_day_actions=True,
+            bbo_record_action_diagnostics=True)
     event_prestate = artifacts.event_prestate.assign(spread_ticks_pre=200.)
     artifacts = replace(artifacts, event_prestate=event_prestate)
     config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
-    plan = response_plan if score == 'response' else PairReductionPlan.from_parameter_specs([(spec.base_logic, spec.params) for spec in stock_transform_specs()])
+    plan = response_plan if score == 'response' or score.startswith('bbo_') else PairReductionPlan.from_parameter_specs([(spec.base_logic, spec.params) for spec in stock_transform_specs()])
     def run(settings):
         with pair_native_execution(settings):
             summary = PairStreamSummarySink()
-            sink = PairReducerSink(plan, response_execution_mode='optimized') if score in ('transforms', 'response') else None
+            sink = PairReducerSink(plan, response_execution_mode='optimized') if score in ('transforms', 'response') or score.startswith('bbo_') else None
             calibration = []
             if score == 'calibration':
                 from run_open5m_kernel_calibration_szse_history import _StreamingCalibrationSummarySink
@@ -1715,7 +1719,7 @@ def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(
     if score == 'calibration':
         assert frame_tolerance_comparison(pd.DataFrame([expected.sink_results[1].summary]),
             pd.DataFrame([actual.sink_results[1].summary]))['passed']
-    if score in ('transforms', 'response'):
+    if score in ('transforms', 'response') or score.startswith('bbo_'):
         before, after = expected.sink_results[1], actual.sink_results[1]
         for key in before.local_best:
             comparison = frame_tolerance_comparison(before.local_best[key],after.local_best[key])
@@ -1723,5 +1727,12 @@ def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(
         for key in before.transformed_local_best:
             comparison = frame_tolerance_comparison(before.transformed_local_best[key],after.transformed_local_best[key])
             assert comparison['passed'], comparison
+    if score.startswith('bbo_'):
+        before, after = expected.sink_results[1], actual.sink_results[1]
+        for identity in before.bbo_results:
+            a, b = before.bbo_results[identity], after.bbo_results[identity]
+            assert frame_tolerance_comparison(pd.DataFrame(a.event_best.T), pd.DataFrame(b.event_best.T))['passed']
+            for name in ('positive_response_candidates', 'penalty_rejected_candidates', 'matching_graph_edges'):
+                assert a.telemetry[name] == b.telemetry[name]
     again = run(replace(native_settings, fused_stock=True))
     assert actual.sink_results[0].logical_fingerprint == again.sink_results[0].logical_fingerprint

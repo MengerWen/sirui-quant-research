@@ -24,7 +24,7 @@ def _winner_frame(sink, cursor, indices, components, signature, *, config, quote
     view = PairCandidateBatchView.from_arrays(batch.view_arrays, metadata=metadata)
     source = sink._score_view_signature_arrays(view, signature, native_components=dict(zip(
         ('time_similarity', 'quantity_similarity', 'price_similarity', 'edge_score'), components)))
-    return _scored_pair_arrays_frame(source)
+    return _scored_pair_arrays_frame(source, signature)
 
 
 def _reduction_result(sink, plan, cursor, row_factory, counts, elapsed):
