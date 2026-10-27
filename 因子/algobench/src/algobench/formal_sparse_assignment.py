@@ -162,5 +162,7 @@ def rectangular_sparse_assignment(graph, *, maximize=False):
     if not np.isfinite(graph.data).all() or np.any(graph.data == 0):
         raise ValueError("assignment requires finite nonzero edge costs")
     costs = -graph.data if maximize else graph.data
-    result = _rectangular_assignment(graph.indptr,graph.indices,costs,*graph.shape)
+    from .formal_pair_native import current_pair_native_execution, sparse_assignment
+    solver = sparse_assignment if current_pair_native_execution().enabled else _rectangular_assignment
+    result = solver(graph.indptr,graph.indices,costs,*graph.shape)
     return np.arange(graph.shape[0]),result

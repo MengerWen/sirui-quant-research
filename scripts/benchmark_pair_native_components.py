@@ -164,6 +164,33 @@ def f40_probe(settings, rows):
         retained=sum(len(b[0]) for b in actual), completed=True)
 
 
+def matching_probe(settings, rows):
+    from scipy import sparse
+    from algobench.formal_sparse_assignment import rectangular_sparse_assignment
+    rng = np.random.default_rng(33911)
+    nr = max(1, min(1000, int(np.sqrt(rows))))
+    degree = max(1, rows//nr)
+    right = max(2*degree, 4*nr)
+    row = np.repeat(np.arange(nr), degree)
+    column = rng.integers(0, right, len(row))
+    costs = rng.uniform(.01, 1., len(row))
+    graph = sparse.csr_matrix((np.r_[costs, np.full(nr, np.nextafter(0., 1.))],
+        (np.r_[row, np.arange(nr)], np.r_[column, right+np.arange(nr)])), shape=(nr, right+nr))
+    def run():
+        return rectangular_sparse_assignment(graph, maximize=True)
+    run()
+    expected, before = measured(run)
+    with pair_native_execution(settings):
+        run()
+        actual, after = measured(run)
+        identity = current_native_library().identity
+    if not all(np.array_equal(a, b) for a, b in zip(expected, actual)):
+        raise ValueError('native sparse assignment differs from the current Python path')
+    return dict(schema_version='pair-native-matching-component-v1', synthetic=True,
+        edges=int(graph.nnz), left=nr, right=right, reference=before, native=after,
+        build_identity=identity, discrete_bitwise_equal=True, boundary_flips=[], completed=True)
+
+
 def reference_score(data, specs):
     view = PairCandidateBatchView.from_arrays(data, metadata={})
     sink, cache = PairReducerSink(PairReductionPlan(tuple(specs))), {}
@@ -181,17 +208,18 @@ def main():
     parser.add_argument('--local-best-only', action='store_true')
     parser.add_argument('--gates-only', action='store_true')
     parser.add_argument('--f40-only', action='store_true')
+    parser.add_argument('--matching-only', action='store_true')
     args = parser.parse_args()
     if not 1 <= args.rows <= 1_000_000:
         raise ValueError('component probe requires one to one million synthetic rows')
     if args.output.exists():
         raise FileExistsError(args.output)
     settings = PairNativeExecution(True, args.build_manifest, maximum_workspace_bytes=512*1024**2)
-    if sum((args.bbo_only, args.local_best_only, args.gates_only, args.f40_only)) > 1:
+    if sum((args.bbo_only, args.local_best_only, args.gates_only, args.f40_only, args.matching_only)) > 1:
         raise ValueError('select one component per bounded probe')
-    if args.bbo_only or args.local_best_only or args.gates_only or args.f40_only:
+    if args.bbo_only or args.local_best_only or args.gates_only or args.f40_only or args.matching_only:
         probe = (bbo_probe if args.bbo_only else local_best_probe if args.local_best_only
-            else gate_probe if args.gates_only else f40_probe)
+            else gate_probe if args.gates_only else f40_probe if args.f40_only else matching_probe)
         payload = probe(settings, args.rows)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)+'\n', encoding='utf-8')

@@ -384,3 +384,44 @@ def test_f40_native_bounds_and_nonfinite_eligibility_match_linear_reference(nati
     with pair_native_execution(replace(native_settings, maximum_workspace_bytes=1)):
         with pytest.raises(MemoryError):
             list(native_candidate_blocks(*arguments, max_pairs=997))
+
+
+@pytest.mark.parametrize('maximize', [False, True])
+@pytest.mark.parametrize('kind', ['continuous', 'ties', 'adjacent', 'subnormal'])
+def test_native_sparse_matching_preserves_scipy_and_current_python_edges(native_settings, maximize, kind):
+    from scipy import sparse
+    from scipy.sparse.csgraph import min_weight_full_bipartite_matching
+    from algobench.formal_sparse_assignment import rectangular_sparse_assignment
+    rng = np.random.default_rng(10391)
+    adjacent = [.1, np.nextafter(.1, 0.), np.nextafter(.1, 1.)]
+    for nr in (1, 7, 18, 101):
+        right = nr+37
+        values = rng.uniform(.01, 1., (nr, right))
+        if kind == 'ties':
+            values = np.round(values*4)/4+.25
+        elif kind == 'adjacent':
+            values = rng.choice(adjacent, (nr, right))
+        elif kind == 'subnormal':
+            values = rng.choice([np.nextafter(0., 1.), *adjacent, 1.], (nr, right))
+        rows, columns = np.nonzero(rng.random((nr, right)) < .6)
+        graph = sparse.csr_matrix((np.r_[values[rows, columns], np.full(nr, np.nextafter(0., 1.))],
+            (np.r_[rows, np.arange(nr)], np.r_[columns, right+np.arange(nr)])), shape=(nr, right+nr))
+        original = graph.data.copy()
+        expected = rectangular_sparse_assignment(graph, maximize=maximize)
+        scipy_result = min_weight_full_bipartite_matching(graph, maximize=maximize)
+        with pair_native_execution(native_settings):
+            actual = rectangular_sparse_assignment(graph, maximize=maximize)
+        for a, b, c in zip(expected, actual, scipy_result):
+            np.testing.assert_array_equal(a, b)
+            np.testing.assert_array_equal(a, c)
+        np.testing.assert_array_equal(graph.data.view(np.uint64), original.view(np.uint64))
+
+
+def test_native_sparse_matching_infeasibility_and_memory_bound(native_settings):
+    from scipy import sparse
+    from algobench.formal_sparse_assignment import rectangular_sparse_assignment
+    graph = sparse.csr_matrix([[1., 0., 0.], [2., 0., 0.]])
+    with pair_native_execution(native_settings), pytest.raises(ValueError, match='no full matching'):
+        rectangular_sparse_assignment(graph)
+    with pair_native_execution(replace(native_settings, maximum_workspace_bytes=1)), pytest.raises(MemoryError):
+        rectangular_sparse_assignment(graph)

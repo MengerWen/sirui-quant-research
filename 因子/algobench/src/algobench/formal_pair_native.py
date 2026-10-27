@@ -104,10 +104,17 @@ class NativePairLibrary:
                 or _sha256(library) != payload['library_sha256']
                 or _sha256(NATIVE_SOURCE) != payload['source_sha256']):
             raise ValueError('native pair library or source identity mismatch')
+        notices = payload.get('third_party_notices', {})
+        if not notices:
+            raise ValueError('native pair build is missing third-party license notices')
+        for filename, expected in notices.items():
+            notice = manifest.parent / filename
+            if notice.parent != manifest.parent or _sha256(notice) != expected:
+                raise ValueError('native pair third-party notice identity mismatch')
         self.identity = dict(schema_version=payload['schema_version'], abi=1,
             source_sha256=payload['source_sha256'], library_sha256=payload['library_sha256'],
             build_manifest_sha256=_sha256(manifest), compiler_version=payload['compiler_version'],
-            flags=payload['flags'])
+            flags=payload['flags'], third_party_notices=notices)
         self.library = ct.CDLL(str(library))
         self.library.pair_engine_abi.restype = _I
         self.library.pair_signature_size.restype = _I
@@ -120,8 +127,9 @@ class NativePairLibrary:
         self.library.pair_bbo_support.argtypes = [_I]*4 + [_P]*8 + [_I] + [ct.c_double]*3 + [_P]*3
         self.library.pair_gate_many.argtypes = [_I, _P, _P, _P, _P, ct.c_double, ct.c_double, _P, _P]
         self.library.pair_f40_candidates.argtypes = [_I]*5 + [_P]*3 + [_I]*2 + [_P]*4
+        self.library.pair_sparse_assignment.argtypes = [_I]*3 + [_P]*4
         for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window', 'pair_bbo_support', 'pair_gate_many',
-                     'pair_f40_candidates'):
+                     'pair_f40_candidates', 'pair_sparse_assignment'):
             getattr(self.library, name).restype = ct.c_int
 
     def check(self, code):
@@ -338,3 +346,19 @@ def gate_many(values, side, old_kind, new_kind, *, quantity_fraction, price_limi
         -1. if quantity_fraction is None else quantity_fraction, -1. if price_limit is None else price_limit,
         _pointer(output), _pointer(flags)))
     return output, flags
+
+
+def sparse_assignment(first, columns, costs, nr, nc):
+    native = current_native_library()
+    first, columns, costs = _array(first, np.int64, nr+1), _array(columns, np.int64), _array(costs, np.float64)
+    if len(costs) != len(columns):
+        raise ValueError('assignment edge columns and costs have different lengths')
+    workspace = 64*nc + 8*nr + first.nbytes + columns.nbytes + costs.nbytes
+    if workspace > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native assignment workspace exceeds the configured bound')
+    result = np.empty(nr, np.int64)
+    code = native.library.pair_sparse_assignment(nr, nc, len(costs), _pointer(first),
+        _pointer(columns), _pointer(costs), _pointer(result))
+    if code:
+        raise ValueError(native.library.pair_engine_error().decode('utf-8'))
+    return result
