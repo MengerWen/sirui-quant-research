@@ -802,10 +802,12 @@ struct TransformSpec {
     std::int64_t signature, kind;
     double scale;
     const double *left, *right;
+    const double* extra;
+    const std::int64_t* identities;
 };
-static_assert(sizeof(TransformSpec) == 40);
+static_assert(sizeof(TransformSpec) == 56);
 
-double transform_score(const TransformSpec& p, const CandidateRow& row, double score) {
+double transform_score(const TransformSpec& p, const CandidateRow& row, double score, const CandidateStock& stock) {
     const auto directed = row.values[9];
     if (p.kind == 1) return score*std::exp(-std::abs(directed)/p.scale);
     if (p.kind == 2 || p.kind == 3) {
@@ -820,6 +822,22 @@ double transform_score(const TransformSpec& p, const CandidateRow& row, double s
     }
     if (p.kind == 5) return (score*p.left[row.replacement])*p.right[row.replacement];
     if (p.kind == 6) return score*p.left[row.cancel];
+    if (p.kind == 7) {
+        const auto strength = p.left[row.cancel], old = p.extra[row.cancel], next = p.right[row.replacement];
+        if (!std::isfinite(strength) || !std::isfinite(old) || old < 0 || !std::isfinite(next) || next < 0) return missing;
+        if (strength == 0) return 0;
+        const auto new_id = stock.integer[0][row.replacement];
+        std::int64_t choice = -1;
+        for (std::int64_t i = 0; i < 2; ++i)
+            if (p.identities[i*stock.cancels+row.cancel] >= 0 && p.identities[i*stock.cancels+row.cancel] != new_id) {
+                choice = i; break;
+            }
+        if (choice < 0 || !std::isfinite(score)) return missing;
+        const auto time = p.extra[(choice+1)*stock.cancels+row.cancel];
+        if (!std::isfinite(time)) return missing;
+        const auto improvement = old > 0 ? 1.0-std::exp(-(std::max(old-next, 0.0)/old)/p.scale) : 0.0;
+        return (strength*time)*(score*improvement);
+    }
     throw std::invalid_argument("unknown native pair transform kind");
 }
 
@@ -1077,9 +1095,10 @@ struct NativePairPlan {
             +static_cast<__int128>(cursor.p.cancels)*sizeof(LocalWinner));
         for (std::int64_t i = 0; i < transform_count; ++i) {
             const auto& p = transform_specs[i];
-            if (p.signature < 0 || p.signature >= signatures || p.kind < 1 || p.kind > 6
+            if (p.signature < 0 || p.signature >= signatures || p.kind < 1 || p.kind > 7
                 || !std::isfinite(p.scale) || p.scale <= 0
-                || (p.kind >= 4 && !p.left) || ((p.kind == 4 || p.kind == 5) && !p.right))
+                || (p.kind >= 4 && !p.left) || ((p.kind == 4 || p.kind == 5 || p.kind == 7) && !p.right)
+                || (p.kind == 7 && (!p.extra || !p.identities)))
                 throw std::invalid_argument("invalid native pair transform specification");
         }
         if (required > budget) throw std::length_error("native pair reducer state exceeds budget");
@@ -1229,8 +1248,10 @@ struct NativePairPlan {
         }
         for (std::size_t i = 0; i < transforms.size(); ++i) {
             const auto& p = transforms[i];
+            const auto& signature = local.signatures[p.signature];
+            if (signature.sequence != 0 && signature.sequence != sequence) continue;
             auto score = local.components[p.signature];
-            score.score = transform_score(p, row, score.score);
+            score.score = transform_score(p, row, score.score, stock);
             update_local_winner(transformed_winners[i*stock.cancels+row.cancel], row, score, stock);
         }
         consume_responses(row);

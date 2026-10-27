@@ -11,6 +11,46 @@ class NativeTransform:
     scale: float = 1.
     left: object = None
     right: object = None
+    extra: object = None
+    identities: object = None
+
+
+def _legacy_queue_projection(cursor, artifacts, spec):
+    from .formal_scorers import (_queue_order_actions, _effective_queue_price, _optional_non_negative,
+        _latest_better_price_order, _hybrid_kernel, _columnar_numeric_values, _take_int_lookup_values)
+    context, orders, cancels = artifacts.pair_stock_context, cursor.orders, cursor.cancels
+    actions = _queue_order_actions(artifacts)
+    old_ids = orders.order_id[cancels.cancel_old_position]
+    old_ahead, strength = np.full(len(cancels), np.nan), np.full(len(cancels), np.nan)
+    choices, times = np.full((2, len(cancels)), -1, np.int64), np.full((2, len(cancels)), np.nan)
+    for position, (old_id, sequence) in enumerate(zip(old_ids, cancels.cancel_seq, strict=True)):
+        old = context.lifecycle.get(int(old_id))
+        submit = context.order_prestate.get(int(old_id))
+        cancel = context.cancel_prestate.get((int(old_id), int(sequence)))
+        if old is None or submit is None or cancel is None:
+            continue
+        first = _optional_non_negative(submit.get('qty_ahead_pre'))
+        last = _optional_non_negative(cancel.get('qty_ahead_pre'))
+        if first is None or last is None:
+            continue
+        old_ahead[position] = last
+        strength[position] = max(last-first, 0.)/last if last > 0 else 0.
+        if strength[position] == 0:
+            continue
+        price = _effective_queue_price(old, submit)
+        excluded = {int(old_id)}
+        for choice in range(2):
+            value = _latest_better_price_order(actions.get(str(old.side), ()), old_side=str(old.side),
+                old_price=price, after_seq=int(old.submit_seq), through_seq=int(sequence), excluded_order_ids=excluded)
+            if value is None:
+                break
+            excluded.add(value[2])
+            choices[choice, position] = value[2]
+            times[choice, position] = _hybrid_kernel(value[1], cancel.get('ts'), value[0], cancel.get('seq'), spec.params)
+    new_ahead, _ = _take_int_lookup_values(context.order_prestate,
+        _columnar_numeric_values(context.order_prestate, 'qty_ahead_pre'), orders.order_id)
+    return NativeTransform(spec, 7, spec.params.c_queue_improvement, strength, new_ahead,
+        np.vstack((old_ahead, times)), choices)
 
 
 def prepare_pair_native_transforms(cursor, artifacts, specs):
@@ -49,6 +89,8 @@ def prepare_pair_native_transforms(cursor, artifacts, specs):
             batch = ScoredPairArrays(dict(cancel_order_id=old_ids, cancel_seq=cancels.cancel_seq,
                 cancel_ts=cancels.cancel_ts_ns.view('datetime64[ns]'), edge_score=np.ones(len(cancels))))
             result.append(NativeTransform(spec, 6, left=transform(batch)))
+        elif logic == 'queue_dilution_response' and params.registered_logic != 'queue_dilution_response_formal':
+            result.append(_legacy_queue_projection(cursor, artifacts, spec))
         else:
             raise ValueError('native transform requires a registered descriptor: '+logic)
     return tuple(result)

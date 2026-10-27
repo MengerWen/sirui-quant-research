@@ -1001,6 +1001,29 @@ def stock_transform_specs():
         'cancel_to_marketable', 'urgent_repost'))
 
 
+def stock_legacy_queue_setup(fixture):
+    from algobench.formal_pair_reducers import PairReductionPlan
+    from algobench.formal_engine import ScoreParameters
+    from algobench.formal_response_engine import IntColumnarLookup, CancelColumnarLookup
+    artifacts = stock_transform_artifacts(fixture)
+    orders, cancels = fixture[:2]
+    pre = artifacts.order_prestate.assign(amount_reference_price_tick_pre=orders.effective_price_tick_pre)
+    cancel_rows = artifacts.event_prestate.assign(ts=cancels.cancel_ts_ns.view('datetime64[ns]'))
+    order_rows = pd.DataFrame(dict(event_leg='order', action_order_id=orders.order_id,
+        action_side=artifacts.lifecycle.side, seq=orders.submit_seq, ts=orders.submit_ts_ns.view('datetime64[ns]'),
+        ord_type=artifacts.lifecycle.ord_type, price_tick=orders.submit_price_tick,
+        amount_reference_price_tick_pre=orders.effective_price_tick_pre))
+    event_prestate = pd.concat((order_rows, cancel_rows), ignore_index=True).sort_values('seq', kind='stable')
+    context = replace(artifacts.pair_stock_context, order_prestate=IntColumnarLookup.from_frame(pre, key_column='order_id'),
+        cancel_prestate=CancelColumnarLookup.from_event_prestate(cancel_rows))
+    artifacts = replace(artifacts, event_prestate=event_prestate, order_prestate=pre, pair_stock_context=context)
+    params = ScoreParameters(.0003, 40., theta_marketability_ticks=2., c_queue_improvement=.3,
+        matching='match_local_best', sequence='seq_both')
+    plan = PairReductionPlan.from_parameter_specs([('queue_dilution_response', params),
+        ('queue_dilution_response', replace(params, sequence='seq_replace_first', c_queue_improvement=.7))])
+    return artifacts, plan
+
+
 def stock_response_setup(fixture, *, variant='native', definition='v5', power=1.):
     from algobench.formal_engine import ScoreParameters
     from algobench.formal_pair_reducers import PairReductionPlan
@@ -1312,6 +1335,42 @@ def reference_transform_stock(fixture, config, os, cs, artifacts, specs):
         frames.append(reducer.finish(stats=None).loc[:, ['cancel_order_id', 'cancel_seq', 'replacement_order_id',
             'time_similarity', 'quantity_similarity', 'price_similarity', 'edge_score']])
     return frames, counts
+
+
+@pytest.mark.parametrize('scrambled', [False, True])
+def test_fused_native_legacy_queue_preserves_two_choice_exclusion_and_zero_action(native_settings, scrambled):
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_pair_native_transforms import prepare_pair_native_transforms
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
+    fixture = native_stock_fixture(scrambled=scrambled)
+    orders, cancels, csr, quote, spread, projection = fixture
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+    os, cs = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    artifacts, specs = stock_legacy_queue_setup(fixture)
+    expected, expected_counts = reference_transform_stock(fixture, config, os, cs, artifacts, specs.transform_specs)
+    assert any(np.any(frame.edge_score > 0) for frame in expected)
+    first = None
+    for bound in (7, 127, 10000):
+        with pair_native_execution(native_settings):
+            cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=os, cancel_segments=cs,
+                cancel_spreads=spread, tick_projection=projection, config=config)
+            transforms = prepare_pair_native_transforms(cursor, artifacts, specs.transform_specs)
+            plan = NativePairReducerPlan(cursor, specs.signatures, transforms=transforms)
+            counts = np.zeros(15, np.int64)
+            while not cursor.finished:
+                current, _ = plan.advance(bound)
+                counts += current
+            indices, scores = plan.transform_snapshot()
+            plan.close()
+            cursor.close()
+        np.testing.assert_array_equal(counts[:14], expected_counts[:14])
+        for a, b in zip(expected, native_local_frames(fixture, specs.transform_specs, indices, scores), strict=True):
+            comparison = frame_tolerance_comparison(a, b)
+            assert comparison['passed'], comparison
+        if first is not None:
+            np.testing.assert_array_equal(first[0], indices)
+            np.testing.assert_array_equal(first[1].view(np.uint8), scores.view(np.uint8))
+        first = indices, scores
 
 
 @pytest.mark.parametrize('scrambled', [False, True])

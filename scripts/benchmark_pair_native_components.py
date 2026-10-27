@@ -539,9 +539,9 @@ def fused_local_probe(settings, rows, *, grouped=False, burst=False):
         comparisons=comparisons, build_identity=identity, completed=True)
 
 
-def fused_transform_probe(settings, rows):
+def fused_transform_probe(settings, rows, *, legacy_queue=False):
     from test_formal_pair_native import (native_stock_fixture, stock_transform_artifacts, stock_transform_specs,
-        reference_transform_stock, native_local_frames)
+        reference_transform_stock, native_local_frames, stock_legacy_queue_setup)
     from algobench.formal_pairing import CandidateGateConfig
     from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan, COUNT_NAMES
     from algobench.formal_pair_native_transforms import prepare_pair_native_transforms
@@ -549,6 +549,9 @@ def fused_transform_probe(settings, rows):
     orders, cancels, csr, quote, spread, projection = fixture
     os, cs = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
     artifacts, specs = stock_transform_artifacts(fixture), stock_transform_specs()
+    if legacy_queue:
+        artifacts, reduction = stock_legacy_queue_setup(fixture)
+        specs = reduction.transform_specs
     config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
     def reference():
         return reference_transform_stock(fixture, config, os, cs, artifacts, specs)
@@ -558,7 +561,7 @@ def fused_transform_probe(settings, rows):
         plan = None
         try:
             transforms = prepare_pair_native_transforms(cursor, artifacts, specs)
-            plan = NativePairReducerPlan(cursor, (specs[0].signature,), transforms=transforms)
+            plan = NativePairReducerPlan(cursor, tuple(dict.fromkeys(s.signature for s in specs)), transforms=transforms)
             counts = np.zeros(len(COUNT_NAMES), np.int64)
             while not cursor.finished:
                 current, _ = plan.advance(rows)
@@ -576,7 +579,7 @@ def fused_transform_probe(settings, rows):
     comparisons = [frame_tolerance_comparison(a, b) for a, b in zip(expected[0], actual[0], strict=True)]
     if not all(c['passed'] for c in comparisons) or not np.array_equal(expected[1][:14], actual[1][:14]):
         raise ValueError('native transforms differ from the current Python path')
-    return dict(schema_version='pair-native-fused-transform-component-v1', synthetic=True, orders=len(orders),
+    return dict(schema_version='pair-native-fused-transform-component-v1', synthetic=True, legacy_queue=legacy_queue, orders=len(orders),
         cancels=len(cancels), transforms=len(specs), counters=dict(zip(COUNT_NAMES, map(int, actual[1]))),
         reference=before, native=after, native_retained_bytes=actual[2], candidate_output_arrays=0,
         comparisons=[dict(passed=c['passed'], columns=c['columns'], discrete_differences=c['discrete_differences'],
@@ -710,6 +713,7 @@ def main():
         'fused-groups':lambda settings, rows:fused_local_probe(settings, rows, grouped=True),
         'fused-burst':lambda settings, rows:fused_local_probe(settings, rows, burst=True),
         'fused-transforms':fused_transform_probe, 'fused-response':fused_response_probe,
+        'fused-legacy-queue':lambda settings, rows:fused_transform_probe(settings, rows, legacy_queue=True),
         'fused-bbo':fused_bbo_probe, 'fused-bbo-matching':lambda settings, rows:fused_bbo_probe(settings, rows, support_only=False)}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-manifest', required=True)

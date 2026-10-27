@@ -17,7 +17,8 @@ class _Stock(ct.Structure):
 
 
 class _Transform(ct.Structure):
-    _fields_ = [('signature', _I), ('kind', _I), ('scale', ct.c_double), ('left', _P), ('right', _P)]
+    _fields_ = [('signature', _I), ('kind', _I), ('scale', ct.c_double)]+[
+        (name, _P) for name in ('left', 'right', 'extra', 'identities')]
 
 
 COUNT_NAMES = ('raw_pair_count', 'basic_rejected_count', 'segment_rejected_count',
@@ -272,11 +273,17 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
             if transform.kind >= 4:
                 left = _array(transform.left, np.float64, len(cursor.orders) if transform.kind == 5 else len(cursor.cancels))
                 self._transform_aux.append(left)
-            if transform.kind in (4, 5):
+            if transform.kind in (4, 5, 7):
                 right = _array(transform.right, np.float64, len(cursor.orders))
                 self._transform_aux.append(right)
+            extra, identities = None, None
+            if transform.kind == 7:
+                extra = _array(np.asarray(transform.extra).reshape(-1), np.float64, len(cursor.cancels)*3)
+                identities = _array(np.asarray(transform.identities).reshape(-1), np.int64, len(cursor.cancels)*2)
+                self._transform_aux.extend((extra, identities))
             parameters.append(_Transform(signatures.index(transform.spec.signature), transform.kind, transform.scale,
-                _pointer(left) if left is not None else None, _pointer(right) if right is not None else None))
+                _pointer(left) if left is not None else None, _pointer(right) if right is not None else None,
+                _pointer(extra) if extra is not None else None, _pointer(identities) if identities is not None else None))
         self._transform_parameters = (_Transform*len(parameters))(*parameters)
         self._burst_parameters = np.asarray([signatures.index(spec.signature) for spec in self.burst_specs], np.int64)
         self._group_parameters = np.asarray([(signatures.index(spec.signature), spec.group_max_orders)
