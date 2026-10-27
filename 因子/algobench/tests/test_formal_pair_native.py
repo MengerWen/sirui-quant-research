@@ -198,3 +198,46 @@ def test_stream_sink_matches_current_python_winners_and_group_outputs(native_set
             for key in a[spec]:
                 assert frame_tolerance_comparison(a[spec][key], b[spec][key])['passed']
     assert right.telemetry_details['native_pair_engine']['score_calls'] == store.stats.batch_count
+
+
+@pytest.mark.parametrize('own', [True, False])
+@pytest.mark.parametrize('side', ['B', 'S'])
+@pytest.mark.parametrize('power', [1., 2.])
+@pytest.mark.parametrize('minimum_window_pairs', [0, 100_000])
+def test_bbo_shared_variants_match_supports_and_complete_counts(native_settings, monkeypatch, own, side, power, minimum_window_pairs):
+    import algobench.formal_bbo_matching as matching
+    from test_formal_bbo_matching import _fixture, _pairs, PARAMS
+    monkeypatch.setattr(matching, '_PRUNED_MIN_WINDOW_PAIRS', minimum_window_pairs)
+    bid_changed = (side == 'B') == own
+    artifacts = _fixture(side=side, old_price=99 if side == 'B' else 106,
+        bid_after=101 if bid_changed else 100, ask_after=104 if bid_changed else 105)
+    params = replace(PARAMS, p=power, lambda42=0., registered_logic=(
+        'best_quote_response_own_bbo' if own else 'best_quote_response_opposite_bbo'))
+    reference = [matching.BboResponseCollector(artifacts, params, support_only=True) for _ in range(2)]
+    actual = [matching.BboResponseCollector(artifacts, params, support_only=True) for _ in range(2)]
+    for value in (.9, np.nextafter(0., 1.), .5, 0.):
+        batches = [_pairs(edge_score=[value], side=[side]), _pairs(edge_score=[value], side=[side],
+            directed_price_change_ticks=[-1.], cancel_remaining_before=[100.], replacement_submit_qty=[50.])]
+        matching.consume_zero_penalty_variants(reference, batches)
+        with pair_native_execution(native_settings):
+            matching.consume_zero_penalty_variants(actual, batches)
+        for a, b in zip(reference, actual):
+            result = frame_tolerance_comparison(pd.DataFrame(a.best.T), pd.DataFrame(b.best.T))
+            assert result['passed'], result
+            assert a.positive_count == b.positive_count
+
+
+@pytest.mark.parametrize('own', [True, False])
+def test_bbo_individual_collector_matches_python(native_settings, own):
+    import algobench.formal_bbo_matching as matching
+    from test_formal_bbo_matching import _fixture, _pairs, PARAMS
+    artifacts = _fixture(bid_after=101 if own else 100, ask_after=104 if own else 105)
+    params = replace(PARAMS, lambda42=0., registered_logic=(
+        'best_quote_response_own_bbo' if own else 'best_quote_response_opposite_bbo'))
+    reference = matching.BboResponseCollector(artifacts, params, support_only=True)
+    actual = matching.BboResponseCollector(artifacts, params, support_only=True)
+    reference.consume(_pairs())
+    with pair_native_execution(native_settings):
+        actual.consume(_pairs())
+    assert frame_tolerance_comparison(pd.DataFrame(reference.best.T), pd.DataFrame(actual.best.T))['passed']
+    assert reference.positive_count == actual.positive_count

@@ -20,6 +20,15 @@ struct Signature {
 };
 static_assert(sizeof(Signature) == 104);
 
+struct Amplitude {
+    const double* values;
+    const std::int64_t* offsets;
+    const double* maximum;
+    const double* minimum;
+    std::int64_t value_count;
+};
+struct BboVariant { Amplitude aggressive, retreat; double* best; };
+
 double weighted(double value, double power) {
     return power == 1.0 ? value : std::pow(value, power);
 }
@@ -161,6 +170,49 @@ int pair_filter_window(std::int64_t groups, const std::int64_t* starts,
         }
         state[0] = count; state[1] = cursor; state[2] = offset;
         state[3] = basic; state[4] = unknown; state[5] = distant;
+    });
+}
+
+int pair_bbo_support(std::int64_t rows, std::int64_t events, std::int64_t variants,
+                     const std::int64_t* edge, const std::int64_t* event,
+                     const std::int64_t* const* event_i, const double* const* event_f,
+                     const std::uint8_t* changed, const std::int64_t* const* action_i,
+                     const double* const* action_f, const std::uint8_t* buy,
+                     std::int64_t own, double theta_wall, double theta_events, double power,
+                     const BboVariant* state, std::int64_t* positive, std::int64_t* eligible) noexcept {
+    return checked([&] {
+        std::fill(positive, positive + variants, 0);
+        *eligible = 0;
+        for (std::int64_t i = 0; i < rows; ++i) {
+            const auto group = edge[i], position = event[i];
+            const bool buying = buy[group] != 0;
+            if (!(((changed[position] != 0) == buying) == (own != 0)
+                && (buying ? action_f[0][group] < event_f[1][position] : action_f[0][group] > event_f[0][position])
+                && action_f[1][group] < event_i[1][position] && event_i[1][position] < action_i[2][group]
+                && action_i[0][group] < event_i[0][position] && event_i[0][position] <= action_i[1][group]
+                && (!std::isfinite(action_f[2][group]) || event_i[1][position] <= action_f[2][group]))) continue;
+            ++*eligible;
+            const bool chase = (buying ? 1 : -1) * event_f[2][position] > 0;
+            const double wall = static_cast<double>(action_i[3][group] - event_i[0][position]) / 1e9;
+            const double gap = static_cast<double>(std::max<std::int64_t>(action_i[2][group] - event_i[1][position] - 1, 0));
+            const double exponent = -.5 * weighted(wall / theta_wall, power) - .5 * weighted(gap / theta_events, power);
+            const double kernel = event_f[3][position] * std::exp(exponent);
+            for (std::int64_t v = 0; v < variants; ++v) {
+                const auto& amplitude = chase ? state[v].aggressive : state[v].retreat;
+                const double response = kernel * amplitude.maximum[group];
+                auto& best = state[v].best[(buying ? 0 : events) + position];
+                if (std::isfinite(response) && response > 0 && response > best) best = response;
+                if (!std::isfinite(kernel) || kernel <= 0) continue;
+                const auto begin = amplitude.offsets[group], end = amplitude.offsets[group + 1];
+                if (kernel * amplitude.minimum[group] > 0) positive[v] += end - begin;
+                else {
+                    if (end > amplitude.value_count)
+                        throw std::runtime_error("compact BBO amplitude needs an observable underflow expansion");
+                    for (auto cell = begin; cell < end; ++cell)
+                        if (kernel * amplitude.values[cell] > 0) ++positive[v];
+                }
+            }
+        }
     });
 }
 }

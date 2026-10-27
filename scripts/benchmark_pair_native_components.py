@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sys
 import time
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 for directory in ('因子/algobench/src', 'lv2_snapshot_workspace/src', '因子/algobench/tests'):
@@ -20,6 +21,77 @@ from algobench.formal_pairing import PairCandidateBatchView
 from algobench.formal_tolerance import frame_tolerance_comparison
 from snapshot.resource_ledger import ResourceLedger
 from test_formal_pair_native import columns, signature
+
+
+def bbo_probe(settings, rows):
+    from algobench.formal_pair_native import reduce_bbo_support
+    from algobench.formal_bbo_matching import _linear_response_features, _reduce_zero_penalty_responses
+    events, groups = 2003, 1007
+    ts = np.linspace(100_000_000, 3_900_000_000, events).astype(np.int64)
+    seq = np.arange(events, dtype=np.int64)+100
+    parameters = SimpleNamespace(theta_wall_seconds=2., theta_events=1000., p=1.)
+    actions = dict(buy=np.arange(groups)%2==0, old_price=np.where(np.arange(groups)%2==0, 99., 106.),
+        submit_seq=np.zeros(groups), submit_ts=np.zeros(groups, dtype=np.int64),
+        terminal_ts=np.full(groups, 4_000_000_000, np.int64), terminal_seq=np.full(groups, np.nan),
+        action_seq=np.full(groups, events+200, np.int64), action_ts=np.full(groups, 4_000_000_000, np.int64))
+    edge, event = np.arange(rows, dtype=np.int64)%groups, np.arange(rows, dtype=np.int64)%events
+    values = np.tile([.2, .4, .7], groups)
+    offsets = np.arange(groups+1, dtype=np.int64)*3
+    amplitude = (values, offsets, np.full(groups, .7), np.full(groups, .2))
+    amplitudes = ((amplitude, amplitude), (amplitude, amplitude))
+    def collectors():
+        return [SimpleNamespace(own=True, best=np.zeros((2, events)), params=parameters,
+            bid=np.full(events, 100.), ask=np.full(events, 104.), ts=ts, seq=seq,
+            delta=np.where(np.arange(events)%3, 1., -1.), strength=np.full(events, .2),
+            bid_changed=np.arange(events)%2==0) for _ in range(2)]
+    def reference():
+        state = collectors()
+        first = state[0]
+        selected, selected_events, chase, exponent = _linear_response_features(edge, event,
+            first.bid_changed, first.bid, first.ask, ts, seq, first.own, actions['buy'],
+            actions['old_price'], actions['submit_seq'], actions['submit_ts'], actions['terminal_ts'],
+            actions['terminal_seq'], actions['action_seq'], actions['action_ts'], first.delta,
+            parameters.theta_wall_seconds, parameters.theta_events)
+        weighted = first.strength[selected_events]*np.exp(exponent)
+        counts = [_reduce_zero_penalty_responses(c.best, actions['buy'], selected, selected_events,
+            chase, weighted, *a) for c, a in zip(state, amplitudes)]
+        return state, counts
+    def optimized():
+        state = collectors()
+        counts, _ = reduce_bbo_support(state, actions, edge, event, amplitudes)
+        return state, counts
+    reference()
+    expected, before = measured(reference)
+    with pair_native_execution(settings):
+        actual, after = measured(optimized)
+        identity = current_native_library().identity
+    comparisons = [frame_tolerance_comparison(pd.DataFrame(a.best.T), pd.DataFrame(b.best.T))
+                   for a, b in zip(expected[0], actual[0])]
+    if not np.array_equal(expected[1], actual[1]) or not all(c['passed'] for c in comparisons):
+        raise ValueError('native BBO support comparison failed')
+    return dict(schema_version='pair-native-bbo-support-component-v1', synthetic=True,
+        rows=rows, variants=2, reference=before, native=after, build_identity=identity,
+        positive_counts=list(map(int, actual[1])), comparisons=comparisons, completed=True)
+
+
+def local_best_probe(settings, rows):
+    from algobench.formal_response_engine import _ordered_group_local_best_offsets
+    rng = np.random.default_rng(3984)
+    anchors = np.arange(rows, dtype=np.int64)//23
+    scores, times = rng.uniform(0, 1, (2, rows))
+    sequence = np.arange(rows, dtype=np.int64)
+    ids = sequence+2**60
+    def run():
+        return _ordered_group_local_best_offsets(anchors, scores, times, sequence, ids, prefer_last_exact_tie=False)
+    expected, before = measured(run)
+    with pair_native_execution(settings):
+        actual, after = measured(run)
+        identity = current_native_library().identity
+    if not np.array_equal(actual, expected):
+        raise ValueError('native local best selection differs')
+    return dict(schema_version='pair-native-local-best-component-v1', synthetic=True,
+        rows=rows, winners=len(actual), reference=before, native=after,
+        build_identity=identity, discrete_bitwise_equal=True, boundary_flips=[], completed=True)
 
 
 def measured(function):
@@ -42,15 +114,25 @@ def main():
     parser.add_argument('--build-manifest', required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--rows', type=int, default=250_000)
+    parser.add_argument('--bbo-only', action='store_true')
+    parser.add_argument('--local-best-only', action='store_true')
     args = parser.parse_args()
     if not 1 <= args.rows <= 1_000_000:
         raise ValueError('component probe requires one to one million synthetic rows')
     if args.output.exists():
         raise FileExistsError(args.output)
+    settings = PairNativeExecution(True, args.build_manifest, maximum_workspace_bytes=512*1024**2)
+    if args.bbo_only and args.local_best_only:
+        raise ValueError('select one component per bounded probe')
+    if args.bbo_only or args.local_best_only:
+        payload = (bbo_probe if args.bbo_only else local_best_probe)(settings, args.rows)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)+'\n', encoding='utf-8')
+        print(json.dumps({k:v for k,v in payload.items() if k not in ('comparisons', 'build_identity')}))
+        return
     specs = [replace(signature(), p=power, include_price=price, sequence=sequence)
         for power in (1., 2.) for price in (True, False) for sequence in ('seq_both', 'seq_cancel_first')]
     data = columns(args.rows)
-    settings = PairNativeExecution(True, args.build_manifest, maximum_workspace_bytes=512*1024**2)
     reference_score(columns(17), specs)
     with pair_native_execution(settings):
         score_many(columns(17), specs)

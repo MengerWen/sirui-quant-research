@@ -19,6 +19,7 @@ from .formal_structural_calibration import (
     _solve_matching_codes, _DENSE_MATCHING_MAX_NODES,
 )
 from .formal_bbo_response_features import _linear_features as _linear_response_features
+from .formal_pair_native import current_pair_native_execution, reduce_bbo_support
 
 _EVENT_GROUP_MIN_CANDIDATES = 65536
 _INDEXED_MIN_CANDIDATES = 1000000
@@ -1391,16 +1392,27 @@ def consume_zero_penalty_variants(collectors, batches):
         positive_products=positive_products)
     telemetry={}
     reductions=[amplitudes for _,amplitudes in prepared]
+    native = current_pair_native_execution().enabled
     if counted is None:
-        windows=first._compute_weighted_action_windows(p,viable,amplitude_viability=amplitude_viability)
+        windows=(first.inputs.support_windows(p,viable,own=first.own,amplitude_viability=amplitude_viability)
+            if native else first._compute_weighted_action_windows(p,viable,amplitude_viability=amplitude_viability))
     else:
         counts,raw,telemetry=counted
         for collector,count in zip(collectors,counts):
             collector.positive_count+=int(count)
         zero_offsets=np.zeros(len(p['buy'])+1,dtype=np.int64)
         reductions=[tuple((a[0],zero_offsets,a[2],a[3]) for a in amplitudes) for _,amplitudes in prepared]
-        windows=first._weight_action_windows(p,raw)
-    for edge,event,chase,weighted in windows:
+        windows=raw if native else first._weight_action_windows(p,raw)
+    for window in windows:
+        if native:
+            edge,event=window
+            counts,eligible=reduce_bbo_support(collectors,p,edge,event,reductions)
+            pairs+=eligible
+            chunks+=1
+            for collector,count in zip(collectors,counts):
+                collector.positive_count+=int(count)
+            continue
+        edge,event,chase,weighted=window
         pairs+=len(edge)
         chunks+=1
         for collector,amplitudes in zip(collectors,reductions):
@@ -1513,6 +1525,11 @@ class BboResponseCollector:
     def _consume_actions(self, p, amplitudes, *, zero_penalty_support, prepared=None):
         viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
         viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
+        if zero_penalty_support and current_pair_native_execution().enabled:
+            for edge,event in self.inputs.support_windows(p,viable,own=self.own):
+                counts,_=reduce_bbo_support((self,),p,edge,event,(amplitudes,))
+                self.positive_count+=int(counts[0])
+            return
         for edge, event, chase, weighted in self._weighted_action_windows(p, viable):
             if zero_penalty_support and njit is not None:
                 self.positive_count += int(_reduce_zero_penalty_responses(

@@ -75,6 +75,14 @@ _I = ct.c_int64
 _P = ct.c_void_p
 
 
+class _Amplitude(ct.Structure):
+    _fields_ = [(name, _P) for name in ('values', 'offsets', 'maximum', 'minimum')] + [('value_count', _I)]
+
+
+class _BboVariant(ct.Structure):
+    _fields_ = [('aggressive', _Amplitude), ('retreat', _Amplitude), ('best', _P)]
+
+
 class NativePairLibrary:
     def __init__(self, manifest):
         manifest = Path(manifest).resolve(strict=True)
@@ -100,7 +108,8 @@ class NativePairLibrary:
         self.library.pair_score_many.argtypes = [_I, _I, ct.POINTER(_Signature), ct.POINTER(_P), _P, _P, _P, _I]
         self.library.pair_local_best.argtypes = [_I, _I, _P, _P, _P, _P, _P, _P, _I]
         self.library.pair_filter_window.argtypes = [_I] + [_P]*11 + [_I, _I, ct.c_double, _I, _P, _P, _P]
-        for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window'):
+        self.library.pair_bbo_support.argtypes = [_I]*3 + [_P]*8 + [_I] + [ct.c_double]*3 + [_P]*3
+        for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window', 'pair_bbo_support'):
             getattr(self.library, name).restype = ct.c_int
 
     def check(self, code):
@@ -245,3 +254,60 @@ def filter_window(starts, stops, axis, positions, old_positions, ids, sequences,
         _pointer(left), _pointer(right), _pointer(state)))
     count, new_cursor, new_offset, basic, unknown, distant = map(int, state)
     return left[:count], right[:count], new_cursor, new_offset, basic, unknown, distant
+
+
+def reduce_bbo_support(collectors, actions, edge, event, amplitudes):
+    """一次遍历完成 BBO 资格、响应核和各变体最大值/严格正计数。"""
+    native = current_native_library()
+    first = collectors[0]
+    edge = _array(edge, np.int64)
+    event = _array(event, np.int64, len(edge))
+    groups, events = len(actions['buy']), len(first.ts)
+    workspace = len(edge)*16 + events*(49 + 16*len(collectors)) + groups*(57 + 48*len(collectors))
+    workspace += sum(len(pair[kind][0])*8 for pair in amplitudes for kind in (0, 1))
+    if workspace > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native BBO workspace exceeds the configured bound')
+    if np.any(edge < 0) or np.any(edge >= groups) or np.any(event < 0) or np.any(event >= events):
+        raise ValueError('native BBO window positions are outside their axes')
+    keep = [edge, event]
+    def pointers(values):
+        keep.extend(values)
+        result = (_P * len(values))(*[_pointer(a) for a in values])
+        keep.append(result)
+        return result
+    event_i = pointers([_array(getattr(first, name), np.int64, events) for name in ('ts', 'seq')])
+    event_f = pointers([_array(getattr(first, name), np.float64, events) for name in ('bid', 'ask', 'delta', 'strength')])
+    changed = _array(first.bid_changed, np.uint8, events)
+    action_i = pointers([_array(actions[name], np.int64, groups) for name in ('submit_ts', 'terminal_ts', 'action_seq', 'action_ts')])
+    action_f = pointers([_array(actions[name], np.float64, groups) for name in ('old_price', 'submit_seq', 'terminal_seq')])
+    buy = _array(actions['buy'], np.uint8, groups)
+    params = first.params
+    if not all(math.isfinite(x) and x > 0 for x in (params.theta_wall_seconds, params.theta_events, params.p)):
+        raise ValueError('native BBO scales and power must be positive and finite')
+    if len(amplitudes) != len(collectors):
+        raise ValueError('native BBO variants must have one amplitude pair per collector')
+    states = []
+    for collector, pair in zip(collectors, amplitudes):
+        if collector.own != first.own or collector.best.shape != (2, events):
+            raise ValueError('native BBO variants must use the same event side and axis')
+        best = collector.best
+        if best.dtype != np.float64 or not best.flags.c_contiguous or not best.flags.writeable:
+            raise ValueError('native BBO best state must be writable contiguous float64')
+        native_amplitudes = []
+        for values, offsets, maximum, minimum in pair:
+            arrays = [_array(values, np.float64), _array(offsets, np.int64, groups+1),
+                      _array(maximum, np.float64, groups), _array(minimum, np.float64, groups)]
+            if (arrays[1][0] != 0 or np.any(arrays[1][1:] < arrays[1][:-1])
+                    or len(arrays[0]) and arrays[1][-1] > len(arrays[0])):
+                raise ValueError('native BBO amplitude CSR offsets are outside values')
+            keep.extend(arrays)
+            native_amplitudes.append(_Amplitude(*[_pointer(a) for a in arrays], len(arrays[0])))
+        if len(native_amplitudes) != 2:
+            raise ValueError('native BBO requires aggressive and retreat amplitude groups')
+        states.append(_BboVariant(*native_amplitudes, _pointer(best)))
+    state = (_BboVariant * len(states))(*states)
+    positive, eligible = np.empty(len(states), np.int64), np.empty(1, np.int64)
+    native.check(native.library.pair_bbo_support(len(edge), events, len(states), _pointer(edge), _pointer(event),
+        event_i, event_f, _pointer(changed), action_i, action_f, _pointer(buy), int(first.own),
+        params.theta_wall_seconds, params.theta_events, params.p, ct.byref(state), _pointer(positive), _pointer(eligible)))
+    return positive, int(eligible[0])
