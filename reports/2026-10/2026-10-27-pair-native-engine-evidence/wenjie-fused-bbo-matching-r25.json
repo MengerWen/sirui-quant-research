@@ -1,0 +1,188 @@
+{
+  "schema_version": "pair-native-fused-bbo-component-v1",
+  "synthetic": true,
+  "orders": 1000,
+  "cancels": 143,
+  "support_only": false,
+  "counters": {
+    "raw_pair_count": 72607,
+    "basic_rejected_count": 51932,
+    "segment_rejected_count": 0,
+    "missing_segment_rejected_count": 0,
+    "quantity_unobservable_rejected_count": 1087,
+    "quantity_distance_rejected_count": 0,
+    "ordinary_price_unobservable_rejected_count": 0,
+    "limit_price_gate_rejected_count": 0,
+    "special_price_unobservable_rejected_count": 234,
+    "gate_accepted_count": 19354,
+    "overlap_checked_count": 19354,
+    "replace_first_live_count": 399,
+    "replace_first_traded_count": 25,
+    "accepted_pair_count": 16530,
+    "scanned_window_positions": 72607
+  },
+  "reference": {
+    "wall_seconds": 0.01736663468182087,
+    "cpu_seconds": 0.017366051999999965,
+    "effective_cores": 0.999966448201878
+  },
+  "native": {
+    "wall_seconds": 0.007048867642879486,
+    "cpu_seconds": 0.00705023199999999,
+    "effective_cores": 1.0001935569214273
+  },
+  "candidate_output_arrays": 0,
+  "native_retained_bytes": 438265,
+  "bbo_info": [
+    247,
+    2996,
+    2749,
+    247,
+    245,
+    6247,
+    336256,
+    256
+  ],
+  "comparisons": [
+    {
+      "passed": true,
+      "columns": {
+        "event_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "side": {
+          "dtype": "object",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "episode_end_ts": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "episode_end_seq": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "action_ts": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "action_seq": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "cancel_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "replacement_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "replacement_submit_ts": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "replacement_submit_seq": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "edge_score": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 1.3798635241782829e-17,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.015714629070018405,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    {
+      "passed": true,
+      "columns": {
+        "value": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 2.097324930686836e-17,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.010338905113099931,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    }
+  ],
+  "build_identity": {
+    "schema_version": "formal-pair-native-build-v1",
+    "abi": 1,
+    "source_sha256": "e59a9844af76dbde4ddad51dcfc8e5a8553c74590489dc079d232706bb8aa074",
+    "library_sha256": "0f50aebeb704049db15bdd1dfd87e624f1036e4342719e4ac81cbf3edc1ae04c",
+    "build_manifest_sha256": "56b7c874335e80f05a55607f7d346c3448921046edf138b189061937d59c951a",
+    "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "flags": [
+      "-O3",
+      "-std=c++20",
+      "-fPIC",
+      "-shared",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-march=x86-64",
+      "-mtune=generic",
+      "-pthread"
+    ],
+    "third_party_notices": {
+      "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+    }
+  },
+  "completed": true
+}
