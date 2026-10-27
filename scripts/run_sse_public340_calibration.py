@@ -77,7 +77,8 @@ def monitor_censoring(value, scales):
     from algobench.formal_chains import aggressive_observation_spec
     from algobench.formal_aggregation import AggregationContext, factor_observability
     from algobench.formal_production_audit import aggressive_censoring_counts
-    params = ScoreParameters(**scales)
+    params = ScoreParameters(theta_wall_seconds=scales['theta_wall_seconds'],
+        theta_events=scales['theta_events'], theta_qty=scales['theta_qty'])
     artifacts = SimpleNamespace(lifecycle=value.lifecycle, event_prestate=value.event_prestate,
         pair_stock_context=None)
     with ScoringWorkspace().activate():
