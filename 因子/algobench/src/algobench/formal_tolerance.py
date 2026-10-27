@@ -290,3 +290,55 @@ def table_tolerance_comparison(left, right, **kwargs) -> dict:
                     rows=np.flatnonzero(null_a != null_b).tolist()))
                 result.update(passed=False, status="defect")
     return result
+
+
+def stock_support_tolerance_comparison(left, right) -> dict:
+    """比较等权单股样本的游程编码，按原始观察序位核对浮点值。
+
+    每段权重必须逐位等于整数次数乘 1/N；一般层级加权支持应使用
+    其原始观察轴比较，不能在这里反推整数次数。
+    """
+    def decode(run):
+        n = int(run.eligible_observations)
+        if n < 0 or n > 2**52: raise ValueError('stock support count is outside exact float64 integers')
+        values,weights = np.asarray(run.values),np.asarray(run.weights)
+        if values.dtype != np.float64 or weights.dtype != np.float64 or values.ndim != 1 or values.shape != weights.shape:
+            raise ValueError('stock support requires float64 value and weight axes')
+        if not n:
+            if len(values): raise ValueError('empty stock support has nonempty runs')
+            return values,np.empty(0,np.int64)
+        if not np.isfinite(values).all() or not np.isfinite(weights).all() or np.any(values[1:] <= values[:-1]):
+            raise ValueError('stock support runs must be finite and strictly increasing')
+        counts = np.rint(weights*n).astype(np.int64)
+        if np.any(counts <= 0) or int(counts.sum()) != n or not np.array_equal(weights,counts*(1./n)):
+            raise ValueError('support weights do not encode exact equal-weight stock multiplicities')
+        return values,counts
+    x,nx = decode(left);y,ny = decode(right)
+    n = int(left.eligible_observations)
+    result = dict(schema_version='formal-stock-support-tolerance-v1',rtol=RELATIVE_TOLERANCE,
+        median_policy='pooled_finite_nonzero_absolute_by_observation',expanded_rows=n,
+        left_runs=len(x),right_runs=len(y),passed=False,status='defect',float_differences=[])
+    if n != right.eligible_observations:
+        return dict(result,reason='eligible_observation_count')
+    if not n: return dict(result,passed=True,status='passed',max_relative_error=0.)
+    values = np.concatenate((np.abs(x),np.abs(y)))
+    counts = np.concatenate((nx,ny))
+    active = values != 0
+    values,counts = values[active],counts[active]
+    if len(values):
+        order = np.argsort(values,kind='stable');values,counts = values[order],counts[order]
+        cumulative = counts.cumsum();total = int(cumulative[-1])
+        low,high = values[np.searchsorted(cumulative,[(total-1)//2,total//2],side='right')]
+        median = float(low+(high-low)/2)
+    else: median = 0.
+    cx,cy = nx.cumsum(),ny.cumsum()
+    ends = np.union1d(cx,cy)
+    starts = np.r_[0,ends[:-1]]
+    a,b = x[np.searchsorted(cx,starts,side='right')],y[np.searchsorted(cy,starts,side='right')]
+    errors = _relative_errors(a,b,median)
+    for i in np.flatnonzero(errors > RELATIVE_TOLERANCE):
+        result['float_differences'].append(dict(row_start=int(starts[i]),row_stop=int(ends[i]),
+            left=float(a[i]),right=float(b[i]),relative_error=float(errors[i])))
+    result.update(median_nonzero=median,max_relative_error=float(errors.max()),
+        passed=not result['float_differences'],status='defect' if result['float_differences'] else 'passed')
+    return result

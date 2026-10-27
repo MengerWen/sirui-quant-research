@@ -11,7 +11,7 @@ import pandas as pd
 
 from benchmark_pair_native_stock import measured,capture_pair_stream,compare_streams
 from algobench.formal_pair_native import PairNativeExecution,pair_native_execution,current_native_library
-from algobench.formal_tolerance import frame_tolerance_comparison
+from algobench.formal_tolerance import frame_tolerance_comparison,stock_support_tolerance_comparison
 from snapshot.resource_ledger import ResourceLedger
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,8 +60,7 @@ def run(args,settings):
     def support(name,a,b):
         table(name+'/eligible',pd.DataFrame({'count':[a.eligible_observations]}),
             pd.DataFrame({'count':[b.eligible_observations]}),('count',))
-        table(name,pd.DataFrame({'value':a.values,'weight':a.weights}),
-            pd.DataFrame({'value':b.values,'weight':b.weights}))
+        comparisons.append(dict(name=name,**stock_support_tolerance_comparison(a,b)))
     for stage in ('kernel','structural'):
         value,input_timing = measured(lambda:adapter.build_public_input(events,window_spec=SPEC,channel_index=clock,
             phase=phase,kernel_projection=stage == 'kernel',calibration_projection=stage == 'structural'))

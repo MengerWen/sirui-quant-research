@@ -180,3 +180,17 @@ def test_boundary_evidence_lists_declared_downstream_rows_within_float_tolerance
         (0, 'winner'), (0, 'score'), (1, 'score')}
     with pytest.raises(ValueError, match='must exist'):
         frame_tolerance_comparison(left, right, boundaries=[replace(evidence, downstream_rows=(2,))])
+
+
+def test_stock_support_comparison_preserves_observations_when_float_runs_split():
+    from algobench.formal_calibration_quantiles import reduce_stock_day,WeightedSupportRun
+    from algobench.formal_tolerance import stock_support_tolerance_comparison
+    a = reduce_stock_day(np.array([.5,.5,1.]))
+    b = reduce_stock_day(np.array([.5,np.nextafter(.5,1.),1.]))
+    result = stock_support_tolerance_comparison(a,b)
+    assert result['passed'] and result['left_runs'] == 2 and result['right_runs'] == 3
+    assert result['median_nonzero'] == .5
+    assert not stock_support_tolerance_comparison(a,reduce_stock_day(np.array([.5,.6,1.])))['passed']
+    assert not stock_support_tolerance_comparison(a,reduce_stock_day(np.array([.5,1.])))['passed']
+    with pytest.raises(ValueError,match='multiplicities'):
+        stock_support_tolerance_comparison(a,WeightedSupportRun(np.array([.5,1.]),np.array([.4,.6]),3))

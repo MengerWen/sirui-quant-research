@@ -713,3 +713,11 @@ r38 配对 CPU 为 Python 16.700 秒、native 24.815 秒，墙钟 16.701 / 16.78
 沪市验收入口复用 `read_matching_stock_input`、`build_public_input`、`collect_kernels`、`collect_structural`、`SpecialGapSink`、`read_day` 和 `ChannelSequenceIndex.load`。单股原始输入仅在内存中保留；Q_equity 直接读取既有认证派生索引，不用单股重建市场时钟。H2 和 H3 独立构建各自投影，分别与 Python 参照比较；H3 使用实际双变体 reducer，额外比较 F40 紧凑事实、支持、来源及科学计数。工程尺度只作为本次单股对照的一致输入，读取既有 p75-r01 源文件并核对 SHA，不进行定参或登记修改。
 
 边界诊断每种执行最多保留 2 GiB 的完整边键与分数，单股两种执行最多 4 GiB，计入父任务 28 GiB 预约；不持久化候选图。任务 100 GiB guard、64 GiB native 状态上限及磁盘保留上限不变。r37 在旧 512 MiB 诊断限额触发后正常停止，未被误记为通过。r38 guard 为 `pair-engine-szse-p75-300164-r38_20261027T130354Z_a605817c6c1b4004b75dcbaf7aaa7760.json`；结果在 `/tmp/wangly-pair-engine-20261027/e4-szse-300164-r38.json`。E4 仍在进行。
+
+### E1 / E4：单股支持的压缩表示比较
+
+沪市 600584/2026-06-30 已完成 H2 和 H3 两种实现的真实单股运行，全部候选计数、H2 六核摘要、普通 reducer、BBO 逐事件正支持及 F40 紧凑事实通过 E1。H3 仅在压缩支持行数上失败：Python 的 BBO 分布为 19,672 个浮点游程，native 为 19,668 个。已有逐事件支持比较通过，原因是相邻浮点值在 1 ulp 内合并或拆分，不能把游程数当作观察数。
+
+新增共用 `stock_support_tolerance_comparison` 专供 `reduce_stock_day` 的等权单股支持：逐位验证每段权重等于整数次数乘 1/N，次数总和必须等于 eligible_observations；按两边整数累计次数的公共观察序位比较，不展开全量样本。浮点仍使用原 E1 的 1e-12 和按观察次数加权的 pooled finite nonzero absolute median。一般层级加权支持不能反推次数，会明确拒绝。原表格比较器的 schema、行集和离散标准不变，没有修改科学支持或阈值。
+
+r39 CPU / 墙钟：H2 配对 Python 4.846 / 4.847 秒，native 4.560 / 0.477 秒；H3 配对 Python 13.911 / 13.912 秒，native 17.765 / 1.707 秒。整次 H2 采集分别 5.221 / 5.222 和 4.916 / 0.833 秒；H3 采集分别 15.919 / 15.920 和 23.288 / 7.230 秒。此轮包括尚未分解的首次 native 收尾开销，CPU 收益未通过，不把墙钟加速代替 CPU 总量验收。后续使用单股函数剖析定位。r39 guard：`pair-engine-sse-p75-600584-r39_20261027T130736Z_5793d5f3621f4d99bf006a87a81b0a21.json`。
