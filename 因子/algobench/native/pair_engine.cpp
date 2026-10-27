@@ -1136,6 +1136,22 @@ struct BboGeometry {
     }
 };
 
+struct BboSupportKey {
+    std::int64_t old, timestamp, sequence;
+    bool operator==(const BboSupportKey&) const = default;
+};
+struct BboSupportHash {
+    std::size_t operator()(const BboSupportKey& key) const {
+        return mix_key(static_cast<std::uint64_t>(key.old))
+            ^ mix_key(static_cast<std::uint64_t>(key.timestamp))
+            ^ mix_key(static_cast<std::uint64_t>(key.sequence));
+    }
+};
+struct BboSupportMemo {
+    std::int64_t positive[2];
+    double minimum[2], maximum[2];
+};
+
 struct BboState {
     BboSpec p;
     BboGeometry& geometry;
@@ -1143,8 +1159,10 @@ struct BboState {
     OwnedBboGraph graph;
     std::int64_t positive = 0, rejected = 0, sources = 0, generation = -1;
     double maximum[2] = {0, 0};
+    std::unordered_map<BboSupportKey,BboSupportMemo,BboSupportHash> support_memos;
     BboState(const BboSpec& spec, BboGeometry& windows) : p(spec), geometry(windows), best(p.events*2, 0) {}
-    std::int64_t retained() const { return sizeof(BboState)+best.capacity()*8+graph.retained(); }
+    std::int64_t retained() const { return sizeof(BboState)+best.capacity()*8+graph.retained()
+        +support_memos.size()*256+support_memos.bucket_count()*sizeof(void*); }
     void consume(const CandidateRow& row, const ScoreComponents& components, const CandidateStock& stock) {
         const auto old = stock.integer[4][row.cancel];
         if (!(std::isfinite(components.score) && components.score > 0 && p.is_limit[old] && p.old_price[old] > 0)
@@ -1156,8 +1174,32 @@ struct BboState {
         const bool buy = stock.side[old] == 1;
         const auto ts = std::min(stock.integer[6][row.cancel], stock.integer[2][row.replacement]);
         const auto seq = std::min(stock.integer[5][row.cancel], stock.integer[1][row.replacement]);
+        const BboSupportKey key{old,ts,seq};
+        auto memo = support_memos.find(key);
+        if (memo != support_memos.end()) {
+            bool unchanged = true;
+            for (std::int64_t kind = 0; kind < 2; ++kind)
+                if (std::isfinite(amplitude[kind]) && amplitude[kind] > 0
+                    && (amplitude[kind] > memo->second.maximum[kind]
+                        || !(memo->second.minimum[kind]*amplitude[kind] > 0))) unchanged = false;
+            if (unchanged) {
+                for (std::int64_t kind = 0; kind < 2; ++kind)
+                    if (std::isfinite(amplitude[kind]) && amplitude[kind] > 0) positive += memo->second.positive[kind];
+                return;
+            }
+        }
         geometry.prepare(old, ts, seq, buy, graph.admit);
         if (generation != geometry.generation) { generation = geometry.generation; std::fill_n(maximum, 2, 0); }
+        if (p.support_only && p.penalty == 0 && geometry.cached) {
+            if (memo == support_memos.end() && support_memos.size() < static_cast<std::uint64_t>(p.cache_budget/512)) {
+                const bool grow = support_memos.size()+1 > support_memos.max_load_factor()*support_memos.bucket_count();
+                graph.admit(512+(grow ? support_memos.bucket_count()*sizeof(void*)*2 : 0));
+                BboSupportMemo value{{geometry.positive[0],geometry.positive[1]},
+                    {geometry.minimum[0],geometry.minimum[1]},{0,0}};
+                memo = support_memos.emplace(key,value).first;
+            }
+            if (memo != support_memos.end()) std::copy_n(memo->second.maximum,2,maximum);
+        }
         const auto apply = [&](const BboWindowRow& entry, bool count, bool update) {
             const double value = entry.weight*amplitude[entry.kind];
             if (!std::isfinite(value) || value <= 0) return;
@@ -1181,6 +1223,7 @@ struct BboState {
                     if (entry.kind == kind) apply(entry, !direct_count, update);
                 maximum[kind] = std::max(maximum[kind], amplitude[kind]);
             }
+            if (memo != support_memos.end()) std::copy_n(maximum,2,memo->second.maximum);
         } else if (geometry.cached) for (const auto& entry : geometry.window) apply(entry, true, true);
         else for (auto event = geometry.left; event < geometry.right; ++event) {
             const auto value = geometry.weight(event, buy);
