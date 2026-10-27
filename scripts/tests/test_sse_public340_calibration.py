@@ -80,6 +80,22 @@ def test_workload_selection_pairs_distinct_cold_dates_across_strata():
     assert result['full_proxy_total']==sum(range(1,602))
 
 
+def test_speed_comparison_rejects_signed_zero_and_changed_value_types():
+    from benchmark_sse_h2_h3_speed import same_bits
+    assert not same_bits({'x':0.},{'x':-0.})
+    assert not same_bits({'x':1},{'x':1.})
+    assert not same_bits([1,2],[2,1])
+    assert same_bits({'x':[1,2.]},{'x':[1,2.]})
+
+
+def test_checkpoint_compatibility_preserves_every_consumed_scorer_body():
+    source='def score_response_template():\n return 1\ndef score_aggressive_burst():\n return 2\n'
+    template=source.replace('return 1','return 3')
+    changed=source.replace('return 2','return 3')
+    assert job.calibration_scorer_ast(source)==job.calibration_scorer_ast(template)
+    assert job.calibration_scorer_ast(source)!=job.calibration_scorer_ast(changed)
+
+
 @pytest.mark.skipif(sys.platform=='win32',reason='certified native numeric adapter runs on Linux')
 def test_native_candidate_gap_and_d9_monitor_use_public_v5_input():
     sys.path.insert(0,str(ROOT/'因子/algobench/tests'))

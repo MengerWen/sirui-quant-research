@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 from dataclasses import asdict
 import gc
 import hashlib
@@ -71,6 +72,33 @@ def check_signed(value):
             {k: v for k, v in value.items() if k != 'content_sha256'})).hexdigest():
         raise ValueError('calibration receipt content changed')
     return value
+
+
+def calibration_scorer_ast(source):
+    """Kernel and structural collectors do not call the response-template scorer."""
+    tree = ast.parse(source)
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef,ast.AsyncFunctionDef)) and node.name=='score_response_template':
+            node.body=[ast.Pass()]
+        if isinstance(node, ast.ImportFrom) and node.module=='formal_response_templates':
+            node.names=[item for item in node.names if item.name not in ('THETA_PRICE_TICKS','THETA_MARKETABILITY_TICKS')]
+    return ast.dump(tree,include_attributes=False)
+
+
+def compatible_kernel_checkpoint(prior,current):
+    left,right=prior.get('scientific_code',{}),current.get('scientific_code',{})
+    if {k:v for k,v in prior.items() if k not in ('scientific_code','content_sha256')} != {
+            k:v for k,v in current.items() if k not in ('scientific_code','content_sha256')}:
+        return False
+    old,new=left.get('files',{}),right.get('files',{})
+    path='因子/algobench/src/algobench/formal_scorers.py'
+    if set(old)!=set(new) or {name for name in old if old[name]!=new[name]}!={path}:
+        return False
+    source=subprocess.check_output(['git','show','9411eed33aa39525f53c74f2cbb3d571540bf802:'+path],cwd=REPO)
+    target=(REPO/path).read_bytes()
+    return (hashlib.sha256(source).hexdigest()==old[path]
+        and hashlib.sha256(target).hexdigest()==new[path]
+        and calibration_scorer_ast(source.decode())==calibration_scorer_ast(target.decode()))
 
 
 def monitor_censoring(value, scales):
@@ -257,7 +285,17 @@ class Calibration:
             scientific_code=self.scientific_code(), engineering_kernel=self.a.engineering_kernel_sha256))
         prior = self.pub.read_json(self.a.output/'run_identity.json', optional=True)
         if prior is not None and prior != self.identity:
-            raise ValueError('calibration resume scientific identity differs')
+            if not compatible_kernel_checkpoint(prior,self.identity):
+                raise ValueError('calibration resume scientific identity differs')
+            check_signed(prior)
+            self.publish('checkpoint_compatibility.json',signed(dict(
+                source_identity_sha256=prior['content_sha256'],target_identity_sha256=self.identity['content_sha256'],
+                target_scientific_code=self.identity['scientific_code'],
+                changed_function='formal_scorers.score_response_template',
+                unchanged_ast_outside_function=True,allowed_reuse_phase='kernel',
+                source_revision='9411eed33aa39525f53c74f2cbb3d571540bf802',target_revision=self.a.expected_revision)))
+            self.identity=prior
+            self.compatible_kernel_only=True
         self.publish('run_identity.json', self.identity)
         return dates, members, catalog
 
@@ -270,6 +308,9 @@ class Calibration:
         receipt = self.pub.read_json(path, optional=True)
         if receipt is None:
             return None
+        if (getattr(self,'compatible_kernel_only',False) and phase!='kernel'
+                and receipt.get('execution_scientific_code_sha256')!=self.scientific_code()['content_sha256']):
+            raise ValueError('compatibility proof admits only the collected kernel checkpoints')
         check_signed(receipt)
         if receipt['identity_sha256'] != self.identity['content_sha256']:
             raise ValueError('completed day belongs to different science')
@@ -349,6 +390,7 @@ class Calibration:
             raw_rows=sum(item['retained_rows'] for item in telemetry['tables']))
         receipt = signed(dict(schema_version='sse-public340-calibration-day-v1', date=day, phase=phase,
             executed_revision=self.a.expected_revision,
+            execution_scientific_code_sha256=self.scientific_code()['content_sha256'],
             identity_sha256=self.identity['content_sha256'], artifacts=artifacts,
             expected_stock_days=len(codes), passed_stock_days=len(good),
             status_counts={status: sum(row['status']==status for row in rows)

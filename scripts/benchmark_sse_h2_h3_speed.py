@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import time
+import tempfile
 
 import _bootstrap
 import numpy as np
@@ -119,12 +120,154 @@ def sql_grade(args):
         print(json.dumps(records[-1]),flush=True)
 
 
+def same_bits(left,right):
+    if isinstance(left,dict) and isinstance(right,dict):
+        return set(left)==set(right) and all(same_bits(left[key],right[key]) for key in left)
+    if isinstance(left,list) and isinstance(right,list):
+        return len(left)==len(right) and all(same_bits(a,b) for a,b in zip(left,right))
+    if type(left) is not type(right):
+        return False
+    if isinstance(left,float):
+        return np.float64(left).tobytes()==np.float64(right).tobytes()
+    return left==right
+
+
+def compare(args):
+    from run_sse_public340_calibration import check_signed
+    from build_open5m_selected_date_calibration_result import _selected_runs
+    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    roots=[OUTPUT/args.baseline,OUTPUT/args.candidate]
+    completed=[check_signed(publication.read_json(root/'COMPLETE.json')) for root in roots]
+    dates=completed[0]['dates']
+    if completed[1]['dates']!=dates:
+        raise ValueError('comparison dates differ')
+    fields=('code','status','reason','rows','input_identity','phase_present','events','orders','kernel',
+        'support_identity','variant_identity','censoring','special_positive_gap_edges')
+    checks=[]
+    for phase in ('kernel','structural'):
+        for day in dates:
+            receipts=[check_signed(publication.read_json(root/phase/day/'receipt.json')) for root in roots]
+            stock_rows=[publication.read_json(row['artifacts']['stocks']['path']) for row in receipts]
+            science=[[{key:row[key] for key in fields if key in row} for row in records] for records in stock_rows]
+            if not same_bits(*science):
+                raise ValueError('stock support, input or scientific receipt differs: '+phase+'/'+day)
+            with tempfile.TemporaryDirectory(prefix='bit-compare-',dir=HOT) as temporary:
+                local=[]
+                for i,row in enumerate(receipts):
+                    reference=row['artifacts']['supports']
+                    path=Path(temporary)/str(i)
+                    publication.stage_verified(reference['path'],path,expected_sha256=reference['sha256'],maximum_bytes=4*1024**3)
+                    local.append(path)
+                import pyarrow.ipc as ipc
+                import pyarrow as pa
+                with pa.memory_map(str(local[0]),'r') as source:
+                    reader=ipc.open_file(source)
+                    descriptors=json.loads(reader.schema.metadata[b'support_descriptors'])
+                    names=sorted({row['name'] for row in descriptors})
+                restored=[_selected_runs(path,names,kinds=('support','stock','grouped')) for path in local]
+                arrays=[{(kind,name,key):run for kind,name,key,run in values} for _,values in restored]
+                if set(arrays[0])!=set(arrays[1]):
+                    raise ValueError('support inventory differs')
+                for key in arrays[0]:
+                    a,b=arrays[0][key],arrays[1][key]
+                    if (a.eligible_observations!=b.eligible_observations or a.values.dtype!=b.values.dtype
+                            or a.weights.dtype!=b.weights.dtype or a.values.shape!=b.values.shape
+                            or a.values.tobytes()!=b.values.tobytes() or a.weights.tobytes()!=b.weights.tobytes()):
+                        raise ValueError('persisted support bits differ: '+str(key))
+            if phase=='structural':
+                sources=[publication.read_json(row['artifacts']['f40_sources']['path']) for row in receipts]
+                if not same_bits(sources[0]['sources'],sources[1]['sources']):
+                    raise ValueError('F40 fact identities differ: '+day)
+                for row in receipts:
+                    ref=row['artifacts']['f40_archive']
+                    if publication.readback_sha256(ref['path'])!=ref['sha256']:
+                        raise ValueError('F40 fact archive readback differs')
+                if sources[0]['archive']['sha256']!=sources[1]['archive']['sha256']:
+                    raise ValueError('F40 fact archive bytes differ')
+            checks.append(dict(phase=phase,date=day,persisted_support_arrays=len(arrays[0]),passed=True))
+    runtime=[publication.read_json(root/'runtime_parameters.json') for root in roots]
+    for field in ('parameters',):
+        if not same_bits(runtime[0][field],runtime[1][field]):
+            raise ValueError('runtime values differ')
+    structures=[value['structural_calibration'] for value in runtime]
+    for field in ('parameter_groups','response_variant_quantiles','kernel_values_used'):
+        def remove_locations(value):
+            if isinstance(value,dict):
+                return {k:remove_locations(v) for k,v in value.items() if k not in
+                    ('stage_evidence','wall_seconds','phase_wall_seconds','daily_receipt_hashes')}
+            if isinstance(value,list):
+                return [remove_locations(v) for v in value]
+            return value
+        if not same_bits(remove_locations(structures[0][field]),remove_locations(structures[1][field])):
+            raise ValueError('full-period group or runtime content differs: '+field)
+    frozen=[publication.read_json(root/'FROZEN_KERNEL_SCALE_BUNDLE.json') for root in roots]
+    if not same_bits(frozen[0]['scales'],frozen[1]['scales']):
+        raise ValueError('hierarchical six-kernel reduction differs')
+    for field in ('date_medians.json',):
+        if not same_bits(publication.read_json(roots[0]/field),publication.read_json(roots[1]/field)):
+            raise ValueError('date reduction differs')
+    for a,b in zip(structures[0]['f40_stages']['stages'],structures[1]['f40_stages']['stages']):
+        if not same_bits(a['quantiles'],b['quantiles']):
+            raise ValueError('F40 stage quantiles differ')
+    result=signed(dict(passed=True,baseline=args.baseline,candidate=args.candidate,checks=checks,
+        covered=['stock_values_weights','input_multiset','support_identity','f40_facts','date_and_period_reductions',
+            'six_kernels','eight_groups','runtime_values','scientific_counts']))
+    persist(args.candidate+'-comparison.json',result)
+    print(json.dumps(result),flush=True)
+
+
+def project(args):
+    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    workload=json.loads((CONTROL/'workload.json').read_text())
+    result=publication.read_json(OUTPUT/args.candidate/'COMPLETE.json')
+    proxies={row['date']:float(row['proxy']) for row in workload['days']}
+    dates=result['dates']
+    ratio=workload['full_proxy_total']/sum(proxies[day] for day in dates)
+    phases={}
+    cold_by_day={}
+    for phase in ('kernel','structural'):
+        rows=[publication.read_json(OUTPUT/args.candidate/phase/day/'receipt.json') for day in dates]
+        times=[row['timing'] for row in rows]
+        if phase=='kernel':
+            cold_by_day={row['date']:row['timing']['extraction']['elapsed_seconds'] for row in rows}
+        cold_adjustment=(sum(cold_by_day[row['date']]-row['extraction']['elapsed_seconds'] for row in times)*ratio
+            if phase=='structural' else 0.)
+        cpu=sum(row['day_cpu_seconds'] for row in times)*ratio
+        extract=sum(row['extraction']['elapsed_seconds'] for row in times)*ratio
+        wall=sum(row['active_wall_seconds'] for row in rows)*ratio+cold_adjustment
+        measured_cpu=[row['day_cpu_seconds'] for row in times]
+        phases[phase]=dict(cpu_seconds=cpu,compute_lower_bound_seconds=cpu/16,
+            extraction_wall_seconds=extract,measured_wall_extrapolation_seconds=wall,
+            second_pass_cold_adjustment_seconds=cold_adjustment,
+            effective_cores=sum(measured_cpu)/sum(row['active_wall_seconds'] for row in rows),
+            measured_cpu_proxy_pearson=float(np.corrcoef([proxies[day] for day in dates],measured_cpu)[0,1]),
+            serial_residual_seconds=max(0,wall-extract-sum(row['compute']['wall_seconds'] for row in times)*ratio),
+            longest_observed_stock_seconds=max(row['longest_stock_seconds'] for row in times),dates=dates)
+    followup=publication.read_json(OUTPUT/args.candidate/'f40_timing.json')['seconds']
+    followup+=publication.read_json(OUTPUT/args.candidate/'structural_freeze_timing.json')['seconds']
+    followup+=publication.read_json(OUTPUT/args.candidate/'kernel_freeze_timing.json')['seconds']
+    daily_wall=sum((phase['measured_wall_extrapolation_seconds']-phase['second_pass_cold_adjustment_seconds'])/ratio for phase in phases.values())
+    fixed=max(0,result['active_wall_seconds']-daily_wall-followup)
+    estimate=sum(phase['measured_wall_extrapolation_seconds'] for phase in phases.values())+followup*601/len(dates)+fixed
+    out=signed(dict(schema_version='sse-h2-h3-speed-projection-v1',attempt=args.candidate,
+        method='full_L1_num_trades_ratio_for_passes_date_count_for_reductions_and_F40',
+        proxy_scale=ratio,phases=phases,followup_measured_seconds=followup,
+        followup_extrapolated_seconds=followup*601/len(dates),fixed_seconds=fixed,
+        full_period_wall_seconds=estimate,full_period_wall_hours=estimate/3600,
+        lower_bound_seconds=sum(phase['compute_lower_bound_seconds'] for phase in phases.values()),
+        passed=estimate<=43200,second_pass_extraction_cache='repeat_date_read_requires_cold_adjustment'))
+    persist(args.candidate+'-projection.json',out)
+    print(json.dumps(out),flush=True)
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode',choices=('inventory','sql-grade'))
+    parser.add_argument('mode',choices=('inventory','sql-grade','compare','project'))
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--grade',type=int,default=3)
     parser.add_argument('--dates',nargs='+')
+    parser.add_argument('--baseline')
+    parser.add_argument('--candidate')
     args=parser.parse_args(argv)
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=args.expected_revision:
         raise ValueError('speed gate requires the published revision')
@@ -132,8 +275,12 @@ def main(argv=None):
     HOT.mkdir(parents=True,exist_ok=True)
     if args.mode=='inventory':
         inventory(args)
-    else:
+    elif args.mode=='sql-grade':
         sql_grade(args)
+    elif args.mode=='compare':
+        compare(args)
+    else:
+        project(args)
 
 
 if __name__=='__main__':
