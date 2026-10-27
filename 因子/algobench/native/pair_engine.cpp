@@ -539,4 +539,49 @@ int pair_group_update(std::int64_t rows, std::int64_t groups, std::int64_t maxim
         }
     });
 }
+
+int pair_burst_union(std::int64_t rows, std::int64_t nodes,
+                     std::int64_t* const* integers, double* const* sums,
+                     std::uint8_t* const* flags, const std::int64_t* cancel,
+                     const std::int64_t* replacement, const double* time,
+                     const double* price) noexcept {
+    return checked([&] {
+        if (rows < 0 || nodes < 0) throw std::invalid_argument("invalid burst axes");
+        auto* parent = integers[0];
+        const auto root_of = [&](std::int64_t node) {
+            if (node < 0 || node >= nodes) throw std::invalid_argument("burst node outside stock");
+            while (parent[node] != node) {
+                const auto next = parent[node];
+                if (next < 0 || next >= nodes || parent[next] < 0 || parent[next] >= nodes)
+                    throw std::invalid_argument("burst parent outside stock");
+                parent[node] = parent[next];
+                node = parent[node];
+            }
+            return node;
+        };
+        for (std::int64_t edge = 0; edge < rows; ++edge) {
+            const auto left = root_of(cancel[edge]), right = root_of(replacement[edge]);
+            auto root = left;
+            if (left != right) {
+                const auto keep = std::min(left, right), drop = std::max(left, right);
+                parent[drop] = keep;
+                integers[1][keep] = std::min(integers[1][keep], integers[1][drop]);
+                for (std::int64_t component = 0; component < 2; ++component) {
+                    integers[component+2][keep] += integers[component+2][drop];
+                    sums[component][keep] += sums[component][drop];
+                    flags[component*2][keep] = flags[component*2][keep] || flags[component*2][drop];
+                    flags[component*2+1][keep] = flags[component*2+1][keep] || flags[component*2+1][drop];
+                }
+                root = keep;
+            }
+            for (std::int64_t component = 0; component < 2; ++component) {
+                const double value = component == 0 ? time[edge] : price[edge];
+                ++integers[component+2][root];
+                if (!std::isfinite(value) || value < 0) flags[component*2+1][root] = true;
+                else if (value == 0) flags[component*2][root] = true;
+                else sums[component][root] += std::log(value);
+            }
+        }
+    });
+}
 }

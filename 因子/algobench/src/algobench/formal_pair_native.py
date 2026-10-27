@@ -129,8 +129,9 @@ class NativePairLibrary:
         self.library.pair_f40_candidates.argtypes = [_I]*5 + [_P]*3 + [_I]*2 + [_P]*4
         self.library.pair_sparse_assignment.argtypes = [_I]*3 + [_P]*4
         self.library.pair_group_update.argtypes = [_I]*5 + [_P]*5
+        self.library.pair_burst_union.argtypes = [_I]*2 + [_P]*7
         for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window', 'pair_bbo_support', 'pair_gate_many',
-                     'pair_f40_candidates', 'pair_sparse_assignment', 'pair_group_update'):
+                     'pair_f40_candidates', 'pair_sparse_assignment', 'pair_group_update', 'pair_burst_union'):
             getattr(self.library, name).restype = ct.c_int
 
     def check(self, code):
@@ -387,3 +388,25 @@ def group_update(group_positions, cancel_ids, cancel_sequences, cancel_timestamp
     fp = (_P*6)(*[_pointer(a) for a in floats])
     native.check(native.library.pair_group_update(rows, len(counts), maximum, ordinal_start,
         int(merge_mode), ip, fp, _pointer(counts), _pointer(state_integers), _pointer(state_floats)))
+
+
+def burst_union(parent, first_seen, time_count, time_log_sum, time_zero, time_invalid,
+        price_count, price_log_sum, price_zero, price_invalid, cancel_nodes,
+        replacement_nodes, time_similarity, price_similarity):
+    native = current_native_library()
+    capacity, rows = len(parent), len(cancel_nodes)
+    integers = [parent, first_seen, time_count, price_count]
+    floats = [time_log_sum, price_log_sum]
+    flags = [time_zero, time_invalid, price_zero, price_invalid]
+    for arrays, dtype in ((integers, np.int64), (floats, np.float64), (flags, np.bool_)):
+        if any(a.shape != (capacity,) or a.dtype != dtype or not a.flags.c_contiguous
+                or not a.flags.writeable for a in arrays):
+            raise ValueError('native burst state must be aligned writable arrays')
+    if rows*32 > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native burst workspace exceeds the configured bound')
+    edges = [_array(a, dtype, rows) for a, dtype in ((cancel_nodes, np.int64),
+        (replacement_nodes, np.int64), (time_similarity, np.float64), (price_similarity, np.float64))]
+    ip = (_P*4)(*[_pointer(a) for a in integers])
+    fp = (_P*2)(*[_pointer(a) for a in floats])
+    bp = (_P*4)(*[_pointer(a) for a in flags])
+    native.check(native.library.pair_burst_union(rows, capacity, ip, fp, bp, *[_pointer(a) for a in edges]))

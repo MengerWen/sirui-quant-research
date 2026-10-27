@@ -231,6 +231,10 @@ def test_stream_sink_matches_current_python_winners_and_group_outputs(native_set
             assert a[spec].keys() == b[spec].keys()
             for key in a[spec]:
                 assert frame_tolerance_comparison(a[spec][key], b[spec][key])['passed']
+    assert left.burst_evidence.keys() == right.burst_evidence.keys()
+    for spec in left.burst_evidence:
+        assert frame_tolerance_comparison(pd.DataFrame(left.burst_evidence[spec]),
+            pd.DataFrame(right.burst_evidence[spec]))['passed']
     assert right.telemetry_details['accepted_batch_count'] == store.stats.batch_count
     assert right.telemetry_details['accepted_pair_rows'] == store.stats.accepted_pair_count
     assert right.telemetry_details['native_pair_engine']['score_calls'] >= store.stats.batch_count
@@ -450,3 +454,29 @@ def test_native_bounded_group_state_preserves_order_duplicates_and_nan_keys(nati
             group_update(*args, begin, *states[1], maximum, merge)
         for a, b in zip(*states):
             np.testing.assert_array_equal(a.view(np.uint8), b.view(np.uint8))
+
+
+def test_native_burst_unions_preserve_merge_order_flags_and_log_sums(native_settings):
+    from algobench.formal_pair_reducers import _burst_union_batch
+    from algobench.formal_pair_native import burst_union
+    rng = np.random.default_rng(31971)
+    nodes, rows = 301, 4003
+    left, right = rng.integers(0, nodes, (2, rows))
+    time_values, price_values = rng.uniform(0, 1, (2, rows))
+    time_values[:6] = [0., np.nan, -1., np.inf, np.nextafter(0., 1.), 1.]
+    price_values[10:16] = time_values[:6]
+    def state():
+        return (np.arange(nodes, dtype=np.int64), np.arange(nodes, dtype=np.int64),
+            np.zeros(nodes, np.int64), np.zeros(nodes), np.zeros(nodes, bool), np.zeros(nodes, bool),
+            np.zeros(nodes, np.int64), np.zeros(nodes), np.zeros(nodes, bool), np.zeros(nodes, bool))
+    expected, actual = state(), state()
+    for start, stop in ((0, 13), (13, 103), (103, rows)):
+        args = (left[start:stop], right[start:stop], time_values[start:stop], price_values[start:stop])
+        _burst_union_batch(*expected, *args)
+        with pair_native_execution(native_settings):
+            burst_union(*actual, *args)
+        for a, b in zip(expected, actual):
+            if a.dtype.kind == 'f':
+                assert frame_tolerance_comparison(pd.DataFrame({'sum':a}), pd.DataFrame({'sum':b}))['passed']
+            else:
+                np.testing.assert_array_equal(a, b)

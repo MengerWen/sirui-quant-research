@@ -219,6 +219,36 @@ def groups_probe(settings, rows):
         discrete_bitwise_equal=True, float_bitwise_equal=True, boundary_flips=[], completed=True)
 
 
+def burst_probe(settings, rows):
+    from algobench.formal_pair_reducers import _burst_union_batch
+    from algobench.formal_pair_native import burst_union
+    rng = np.random.default_rng(93311)
+    nodes = 8192
+    left, right = rng.integers(0, nodes, (2, rows))
+    times, prices = rng.uniform(0, 1, (2, rows))
+    def run(function):
+        state = (np.arange(nodes, dtype=np.int64), np.arange(nodes, dtype=np.int64),
+            np.zeros(nodes, np.int64), np.zeros(nodes), np.zeros(nodes, bool), np.zeros(nodes, bool),
+            np.zeros(nodes, np.int64), np.zeros(nodes), np.zeros(nodes, bool), np.zeros(nodes, bool))
+        function(*state, left, right, times, prices)
+        return state
+    run(_burst_union_batch)
+    expected, before = measured(lambda: run(_burst_union_batch))
+    with pair_native_execution(settings):
+        run(burst_union)
+        actual, after = measured(lambda: run(burst_union))
+        identity = current_native_library().identity
+    comparisons = []
+    for a, b in zip(expected, actual):
+        result = frame_tolerance_comparison(pd.DataFrame({'value':a}), pd.DataFrame({'value':b}))
+        comparisons.append(dict(passed=result['passed'], columns=result['columns'],
+            discrete_differences=result['discrete_differences'], boundary_flips=result['boundary_flips']))
+    if not all(c['passed'] for c in comparisons):
+        raise ValueError('native burst state differs from the current Python path')
+    return dict(schema_version='pair-native-burst-component-v1', synthetic=True, rows=rows,
+        nodes=nodes, reference=before, native=after, build_identity=identity, comparisons=comparisons, completed=True)
+
+
 def reference_score(data, specs):
     view = PairCandidateBatchView.from_arrays(data, metadata={})
     sink, cache = PairReducerSink(PairReductionPlan(tuple(specs))), {}
@@ -238,18 +268,19 @@ def main():
     parser.add_argument('--f40-only', action='store_true')
     parser.add_argument('--matching-only', action='store_true')
     parser.add_argument('--groups-only', action='store_true')
+    parser.add_argument('--burst-only', action='store_true')
     args = parser.parse_args()
     if not 1 <= args.rows <= 1_000_000:
         raise ValueError('component probe requires one to one million synthetic rows')
     if args.output.exists():
         raise FileExistsError(args.output)
     settings = PairNativeExecution(True, args.build_manifest, maximum_workspace_bytes=512*1024**2)
-    if sum((args.bbo_only, args.local_best_only, args.gates_only, args.f40_only, args.matching_only, args.groups_only)) > 1:
+    if sum((args.bbo_only, args.local_best_only, args.gates_only, args.f40_only, args.matching_only, args.groups_only, args.burst_only)) > 1:
         raise ValueError('select one component per bounded probe')
-    if args.bbo_only or args.local_best_only or args.gates_only or args.f40_only or args.matching_only or args.groups_only:
+    if args.bbo_only or args.local_best_only or args.gates_only or args.f40_only or args.matching_only or args.groups_only or args.burst_only:
         probe = (bbo_probe if args.bbo_only else local_best_probe if args.local_best_only
             else gate_probe if args.gates_only else f40_probe if args.f40_only
-            else matching_probe if args.matching_only else groups_probe)
+            else matching_probe if args.matching_only else groups_probe if args.groups_only else burst_probe)
         payload = probe(settings, args.rows)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)+'\n', encoding='utf-8')

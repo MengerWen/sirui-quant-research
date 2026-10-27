@@ -22,7 +22,7 @@ except ImportError:  # pragma: no cover - no-Numba developer environments.
 from .formal_exactness import frame_exactness_identity, frame_exactness_identities, identities_sha256
 from .formal_pair_batch_execution import current_pair_batch_execution, parallel_batch_slot
 from .formal_pair_native import (current_pair_native_execution, current_native_library,
-    score_many, score_workspace_bytes, submit_pair_task, group_update)
+    score_many, score_workspace_bytes, submit_pair_task, group_update, burst_union)
 from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
     PAIR_CANDIDATE_DERIVED_COLUMNS,
@@ -1745,7 +1745,8 @@ class _ArrayBurstReducer:
 
         if _burst_union_batch is None:
             raise RuntimeError("compiled burst reducer is unavailable")
-        _burst_union_batch(
+        union = burst_union if current_pair_native_execution().enabled else _burst_union_batch
+        union(
             self.parent,
             self.first_seen,
             self.time_count,
