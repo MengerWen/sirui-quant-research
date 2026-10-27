@@ -139,6 +139,7 @@ from .algorithm_purpose_factors import (
 )
 from .formal_scoring_workspace import (
     ScoringWorkspace,
+    ScorerMatrix,
     score_output_arrays,
     aggregation_cache_key,
     scorer_output_cache_key,
@@ -1014,6 +1015,7 @@ class EngineConfig:
     train_artifact_mode: str = "full"
     pair_scoring_mode: str = "store"
     response_execution_mode: str = "legacy"
+    stock_scoring_mode: str = "reference"
     capture_exactness_evidence: bool = False
     capture_order_scores: bool = False
     frozen_calibration_replay_through_date: str = ""
@@ -1121,6 +1123,10 @@ class EngineConfig:
                 + ", ".join(PAIR_SCORING_MODES)
             )
         object.__setattr__(self, "pair_scoring_mode", pair_scoring_mode)
+        stock_scoring_mode = str(self.stock_scoring_mode).strip().lower()
+        if stock_scoring_mode not in ('reference', 'matrix'):
+            raise ValueError('stock_scoring_mode must be reference or matrix')
+        object.__setattr__(self, 'stock_scoring_mode', stock_scoring_mode)
         response_execution_mode = str(
             self.response_execution_mode
         ).strip().lower()
@@ -4123,6 +4129,10 @@ class _StockDayExecution:
         )
 
     def _score_specifications(self):
+        self.matrix_scoring = self.engine.config.stock_scoring_mode == 'matrix'
+        if self.matrix_scoring and (self.engine.count_proxy_registry is None or self.engine.config.capture_order_scores):
+            raise ValueError('stock scoring matrix requires count-proxy production scores')
+        self.pending_score_columns = []
         for self.specification in self.execution_specifications:
             self.registration = self.engine.scorer_registry[self.specification.base_logic]
             if self.engine.count_proxy_registry is None:
@@ -4281,7 +4291,86 @@ class _StockDayExecution:
                     self.phase_seconds["scorer_total"]
                 ),
             )
-            self._aggregate_specification()
+            if self.matrix_scoring:
+                self.pending_score_columns.append((self.specification, self.registration, self.planned_scorer,
+                    self.raw_output, len(self.telemetry)))
+                self.telemetry.append(None)
+            else:
+                self._aggregate_specification()
+        if self.matrix_scoring:
+            self._aggregate_scoring_matrix()
+
+    def _scoring_horizon_mask(self, specification, registration, anchors, scorer_key, horizon):
+        if registration.horizon_anchor_column in self.artifacts.lifecycle.columns:
+            horizon_anchors = self.artifacts.lifecycle[registration.horizon_anchor_column]
+            source_key = ('lifecycle', registration.horizon_anchor_column)
+        else:
+            if anchors is None:
+                raise ValueError(f'{specification.specification_id}: scorer did not supply '
+                    f'dynamic horizon anchors for {registration.horizon_anchor_column!r}')
+            horizon_anchors = self.artifacts.lifecycle['order_id'].map(anchors)
+            source_key = ('scorer_output', scorer_key)
+        key = (source_key, horizon.horizon_seconds, self.engine.config.window_spec.spec_hash)
+
+        def build():
+            values = factor_observability(horizon_anchors, horizon,
+                window_spec=self.engine.config.window_spec).to_numpy(dtype=bool)
+            values.setflags(write=False)
+            return values
+
+        return self.workspace.get_or_compute('horizon_mask', key, build, phase='aggregation')
+
+    def _aggregate_scoring_matrix(self):
+        started = time.perf_counter()
+        context = self.aggregation_context
+        if context is None:
+            raise RuntimeError('stock scoring matrix has no aggregation context')
+        scores, masks = {}, {}
+        for alias, values in self.proxy_scores.items():
+            scores[alias] = pd.Series(values, index=pd.Index(context.order_id, name='order_id'), copy=False)
+            masks[alias] = self.proxy_observable[alias]
+        columns = []
+        for specification, registration, planned, output, slot in self.pending_score_columns:
+            alias = self.engine._count_proxy_alias_by_specification.get(specification.specification_id)
+            if alias is None:
+                raise ValueError('count proxy registry has no alias for active specification ' + specification.specification_id)
+            anchors = _validated_horizon_anchors(output.horizon_anchors) if isinstance(output, ScorerOutput) else None
+            scores[alias] = output.scores if isinstance(output, ScorerOutput) else output
+            masks[alias] = self._scoring_horizon_mask(specification, registration, anchors, planned.cache_key, planned.horizon)
+            columns.append((alias, specification, registration, planned, slot))
+        names = (*self.engine.count_proxy_registry.scorers, *self.engine.count_proxy_registry.diagnostics)
+        if set(scores) != set(names):
+            raise ValueError('stock scoring matrix inventory differs: missing='
+                +repr(sorted(set(names)-set(scores)))+', extra='+repr(sorted(set(scores)-set(names))))
+        bank = ScorerMatrix.from_outputs(context.order_id, {name:scores[name] for name in names}, masks,
+            context.lifecycle_quality_mask)
+        self.scoring_matrix = bank
+        self.proxy_scores = bank
+        self.proxy_observable = {name:bank.available[:, position] for position, name in enumerate(bank.names)}
+        for alias, specification, registration, planned, slot in columns:
+            position = bank.column_index[alias]
+            self.telemetry[slot] = FactorTelemetry(specification_id=specification.specification_id,
+                base_logic=specification.base_logic, status='computed', reason='',
+                horizon_anchor_column=registration.horizon_anchor_column,
+                horizon_seconds=planned.horizon.horizon_seconds,
+                score_na_count=int(bank.score_na_counts[position]),
+                right_censored_count=int(bank.right_censored_counts[position]))
+            if self.engine.raw_bank and alias in ('f04_fastcancel_1s_c', 'f04_fastcancel_3s_c'):
+                self.fast_cancel_raw_scores[alias] = bank.raw_scores[:, position]
+            if specification.specification_id == 'f26_adjacent_v2':
+                from .formal_production_audit import aggressive_censoring_counts
+                from .formal_scorers import _aggressive_cluster_artifact
+                with self.workspace.activate():
+                    cluster = _aggressive_cluster_artifact(self.artifacts, planned.params,
+                        specification_id=specification.specification_id)
+                self.aggressive_censoring = {
+                    **aggressive_censoring_counts(context, cluster.nodes.order_id, bank.raw_scores[:, position], masks[alias]),
+                    'specification_id': specification.specification_id, 'observation':'strict_lt_fixed_3.11_seconds',
+                    'message_axis':'Q_equity' if self.engine.config.window_spec.market == 'XSHG' else 'S'}
+        self.workspace.record_count('aggregation_score_alignment_count')
+        self.workspace.record_count('aggregation_aligned_vector_reuse_count', len(columns))
+        self.workspace.record_count('scoring_matrix_member_count', len(bank))
+        self.phase_seconds['aggregation_total'] += time.perf_counter()-started
 
 
     def _reduce_outputs(self):
@@ -4771,46 +4860,8 @@ class _StockDayExecution:
         self.workspace.record_count(
             "aggregation_score_alignment_count"
         )
-        if self.registration.horizon_anchor_column in self.artifacts.lifecycle.columns:
-            self.horizon_anchors = self.artifacts.lifecycle[
-                self.registration.horizon_anchor_column
-            ]
-            self.horizon_source_key: tuple[object, ...] = (
-                "lifecycle",
-                self.registration.horizon_anchor_column,
-            )
-        else:
-            if self.anchors is None:
-                raise ValueError(
-                    f"{self.specification.specification_id}: scorer did not supply "
-                    f"dynamic horizon anchors for {self.registration.horizon_anchor_column!r}"
-                )
-            self.horizon_anchors = self.artifacts.lifecycle["order_id"].map(
-                self.anchors
-            )
-            self.horizon_source_key = ("scorer_output", self.scorer_key)
-        self.horizon_key = (
-            self.horizon_source_key,
-            self.horizon.horizon_seconds,
-            self.engine.config.window_spec.spec_hash,
-        )
-
-        def build_horizon_mask() -> object:
-            values = factor_observability(
-                self.horizon_anchors,
-                self.horizon,
-                window_spec=self.engine.config.window_spec,
-            ).to_numpy(dtype=bool)
-            values.setflags(write=False)
-            return values
-        self.build_horizon_mask = build_horizon_mask
-
-        self.observable = self.workspace.get_or_compute(
-            "horizon_mask",
-            self.horizon_key,
-            self.build_horizon_mask,
-            phase="aggregation",
-        )
+        self.observable = self._scoring_horizon_mask(self.specification, self.registration,
+            self.anchors, self.scorer_key, self.horizon)
         if self.specification.specification_id == "f26_adjacent_v2":
             from .formal_production_audit import aggressive_censoring_counts
             from .formal_scorers import _aggressive_cluster_artifact

@@ -241,6 +241,7 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
             "formal_column_count": len(registry.formal_factor_ids),
             "diagnostic_column_count": len(registry.diagnostic_factor_ids)},
         "execution_variant": getattr(args, "execution_variant", "optimized"),
+        "stock_scoring_mode": getattr(args, "stock_scoring_mode", "reference"),
         "scoring_implementation_contract": SPECIAL_LANE_SIMILARITY_CONTRACT,
         "research_query_policy": "single-day-code-range-v1",
         "quote_tick_validation_root": str(args.quote_tick_validation_root.resolve()) if getattr(args, 'quote_tick_validation_root', None) else None,

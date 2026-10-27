@@ -270,7 +270,13 @@ def build_algorithm_purpose_factors(
     if np.any(base & (side_sign == 0.0)):
         raise ValueError("purpose factors require known B/S direction for every count order")
 
-    score = lambda name: _aligned_score(scorer_scores[name], order_ids)
+    from .formal_scoring_workspace import ScorerMatrix
+    if isinstance(scorer_scores, ScorerMatrix):
+        if not np.array_equal(scorer_scores.order_ids, order_ids):
+            raise ValueError('scoring matrix order axis differs from purpose context')
+        score = scorer_scores.__getitem__
+    else:
+        score = lambda name: _aligned_score(scorer_scores[name], order_ids)
     cancel = np.maximum.reduce(
         [score(name) for name in (
             "f03_curg_hybrid_c",

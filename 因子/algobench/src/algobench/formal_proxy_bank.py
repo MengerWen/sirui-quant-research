@@ -466,8 +466,15 @@ def reduce_source_projections(*, registry, aggregation_context, scorer_scores):
     aliases = tuple(name for name in registry.scorers if name in scorer_scores)
     if not aliases or set(aliases) != set(scorer_scores):
         raise ValueError('source projection requires a nonempty registered scorer subset')
-    matrix = np.column_stack([_aligned_scores(scorer_scores[name], aggregation_context.order_id)
-                              for name in aliases])
+    from .formal_scoring_workspace import ScorerMatrix
+    if isinstance(scorer_scores, ScorerMatrix):
+        if not np.array_equal(scorer_scores.order_ids, aggregation_context.order_id):
+            raise ValueError('scoring matrix order axis differs from aggregation context')
+        matrix = (scorer_scores.contributions if aliases == scorer_scores.names else
+                  scorer_scores.contributions[:, [scorer_scores.column_index[name] for name in aliases]])
+    else:
+        matrix = np.column_stack([_aligned_scores(scorer_scores[name], aggregation_context.order_id)
+                                  for name in aliases])
     projection = reduce_count_directional_matrix(aggregation_context, matrix, minimum=-1.0, maximum=1.0)
     registered = [str(item['factor_id']) for item in registry.manifest
                   if item.get('kind') == 'base_scorer_projection']
@@ -505,9 +512,17 @@ def build_formal_proxy_bank(
     if not np.array_equal(aggregation_context.order_id, order_contexts.order_ids):
         raise ValueError("order context axis differs from aggregation context")
 
-    formal_matrix = np.column_stack(
-        [_aligned_scores(scorer_scores[name], aggregation_context.order_id) for name in registry.scorers]
-    )
+    from .formal_scoring_workspace import ScorerMatrix
+    if isinstance(scorer_scores, ScorerMatrix):
+        count = len(registry.scorers)
+        if (scorer_scores.names[:count] != tuple(registry.scorers)
+                or not np.array_equal(scorer_scores.order_ids, aggregation_context.order_id)):
+            raise ValueError('scoring matrix differs from the registered members or order axis')
+        formal_matrix = scorer_scores.contributions[:, :count]
+    else:
+        formal_matrix = np.column_stack(
+            [_aligned_scores(scorer_scores[name], aggregation_context.order_id) for name in registry.scorers]
+        )
     mechanisms = mechanisms or build_mechanism_evidence(
         aggregation_context.order_id,
         scorer_scores,

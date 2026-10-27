@@ -1398,6 +1398,7 @@ class FormalPanelConsumer:
     pair_scoring_mode: str = "store"
     event_replay_mode: str = "legacy"
     response_execution_mode: str = "legacy"
+    stock_scoring_mode: str = "reference"
     capture_exactness_evidence: bool = False
     derived_scratch_root: Path | None = None
     derived_run_id: str = ""
@@ -1449,6 +1450,10 @@ class FormalPanelConsumer:
                 + ", ".join(EVENT_REPLAY_MODES)
             )
         object.__setattr__(self, "event_replay_mode", replay_mode)
+        stock_mode = str(self.stock_scoring_mode).strip().lower()
+        if stock_mode not in ("reference", "matrix"):
+            raise ValueError("stock_scoring_mode must be reference or matrix")
+        object.__setattr__(self, "stock_scoring_mode", stock_mode)
         response_mode = str(
             self.response_execution_mode
         ).strip().lower()
@@ -1536,6 +1541,7 @@ class FormalPanelConsumer:
             self.frozen_calibration_replay_through_date,
             feature_manifest_path=str(self.feature_manifest_path.resolve()) if self.feature_manifest_path else None,
             scope_runtime_contrast=self.scope_runtime_contrast,
+            stock_scoring_mode=self.stock_scoring_mode,
             replay_options=self.replay_options,
         )
 
@@ -2007,6 +2013,7 @@ def _cached_engine(
     feature_manifest_path: str | None = None,
     replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
     scope_runtime_contrast: str | None = None,
+    stock_scoring_mode: str = "reference",
 ) -> FormalFactorEngine:
     from ..formal_scorers import build_formal_scorer_registry
 
@@ -2026,6 +2033,7 @@ def _cached_engine(
             pair_scoring_mode=pair_scoring_mode,
             event_replay_mode=event_replay_mode,
             response_execution_mode=response_execution_mode,
+            stock_scoring_mode=stock_scoring_mode,
             capture_exactness_evidence=capture_exactness_evidence,
             capture_order_scores=capture_order_scores,
             replay_options=replay_options,
@@ -2263,6 +2271,7 @@ def run_formal_panel(
     pair_scoring_mode: str = "store",
     event_replay_mode: str = "legacy",
     response_execution_mode: str = "legacy",
+    stock_scoring_mode: str = "reference",
     capture_exactness_evidence: bool = False,
     derived_scratch_root: str | Path | None = None,
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
@@ -2309,6 +2318,7 @@ def run_formal_panel(
             pair_scoring_mode=pair_scoring_mode,
             event_replay_mode=event_replay_mode,
             response_execution_mode=response_execution_mode,
+            stock_scoring_mode=stock_scoring_mode,
             capture_exactness_evidence=capture_exactness_evidence,
             derived_scratch_root=derived_scratch_root,
             derived_bucket_count=derived_bucket_count,
@@ -2451,6 +2461,7 @@ def run_formal_windows(
     pair_scoring_mode: str = "store",
     event_replay_mode: str = "legacy",
     response_execution_mode: str = "legacy",
+    stock_scoring_mode: str = "reference",
     capture_exactness_evidence: bool = False,
     frozen_calibration_replay_through_date: str = "",
     derived_scratch_root: str | Path | None = None,
@@ -2501,6 +2512,7 @@ def run_formal_windows(
             pair_scoring_mode=pair_scoring_mode,
             event_replay_mode=event_replay_mode,
             response_execution_mode=response_execution_mode,
+            stock_scoring_mode=stock_scoring_mode,
             capture_exactness_evidence=capture_exactness_evidence,
             derived_scratch_root=derived_scratch_root,
             derived_bucket_count=derived_bucket_count,
@@ -4432,6 +4444,7 @@ class _PanelExecution:
         self.pair_scoring_mode = self.spec.execution.pair_scoring_mode
         self.event_replay_mode = self.spec.execution.event_replay_mode
         self.response_execution_mode = self.spec.execution.response_execution_mode
+        self.stock_scoring_mode = self.spec.execution.stock_scoring_mode
         self.capture_exactness_evidence = self.spec.execution.capture_exactness_evidence
         self.derived_scratch_root = self.spec.execution.derived_scratch_root
         self.derived_bucket_count = self.spec.execution.derived_bucket_count
@@ -4490,6 +4503,7 @@ class _PanelExecution:
                 pair_scoring_mode=self.scoring_mode,
                 event_replay_mode=self.replay_mode,
                 response_execution_mode=self.response_mode,
+                stock_scoring_mode=self.stock_scoring_mode,
                 capture_exactness_evidence=bool(
                     self.capture_exactness_evidence
                 ),
@@ -4822,6 +4836,7 @@ class _PanelExecution:
                     pair_scoring_mode=self.scoring_mode,
                     event_replay_mode=self.replay_mode,
                     response_execution_mode=self.response_mode,
+                    stock_scoring_mode=self.stock_scoring_mode,
                     capture_exactness_evidence=bool(
                         self.capture_exactness_evidence
                     ),
@@ -5664,6 +5679,7 @@ class _WindowExecution:
         self.pair_scoring_mode = self.spec.execution.pair_scoring_mode
         self.event_replay_mode = self.spec.execution.event_replay_mode
         self.response_execution_mode = self.spec.execution.response_execution_mode
+        self.stock_scoring_mode = self.spec.execution.stock_scoring_mode
         self.capture_exactness_evidence = self.spec.execution.capture_exactness_evidence
         self.frozen_calibration_replay_through_date = self.spec.frozen_calibration_replay_through_date
         self.derived_scratch_root = self.spec.execution.derived_scratch_root
@@ -5914,6 +5930,7 @@ class _WindowExecution:
                         pair_scoring_mode=self.scoring_mode,
                         event_replay_mode=self.replay_mode,
                         response_execution_mode=self.response_mode,
+                        stock_scoring_mode=self.stock_scoring_mode,
                         capture_exactness_evidence=bool(
                             self.capture_exactness_evidence
                         ),
@@ -6421,6 +6438,7 @@ class _WindowExecution:
                     pair_scoring_mode=self.scoring_mode,
                     event_replay_mode=self.replay_mode,
                     response_execution_mode=self.response_mode,
+                    stock_scoring_mode=self.stock_scoring_mode,
                     capture_exactness_evidence=bool(
                         self.capture_exactness_evidence
                     ),

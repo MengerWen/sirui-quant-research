@@ -5,6 +5,7 @@ import pytest
 from algobench.formal_aggregation import AggregationContext
 from algobench.formal_engine import _validated_scores
 from algobench.formal_scoring_workspace import ScorerMatrix
+from test_formal_calibration_active_groups import corrected_runtime
 
 
 def context():
@@ -115,3 +116,56 @@ def test_matrix_preserves_reference_infinite_score_alignment_policy():
         with pytest.raises(ValueError, match='inside'):
             ScorerMatrix.from_outputs(ctx.order_id, dict(a=partial), dict(a=np.ones(4, dtype=bool)),
                 ctx.lifecycle_quality_mask)
+
+
+@pytest.mark.parametrize('method_version', [1, 3])
+def test_complete_raw_engine_matrix_preserves_rows_audits_and_censoring(corrected_runtime, tmp_path,
+        monkeypatch, method_version):
+    from dataclasses import replace
+    import hashlib
+    import json
+    import algobench.formal_scope_runtime as contrast
+    from algobench.formal_engine import PreregisterCatalog, FormalFactorEngine, EngineConfig
+    from algobench.formal_corrected344_manifest import (
+        OLD_REGISTRY, DEFAULT_SCOPE, CURRENT_METHOD_REGISTRY, CURRENT_METHOD_SCOPE,
+    )
+    from algobench.formal_scorers import build_formal_scorer_registry
+    from algobench.formal_derived_fragments import PreparedRawBankAudit, prepare_raw_bank_audit
+    from algobench.formal_exactness import identities_sha256
+    from test_formal_engine import _synthetic_events
+    runtime, window = corrected_runtime
+    path = tmp_path / 'runtime.json'
+    path.write_text(json.dumps(runtime), encoding='utf-8')
+    monkeypatch.setattr(contrast, 'Z3_OLD_RUNTIME_SHA', hashlib.sha256(path.read_bytes()).hexdigest())
+    catalog = PreregisterCatalog.from_path(CURRENT_METHOD_REGISTRY if method_version == 3 else OLD_REGISTRY,
+        frozen_parameters_path=path, window_spec=window,
+        feature_manifest_path=CURRENT_METHOD_SCOPE if method_version == 3 else DEFAULT_SCOPE,
+        scope_runtime_contrast=contrast.Z3_CONTRAST if method_version == 3 else None)
+    config = EngineConfig(window_spec=window, phase='score', pair_scoring_mode='stream',
+        event_replay_mode='fused', capture_exactness_evidence=True)
+    events = _synthetic_events()
+    events['ts'] = pd.Timestamp(contrast.Z3_DATE) + (events.ts-events.ts.dt.normalize())
+    results = []
+    with monkeypatch.context() as clocks:
+        # Freeze execution timers so every telemetry field can be compared.
+        clocks.setattr('time.perf_counter', lambda: 0.)
+        for mode in ('reference', 'matrix'):
+            engine = FormalFactorEngine(catalog=catalog, scorer_registry=build_formal_scorer_registry(),
+                config=replace(config, stock_scoring_mode=mode))
+            results.append(engine.run_stock_day(events, code='000001', date=contrast.Z3_DATE))
+    reference, matrix = results
+    pd.testing.assert_frame_equal(reference.row, matrix.row, check_exact=True)
+    assert reference.telemetry == matrix.telemetry
+    assert identities_sha256(dict(reference.exactness_evidence)) == identities_sha256(dict(matrix.exactness_evidence))
+    assert dict(reference.proxy_bank_telemetry) == dict(matrix.proxy_bank_telemetry)
+    for kind in reference.audit_tables:
+        fingerprints = []
+        for result in results:
+            table = result.audit_tables[kind]
+            prepared = table if isinstance(table, PreparedRawBankAudit) else prepare_raw_bank_audit(
+                kind, table, date=contrast.Z3_DATE, code='000001')[0]
+            fingerprints.append(prepared.logical_fingerprint)
+        assert fingerprints[0] == fingerprints[1]
+    assert matrix.cache_counts['aggregation_score_alignment_count'] == 1
+    assert reference.cache_counts['aggregation_score_alignment_count'] == sum(
+        row.status == 'computed' for row in reference.telemetry)

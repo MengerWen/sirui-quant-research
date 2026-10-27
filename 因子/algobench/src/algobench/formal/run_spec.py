@@ -104,6 +104,7 @@ class FormalExecution:
     pair_scoring_mode: str = 'store'
     event_replay_mode: str = 'legacy'
     response_execution_mode: str = 'legacy'
+    stock_scoring_mode: str = 'reference'
     capture_exactness_evidence: bool = False
     derived_scratch_root: str | Path | None = None
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT
@@ -119,7 +120,8 @@ class FormalExecution:
         for name, allowed in (("train_artifact_mode", TRAIN_ARTIFACT_MODES),
                               ("pair_scoring_mode", PAIR_SCORING_MODES),
                               ("event_replay_mode", EVENT_REPLAY_MODES),
-                              ("response_execution_mode", RESPONSE_EXECUTION_MODES)):
+                              ("response_execution_mode", RESPONSE_EXECUTION_MODES),
+                              ("stock_scoring_mode", ("reference", "matrix"))):
             value = str(getattr(self, name)).strip().lower()
             if value not in allowed:
                 raise ValueError(name + " must be one of: " + ", ".join(sorted(allowed)))

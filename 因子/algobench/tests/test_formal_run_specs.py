@@ -30,6 +30,7 @@ def test_scope_and_run_options_copy_caller_sequences():
     (FormalScope, {'phase':'unknown'}, 'phase'),
     (FormalExecution, {'event_replay_mode':'unknown'}, 'event_replay_mode'),
     (FormalExecution, {'pair_scoring_mode':'unknown'}, 'pair_scoring_mode'),
+    (FormalExecution, {'stock_scoring_mode':'unknown'}, 'stock_scoring_mode'),
 ])
 def test_invalid_options_fail_before_execution(factory, kwargs, match):
     with pytest.raises(ValueError, match=match):
@@ -79,6 +80,14 @@ def test_legacy_entry_preserves_defaults_and_injected_dependencies(monkeypatch, 
 def test_new_execution_entry_has_one_configuration_argument():
     assert tuple(inspect.signature(run_panel).parameters) == ('spec',)
     assert tuple(inspect.signature(run_windows).parameters) == ('spec',)
+
+
+@pytest.mark.parametrize('legacy,new', [
+    ('run_formal_panel', 'run_panel'), ('run_formal_windows', 'run_windows'),
+])
+def test_stock_matrix_mode_reaches_grouped_execution(monkeypatch, legacy, new):
+    monkeypatch.setattr(panel, new, lambda spec: spec.execution.stock_scoring_mode)
+    assert getattr(panel, legacy)(object(), stock_scoring_mode=' MATRIX ') == 'matrix'
 
 
 def test_runtime_dependencies_are_explicitly_separate_from_research_scope():
