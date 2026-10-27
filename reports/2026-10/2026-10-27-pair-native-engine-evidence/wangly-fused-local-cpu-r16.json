@@ -1,0 +1,632 @@
+{
+  "schema_version": "pair-native-fused-local-component-v1",
+  "synthetic": true,
+  "orders": 5000,
+  "cancels": 715,
+  "signatures": 8,
+  "counters": {
+    "raw_pair_count": 415798,
+    "basic_rejected_count": 295123,
+    "segment_rejected_count": 0,
+    "missing_segment_rejected_count": 0,
+    "quantity_unobservable_rejected_count": 6362,
+    "quantity_distance_rejected_count": 0,
+    "ordinary_price_unobservable_rejected_count": 0,
+    "limit_price_gate_rejected_count": 0,
+    "special_price_unobservable_rejected_count": 1559,
+    "gate_accepted_count": 112754,
+    "overlap_checked_count": 112754,
+    "replace_first_live_count": 2000,
+    "replace_first_traded_count": 122,
+    "accepted_pair_count": 98365,
+    "scanned_window_positions": 415798
+  },
+  "reference": {
+    "wall_seconds": 0.38904478028416634,
+    "cpu_seconds": 0.389004342,
+    "effective_cores": 0.9998960575074757
+  },
+  "native": {
+    "wall_seconds": 0.025950944051146507,
+    "cpu_seconds": 0.025952895999999948,
+    "effective_cores": 1.0000752168726346
+  },
+  "native_retained_bytes": 326752,
+  "candidate_output_arrays": 0,
+  "comparisons": [
+    {
+      "passed": true,
+      "columns": {
+        "cancel_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "cancel_seq": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "replacement_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "time_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 2.777593726199072e-17,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.9992669321589494,
+          "nonfinite_mismatch": 0
+        },
+        "quantity_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        },
+        "price_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        },
+        "edge_score": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 2.994024044224965e-17,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.9270324889062053,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    {
+      "passed": true,
+      "columns": {
+        "cancel_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "cancel_seq": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "replacement_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "time_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 5.658435362827782e-17,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.9810335838760263,
+          "nonfinite_mismatch": 0
+        },
+        "quantity_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.23730468750000405,
+          "nonfinite_mismatch": 0
+        },
+        "price_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        },
+        "edge_score": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 7.237985337107967e-17,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.1917355059655248,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    {
+      "passed": true,
+      "columns": {
+        "cancel_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "cancel_seq": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "replacement_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "time_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0030887154013736462,
+          "nonfinite_mismatch": 0
+        },
+        "quantity_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        },
+        "price_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        },
+        "edge_score": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0030887154013736462,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    {
+      "passed": true,
+      "columns": {
+        "cancel_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "cancel_seq": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "replacement_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "time_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.9992669321589494,
+          "nonfinite_mismatch": 0
+        },
+        "quantity_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        },
+        "price_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        },
+        "edge_score": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.9270324889062053,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    {
+      "passed": true,
+      "columns": {
+        "cancel_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "cancel_seq": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "replacement_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "time_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.9992669338243942,
+          "nonfinite_mismatch": 0
+        },
+        "quantity_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        },
+        "price_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.0,
+          "nonfinite_mismatch": 0
+        },
+        "edge_score": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.9992669338243942,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    {
+      "passed": true,
+      "columns": {
+        "cancel_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "cancel_seq": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "replacement_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "time_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 2.777593726199072e-17,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.9992669321589494,
+          "nonfinite_mismatch": 0
+        },
+        "quantity_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        },
+        "price_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        },
+        "edge_score": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 2.994024044224965e-17,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.9270324889062053,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    {
+      "passed": true,
+      "columns": {
+        "cancel_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "cancel_seq": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "replacement_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "time_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 2.994024044224965e-17,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.9270324889062053,
+          "nonfinite_mismatch": 0
+        },
+        "quantity_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        },
+        "price_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        },
+        "edge_score": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 2.9940240467199844e-17,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.9270324881336782,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    {
+      "passed": true,
+      "columns": {
+        "cancel_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "cancel_seq": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "replacement_order_id": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "time_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 1.5193762499692908e-16,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.182677435007885,
+          "nonfinite_mismatch": 0
+        },
+        "quantity_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        },
+        "price_similarity": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        },
+        "edge_score": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    }
+  ],
+  "build_identity": {
+    "schema_version": "formal-pair-native-build-v1",
+    "abi": 1,
+    "source_sha256": "f00e4791f42ee03d6368caaf2ad115c72bc56bbfabb4c1a14ab36338bdc3fa98",
+    "library_sha256": "734bab30ca93aa71916a36546c4bde40819bbc8846acac684f3b05ecd193f7a0",
+    "build_manifest_sha256": "e855446b1e7079f62c20f0404bc52af2dcb0659a5d93073fea551cdab8f950ed",
+    "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "flags": [
+      "-O3",
+      "-std=c++20",
+      "-fPIC",
+      "-shared",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-march=x86-64",
+      "-mtune=generic",
+      "-pthread"
+    ],
+    "third_party_notices": {
+      "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+    }
+  },
+  "completed": true
+}

@@ -6,7 +6,7 @@
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
 - 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
-- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `efaf6eb79bcdb69d05759295e1f8032deab2afb0`，构建前占用各约 47 MiB。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
+- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `138ad30503c9a4e0f76a8750aa1ab9e029f31207`，构建前占用约 47/48 MiB。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
 - 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
 - 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
 - 重计算和构建通过 `heavy_task` 串行；100 GiB scope、16 核账户总预算。输入只驻留公司服务器内存；持久结果只留有界派生比较、身份、计数、资源与编译凭证。
@@ -273,7 +273,19 @@ Windows 默认关闭检查 73 通过、155 原生项跳过；两台各 260 通�
 
 ### 待完成工作
 
-候选游标与全部 reducer 的无数组融合、正式 stream 遥测/哈希集成、BBO 有惩罚窗口、响应最终状态与模板库、transform、F42 和最终输出尚未完成。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询、规则选择、BBO 完整图更新和完整候选数值游标已迁移。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+### E3：候选、多签名与局部最优的无数组融合
+
+`138ad30503c9a4e0f76a8750aa1ab9e029f31207` 已进入本机 main、推送并在两台本线检出运行。`NativeLocalReducerPlan` 将多签名打分与稳定局部最优直接接到 `CandidateCursor.advance`；每个候选只在栈上保存数值，签名间复用分量，随即更新每个撤单锚点的赢家。批评分接口与融合入口共用 `score_candidate` 和同一参数验证。只导出最终赢家位置与四个分量，没有候选评分数组；输入由游标租约保活，存在 reducer 时拒绝旁路读取或提前销毁游标。
+
+Windows 默认关闭检查 73 通过、191 原生项跳过；两台各 264 通过（wenjie 4.54 秒、wangly 4.73 秒）。融合检查覆盖两市场、规范/乱序时间、7/127/10000 位置续接，以及 8 个含/去价、数量参照、p、sequence、权重和 display_only 签名；候选计数及最终胜出身份一致。同版本不同续接上限的输出逐位一致。按 E1 核对四个分量，合成最大相对误差 `1.5193762499692908e-16`，边界翻转为空。
+
+5000 个合成订单、715 个撤单、415,798 个窗口候选；门槛保留 112,754，重叠后 98,365。8 个签名的“窗口准备→枚举→门槛→派生→打分→局部最优→赢家展开”当前数组参照 CPU 0.389004342 秒、墙钟 0.389044780 秒，融合 C++ 为 0.025952896/0.025950944 秒，组件边界 CPU 约降 93.3%。原生赢家与签名状态保留 326,752 字节，另借用逐股输入和窗口索引；该数值不是进程总峰值。此输入使用同侧单 segment、数量门槛 1、无价格硬门槛，双方配置相同；不与上一条不同 segment/价格配置的候选计时直接相减，也不外推全配对流。
+
+两台源码 SHA `f00e4791f42ee03d6368caaf2ad115c72bc56bbfabb4c1a14ab36338bdc3fa98`、库 SHA `734bab30ca93aa71916a36546c4bde40819bbc8846acac684f3b05ecd193f7a0` 相同。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r16.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r16.json)、[完整比较与 CPU](2026-10-27-pair-native-engine-evidence/wangly-fused-local-cpu-r16.json)、[wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-fused-local-guard-r16.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-fused-local-guard-r16.json)保留指定版本与资源。该融合入口尚未接管正式 stream 的全部消费者。
+
+### 待完成工作
+
+分组/burst/transform/response/BBO 的候选循环融合、正式 stream 遥测与哈希集成、BBO 有惩罚窗口、响应最终状态与模板库、F42 和最终输出尚未完成。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询、规则选择、BBO 完整图更新已迁移；候选、打分与局部最优已有无数组融合入口。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
 
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
 
