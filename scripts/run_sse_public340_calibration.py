@@ -56,6 +56,21 @@ SCOPE = '4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666'
 STATE = {}
 DAY_CONTEXT = {}
 ORIGINAL_CHANNEL_WORKER = adapter.channel_worker
+WORKER_PROFILES = {}
+
+
+def profile_worker_call(kind, function, *args):
+    root=STATE.get('function_profile_root')
+    if root is None:
+        return function(*args)
+    import cProfile
+    path=Path(root)/f'{kind}-{os.getpid()}.pstats'
+    profiler=WORKER_PROFILES.setdefault(str(path),cProfile.Profile(timer=time.thread_time))
+    try:
+        return profiler.runcall(function,*args)
+    finally:
+        path.parent.mkdir(parents=True,exist_ok=True)
+        profiler.dump_stats(str(path))
 from algobench.audits.server_inputs import bounded as BOUNDED_INPUTS
 ORIGINAL_BOUNDED_READER = BOUNDED_INPUTS._read_one
 
@@ -111,7 +126,7 @@ def resource_lease(ledger, slots, memory_bytes=0):
 
 def ledger_channel_worker(channel):
     with resource_lease(STATE.get('resource_ledger'),1,2*1024**3):
-        return ORIGINAL_CHANNEL_WORKER(channel)
+        return profile_worker_call('clock',ORIGINAL_CHANNEL_WORKER,channel)
 
 
 class StockExecutor:
@@ -406,7 +421,7 @@ def measured_stock_worker(code):
     if stop is not None and stop.is_set():
         return dict(code=code,status='error',error='earlier stock-day failure stopped this in-flight day')
     start, cpu = active_monotonic(), time.process_time()
-    row = stock_worker(code)
+    row = profile_worker_call('stock',stock_worker,code)
     if row['status']=='error' and stop is not None:
         stop.set()
     row.update(worker_seconds=active_monotonic()-start, cpu_seconds=time.process_time()-cpu,
@@ -574,7 +589,8 @@ class Calibration:
             templates = {name: next(iter(raw.table_frames[name].values())) for name in FIELDS}
             tables = {name: pd.concat(list(raw.table_frames[name].values()), ignore_index=True) for name in FIELDS}
             adapter.DAY = day
-            STATE=dict(resource_ledger=resource_ledger)
+            profile_root=self.a.hot/'function-profiles'/phase if self.a.profile_daily_only else None
+            STATE=dict(resource_ledger=resource_ledger,function_profile_root=profile_root)
             if resource_ledger is not None:
                 adapter.channel_worker=ledger_channel_worker
             try:
@@ -589,6 +605,7 @@ class Calibration:
             del tables
         STATE = dict(raw=raw, templates=templates, phases=statuses, clocks=clocks,
             day=day, phase=phase, scales=scales, config=self.config, hot=hot,
+            function_profile_root=profile_root,
             stop_event=getattr(self.a,'stop_event',None))
         return telemetry,clock_timing,extraction
 

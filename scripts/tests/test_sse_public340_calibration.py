@@ -12,6 +12,18 @@ import run_sse_public340_calibration as job
 from algobench.formal_calibration_quantiles import reduce_stock_day
 
 
+def test_worker_function_profile_accumulates_calls_without_changing_results(tmp_path,monkeypatch):
+    import pstats
+    def counted(value):
+        return value+1
+    monkeypatch.setattr(job,'STATE',{'function_profile_root':tmp_path})
+    monkeypatch.setattr(job,'WORKER_PROFILES',{})
+    assert job.profile_worker_call('stock',counted,2)==3
+    assert job.profile_worker_call('stock',counted,4)==5
+    stats=pstats.Stats(str(next(tmp_path.glob('stock-*.pstats'))))
+    assert sum(value[1] for key,value in stats.stats.items() if key[2]=='counted')==2
+
+
 def test_scientific_receipt_rejects_nested_mutation():
     record = job.signed(dict(supports={'600000':{'observations':1,'sha256':'a'*64}}))
     assert job.check_signed(record) is record
