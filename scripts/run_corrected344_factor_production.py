@@ -373,6 +373,8 @@ def registered_day_paths(store,day,attempts):
     paths.add(store.root/'day_receipts'/day/'model328/completion_timing.json')
     optional={store.root/'day_receipts'/day/source/'state.json' for source in SOURCES}
     optional.update(store.root/'production_days'/day/name for name in ('metrics.json','resource_history.json'))
+    if store.identity['resource_configs'].get('record_worker_cpu', False):
+        paths.add(store.root/'production_days'/day/'worker_cpu.json')
     return paths|optional,optional,expected
 
 

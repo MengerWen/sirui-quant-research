@@ -1,0 +1,9 @@
+{
+  "schema_version": "szse-source-cpu-unit-v1",
+  "cases": 111,
+  "pytest_seconds": 12.0,
+  "passed": true,
+  "log": ".artifacts\\z3-speed-20261027\\source-cpu-r01.log",
+  "sha256": "16ffbfc1c7bd3e1d76c89b08ec792ab25619bb671a872093706ff62c99b4167f",
+  "cpu_boundary": "per-consumer process CPU; shared scope residual reported separately"
+}
