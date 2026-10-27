@@ -1,0 +1,43 @@
+{
+  "schema_version": "pair-native-retained-evidence-v1",
+  "account": "wenjie",
+  "utc": "2026-10-27T18:04:04.580205+00:00",
+  "code_revision": "3e9448e0c71890c30562b5f93975bb8cdf4dd475",
+  "purpose": "Completed full native 001391 and bounded Python review; current aggregate recovery for market integration",
+  "review_by": "2026-11-27",
+  "raw_data": false,
+  "files": [
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/e4-szse-001391-r64/native-formal-row.parquet",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r73/native-001391.parquet",
+      "bytes": 288447,
+      "sha256": "bcb70de99ca5493441bb71bb9dce17221887f56174899bbb84e2a112690d8bcf"
+    },
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/evidence-export-r72/e4-szse-001391-r64.json.gz",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r73/metrics/e4-szse-001391-r64.json.gz",
+      "bytes": 1399820,
+      "sha256": "d5a674708a4866851f2688d853a1a9b1f28028b34c5f0302e1fef15640ccc2d1"
+    },
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/evidence-export-r72/native-checkpoint.json.gz",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r73/metrics/native-checkpoint.json.gz",
+      "bytes": 7343,
+      "sha256": "c4c3eae2c0a1c088d5aba2470d3b64138dc64a98798327de303e927fb743ccf9"
+    },
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/evidence-export-r72/pair-engine-heavy-001391-r64_20261027T163232Z_c0b8b35ff0a84f2ea7833aaba75faadd.json.gz",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r73/metrics/pair-engine-heavy-001391-r64_20261027T163232Z_c0b8b35ff0a84f2ea7833aaba75faadd.json.gz",
+      "bytes": 2048,
+      "sha256": "5afcdeaf0052fa867e737fd96f205202228f33f32aa7f184c8610c1cb95b47c3"
+    },
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/retained-r73/RESTORE.md",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r73/RESTORE.md",
+      "bytes": 615,
+      "sha256": "67215b2edcb4741ffefb327eb2c0d201ae144573e9511385a561cce6b9a466d5"
+    }
+  ],
+  "bytes": 1698273,
+  "formal_row_sha256": "bcb70de99ca5493441bb71bb9dce17221887f56174899bbb84e2a112690d8bcf"
+}

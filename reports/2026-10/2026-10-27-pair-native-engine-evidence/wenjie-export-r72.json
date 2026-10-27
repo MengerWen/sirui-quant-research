@@ -1,0 +1,26 @@
+[
+  {
+    "source": "e4-szse-001391-r64.json",
+    "file": "e4-szse-001391-r64.json.gz",
+    "bytes": 28780443,
+    "source_sha256": "067185dc4b04414ce8785d6af5b8f38c70d2a954db6d0488cdc055fba0fb6f0d",
+    "packed_bytes": 1399820,
+    "packed_sha256": "d5a674708a4866851f2688d853a1a9b1f28028b34c5f0302e1fef15640ccc2d1"
+  },
+  {
+    "source": "e4-szse-001391-r64/native-checkpoint.json",
+    "file": "native-checkpoint.json.gz",
+    "bytes": 51642,
+    "source_sha256": "bf43f906fd2f1efcbb2456b35b4db759a2cb29f1a450a9b5f57cb39ba180415b",
+    "packed_bytes": 7343,
+    "packed_sha256": "c4c3eae2c0a1c088d5aba2470d3b64138dc64a98798327de303e927fb743ccf9"
+  },
+  {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/pair-engine-heavy-001391-r64_20261027T163232Z_c0b8b35ff0a84f2ea7833aaba75faadd.json",
+    "file": "pair-engine-heavy-001391-r64_20261027T163232Z_c0b8b35ff0a84f2ea7833aaba75faadd.json.gz",
+    "bytes": 7515,
+    "source_sha256": "21fa69526c5f77259b07bccea09ae7f9052e9bdf79725e66a44b1a7b3fd2029b",
+    "packed_bytes": 2048,
+    "packed_sha256": "5afcdeaf0052fa867e737fd96f205202228f33f32aa7f184c8610c1cb95b47c3"
+  }
+]
