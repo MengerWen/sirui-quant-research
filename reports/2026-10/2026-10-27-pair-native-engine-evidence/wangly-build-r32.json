@@ -1,0 +1,37 @@
+{
+  "schema_version": "formal-pair-native-build-v1",
+  "abi": 1,
+  "source_sha256": "bd3f76ada60a4a3828843d29c690e965260b4c578b3c8581f4a1527c2cb597cc",
+  "source": "/tmp/wangly-pair-engine-20261027/因子/algobench/native/pair_engine.cpp",
+  "library": "libalgobench_pair.so",
+  "library_sha256": "c106316353a5d42e66e1edebfb9d5b8f166a6ad22af84a7d62f075f3bcb29901",
+  "compiler": "g++",
+  "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+  "flags": [
+    "-O3",
+    "-std=c++20",
+    "-fPIC",
+    "-shared",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-fast-math",
+    "-ffp-contract=off",
+    "-march=x86-64",
+    "-mtune=generic",
+    "-pthread"
+  ],
+  "linked_libraries": [
+    "\tlinux-vdso.so.1 (0x000078c61eee4000)",
+    "\tlibstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6 (0x000078c61ec00000)",
+    "\tlibm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x000078c61eada000)",
+    "\tlibgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000078c61eaac000)",
+    "\tlibc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x000078c61e800000)",
+    "\t/lib64/ld-linux-x86-64.so.2 (0x000078c61eee6000)"
+  ],
+  "platform": "Linux-7.0.0-27-generic-x86_64-with-glibc2.43",
+  "build_log_sha256": "dcc21ffffe627f8a8453594355c2ebe25df118095f782edd358a4e563d7eef2f",
+  "third_party_notices": {
+    "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+  }
+}

@@ -193,6 +193,12 @@ wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）�
 
 每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
 
+### E3：固定逻辑分区与共享账本准入
+
+`bc1474357ed8068cb952c7df8ec831aae340f796` 已进入本机 main、推送，两台本线 worktree 同步并构建 `native-build-r32`。重股按输入工作量固定为 16 个连续撤单分区，小股低于 `minimum_parallel_rows` 时固定为 1 个；分区选择不依赖线程数。C++ 分区借用输入，独立完成全流，根状态按分区次序归并 local/transform/response 赢家、split/merge top-k、burst 分量和完整 BBO 图。额外线程通过已有 `_thread_slots` 向 SharedCompute 预约完整分区预算；无额外槽时顺序执行相同逻辑分区。
+
+两台各 57 项定向检查通过（wenjie 3.87 秒、wangly 3.85 秒）：候选游标、audit、6 个正式入口以及 1/4/8/16 线程。合成输入下的候选/门槛计数、分组、burst 与当前 Python 参照通过 E1；同一原生代码在四档线程数下，最终 schema 和列式输出序列化字节完全一致，账本槽全部归还。无边界翻转。该检查验证结果与资源准入逻辑，尚未测定重股实际核利用率或 CPU 收益；E4 保留实测要求。[wenjie](2026-10-27-pair-native-engine-evidence/wenjie-fixed-partitions-r32.txt)、[wangly](2026-10-27-pair-native-engine-evidence/wangly-fixed-partitions-r32.txt)、[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r32.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r32.json)。guard 分别为 `pair-engine-fixed-partitions-r32_20261027T120436Z_a2012cfbc4a448d1ba2b6cf114672dee.json`、`pair-engine-fixed-partitions-r32_20261027T120438Z_0bbd1ae49cbb4c6383347aa5aad34c60.json`。
+
 ### 待完成工作
 
 ### E3：确定性矩形稀疏匹配
@@ -223,6 +229,12 @@ wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）�
 
 每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
 
+### E3：固定逻辑分区与共享账本准入
+
+`bc1474357ed8068cb952c7df8ec831aae340f796` 已进入本机 main、推送，两台本线 worktree 同步并构建 `native-build-r32`。重股按输入工作量固定为 16 个连续撤单分区，小股低于 `minimum_parallel_rows` 时固定为 1 个；分区选择不依赖线程数。C++ 分区借用输入，独立完成全流，根状态按分区次序归并 local/transform/response 赢家、split/merge top-k、burst 分量和完整 BBO 图。额外线程通过已有 `_thread_slots` 向 SharedCompute 预约完整分区预算；无额外槽时顺序执行相同逻辑分区。
+
+两台各 57 项定向检查通过（wenjie 3.87 秒、wangly 3.85 秒）：候选游标、audit、6 个正式入口以及 1/4/8/16 线程。合成输入下的候选/门槛计数、分组、burst 与当前 Python 参照通过 E1；同一原生代码在四档线程数下，最终 schema 和列式输出序列化字节完全一致，账本槽全部归还。无边界翻转。该检查验证结果与资源准入逻辑，尚未测定重股实际核利用率或 CPU 收益；E4 保留实测要求。[wenjie](2026-10-27-pair-native-engine-evidence/wenjie-fixed-partitions-r32.txt)、[wangly](2026-10-27-pair-native-engine-evidence/wangly-fixed-partitions-r32.txt)、[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r32.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r32.json)。guard 分别为 `pair-engine-fixed-partitions-r32_20261027T120436Z_a2012cfbc4a448d1ba2b6cf114672dee.json`、`pair-engine-fixed-partitions-r32_20261027T120438Z_0bbd1ae49cbb4c6383347aa5aad34c60.json`。
+
 ### 待完成工作
 
 ### E3：split/merge 跨批有界状态
@@ -252,6 +264,12 @@ wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）�
 复用评核包括 `candidate_pair_workload`、`contiguous_workload_cuts`、`merge_local_frames`、既有 production/structural 分片入口以及 C++ 的 `update_group_candidate`、`burst_union_one` 和 `put_bbo_edge`。旧 production 分片把分组、burst 和部分 BBO 留在串行扫描，不能满足全流融合；新实现固定 16 个逻辑撤单分区，按原始窗口工作量切连续轴，实际并发由 SharedCompute 准入决定。1/4/8/16 线程使用同一分区、同一归并次序，不随资源改变浮点折叠顺序。
 
 每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
+
+### E3：固定逻辑分区与共享账本准入
+
+`bc1474357ed8068cb952c7df8ec831aae340f796` 已进入本机 main、推送，两台本线 worktree 同步并构建 `native-build-r32`。重股按输入工作量固定为 16 个连续撤单分区，小股低于 `minimum_parallel_rows` 时固定为 1 个；分区选择不依赖线程数。C++ 分区借用输入，独立完成全流，根状态按分区次序归并 local/transform/response 赢家、split/merge top-k、burst 分量和完整 BBO 图。额外线程通过已有 `_thread_slots` 向 SharedCompute 预约完整分区预算；无额外槽时顺序执行相同逻辑分区。
+
+两台各 57 项定向检查通过（wenjie 3.87 秒、wangly 3.85 秒）：候选游标、audit、6 个正式入口以及 1/4/8/16 线程。合成输入下的候选/门槛计数、分组、burst 与当前 Python 参照通过 E1；同一原生代码在四档线程数下，最终 schema 和列式输出序列化字节完全一致，账本槽全部归还。无边界翻转。该检查验证结果与资源准入逻辑，尚未测定重股实际核利用率或 CPU 收益；E4 保留实测要求。[wenjie](2026-10-27-pair-native-engine-evidence/wenjie-fixed-partitions-r32.txt)、[wangly](2026-10-27-pair-native-engine-evidence/wangly-fixed-partitions-r32.txt)、[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r32.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r32.json)。guard 分别为 `pair-engine-fixed-partitions-r32_20261027T120436Z_a2012cfbc4a448d1ba2b6cf114672dee.json`、`pair-engine-fixed-partitions-r32_20261027T120438Z_0bbd1ae49cbb4c6383347aa5aad34c60.json`。
 
 ### 待完成工作
 
@@ -299,6 +317,12 @@ wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）�
 
 每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
 
+### E3：固定逻辑分区与共享账本准入
+
+`bc1474357ed8068cb952c7df8ec831aae340f796` 已进入本机 main、推送，两台本线 worktree 同步并构建 `native-build-r32`。重股按输入工作量固定为 16 个连续撤单分区，小股低于 `minimum_parallel_rows` 时固定为 1 个；分区选择不依赖线程数。C++ 分区借用输入，独立完成全流，根状态按分区次序归并 local/transform/response 赢家、split/merge top-k、burst 分量和完整 BBO 图。额外线程通过已有 `_thread_slots` 向 SharedCompute 预约完整分区预算；无额外槽时顺序执行相同逻辑分区。
+
+两台各 57 项定向检查通过（wenjie 3.87 秒、wangly 3.85 秒）：候选游标、audit、6 个正式入口以及 1/4/8/16 线程。合成输入下的候选/门槛计数、分组、burst 与当前 Python 参照通过 E1；同一原生代码在四档线程数下，最终 schema 和列式输出序列化字节完全一致，账本槽全部归还。无边界翻转。该检查验证结果与资源准入逻辑，尚未测定重股实际核利用率或 CPU 收益；E4 保留实测要求。[wenjie](2026-10-27-pair-native-engine-evidence/wenjie-fixed-partitions-r32.txt)、[wangly](2026-10-27-pair-native-engine-evidence/wangly-fixed-partitions-r32.txt)、[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r32.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r32.json)。guard 分别为 `pair-engine-fixed-partitions-r32_20261027T120436Z_a2012cfbc4a448d1ba2b6cf114672dee.json`、`pair-engine-fixed-partitions-r32_20261027T120438Z_0bbd1ae49cbb4c6383347aa5aad34c60.json`。
+
 ### 待完成工作
 
 ### E3：响应窗口、触发排除与动作缓存
@@ -336,6 +360,12 @@ wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）�
 复用评核包括 `candidate_pair_workload`、`contiguous_workload_cuts`、`merge_local_frames`、既有 production/structural 分片入口以及 C++ 的 `update_group_candidate`、`burst_union_one` 和 `put_bbo_edge`。旧 production 分片把分组、burst 和部分 BBO 留在串行扫描，不能满足全流融合；新实现固定 16 个逻辑撤单分区，按原始窗口工作量切连续轴，实际并发由 SharedCompute 准入决定。1/4/8/16 线程使用同一分区、同一归并次序，不随资源改变浮点折叠顺序。
 
 每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
+
+### E3：固定逻辑分区与共享账本准入
+
+`bc1474357ed8068cb952c7df8ec831aae340f796` 已进入本机 main、推送，两台本线 worktree 同步并构建 `native-build-r32`。重股按输入工作量固定为 16 个连续撤单分区，小股低于 `minimum_parallel_rows` 时固定为 1 个；分区选择不依赖线程数。C++ 分区借用输入，独立完成全流，根状态按分区次序归并 local/transform/response 赢家、split/merge top-k、burst 分量和完整 BBO 图。额外线程通过已有 `_thread_slots` 向 SharedCompute 预约完整分区预算；无额外槽时顺序执行相同逻辑分区。
+
+两台各 57 项定向检查通过（wenjie 3.87 秒、wangly 3.85 秒）：候选游标、audit、6 个正式入口以及 1/4/8/16 线程。合成输入下的候选/门槛计数、分组、burst 与当前 Python 参照通过 E1；同一原生代码在四档线程数下，最终 schema 和列式输出序列化字节完全一致，账本槽全部归还。无边界翻转。该检查验证结果与资源准入逻辑，尚未测定重股实际核利用率或 CPU 收益；E4 保留实测要求。[wenjie](2026-10-27-pair-native-engine-evidence/wenjie-fixed-partitions-r32.txt)、[wangly](2026-10-27-pair-native-engine-evidence/wangly-fixed-partitions-r32.txt)、[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r32.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r32.json)。guard 分别为 `pair-engine-fixed-partitions-r32_20261027T120436Z_a2012cfbc4a448d1ba2b6cf114672dee.json`、`pair-engine-fixed-partitions-r32_20261027T120438Z_0bbd1ae49cbb4c6383347aa5aad34c60.json`。
 
 ### 待完成工作
 
@@ -377,6 +407,12 @@ wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）�
 
 每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
 
+### E3：固定逻辑分区与共享账本准入
+
+`bc1474357ed8068cb952c7df8ec831aae340f796` 已进入本机 main、推送，两台本线 worktree 同步并构建 `native-build-r32`。重股按输入工作量固定为 16 个连续撤单分区，小股低于 `minimum_parallel_rows` 时固定为 1 个；分区选择不依赖线程数。C++ 分区借用输入，独立完成全流，根状态按分区次序归并 local/transform/response 赢家、split/merge top-k、burst 分量和完整 BBO 图。额外线程通过已有 `_thread_slots` 向 SharedCompute 预约完整分区预算；无额外槽时顺序执行相同逻辑分区。
+
+两台各 57 项定向检查通过（wenjie 3.87 秒、wangly 3.85 秒）：候选游标、audit、6 个正式入口以及 1/4/8/16 线程。合成输入下的候选/门槛计数、分组、burst 与当前 Python 参照通过 E1；同一原生代码在四档线程数下，最终 schema 和列式输出序列化字节完全一致，账本槽全部归还。无边界翻转。该检查验证结果与资源准入逻辑，尚未测定重股实际核利用率或 CPU 收益；E4 保留实测要求。[wenjie](2026-10-27-pair-native-engine-evidence/wenjie-fixed-partitions-r32.txt)、[wangly](2026-10-27-pair-native-engine-evidence/wangly-fixed-partitions-r32.txt)、[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r32.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r32.json)。guard 分别为 `pair-engine-fixed-partitions-r32_20261027T120436Z_a2012cfbc4a448d1ba2b6cf114672dee.json`、`pair-engine-fixed-partitions-r32_20261027T120438Z_0bbd1ae49cbb4c6383347aa5aad34c60.json`。
+
 ### 待完成工作
 
 ### E3：完整候选游标
@@ -410,6 +446,12 @@ wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）�
 复用评核包括 `candidate_pair_workload`、`contiguous_workload_cuts`、`merge_local_frames`、既有 production/structural 分片入口以及 C++ 的 `update_group_candidate`、`burst_union_one` 和 `put_bbo_edge`。旧 production 分片把分组、burst 和部分 BBO 留在串行扫描，不能满足全流融合；新实现固定 16 个逻辑撤单分区，按原始窗口工作量切连续轴，实际并发由 SharedCompute 准入决定。1/4/8/16 线程使用同一分区、同一归并次序，不随资源改变浮点折叠顺序。
 
 每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
+
+### E3：固定逻辑分区与共享账本准入
+
+`bc1474357ed8068cb952c7df8ec831aae340f796` 已进入本机 main、推送，两台本线 worktree 同步并构建 `native-build-r32`。重股按输入工作量固定为 16 个连续撤单分区，小股低于 `minimum_parallel_rows` 时固定为 1 个；分区选择不依赖线程数。C++ 分区借用输入，独立完成全流，根状态按分区次序归并 local/transform/response 赢家、split/merge top-k、burst 分量和完整 BBO 图。额外线程通过已有 `_thread_slots` 向 SharedCompute 预约完整分区预算；无额外槽时顺序执行相同逻辑分区。
+
+两台各 57 项定向检查通过（wenjie 3.87 秒、wangly 3.85 秒）：候选游标、audit、6 个正式入口以及 1/4/8/16 线程。合成输入下的候选/门槛计数、分组、burst 与当前 Python 参照通过 E1；同一原生代码在四档线程数下，最终 schema 和列式输出序列化字节完全一致，账本槽全部归还。无边界翻转。该检查验证结果与资源准入逻辑，尚未测定重股实际核利用率或 CPU 收益；E4 保留实测要求。[wenjie](2026-10-27-pair-native-engine-evidence/wenjie-fixed-partitions-r32.txt)、[wangly](2026-10-27-pair-native-engine-evidence/wangly-fixed-partitions-r32.txt)、[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r32.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r32.json)。guard 分别为 `pair-engine-fixed-partitions-r32_20261027T120436Z_a2012cfbc4a448d1ba2b6cf114672dee.json`、`pair-engine-fixed-partitions-r32_20261027T120438Z_0bbd1ae49cbb4c6383347aa5aad34c60.json`。
 
 ### 待完成工作
 
@@ -522,9 +564,15 @@ wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）�
 
 每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
 
+### E3：固定逻辑分区与共享账本准入
+
+`bc1474357ed8068cb952c7df8ec831aae340f796` 已进入本机 main、推送，两台本线 worktree 同步并构建 `native-build-r32`。重股按输入工作量固定为 16 个连续撤单分区，小股低于 `minimum_parallel_rows` 时固定为 1 个；分区选择不依赖线程数。C++ 分区借用输入，独立完成全流，根状态按分区次序归并 local/transform/response 赢家、split/merge top-k、burst 分量和完整 BBO 图。额外线程通过已有 `_thread_slots` 向 SharedCompute 预约完整分区预算；无额外槽时顺序执行相同逻辑分区。
+
+两台各 57 项定向检查通过（wenjie 3.87 秒、wangly 3.85 秒）：候选游标、audit、6 个正式入口以及 1/4/8/16 线程。合成输入下的候选/门槛计数、分组、burst 与当前 Python 参照通过 E1；同一原生代码在四档线程数下，最终 schema 和列式输出序列化字节完全一致，账本槽全部归还。无边界翻转。该检查验证结果与资源准入逻辑，尚未测定重股实际核利用率或 CPU 收益；E4 保留实测要求。[wenjie](2026-10-27-pair-native-engine-evidence/wenjie-fixed-partitions-r32.txt)、[wangly](2026-10-27-pair-native-engine-evidence/wangly-fixed-partitions-r32.txt)、[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r32.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r32.json)。guard 分别为 `pair-engine-fixed-partitions-r32_20261027T120436Z_a2012cfbc4a448d1ba2b6cf114672dee.json`、`pair-engine-fixed-partitions-r32_20261027T120438Z_0bbd1ae49cbb4c6383347aa5aad34c60.json`。
+
 ### 待完成工作
 
-unexpected response、响应模板库的复用验收及股内并行尚未完成。正式 stream 已接 summary、校准和现有融合 reducer，真实数据下的最终输出仍待 E4。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询、规则选择、BBO 完整图更新已迁移；候选、打分、局部最优、split/merge、burst、六类标准 transform、正式 impact response 与 BBO 支持/完整图已有无数组融合入口。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+unexpected response 与响应模板库的复用验收尚未完成。股内并行已提供固定分区入口，仍待真实重股性能和确定性验收。正式 stream 已接 summary、校准和现有融合 reducer，真实数据下的最终输出仍待 E4。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询、规则选择、BBO 完整图更新已迁移；候选、打分、局部最优、split/merge、burst、六类标准 transform、正式 impact response 与 BBO 支持/完整图已有无数组融合入口。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
 
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
 
