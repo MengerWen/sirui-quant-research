@@ -471,6 +471,56 @@ def candidate_probe(settings, rows):
         build_identity=identity, completed=True)
 
 
+def fused_local_probe(settings, rows):
+    from test_formal_pair_native import (native_stock_fixture, local_stock_signatures,
+        reference_local_stock, native_local_frames)
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativeLocalReducerPlan, COUNT_NAMES
+    fixture = native_stock_fixture(count=max(173, min(rows//50, 20003)))
+    orders, cancels, csr, quote, spread, projection = fixture
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+    order_segments, cancel_segments = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    specs, visible = local_stock_signatures(), np.arange(len(orders))%3 != 0
+    warm = native_stock_fixture()
+    reference_local_stock(warm, config, np.zeros(len(warm[0]), np.int64),
+        np.zeros(len(warm[1]), np.int64), specs, np.arange(len(warm[0]))%3 != 0)
+    def reference():
+        return reference_local_stock(fixture, config, order_segments, cancel_segments, specs, visible)
+    def optimized():
+        cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=order_segments,
+            cancel_segments=cancel_segments, cancel_spreads=spread, tick_projection=projection, config=config)
+        plan = None
+        try:
+            plan = NativeLocalReducerPlan(cursor, specs, order_displayed=visible)
+            counts = np.zeros(len(COUNT_NAMES), np.int64)
+            while not cursor.finished:
+                current, _ = plan.advance(rows)
+                counts += current
+            indices, scores = plan.snapshot()
+            retained = plan.retained_bytes()
+            return native_local_frames(fixture, specs, indices, scores), counts, retained
+        finally:
+            if plan is not None:
+                plan.close()
+            cursor.close()
+    expected, before = measured(reference)
+    with pair_native_execution(settings):
+        actual, after = measured(optimized)
+        identity = current_native_library().identity
+    comparisons = []
+    for a, b in zip(expected[0], actual[0], strict=True):
+        result = frame_tolerance_comparison(a, b)
+        comparisons.append(dict(passed=result['passed'], columns=result['columns'],
+            discrete_differences=result['discrete_differences'], boundary_flips=result['boundary_flips']))
+    if not all(c['passed'] for c in comparisons) or not np.array_equal(expected[1][:14], actual[1][:14]):
+        raise ValueError('fused native local reducers differ from the current Python path')
+    return dict(schema_version='pair-native-fused-local-component-v1', synthetic=True,
+        orders=len(orders), cancels=len(cancels), signatures=len(specs),
+        counters=dict(zip(COUNT_NAMES, map(int, actual[1]))), reference=before, native=after,
+        native_retained_bytes=actual[2], candidate_output_arrays=0,
+        comparisons=comparisons, build_identity=identity, completed=True)
+
+
 def reference_score(data, specs):
     view = PairCandidateBatchView.from_arrays(data, metadata={})
     sink, cache = PairReducerSink(PairReductionPlan(tuple(specs))), {}
@@ -483,7 +533,7 @@ def main():
     probes = {'bbo':bbo_probe, 'local-best':local_best_probe, 'gates':gate_probe, 'f40':f40_probe,
         'matching':matching_probe, 'groups':groups_probe, 'burst':burst_probe, 'response':response_probe,
         'response-query':response_query_probe, 'response-group':response_group_probe,
-        'bbo-graph':bbo_graph_probe, 'candidate':candidate_probe}
+        'bbo-graph':bbo_graph_probe, 'candidate':candidate_probe, 'fused-local':fused_local_probe}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-manifest', required=True)
     parser.add_argument('--output', type=Path, required=True)

@@ -166,6 +166,14 @@ class NativePairLibrary:
         self.library.pair_candidate_finished.argtypes = [_P]
         self.library.pair_candidate_finished.restype = _I
         self.library.pair_candidate_next.argtypes = [_P, _I]+[_P]*6
+        self.library.pair_local_plan_create.argtypes = [_P, _I, _P, _P, _P, _I, _P]
+        self.library.pair_local_plan_destroy.argtypes = [_P]
+        self.library.pair_local_plan_destroy.restype = None
+        for name in ('pair_local_plan_count', 'pair_local_plan_retained'):
+            getattr(self.library, name).argtypes = [_P]
+            getattr(self.library, name).restype = _I
+        self.library.pair_local_plan_advance.argtypes = [_P, _I, _P, _P]
+        self.library.pair_local_plan_export.argtypes = [_P]*5
         for name, structure in (('pair_response_index_config_size', _ResponseIndexConfig),
                                 ('pair_response_strength_size', _StrengthColumn)):
             getattr(self.library, name).restype = _I
@@ -183,7 +191,8 @@ class NativePairLibrary:
                      'pair_response_index_create', 'pair_response_index_query', 'pair_response_group',
                      'pair_bbo_graph_rehash', 'pair_bbo_graph_edges', 'pair_bbo_graph_ranges',
                      'pair_bbo_graph_flush', 'pair_bbo_graph_indexed', 'pair_bbo_graph_intervals',
-                     'pair_candidate_create', 'pair_candidate_next'):
+                     'pair_candidate_create', 'pair_candidate_next',
+                     'pair_local_plan_create', 'pair_local_plan_advance', 'pair_local_plan_export'):
             getattr(self.library, name).restype = ct.c_int
 
     def check(self, code):
@@ -227,6 +236,24 @@ def _thread_slots(settings, rows, workspace):
             lease.release()
 
 
+def _signature_parameter(signature):
+    sequence = {'both':0, 'cancel_first':1, 'replace_first':2}.get(signature.sequence.removeprefix('seq_'))
+    quantity = {'cancelled':0, 'residual':1, 'best_of_cancelled_or_residual':2}.get(signature.quantity_component)
+    if sequence is None or quantity is None:
+        raise ValueError('native pair signature has an invalid sequence or quantity component')
+    if not all(math.isfinite(v) and v > 0 for v in (
+            signature.theta_wall_seconds, signature.theta_events, signature.theta_qty, signature.p)):
+        raise ValueError('native pair scales and power must be positive and finite')
+    if not all(math.isfinite(v) and v >= 0 for v in (signature.w_t, signature.w_q, signature.w_p)):
+        raise ValueError('native pair weights must be nonnegative and finite')
+    if signature.include_price and (not math.isfinite(signature.theta_price) or signature.theta_price <= 0):
+        raise ValueError('native pair price scale must be positive and finite')
+    return _Signature(signature.theta_wall_seconds, signature.theta_events, signature.theta_qty,
+        signature.theta_price, signature.p, signature.w_t, signature.w_q, signature.w_p,
+        signature.quantity_gate_fraction, signature.theta_marketability_ticks or math.nan,
+        sequence, quantity, int(signature.include_price))
+
+
 def score_many(columns, signatures):
     """一次读取全部候选，返回 signature × 4 × row 的有界分量数组。"""
     settings, native = current_pair_native_execution(), current_native_library()
@@ -246,19 +273,9 @@ def score_many(columns, signatures):
     lane = _array(np.where(lane_names == 'limit_tick', 1, 2), np.int8, rows)
     parameters = []
     for signature in signatures:
-        sequence_code = {'both':0, 'cancel_first':1, 'replace_first':2}.get(signature.sequence.removeprefix('seq_'))
-        quantity_code = {'cancelled':0, 'residual':1, 'best_of_cancelled_or_residual':2}.get(signature.quantity_component)
-        if sequence_code is None or quantity_code is None:
-            raise ValueError('native pair signature has an invalid sequence or quantity component')
-        if not all(math.isfinite(v) and v > 0 for v in (
-                signature.theta_wall_seconds, signature.theta_events, signature.theta_qty, signature.p)):
-            raise ValueError('native pair scales and power must be positive and finite')
-        if not all(math.isfinite(v) and v >= 0 for v in (signature.w_t, signature.w_q, signature.w_p)):
-            raise ValueError('native pair weights must be nonnegative and finite')
-        selected = np.ones(rows, dtype=bool) if sequence_code == 0 else sequence == sequence_code
+        parameter = _signature_parameter(signature)
+        selected = np.ones(rows, dtype=bool) if parameter.sequence == 0 else sequence == parameter.sequence
         if signature.include_price:
-            if not math.isfinite(signature.theta_price) or signature.theta_price <= 0:
-                raise ValueError('native pair price scale must be positive and finite')
             limit, special = selected & (lane == 1), selected & (lane == 2)
             if np.any(limit & (~np.isfinite(arrays[5]) | (arrays[5] < 0))):
                 raise ValueError('native pair limit distance must be finite and nonnegative')
@@ -268,10 +285,7 @@ def score_many(columns, signatures):
             if special.any() and (signature.theta_marketability_ticks is None
                 or not math.isfinite(signature.theta_marketability_ticks) or signature.theta_marketability_ticks <= 0):
                 raise ValueError('native pair special lane requires a positive marketability scale')
-        parameters.append(_Signature(signature.theta_wall_seconds, signature.theta_events, signature.theta_qty,
-            signature.theta_price, signature.p, signature.w_t, signature.w_q, signature.w_p,
-            signature.quantity_gate_fraction, signature.theta_marketability_ticks or math.nan,
-            sequence_code, quantity_code, int(signature.include_price)))
+        parameters.append(parameter)
     output = np.empty((len(signatures), 4, rows), dtype=np.float64)
     pointers = (_P * len(arrays))(*[_pointer(array) for array in arrays])
     parameter_array = (_Signature * len(parameters))(*parameters)

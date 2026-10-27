@@ -442,45 +442,140 @@ template<class Function> int checked(Function function) noexcept {
     catch (...) { error = "native pair engine failure"; return 1; }
 }
 
+struct ScoreComponents { double time, quantity, price, score; };
+
+template<class Input, class Previous>
+ScoreComponents score_candidate(const Signature& p, std::int8_t lane, std::int8_t sequence,
+                                 const std::int64_t* reuse, Input input, Previous previous) {
+    ScoreComponents result{missing, missing, missing, missing};
+    if (p.sequence != 0 && p.sequence != sequence) return result;
+    if (reuse[0] >= 0) result.time = previous(reuse[0], 0);
+    else {
+        const double wall = std::exp(-weighted(input(0)/p.wall, p.power));
+        const double event = std::exp(-weighted(input(1)/p.events, p.power));
+        result.time = std::sqrt(wall*event);
+    }
+    const double distance = input(2+p.quantity_source);
+    result.quantity = reuse[1] >= 0 ? previous(reuse[1], 1) : std::exp(-distance/p.quantity);
+    if (p.include_price) result.price = reuse[2] >= 0 ? previous(reuse[2], 2)
+        : lane == 1 ? std::exp(-input(5)/p.price)
+        : std::max(std::exp(-input(7)/p.marketability), std::numeric_limits<double>::denorm_min());
+    if (std::isfinite(result.time) && std::isfinite(result.quantity)
+        && (p.quantity_gate < 0 || distance <= std::log1p(p.quantity_gate))
+        && (!p.include_price || std::isfinite(result.price))) {
+        result.score = weighted(result.time, p.wt)*weighted(result.quantity, p.wq);
+        if (p.include_price) result.score *= weighted(result.price, p.wp);
+    }
+    return result;
+}
+
+std::vector<std::int64_t> score_reuse(std::int64_t count, const Signature* signatures) {
+    std::vector<std::int64_t> reuse(static_cast<std::size_t>(count*3), -1);
+    for (std::int64_t s = 0; s < count; ++s) {
+        const auto& p = signatures[s];
+        for (std::int64_t previous = 0; previous < s; ++previous) {
+            const auto& q = signatures[previous];
+            if (p.sequence != q.sequence) continue;
+            if (p.wall == q.wall && p.events == q.events && p.power == q.power) reuse[s*3] = previous;
+            if (p.quantity == q.quantity && p.quantity_source == q.quantity_source) reuse[s*3+1] = previous;
+            if (p.include_price && q.include_price && p.price == q.price && p.marketability == q.marketability)
+                reuse[s*3+2] = previous;
+        }
+    }
+    return reuse;
+}
+
 void score_rows(std::int64_t begin, std::int64_t end, std::int64_t rows,
                 std::int64_t count, const Signature* signatures,
                 const double* const* inputs, const std::int8_t* lanes,
                 const std::int8_t* sequences, const std::int64_t* reuse, double* output) {
     for (std::int64_t row = begin; row < end; ++row) {
         for (std::int64_t s = 0; s < count; ++s) {
-            const auto& p = signatures[s];
-            double time = missing, quantity = missing, price = missing, score = missing;
-            if (p.sequence == 0 || p.sequence == sequences[row]) {
-                // 保留参考路径的逐项 exp、乘法和开方顺序。
-                if (reuse[s * 3] >= 0) time = output[(reuse[s * 3] * 4) * rows + row];
-                else {
-                    const double wall = std::exp(-weighted(inputs[0][row] / p.wall, p.power));
-                    const double event = std::exp(-weighted(inputs[1][row] / p.events, p.power));
-                    time = std::sqrt(wall * event);
-                }
-                const double distance = inputs[2 + p.quantity_source][row];
-                quantity = reuse[s * 3 + 1] >= 0 ? output[(reuse[s * 3 + 1] * 4 + 1) * rows + row]
-                    : std::exp(-distance / p.quantity);
-                if (p.include_price) {
-                    price = reuse[s * 3 + 2] >= 0 ? output[(reuse[s * 3 + 2] * 4 + 2) * rows + row]
-                        : lanes[row] == 1 ? std::exp(-inputs[5][row] / p.price)
-                        : std::max(std::exp(-inputs[7][row] / p.marketability),
-                                   std::numeric_limits<double>::denorm_min());
-                }
-                if (std::isfinite(time) && std::isfinite(quantity)
-                    && (p.quantity_gate < 0 || distance <= std::log1p(p.quantity_gate))
-                    && (!p.include_price || std::isfinite(price))) {
-                    score = weighted(time, p.wt) * weighted(quantity, p.wq);
-                    if (p.include_price) score *= weighted(price, p.wp);
-                }
-            }
-            output[(s * 4 + 0) * rows + row] = time;
-            output[(s * 4 + 1) * rows + row] = quantity;
-            output[(s * 4 + 2) * rows + row] = price;
-            output[(s * 4 + 3) * rows + row] = score;
+            const auto result = score_candidate(signatures[s], lanes[row], sequences[row], reuse+s*3,
+                [&](std::int64_t column) { return inputs[column][row]; },
+                [&](std::int64_t previous, std::int64_t column) { return output[(previous*4+column)*rows+row]; });
+            output[(s*4+0)*rows+row] = result.time;
+            output[(s*4+1)*rows+row] = result.quantity;
+            output[(s*4+2)*rows+row] = result.price;
+            output[(s*4+3)*rows+row] = result.score;
         }
     }
 }
+
+struct LocalWinner {
+    std::int64_t cancel = -1, replacement = -1;
+    double values[4] = {missing, missing, missing, -std::numeric_limits<double>::infinity()};
+    double delta_time = std::numeric_limits<double>::infinity();
+};
+static_assert(sizeof(LocalWinner) == 56);
+
+struct NativeLocalPlan {
+    CandidateCursor& cursor;
+    std::vector<Signature> signatures;
+    std::vector<std::uint8_t> signature_display;
+    const std::uint8_t* order_display;
+    std::vector<std::int64_t> reuse;
+    std::vector<ScoreComponents> components;
+    std::vector<LocalWinner> winners;
+    NativeLocalPlan(CandidateCursor& source, std::int64_t count, const Signature* parameters,
+                    const std::uint8_t* displayed, const std::uint8_t* visible, std::int64_t budget)
+        : cursor(source), order_display(visible) {
+        const auto required = static_cast<__int128>(count)*(static_cast<__int128>(source.p.cancels)*sizeof(LocalWinner)
+            +sizeof(Signature)+sizeof(ScoreComponents)+25)+sizeof(NativeLocalPlan);
+        if (count < 0 || budget < 0 || required > budget)
+            throw std::length_error("native local reducer state exceeds configured budget");
+        signatures.assign(parameters, parameters+count);
+        signature_display.assign(displayed, displayed+count);
+        reuse = score_reuse(count, parameters);
+        components.resize(count);
+        winners.resize(static_cast<std::size_t>(count*source.p.cancels));
+    }
+    std::int64_t retained() const {
+        return sizeof(NativeLocalPlan)+signatures.capacity()*sizeof(Signature)+signature_display.capacity()
+            +reuse.capacity()*8+components.capacity()*sizeof(ScoreComponents)+winners.capacity()*sizeof(LocalWinner);
+    }
+    void consume(const CandidateRow& row) {
+        const auto& stock = cursor.p;
+        const double input[8] = {row.values[5], row.values[6], row.values[7], row.values[8], row.values[1],
+            row.values[2], row.values[3], row.values[4]};
+        const auto lane = static_cast<std::int8_t>(row.flags & (1U << 6) ? 1 : 2);
+        const auto sequence = static_cast<std::int8_t>(row.mode & 1 ? 1 : 2);
+        for (std::size_t s = 0; s < signatures.size(); ++s) {
+            const auto& p = signatures[s];
+            if ((p.sequence == 0 || p.sequence == sequence) && p.include_price && lane == 2
+                && !(std::isfinite(p.marketability) && p.marketability > 0))
+                throw std::invalid_argument("native special lane requires a positive marketability scale");
+            auto score = score_candidate(p, lane, sequence, reuse.data()+s*3,
+                [&](std::int64_t column) { return input[column]; },
+                [&](std::int64_t previous, std::int64_t column) {
+                    return column == 0 ? components[previous].time
+                        : column == 1 ? components[previous].quantity : components[previous].price;
+                });
+            if (signature_display[s] && !order_display[row.replacement]) score.score = missing;
+            components[s] = score;
+            if (!std::isfinite(score.score)) continue;
+            if (score.score < 0 || score.score > 1) throw std::invalid_argument("edge score outside [0, 1]");
+            auto& winner = winners[s*stock.cancels+row.cancel];
+            bool better = winner.replacement < 0 || score.score > winner.values[3];
+            if (!better && score.score == winner.values[3]) {
+                if (row.values[5] != winner.delta_time) better = row.values[5] < winner.delta_time;
+                else {
+                    const auto next_seq = stock.integer[1][row.replacement], previous_seq = stock.integer[1][winner.replacement];
+                    better = next_seq < previous_seq || (next_seq == previous_seq
+                        && stock.integer[0][row.replacement] < stock.integer[0][winner.replacement]);
+                }
+            }
+            if (better) {
+                winner.cancel = row.cancel; winner.replacement = row.replacement; winner.delta_time = row.values[5];
+                winner.values[0] = score.time; winner.values[1] = score.quantity;
+                winner.values[2] = score.price; winner.values[3] = score.score;
+            }
+        }
+    }
+    std::int64_t count() const {
+        return std::count_if(winners.begin(), winners.end(), [](const auto& winner) { return winner.cancel >= 0; });
+    }
+};
 }
 
 extern "C" {
@@ -513,6 +608,41 @@ int pair_candidate_next(void* handle, std::int64_t bound, std::int64_t* const* i
             for (std::int64_t column = 0; column < 13; ++column) values[column*bound+output] = row.values[column];
             flags[output] = row.flags; modes[output] = row.mode;
         });
+    });
+}
+int pair_local_plan_create(void* cursor, std::int64_t count, const Signature* signatures,
+                            const std::uint8_t* signature_display, const std::uint8_t* order_display,
+                            std::int64_t budget, void** output) noexcept {
+    return checked([&] {
+        *output = nullptr;
+        *output = new NativeLocalPlan(*static_cast<CandidateCursor*>(cursor), count, signatures,
+            signature_display, order_display, budget);
+    });
+}
+void pair_local_plan_destroy(void* handle) noexcept { delete static_cast<NativeLocalPlan*>(handle); }
+std::int64_t pair_local_plan_count(const void* handle) noexcept { return static_cast<const NativeLocalPlan*>(handle)->count(); }
+std::int64_t pair_local_plan_retained(const void* handle) noexcept { return static_cast<const NativeLocalPlan*>(handle)->retained(); }
+int pair_local_plan_advance(void* handle, std::int64_t bound, std::int64_t* counts, std::int64_t* emitted) noexcept {
+    return checked([&] {
+        if (bound < 1) throw std::invalid_argument("native local reducer scan bound must be positive");
+        auto& plan = *static_cast<NativeLocalPlan*>(handle);
+        *emitted = plan.cursor.advance(bound, counts, [&](const CandidateRow& row, std::int64_t) { plan.consume(row); });
+    });
+}
+int pair_local_plan_export(const void* handle, std::int64_t* signatures, std::int64_t* cancels,
+                            std::int64_t* replacements, double* values) noexcept {
+    return checked([&] {
+        const auto& plan = *static_cast<const NativeLocalPlan*>(handle);
+        const auto count = plan.count();
+        std::int64_t output = 0;
+        for (std::size_t s = 0; s < plan.signatures.size(); ++s)
+            for (std::int64_t cancel = 0; cancel < plan.cursor.p.cancels; ++cancel) {
+                const auto& winner = plan.winners[s*plan.cursor.p.cancels+cancel];
+                if (winner.cancel < 0) continue;
+                signatures[output] = s; cancels[output] = winner.cancel; replacements[output] = winner.replacement;
+                for (std::int64_t column = 0; column < 4; ++column) values[column*count+output] = winner.values[column];
+                ++output;
+            }
     });
 }
 std::int64_t pair_bbo_graph_size() noexcept { return sizeof(BboGraph); }
@@ -762,20 +892,7 @@ int pair_score_many(std::int64_t rows, std::int64_t count, const Signature* sign
     return checked([&] {
         if (rows < 0 || count < 0 || threads < 1 || threads > 16)
             throw std::invalid_argument("invalid score shape or thread count");
-        std::vector<std::int64_t> reuse(static_cast<std::size_t>(count * 3), -1);
-        for (std::int64_t s = 0; s < count; ++s) {
-            const auto& p = signatures[s];
-            for (std::int64_t previous = 0; previous < s; ++previous) {
-                const auto& q = signatures[previous];
-                if (p.sequence != q.sequence) continue;
-                if (p.wall == q.wall && p.events == q.events && p.power == q.power)
-                    reuse[s * 3] = previous;
-                if (p.quantity == q.quantity && p.quantity_source == q.quantity_source)
-                    reuse[s * 3 + 1] = previous;
-                if (p.include_price && q.include_price && p.price == q.price && p.marketability == q.marketability)
-                    reuse[s * 3 + 2] = previous;
-            }
-        }
+        const auto reuse = score_reuse(count, signatures);
         // jthread 在创建后续线程失败时仍会回收已创建线程。
         std::vector<std::jthread> workers;
         for (std::int64_t t = 1; t < threads; ++t)

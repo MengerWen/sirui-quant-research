@@ -5,7 +5,8 @@ import weakref
 
 import numpy as np
 
-from .formal_pair_native import _I, _P, _array, _pointer, current_native_library, current_pair_native_execution
+from .formal_pair_native import (_I, _P, _Signature, _signature_parameter, _array, _pointer,
+    current_native_library, current_pair_native_execution)
 
 
 class _Stock(ct.Structure):
@@ -80,6 +81,7 @@ class NativeCandidateCursor:
         if settings.maximum_workspace_bytes < 512:
             raise MemoryError('native candidate cursor cannot fit its bounded workspace')
         self._keep = []
+        self._borrowers, self._started = 0, False
         self.orders, self.cancels = orders, cancels
         n, c = len(orders), len(cancels)
         wall_limit = round(config.pair_horizon_seconds*1_000_000_000)
@@ -132,11 +134,18 @@ class NativeCandidateCursor:
         return bool(self.native.library.pair_candidate_finished(self._handle))
 
     def close(self):
+        if self._borrowers:
+            raise RuntimeError('native candidate cursor is leased to a reducer')
         self._release()
+        self._keep.clear()
+        self._integer.clear()
+        self._floating.clear()
 
     def next(self, maximum_scanned):
         if not self._release.alive:
             raise RuntimeError('native candidate cursor is closed')
+        if self._borrowers:
+            raise RuntimeError('native candidate cursor is leased to a reducer')
         if (type(maximum_scanned) is not int or maximum_scanned < 1
             or maximum_scanned*125+128 > current_pair_native_execution().maximum_workspace_bytes*3//4):
             raise MemoryError('native candidate output exceeds bounded workspace')
@@ -145,6 +154,7 @@ class NativeCandidateCursor:
         flags, modes = np.empty(maximum_scanned, np.uint32), np.empty(maximum_scanned, np.uint8)
         counts, emitted = np.empty(15, np.int64), np.empty(1, np.int64)
         pointers = (_P*2)(*[_pointer(a) for a in positions])
+        self._started = True
         self.native.check(self.native.library.pair_candidate_next(self._handle, maximum_scanned,
             pointers, _pointer(values), _pointer(flags), _pointer(modes), _pointer(counts), _pointer(emitted)))
         size = int(emitted[0])
@@ -152,3 +162,71 @@ class NativeCandidateCursor:
             array.flags.writeable = False
         return NativeCandidateChunk(positions[0, :size], positions[1, :size], values[:, :size],
             flags[:size], modes[:size], counts)
+
+
+def _release_local_plan(cursor, destroy, handle):
+    destroy(handle)
+    cursor._borrowers -= 1
+
+
+class NativeLocalReducerPlan:
+    """在候选 visitor 内打分和保留局部赢家，不生成候选评分数组。"""
+
+    def __init__(self, cursor, signatures, *, order_displayed=None, state_budget=None):
+        settings = current_pair_native_execution()
+        if not cursor._release.alive or cursor._borrowers or cursor._started:
+            raise ValueError('native local reducer requires an unconsumed exclusive candidate cursor')
+        self.cursor, self.native = cursor, cursor.native
+        self.signatures = tuple(signatures)
+        if not self.signatures:
+            raise ValueError('native local reducer requires at least one signature')
+        budget = settings.maximum_workspace_bytes if state_budget is None else state_budget
+        if type(budget) is not int or budget < 1:
+            raise ValueError('native local reducer state budget must be a positive integer')
+        parameters = (_Signature*len(self.signatures))(*[_signature_parameter(s) for s in self.signatures])
+        displayed = np.asarray([s.display_only for s in self.signatures], np.uint8)
+        visible = np.ones(len(cursor.orders), np.uint8) if order_displayed is None else _array(
+            order_displayed, np.uint8, len(cursor.orders))
+        if any(s.display_only for s in self.signatures) and order_displayed is None:
+            raise ValueError('native display-only signatures require explicit visibility evidence')
+        self._keep = parameters, displayed, visible
+        self._handle = _P()
+        self.native.check(self.native.library.pair_local_plan_create(cursor._handle, len(self.signatures),
+            parameters, _pointer(displayed), _pointer(visible), budget-displayed.nbytes-visible.nbytes,
+            ct.byref(self._handle)))
+        cursor._borrowers += 1
+        self._release = weakref.finalize(self, _release_local_plan, cursor,
+            self.native.library.pair_local_plan_destroy, self._handle)
+
+    def close(self):
+        self._release()
+        self._keep = ()
+
+    def retained_bytes(self):
+        if not self._release.alive:
+            return 0
+        return int(self.native.library.pair_local_plan_retained(self._handle)) + sum(
+            a.nbytes for a in self._keep[1:])
+
+    def advance(self, maximum_scanned):
+        if not self._release.alive:
+            raise RuntimeError('native local reducer is closed')
+        if type(maximum_scanned) is not int or maximum_scanned < 1:
+            raise ValueError('native local reducer scan bound must be positive')
+        counts, emitted = np.empty(len(COUNT_NAMES), np.int64), np.empty(1, np.int64)
+        self.cursor._started = True
+        self.native.check(self.native.library.pair_local_plan_advance(self._handle, maximum_scanned,
+            _pointer(counts), _pointer(emitted)))
+        return counts, int(emitted[0])
+
+    def snapshot(self):
+        if not self._release.alive:
+            raise RuntimeError('native local reducer is closed')
+        count = int(self.native.library.pair_local_plan_count(self._handle))
+        if count*56 > current_pair_native_execution().maximum_workspace_bytes:
+            raise MemoryError('native local winner export exceeds output workspace')
+        integers, values = np.empty((3, count), np.int64), np.empty((4, count))
+        self.native.check(self.native.library.pair_local_plan_export(self._handle,
+            *[_pointer(a) for a in integers], _pointer(values)))
+        integers.flags.writeable = values.flags.writeable = False
+        return integers, values

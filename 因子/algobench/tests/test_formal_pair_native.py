@@ -803,6 +803,110 @@ def test_native_stock_cursor_fuses_complete_gates_overlap_and_derived_columns(na
         first = actual_i, actual_f, counts
 
 
+def local_stock_signatures():
+    return (signature(), replace(signature(), p=.5, quantity_component='cancelled'),
+        replace(signature(), p=2., sequence='seq_cancel_first'),
+        replace(signature(), sequence='seq_replace_first'), replace(signature(), include_price=False),
+        replace(signature(), quantity_component='residual'), replace(signature(), display_only=True),
+        replace(signature(), w_t=0., w_q=.5, w_p=2.))
+
+
+def reference_local_stock(fixture, config, order_segments, cancel_segments, signatures, displayed):
+    from algobench.formal_pairing import PairCandidateBatchView
+    from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
+    from algobench.formal_response_engine import ArrayLocalBestPairReducer, CancelColumnarLookup, ScoredPairArrays
+    from algobench.formal_pair_native_stock import VALUE_NAMES
+    orders, cancels = fixture[:2]
+    integer, floating, counts = reference_stock_candidates(fixture, config, order_segments,
+        cancel_segments, True, 250000)
+    cancel, new = integer
+    data = dict(zip(VALUE_NAMES, floating))
+    data.update(cancel_order_id=orders.order_id[cancels.cancel_old_position[cancel]],
+        cancel_seq=cancels.cancel_seq[cancel], replacement_order_id=orders.order_id[new],
+        replacement_submit_seq=orders.submit_seq[new],
+        sequence_mode=np.where(orders.submit_seq[new] > cancels.cancel_seq[cancel], 'cancel_first', 'replace_first'),
+        price_gate_lane=np.where(np.isfinite(floating[2]), 'limit_tick', 'special_or_marketable'))
+    view = PairCandidateBatchView.from_arrays(data, metadata={})
+    prestate = pd.DataFrame(dict(event_leg='cancel',
+        action_order_id=orders.order_id[cancels.cancel_old_position], seq=cancels.cancel_seq))
+    context = SimpleNamespace(cancel_prestate=CancelColumnarLookup.from_event_prestate(prestate))
+    sink, cache, frames = PairReducerSink(PairReductionPlan(tuple(signatures))), {}, []
+    visible_by_id = dict(zip(orders.order_id.tolist(), displayed.tolist()))
+    for spec in signatures:
+        arrays = sink._score_view_signature_arrays(view, spec, component_cache=cache)
+        arrays = ScoredPairArrays({name:arrays.array(name) for name in (
+            'cancel_order_id', 'cancel_seq', 'replacement_order_id', 'replacement_submit_seq',
+            'abs_delta_t_seconds', 'time_similarity', 'quantity_similarity', 'price_similarity', 'edge_score')})
+        if spec.display_only:
+            columns = {name:arrays.array(name) for name in arrays.columns}
+            score = columns['edge_score'].copy()
+            visible = np.fromiter((visible_by_id[int(k)] for k in arrays.array('replacement_order_id')),
+                bool, arrays.num_rows)
+            score[~visible] = np.nan
+            columns['edge_score'] = score
+            arrays = ScoredPairArrays(columns)
+        reducer = ArrayLocalBestPairReducer()
+        reducer.bind_context(context)
+        reducer.consume_arrays(arrays)
+        frames.append(reducer.finish(stats=None).loc[:, ['cancel_order_id', 'cancel_seq',
+            'replacement_order_id', 'time_similarity', 'quantity_similarity', 'price_similarity', 'edge_score']])
+    return frames, counts
+
+
+def native_local_frames(fixture, signatures, indices, scores):
+    orders, cancels = fixture[:2]
+    frames = []
+    for position in range(len(signatures)):
+        selected = indices[0] == position
+        ci, ni = indices[1, selected], indices[2, selected]
+        frame = pd.DataFrame(dict(cancel_order_id=orders.order_id[cancels.cancel_old_position[ci]],
+            cancel_seq=cancels.cancel_seq[ci], replacement_order_id=orders.order_id[ni],
+            **dict(zip(('time_similarity', 'quantity_similarity', 'price_similarity', 'edge_score'), scores[:, selected]))))
+        frames.append(frame.sort_values(['cancel_order_id', 'cancel_seq', 'replacement_order_id'], kind='stable').reset_index(drop=True))
+    return frames
+
+
+@pytest.mark.parametrize('scrambled', [False, True])
+@pytest.mark.parametrize('code', ['000001', '600584'])
+def test_fused_native_local_plan_retains_current_winners_without_candidate_arrays(native_settings, scrambled, code):
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativeLocalReducerPlan
+    fixture = native_stock_fixture(code, scrambled)
+    orders, cancels, csr, quote, spread, projection = fixture
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+    order_segments, cancel_segments = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    specs, visible = local_stock_signatures(), np.arange(len(orders))%3 != 0
+    expected, expected_counts = reference_local_stock(fixture, config, order_segments, cancel_segments, specs, visible)
+    first = None
+    for bound in (7, 127, 10000):
+        with pair_native_execution(native_settings):
+            cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=order_segments,
+                cancel_segments=cancel_segments, cancel_spreads=spread, tick_projection=projection, config=config)
+            plan = NativeLocalReducerPlan(cursor, specs, order_displayed=visible)
+            assert plan.retained_bytes() <= native_settings.maximum_workspace_bytes
+            with pytest.raises(RuntimeError, match='leased'):
+                cursor.next(1)
+            with pytest.raises(RuntimeError, match='leased'):
+                cursor.close()
+            counts = np.zeros(15, np.int64)
+            while not cursor.finished:
+                current, _ = plan.advance(bound)
+                counts += current
+            indices, scores = plan.snapshot()
+            plan.close()
+            assert plan.retained_bytes() == 0
+            cursor.close()
+        np.testing.assert_array_equal(counts[:14], expected_counts[:14])
+        for position, (frame, result) in enumerate(zip(expected,
+                native_local_frames(fixture, specs, indices, scores), strict=True)):
+            comparison = frame_tolerance_comparison(frame, result)
+            assert comparison['passed'], (position, comparison)
+        if first is not None:
+            np.testing.assert_array_equal(first[0], indices)
+            np.testing.assert_array_equal(first[1].view(np.uint8), scores.view(np.uint8))
+        first = indices, scores
+
+
 @pytest.mark.parametrize('variant', ['native', 'px', 'act'])
 @pytest.mark.parametrize('definition', ['v3', 'v5'])
 def test_native_encoded_response_actions_preserve_all_arrays_audits_and_reasons(native_settings, variant, definition):
