@@ -229,11 +229,33 @@ def bbo_boundaries(before,after,settings=None):
             objectives = [[math.fsum(score-a['penalty']) for score in backend] for backend in scores]
             x,y = objectives[0];z,w = objectives[1]
             near = all(row['passed'] for row in consistency) and abs(x-y) <= 1e-12*max(abs(x),abs(y)) and abs(z-w) <= 1e-12*max(abs(z),abs(w))
+            matched = [dict(zip(axis,choice,strict=True)) for axis,choice in zip(axes,choices,strict=True)]
+            fields = ('action_ts','action_seq','cancel_order_id','replacement_submit_ts','replacement_submit_seq')
+            pooled = np.array([abs(row['edge_score']) for choice in choices for row in choice
+                if math.isfinite(row['edge_score']) and row['edge_score'] != 0])
+            median = float(np.median(pooled)) if len(pooled) else 0.
+            changed = []
+            for k in sorted(set(matched[0]) | set(matched[1])):
+                old,new = matched[0].get(k),matched[1].get(k)
+                if old is not None and new is not None and all(old[field] == new[field] for field in fields): continue
+                row = dict(event_id=k[0],side_code=k[1],replacement_order_id=k[2],reference=old,native=new,
+                    source_cross_score_pending=False)
+                if old is not None and new is not None:
+                    a0,a1,b0,b1 = [probes[backend][choice].get(k,math.nan)
+                        for backend,choice in ((0,0),(0,1),(1,0),(1,1))]
+                    source_near = all(math.isfinite(value) for value in (a0,a1,b0,b1)) and (
+                        abs(a0-a1) <= 1e-12*max(abs(a0),abs(a1),median)
+                        and abs(b0-b1) <= 1e-12*max(abs(b0),abs(b1),median))
+                    row.update(reference_source_scores=[a0,a1],native_source_scores=[b0,b1],
+                        reference_source_margin=a0-a1,native_source_margin=b1-b0,median_nonzero=median,
+                        source_boundary=source_near,probe_consistent_with_full_winner=all(c['passed'] for c in consistency))
+                    near = near and source_near
+                changed.append(row)
             record = dict(graph=number,complete_graph_edges=[a['complete_graph_edges'],b['complete_graph_edges']],
                 complete_graph_comparison_performed=False,selected_source_probe_consistency=consistency,
                 reference_objectives=objectives[0],native_objectives=objectives[1],reference_margin=x-y,
                 native_margin=w-z,boundary=near,source_cross_score_pending=0,
-                reference_selected=choices[0],native_selected=choices[1])
+                reference_selected=choices[0],native_selected=choices[1],changed_matches=changed)
             (records if near else defects).append(record)
             continue
         orders = [np.lexsort(data[:3][::-1]) for data in (a['data'],b['data'])]

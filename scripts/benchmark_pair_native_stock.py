@@ -232,7 +232,7 @@ def counterfactual_pair_choices(before,after,settings):
         execution.__dict__.clear()
 
 
-def run_szse(args, settings, ledger):
+def run_szse(args, settings, ledger, *, context_consumer=None, expected_inputs=None):
     from benchmark_production_pair_stock import read_matching_stock_input
     from algobench.config import load_config
     from algobench.formal_panel import FormalPanelConsumer, FORMAL_L2_COLUMNS_BY_TABLE, _dated_query_intervals
@@ -280,7 +280,8 @@ def run_szse(args, settings, ledger):
                 derived_scratch_root=args.hot/mode/'derived',derived_run_id='pair-native-single-stock',window_spec=window,
                 candidate_gate_config=gate.gate,frozen_gate_bundle_hash=gate.bundle_sha256,
                 replay_options=ReplayOptions(runtime['structural_calibration']['replay_options']['version'],True))
-        modes = (['python'] if args.reference_only else ['native'] if args.bounded_python else ['python','native'])
+        modes = (['native'] if context_consumer is not None else
+            ['python'] if args.reference_only else ['native'] if args.bounded_python else ['python','native'])
         rows,outputs,runners = {},{},{}
         for mode in modes:
             with pair_native_execution(settings if mode == 'native' else PairNativeExecution()):
@@ -288,9 +289,33 @@ def run_szse(args, settings, ledger):
                 runners[mode].prepare_profile(None)
         print(json.dumps(dict(phase='preflight_complete',manifest=str(manifest),registry=str(registry))),flush=True)
         queries = []
-        item,read_timing = measured(lambda:read_matching_stock_input(query,code=args.code,
+        item,read_timing = measured(lambda:read_matching_stock_input(query,code=args.code,expected=expected_inputs,
             telemetry_sink=lambda value:queries.append(asdict(value))))
         print(json.dumps(dict(phase='read_complete',date=args.date,code=args.code,input_rows=item.input_rows,queries=queries)),flush=True)
+        if context_consumer is not None:
+            import algobench.formal_engine as engine
+            class ContextReady(BaseException):
+                pass
+            calls = []
+            original = engine.produce_pair_candidate_stream
+            def capture_context(lifecycle,prestate,**kwargs):
+                calls.append(dict(lifecycle=lifecycle,prestate=prestate,kwargs=kwargs))
+                raise ContextReady()
+            engine.produce_pair_candidate_stream = capture_context
+            try:
+                with pair_native_execution(settings):
+                    try:
+                        runners['native'](item)
+                    except ContextReady:
+                        pass
+            finally:
+                engine.produce_pair_candidate_stream = original
+            if len(calls) != 1:
+                raise ValueError('boundary review did not capture one prepared pair context')
+            with pair_native_execution(settings):
+                diagnostic,timing = measured(lambda:context_consumer(calls[0]))
+            return dict(read=read_timing,queries=queries,diagnostic=diagnostic,diagnostic_timing=timing,
+                input_identity_matched=expected_inputs is not None,runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest())
         for mode in modes:
             print(json.dumps(dict(phase='stock',mode=mode,date=args.date,code=args.code)),flush=True)
             active = settings if mode == 'native' else PairNativeExecution()

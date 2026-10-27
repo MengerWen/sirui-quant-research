@@ -42,8 +42,17 @@ def export(source, output, *, bounded=False):
     source_fields = ('action_ts', 'action_seq', 'cancel_order_id',
         'replacement_submit_ts', 'replacement_submit_seq')
     for group in boundaries.get('bbo', {}).get('boundary_flips', []):
-        common = {key: value for key, value in group.items() if key != 'changed_matches'}
-        for row in group.get('changed_matches', []):
+        common = {key: value for key, value in group.items()
+            if key not in ('changed_matches','reference_selected','native_selected','selected_source_probe_consistency')}
+        changed = group.get('changed_matches')
+        if changed is None:
+            selections = [{(row['event_id'],0 if row['side'] == 'B' else 1,row['replacement_order_id']):row
+                for row in group.get(name,[])} for name in ('reference_selected','native_selected')]
+            changed = [dict(event_id=key[0],side_code=key[1],replacement_order_id=key[2],
+                reference=selections[0].get(key),native=selections[1].get(key),
+                source_cross_score_pending=key in selections[0] and key in selections[1])
+                for key in sorted(set(selections[0]) | set(selections[1]))]
+        for row in changed:
             old, new = row['reference'], row['native']
             if old is not None and new is not None and all(old[key] == new[key] for key in source_fields):
                 continue

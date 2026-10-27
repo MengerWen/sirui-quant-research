@@ -42,7 +42,8 @@ def worker(values):
         result = run_szse(args,settings,ledger)
     (hot/'result.json').write_text(json.dumps(result,ensure_ascii=False,default=encode)+'\n',encoding='utf-8')
     return dict(code=code,mode=mode,bits=result['native_bit_identity'],modes=result['modes'],
-        bounded_python=result['bounded_python'],queries=result['queries'],input_identity=result['input_identity'])
+        bounded_python=result['bounded_python'],queries=result['queries'],input_identity=result['input_identity'],
+        runtime_sha256=result['runtime_sha256'])
 
 
 def main():

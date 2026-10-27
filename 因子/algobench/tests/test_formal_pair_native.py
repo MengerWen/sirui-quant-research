@@ -933,6 +933,31 @@ def test_bbo_boundary_evidence_cross_checks_both_matching_objectives():
     assert not bbo_boundaries(a,b)['all_objective_margins_near_ties']
 
 
+def test_selected_bbo_sources_require_individual_near_ties_when_objective_gaps_cancel(monkeypatch):
+    import benchmark_pair_native_boundaries as review
+    def graph(cancel,scores):
+        rows = [dict(event_id=i,side='B',replacement_order_id=10+i,action_ts=cancel,
+            action_seq=cancel,cancel_order_id=cancel,replacement_submit_ts=0,
+            replacement_submit_seq=0,edge_score=score) for i,score in enumerate(scores)]
+        return dict(data=None,scores=None,penalty=0.,matches=pd.DataFrame(rows),complete_graph_edges=2)
+    old,new = graph(1,[.9,.5]),graph(2,[.5,.9])
+    values = {1:[.9,.5],2:[.5,.9]}
+    def probe(call,number,choices,settings,*,native):
+        return {(row['event_id'],0,row['replacement_order_id']):values[row['cancel_order_id']][row['event_id']]
+            for row in choices}
+    monkeypatch.setattr(review,'bbo_source_probe',probe)
+    result = review.bbo_boundaries(dict(bbo_graphs=[old]),dict(bbo_graphs=[new]),settings=object())
+    assert not result['all_objective_margins_near_ties'] and len(result['defects']) == 1
+    assert result['defects'][0]['reference_margin'] == result['defects'][0]['native_margin'] == 0
+    assert all(not row['source_boundary'] for row in result['defects'][0]['changed_matches'])
+    values = {1:[.7,.7],2:[.7,.7]}
+    old['matches']['edge_score'] = new['matches']['edge_score'] = .7
+    result = review.bbo_boundaries(dict(bbo_graphs=[old]),dict(bbo_graphs=[new]),settings=object())
+    assert result['all_objective_margins_near_ties'] and result['review_required']
+    assert all(row['source_boundary'] and row['reference_source_scores'] == [.7,.7]
+        and row['native_source_scores'] == [.7,.7] for row in result['boundary_flips'][0]['changed_matches'])
+
+
 def test_native_acceptance_proof_copies_preserve_original_references_and_checks(tmp_path):
     import hashlib
     from benchmark_pair_native_sources import local_compatibility_sources
