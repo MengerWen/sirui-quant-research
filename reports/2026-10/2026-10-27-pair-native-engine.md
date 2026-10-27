@@ -173,6 +173,12 @@ Windows 关闭开关的 F40/结构/原生批次为 74 通过、93 原生项跳�
 
 1,000,000 合成候选的当前线性 Numba/NumPy 参照 CPU 0.039304 秒、墙钟 0.039305 秒；C++ 为 CPU 0.015354 秒、墙钟 0.015355 秒，组件 CPU 约降 60.9%。完整计数与保留量均为 1,000,000；比较在计时外执行，见 [完整比较](2026-10-27-pair-native-engine-evidence/wenjie-f40-cpu-r05.json)和 [wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-f40-guard-r05.json)。这不是 F40 全链或真实单股提速结果。
 
+### E3：候选统计与校准直方图状态
+
+`dea6b6224cc698dadd1a726f6ac6613ce94acfe4` 已进入本机 main 并推送。wenjie 本线 worktree 已同步该版本，构建 `native-build-r28`；沪、深两个合成入口检查通过（2 项，0.51 秒）。复用评核覆盖 `PairStreamSummarySink`、`PairCandidateBatchView.pandas_row_hash_bytes`、`formal_numeric_hash` 和校准 sink 的 `export_state/merge_state`：字符串和输入列按现行算法逐股预哈希，C++ 共用原逐列组合公式，只导出每个 accepted row 的 8 字节指纹；不输出候选数值中间数组。校准直方图在 visitor 内累计，theta_qty 对唯一原距离用现行 numpy.log1p 后重新合并，保留当前统计定义。
+
+检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
+
 ### 待完成工作
 
 ### E3：确定性矩形稀疏匹配
@@ -183,6 +189,12 @@ Windows 22 通过、102 原生项跳过。wenjie/wangly 各通过 124 项（3.99
 
 221,594 条合成唯一边、500 个左节点和 2,000 个真实右节点（另有 dummy 列）的完整包装器 CPU：当前 Numba 0.000813363 秒，C++ 0.000733583 秒，约降 9.8%；墙钟分别 0.000814749/0.000734018 秒。这是一个小组件对照，不外推全局图构造和匹配总收益。[计时](2026-10-27-pair-native-engine-evidence/wenjie-matching-cpu-r06.json)、[guard](2026-10-27-pair-native-engine-evidence/wenjie-matching-guard-r06.json)保留完整证据。
 
+### E3：候选统计与校准直方图状态
+
+`dea6b6224cc698dadd1a726f6ac6613ce94acfe4` 已进入本机 main 并推送。wenjie 本线 worktree 已同步该版本，构建 `native-build-r28`；沪、深两个合成入口检查通过（2 项，0.51 秒）。复用评核覆盖 `PairStreamSummarySink`、`PairCandidateBatchView.pandas_row_hash_bytes`、`formal_numeric_hash` 和校准 sink 的 `export_state/merge_state`：字符串和输入列按现行算法逐股预哈希，C++ 共用原逐列组合公式，只导出每个 accepted row 的 8 字节指纹；不输出候选数值中间数组。校准直方图在 visitor 内累计，theta_qty 对唯一原距离用现行 numpy.log1p 后重新合并，保留当前统计定义。
+
+检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
+
 ### 待完成工作
 
 ### E3：split/merge 跨批有界状态
@@ -192,6 +204,12 @@ Windows 22 通过、102 原生项跳过。wenjie/wangly 各通过 124 项（3.99
 Windows 51 通过、108 原生项跳过。两台分别 159 通过（6.37/6.42 秒）；覆盖 split/merge、2/5/8 槽、跨批重复、NaN/inf/有符号零排序键、超 2^53 身份，保留行及全部状态字节一致。两台源码 SHA 为 `6d547c54c1677de64a39cc0f2d819d63e825f8975e74aab670c21ab7f106c0fa`、库 SHA 为 `63708dad2744e393b1089af1ad7af16066ca276180abbd16da2a5f00b348feda`。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r07.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r07.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-groups-guard-r07.json)。
 
 250,000 合成候选、2048 组、每组最多 5 槽：当前 Numba 状态更新 CPU 0.004174970 秒，C++ 0.002468596 秒，约降 40.9%；墙钟 0.004176769/0.002468849 秒。状态分配包含在两侧计时，输入准备和最终分组评分不在此组件边界内。全部状态浮点位和离散字段一致，边界翻转为空。[计时](2026-10-27-pair-native-engine-evidence/wenjie-groups-cpu-r07.json)、[guard](2026-10-27-pair-native-engine-evidence/wenjie-groups-guard-r07.json)。
+
+### E3：候选统计与校准直方图状态
+
+`dea6b6224cc698dadd1a726f6ac6613ce94acfe4` 已进入本机 main 并推送。wenjie 本线 worktree 已同步该版本，构建 `native-build-r28`；沪、深两个合成入口检查通过（2 项，0.51 秒）。复用评核覆盖 `PairStreamSummarySink`、`PairCandidateBatchView.pandas_row_hash_bytes`、`formal_numeric_hash` 和校准 sink 的 `export_state/merge_state`：字符串和输入列按现行算法逐股预哈希，C++ 共用原逐列组合公式，只导出每个 accepted row 的 8 字节指纹；不输出候选数值中间数组。校准直方图在 visitor 内累计，theta_qty 对唯一原距离用现行 numpy.log1p 后重新合并，保留当前统计定义。
+
+检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
 
 ### 待完成工作
 
@@ -219,6 +237,12 @@ Windows 64 通过、119 原生项跳过；两台各 183 通过（wenjie 5.13、w
 
 本次源码 SHA `87f087a72e9a78fd2807ba2dfde89ebd5caa315794038979e70e8b399f34875b`，库 SHA `6315920d10a742127f76fd7f3c72c837a7f667829c81dce961c3c4db19ef90ea`。[构建](2026-10-27-pair-native-engine-evidence/wangly-build-r10.json)、[计时与比较](2026-10-27-pair-native-engine-evidence/wangly-response-cpu-r10.json)、[guard](2026-10-27-pair-native-engine-evidence/wangly-response-guard-r10.json)保留实际版本与资源记录；首次 heavy_task 繁忙后按锁排队，未改动市场线运行检出。
 
+### E3：候选统计与校准直方图状态
+
+`dea6b6224cc698dadd1a726f6ac6613ce94acfe4` 已进入本机 main 并推送。wenjie 本线 worktree 已同步该版本，构建 `native-build-r28`；沪、深两个合成入口检查通过（2 项，0.51 秒）。复用评核覆盖 `PairStreamSummarySink`、`PairCandidateBatchView.pandas_row_hash_bytes`、`formal_numeric_hash` 和校准 sink 的 `export_state/merge_state`：字符串和输入列按现行算法逐股预哈希，C++ 共用原逐列组合公式，只导出每个 accepted row 的 8 字节指纹；不输出候选数值中间数组。校准直方图在 visitor 内累计，theta_qty 对唯一原距离用现行 numpy.log1p 后重新合并，保留当前统计定义。
+
+检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
+
 ### 待完成工作
 
 ### E3：响应窗口、触发排除与动作缓存
@@ -236,6 +260,12 @@ Windows 默认关闭检查 46 通过、126 原生项跳过；两台各 190 通�
 Windows 默认关闭检查 46 通过、128 原生项跳过；两台各 192 通过（wenjie 4.71 秒、wangly 5.00 秒）。新增 NaN/inf/正负零、超 2^53 序号与相同分数的规则选择检查；分数最大相对误差为 0，离散结果一致，边界翻转为空。250,000 合成行的现行 Numba CPU 0.001577775 秒、墙钟 0.001578698 秒，C++ 独立入口为 0.002582125/0.002583731 秒，CPU 增加约 63.7%。此结果不计作收益，单循环融合须再测包含调用与数组分配的整体边界。
 
 两台源码 SHA `85f65f2ee3c46e8679b6b987fd98a448ccdfd5d4a60fecf043364855a7506d63`、库 SHA `4d628473432d31606ef3fdacef3145f88502c0a9bed25aa3c0ac6b5a4c6bafa9` 相同。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r12.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r12.json)、[计时与比较](2026-10-27-pair-native-engine-evidence/wenjie-response-group-cpu-r12.json)、[wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-response-group-guard-r12.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-response-group-guard-r12.json)保留完整证据。
+
+### E3：候选统计与校准直方图状态
+
+`dea6b6224cc698dadd1a726f6ac6613ce94acfe4` 已进入本机 main 并推送。wenjie 本线 worktree 已同步该版本，构建 `native-build-r28`；沪、深两个合成入口检查通过（2 项，0.51 秒）。复用评核覆盖 `PairStreamSummarySink`、`PairCandidateBatchView.pandas_row_hash_bytes`、`formal_numeric_hash` 和校准 sink 的 `export_state/merge_state`：字符串和输入列按现行算法逐股预哈希，C++ 共用原逐列组合公式，只导出每个 accepted row 的 8 字节指纹；不输出候选数值中间数组。校准直方图在 visitor 内累计，theta_qty 对唯一原距离用现行 numpy.log1p 后重新合并，保留当前统计定义。
+
+检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
 
 ### 待完成工作
 
@@ -257,6 +287,12 @@ Windows 244 通过、139 原生项跳过；两台各 383 通过（wenjie 16.48 �
 
 状态更新分别约降 61%–64%、12%–24%、33%。含分配的区间入口此次为 wenjie 0.016016405/0.016496940 秒、wangly 0.095228971/0.039242516 秒，说明分配边界仍有明显波动；真实单股端到端必须包含它。哈希/事件图保留约 48.39 MB，区间与回退约 88.47 MB。全部 5 次采样、墙钟、有效核与分配入口见 [wenjie 计时](2026-10-27-pair-native-engine-evidence/wenjie-bbo-graph-cpu-r14.json)、[wangly 计时](2026-10-27-pair-native-engine-evidence/wangly-bbo-graph-cpu-r14.json)；[wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-bbo-state-guard-r14.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-bbo-state-guard-r14.json)记录指定版本与资源。
 
+### E3：候选统计与校准直方图状态
+
+`dea6b6224cc698dadd1a726f6ac6613ce94acfe4` 已进入本机 main 并推送。wenjie 本线 worktree 已同步该版本，构建 `native-build-r28`；沪、深两个合成入口检查通过（2 项，0.51 秒）。复用评核覆盖 `PairStreamSummarySink`、`PairCandidateBatchView.pandas_row_hash_bytes`、`formal_numeric_hash` 和校准 sink 的 `export_state/merge_state`：字符串和输入列按现行算法逐股预哈希，C++ 共用原逐列组合公式，只导出每个 accepted row 的 8 字节指纹；不输出候选数值中间数组。校准直方图在 visitor 内累计，theta_qty 对唯一原距离用现行 numpy.log1p 后重新合并，保留当前统计定义。
+
+检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
+
 ### 待完成工作
 
 ### E3：完整候选游标
@@ -270,6 +306,12 @@ Windows 默认关闭检查 73 通过、155 原生项跳过；两台各 260 通�
 5000 个合成订单、715 个撤单、415,798 个原始窗口候选，完整门槛保留 35,729，重叠后保留 31,258。含窗口准备和有界输出数组的当前 Python/Numba CPU 为 0.025007256 秒、墙钟 0.025007952 秒，C++ 数组核对入口为 0.033054505/0.033052355 秒，CPU 增加约 32.2%。该边界包含未取消的输出分配与拼接，不能计为最终引擎的性能收益；无候选数组的 reducer 融合后须再测完整单股。
 
 两台源码 SHA `e7100710c4e3a8c56eb014ee87bf3cc0a0bfbc0a7eb241b4bfbdbfde4f3e49fb`、库 SHA `07fdabfc9b425032c6eefc84b22d0fdf356f50e49c9496e13fd9933594c9509f` 相同。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r15.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r15.json)、[完整比较与计数](2026-10-27-pair-native-engine-evidence/wangly-candidate-cpu-r15.json)、[wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-stock-candidate-guard-r15.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-stock-candidate-guard-r15.json)保留指定版本与资源。
+
+### E3：候选统计与校准直方图状态
+
+`dea6b6224cc698dadd1a726f6ac6613ce94acfe4` 已进入本机 main 并推送。wenjie 本线 worktree 已同步该版本，构建 `native-build-r28`；沪、深两个合成入口检查通过（2 项，0.51 秒）。复用评核覆盖 `PairStreamSummarySink`、`PairCandidateBatchView.pandas_row_hash_bytes`、`formal_numeric_hash` 和校准 sink 的 `export_state/merge_state`：字符串和输入列按现行算法逐股预哈希，C++ 共用原逐列组合公式，只导出每个 accepted row 的 8 字节指纹；不输出候选数值中间数组。校准直方图在 visitor 内累计，theta_qty 对唯一原距离用现行 numpy.log1p 后重新合并，保留当前统计定义。
+
+检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
 
 ### 待完成工作
 
@@ -361,6 +403,12 @@ Windows 48 通过、243 原生项跳过（24.05 秒）。wenjie 五项定向检�
 250,000 个合成区间、65,536 个点，当前参照 CPU 0.048864717 秒、墙钟 0.048868019 秒，C++ 为 0.019084866/0.019083574 秒，CPU 约降 60.9%。两名赢家均为 int64，E1 全部精确一致，离散身份 SHA 同为 `9d70b1a6e5aed48761622270af7eba369bc15ade61032f87c2e4b3cee99d39a0`，无边界翻转。
 
 源码 SHA `47a5a2721abebac907a8115b891ca7eae67f80a60a277fa5be9d5451e6de136e`，库 SHA `a149b4a9e785837bf2f6712dae1b2ae0b5f2b4d6292364dfa9dfc5785dc968ba`。[比较与 CPU](2026-10-27-pair-native-engine-evidence/wenjie-f42-interval-r27.json)、[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r27.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r27.json)、[wangly 补齐检查](2026-10-27-pair-native-engine-evidence/wangly-fused-catchup-test-r27.txt)。guard 分别为 `pair-engine-f42-interval-r27_20261027T112134Z_2101fbe2ef934b58a7deccc6f1f83383.json`、`pair-engine-fused-catchup-r27_20261027T112202Z_3273a6d3066645aa9e9d4571d0e19a94.json`，位于各账户 `hdd-store/outputs/sirui/algobench/reports/guard/`。
+
+### E3：候选统计与校准直方图状态
+
+`dea6b6224cc698dadd1a726f6ac6613ce94acfe4` 已进入本机 main 并推送。wenjie 本线 worktree 已同步该版本，构建 `native-build-r28`；沪、深两个合成入口检查通过（2 项，0.51 秒）。复用评核覆盖 `PairStreamSummarySink`、`PairCandidateBatchView.pandas_row_hash_bytes`、`formal_numeric_hash` 和校准 sink 的 `export_state/merge_state`：字符串和输入列按现行算法逐股预哈希，C++ 共用原逐列组合公式，只导出每个 accepted row 的 8 字节指纹；不输出候选数值中间数组。校准直方图在 visitor 内累计，theta_qty 对唯一原距离用现行 numpy.log1p 后重新合并，保留当前统计定义。
+
+检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
 
 ### 待完成工作
 
