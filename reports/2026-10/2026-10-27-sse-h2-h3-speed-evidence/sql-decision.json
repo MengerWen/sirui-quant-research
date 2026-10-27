@@ -1,0 +1,50 @@
+{
+  "grades": {
+    "2": {
+      "rows": 37403528,
+      "seconds": 104.01889161579311,
+      "throughput": 359583.98920606315,
+      "queries": 194,
+      "mean_sql_return_seconds": 0.7160239451440032,
+      "dates": [
+        "2024-02-22",
+        "2025-02-10",
+        "2026-06-10"
+      ]
+    },
+    "3": {
+      "rows": 38237885,
+      "seconds": 73.37994105368853,
+      "throughput": 521094.5178059383,
+      "queries": 197,
+      "mean_sql_return_seconds": 0.5541686014116264,
+      "dates": [
+        "2024-04-24",
+        "2024-11-25",
+        "2026-06-04"
+      ]
+    },
+    "4": {
+      "rows": 43111973,
+      "seconds": 84.30742026120424,
+      "throughput": 511366.2933396486,
+      "queries": 200,
+      "mean_sql_return_seconds": 0.7581531099509448,
+      "dates": [
+        "2024-09-27",
+        "2025-12-18",
+        "2026-05-19"
+      ]
+    }
+  },
+  "gain_4_over_3": -0.018668829039404033,
+  "stopped": true,
+  "selected_limit": 3,
+  "configuration": {
+    "schema": "sirui-account-sql-v1",
+    "uid": 1005,
+    "limit": 3,
+    "previous_limit": 4,
+    "configured_at_unix": 1793073706.7166553
+  }
+}

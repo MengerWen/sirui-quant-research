@@ -1,0 +1,151 @@
+{
+  "source": "original_r2_daily_stock_cpu_includes_independent_external_certification",
+  "same_method_as_calibration": false,
+  "proxy_cpu_pearson": 0.933425991922591,
+  "total_cpu_seconds": 30584.080614188002,
+  "sample_size_backtests": [
+    {
+      "dates": 1,
+      "selected": [
+        "2024-04-01"
+      ],
+      "historical_total_cpu_estimate": 26954.541716061412,
+      "relative_error": -0.11867412147883372
+    },
+    {
+      "dates": 2,
+      "selected": [
+        "2024-04-01",
+        "2026-05-06"
+      ],
+      "historical_total_cpu_estimate": 29897.64280920073,
+      "relative_error": -0.022444284451330954
+    },
+    {
+      "dates": 3,
+      "selected": [
+        "2024-04-01",
+        "2026-04-01",
+        "2026-05-06"
+      ],
+      "historical_total_cpu_estimate": 32443.19169624651,
+      "relative_error": 0.06078688797321785
+    },
+    {
+      "dates": 4,
+      "selected": [
+        "2024-04-01",
+        "2025-01-02",
+        "2025-10-09",
+        "2026-05-06"
+      ],
+      "historical_total_cpu_estimate": 29685.66825615715,
+      "relative_error": -0.029375163156419193
+    },
+    {
+      "dates": 5,
+      "selected": [
+        "2024-04-01",
+        "2025-07-01",
+        "2026-04-01",
+        "2026-06-01",
+        "2026-05-06"
+      ],
+      "historical_total_cpu_estimate": 32472.510246889608,
+      "relative_error": 0.061745509257700615
+    }
+  ],
+  "observations": [
+    {
+      "date": "2024-07-01",
+      "proxy": 31526539,
+      "stock_cpu_seconds": 1010.5944365400001,
+      "events": 6127618,
+      "source_sha256": "7c19593a2a29f1485f165a9adc6c8bf6bbc6cdc30fc2df2997855bdf94e144c6"
+    },
+    {
+      "date": "2024-01-02",
+      "proxy": 33829442,
+      "stock_cpu_seconds": 1270.8702983660003,
+      "events": 7977528,
+      "source_sha256": "7bb5f53b7f6854eb7924f41eb08f194175e8d8791a192170c80c7a5e2c3da81e"
+    },
+    {
+      "date": "2024-04-01",
+      "proxy": 37014374,
+      "stock_cpu_seconds": 1379.1039221919998,
+      "events": 8796391,
+      "source_sha256": "3a94daa02e61940b5c5c5176f858cb5d8c48374283afc0fa15da367852ecd4a9"
+    },
+    {
+      "date": "2025-04-01",
+      "proxy": 40282106,
+      "stock_cpu_seconds": 1558.7310291720007,
+      "events": 9769025,
+      "source_sha256": "f8373e433eb10687b23ee6a358e18b1f3627ebc51fbd2cb305cef7e08dcfd190"
+    },
+    {
+      "date": "2025-07-01",
+      "proxy": 42258284,
+      "stock_cpu_seconds": 1876.7092539799994,
+      "events": 10389223,
+      "source_sha256": "e6ef6485c6a6370b045fb6a0e5710e1db08b227f6a9aca5c3f0aae5a54e8fbd3"
+    },
+    {
+      "date": "2025-01-02",
+      "proxy": 49327827,
+      "stock_cpu_seconds": 1579.9125717180002,
+      "events": 9570129,
+      "source_sha256": "0321c3171946d504232d993f3e4e2c906d91ef58518f2b490c1d146c9c1192ea"
+    },
+    {
+      "date": "2026-04-01",
+      "proxy": 57699494,
+      "stock_cpu_seconds": 2989.135530295,
+      "events": 17526208,
+      "source_sha256": "f1864c817a1eb5e150dd553ced387ff323841f849b4bd8017da5adc0fcc028d6"
+    },
+    {
+      "date": "2026-01-05",
+      "proxy": 61844976,
+      "stock_cpu_seconds": 3056.9942502660006,
+      "events": 15854658,
+      "source_sha256": "e08bbcbe30a2ce7dbdef10237d298b7d56776bdd19238ec39ea761cba21e3994"
+    },
+    {
+      "date": "2025-10-09",
+      "proxy": 64789167,
+      "stock_cpu_seconds": 3069.2980109259997,
+      "events": 16221124,
+      "source_sha256": "e94e0b1606fd0359ec9df6c3c8d4c9236910e2b86161d653dd25f46ce1ec4d7c"
+    },
+    {
+      "date": "2026-06-01",
+      "proxy": 73880211,
+      "stock_cpu_seconds": 3343.2418488009994,
+      "events": 20141762,
+      "source_sha256": "b97edc30cab1cd7df2ca580f2526e46a16853b5814da3cdd7c2450670805dca8"
+    },
+    {
+      "date": "2026-06-30",
+      "proxy": 74838899,
+      "stock_cpu_seconds": 3289.076879646,
+      "events": 18948950,
+      "source_sha256": "531080285ad06d16ccb8c8606d4e9c1997c8d090a9565711e8f562f7f3e44d54"
+    },
+    {
+      "date": "2026-05-06",
+      "proxy": 77113724,
+      "stock_cpu_seconds": 3337.4430188799993,
+      "events": 20191001,
+      "source_sha256": "6bbd8b80f44d6d02171c9b38b3fad8ae405f33090f99b12a4d19087f7aa257e7"
+    },
+    {
+      "date": "2024-10-08",
+      "proxy": 79039704,
+      "stock_cpu_seconds": 2822.969563406,
+      "events": 19006213,
+      "source_sha256": "f750522674d6b63cb927b3590f2b4110de450ef38d6512a0099b8464a7f1acdc"
+    }
+  ]
+}

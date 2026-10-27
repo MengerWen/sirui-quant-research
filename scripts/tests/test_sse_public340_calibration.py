@@ -45,6 +45,26 @@ def test_d8_selects_rank_451_only_after_all_first_pass_receipts():
         job.select_full_period_p75(rows[:-1])
 
 
+def test_determinism_check_uses_one_worker_and_reversed_sixteen_worker_order(tmp_path,monkeypatch):
+    from copy import deepcopy
+    codes=['600000','600001']
+    rows=[dict(code=code,status='passed',support_identity={'x':{'sha256':'a'*64}}) for code in codes]
+    calls=[]
+    def run(function,order,**kwargs):
+        calls.append((kwargs['max_workers'],list(order)))
+        return deepcopy(rows),{'wall_seconds':0.}
+    monkeypatch.setattr(job.adapter,'pool_run',run)
+    monkeypatch.setattr(job,'STATE',{'hot':tmp_path})
+    proof=job.check_day_determinism(codes,rows)
+    assert proof['passed'] and calls==[(1,codes),(16,list(reversed(codes)))]
+    def changed(function,order,**kwargs):
+        other=deepcopy(rows);other[0]['support_identity']['x']['sha256']='b'*64
+        return other,{'wall_seconds':0.}
+    monkeypatch.setattr(job.adapter,'pool_run',changed)
+    with pytest.raises(ValueError,match='determinism differs'):
+        job.check_day_determinism(codes,rows)
+
+
 def test_daily_pack_keeps_every_stock_and_dual_variant_support(tmp_path):
     campaign=object.__new__(job.Calibration)
     campaign.a=SimpleNamespace(expected_revision='a'*40)
