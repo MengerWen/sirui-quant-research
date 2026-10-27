@@ -12,6 +12,7 @@ import pytest
 from algobench.formal_pair_native import (
     PairNativeExecution, NativePairLibrary, current_pair_native_execution, pair_native_execution,
     score_many, local_best_offsets, _thread_slots, filter_window,
+    submit_pair_task, score_workspace_bytes,
 )
 from algobench.formal_pair_reducers import PairScoreSignature
 from algobench.formal_pairing import score_candidate_components, _filter_time_pair_window_chunk
@@ -89,6 +90,36 @@ def test_loader_rejects_changed_build_contract_before_loading_code(tmp_path):
         flags=['-ffast-math'], compiler_version='g++')))
     with pytest.raises(ValueError, match='contract'):
         NativePairLibrary(manifest)
+
+
+def test_thread_tasks_inherit_execution_context_without_leaking_to_later_tasks():
+    from concurrent.futures import ThreadPoolExecutor
+    settings = PairNativeExecution(enabled=True, build_manifest='explicit-build', ledger=Ledger(1))
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        with pair_native_execution(settings):
+            future = submit_pair_task(executor, current_pair_native_execution)
+        assert future.result() is settings
+        assert not submit_pair_task(executor, current_pair_native_execution).result().enabled
+
+
+@pytest.mark.parametrize('arrow', [False, True])
+def test_contiguous_view_slice_borrows_arrays_and_preserves_integer_identity(arrow):
+    import pyarrow as pa
+    from algobench.formal_pairing import PairCandidateBatchView
+    ids = np.arange(5, dtype=np.int64)+2**62
+    if arrow:
+        source = PairCandidateBatchView.create(pa.record_batch({'replacement_order_id': ids}), metadata={'code':'x'})
+    else:
+        source = PairCandidateBatchView.from_arrays({'replacement_order_id': ids}, metadata={'code':'x'})
+    values = source.array('replacement_order_id')
+    tile = source.slice(1, 3)
+    assert tile.num_rows == 3 and tile.metadata == source.metadata
+    np.testing.assert_array_equal(tile.array('replacement_order_id'), ids[1:4])
+    assert np.shares_memory(values, tile.array('replacement_order_id'))
+    assert not tile.array('replacement_order_id').flags.writeable
+    for offset, length in ((-1, 1), (1, 5), (5, 1)):
+        with pytest.raises(ValueError, match='outside'):
+            source.slice(offset, length)
 
 
 @pytest.mark.parametrize('power', [.5, 1., 2.])
@@ -173,11 +204,14 @@ def test_window_resume_and_rejection_counts_match_reference(native_settings, lim
             cursor, offset = actual[2:4]
 
 
-def test_stream_sink_matches_current_python_winners_and_group_outputs(native_settings, tmp_path):
+@pytest.mark.parametrize('tile_rows', [None, 1, 3])
+def test_stream_sink_matches_current_python_winners_and_group_outputs(native_settings, tmp_path, tile_rows):
     from test_formal_pair_reducers import _store, _artifacts
     from algobench.formal_pair_reducers import PairReducerSink
     lifecycle, prestate, store, seed = _store(tmp_path, replacements=9, include_groups=True)
     sinks = [PairReducerSink(seed.plan, response_execution_mode='optimized') for _ in range(2)]
+    if tile_rows is not None:
+        native_settings = replace(native_settings, maximum_workspace_bytes=score_workspace_bytes(tile_rows, len(seed.plan.signatures)))
     for sink in sinks:
         sink.bind_context(_artifacts(lifecycle, prestate, store))
     for batch in store.iter_record_batches():
@@ -197,7 +231,9 @@ def test_stream_sink_matches_current_python_winners_and_group_outputs(native_set
             assert a[spec].keys() == b[spec].keys()
             for key in a[spec]:
                 assert frame_tolerance_comparison(a[spec][key], b[spec][key])['passed']
-    assert right.telemetry_details['native_pair_engine']['score_calls'] == store.stats.batch_count
+    assert right.telemetry_details['accepted_batch_count'] == store.stats.batch_count
+    assert right.telemetry_details['accepted_pair_rows'] == store.stats.accepted_pair_count
+    assert right.telemetry_details['native_pair_engine']['score_calls'] >= store.stats.batch_count
 
 
 @pytest.mark.parametrize('own', [True, False])

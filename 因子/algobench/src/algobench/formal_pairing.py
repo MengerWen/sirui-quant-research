@@ -2632,6 +2632,17 @@ class PairCandidateBatchView:
             metadata=self.metadata,
         )
 
+    def slice(self, offset: int, length: int) -> "PairCandidateBatchView":
+        """按原行序借用连续区间，保留 Arrow buffer 与已有惰性列。"""
+        if (type(offset) is not int or type(length) is not int or offset < 0
+                or length < 0 or offset + length > self.num_rows):
+            raise ValueError("pair candidate slice is outside the row axis")
+        arrays = {name: values[offset:offset+length] for name, values in self._arrays.items()}
+        return PairCandidateBatchView(
+            batch=None if self.batch is None else self.batch.slice(offset, length),
+            metadata=self.metadata, _arrays=arrays, _num_rows=length,
+        )
+
     def pandas_row_hash_bytes(
         self,
         columns: Sequence[str],

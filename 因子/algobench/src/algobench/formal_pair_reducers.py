@@ -21,7 +21,8 @@ except ImportError:  # pragma: no cover - no-Numba developer environments.
 
 from .formal_exactness import frame_exactness_identity, frame_exactness_identities, identities_sha256
 from .formal_pair_batch_execution import current_pair_batch_execution, parallel_batch_slot
-from .formal_pair_native import current_pair_native_execution, current_native_library, score_many
+from .formal_pair_native import (current_pair_native_execution, current_native_library,
+    score_many, score_workspace_bytes, submit_pair_task)
 from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
     PAIR_CANDIDATE_DERIVED_COLUMNS,
@@ -2109,6 +2110,21 @@ class PairReducerSink:
         self.consume_view(PairCandidateBatchView.create(batch, metadata={}))
 
     def consume_view(self, view: PairCandidateBatchView) -> None:
+        settings = current_pair_native_execution()
+        if settings.enabled and self.plan.signatures:
+            tile_rows = settings.maximum_workspace_bytes // score_workspace_bytes(1, len(self.plan.signatures))
+            if tile_rows < 1:
+                raise MemoryError("native pair score cannot fit one row in the configured workspace")
+            if view.num_rows > tile_rows:
+                # 内部切分保持输入批计数，状态更新仍按原候选顺序。
+                self._accepted_batch_count += 1
+                self._native_score_subtiles = True
+                try:
+                    for offset in range(0, view.num_rows, tile_rows):
+                        self.consume_view(view.slice(offset, min(tile_rows, view.num_rows-offset)))
+                finally:
+                    self._native_score_subtiles = False
+                return
         expected_dataframe_transforms = (
             len(self.plan.transform_specs)
             - len(self._array_response_identities)
@@ -2118,7 +2134,8 @@ class PairReducerSink:
             != expected_dataframe_transforms
         ):
             raise RuntimeError("pair transform reducers have no bound artifact context")
-        self._accepted_batch_count += 1
+        if not getattr(self, '_native_score_subtiles', False):
+            self._accepted_batch_count += 1
         self._accepted_pair_rows += int(view.num_rows)
         if {"price_gate_lane", "special_marketability_tick_gap"}.issubset(view.column_names):
             lane = np.asarray(view.array("price_gate_lane"))
@@ -2571,7 +2588,7 @@ class PairReducerSink:
                                     if name in arrays.columns:
                                         arrays.array(name)
                             with ThreadPoolExecutor(max_workers=2, thread_name_prefix="pair-batch") as pool:
-                                futures = [pool.submit(collector.consume, arrays) for collector, arrays in collectors]
+                                futures = [submit_pair_task(pool, collector.consume, arrays) for collector, arrays in collectors]
                                 response_error = None
                                 try:
                                     response = self._response_evaluator.evaluate(view, response_arrays)
@@ -2916,7 +2933,7 @@ class PairReducerSink:
             positions = getattr(projection, 'positions', None)
             selected = slice(None) if positions is None else positions
             return ScoredPairArrays(columns=_ScoredPairColumns(columns,
-                {name: values[selected] for name, values in native_components.items()}))
+                {name: _readonly_array(values[selected]) for name, values in native_components.items()}))
         # Each score signature retains its selected quantity distance, matching
         # the materialized scorer schema. The shared projection keeps both.
         wall_distance = np.asarray(

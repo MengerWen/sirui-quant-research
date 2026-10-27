@@ -24,6 +24,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from . import formal_pairing as pairing
+from .formal_pair_native import submit_pair_task
 from .formal_price_units import (
     PRICE_UNIT_SEMANTICS,
     QuoteTickMetadata,
@@ -1207,7 +1208,7 @@ def produce_pair_candidate_stream(
                         )
                     else:
                         pending.append(
-                            executor.submit(
+                            submit_pair_task(executor,
                                 build_candidate_batch,
                                 cancel_positions,
                                 replacement_positions,

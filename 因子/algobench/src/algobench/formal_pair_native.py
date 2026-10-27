@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from contextvars import ContextVar
+from contextvars import ContextVar, copy_context
 import ctypes as ct
 from dataclasses import dataclass
 from functools import lru_cache
@@ -47,6 +47,15 @@ class PairNativeExecution:
 
 def current_pair_native_execution():
     return _ACTIVE.get() or PairNativeExecution()
+
+
+def submit_pair_task(executor, function, *args, **kwargs):
+    """每次提交复制任务上下文，线程中的执行开关与资源账本保持一致。"""
+    return executor.submit(copy_context().run, function, *args, **kwargs)
+
+
+def score_workspace_bytes(rows, signature_count):
+    return rows * (signature_count * 4 * 8 + len(_FLOAT_INPUTS) * 8 + 2)
 
 
 @contextmanager
@@ -159,7 +168,7 @@ def score_many(columns, signatures):
     settings, native = current_pair_native_execution(), current_native_library()
     signatures = tuple(signatures)
     rows = len(columns['abs_delta_t_seconds'])
-    workspace = rows * (len(signatures) * 4 * 8 + len(_FLOAT_INPUTS) * 8 + 2)
+    workspace = score_workspace_bytes(rows, len(signatures))
     if workspace > settings.maximum_workspace_bytes:
         raise MemoryError('native pair score workspace exceeds the configured bound')
     arrays = [_array(columns[name], np.float64, rows) for name in _FLOAT_INPUTS]
