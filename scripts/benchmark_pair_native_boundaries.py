@@ -199,6 +199,27 @@ def bbo_boundaries(before,after,settings=None):
     records,defects,comparisons = [],[],[]
     def key(row): return int(row.event_id),0 if row.side == 'B' else 1,int(row.replacement_order_id)
     for number,(a,b) in enumerate(zip(left,right,strict=True)):
+        if a['data'] is None or b['data'] is None:
+            if settings is None: raise ValueError('selected matching evidence requires explicit native settings')
+            choices = [graph['matches'].to_dict('records') for graph in (a,b)]
+            probes = [[bbo_source_probe(after,number,choice,settings,native=native)
+                for choice in choices] for native in (False,True)]
+            axes = [[(int(row['event_id']),0 if row['side'] == 'B' else 1,int(row['replacement_order_id']))
+                for row in choice] for choice in choices]
+            scores = [[np.array([probes[backend][choice].get(k,math.nan) for k in axes[choice]])
+                for choice in (0,1)] for backend in (0,1)]
+            consistency = [frame_tolerance_comparison(pd.DataFrame({'score':[row['edge_score'] for row in choices[i]]}),
+                pd.DataFrame({'score':scores[i][i]})) for i in (0,1)]
+            objectives = [[math.fsum(score-a['penalty']) for score in backend] for backend in scores]
+            x,y = objectives[0];z,w = objectives[1]
+            near = all(row['passed'] for row in consistency) and abs(x-y) <= 1e-12*max(abs(x),abs(y)) and abs(z-w) <= 1e-12*max(abs(z),abs(w))
+            record = dict(graph=number,complete_graph_edges=[a['complete_graph_edges'],b['complete_graph_edges']],
+                complete_graph_comparison_performed=False,selected_source_probe_consistency=consistency,
+                reference_objectives=objectives[0],native_objectives=objectives[1],reference_margin=x-y,
+                native_margin=w-z,boundary=near,source_cross_score_pending=0,
+                reference_selected=choices[0],native_selected=choices[1])
+            (records if near else defects).append(record)
+            continue
         orders = [np.lexsort(data[:3][::-1]) for data in (a['data'],b['data'])]
         keys = [graph['data'][:3,order].T.copy() for graph,order in zip((a,b),orders,strict=True)]
         if not np.array_equal(keys[0],keys[1]):

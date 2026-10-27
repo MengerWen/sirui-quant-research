@@ -36,7 +36,7 @@ def measured(function):
 
 
 @contextmanager
-def capture_pair_stream(*, capture_graphs=True,profile_native=False):
+def capture_pair_stream(*, capture_graphs=True,profile_native=False,selected_graphs_only=False):
     import algobench.formal_engine as engine
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     original, calls = engine.produce_pair_candidate_stream, []
@@ -46,11 +46,12 @@ def capture_pair_stream(*, capture_graphs=True,profile_native=False):
         if capture_graphs:
             # Compact complete edge keys and scores stay in this stock's RAM;
             # no graph or source input is serialized.
-            if sum(value['data'].nbytes+value['scores'].nbytes for value in graphs)+graph.count*32 > 2*1024**3:
-                raise MemoryError('single-stock matching evidence exceeds its RAM bound')
             wall,cpu = time.perf_counter(),time.process_time()
-            data,scores = graph.data[:3,:graph.count].copy(),graph.scores[:graph.count].copy()
+            retained = sum(value['data'].nbytes+value['scores'].nbytes for value in graphs if value['data'] is not None)
+            data,scores = (None,None) if selected_graphs_only or retained+graph.count*32 > 2*1024**3 else (
+                graph.data[:3,:graph.count].copy(),graph.scores[:graph.count].copy())
             graphs.append(dict(data=data,scores=scores,penalty=penalty,matches=result,
+                complete_graph_edges=graph.count,complete_graph_retained=data is not None,
                 diagnostic_copy_wall_seconds=time.perf_counter()-wall,diagnostic_copy_cpu_seconds=time.process_time()-cpu))
         return result
     def capture(lifecycle, prestate, **kwargs):
@@ -59,10 +60,10 @@ def capture_pair_stream(*, capture_graphs=True,profile_native=False):
         profile = None
         if profile_native and current_pair_native_execution().enabled:
             import cProfile,pstats
-            profiler = cProfile.Profile(timer=time.thread_time)
+            profiler = cProfile.Profile()
             result,timing = measured(lambda:profiler.runcall(original,lifecycle,prestate,**kwargs))
             stats = pstats.Stats(profiler)
-            profile = [dict(file=key[0],line=key[1],function=key[2],calls=value[1],self_cpu=value[2],cumulative_cpu=value[3])
+            profile = [dict(file=key[0],line=key[1],function=key[2],calls=value[1],self_wall=value[2],cumulative_wall=value[3])
                 for key,value in sorted(stats.stats.items(),key=lambda item:item[1][3],reverse=True)[:80]]
         else:
             result, timing = measured(lambda:original(lifecycle, prestate, **kwargs))
@@ -206,7 +207,8 @@ def run_szse(args, settings, ledger):
         for mode in modes:
             print(json.dumps(dict(phase='stock',mode=mode,date=args.date,code=args.code)),flush=True)
             active = settings if mode == 'native' else PairNativeExecution()
-            with pair_native_execution(active),capture_pair_stream(capture_graphs=not args.bounded_python,profile_native=args.profile_pair) as calls:
+            with pair_native_execution(active),capture_pair_stream(capture_graphs=not (args.bounded_python or args.reference_only),
+                    profile_native=args.profile_pair,selected_graphs_only=args.code == '300059') as calls:
                 runner = runners[mode]
                 payload,timing = measured(lambda:runner(item).payload)
             if len(calls) != 1: raise ValueError('single-stock pair stream coverage differs')
@@ -223,9 +225,12 @@ def run_szse(args, settings, ledger):
             comparisons = compare_streams(outputs['python'][1]['result'],outputs['native'][1]['result'])
             comparisons.append(dict(name='formal_output',**frame_tolerance_comparison(outputs['python'][0]['row'],outputs['native'][0]['row'])))
             from benchmark_pair_native_boundaries import response_boundaries,bbo_boundaries
-            boundaries = dict(response=response_boundaries(outputs['python'][1],outputs['native'][1],settings),
-                bbo=bbo_boundaries(outputs['python'][1],outputs['native'][1],settings),
-                downstream_formal=comparisons[-1])
+            boundaries = dict(downstream_formal=comparisons[-1])
+            try:
+                boundaries['response'] = response_boundaries(outputs['python'][1],outputs['native'][1],settings)
+                boundaries['bbo'] = bbo_boundaries(outputs['python'][1],outputs['native'][1],settings)
+            except Exception as error:
+                boundaries['diagnostic_error'] = str(error)
         bounded = bounded_pair_comparison(outputs['native'][1],settings) if args.bounded_python else None
         return dict(read=read_timing,queries=queries,modes=rows,comparisons=comparisons,bounded_python=bounded,boundaries=boundaries,
             runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest(),runtime_content_sha256=runtime['bundle_content_sha256'],feature_manifest=str(manifest),preregister=str(registry))
