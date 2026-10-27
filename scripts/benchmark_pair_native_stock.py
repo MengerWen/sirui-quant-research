@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from copy import copy
 from contextlib import contextmanager
 from dataclasses import asdict, fields, replace
 import hashlib
@@ -35,12 +36,47 @@ def measured(function):
         memory_current_bytes=after['memory_bytes'])
 
 
+def frame_bit_identity(frame):
+    import pyarrow as pa
+    frame = frame.copy(deep=False)
+    frame.attrs = {}
+    table = pa.Table.from_pandas(frame,preserve_index=True)
+    output = pa.BufferOutputStream()
+    with pa.ipc.new_stream(output,table.schema) as writer: writer.write_table(table)
+    return hashlib.sha256(output.getvalue()).hexdigest()
+
+
+def stream_bit_identity(stream):
+    result = {}
+    for number,value in enumerate(stream.sink_results):
+        if not isinstance(value,PairReductionResult):
+            if hasattr(value,'logical_fingerprint'):
+                result[f'{number}/candidate_fingerprint'] = value.logical_fingerprint
+            continue
+        for name in ('local_best','transformed_local_best'):
+            for key,frame in getattr(value,name).items(): result[f'{number}/{name}/{key!r}'] = frame_bit_identity(frame)
+        for name in ('split_groups','merge_groups'):
+            for key,view in getattr(value,name).items(): result[f'{number}/{name}/{key!r}'] = frame_bit_identity(view._frame)
+        for key,rows in value.burst_evidence.items():
+            result[f'{number}/burst/{key!r}'] = frame_bit_identity(pd.DataFrame(rows,columns=('order_ids','score','anchor_ts','kind')))
+        for key,bbo in value.bbo_results.items():
+            result[f'{number}/bbo_matches/{key!r}'] = frame_bit_identity(bbo.matches)
+            result[f'{number}/bbo_support/{key!r}'] = hashlib.sha256(bbo.best_positive.tobytes()).hexdigest()
+    return result
+
+
 @contextmanager
 def capture_pair_stream(*, capture_graphs=True,profile_native=False,selected_graphs_only=False):
     import algobench.formal_engine as engine
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     original, calls = engine.produce_pair_candidate_stream, []
     original_match, graphs = BboEdgeAccumulator.match, []
+    original_prepare = engine._StockDayExecution._prepare_scorers
+    def prepare(execution):
+        if calls:
+            calls[-1]['execution_snapshot'] = {name:copy(value) if isinstance(value,(dict,list)) else value
+                for name,value in execution.__dict__.items()}
+        return original_prepare(execution)
     def match(graph, ts, seq, penalty, **kwargs):
         result = original_match(graph,ts,seq,penalty,**kwargs)
         if capture_graphs:
@@ -71,11 +107,13 @@ def capture_pair_stream(*, capture_graphs=True,profile_native=False,selected_gra
         return result
     engine.produce_pair_candidate_stream = capture
     BboEdgeAccumulator.match = match
+    engine._StockDayExecution._prepare_scorers = prepare
     try:
         yield calls
     finally:
         engine.produce_pair_candidate_stream = original
         BboEdgeAccumulator.match = original_match
+        engine._StockDayExecution._prepare_scorers = original_prepare
 
 
 def compare_streams(before, after):
@@ -150,6 +188,27 @@ def bounded_pair_comparison(call, settings, *, maximum_positions=1_000_000, maxi
     return dict(cancel_prefix=stop,raw_window_upper_bound=int(workload[:stop].sum()),
         maximum_positions=maximum_positions,reference=reference_timing,native=native_timing,
         comparisons=compare_streams(before,after))
+
+
+def counterfactual_pair_choices(before,after,settings):
+    """只把配对赢家换回参照，复用同一原生输入重新执行正式评分。"""
+    from algobench.formal_engine import _StockDayExecution
+    old = next(value for value in before['result'].sink_results if isinstance(value,PairReductionResult))
+    current = next(value for value in after['result'].sink_results if isinstance(value,PairReductionResult))
+    replacement = replace(current,transformed_local_best=old.transformed_local_best,bbo_results=old.bbo_results)
+    execution = object.__new__(_StockDayExecution)
+    execution.__dict__.update(after['execution_snapshot'])
+    source = copy(execution.artifacts.pair_candidates)
+    source._pair_reduction_result = replacement
+    execution.artifacts = replace(execution.artifacts,pair_candidates=source)
+    def score():
+        execution._prepare_scorers();execution._score_specifications();execution._reduce_outputs()
+        return execution._assemble_result().row
+    try:
+        with pair_native_execution(settings): row,timing = measured(score)
+        return row,timing
+    finally:
+        execution.__dict__.clear()
 
 
 def run_szse(args, settings, ledger):
@@ -231,8 +290,14 @@ def run_szse(args, settings, ledger):
                 boundaries['bbo'] = bbo_boundaries(outputs['python'][1],outputs['native'][1],settings)
             except Exception as error:
                 boundaries['diagnostic_error'] = str(error)
+            if args.counterfactual:
+                counterfactual,timing = counterfactual_pair_choices(outputs['python'][1],outputs['native'][1],settings)
+                boundaries['counterfactual'] = dict(timing=timing,comparison=frame_tolerance_comparison(
+                    outputs['python'][0]['row'],counterfactual))
         bounded = bounded_pair_comparison(outputs['native'][1],settings) if args.bounded_python else None
-        return dict(read=read_timing,queries=queries,modes=rows,comparisons=comparisons,bounded_python=bounded,boundaries=boundaries,
+        bits = None if 'native' not in outputs else dict(formal=frame_bit_identity(outputs['native'][0]['row']),
+            pair=stream_bit_identity(outputs['native'][1]['result']))
+        return dict(read=read_timing,queries=queries,modes=rows,comparisons=comparisons,bounded_python=bounded,boundaries=boundaries,native_bit_identity=bits,
             runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest(),runtime_content_sha256=runtime['bundle_content_sha256'],feature_manifest=str(manifest),preregister=str(registry))
 
 
@@ -246,6 +311,7 @@ def main():
     parser.add_argument('--bounded-python',action='store_true')
     parser.add_argument('--reference-only',action='store_true')
     parser.add_argument('--profile-pair',action='store_true')
+    parser.add_argument('--counterfactual',action='store_true')
     args = parser.parse_args()
     if args.bounded_python and args.reference_only:
         raise ValueError('bounded comparison requires the full native run')
