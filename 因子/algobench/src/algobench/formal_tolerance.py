@@ -1,0 +1,249 @@
+"""按结构提速合同比较两市场的列值与离散决策。"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import json
+import math
+from typing import Iterable, Sequence
+
+import numpy as np
+import pandas as pd
+
+from .formal_exactness import _canonical_cell, canonical_table_frame, frame_exactness_identity
+
+
+RELATIVE_TOLERANCE = 1e-12
+COMPARISON_SCHEMA = "formal-structural-tolerance-v1"
+
+
+@dataclass(frozen=True)
+class DecisionBoundary:
+    """row 是对齐后的位置；boundary 为门槛或次优分数。"""
+
+    column: str
+    row: int
+    kind: str
+    left_value: float
+    left_boundary: float
+    right_value: float
+    right_boundary: float
+    median_nonzero: float
+    left_key: object = None
+    right_key: object = None
+
+    def __post_init__(self):
+        if self.kind not in ("threshold", "ranking", "tie"):
+            raise ValueError("boundary kind must be threshold, ranking or tie")
+        if type(self.row) is not int or self.row < 0:
+            raise ValueError("boundary row must be a nonnegative aligned position")
+        values = (self.left_value, self.left_boundary, self.right_value,
+                  self.right_boundary, self.median_nonzero)
+        if not all(math.isfinite(x) for x in values) or self.median_nonzero < 0:
+            raise ValueError("boundary evidence must be finite with a nonnegative median")
+
+
+def _render(value):
+    """精确编码可安全写入 JSON，保留大整数、嵌套值及缺失类别。"""
+    return json.loads(_canonical_cell(value))
+
+
+def _relative_errors(x, y, median):
+    # 同号先作差以保留接近门槛时的精度；异号先缩放以防溢出。
+    scale = np.maximum(np.maximum(np.abs(x), np.abs(y)), median)
+    result = np.zeros(len(x), dtype=np.float64)
+    nonzero = scale != 0
+    same = nonzero & (np.signbit(x) == np.signbit(y))
+    opposite = nonzero & ~same
+    result[same] = np.abs(x[same] - y[same]) / scale[same]
+    result[opposite] = np.abs(x[opposite] / scale[opposite]) + np.abs(y[opposite] / scale[opposite])
+    return result
+
+
+def _median_nonzero(x, y):
+    values = np.concatenate((np.abs(x[np.isfinite(x) & (x != 0)]),
+                             np.abs(y[np.isfinite(y) & (y != 0)])))
+    if not len(values):
+        return 0.0
+    # 避免中间两个极大有限值求和溢出，也保留次正规数。
+    middle = len(values) // 2
+    values.partition((middle - 1, middle) if len(values) % 2 == 0 else middle)
+    if len(values) % 2:
+        return values[middle]
+    low, high = values[middle - 1], values[middle]
+    return low + (high - low) / 2
+
+
+def _boundary_payload(evidence):
+    margins, tolerances = [], []
+    for value, boundary in ((evidence.left_value, evidence.left_boundary),
+                            (evidence.right_value, evidence.right_boundary)):
+        scale = max(abs(value), abs(boundary), evidence.median_nonzero)
+        relative = _relative_errors(np.array([value]), np.array([boundary]), evidence.median_nonzero)[0]
+        if relative > RELATIVE_TOLERANCE:
+            return None
+        margins.append(_render(value - boundary))
+        tolerances.append(scale * RELATIVE_TOLERANCE)
+    return dict(evidence={k: _render(v) if k.endswith("_key") else v
+                          for k, v in asdict(evidence).items()},
+                margins=margins, absolute_tolerances=tolerances)
+
+
+def _aligned_frames(left, right, keys, ordered):
+    if not ordered and not keys:
+        raise ValueError("unordered comparison requires explicit unique row keys")
+    if len(set(keys)) != len(keys) or any(k not in left for k in keys):
+        raise ValueError("row keys must name unique existing columns")
+    if not keys:
+        return left, right, None
+    tokens = []
+    for frame in (left, right):
+        if frame[list(keys)].isna().any().any():
+            raise ValueError("row keys must not contain missing values")
+        rows = [tuple(_canonical_cell(frame[k].iloc[i]) for k in keys) for i in range(len(frame))]
+        if len(set(rows)) != len(rows):
+            raise ValueError("row keys must uniquely identify every row")
+        tokens.append(rows)
+    if set(tokens[0]) != set(tokens[1]):
+        return left, right, dict(reason="row_set", left_only=[list(k) for k in sorted(set(tokens[0])-set(tokens[1]))],
+                                 right_only=[list(k) for k in sorted(set(tokens[1])-set(tokens[0]))])
+    if ordered:
+        if tokens[0] != tokens[1]:
+            return left, right, dict(reason="row_order")
+        return left, right, None
+    lookup = {token: i for i, token in enumerate(tokens[1])}
+    return left, right.iloc[[lookup[token] for token in tokens[0]]], None
+
+
+def frame_tolerance_comparison(
+    left: pd.DataFrame, right: pd.DataFrame, *, key_columns: Sequence[str] = (),
+    ordered: bool = True, discrete_columns: Iterable[str] = (),
+    boundaries: Iterable[DecisionBoundary] = (),
+) -> dict:
+    """返回完整差异；边界翻转需要人工审阅，永远不自动放行。
+
+    浮点 dtype 的计数、门槛判定、匹配、选择和排序列必须显式列入
+    discrete_columns。DataFrame index 不作为输出列，行身份通过 key_columns 声明。
+    """
+    if not isinstance(left, pd.DataFrame) or not isinstance(right, pd.DataFrame):
+        raise TypeError("tolerance comparison requires two pandas DataFrames")
+    if not left.columns.is_unique or not right.columns.is_unique:
+        raise ValueError("comparison requires unique columns")
+    result = dict(schema_version=COMPARISON_SCHEMA, rtol=RELATIVE_TOLERANCE,
+                  median_policy="pooled_finite_nonzero_absolute", passed=False,
+                  status="defect", rows=len(left), columns={}, schema_differences=[],
+                  discrete_differences=[], boundary_flips=[], float_differences=[])
+    if list(left.columns) != list(right.columns) or left.shape != right.shape:
+        result["schema_differences"].append(dict(reason="columns_or_shape",
+            left_columns=list(left.columns), right_columns=list(right.columns),
+            left_shape=list(left.shape), right_shape=list(right.shape)))
+        return result
+    discrete = set(discrete_columns) | set(key_columns)
+    if discrete - set(left.columns):
+        raise ValueError("discrete columns must exist in both frames")
+    left, right, alignment = _aligned_frames(left, right, tuple(key_columns), ordered)
+    if alignment is not None:
+        result["schema_differences"].append(alignment)
+        return result
+    evidence = {}
+    for boundary in boundaries:
+        if not isinstance(boundary, DecisionBoundary) or boundary.row >= len(left) or boundary.column not in left:
+            raise ValueError("boundary evidence must identify an existing aligned cell")
+        key = (boundary.column, boundary.row)
+        if key in evidence:
+            raise ValueError("duplicate boundary evidence")
+        evidence[key] = boundary
+    changes = {}
+    discrete_names = []
+    for column in left:
+        a, b = left[column], right[column]
+        category_equal = True
+        if isinstance(a.dtype, pd.CategoricalDtype) and isinstance(b.dtype, pd.CategoricalDtype):
+            category_equal = (a.cat.ordered == b.cat.ordered and
+                [_canonical_cell(v) for v in a.cat.categories] == [_canonical_cell(v) for v in b.cat.categories])
+        if a.dtype != b.dtype or not category_equal:
+            result["schema_differences"].append(dict(column=column, reason="dtype_or_categories",
+                left=str(a.dtype), right=str(b.dtype)))
+            continue
+        null_a, null_b = a.isna().to_numpy(), b.isna().to_numpy()
+        missing = null_a != null_b
+        floating = pd.api.types.is_float_dtype(a.dtype) and column not in discrete
+        summary = dict(dtype=str(a.dtype), kind="float" if floating else "discrete",
+                       missing_mismatch=int(missing.sum()), value_mismatch=0,
+                       max_relative_error=0.0, over_tolerance_count=0)
+        result["columns"][column] = summary
+        if floating:
+            x, y = (s.to_numpy(dtype=np.float64, na_value=np.nan) for s in (a, b))
+            finite = np.isfinite(x) & np.isfinite(y)
+            median = _median_nonzero(x, y)
+            errors = np.zeros(len(a))
+            errors[finite] = _relative_errors(x[finite], y[finite], median)
+            nonfinite = ~finite & ~null_a & ~null_b & (x != y)
+            bad = missing | nonfinite | (errors > RELATIVE_TOLERANCE)
+            summary.update(median_nonzero=float(median),
+                max_relative_error=float(errors.max(initial=0.0)) if not nonfinite.any() else "inf",
+                over_tolerance_count=int((errors > RELATIVE_TOLERANCE).sum()),
+                nonfinite_mismatch=int(nonfinite.sum()), value_mismatch=int(bad.sum()))
+            changed = missing | (~null_a & ~null_b & (x != y))
+            for i in np.flatnonzero(changed):
+                row = dict(column=column, row=int(i), left=_render(a.iloc[i]), right=_render(b.iloc[i]),
+                           relative_error=float(errors[i]) if finite[i] else None,
+                           reason="missing" if missing[i] else "nonfinite" if nonfinite[i] else "float")
+                changes.setdefault(int(i), []).append(row)
+                if bad[i]:
+                    result["float_differences"].append(row)
+        else:
+            discrete_names.append(column)
+            # 递归身份保留嵌套 ID 和整数精度；不把对象浮点放入容差路径。
+            if frame_exactness_identity(a.to_frame()) == frame_exactness_identity(b.to_frame()):
+                continue
+            equal = np.fromiter((_canonical_cell(x) == _canonical_cell(y)
+                for x, y in zip(a, b)), dtype=bool, count=len(a))
+            bad = missing | ~equal
+            summary["value_mismatch"] = int(bad.sum())
+            for i in np.flatnonzero(bad):
+                row = dict(column=column, row=int(i), left=_render(a.iloc[i]), right=_render(b.iloc[i]),
+                           reason="missing" if missing[i] else "discrete")
+                changes.setdefault(int(i), []).append(row)
+                result["discrete_differences"].append(row)
+    used = set()
+    for row in result["discrete_differences"]:
+        key = (row["column"], row["row"])
+        boundary = evidence.get(key)
+        payload = None if boundary is None or row["reason"] == "missing" else _boundary_payload(boundary)
+        if boundary is not None:
+            used.add(key)
+        if payload is not None:
+            result["boundary_flips"].append(dict(**row, **payload, downstream=changes[row["row"]]))
+    if evidence.keys() - used:
+        raise ValueError("boundary evidence must correspond to a discrete value difference")
+    if discrete_names:
+        result["discrete_identities"] = dict(left=frame_exactness_identity(left[discrete_names]),
+                                              right=frame_exactness_identity(right[discrete_names]))
+    defects = (result["schema_differences"] or result["float_differences"] or
+               len(result["discrete_differences"]) != len(result["boundary_flips"]))
+    result["status"] = "defect" if defects else "review_required" if result["boundary_flips"] else "passed"
+    result["passed"] = result["status"] == "passed"
+    return result
+
+
+def table_tolerance_comparison(left, right, **kwargs) -> dict:
+    """按 Arrow schema 和原始 null mask 核对，再使用规范 pandas 视图。"""
+    import pyarrow as pa
+    if not isinstance(left, (pa.Table, pa.RecordBatch)) or not isinstance(right, (pa.Table, pa.RecordBatch)):
+        raise TypeError("table comparison requires Arrow tables or record batches")
+    if not left.schema.equals(right.schema, check_metadata=False) or len(left) != len(right):
+        return dict(schema_version=COMPARISON_SCHEMA, passed=False, status="defect", reason="schema_or_shape")
+    frames = [canonical_table_frame(table) for table in (left, right)]
+    result = frame_tolerance_comparison(*frames, **kwargs)
+    a, b, alignment = _aligned_frames(*frames, tuple(kwargs.get("key_columns", ())), kwargs.get("ordered", True))
+    if alignment is None:
+        # null 与有效 NaN 在 pandas 中都呈现 NaN，须另外保留 Arrow 区别。
+        positions = b.index.to_numpy() if not kwargs.get("ordered", True) else np.arange(len(right))
+        for name in left.schema.names:
+            null_a = left.column(name).is_null().to_numpy(zero_copy_only=False)
+            null_b = right.column(name).is_null().to_numpy(zero_copy_only=False)[positions]
+            if not np.array_equal(null_a, null_b):
+                result["schema_differences"].append(dict(column=name, reason="arrow_null_mask",
+                    rows=np.flatnonzero(null_a != null_b).tolist()))
+                result.update(passed=False, status="defect")
+    return result
