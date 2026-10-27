@@ -128,8 +128,9 @@ class NativePairLibrary:
         self.library.pair_gate_many.argtypes = [_I, _P, _P, _P, _P, ct.c_double, ct.c_double, _P, _P]
         self.library.pair_f40_candidates.argtypes = [_I]*5 + [_P]*3 + [_I]*2 + [_P]*4
         self.library.pair_sparse_assignment.argtypes = [_I]*3 + [_P]*4
+        self.library.pair_group_update.argtypes = [_I]*5 + [_P]*5
         for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window', 'pair_bbo_support', 'pair_gate_many',
-                     'pair_f40_candidates', 'pair_sparse_assignment'):
+                     'pair_f40_candidates', 'pair_sparse_assignment', 'pair_group_update'):
             getattr(self.library, name).restype = ct.c_int
 
     def check(self, code):
@@ -362,3 +363,27 @@ def sparse_assignment(first, columns, costs, nr, nc):
     if code:
         raise ValueError(native.library.pair_engine_error().decode('utf-8'))
     return result
+
+
+def group_update(group_positions, cancel_ids, cancel_sequences, cancel_timestamps,
+        replacement_ids, replacement_sequences, cancel_quantities, replacement_quantities,
+        delta_times, delta_events, time_similarities, price_similarities, ordinal_start,
+        counts, state_integers, state_floats, maximum, merge_mode):
+    native = current_native_library()
+    rows = len(group_positions)
+    integers = [_array(v, np.int64, rows) for v in (group_positions, cancel_ids,
+        cancel_sequences, cancel_timestamps, replacement_ids, replacement_sequences)]
+    floats = [_array(v, np.float64, rows) for v in (cancel_quantities, replacement_quantities,
+        delta_times, delta_events, time_similarities, price_similarities)]
+    if (counts.dtype != np.int8 or counts.ndim != 1 or maximum < 1 or maximum > 127
+        or state_integers.shape != (len(counts), maximum, 6)
+        or state_floats.shape != state_integers.shape or state_integers.dtype != np.int64
+        or state_floats.dtype != np.float64 or any(not a.flags.c_contiguous or not a.flags.writeable
+            for a in (counts, state_integers, state_floats))):
+        raise ValueError('native bounded group state must be aligned writable arrays')
+    if rows*96 > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native bounded group workspace exceeds the configured bound')
+    ip = (_P*6)(*[_pointer(a) for a in integers])
+    fp = (_P*6)(*[_pointer(a) for a in floats])
+    native.check(native.library.pair_group_update(rows, len(counts), maximum, ordinal_start,
+        int(merge_mode), ip, fp, _pointer(counts), _pointer(state_integers), _pointer(state_floats)))

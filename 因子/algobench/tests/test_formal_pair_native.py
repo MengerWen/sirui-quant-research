@@ -425,3 +425,28 @@ def test_native_sparse_matching_infeasibility_and_memory_bound(native_settings):
         rectangular_sparse_assignment(graph)
     with pair_native_execution(replace(native_settings, maximum_workspace_bytes=1)), pytest.raises(MemoryError):
         rectangular_sparse_assignment(graph)
+
+
+@pytest.mark.parametrize('merge', [False, True])
+@pytest.mark.parametrize('maximum', [2, 5, 8])
+def test_native_bounded_group_state_preserves_order_duplicates_and_nan_keys(native_settings, merge, maximum):
+    from algobench.formal_pair_reducers import _bounded_state_update, _bounded_state_update_impl
+    from algobench.formal_pair_native import group_update
+    rng = np.random.default_rng(559001)
+    rows, groups = 5003, 17
+    integers = [rng.integers(-1, groups, rows), rng.integers(0, 40, rows)+2**60,
+        rng.integers(0, 8, rows), rng.integers(0, 4000, rows),
+        rng.integers(0, 40, rows)+2**60, rng.integers(0, 8, rows)]
+    floats = [rng.uniform(1, 100, rows) for _ in range(6)]
+    floats[2][:20] = np.resize([np.nan, np.inf, -np.inf, 0., -0.], 20)
+    floats[3][20:40] = np.nan
+    states = [(np.zeros(groups, np.int8), np.zeros((groups, maximum, 6), np.int64),
+        np.zeros((groups, maximum, 6))) for _ in range(2)]
+    reference = _bounded_state_update if _bounded_state_update is not None else _bounded_state_update_impl
+    for begin, end in ((0, 17), (17, 501), (501, rows)):
+        args = [v[begin:end] for v in (*integers, *floats)]
+        reference(*args, begin, *states[0], maximum, merge)
+        with pair_native_execution(native_settings):
+            group_update(*args, begin, *states[1], maximum, merge)
+        for a, b in zip(*states):
+            np.testing.assert_array_equal(a.view(np.uint8), b.view(np.uint8))

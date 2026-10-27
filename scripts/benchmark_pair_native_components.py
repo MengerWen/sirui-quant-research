@@ -191,6 +191,34 @@ def matching_probe(settings, rows):
         build_identity=identity, discrete_bitwise_equal=True, boundary_flips=[], completed=True)
 
 
+def groups_probe(settings, rows):
+    from algobench.formal_pair_reducers import _bounded_state_update
+    from algobench.formal_pair_native import group_update
+    rng = np.random.default_rng(19937)
+    groups, maximum = 2048, 5
+    integers = [np.arange(rows, dtype=np.int64)%groups,
+        rng.integers(0, 10000, rows, dtype=np.int64), rng.integers(0, 1000, rows, dtype=np.int64),
+        np.arange(rows, dtype=np.int64), rng.integers(0, 10000, rows, dtype=np.int64),
+        rng.integers(0, 1000, rows, dtype=np.int64)]
+    floats = [rng.uniform(0, 1, rows) for _ in range(6)]
+    def run(function):
+        state = (np.zeros(groups, np.int8), np.zeros((groups, maximum, 6), np.int64),
+            np.zeros((groups, maximum, 6)))
+        function(*integers, *floats, 0, *state, maximum, False)
+        return state
+    run(_bounded_state_update)
+    expected, before = measured(lambda: run(_bounded_state_update))
+    with pair_native_execution(settings):
+        run(group_update)
+        actual, after = measured(lambda: run(group_update))
+        identity = current_native_library().identity
+    if not all(np.array_equal(a.view(np.uint8), b.view(np.uint8)) for a, b in zip(expected, actual)):
+        raise ValueError('native bounded group state differs from the current Python path')
+    return dict(schema_version='pair-native-groups-component-v1', synthetic=True, rows=rows,
+        groups=groups, maximum=maximum, reference=before, native=after, build_identity=identity,
+        discrete_bitwise_equal=True, float_bitwise_equal=True, boundary_flips=[], completed=True)
+
+
 def reference_score(data, specs):
     view = PairCandidateBatchView.from_arrays(data, metadata={})
     sink, cache = PairReducerSink(PairReductionPlan(tuple(specs))), {}
@@ -209,17 +237,19 @@ def main():
     parser.add_argument('--gates-only', action='store_true')
     parser.add_argument('--f40-only', action='store_true')
     parser.add_argument('--matching-only', action='store_true')
+    parser.add_argument('--groups-only', action='store_true')
     args = parser.parse_args()
     if not 1 <= args.rows <= 1_000_000:
         raise ValueError('component probe requires one to one million synthetic rows')
     if args.output.exists():
         raise FileExistsError(args.output)
     settings = PairNativeExecution(True, args.build_manifest, maximum_workspace_bytes=512*1024**2)
-    if sum((args.bbo_only, args.local_best_only, args.gates_only, args.f40_only, args.matching_only)) > 1:
+    if sum((args.bbo_only, args.local_best_only, args.gates_only, args.f40_only, args.matching_only, args.groups_only)) > 1:
         raise ValueError('select one component per bounded probe')
-    if args.bbo_only or args.local_best_only or args.gates_only or args.f40_only or args.matching_only:
+    if args.bbo_only or args.local_best_only or args.gates_only or args.f40_only or args.matching_only or args.groups_only:
         probe = (bbo_probe if args.bbo_only else local_best_probe if args.local_best_only
-            else gate_probe if args.gates_only else f40_probe if args.f40_only else matching_probe)
+            else gate_probe if args.gates_only else f40_probe if args.f40_only
+            else matching_probe if args.matching_only else groups_probe)
         payload = probe(settings, args.rows)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)+'\n', encoding='utf-8')

@@ -22,7 +22,7 @@ except ImportError:  # pragma: no cover - no-Numba developer environments.
 from .formal_exactness import frame_exactness_identity, frame_exactness_identities, identities_sha256
 from .formal_pair_batch_execution import current_pair_batch_execution, parallel_batch_slot
 from .formal_pair_native import (current_pair_native_execution, current_native_library,
-    score_many, score_workspace_bytes, submit_pair_task)
+    score_many, score_workspace_bytes, submit_pair_task, group_update)
 from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
     PAIR_CANDIDATE_DERIVED_COLUMNS,
@@ -990,7 +990,8 @@ class _BoundedGroupReducer:
             assert self._merge_integers is not None
             assert self._split_floats is not None
             assert self._merge_floats is not None
-            _bounded_state_update(
+            update = group_update if current_pair_native_execution().enabled else _bounded_state_update
+            update(
                 split_positions,
                 cancel_ids,
                 cancel_sequences,
@@ -1010,7 +1011,7 @@ class _BoundedGroupReducer:
                 self.maximum,
                 False,
             )
-            _bounded_state_update(
+            update(
                 merge_positions,
                 cancel_ids,
                 cancel_sequences,

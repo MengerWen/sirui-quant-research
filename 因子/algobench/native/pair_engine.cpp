@@ -475,4 +475,68 @@ int pair_sparse_assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges,
         }
     });
 }
+
+int pair_group_update(std::int64_t rows, std::int64_t groups, std::int64_t maximum,
+                      std::int64_t ordinal, std::int64_t merge,
+                      const std::int64_t* const* integers, const double* const* values,
+                      std::int8_t* counts, std::int64_t* state_i, double* state_f) noexcept {
+    return checked([&] {
+        if (rows < 0 || groups < 0 || maximum < 1 || maximum > 127 || ordinal < 0
+            || ordinal > std::numeric_limits<std::int64_t>::max()-rows)
+            throw std::invalid_argument("invalid bounded group axes or ordinal");
+        for (std::int64_t row = 0; row < rows; ++row) {
+            const auto group = integers[0][row];
+            if (group < 0) continue;
+            if (group >= groups) throw std::invalid_argument("bounded group position outside stock");
+            auto count = static_cast<std::int64_t>(counts[group]);
+            if (count < 0 || count > maximum) throw std::invalid_argument("bounded group count outside state");
+            const auto base = group * maximum * 6;
+            std::int64_t duplicate = -1;
+            for (std::int64_t slot = 0; slot < count; ++slot) {
+                const auto k = base + slot*6;
+                const bool same = merge ? state_i[k] == integers[1][row] && state_i[k+1] == integers[2][row]
+                    : state_i[k+3] == integers[4][row];
+                if (same) { duplicate = slot; break; }
+            }
+            auto insert_at = count;
+            for (std::int64_t slot = 0; slot < count; ++slot) {
+                const auto k = base + slot*6;
+                const auto a = values[2][row], b = state_f[k+2], c = values[3][row], d = state_f[k+3];
+                const auto e = integers[merge ? 2 : 5][row], f = state_i[k+(merge ? 1 : 4)];
+                bool less = false;
+                if (std::isnan(b)) less = !std::isnan(a);
+                else if (!std::isnan(a)) {
+                    if (a < b) less = true;
+                    else if (a == b) {
+                        if (std::isnan(d)) less = !std::isnan(c);
+                        else if (!std::isnan(c)) {
+                            if (c < d) less = true;
+                            else if (c == d) less = e < f || (e == f && ordinal+row < state_i[k+5]);
+                        }
+                    }
+                }
+                if (less) { insert_at = slot; break; }
+            }
+            if (duplicate >= 0) {
+                if (insert_at > duplicate) continue;
+                for (auto slot = duplicate; slot < count-1; ++slot) {
+                    std::copy_n(state_i+base+(slot+1)*6, 6, state_i+base+slot*6);
+                    std::copy_n(state_f+base+(slot+1)*6, 6, state_f+base+slot*6);
+                }
+                --count;
+            }
+            if (count >= maximum && insert_at >= maximum) continue;
+            const auto output_count = std::min(count+1, maximum);
+            for (auto slot = output_count-1; slot > insert_at; --slot) {
+                std::copy_n(state_i+base+(slot-1)*6, 6, state_i+base+slot*6);
+                std::copy_n(state_f+base+(slot-1)*6, 6, state_f+base+slot*6);
+            }
+            const auto k = base+insert_at*6;
+            for (std::int64_t column = 0; column < 5; ++column) state_i[k+column] = integers[column+1][row];
+            state_i[k+5] = ordinal+row;
+            for (std::int64_t column = 0; column < 6; ++column) state_f[k+column] = values[column][row];
+            counts[group] = static_cast<std::int8_t>(output_count);
+        }
+    });
+}
 }
