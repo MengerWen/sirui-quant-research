@@ -54,6 +54,18 @@ def test_daily_receipt_reader_uses_the_immutable_run_codec(codec,suffix):
     assert read_day_receipt(Publication(),Path('/owned'),'kernel','2025-02-10')=={'passed':True}
 
 
+def test_verified_fresh_run_dispatches_without_probing_absent_daily_receipts():
+    campaign=object.__new__(job.Calibration)
+    campaign.a=SimpleNamespace(overlap_days=1)
+    campaign.fresh_day_checkpoints=True
+    def unexpected(*args):
+        raise AssertionError('verified empty phase has no checkpoint to read')
+    campaign.accepted=unexpected
+    campaign.collect_day=lambda phase,day,*args:dict(phase=phase,date=day)
+    assert list(campaign.iter_days('kernel',['2025-02-10'],{'2025-02-10':['600000']},{},None))==[
+        dict(phase='kernel',date='2025-02-10')]
+
+
 def test_scientific_receipt_rejects_nested_mutation():
     record = job.signed(dict(supports={'600000':{'observations':1,'sha256':'a'*64}}))
     assert job.check_signed(record) is record

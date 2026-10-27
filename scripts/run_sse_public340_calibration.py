@@ -542,6 +542,17 @@ class Calibration:
             scientific_code=self.scientific_code(), engineering_kernel=self.a.engineering_kernel_sha256,
             coordinator_scientific_sha256=coordinator_scientific_sha()))
         prior = self.pub.read_json(self.a.output/'run_identity.json', optional=True)
+        self.fresh_day_checkpoints=False
+        if prior is None:
+            from cleanup_s3_retired_trials import client
+            prefix=self.a.output.relative_to(MOUNT).as_posix()+'/'
+            existing=client('wenjie').page(prefix,delimiter='/')
+            if (not existing['complete'] or any(child in {prefix+'kernel/',prefix+'structural/'}
+                    for child in existing['children']) or any(Path(row['key']).name in
+                    {'COMPLETE.json','FROZEN_KERNEL_SCALE_BUNDLE.json','structural_calibration.json'}
+                    for row in existing['rows'])):
+                raise ValueError('existing calibration outputs have no matching run identity')
+            self.fresh_day_checkpoints=True
         if prior is not None and prior != self.identity:
             if not compatible_kernel_checkpoint(prior,self.identity):
                 raise ValueError('calibration resume scientific identity differs')
@@ -739,7 +750,7 @@ class Calibration:
                 liquidity='global') for code in codes})
 
     def iter_days(self, phase, dates, members, catalog, scales):
-        existing={day:self.accepted(phase,day) for day in dates}
+        existing={day:None if getattr(self,'fresh_day_checkpoints',False) else self.accepted(phase,day) for day in dates}
         if self.a.overlap_days==1:
             for day in dates:
                 yield existing[day] or self.collect_day(phase,day,members[day],catalog,scales)
