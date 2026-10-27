@@ -1,0 +1,18 @@
+[
+  {
+    "source": "e4-real-candidates-001391-r66.json",
+    "file": "e4-real-candidates-001391-r66.json.gz",
+    "bytes": 44328,
+    "source_sha256": "31c03e124146b8a7e3bdab229ee15759bca4935298ea7386de0cd29514c3347d",
+    "packed_bytes": 5061,
+    "packed_sha256": "5b9ff70aec224716b05e6b1c2d985549e73413b1b896df45df3c5b22557da8c2"
+  },
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/pair-engine-real-candidate-values-r66_20261027T165510Z_bb6bafe8a2ea40919cbb495e60ee4e48.json",
+    "file": "pair-engine-real-candidate-values-r66_20261027T165510Z_bb6bafe8a2ea40919cbb495e60ee4e48.json.gz",
+    "bytes": 6968,
+    "source_sha256": "6c6ccb0bfcf9538c5a7c752f8e852b672a1b22edf185410329a5d0bb672066df",
+    "packed_bytes": 1915,
+    "packed_sha256": "bc22996c9ac40faa6f5a52721f5142503969449a4148041c3709b0f21ee2ba5a"
+  }
+]

@@ -219,7 +219,7 @@ r58 进一步完成 P75 shared 最重的 300164 与 000988：同一真实输入�
 
 ### 检查总量及当前剩余项
 
-准备和检查累计超过 1 小时，已缩为受影响功能的最小检查；不重复全套测试、冷热网格或全日取数。当前剩余：001391 完整 native、真实候选及全部分量逐值比较、最终凭证归档回读与本线 worktree 清理。E5 尚未交付。
+准备和检查累计超过 1 小时，已缩为受影响功能的最小检查；不重复全套测试、冷热网格或全日取数。当前剩余：001391 完整 native、最终凭证归档回读与本线 worktree 清理。E5 尚未交付。真实 SSE、300059、最重股确定性及边界表已随 `917cfd54ab33b8a6cd65ece8d9e1f1f484bf7f6c` 进入本机 main 并推送，GitHub SHA 已核对。
 
 ### 产物保留
 
@@ -233,4 +233,6 @@ r58 进一步完成 P75 shared 最重的 300164 与 000988：同一真实输入�
 
 ### 真实候选逐值验收的复用决定
 
-`benchmark_pair_native_real_components.py` 复用 E3 已验证的 `reference_stock_candidates`、`NativeCandidateCursor.next`、`_candidate_record_batch`、`PairReducerSink._score_view_signature_arrays` 与 `score_many`，在真实输入上接同一份列数组，不新增枚举、门槛或打分算法。上下文和网关复用 `run_szse` / `prepared_axes`，审计与候选/打分 CPU 分开计时。只取最多 32 个撤单且原始窗口上界不超过 100 万位置；验收时的候选数组只在 RAM 内保留，输出仅含计数、身份、误差与异常。该入口尚待实际执行，不能以代码已提供代替通过。
+`benchmark_pair_native_real_components.py` 复用 E3 已验证的 `reference_stock_candidates`、`NativeCandidateCursor.next`、`_candidate_record_batch`、`PairReducerSink._score_view_signature_arrays` 与 `score_many`，在真实输入上接同一份列数组，不新增枚举、门槛或打分算法。上下文和网关复用 `run_szse` / `prepared_axes`，审计与候选/打分 CPU 分开计时。入口提交 `80577d838029c7c779221c4c64f24714f47a8cf4` 已进入本机 main、推送并同步本线 wangly worktree；r66 实际执行通过。
+
+001391/2024-12-30 的 32 个撤单包含 704,886 个原始窗口位置、66,088 个最终候选，逐值比较全部 13 个候选数值字段、候选位置、序列/价格通道、14 项科学计数和 8 签名各 4 个分量。离散值精确，最大相对误差 5.087306385901368e-16，没有边界翻转。Python/native 候选 CPU 为 0.150900/0.021124 秒，打分 CPU 为 0.011590/0.011832 秒；计时不含 E1 比较本身。单线程验收 scope 峰值 8,675,495,936 字节，账本预约全部归还。候选数组只在 RAM 内保留，输出仅含计数、身份、误差与异常。[原文及 guard 清单](2026-10-27-pair-native-engine-evidence/wangly-e4-export-r66.json)。
