@@ -167,6 +167,18 @@ class NativePairLibrary:
         self.library.pair_candidate_finished.argtypes = [_P]
         self.library.pair_candidate_finished.restype = _I
         self.library.pair_candidate_next.argtypes = [_P, _I]+[_P]*6
+        self.library.pair_audit_create.argtypes = [_P, _I, _P, _I, _P, _I, _I, _P]
+        self.library.pair_audit_destroy.argtypes = [_P, _P]
+        self.library.pair_audit_destroy.restype = None
+        self.library.pair_audit_hash_output.argtypes = [_P, _P]
+        self.library.pair_audit_hash_output.restype = None
+        self.library.pair_audit_retained.argtypes = [_P]
+        self.library.pair_audit_retained.restype = _I
+        self.library.pair_audit_export.argtypes = [_P]*6
+        self.library.pair_audit_histogram_count.argtypes = [_P, _I]
+        self.library.pair_audit_histogram_count.restype = _I
+        self.library.pair_audit_histogram_export.argtypes = [_P, _I, _P, _P, _P]
+
         self.library.pair_local_plan_create.argtypes = [_P, _I, _P, _P, _P, _I, _P]
         self.library.pair_local_plan_destroy.argtypes = [_P]
         self.library.pair_local_plan_destroy.restype = None

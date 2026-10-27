@@ -1606,3 +1606,62 @@ def test_native_response_profiles_preserve_missing_lookup_and_shared_parameters(
     for signature in specs:
         assert frame_tolerance_comparison(pd.DataFrame(np.array(expected[signature]).T),
             pd.DataFrame(np.array(actual[signature]).T))['passed']
+
+
+@pytest.mark.parametrize('code', ['000001', '600584'])
+def test_fused_candidate_audit_hashes_and_calibration_histograms(native_settings, code):
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
+    from algobench.formal_pair_native_audit import NativeCandidateAudit
+    from algobench.formal_pairing import (CandidateGateConfig, _candidate_record_batch,
+        PairCandidateBatchView, PAIR_CANDIDATE_CANONICAL_COLUMNS)
+    fixture = native_stock_fixture(code=code, count=173)
+    orders, cancels, csr, quote, spread, projection = fixture
+    os, cs = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=.1)
+    metadata = dict(schema_version='pair_candidate_v5', date=orders.date, code=orders.code,
+        raw_units_per_tick=quote.raw_units_per_tick, candidate_gate_config_hash=config.config_hash,
+        candidate_policy_schema_version='fixed_candidate_policy_v1', candidate_policy_hash='policy',
+        quantity_gate_fraction=config.quantity_gate_fraction, ordinary_price_hard_gate=False,
+        quote_rule_sha256=quote.source_sha256)
+    with pair_native_execution(native_settings):
+        cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=os, cancel_segments=cs,
+            cancel_spreads=spread, tick_projection=projection, config=config)
+        audit = NativeCandidateAudit(cursor, metadata, fingerprint=True,
+            scale_contract={'theta_qty':('qty_log_distance_best','all_accepted'),
+                'theta_events':('abs_delta_event_count','all_accepted')})
+        expected, actual, all_values, all_sequences = [], [], [], []
+        while not cursor.finished:
+            hashes = np.empty(701, np.uint64)
+            audit.native.library.pair_audit_hash_output(audit._handle, hashes.ctypes.data)
+            chunk = cursor.next(701)
+            audit.native.library.pair_audit_hash_output(audit._handle, None)
+            if not len(chunk.cancel_positions): continue
+            batch = _candidate_record_batch(orders, cancels, csr,
+                cancel_positions=chunk.cancel_positions, replacement_positions=chunk.replacement_positions,
+                cancel_segments=cs, order_segments=os, cancel_spreads=spread,
+                wall_limit_ns=3_000_000, event_limit=None, candidate_gate_config=config,
+                quote_tick_metadata=quote, indices_prefiltered=True, encode_arrow=False, tick_projection=projection)
+            arrays = dict(batch.view_arrays)
+            arrays.update(chunk.columns())
+            arrays['quantity_distance_fraction'] = arrays['qty_gate_distance_fraction']
+            arrays['ordinary_price_distance_ticks'] = arrays['price_gate_distance_ticks']
+            for key in ('candidate_policy_schema_version', 'candidate_policy_hash'):
+                arrays[key] = np.broadcast_to(np.asarray(metadata[key]), (len(chunk.cancel_positions),))
+            view = PairCandidateBatchView.from_arrays(arrays, metadata=metadata)
+            expected.append(np.frombuffer(view.pandas_row_hash_bytes(PAIR_CANDIDATE_CANONICAL_COLUMNS), np.uint64))
+            actual.append(hashes[:len(chunk.cancel_positions)].copy())
+            all_values.append(chunk.values.copy())
+            all_sequences.append(chunk.modes & 1)
+        np.testing.assert_array_equal(np.concatenate(actual), np.concatenate(expected))
+        replacement, sequences, lanes, price, samples = audit.snapshot()
+        assert sequences.sum() == sum(map(len, actual))
+        assert price[:,0].sum() == lanes[:2].sum()
+        assert np.all(price[:,1]+price[:,2] == price[:,0])
+        from dataclasses import make_dataclass
+        State = make_dataclass('State', ['candidate_count','sequence_counts','counts','histograms'])
+        state = audit.calibration_state(State(0,{}, {}, {}))
+        qty = np.log1p(np.concatenate(all_values, axis=1)[0])
+        values, counts = np.unique(qty[qty > 0], return_counts=True)
+        np.testing.assert_array_equal(state.histograms['theta_qty'][0], values)
+        np.testing.assert_array_equal(state.histograms['theta_qty'][1], counts)
+        audit.close(); cursor.close()

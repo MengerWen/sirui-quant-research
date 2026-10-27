@@ -1,6 +1,8 @@
 // 两市场共用的有界配对数值内核；索引句柄借用的输入由绑定层保持存活。
 #include <algorithm>
 #include <atomic>
+#include <bit>
+#include <unordered_map>
 #include <cmath>
 #include <cstdint>
 #include <exception>
@@ -391,8 +393,120 @@ struct CandidateRow {
     std::uint8_t mode;
 };
 
+
+struct AuditField {
+    std::int64_t kind, index;
+    std::uint64_t constant;
+    const std::uint64_t* values;
+};
+struct AuditHistogram {
+    std::int64_t value, lane;
+    std::int64_t positive = 0, zero = 0, missing_count = 0;
+    std::unordered_map<double, std::int64_t> counts;
+};
+struct CandidateAudit {
+    CandidateStock p;
+    std::vector<AuditField> fields;
+    std::vector<AuditHistogram> histograms;
+    std::vector<std::uint8_t> replacements;
+    std::int64_t sequence[2]{}, lanes[3]{}, price[2][13]{}, samples[128]{};
+    std::int64_t sample_count = 0, units, budget, entries = 0;
+    std::uint64_t* hashes = nullptr;
+    CandidateAudit(const CandidateStock& stock, std::int64_t count, const AuditField* columns,
+                   std::int64_t histogram_count, const std::int64_t* specs, std::int64_t tick_units,
+                   std::int64_t state_budget) : p(stock), replacements(stock.orders), units(tick_units), budget(state_budget) {
+        if (count < 0 || histogram_count < 0 || units <= 0 || budget < stock.orders+2048)
+            throw std::invalid_argument("invalid native candidate audit configuration");
+        if (count) fields.assign(columns, columns+count);
+        for (std::int64_t i = 0; i < histogram_count; ++i) {
+            AuditHistogram h; h.value = specs[2*i]; h.lane = specs[2*i+1];
+            if (h.value < 0 || h.value >= 15 || h.lane < 0 || h.lane > 2)
+                throw std::invalid_argument("invalid native calibration histogram");
+            histograms.push_back(std::move(h));
+        }
+    }
+    static std::uint64_t mix(std::uint64_t value) {
+        value ^= value >> 30; value *= UINT64_C(0xBF58476D1CE4E5B9);
+        value ^= value >> 27; value *= UINT64_C(0x94D049BB133111EB);
+        return value ^ (value >> 31);
+    }
+    static double value(const CandidateRow& row, std::int64_t index) {
+        if (index < 13) return row.values[index];
+        if (index == 13) return std::abs(row.values[9]);
+        return std::isfinite(row.values[11]) ? std::abs(row.values[9])/std::max(1.0, row.values[11]) : missing;
+    }
+    std::int64_t retained() const { return p.orders+2048+static_cast<std::int64_t>(fields.size())*32
+        +static_cast<std::int64_t>(histograms.size())*128+entries*128; }
+    void observe_gate(std::int64_t cancel, std::int64_t replacement, const CandidateGates& gate) {
+        if (!(gate.flags & (1U<<2))) return;
+        const bool limit = gate.flags & (1U<<6), special = gate.flags & (1U<<5);
+        ++lanes[limit ? 0 : special ? 1 : 2];
+        if (sample_count < 64) { samples[sample_count] = cancel; samples[64+sample_count++] = replacement; }
+        if (!limit && !special) return;
+        auto* counters = price[limit ? 0 : 1];
+        ++counters[0];
+        const auto old = p.integer[4][cancel];
+        double raw = missing;
+        if (limit && (gate.flags & (1U<<7))) raw = std::abs(p.floating[1][replacement]-p.floating[1][old]);
+        if (special && (gate.flags & (1U<<4))) raw = 0;
+        if (special && (gate.flags & (1U<<9))) {
+            const double opponent = p.floating[p.side[old] == 1 ? 5 : 3][replacement];
+            const double effective = p.floating[p.kind[replacement] == 1 ? 1 : 7][replacement];
+            raw = std::max((p.side[old] == 1 ? 1 : -1)*(opponent-effective), 0.0);
+        }
+        if (!std::isfinite(raw)) { ++counters[2]; return; }
+        if (raw < 0 || raw >= static_cast<double>(INT64_MAX) || raw != std::floor(raw))
+            throw std::invalid_argument("native raw price gap is not an exact nonnegative integer");
+        const auto gap = static_cast<std::int64_t>(raw);
+        if (gap%units) throw std::invalid_argument("native raw price gap is not quote-tick aligned");
+        const auto ticks = gap/units;
+        ++counters[1]; counters[3] += gap; counters[4] = std::max(counters[4], gap);
+        ++counters[5+(ticks <= 5 ? ticks : ticks <= 10 ? 6 : 7)];
+    }
+    void consume(const CandidateRow& row, std::int64_t output) {
+        replacements[row.replacement] = 1;
+        ++sequence[(row.mode & 1) ? 0 : 1];
+        for (auto& h : histograms) {
+            if ((h.lane == 1 && !(row.flags & (1U<<6))) || (h.lane == 2 && !(row.flags & (1U<<5)))) continue;
+            const double number = value(row, h.value);
+            if (!std::isfinite(number)) ++h.missing_count;
+            else if (number == 0) ++h.zero;
+            else if (number > 0) {
+                ++h.positive;
+                auto found = h.counts.find(number);
+                if (found == h.counts.end()) {
+                    if (retained()+128 > budget) throw std::length_error("native calibration histogram exceeds state budget");
+                    h.counts.emplace(number, 1); ++entries;
+                } else ++found->second;
+            }
+        }
+        if (!hashes) return;
+        std::uint64_t hash = 0x345678, multiplier = 1000003;
+        const auto old = p.integer[4][row.cancel];
+        for (std::size_t i = 0; i < fields.size(); ++i) {
+            const auto& f = fields[i];
+            std::uint64_t column;
+            switch (f.kind) {
+                case 0: column = f.constant; break;
+                case 1: column = f.values[old]; break;
+                case 2: column = f.values[row.replacement]; break;
+                case 3: column = f.values[row.cancel]; break;
+                case 4: column = mix(std::bit_cast<std::uint64_t>(value(row, f.index))); break;
+                case 5: column = f.values[(row.flags & 1) ? 0 : 1]; break;
+                case 6: column = f.values[(row.flags & (1U<<6)) ? 0 : 1]; break;
+                case 7: column = f.values[(row.mode & 1) ? 0 : 1]; break;
+                default: throw std::invalid_argument("invalid native row hash field");
+            }
+            hash = (hash ^ column)*multiplier;
+            multiplier += 82520+2*(fields.size()-i);
+        }
+        hashes[output] = hash+97531;
+    }
+};
+
 struct CandidateCursor {
     CandidateStock p;
+    CandidateAudit* audit = nullptr;
     std::int64_t cancel = 0, offset = 0;
     bool prepared = false;
     std::vector<std::int64_t> canonical_window;
@@ -460,6 +574,7 @@ struct CandidateCursor {
             if (gate.flags & (1U << 12)) ++counts[6];
             if (gate.flags & (1U << 13)) ++counts[7];
             if (gate.flags & (1U << 14)) ++counts[8];
+            if (audit) audit->observe_gate(cancel, replacement, gate);
             if (!(gate.flags & (1U << 11))) continue;
             ++counts[9]; ++counts[10];
             const auto child_begin = p.integer[7][replacement], child_end = p.integer[7][replacement+1];
@@ -494,6 +609,7 @@ struct CandidateCursor {
             row.values[10] = old_kind == 1 ? p.floating[2][old] : missing;
             row.values[11] = p.floating[12][cancel];
             row.values[12] = bbo_observable ? std::abs(gate_input[6]-gate_input[5]) : missing;
+            if (audit) audit->consume(row, emitted);
             visit(row, emitted++);
         }
         counts[14] = scanned;
@@ -1292,6 +1408,48 @@ int pair_candidate_next(void* handle, std::int64_t bound, std::int64_t* const* i
             for (std::int64_t column = 0; column < 13; ++column) values[column*bound+output] = row.values[column];
             flags[output] = row.flags; modes[output] = row.mode;
         });
+    });
+}
+
+int pair_audit_create(void* handle, std::int64_t fields, const AuditField* columns,
+                      std::int64_t histograms, const std::int64_t* specs, std::int64_t units,
+                      std::int64_t budget, void** output) noexcept {
+    return checked([&] {
+        auto& cursor = *static_cast<CandidateCursor*>(handle);
+        if (cursor.audit || cursor.cancel || cursor.prepared) throw std::invalid_argument("candidate audit requires an unused cursor");
+        auto audit = std::make_unique<CandidateAudit>(cursor.p, fields, columns, histograms, specs, units, budget);
+        *output = audit.get(); cursor.audit = audit.release();
+    });
+}
+void pair_audit_destroy(void* cursor, void* audit) noexcept {
+    static_cast<CandidateCursor*>(cursor)->audit = nullptr;
+    delete static_cast<CandidateAudit*>(audit);
+}
+void pair_audit_hash_output(void* handle, std::uint64_t* hashes) noexcept {
+    static_cast<CandidateAudit*>(handle)->hashes = hashes;
+}
+std::int64_t pair_audit_retained(const void* handle) noexcept { return static_cast<const CandidateAudit*>(handle)->retained(); }
+int pair_audit_export(const void* handle, std::uint8_t* replacements, std::int64_t* sequence,
+                      std::int64_t* lanes, std::int64_t* price, std::int64_t* samples) noexcept {
+    return checked([&] { const auto& audit = *static_cast<const CandidateAudit*>(handle);
+        std::copy(audit.replacements.begin(), audit.replacements.end(), replacements);
+        std::copy_n(audit.sequence, 2, sequence); std::copy_n(audit.lanes, 3, lanes);
+        std::copy_n(&audit.price[0][0], 26, price);
+        samples[0] = audit.sample_count; std::copy_n(audit.samples, 128, samples+1);
+    });
+}
+std::int64_t pair_audit_histogram_count(const void* handle, std::int64_t index) noexcept {
+    const auto& audit = *static_cast<const CandidateAudit*>(handle);
+    return index >= 0 && index < static_cast<std::int64_t>(audit.histograms.size())
+        ? static_cast<std::int64_t>(audit.histograms[index].counts.size()) : -1;
+}
+int pair_audit_histogram_export(const void* handle, std::int64_t index, double* values,
+                                std::int64_t* counts, std::int64_t* summary) noexcept {
+    return checked([&] { const auto& audit = *static_cast<const CandidateAudit*>(handle);
+        if (index < 0 || index >= static_cast<std::int64_t>(audit.histograms.size())) throw std::out_of_range("native audit histogram index");
+        const auto& histogram = audit.histograms[index];
+        std::size_t row = 0; for (const auto& item : histogram.counts) { values[row] = item.first; counts[row++] = item.second; }
+        summary[0] = histogram.positive; summary[1] = histogram.zero; summary[2] = histogram.missing_count;
     });
 }
 int pair_local_plan_create(void* cursor, std::int64_t count, const Signature* signatures,
