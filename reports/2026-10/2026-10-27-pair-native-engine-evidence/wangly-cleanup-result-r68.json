@@ -1,0 +1,38 @@
+{
+  "schema_version": "pair-native-cleanup-result-v1",
+  "account": "wangly",
+  "root": "/tmp/wangly-pair-engine-20261027",
+  "created_utc": "2026-10-27T17:02:35.933560+00:00",
+  "removed": true,
+  "registered_worktree_removed": true,
+  "forced": false,
+  "logical_bytes_removed": 501329901,
+  "planned_allocated_bytes_removed": 508461056,
+  "filesystem": "tmpfs",
+  "system_disk_payload_bytes_removed": 0,
+  "allocation_note": "Other tasks use this shared tmpfs; shared free-space movement is not attributed to this cleanup.",
+  "plan_sha256": "cbe6daf5c989efb79141c7fb816cd4c6b9e7dafef0658b3288978608f3edfba0",
+  "retained_readback_after_removal": [
+    {
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r55/receipt.json",
+      "sha256": "94eb8d4d629c5d9b3dd2908023465a004721800e3a6112247a2c545f48485218",
+      "files_verified": 3
+    },
+    {
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r56/receipt.json",
+      "sha256": "848e35109828e6fc72fbf82a21e66b51a65096049d5e136bfa01f744da835a31",
+      "files_verified": 16
+    },
+    {
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r63/receipt.json",
+      "sha256": "fd0dbe7e74c50a7273e0916fe220b7d57a719d43af4b596712b6dbf826f75428",
+      "files_verified": 13
+    },
+    {
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r67/receipt.json",
+      "sha256": "a10b8ba689d375d9a61f5eaf5738bde8eca24ebf4d31e171ace05fff9ba35404",
+      "files_verified": 3
+    }
+  ],
+  "quota_after": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6465276  10000000 10000000          108824       0       0        \n"
+}
