@@ -17,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from collections import deque, OrderedDict
 from copy import deepcopy
 from threading import Lock
+from .object_reference_barrier import publication_operation
 
 
 def sha256(path: Path) -> str:
@@ -111,6 +112,7 @@ class ObjectPublication:
             raise ValueError("object publication requires a file below the mount")
         return self.prefix + "/" + relative.as_posix()
 
+    @publication_operation
     def readback_sha256(self, path):
         if self.native_control_reads:
             return self._native_reader().readback_sha256(path)
@@ -125,6 +127,7 @@ class ObjectPublication:
                 raise RuntimeError(f"object publication readback failed: {path}")
         return digest.hexdigest()
 
+    @publication_operation
     def object_size(self, path):
         if self.native_control_reads:
             reader = self._native_reader()
@@ -157,6 +160,7 @@ class ObjectPublication:
                 raise ValueError('control metadata listing did not advance')
             tokens.add(token)
 
+    @publication_operation
     def stage_verified(self, path, destination, *, expected_sha256, maximum_bytes):
         """Read a bounded immutable object once and verify its local bytes."""
         destination = Path(destination)
@@ -200,6 +204,7 @@ class ObjectPublication:
             raise
         return size
 
+    @publication_operation
     def read_json(self, path, *, optional=False, with_sha256=False):
         """Read small control records directly, independent of mount caching."""
         compressed=Path(path).suffix=='.gz'
@@ -229,6 +234,7 @@ class ObjectPublication:
         value = json.loads(gzip.decompress(result.stdout) if compressed else result.stdout)
         return (value, hashlib.sha256(result.stdout).hexdigest()) if with_sha256 else value
 
+    @publication_operation
     def upload(self, source, target):
         if (self.native_control_reads and Path(source).suffix in {'.json', '.jsonl', '.log'}
                 and Path(target).suffix == Path(source).suffix and Path(source).stat().st_size <= 4 * 1024**2):

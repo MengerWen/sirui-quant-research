@@ -69,6 +69,7 @@ def configure_environment():
         ('scripts', '因子/algobench/src', 'lv2_snapshot_workspace/src', '因子/lowlat/src'))
     os.environ.update(NUMBA_CACHE_DIR=str(HOT / 'numba'), PYTHONPYCACHEPREFIX=str(HOT / 'pycache'),
         SIRUI_GUARD_RUNTIME_ROOT=str(CONTROL / 'guard-runtime'),
+        SIRUI_OBJECT_REFERENCE_BARRIER=str(HOT / '.object-reference.lock'),
         NUMPY_MADVISE_HUGEPAGE='0', MIMALLOC_ALLOW_THP='0', ARROW_DEFAULT_MEMORY_POOL='mimalloc',
         OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1', NUMEXPR_NUM_THREADS='1', NUMBA_NUM_THREADS='1')
 

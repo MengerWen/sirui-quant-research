@@ -482,6 +482,8 @@ def run(args):
         if not current_production_bank(args.output_root):
             raise ValueError('v3 production root differs from the approved task namespace')
         local_storage_checkpoint(args)
+        args.hot_root.mkdir(parents=True, exist_ok=True)
+        os.environ['SIRUI_OBJECT_REFERENCE_BARRIER'] = str(args.hot_root / '.object-reference.lock')
     elif str(args.output_root).rstrip("/")+"/" != PRODUCTION_BANK:
         raise ValueError("production output is outside the exact approved task directory")
     manifest = load_corrected344_manifest(CURRENT_METHOD_SCOPE) if current else load_corrected344_manifest()

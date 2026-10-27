@@ -24,6 +24,7 @@ from algobench.formal_model328_manifest import content_hash, load_feature_manife
 from algobench.formal_order_audit_retention import (
     RELEASE_NAME, SCHEMA, durable_json, local_release_root, release_record, validate_release_record)
 from algobench.artifact_io import ObjectPublication, publish_file
+from algobench.object_reference_barrier import publication_reference_barrier
 from algobench.formal_accepted_detail_retention import matches_identity, summary_payload
 from cleanup_calibration_storage import no_references, UnverifiedProcessReferences
 from cleanup_precheck_prediction_exports import VersioningObjects, read_document
@@ -91,7 +92,7 @@ def references(raw_root):
     bank_commands = [prefix + key(raw_root.parents[3])
                      for prefix in (str(MOUNT) + '/', 'sirui-wangly/wangly/')]
     # 祖先启动参数含本任务路径；其 fd、maps、cwd 与 exe 仍完整检查。
-    with CONTROL_LOCK:
+    with CONTROL_LOCK, publication_reference_barrier(exclusive=True):
         for attempt in range(3):
             try:
                 no_references(paths, ignored_command_pids=ancestors, command_paths=bank_commands)
