@@ -5,6 +5,7 @@ import json
 import multiprocessing
 from pathlib import Path
 import subprocess
+import time
 from types import SimpleNamespace
 
 import _bootstrap
@@ -33,7 +34,11 @@ def worker(values):
         maximum_workspace_bytes=512*1024**2,maximum_state_bytes=16*1024**3)
     args = SimpleNamespace(date='2026-03-19',code=code,runtime=Path(runtime),parameter_sources=Path(sources),hot=hot,
         reference_only=False,bounded_python=True,profile_pair=False,counterfactual=False)
-    with ledger.acquire(1,28*1024**3,label='pair-native-determinism-stock'):
+    lease = ledger.acquire(1,28*1024**3,label='pair-native-determinism-stock')
+    while lease is None:
+        time.sleep(.05)
+        lease = ledger.acquire(1,28*1024**3,label='pair-native-determinism-stock')
+    with lease:
         result = run_szse(args,settings,ledger)
     (hot/'result.json').write_text(json.dumps(result,ensure_ascii=False,default=encode)+'\n',encoding='utf-8')
     return dict(code=code,mode=mode,bits=result['native_bit_identity'],modes=result['modes'],

@@ -328,9 +328,12 @@ def run_szse(args, settings, ledger):
             except Exception as error:
                 boundaries['diagnostic_error'] = str(error)
             if args.counterfactual:
-                counterfactual,timing = counterfactual_pair_choices(outputs['python'][1],outputs['native'][1],settings)
-                boundaries['counterfactual'] = dict(timing=timing,comparison=frame_tolerance_comparison(
-                    outputs['python'][0]['row'],counterfactual))
+                try:
+                    counterfactual,timing = counterfactual_pair_choices(outputs['python'][1],outputs['native'][1],settings)
+                    boundaries['counterfactual'] = dict(timing=timing,comparison=frame_tolerance_comparison(
+                        outputs['python'][0]['row'],counterfactual))
+                except Exception as error:
+                    boundaries['counterfactual_error'] = str(error)
         bounded = bounded_pair_comparison(outputs['native'][1],settings) if args.bounded_python else None
         bits = None if 'native' not in outputs else dict(formal=frame_bit_identity(outputs['native'][0]['row']),
             pair=stream_bit_identity(outputs['native'][1]['result']))
