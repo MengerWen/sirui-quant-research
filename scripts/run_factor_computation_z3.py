@@ -18,7 +18,7 @@ from algobench.ml.artifacts import atomic_write_json, sha256_file
 TASK = 'szse-z3-speed-20261027'
 HOME = Path('/home/wangly')
 CONTROL = HOME / '.local/state/sirui' / TASK
-OUTPUT = HOME / 'hdd-store/outputs/sirui' / TASK
+OUTPUT = HOME / 'hdd-store/outputs/sirui/published/szse-model328-factor-bank' / TASK
 HOT = Path('/tmp') / ('wangly-' + TASK)
 ENVELOPE = 6 * 1024**3
 

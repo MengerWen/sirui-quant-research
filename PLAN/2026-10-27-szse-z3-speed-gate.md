@@ -26,7 +26,7 @@
 
 ## 容量与保留
 
-账户为 wangly。独立命名空间为 `szse-z3-speed-20261027`：持久根 `/home/wangly/hdd-store/outputs/sirui/szse-z3-speed-20261027`，控制根 `/home/wangly/.local/state/sirui/szse-z3-speed-20261027`，热根 `/tmp/wangly-szse-z3-speed-20261027`。不写 Z4 正式根。
+账户为 wangly。独立命名空间为 `szse-z3-speed-20261027`：持久根 `/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027`，控制根 `/home/wangly/.local/state/sirui/szse-z3-speed-20261027`，热根 `/tmp/wangly-szse-z3-speed-20261027`。持久根遵循既有订单签收、释放入口的因子库父目录合同；不写 Z4 正式根。
 
 本轮初始持久包络 6 GiB（含三配置、基线、当前候选和证据），控制 64 MiB，业务热暂存 8 GiB。容量以 Z2 终态 `storage.budget` 的有证据保守量 438,388,839,695 字节为初始参考，重读最新账户摘要取较高者，再加本任务包络、8 GB 待验收峰值和 20 GB 故障余量；同时复核已知其他任务新增。初始计划峰值 472,831,290,639 字节，小于 500 GB。摘要没有覆盖水位，不把读取时间当作覆盖时间，也不把摘要差额当已释放空间。个人系统盘须保留 3 GiB 加未写控制预算；当前剩余约 3.62 GB，只进行本任务有界写入。
 
