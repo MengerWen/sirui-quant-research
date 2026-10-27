@@ -53,7 +53,8 @@ def capture_pair_stream():
 def compare_streams(before, after):
     comparisons = []
     def table(name, left, right):
-        comparison = frame_tolerance_comparison(left,right)
+        comparison = frame_tolerance_comparison(left,right,discrete_columns=[name for name in left
+            if name.endswith('_count') or name in ('abs_delta_event_count',)])
         comparisons.append(dict(name=name, **comparison))
     def burst(values):
         return pd.DataFrame(values, columns=('order_ids','score','anchor_ts','kind'))
@@ -145,11 +146,13 @@ def run_szse(args, settings, ledger):
     cfg = load_config(ROOT/'因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v8.yaml')
     if args.code not in set(load_formal_universe(cfg,[args.date]).code.astype(str)):
         raise ValueError('acceptance stock is outside the point-in-time formal universe')
+    with local_parameter_sources(sources):
+        gate = load_frozen_gate_bundle(args.runtime,window_spec=window)
     queries = []
     item,read_timing = measured(lambda:read_matching_stock_input(query,code=args.code,
         telemetry_sink=lambda value:queries.append(asdict(value))))
+    print(json.dumps(dict(phase='read_complete',date=args.date,code=args.code,input_rows=item.input_rows,queries=queries)),flush=True)
     with local_parameter_sources(sources):
-        gate = load_frozen_gate_bundle(args.runtime,window_spec=window)
         cfg = load_config(ROOT/'因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v8.yaml')
         def consumer(mode):
             return FormalPanelConsumer(cfg=cfg,output_root=args.hot/mode,
@@ -212,7 +215,8 @@ def main():
     settings = PairNativeExecution(True,str(args.build_manifest),threads=args.threads,ledger=ledger,
         fused_stock=True,maximum_workspace_bytes=512*1024**2,maximum_state_bytes=64*1024**3)
     payload = dict(schema_version='pair-native-single-stock-acceptance-v1',revision=revision,date=args.date,code=args.code,
-        raw_data_persisted=False,complete_day_receipt=False,resources=resources,passed=False)
+        raw_data_persisted=False,complete_day_receipt=False,resources=resources,passed=False,
+        runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest())
     try:
         with ledger.acquire(1,28*1024**3,label='pair-native-stock-parent'):
             result = run_szse(args,settings,ledger)
