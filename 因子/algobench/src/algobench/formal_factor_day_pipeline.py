@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import uuid
 
-from snapshot.day_pipeline import DayPipeline, SharedCompute
+from snapshot.day_pipeline import SharedCompute
+from .formal_factor_day_overlap import CanonicalFactorPipeline
 
 from .formal_factor_resources import HotStagingMonitor
 from .formal_factor_run_schedule import SOURCES, business_clock
@@ -46,7 +47,7 @@ def collect_factor_days(args, identity, manifest, store, dates, *, admit, counte
                 if shard_config.get('enabled', False) else None)
             shared = SharedCompute(executor, workers=settings.streaming_compute_workers_after_extraction,
                 memory_bytes=settings.streaming_memory_budget_bytes, resource_ledger=ledger)
-            pipeline = DayPipeline(max_days=overlap_days, admission=shared)
+            pipeline = CanonicalFactorPipeline(max_days=overlap_days, admission=shared)
             def collect(day, tail):
                 admit(day)
                 day_args = copy(args)
@@ -97,6 +98,7 @@ def collect_factor_days(args, identity, manifest, store, dates, *, admit, counte
                     'requires_signed_inventory':True})
             store.write_json('production_pipeline.json', dict(schema_version='factor-day-pipeline-v1',
                 overlap_days=overlap_days, peak_days=pipeline.peak_days, dispatched_dates=pipeline.dispatched,
+                unsigned_backlog=pipeline.unsigned_backlog, peak_unsigned_days=pipeline.peak_unsigned_days,
                 delivered_dates=pipeline.delivered, unsigned_dates=unsigned,
                 compute=shared.snapshot(), hot_staging=history, cleanup_errors=cleanup_errors))
         if cleanup_errors and active_error is None:

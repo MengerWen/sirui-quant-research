@@ -74,29 +74,47 @@ def run(args):
         output_root=str(args.output_root), scratch_root=str(args.scratch_root), hot_root=str(args.hot_root))
     store.write_json("run_identity.json", identity)
     store.write_json("benchmark_startup.json", header)
-    adapters = source_adapters(args, identity, manifest)
     started = business_clock()
     phases = []
-    for source in SOURCES:
+    def source_call(store_, adapters, day, source, attempt):
         phase = business_clock()
-        publication_mode = complete_current_source(store, adapters, args.date, source, args.attempt)
+        publication_mode = complete_current_source(store_, adapters, day, source, attempt)
         phases.append(dict(source=source, wall_seconds=business_clock()-phase,
                            publication_mode=publication_mode,
                            boundary="source call, source acceptance and verified durable receipt"))
         store.write_json("benchmark_progress.json", dict(date=args.date, completed_sources=[x["source"] for x in phases]))
         print(json.dumps(phases[-1]), flush=True)
-    phase = business_clock()
-    receipt = merge_day(args)(args.date, args.attempt, store)
     from release_model328_order_audits import finalize_accepted_day
-    completed = store.accept_completed_day(receipt, started=started, fresh_sources=True, finalize=finalize_accepted_day)
-    phases.append(dict(source="merge_acceptance", wall_seconds=business_clock()-phase))
+    if resources.get('shared_compute_budget', False):
+        from contextlib import closing
+        from functools import partial
+        from algobench.formal_factor_day_pipeline import collect_factor_days
+        collection = collect_factor_days(args, identity, manifest, store, [args.date],
+            admit=lambda day: None, counters=lambda: {}, complete_source=source_call, overlap_days=1)
+        with closing(collection):
+            for item in collection:
+                phase = business_clock()
+                with item.shared_compute.external(1):
+                    completed = store.accept_completed_day(merge_day(item.args)(args.date, args.attempt, store),
+                        started=started, fresh_sources=True,
+                        finalize=partial(finalize_accepted_day, shared_worker_runtime=True))
+                phases.append(dict(source='merge_acceptance', wall_seconds=business_clock()-phase))
+    else:
+        adapters = source_adapters(args, identity, manifest)
+        for source in SOURCES:
+            source_call(store, adapters, args.date, source, args.attempt)
+        phase = business_clock()
+        completed = store.accept_completed_day(merge_day(args)(args.date, args.attempt, store),
+            started=started, fresh_sources=True, finalize=finalize_accepted_day)
+        phases.append(dict(source='merge_acceptance', wall_seconds=business_clock()-phase))
     result = dict(status="accepted", identity=identity, date=args.date, role=args.role, attempt=args.attempt,
         business_correctness_passed=True, profile_instrumented=header["profile_instrumented"],
         sources=list(SOURCES), phase_wall_seconds=phases,
         continuous_day_wall_seconds=completed["business_wall_seconds"],
         scope_resource_observation=observe_scope_resources(), final_command_clock_source="guard sentinel command timing")
     store.write_json("BENCHMARK_BUSINESS_RESULT.json", result)
-    store.write_json("resource_history.json", args._model_sources.close())
+    if not resources.get('shared_compute_budget', False):
+        store.write_json("resource_history.json", args._model_sources.close())
     # This last remote hash/readback is part of the guarded command clock.
     store.load(args.date, "model328")
     return 0

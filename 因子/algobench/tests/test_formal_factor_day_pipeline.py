@@ -15,7 +15,7 @@ def fixture(tmp_path, monkeypatch, *, fail=False, sharding=False):
     monkeypatch.setattr(startup, 'prepare_worker_parameter_preload', lambda path: None)
     resources=json.loads((Path(__file__).parents[1]/'configs/szse_model328_resources_v1.json').read_text())
     resources['production_pair_sharding']['enabled']=sharding
-    events=[];saved={};receipts={};second=threading.Event()
+    events=[];saved={};receipts={};second=threading.Event();failed=threading.Event()
     class Monitor:
         def __init__(self,*a):pass
         def start(self):events.append('monitor_start');return self
@@ -33,8 +33,12 @@ def fixture(tmp_path, monkeypatch, *, fail=False, sharding=False):
             args.streaming_tail(day)
             if day=='2024-12-30':
                 assert second.wait(2)
-                if fail:raise ValueError('D7 source mismatch')
-            else:second.set()
+                if fail:
+                    failed.set()
+                    raise ValueError('D7 source mismatch')
+            else:
+                second.set()
+                if fail:assert failed.wait(2)
         receipts[day,source]={'source':source}
     store=SimpleNamespace(root=tmp_path/'bank',load=lambda day,source:receipts.get((day,source)),
         write_json=lambda path,value:saved.__setitem__(str(path),copy.deepcopy(value)))
@@ -102,3 +106,11 @@ def test_each_pipeline_owns_a_fresh_ledger_after_interrupted_reservations(tmp_pa
         assert prior.snapshot()['active_slots']==prior.workers
     finally:
         held.release()
+
+
+def test_full_compute_budget_is_explicit_and_requires_shared_admission(tmp_path):
+    resources=json.loads((Path(__file__).parents[1]/'configs/szse_model328_resources_speed_v3.json').read_text(encoding='utf-8'))
+    assert module.resource_settings(resources).compute_workers == 16
+    resources['shared_compute_budget'] = False
+    with pytest.raises(ValueError, match='sixteen-core'):
+        module.resource_settings(resources)

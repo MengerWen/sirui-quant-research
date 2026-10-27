@@ -539,7 +539,7 @@ def run(args):
     contexts = ExitStack()
     overlapping = getattr(args, 'overlap_days', 1) == 2
     shared_pair_shards = identity['resource_configs'].get('production_pair_sharding', {}).get('enabled', False)
-    if overlapping or shared_pair_shards:
+    if overlapping or shared_pair_shards or identity['resource_configs'].get('shared_compute_budget', False):
         if not current:
             raise ValueError('cross-day production requires the current matched method')
         from algobench.formal_factor_day_pipeline import collect_factor_days

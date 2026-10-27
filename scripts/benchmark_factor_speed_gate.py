@@ -177,7 +177,8 @@ def run(a):
     monitor = threading.Thread(target=sample, daemon=True)
     started, before = business_clock(), counters()
     monitor.start()
-    shared = d['overlap_days'] > 1 or resources.get('production_pair_sharding', {}).get('enabled', False)
+    shared = (d['overlap_days'] > 1 or resources.get('shared_compute_budget', False)
+        or resources.get('production_pair_sharding', {}).get('enabled', False))
     if a.baseline_definition:
         baseline = load_definition(a.baseline_definition)
         if baseline['dates'] != d['dates'] or baseline['output_root'] == d['output_root']:

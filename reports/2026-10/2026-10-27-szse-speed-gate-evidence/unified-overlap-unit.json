@@ -1,0 +1,19 @@
+{
+  "schema_version": "szse-canonical-source-overlap-unit-v1",
+  "passed": true,
+  "passed_cases": 123,
+  "pytest_seconds": 13.75,
+  "log": ".artifacts\\z3-speed-20261027\\unified-overlap-r02.log",
+  "log_sha256": "4229751e45db3e41b2536fa56b7690ca2c8a0a86c590051989f465a214479b52",
+  "source_days": 2,
+  "unsigned_day_limit": 4,
+  "compute_workers": 16,
+  "invariants": [
+    "later source days pass a blocked first day",
+    "canonical signing order",
+    "source collection continues during signing",
+    "fatal scientific failures stop future dispatch",
+    "all unsigned paths retained",
+    "shared CPU and memory admission required by sixteen-worker configuration"
+  ]
+}

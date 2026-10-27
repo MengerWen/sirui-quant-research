@@ -61,10 +61,13 @@ def resource_settings(resources):
         raise ValueError('production pair sharding and pair batch threads cannot share the same CPU reservation')
     if type(pair_workers) is not int or pair_workers not in (1, 3):
         raise ValueError("pair batch workers must be one or three")
-    if (settings.compute_workers + settings.parser_threads_per_stream + pair_workers - 1 > settings.quota.cpu_cores
+    unified = resources.get('shared_compute_budget', False)
+    if type(unified) is not bool:
+        raise ValueError('model328 shared compute budget setting must be boolean')
+    if (not unified and settings.compute_workers + settings.parser_threads_per_stream + pair_workers - 1 > settings.quota.cpu_cores
             or settings.streaming_compute_workers_after_extraction + pair_workers - 1 > settings.quota.cpu_cores):
         raise ValueError("pair batch CPU allocation exceeds the sixteen-core source budget")
-    if settings.extract_workers != 1 or settings.parser_threads_per_stream != 4 or settings.compute_workers > 12:
+    if settings.extract_workers != 1 or settings.parser_threads_per_stream != 4 or settings.compute_workers > (16 if unified else 12):
         raise ValueError("model328 mixed extraction/compute allocation exceeds 16 cores")
     if type(resources.get("share_depth_replay", False)) is not bool:
         raise ValueError("model328 shared depth replay setting must be boolean")
@@ -170,6 +173,11 @@ class ModelSources:
         self.cfg = load_config(self.preflight["config"]["path"])
         ensure_reuse_paths(lowlat_src=self.cfg.lowlat_src, snapshot_src=self.cfg.snapshot_src)
         self.settings = resource_settings(self.resources)
+        if self.resources.get('shared_compute_budget', False):
+            shared = getattr(args, 'shared_compute', None)
+            if (shared is None or shared.workers != self.resources['cpu_cores']
+                    or shared.memory_bytes != self.settings.streaming_memory_budget_bytes):
+                raise SourceFailure('unified compute configuration requires the matching SharedCompute ledger', 'global_contract')
         self.pending_cancel = {}
         self.pending_auxiliary = {}
         self.day_clocks = {}
