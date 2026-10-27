@@ -45,6 +45,25 @@ def source_events(case):
     return pd.DataFrame(rows)
 
 
+def test_registered_depth_keeps_independent_failure_behavior():
+    import time
+    from snapshot.scheduler import DailyScheduler, SchedulerSettings, ResourceQuota, ConsumerOutput, _run_code_consumers
+    from algobench.formal_shared_depth_replay import register_depth_after_main
+    class Main:
+        share_depth_replay = True
+        def __call__(self, item):
+            raise ValueError('main failure')
+    scheduler = DailyScheduler(SchedulerSettings(quota=ResourceQuota()))
+    register_depth_after_main(scheduler, lambda item: ConsumerOutput(payload='independent depth'))
+    scheduler.register('main', Main())
+    scheduler.register('label', lambda item: ConsumerOutput(payload='label'), depends_on_success_of=('main',))
+    item = CodeDayInput(DAY, '000001', pd.DataFrame(), pd.DataFrame(), pd.DataFrame())
+    outcome = _run_code_consumers(item, tuple(scheduler._consumers), time.time(), None, None)
+    assert [(row.consumer, row.status) for row in outcome.records] == [
+        ('main', 'failed'), ('depth24', 'done'), ('label', 'skipped_dependency_failed')]
+    assert outcome.records[1].payload == 'independent depth'
+
+
 def owner():
     return CodeDayInput(DAY, '000001', pd.DataFrame(), pd.DataFrame(), pd.DataFrame())
 
@@ -105,7 +124,8 @@ def test_shared_replay_requires_same_owner_options_and_complete_event_arrays():
     assert reference() is None and module._saved is None
 
 
-def test_complete_main_and_depth_consumers_share_the_same_native_stock_replay(corrected_runtime, tmp_path, monkeypatch):
+@pytest.mark.parametrize('scheduled', [False, True])
+def test_complete_main_and_depth_consumers_share_the_same_native_stock_replay(corrected_runtime, tmp_path, monkeypatch, scheduled):
     import json
     from pathlib import Path
     from algobench.config import load_config
@@ -142,8 +162,27 @@ def test_complete_main_and_depth_consumers_share_the_same_native_stock_replay(co
             event_replay_mode='fused', response_execution_mode='optimized', share_depth_replay=enabled,
             capture_exactness_evidence=True, window_spec=window, replay_options=config.replay_options,
             derived_scratch_root=tmp_path/'derived', derived_run_id='shared' if enabled else 'reference')
-        main = consumer(item).payload
-        depth = DepthConsumer(replay_options=config.replay_options)(item).payload
+        depth_consumer = DepthConsumer(replay_options=config.replay_options)
+        if scheduled:
+            import time
+            from snapshot.scheduler import DailyScheduler, SchedulerSettings, ResourceQuota, _run_code_consumers
+            from algobench.formal_shared_depth_replay import register_depth_after_main
+            from algobench.formal_source_cpu import SourceCpuConsumer
+            scheduler = DailyScheduler(SchedulerSettings(quota=ResourceQuota()))
+            depth_consumer = SourceCpuConsumer(depth_consumer)
+            if enabled:
+                register_depth_after_main(scheduler, depth_consumer)
+            else:
+                scheduler.register('depth24', depth_consumer)
+            scheduler.register('formal', SourceCpuConsumer(panel._DateFilteredConsumer(
+                consumer, frozenset([DAY]))))
+            outcome = _run_code_consumers(item, tuple(scheduler._consumers), time.time(), None, None)
+            assert all(record.status == 'done' for record in outcome.records), outcome.records
+            payloads = {record.consumer: record.payload for record in outcome.records}
+            main, depth = payloads['formal'], payloads['depth24']
+        else:
+            main = consumer(item).payload
+            depth = depth_consumer(item).payload
         outputs.append((main, depth))
     reference, shared = outputs
     assert frame_bit_comparison(reference[0]['row'], shared[0]['row'])['passed']

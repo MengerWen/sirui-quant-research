@@ -1,0 +1,98 @@
+{
+  "records": [
+    {
+      "record": {
+        "started_at": "2026-10-27T11:16:40.828189+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_shared_depth_replay.py",
+          "因子/algobench/tests/test_formal_model328_sources.py",
+          "scripts/tests/test_factor_speed_gate.py",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 120.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 77500,
+        "exit_code": 1,
+        "wall_seconds": 22.810395400003472
+      },
+      "log_sha256": "ed0c3820c49d3ff55ea6645045fcecfccb772673a56fff1a4c50a6e0e4a51569",
+      "summary": [
+        "FAILED 因子\\algobench\\tests\\test_formal_shared_depth_replay.py::test_complete_main_and_depth_consumers_share_the_same_native_stock_replay[True]",
+        "1 failed, 98 passed in 21.18s"
+      ]
+    },
+    {
+      "record": {
+        "started_at": "2026-10-27T11:17:18.846840+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_shared_depth_replay.py::test_complete_main_and_depth_consumers_share_the_same_native_stock_replay",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 120.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 76484,
+        "exit_code": 0,
+        "wall_seconds": 13.712880599996424
+      },
+      "log_sha256": "8bdd76ffa42dcef62bdd11e0d4f3de8b822f5958442383dfd8322a31bd076270",
+      "summary": [
+        "2 passed in 12.06s"
+      ]
+    },
+    {
+      "record": {
+        "started_at": "2026-10-27T11:20:11.537704+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_shared_depth_replay.py::test_registered_depth_keeps_independent_failure_behavior",
+          "因子/algobench/tests/test_sse_public_adapter.py::test_public_facts_follow_certified_logical_orders",
+          "因子/algobench/tests/test_sse_public_adapter.py::test_pure_execution_and_cutoff_have_visible_price_quantity_and_time",
+          "因子/algobench/tests/test_sse_public_adapter.py::test_public_facts_require_v2",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 90.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 46960,
+        "exit_code": 0,
+        "wall_seconds": 7.801081799996609
+      },
+      "log_sha256": "4952724f6a9b4bc8609ca12c365f34ffc7369fd23ea2cee2150acccfbe2c11a0",
+      "summary": [
+        "5 passed, 4 warnings in 6.13s"
+      ]
+    }
+  ],
+  "checks": [
+    "production date-filter and CPU wrapper registration",
+    "reference and shared main/depth IEEE bits",
+    "independent depth fallback after main failure",
+    "SSE public input minimum equivalence",
+    "enabled reuse must be observed"
+  ]
+}

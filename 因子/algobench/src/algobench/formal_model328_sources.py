@@ -315,9 +315,14 @@ class ModelSources:
                     source_gap_registry=getattr(self, "source_gap_registry", None),
                     replay_options=getattr(self, "replay_options", DEFAULT_REPLAY_OPTIONS)))
             if missing_depth:
-                scheduler.register("depth24", DepthConsumer(
+                depth = DepthConsumer(
                     source_gap_registry=getattr(self, "source_gap_registry", None),
-                    replay_options=getattr(self, "replay_options", DEFAULT_REPLAY_OPTIONS)))
+                    replay_options=getattr(self, "replay_options", DEFAULT_REPLAY_OPTIONS))
+                if self.resources.get('share_depth_replay', False):
+                    from .formal_shared_depth_replay import register_depth_after_main
+                    register_depth_after_main(scheduler, depth)
+                else:
+                    scheduler.register('depth24', depth)
             return scheduler
         def finalize_auxiliary(date_record, day_tasks, settings):
             from snapshot.scheduler import SchedulerRun

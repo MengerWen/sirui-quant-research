@@ -15,6 +15,27 @@ _saved = None
 _saved_lock = Lock()
 
 
+def register_depth_after_main(scheduler, consumer):
+    """Use public registration order so the native main replay precedes depth."""
+    register = scheduler.register
+
+    def register_following_main(name, handler, **options):
+        result = register(name, handler, **options)
+        current, seen = handler, set()
+        while id(current) not in seen:
+            seen.add(id(current))
+            if getattr(current, 'share_depth_replay', False):
+                scheduler.register = register
+                register('depth24', consumer)
+                break
+            current = getattr(current, 'handler', None)
+            if current is None:
+                break
+        return result
+
+    scheduler.register = register_following_main
+
+
 def _owned(array):
     result = np.array(array, copy=True)
     result.setflags(write=False)

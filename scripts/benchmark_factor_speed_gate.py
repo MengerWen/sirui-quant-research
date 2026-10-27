@@ -24,6 +24,19 @@ from algobench.formal_raw_bank_startup import file_identity, object_publication_
 from run_factor_computation_z3 import CONTROL, OUTPUT, HOT, checkpoint, configure_environment
 
 
+def shared_depth_execution(store, day):
+    receipt = store.load(day, 'depth')
+    path = next(row['path'] for row in receipt['artifacts'] if Path(row['path']).name == 'telemetry.json')
+    rows = store.publisher.read_json(path)['stock_metrics']
+    reused = sum(bool(row.get('shared_replay_reused')) for row in rows)
+    replays = sum(row.get('native_book_replays') or 0 for row in rows)
+    if replays and not reused:
+        raise ValueError('enabled shared depth replay did not execute in the production scheduler')
+    return dict(stocks=len(rows), reused=reused, native_book_replays=replays,
+        replay_plan_builds=sum(row.get('replay_plan_builds') or 0 for row in rows),
+        maximum_array_bytes=max((row.get('shared_replay_array_bytes') or 0 for row in rows), default=0))
+
+
 def reference_business_code(a, baseline_path):
     if baseline_path is None:
         return None
@@ -187,6 +200,7 @@ def run(a):
         attempts = register_attempts(store, CONTROL, work.attempt, fresh=True)
     def finalize(store_, day):
         tick, comparison_seconds = business_clock(), 0.
+        depth_execution = shared_depth_execution(store_, day) if resources.get('share_depth_replay', False) else None
         comparison_thread_cpu_seconds = 0.
         if a.baseline_definition:
             proof_path = CONTROL / (d['attempt']+'-'+day+'-comparison.json')
@@ -210,6 +224,7 @@ def run(a):
         released = business_clock()
         finalize_accepted_day(store_, day, shared_worker_runtime=shared)
         finalizations[day] = dict(comparison_seconds=comparison_seconds,
+            shared_depth_execution=depth_execution,
             comparison_thread_cpu_seconds=comparison_thread_cpu_seconds,
             release_seconds=business_clock()-released, finalization_seconds=business_clock()-tick)
     try:

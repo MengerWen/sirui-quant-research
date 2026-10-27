@@ -7,6 +7,21 @@ from benchmark_factor_speed_gate import canonical_science, canonical_derived_tab
 from compare_production_pair_stock import table_bit_comparison
 
 
+def test_enabled_shared_replay_must_execute_in_the_real_depth_records():
+    from types import SimpleNamespace
+    from benchmark_factor_speed_gate import shared_depth_execution
+    rows = [dict(native_book_replays=1, replay_plan_builds=1)]
+    store = SimpleNamespace(load=lambda *args:dict(artifacts=[dict(path='/owned/telemetry.json')]),
+        publisher=SimpleNamespace(read_json=lambda path:dict(stock_metrics=rows)))
+    with pytest.raises(ValueError, match='did not execute'):
+        shared_depth_execution(store, '2026-03-19')
+    rows.append(dict(shared_replay_reused=True, shared_replay_array_bytes=128))
+    actual = shared_depth_execution(store, '2026-03-19')
+    assert actual['reused'] == 1 and actual['native_book_replays'] == 1 and actual['maximum_array_bytes'] == 128
+    rows[:] = [dict(input_rows=0, missing_reason='no_l2_facts')]
+    assert shared_depth_execution(store, '2026-03-19')['reused'] == 0
+
+
 def test_nested_scientific_audit_identity_preserves_schema_nulls_and_float_bits():
     import pandas as pd
     from algobench.formal_exactness import frame_exactness_identity
