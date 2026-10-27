@@ -1,0 +1,18 @@
+[
+  {
+    "source": "e4-determinism-r52.json",
+    "file": "e4-determinism-r52.json.gz",
+    "bytes": 25653302,
+    "source_sha256": "468b7e77904d9f19fe5d48a2948588cf9f59f58d8788956eba63ebcdaead75ef",
+    "packed_bytes": 1277174,
+    "packed_sha256": "d59e4f6d1e538d8817f7c9c2b63f579c0fb9332d34fe1b583cc6e64221231470"
+  },
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/pair-engine-determinism-r52_20261027T145710Z_05c6e395a72e43c981e1f325f18756dd.json",
+    "file": "pair-engine-determinism-r52_20261027T145710Z_05c6e395a72e43c981e1f325f18756dd.json.gz",
+    "bytes": 6819,
+    "source_sha256": "4b77f913e4caf75c5850f75c1337529b59554f559e5f6dbd5af822b3ab5ec84b",
+    "packed_bytes": 1878,
+    "packed_sha256": "5b53ee650f69c63a1a39584d62eee0e3bddfaf8ea6d9ad610ed29435b682d086"
+  }
+]

@@ -50,7 +50,7 @@ def main():
     for name in ('runtime','build-manifest','hot','output'): parser.add_argument('--'+name,type=Path,required=True)
     parser.add_argument('--parameter-sources',type=Path)
     parser.add_argument('--expected-revision',required=True)
-    parser.add_argument('--codes',nargs='+',default=['000988','002565','300502'])
+    parser.add_argument('--codes',nargs='+',default=['300164','000988','002565','300502'])
     args = parser.parse_args()
     revision = subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     if revision != args.expected_revision: raise ValueError('determinism acceptance revision differs')

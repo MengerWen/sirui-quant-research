@@ -24,11 +24,11 @@ def number(value):
     return value
 
 
-def export(source, output):
+def export(source, output, *, bounded=False):
     packed = source.read_bytes()
     data = gzip.decompress(packed) if source.suffix == '.gz' else packed
     result = json.loads(data)
-    boundaries = result.get('boundaries') or {}
+    boundaries = ((result.get('bounded_python') or {}).get('boundaries') if bounded else result.get('boundaries')) or {}
     output.mkdir(parents=True, exist_ok=False)
     definitions, response, bbo, formal = {}, [], [], []
     identity = dict(date=result['date'], code=result['code'])
@@ -48,14 +48,15 @@ def export(source, output):
             if old is not None and new is not None and all(old[key] == new[key] for key in source_fields):
                 continue
             bbo.append({**identity, **common, **row})
-    comparison = boundaries.get('downstream_formal') or next(
-        (row for row in result.get('comparisons', []) if row['name'] == 'formal_output'), {})
+    comparison = boundaries.get('downstream_formal') or ({} if bounded else next(
+        (row for row in result.get('comparisons', []) if row['name'] == 'formal_output'), {}))
     for row in comparison.get('float_differences', []):
         formal.append(dict(identity, **row, reference_value=number(row['left']),
             native_value=number(row['right'])))
     for name, rows in (('response', response), ('bbo', bbo), ('formal', formal)):
         write_csv(output/(name+'.csv'), rows)
     manifest = dict(schema_version='pair-native-boundary-review-tables-v1', **identity,
+        comparison_scope='bounded_python' if bounded else 'full_stock',
         revision=result['revision'], source=str(source), source_sha256=hashlib.sha256(data).hexdigest(),
         packed_sha256=hashlib.sha256(packed).hexdigest(), review_required=bool(response or bbo),
         response_output_definitions=definitions, counts=dict(response=len(response), bbo=len(bbo), formal=len(formal)),
@@ -70,6 +71,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--bounded', action='store_true')
     args = parser.parse_args()
-    manifest = export(args.source, args.output)
+    manifest = export(args.source, args.output, bounded=args.bounded)
     print(json.dumps(manifest['counts']))
