@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from copy import deepcopy
 from dataclasses import asdict
 from functools import partial
@@ -234,17 +234,18 @@ def run(a):
                     finally:
                         store.write_json(Path('production_days')/day/'resource_history.json', work._model_sources.close())
                 else:
-                    with item.shared_compute.external(1):
+                    with item.shared_compute.external(4):
                         receipt = store.accept_completed_day(merge_day(item.args)(day, work.attempt, store),
                             started=item.started, fresh_sources=item.fresh_sources,
                             finalize=finalize)
-                journal.record(day)
-                if a.baseline_definition:
-                    from cleanup_wangly_s3 import Objects
-                    from run_corrected344_factor_production import registered_day_inventory
-                    inventory_started = business_clock()
-                    inventory = registered_day_inventory(Objects(timeout=20), store, day, attempts)
-                    finalizations[day].update(inventory_seconds=business_clock()-inventory_started, inventory=inventory)
+                with item.shared_compute.external(4) if item is not None else nullcontext():
+                    journal.record(day)
+                    if a.baseline_definition:
+                        from cleanup_wangly_s3 import Objects
+                        from run_corrected344_factor_production import registered_day_inventory
+                        inventory_started = business_clock()
+                        inventory = registered_day_inventory(Objects(timeout=20), store, day, attempts)
+                        finalizations[day].update(inventory_seconds=business_clock()-inventory_started, inventory=inventory)
                 with lock:
                     active.discard(day)
                 completed.append(dict(date=day, clock=business_clock(), cpu_seconds=counters()['cpu_seconds'],

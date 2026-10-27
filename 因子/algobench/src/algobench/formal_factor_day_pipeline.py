@@ -31,6 +31,8 @@ def collect_factor_days(args, identity, manifest, store, dates, *, admit, counte
                         overlap_days=2):
     """Yield canonical source sets; the caller owns each day's final signing and audit."""
     settings = resource_settings(identity['resource_configs'])
+    import pyarrow as pa
+    pa.set_cpu_count(settings.parser_threads_per_stream)
     import json
     from .formal_raw_bank_startup import prepare_worker_parameter_preload
     preflight = json.loads(args.input_preflight.read_text(encoding='utf-8'))

@@ -1,0 +1,8 @@
+{
+  "schema_version": "szse-signing-resource-budget-unit-v1",
+  "log": ".artifacts\\z3-speed-20261027\\signing-budget-r01.log",
+  "sha256": "52ca9299c1412168050b2b3f5395a648ff17931da1c2032af1719cf29dbf9072",
+  "summary": "39 passed in 7.74s",
+  "signing_shared_slots": 4,
+  "arrow_cpu_threads": 4
+}

@@ -94,7 +94,7 @@ def run(args):
         with closing(collection):
             for item in collection:
                 phase = business_clock()
-                with item.shared_compute.external(1):
+                with item.shared_compute.external(4):
                     completed = store.accept_completed_day(merge_day(item.args)(args.date, args.attempt, store),
                         started=started, fresh_sources=True,
                         finalize=partial(finalize_accepted_day, shared_worker_runtime=True))

@@ -567,7 +567,7 @@ def run(args):
             if existing is None:
                 if work is not None:
                     before, started, fresh_sources = work.before, work.started, work.fresh_sources
-                    with work.shared_compute.external(1):
+                    with work.shared_compute.external(4):
                         completed = store.accept_completed_day(merge_day(work.args)(day,args.attempt,store),
                             started=started, fresh_sources=fresh_sources, finalize=finalize)
                 else:
@@ -602,7 +602,7 @@ def run(args):
                 store.write_json(Path("production_days")/day/"metrics.json", metrics)
                 print(json.dumps(dict(event="day_accepted",**metrics)),flush=True)
             else:
-                with work.shared_compute.external(1) if work is not None else nullcontext():
+                with work.shared_compute.external(4) if work is not None else nullcontext():
                     finalize(store,day)
                 timing = existing.get("completion_timing",{})
                 if timing.get("finalization_pending"):
