@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import replace, fields
 import json
+import statistics
 from pathlib import Path
 import sys
 import time
@@ -371,7 +372,7 @@ def response_group_probe(settings, rows):
 
 
 def bbo_graph_probe(settings, rows):
-    from test_formal_pair_native import bbo_graph_fixture
+    from test_formal_pair_native import bbo_graph_fixture, prepare_bbo_graph_fixture
     components = {}
     for method in ('ranges', 'event', 'interval'):
         bbo_graph_fixture(method, 17, 250000)
@@ -380,15 +381,48 @@ def bbo_graph_probe(settings, rows):
             bbo_graph_fixture(method, 17, 250000)
             actual, after = measured(lambda: bbo_graph_fixture(method, rows, 250000))
             identity = current_native_library().identity
-        a, b = expected[0], actual[0]
+        allocation_inclusive = dict(reference=before, native=after)
+        samples = {}
+        states = {}
+        for mode in ('reference', 'native'):
+            configuration = settings if mode == 'native' else PairNativeExecution()
+            with pair_native_execution(configuration):
+                state, ts, seq, consume = prepare_bbo_graph_fixture(method, rows, 250000)
+                graph_states = (state.direct, state.fallback) if method == 'interval' else (state,)
+                # 单列更新计时使用已分配状态；首次访问和扩容另有完整边界计时。
+                for graph in graph_states:
+                    graph._reserve(2*rows)
+                    graph.data.fill(0)
+                    graph.scores.fill(0)
+                values = []
+                for repeat in range(5):
+                    for graph in graph_states:
+                        graph.count = graph.source_count = 0
+                        graph.slots.fill(-1)
+                    state.source_count = 0
+                    if method == 'interval':
+                        state.slots.fill(-1)
+                        state.direct_candidates = state.fallback_candidates = 0
+                        state.clear_batch()
+                    elif method == 'event' and state._event_workspace is not None:
+                        state._event_workspace[-1].fill(False)
+                    _, timing = measured(consume)
+                    values.append(timing)
+                samples[mode] = values
+                states[mode] = state, ts, seq
+        before = {key:statistics.median(t[key] for t in samples['reference']) for key in samples['reference'][0]}
+        after = {key:statistics.median(t[key] for t in samples['native']) for key in samples['native'][0]}
+        a, b = states['reference'][0], states['native'][0]
         result = frame_tolerance_comparison(a.frame(*expected[1:]), b.frame(*actual[1:]))
         if a.source_count != b.source_count or not result['passed']:
             raise ValueError('native BBO complete graph differs from the current Python path')
         components[method] = dict(reference=before, native=after, complete_candidates=a.source_count,
             unique_edges=a.count, retained_bytes=b.retained_bytes(),
+            timing_boundary='two complete append passes with preallocated and touched graph state; inputs prepared before timing',
+            samples=samples, allocation_inclusive=allocation_inclusive,
             comparison=dict(passed=result['passed'], columns=result['columns'],
                 discrete_differences=result['discrete_differences'], boundary_flips=result['boundary_flips']))
-    return dict(schema_version='pair-native-bbo-graph-component-v1', synthetic=True, rows_per_pass=rows,
+    return dict(schema_version='pair-native-bbo-graph-component-v2', synthetic=True, rows_per_pass=rows,
         passes=2, components=components, build_identity=identity, completed=True)
 
 

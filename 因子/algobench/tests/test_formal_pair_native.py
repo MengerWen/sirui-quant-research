@@ -616,7 +616,7 @@ def test_native_response_rule_selection_preserves_nan_zero_and_full_integer_ties
             np.testing.assert_array_equal(a, b)
 
 
-def bbo_graph_fixture(method, rows=3017, block_size=17):
+def prepare_bbo_graph_fixture(method, rows=3017, block_size=17):
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     from algobench.formal_bbo_interval import BboIntervalAccumulator
     rng = np.random.default_rng(3135)
@@ -639,9 +639,16 @@ def bbo_graph_fixture(method, rows=3017, block_size=17):
     for name in ('action_ts', 'action_seq', 'new_ts', 'new_seq'):
         prepared[name] = rng.integers(0, 31, count, dtype=np.int64)
     function = accumulator.append_event_ranges if method == 'event' else accumulator.append_ranges
-    for _ in range(2):
-        function(lower, upper, events, kernels, values, sources, prepared, block_size=block_size)
-    return accumulator, np.arange(event_count)*7, np.arange(event_count)*11
+    def consume():
+        for _ in range(2):
+            function(lower, upper, events, kernels, values, sources, prepared, block_size=block_size)
+    return accumulator, np.arange(event_count)*7, np.arange(event_count)*11, consume
+
+
+def bbo_graph_fixture(method, rows=3017, block_size=17):
+    accumulator, ts, seq, consume = prepare_bbo_graph_fixture(method, rows, block_size)
+    consume()
+    return accumulator, ts, seq
 
 
 @pytest.mark.parametrize('method', ['ranges', 'event', 'interval'])
