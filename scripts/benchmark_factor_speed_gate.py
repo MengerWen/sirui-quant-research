@@ -186,10 +186,13 @@ def run(a):
         attempts = register_attempts(store, CONTROL, work.attempt, fresh=True)
     def finalize(store_, day):
         tick, comparison_seconds = business_clock(), 0.
+        comparison_thread_cpu_seconds = 0.
         if a.baseline_definition:
             proof_path = CONTROL / (d['attempt']+'-'+day+'-comparison.json')
+            comparison_cpu_started = time.thread_time()
             compare(argparse.Namespace(baseline_definition=a.baseline_definition,
                 candidate_definition=a.definition, date=day, output=proof_path))
+            comparison_thread_cpu_seconds = time.thread_time()-comparison_cpu_started
             store_.write_json(Path('speed_comparisons')/(day+'.json'), json.loads(proof_path.read_text()))
             comparison_seconds = business_clock()-tick
             from cleanup_precheck_prediction_exports import VersioningObjects
@@ -206,6 +209,7 @@ def run(a):
         released = business_clock()
         finalize_accepted_day(store_, day, shared_worker_runtime=shared)
         finalizations[day] = dict(comparison_seconds=comparison_seconds,
+            comparison_thread_cpu_seconds=comparison_thread_cpu_seconds,
             release_seconds=business_clock()-released, finalization_seconds=business_clock()-tick)
     try:
         with ExitStack() as stack:
