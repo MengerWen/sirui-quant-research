@@ -328,6 +328,14 @@ def anchor(args):
             profiler=cProfile.Profile()
             row=profiler.runcall(job.measured_stock_worker,code)
             job.validate_stock_rows([row],[code])
+            prior=next(item for item in research['structural_records'] if item['code']==code)
+            if (not same_bits(row['support_identity'],{key:prior['support_identity'][key] for key in row['support_identity']})
+                    or not same_bits(row['variant_identity'],prior['variant_identity'])):
+                raise ValueError('profile candidate changed signed P75 supports')
+            accepted=publication.read_json(OUTPUT/'anchor-r01/ANCHOR.json')
+            previous=next(item for item in accepted['heavy_checks'][0]['science'] if item['code']==code)
+            if not same_bits(row['censoring'],previous['censoring']) or not same_bits(row['f40_source'],previous['f40_source']):
+                raise ValueError('profile candidate changed P75 D9 or F40 facts')
             stats=pstats.Stats(profiler)
             functions=[dict(file=key[0],line=key[1],function=key[2],primitive_calls=value[0],calls=value[1],
                 self_seconds=value[2],cumulative_seconds=value[3]) for key,value in stats.stats.items()]
