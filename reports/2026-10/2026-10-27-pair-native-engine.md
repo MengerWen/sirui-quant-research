@@ -6,7 +6,7 @@
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
 - 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
-- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `b2e2a7fe9d1235c7f25d106857c7444c0a83cd49`。基础检出约 30 MiB，包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
+- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `bd3589b50a5e69adeaa3020e54a06426a8b12d71`。基础检出约 30 MiB，包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
 - 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
 - 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
 - 重计算和构建通过 `heavy_task` 串行；100 GiB scope、16 核账户总预算。输入只驻留公司服务器内存；持久结果只留有界派生比较、身份、计数、资源与编译凭证。
@@ -195,7 +195,29 @@ Windows 51 通过、108 原生项跳过。两台分别 159 通过（6.37/6.42 �
 
 ### 待完成工作
 
-基础条件与 general 窗口枚举、有惩罚 BBO 生产图、响应来源/评估、transform、burst、F42 和全部归约的单循环融合尚未完成。F40 候选、矩形稀疏匹配和 split/merge 状态已迁移，输入准备、图编排、遥测和候选列物化仍需合并到最终逐股循环。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+### E3：burst 连通归并与几何状态
+
+`0908d9d7bb75f099f5da041704788a6a5430256a` 已进入本机 main、推送，并在两台本线检出构建运行。移植 `_burst_union_batch` 的路径压缩、较小节点保留、状态合并、逐边 log 累加和零值/无效标记；节点准备、最终成员展开与输出评分继续复用原函数。Windows 51 通过、109 原生项跳过；两台各 160 通过（wenjie 5.91、wangly 6.13 秒），含跨批归并、NaN/inf/负数/零/次正规数、最终 burst 证据及评分内存切分。离散状态精确、浮点按 E1 通过，边界翻转为空。
+
+250,000 合成边、8192 节点的当前 Numba CPU 为 0.002378067 秒，C++ 为 0.002557925 秒，增加约 7.6%；墙钟 0.002379337/0.002558082 秒。这是独立包装器和状态分配的组件结果，不能计为提速；统一候选循环仍需验证能否消除绑定与检查开销。两台源码 SHA `40c28bde5bcc1e9fc3e7019b9cf2499f9a389c1134614ac77bb4a5a6ee229723`、库 SHA `b2ea4c176ad5dd0310950334567bd7a6a96ebb9c1c5d460ad29dc6dd69609d52` 一致。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r08.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r08.json)、[CPU 与比较](2026-10-27-pair-native-engine-evidence/wenjie-burst-cpu-r08.json)、[wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-burst-guard-r08.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-burst-guard-r08.json)。wenjie 首次准入锁繁忙，未构建或测试；后按 heavy_task 排队执行，未中断市场线任务。
+
+### E3：响应动作特征、时间核与多签名通道
+
+`bd3589b50a5e69adeaa3020e54a06426a8b12d71` 已进入本机 main、推送；两台通过 GitHub fetch 核对并运行。复用评核覆盖 `_replacement_features`、`_response_time_kernel_hybrid_exact`、`ResponseBatchEvaluator._batch_action_profiles`：C++ 接管数值热循环，输入 lookup、公开 px/act/v3/v5 的 `public_response_profiles`、原因字符串与动作审计继续共用现有入口。时间核保留边界、严格事件距离、负间隔的秒/微秒取整及两个 exp 相乘后开方的顺序；没有用指数合并替代。
+
+Windows 64 通过、119 原生项跳过；两台各 183 通过（wenjie 5.13、wangly 5.27 秒）。新增检查覆盖公开/原生动作的全部数组、审计和原因，p=0.5/1/2、ns 与负间隔、缺失 lookup 及共享参数。两台源码 SHA `5430bf79176538dcc0aae2798deafcfa82b078026b3b905f880218e2932d6949`、库 SHA `fc01ec60123426c58df5d8a712c90e7a7fe5e94a7cc744eeb16adf7085f015ef` 一致。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r09.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r09.json)、[wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-response-guard-r09.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-response-guard-r09.json)。
+
+| 250,000 合成行的组件 | 当前参照 CPU 秒 | C++ CPU 秒 | 结果 |
+|---|---:|---:|---|
+| 动作特征与原因码 | 0.015108989 | 0.014416017 | 约降 4.6% |
+| 响应时间核 | 0.007929001 | 0.003965935 | 约降 50.0% |
+| 三组动作通道，含共同 lookup | 0.047319894 | 0.098356575 | 增加约 107.9%，需继续处理 |
+
+三项 E1 均通过，最大相对误差均为 0，离散差异与边界翻转为空；比较在计时外。[原始计时与逐列比较](2026-10-27-pair-native-engine-evidence/wangly-response-cpu-r09.json)保留回退结果。动作通道正在补充分量级参数复用并重测；没有把该项回退当成验收完成的性能结论。
+
+### 待完成工作
+
+基础条件与 general 窗口枚举、有惩罚 BBO 生产图、完整响应评估和模板库、transform、F42、最终输出与全部归约的单循环融合尚未完成。F40 候选、矩形稀疏匹配、split/merge 和 burst 数值状态已迁移，输入准备、图编排、遥测和候选列物化仍需合并到最终逐股循环。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
 
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
 
