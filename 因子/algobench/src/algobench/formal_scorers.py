@@ -106,6 +106,8 @@ from .formal_response_templates import (
     RESPONSE_ACCELERATION_AVAILABLE,
     RESPONSE_REGISTRY_HASH,
     RESPONSE_TEMPLATE_BY_LOGIC,
+    THETA_PRICE_TICKS,
+    THETA_MARKETABILITY_TICKS,
     build_response_action_table,
     build_response_event_table,
     score_response_factor_bank,
@@ -747,14 +749,20 @@ def score_response_template(
     spec = RESPONSE_TEMPLATE_BY_LOGIC.get(logic)
     if spec is None:
         raise ValueError(f"unsupported response template logic: {logic!r}")
+    public = artifacts.input_options.public_order_behavior
+    theta_price = params.theta_price if public else THETA_PRICE_TICKS
+    theta_marketability = params.theta_marketability_ticks if public else THETA_MARKETABILITY_TICKS
+    raw_units_per_tick = (artifacts.quote_tick_metadata.raw_units_per_tick
+        if public and artifacts.quote_tick_metadata is not None else 1.0)
     workspace = current_scoring_workspace()
     cache_key = (
         RESPONSE_REGISTRY_HASH,
-        float(params.theta_price),
+        float(theta_price),
         float(params.theta_wall_seconds),
         float(params.theta_events),
         float(params.theta_qty),
-        float(params.theta_marketability_ticks),
+        float(theta_marketability),
+        float(raw_units_per_tick),
         artifacts.input_options,
         (artifacts.quote_tick_metadata.metadata_hash if artifacts.quote_tick_metadata is not None else None),
     )
@@ -788,10 +796,9 @@ def score_response_template(
             theta_wall_seconds=params.theta_wall_seconds,
             theta_events=params.theta_events,
             theta_qty=params.theta_qty,
-            theta_marketability_ticks=params.theta_marketability_ticks,
-            theta_price_ticks=params.theta_price,
-            raw_units_per_tick=(artifacts.quote_tick_metadata.raw_units_per_tick
-                if artifacts.quote_tick_metadata is not None else 1.0),
+            theta_marketability_ticks=theta_marketability,
+            theta_price_ticks=theta_price,
+            raw_units_per_tick=raw_units_per_tick,
             encoded_only=RESPONSE_ACCELERATION_AVAILABLE,
             input_options=artifacts.input_options,
         )

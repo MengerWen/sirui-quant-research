@@ -1,0 +1,246 @@
+{
+  "schema_version": "szse-speed-workload-selection-v1",
+  "sources": [
+    {
+      "path": "reports\\2026-10\\2026-10-26-production-pair-sharding-evidence\\r05-longtail.json",
+      "sha256": "aa6e982e57ac1483f9b66ff2723f984372d8285b77e6f4b34193baba81258489"
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-26-production-pair-sharding-evidence\\full601-workload.json",
+      "sha256": "c48ca8f3a1598812c99c70720b431d124a4791d73ce1eb4cb9ce8109a58e548e"
+    },
+    {
+      "path": ".artifacts\\z3-speed-20261027\\workload-selection.json",
+      "sha256": "993641073a45860436da49539cc5adbf4788d21d66127ea7c800380f838abd32"
+    }
+  ],
+  "excluded_extreme_date": "2024-12-30",
+  "history_ordinary_days": 306,
+  "proxy_cpu_pearson": {
+    "bytes": 0.9453990129140845,
+    "input_rows": 0.9500703308047196
+  },
+  "backtests": [
+    {
+      "proxy": "bytes",
+      "days": 3,
+      "boundaries_mib": [
+        18,
+        24
+      ],
+      "history_counts": [
+        226,
+        70,
+        10
+      ],
+      "full601_counts": [
+        301,
+        241,
+        59
+      ],
+      "absolute_error_percentiles": {
+        "p50": 3.2013517235934486,
+        "p90": 7.717393106889974,
+        "p95": 9.285351508429336
+      },
+      "bias_percent": 0.5792904270827369,
+      "seed": 17,
+      "trials": 5000
+    },
+    {
+      "proxy": "bytes",
+      "days": 5,
+      "boundaries_mib": [
+        15,
+        18,
+        21,
+        24
+      ],
+      "history_counts": [
+        148,
+        78,
+        52,
+        18,
+        10
+      ],
+      "full601_counts": [
+        168,
+        133,
+        137,
+        104,
+        59
+      ],
+      "absolute_error_percentiles": {
+        "p50": 2.037332319301177,
+        "p90": 5.007439117908959,
+        "p95": 6.064709450540158
+      },
+      "bias_percent": 0.16616614796578297,
+      "seed": 17,
+      "trials": 5000
+    },
+    {
+      "proxy": "input_rows",
+      "days": 3,
+      "boundaries_mib": [
+        18,
+        24
+      ],
+      "history_counts": [
+        226,
+        70,
+        10
+      ],
+      "full601_counts": [
+        301,
+        241,
+        59
+      ],
+      "absolute_error_percentiles": {
+        "p50": 6.0189242702527785,
+        "p90": 11.322260576582035,
+        "p95": 13.290464464388263
+      },
+      "bias_percent": 1.5750752522591251,
+      "seed": 17,
+      "trials": 5000
+    },
+    {
+      "proxy": "input_rows",
+      "days": 5,
+      "boundaries_mib": [
+        15,
+        18,
+        21,
+        24
+      ],
+      "history_counts": [
+        148,
+        78,
+        52,
+        18,
+        10
+      ],
+      "full601_counts": [
+        168,
+        133,
+        137,
+        104,
+        59
+      ],
+      "absolute_error_percentiles": {
+        "p50": 2.6806408826990813,
+        "p90": 6.402072304349931,
+        "p95": 7.642537079693465
+      },
+      "bias_percent": 0.5041710475368696,
+      "seed": 17,
+      "trials": 5000
+    }
+  ],
+  "chosen_days": [
+    "2024-03-20",
+    "2026-03-19",
+    "2026-06-15"
+  ],
+  "selected_workloads": [
+    {
+      "date": "2024-03-20",
+      "evidence_stock_days": 2841,
+      "input_receipt": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2024-03-20/input_receipt.json",
+        "sha256": "6930f2a8c8fa2559c7a4ccc18bd3a4cc8d2af50260015e0f77bee210aa29cdc0"
+      },
+      "input_rows": 13498640,
+      "no_evidence_stock_days": 3,
+      "rows": {
+        "cancel": 1258217,
+        "order": 8200034,
+        "trade": 4040389
+      },
+      "source_gap_stock_days": 0,
+      "stock_days": 2844
+    },
+    {
+      "date": "2026-03-19",
+      "evidence_stock_days": 2878,
+      "input_receipt": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2026-03-19/input_receipt.json",
+        "sha256": "ec0b8155481a5669aad34541b5ad70acff7df2ac97cffcef6af04db8f71e4221"
+      },
+      "input_rows": 24219485,
+      "no_evidence_stock_days": 6,
+      "rows": {
+        "cancel": 2533937,
+        "order": 14224825,
+        "trade": 7460723
+      },
+      "source_gap_stock_days": 0,
+      "stock_days": 2884
+    },
+    {
+      "date": "2026-06-15",
+      "evidence_stock_days": 2882,
+      "input_receipt": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/daily_supports/date=2026-06-15/input_receipt.json",
+        "sha256": "353ac2b7ba0a70d6f1f80d884bdf5a750c27afab9a766107ba649583440421b7"
+      },
+      "input_rows": 30233937,
+      "no_evidence_stock_days": 11,
+      "rows": {
+        "cancel": 3324852,
+        "order": 17202428,
+        "trade": 9706657
+      },
+      "source_gap_stock_days": 0,
+      "stock_days": 2893
+    }
+  ],
+  "ordinary_input_rows": 5107367382,
+  "full601_input_rows": 12060104372,
+  "selection_note": "Three strata bound preparation cost; high stratum and mandatory Z3-D day retained; errors are empirical resampling diagnostics, not a confidence guarantee.",
+  "chosen_proxy": "bytes",
+  "chosen_strata_boundaries_mib": [
+    18,
+    24
+  ],
+  "z2_input_checks": [
+    {
+      "date": "2024-03-20",
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8-r01/daily_supports/date=2024-03-20/input_receipt.json",
+      "sha256": "21b8182a599f6c93a8933912560b7d853d2f1094e2c9ce07a4496a01650a6f9d",
+      "rows": {
+        "cancel": 1258217,
+        "events": 13498640,
+        "order": 8200034,
+        "trade": 4040389
+      },
+      "stock_days": 2844
+    },
+    {
+      "date": "2026-03-19",
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8-r01/daily_supports/date=2026-03-19/input_receipt.json",
+      "sha256": "44da8026654fe06a933a2ca831f6948b59cdf42f37df4c9140a93eb0a47540d5",
+      "rows": {
+        "cancel": 2533937,
+        "events": 24219485,
+        "order": 14224825,
+        "trade": 7460723
+      },
+      "stock_days": 2884
+    },
+    {
+      "date": "2026-06-15",
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8-r01/daily_supports/date=2026-06-15/input_receipt.json",
+      "sha256": "f593d6d89ecbae7db104ad28d0ba3625c7503d13a96872e14cea3f42c3bfdb98",
+      "rows": {
+        "cancel": 3324852,
+        "events": 30233937,
+        "order": 17202428,
+        "trade": 9706657
+      },
+      "stock_days": 2893
+    }
+  ],
+  "reason": "Package bytes have slightly lower Pearson correlation than raw rows, but materially lower held-sample total-CPU resampling error. Three dates control preparation cost; all selected Z2 source row counts match the frozen workload receipts."
+}
