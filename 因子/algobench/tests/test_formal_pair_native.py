@@ -679,6 +679,130 @@ def test_native_indexed_and_interval_bbo_batches_keep_complete_graph(native_sett
         test_indexed_and_interval_batches_share_exact_graph_winners_and_source_counts(own, monkeypatch)
 
 
+def native_stock_fixture(code='000001', scrambled=False, count=173):
+    from test_formal_pairing import _order, _cancel, _trade, _ts
+    from algobench.formal_pairing import (_prepare_order_columns, _flatten_cancel_columns,
+        _build_child_event_csr, _prepare_pair_tick_projection)
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    rng = np.random.default_rng(501391)
+    base = _ts('09:30:00').value
+    times = np.arange(count, dtype=np.int64)*10000
+    if scrambled:
+        times = times[rng.permutation(count)]
+    rows = []
+    for i in range(count):
+        row = _order(i+2**60, i*3+1, '09:30:00', qty=100, price=100)
+        row.update(code=code, submit_ts=pd.Timestamp(base+times[i]),
+            side='B' if i%2 else 'S', ord_type=('L','L','M','U','V')[i%5],
+            submit_price_tick=(100+i%9)*100., pre_best_bid_tick=9900., pre_best_ask_tick=10500.,
+            effective_price_tick_pre=(100+i%9)*100.)
+        if i%7 == 0:
+            if row['ord_type'] == 'V':
+                row['ord_type'] = 'L'
+            event = _cancel(i*3+20, '09:30:00', 100, 25)
+            event['ts'] = pd.Timestamp(base+times[i]+500000+(i%3))
+            row['cancel_events'] = [event]
+        if i%11 == 0:
+            event = _trade(i*3+4, '09:30:00', 25)
+            event['ts'] = pd.Timestamp(base+times[i]+1000)
+            row['trade_events'] = [event]
+        if i%19 == 1:
+            row['submit_qty'] = 0.
+        if i%23 == 1:
+            row['pre_best_ask_tick'] = np.nan
+        rows.append(row)
+    orders = _prepare_order_columns(pd.DataFrame(rows))
+    cancels = _flatten_cancel_columns(orders)
+    csr = _build_child_event_csr(orders)
+    quote = resolve_quote_tick_metadata(date=orders.date, code=orders.code)
+    spread = np.full(len(cancels), 200.)
+    projection = _prepare_pair_tick_projection(orders, spread, quote)
+    return orders, cancels, csr, quote, spread, projection
+
+
+def reference_stock_candidates(fixture, config, order_segments, cancel_segments, full_audit, bound=97):
+    from algobench.formal_pairing import (PairCandidateBatchConfig, PairCandidateBatchView,
+        _iter_candidate_pair_windows, _candidate_record_batch)
+    from algobench.formal_pair_native_stock import VALUE_NAMES, COUNT_NAMES
+    orders, cancels, csr, quote, spread, projection = fixture
+    expected_i, expected_f, audits, gate_counts = [], [], [], []
+    wall = round(config.pair_horizon_seconds*1_000_000_000)
+    for cancel, new in _iter_candidate_pair_windows(orders, cancels, wall_limit_ns=wall,
+            event_limit=config.event_horizon, batch_config=PairCandidateBatchConfig(max_pairs_per_batch=bound),
+            cancel_segments=cancel_segments, order_segments=order_segments,
+            quantity_gate_fraction=config.quantity_gate_fraction, audit_sink=audits.append,
+            full_enumeration_audit=full_audit):
+        result = _candidate_record_batch(orders, cancels, csr, cancel_positions=cancel,
+            replacement_positions=new, cancel_segments=cancel_segments, order_segments=order_segments,
+            cancel_spreads=spread, wall_limit_ns=wall, event_limit=config.event_horizon,
+            candidate_gate_config=config, quote_tick_metadata=quote, indices_prefiltered=True,
+            encode_arrow=False, tick_projection=projection)
+        gate_counts.append(result)
+        if result.view_arrays is not None:
+            view = PairCandidateBatchView.from_arrays(result.view_arrays, metadata={})
+            expected_i.append((result.accepted_cancel_positions, result.accepted_replacement_positions))
+            expected_f.append(np.vstack([view.array(name) for name in VALUE_NAMES]))
+    integer = np.concatenate(expected_i, axis=1) if expected_i else np.empty((2, 0), np.int64)
+    floating = np.concatenate(expected_f, axis=1) if expected_f else np.empty((len(VALUE_NAMES), 0))
+    counts = np.zeros(len(COUNT_NAMES), np.int64)
+    for i, name in enumerate(COUNT_NAMES[:4]):
+        counts[i] = sum(getattr(a, name) for a in audits)
+    for i, name in enumerate(COUNT_NAMES[4:13], start=4):
+        counts[i] = sum(getattr(a, name) for a in gate_counts)
+        if name in ('quantity_unobservable_rejected_count', 'quantity_distance_rejected_count'):
+            counts[i] += sum(getattr(a, name) for a in audits)
+    counts[13] = integer.shape[1]
+    return integer, floating, counts
+
+
+@pytest.mark.parametrize('code', ['000001', '600584'])
+@pytest.mark.parametrize('scrambled', [False, True])
+@pytest.mark.parametrize('event_limit', [None, 25])
+@pytest.mark.parametrize('full_audit', [False, True])
+@pytest.mark.parametrize('quantity_gate,price_gate', [(None, None), (.1, 0), (1., 5)])
+def test_native_stock_cursor_fuses_complete_gates_overlap_and_derived_columns(native_settings,
+        code, scrambled, event_limit, full_audit, quantity_gate, price_gate):
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, VALUE_NAMES, COUNT_NAMES
+    orders, cancels, csr, quote, spread, projection = native_stock_fixture(code, scrambled)
+    config = CandidateGateConfig(pair_horizon_seconds=.003, event_horizon=event_limit,
+        quantity_gate_fraction=quantity_gate, limit_price_gate_ticks=price_gate)
+    order_segments = np.arange(len(orders), dtype=np.int64)%3
+    cancel_segments = np.arange(len(cancels), dtype=np.int64)%3
+    order_segments[::37] = -1
+    cancel_segments[::11] = -1
+    expected_i, expected_f, expected_counts = reference_stock_candidates(
+        (orders, cancels, csr, quote, spread, projection), config, order_segments, cancel_segments, full_audit)
+    first = None
+    for bound in (7, 127, 10000):
+        with pair_native_execution(native_settings):
+            cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=order_segments,
+                cancel_segments=cancel_segments, cancel_spreads=spread, tick_projection=projection,
+                config=config, full_enumeration_audit=full_audit)
+            integer, floating = [], []
+            counts = np.zeros(len(COUNT_NAMES), np.int64)
+            while not cursor.finished:
+                chunk = cursor.next(bound)
+                counts += chunk.counts
+                integer.append((chunk.cancel_positions, chunk.replacement_positions))
+                floating.append(chunk.values)
+            cursor.close()
+        actual_i = np.concatenate(integer, axis=1) if integer else np.empty((2, 0), np.int64)
+        actual_f = np.concatenate(floating, axis=1) if floating else np.empty((len(VALUE_NAMES), 0))
+        np.testing.assert_array_equal(expected_i, actual_i)
+        comparison = frame_tolerance_comparison(pd.DataFrame(expected_f.T, columns=VALUE_NAMES),
+            pd.DataFrame(actual_f.T, columns=VALUE_NAMES))
+        assert comparison['passed'], comparison
+        if full_audit:
+            np.testing.assert_array_equal(counts[:4], expected_counts[:4])
+        np.testing.assert_array_equal(counts[4:14], expected_counts[4:14])
+        if first is not None:
+            np.testing.assert_array_equal(first[0], actual_i)
+            np.testing.assert_array_equal(first[1].view(np.uint8), actual_f.view(np.uint8))
+            np.testing.assert_array_equal(first[2][:-1], counts[:-1])
+        first = actual_i, actual_f, counts
+
+
 @pytest.mark.parametrize('variant', ['native', 'px', 'act'])
 @pytest.mark.parametrize('definition', ['v3', 'v5'])
 def test_native_encoded_response_actions_preserve_all_arrays_audits_and_reasons(native_settings, variant, definition):

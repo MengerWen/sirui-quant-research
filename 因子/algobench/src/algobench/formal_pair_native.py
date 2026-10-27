@@ -157,6 +157,15 @@ class NativePairLibrary:
         self.library.pair_bbo_graph_flush.argtypes = [_P]+[_I]*2+[_P]*5
         self.library.pair_bbo_graph_indexed.argtypes = [_P]+[_I]*2+[_P]*5
         self.library.pair_bbo_graph_intervals.argtypes = [_P]*8+[_I]*4+[_P]
+        self.library.pair_candidate_stock_size.restype = _I
+        if self.library.pair_candidate_stock_size() != 112:
+            raise ValueError('native candidate stock ABI mismatch')
+        self.library.pair_candidate_create.argtypes = [_P, _P]
+        self.library.pair_candidate_destroy.argtypes = [_P]
+        self.library.pair_candidate_destroy.restype = None
+        self.library.pair_candidate_finished.argtypes = [_P]
+        self.library.pair_candidate_finished.restype = _I
+        self.library.pair_candidate_next.argtypes = [_P, _I]+[_P]*6
         for name, structure in (('pair_response_index_config_size', _ResponseIndexConfig),
                                 ('pair_response_strength_size', _StrengthColumn)):
             getattr(self.library, name).restype = _I
@@ -173,7 +182,8 @@ class NativePairLibrary:
                      'pair_response_features', 'pair_response_time', 'pair_response_profiles',
                      'pair_response_index_create', 'pair_response_index_query', 'pair_response_group',
                      'pair_bbo_graph_rehash', 'pair_bbo_graph_edges', 'pair_bbo_graph_ranges',
-                     'pair_bbo_graph_flush', 'pair_bbo_graph_indexed', 'pair_bbo_graph_intervals'):
+                     'pair_bbo_graph_flush', 'pair_bbo_graph_indexed', 'pair_bbo_graph_intervals',
+                     'pair_candidate_create', 'pair_candidate_next'):
             getattr(self.library, name).restype = ct.c_int
 
     def check(self, code):

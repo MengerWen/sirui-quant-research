@@ -1,0 +1,154 @@
+"""逐股候选游标：借用原始列，在 C++ 内完成窗口、门槛和重叠判定。"""
+import ctypes as ct
+from dataclasses import dataclass
+import weakref
+
+import numpy as np
+
+from .formal_pair_native import _I, _P, _array, _pointer, current_native_library, current_pair_native_execution
+
+
+class _Stock(ct.Structure):
+    _fields_ = [(name, _I) for name in ('orders', 'cancels', 'children', 'axis_count', 'event_limit',
+        'wall_limit', 'canonical_axis', 'workspace_limit')] + [
+        (name, ct.c_double) for name in ('quantity_fraction', 'price_limit')] + [
+        (name, _P) for name in ('integer', 'floating', 'side', 'kind')]
+
+
+COUNT_NAMES = ('raw_pair_count', 'basic_rejected_count', 'segment_rejected_count',
+    'missing_segment_rejected_count', 'quantity_unobservable_rejected_count',
+    'quantity_distance_rejected_count', 'ordinary_price_unobservable_rejected_count',
+    'limit_price_gate_rejected_count', 'special_price_unobservable_rejected_count',
+    'gate_accepted_count', 'overlap_checked_count', 'replace_first_live_count',
+    'replace_first_traded_count', 'accepted_pair_count', 'scanned_window_positions')
+VALUE_NAMES = ('qty_gate_distance_fraction', 'qty_log_distance_best', 'price_gate_distance_ticks',
+    'replacement_marketability', 'special_marketability_tick_gap', 'abs_delta_t_seconds',
+    'abs_delta_event_count', 'abs_log_qty_ratio_cancelled', 'abs_log_qty_ratio_residual',
+    'directed_price_change_ticks', 'old_price_tick', 'cancel_spread_ticks_pre', 'bbo_distance_ticks')
+
+
+@dataclass(frozen=True)
+class NativeCandidateChunk:
+    cancel_positions: np.ndarray
+    replacement_positions: np.ndarray
+    values: np.ndarray
+    gate_flags: np.ndarray
+    modes: np.ndarray
+    counts: np.ndarray
+
+    def columns(self):
+        return dict(zip(VALUE_NAMES, self.values))
+
+
+def _window_plan(orders, cancels, order_segments, cancel_segments, wall_limit, *, grouped):
+    from .formal_pairing import _build_grouped_order_index
+    timestamps = cancels.cancel_ts_ns
+    if len(timestamps) and (int(timestamps.min())-wall_limit < np.iinfo(np.int64).min
+            or int(timestamps.max())+wall_limit > np.iinfo(np.int64).max):
+        lower = np.fromiter((max(int(t)-wall_limit, np.iinfo(np.int64).min) for t in timestamps), np.int64, len(timestamps))
+        upper = np.fromiter((min(int(t)+wall_limit, np.iinfo(np.int64).max) for t in timestamps), np.int64, len(timestamps))
+    else:
+        lower, upper = timestamps-wall_limit, timestamps+wall_limit
+    if not grouped:
+        axis = np.argsort(orders.submit_ts_ns, kind='stable').astype(np.int64, copy=False)
+        values = orders.submit_ts_ns[axis]
+        starts = np.searchsorted(values, lower, side='left').astype(np.int64, copy=False)
+        stops = np.searchsorted(values, upper, side='right').astype(np.int64, copy=False)
+        return axis, starts, stops, bool(np.all(axis[1:] > axis[:-1]))
+    index = _build_grouped_order_index(orders, order_segments, include_event_index=False)
+    axes, offset, canonical = [], 0, True
+    starts, stops = np.zeros(len(cancels), np.int64), np.zeros(len(cancels), np.int64)
+    old = cancels.cancel_old_position
+    for (side, segment), group in index.groups.items():
+        selected = (orders.side_code[old] == side) & (cancel_segments == segment)
+        starts[selected] = offset+np.searchsorted(group.time_values, lower[selected], side='left')
+        stops[selected] = offset+np.searchsorted(group.time_values, upper[selected], side='right')
+        axes.append(group.time_sorted_positions)
+        offset += len(group.time_sorted_positions)
+        canonical = canonical and group.time_order_is_canonical
+    axis = np.concatenate(axes).astype(np.int64, copy=False) if axes else np.empty(0, np.int64)
+    return axis, starts, stops, canonical
+
+
+class NativeCandidateCursor:
+    def __init__(self, orders, cancels, csr, *, order_segments, cancel_segments,
+            cancel_spreads, tick_projection, config, full_enumeration_audit=True):
+        settings = current_pair_native_execution()
+        self.native = current_native_library()
+        if tick_projection is None:
+            raise ValueError('native stock candidates require a validated tick projection')
+        if settings.maximum_workspace_bytes < 512:
+            raise MemoryError('native candidate cursor cannot fit its bounded workspace')
+        self._keep = []
+        self.orders, self.cancels = orders, cancels
+        n, c = len(orders), len(cancels)
+        wall_limit = round(config.pair_horizon_seconds*1_000_000_000)
+        order_segments = _array(order_segments, np.int64, n)
+        cancel_segments = _array(cancel_segments, np.int64, c)
+        axis, starts, stops, canonical = _window_plan(orders, cancels, order_segments, cancel_segments,
+            wall_limit, grouped=not full_enumeration_audit)
+        if axis.nbytes+starts.nbytes+stops.nbytes > settings.maximum_workspace_bytes:
+            raise MemoryError('native candidate window index exceeds workspace bound')
+        integers = [orders.order_id, orders.submit_seq, orders.submit_ts_ns, orders.channel_no,
+            cancels.cancel_old_position, cancels.cancel_seq, cancels.cancel_ts_ns,
+            csr.child_offsets, csr.child_seq, csr.child_cum_trade_count, axis, starts, stops,
+            order_segments, cancel_segments]
+        floats = [orders.submit_qty, orders.submit_price_tick, tick_projection['submit_price_tick'],
+            orders.pre_best_bid_tick, tick_projection['pre_best_bid_tick'],
+            orders.pre_best_ask_tick, tick_projection['pre_best_ask_tick'],
+            orders.effective_price_tick_pre, tick_projection['effective_price_tick_pre'],
+            cancels.cancel_event_qty, cancels.remaining_before, cancel_spreads,
+            tick_projection['cancel_spreads'], csr.child_cum_consumed]
+        children = len(csr.child_seq)
+        integer_lengths = (n, n, n, n, c, c, c, n+1, children, children, len(axis), c, c, n, c)
+        float_lengths = (n,)*9+(c,)*4+(children,)
+        self._integer = [_array(a, np.int64, length) for a, length in zip(integers, integer_lengths, strict=True)]
+        self._floating = [_array(a, np.float64, length) for a, length in zip(floats, float_lengths, strict=True)]
+        side, kind = _array(orders.side_code, np.int8, n), _array(orders.ord_type_code, np.int8, n)
+        if (np.any(self._integer[4] < 0) or np.any(self._integer[4] >= n)
+            or len(csr.child_offsets) != n+1 or csr.child_offsets[0] != 0
+            or np.any(csr.child_offsets[1:] < csr.child_offsets[:-1])
+            or csr.child_offsets[-1] != len(csr.child_seq)
+            or len(csr.child_cum_consumed) != len(csr.child_seq)
+            or len(csr.child_cum_trade_count) != len(csr.child_seq)):
+            raise ValueError('native candidate stock has invalid order references or child CSR')
+        ip = (_P*len(self._integer))(*[_pointer(a) for a in self._integer])
+        fp = (_P*len(self._floating))(*[_pointer(a) for a in self._floating])
+        self._keep = [*self._integer, *self._floating, side, kind, ip, fp]
+        stock = _Stock(n, c, len(csr.child_seq), len(axis),
+            -1 if config.event_horizon is None else config.event_horizon, wall_limit, int(canonical),
+            settings.maximum_workspace_bytes//4,
+            -1. if config.quantity_gate_fraction is None else config.quantity_gate_fraction,
+            -1. if config.limit_price_gate_ticks is None else config.limit_price_gate_ticks,
+            ct.cast(ip, _P), ct.cast(fp, _P), _pointer(side), _pointer(kind))
+        self._handle = _P()
+        self.native.check(self.native.library.pair_candidate_create(ct.byref(stock), ct.byref(self._handle)))
+        self._release = weakref.finalize(self, self.native.library.pair_candidate_destroy, self._handle)
+
+    @property
+    def finished(self):
+        if not self._release.alive:
+            raise RuntimeError('native candidate cursor is closed')
+        return bool(self.native.library.pair_candidate_finished(self._handle))
+
+    def close(self):
+        self._release()
+
+    def next(self, maximum_scanned):
+        if not self._release.alive:
+            raise RuntimeError('native candidate cursor is closed')
+        if (type(maximum_scanned) is not int or maximum_scanned < 1
+            or maximum_scanned*125+128 > current_pair_native_execution().maximum_workspace_bytes*3//4):
+            raise MemoryError('native candidate output exceeds bounded workspace')
+        positions = np.empty((2, maximum_scanned), np.int64)
+        values = np.empty((len(VALUE_NAMES), maximum_scanned))
+        flags, modes = np.empty(maximum_scanned, np.uint32), np.empty(maximum_scanned, np.uint8)
+        counts, emitted = np.empty(15, np.int64), np.empty(1, np.int64)
+        pointers = (_P*2)(*[_pointer(a) for a in positions])
+        self.native.check(self.native.library.pair_candidate_next(self._handle, maximum_scanned,
+            pointers, _pointer(values), _pointer(flags), _pointer(modes), _pointer(counts), _pointer(emitted)))
+        size = int(emitted[0])
+        for array in (positions, values, flags, modes, counts):
+            array.flags.writeable = False
+        return NativeCandidateChunk(positions[0, :size], positions[1, :size], values[:, :size],
+            flags[:size], modes[:size], counts)

@@ -251,6 +251,190 @@ struct ResponseIndex {
     }
 };
 
+struct CandidateGates { double values[5]; std::uint32_t flags; };
+
+CandidateGates gate_one(const double* input, std::int8_t side, std::int8_t old_kind,
+                        std::int8_t new_kind, double quantity_fraction, double price_limit) {
+    CandidateGates result;
+    const double qty = input[0], cancel = input[1], residual = input[2];
+    const auto distance = [&](double reference) {
+        return std::isfinite(qty) && qty > 0 && std::isfinite(reference) && reference > 0
+            ? std::max(qty, reference) / std::min(qty, reference) - 1 : std::numeric_limits<double>::infinity();
+    };
+    const double cancelled = distance(cancel), remaining = distance(residual);
+    const bool choose_cancelled = cancelled <= remaining;
+    const double selected = choose_cancelled ? cancel : residual;
+    const double qty_distance = std::min(cancelled, remaining);
+    const bool quantity_observable = std::isfinite(qty_distance) && std::isfinite(selected) && selected > 0;
+    const bool quantity_accepted = quantity_observable && (quantity_fraction < 0
+        || std::max(qty, selected) <= std::min(qty, selected) * (1 + quantity_fraction));
+    const double old_price = input[3], new_price = input[4];
+    const double opponent = input[5], effective = input[6];
+    const bool recognised = side != 0 && old_kind >= 1 && old_kind <= 3
+        && new_kind >= 1 && new_kind <= 4;
+    const bool market = new_kind == 2 || new_kind == 4;
+    const bool observable = std::isfinite(opponent) && opponent > 0 && std::isfinite(effective) && effective > 0;
+    const bool immediately_marketable = observable && (side == 1 ? effective >= opponent : effective <= opponent);
+    const bool special_lane = recognised && (market || old_kind != new_kind
+        || new_kind == 3 || immediately_marketable);
+    const bool limit_lane = recognised && old_kind == 1 && new_kind == 1
+        && observable && !immediately_marketable;
+    const bool limit_observable = limit_lane && std::isfinite(old_price) && old_price > 0
+        && std::isfinite(new_price) && new_price > 0;
+    const double limit_distance = limit_observable ? std::abs(new_price-old_price) : missing;
+    const bool limit_accepted = limit_observable && (price_limit < 0 || limit_distance <= price_limit);
+    const double adverse = side == 1 ? std::max(opponent-effective, 0.0) : std::max(effective-opponent, 0.0);
+    const bool special_non_market = special_lane && !market && observable;
+    double marketability = market && recognised ? 1.0 : missing;
+    if (special_non_market) marketability = std::max(std::exp(-adverse), std::numeric_limits<double>::denorm_min());
+    const bool special_accepted = special_lane && std::isfinite(marketability) && marketability > 0 && marketability <= 1;
+    const bool price_accepted = limit_accepted || special_accepted;
+    const bool ordinary_unobservable = quantity_accepted && limit_lane && !limit_observable;
+    const bool limit_rejected = quantity_accepted && limit_lane && limit_observable && !limit_accepted;
+    const bool special_unobservable = quantity_accepted && !ordinary_unobservable && !limit_rejected && !price_accepted;
+    result.values[0] = qty_distance;
+    result.values[1] = quantity_observable ? std::abs(std::log(qty/selected)) : std::numeric_limits<double>::infinity();
+    result.values[2] = limit_distance;
+    result.values[3] = marketability;
+    result.values[4] = adverse;
+    result.flags = static_cast<std::uint32_t>(choose_cancelled)
+        | static_cast<std::uint32_t>(quantity_observable) << 1 | static_cast<std::uint32_t>(quantity_accepted) << 2
+        | static_cast<std::uint32_t>(recognised) << 3 | static_cast<std::uint32_t>(market) << 4
+        | static_cast<std::uint32_t>(special_lane) << 5 | static_cast<std::uint32_t>(limit_lane) << 6
+        | static_cast<std::uint32_t>(limit_observable) << 7 | static_cast<std::uint32_t>(limit_accepted) << 8
+        | static_cast<std::uint32_t>(special_non_market) << 9 | static_cast<std::uint32_t>(price_accepted) << 10
+        | static_cast<std::uint32_t>(quantity_accepted && price_accepted) << 11
+        | static_cast<std::uint32_t>(ordinary_unobservable) << 12 | static_cast<std::uint32_t>(limit_rejected) << 13
+        | static_cast<std::uint32_t>(special_unobservable) << 14;
+    return result;
+}
+
+struct CandidateStock {
+    std::int64_t orders, cancels, children, axis_count, event_limit, wall_limit, canonical_axis, workspace_limit;
+    double quantity_fraction, price_limit;
+    const std::int64_t* const* integer;
+    const double* const* floating;
+    const std::int8_t *side, *kind;
+};
+static_assert(sizeof(CandidateStock) == 112);
+
+struct CandidateRow {
+    std::int64_t cancel, replacement;
+    double values[13];
+    std::uint32_t flags;
+    std::uint8_t mode;
+};
+
+struct CandidateCursor {
+    CandidateStock p;
+    std::int64_t cancel = 0, offset = 0;
+    bool prepared = false;
+    std::vector<std::int64_t> canonical_window;
+    explicit CandidateCursor(const CandidateStock& stock) : p(stock) {}
+
+    static double seconds_abs(std::int64_t later, std::int64_t earlier) {
+        const auto delta = static_cast<__int128>(later)-earlier;
+        auto days = delta/86400000000000LL, remainder = delta%86400000000000LL;
+        if (remainder < 0) { --days; remainder += 86400000000000LL; }
+        const auto seconds = remainder/1000000000, fraction = remainder%1000000000;
+        return std::abs(static_cast<double>(days)*86400.0+static_cast<double>(seconds)
+            +static_cast<double>(fraction/1000)/1000000.0+static_cast<double>(fraction%1000)/1000000000.0);
+    }
+    bool event_eligible(std::int64_t replacement) const {
+        if (p.event_limit < 0) return true;
+        auto gap = static_cast<__int128>(p.integer[1][replacement])-p.integer[5][cancel];
+        if (gap < 0) gap = -gap;
+        return (gap > 0 ? gap-1 : 0) <= p.event_limit;
+    }
+    void prepare() {
+        const auto begin = p.integer[11][cancel], end = p.integer[12][cancel];
+        if (begin < 0 || end < begin || end > p.axis_count)
+            throw std::invalid_argument("native candidate window is outside order axis");
+        if (p.canonical_axis) offset = begin;
+        else {
+            if ((end-begin)*8 > p.workspace_limit)
+                throw std::length_error("native candidate canonical window exceeds workspace bound");
+            canonical_window.clear();
+            for (auto i = begin; i < end; ++i) {
+                const auto replacement = p.integer[10][i];
+                if (event_eligible(replacement)) canonical_window.push_back(replacement);
+            }
+            std::sort(canonical_window.begin(), canonical_window.end());
+            offset = 0;
+        }
+        prepared = true;
+    }
+    template<class Visitor> std::int64_t advance(std::int64_t bound, std::int64_t* counts, Visitor visit) {
+        std::fill(counts, counts+15, 0);
+        std::int64_t scanned = 0, emitted = 0;
+        while (cancel < p.cancels && scanned < bound) {
+            if (!prepared) prepare();
+            const auto end = p.canonical_axis ? p.integer[12][cancel] : static_cast<std::int64_t>(canonical_window.size());
+            if (offset >= end) { ++cancel; prepared = false; continue; }
+            const auto replacement = p.canonical_axis ? p.integer[10][offset++] : canonical_window[offset++];
+            ++scanned;
+            if (!event_eligible(replacement)) continue;
+            ++counts[0];
+            const auto old = p.integer[4][cancel];
+            if (p.integer[0][replacement] == p.integer[0][old] || p.side[replacement] != p.side[old]
+                || !p.side[old] || p.integer[1][replacement] <= p.integer[1][old]
+                || p.integer[2][replacement] < p.integer[2][old]) { ++counts[1]; continue; }
+            if (p.integer[13][replacement] < 0 || p.integer[14][cancel] < 0) { ++counts[3]; continue; }
+            if (p.integer[13][replacement] != p.integer[14][cancel]) { ++counts[2]; continue; }
+            const auto new_kind = p.kind[replacement], old_kind = p.kind[old];
+            const bool market = new_kind == 2 || new_kind == 4;
+            const double gate_input[7] = {p.floating[0][replacement], p.floating[9][cancel], p.floating[10][cancel],
+                old_kind == 1 && new_kind == 1 ? p.floating[2][old] : missing,
+                new_kind == 1 ? p.floating[2][replacement] : missing,
+                !market ? p.floating[p.side[old] == 1 ? 6 : 4][replacement] : missing,
+                !market ? p.floating[new_kind == 1 ? 2 : 8][replacement] : missing};
+            const auto gate = gate_one(gate_input, p.side[old], old_kind, new_kind, p.quantity_fraction, p.price_limit);
+            if (!(gate.flags & (1U << 1))) ++counts[4];
+            else if (!(gate.flags & (1U << 2))) ++counts[5];
+            if (gate.flags & (1U << 12)) ++counts[6];
+            if (gate.flags & (1U << 13)) ++counts[7];
+            if (gate.flags & (1U << 14)) ++counts[8];
+            if (!(gate.flags & (1U << 11))) continue;
+            ++counts[9]; ++counts[10];
+            const auto child_begin = p.integer[7][replacement], child_end = p.integer[7][replacement+1];
+            const auto found = std::lower_bound(p.integer[8]+child_begin, p.integer[8]+child_end, p.integer[5][cancel]);
+            const auto child = found-p.integer[8]-1;
+            const double consumed = child >= child_begin ? p.floating[13][child] : 0;
+            const bool live = p.floating[0][replacement]-consumed > 0;
+            const bool traded = child >= child_begin && p.integer[9][child] > 0;
+            const auto new_seq = p.integer[1][replacement], cancel_seq = p.integer[5][cancel];
+            const auto new_ts = p.integer[2][replacement], cancel_ts = p.integer[6][cancel];
+            const bool cancel_first = new_seq > cancel_seq && new_ts >= cancel_ts;
+            const bool replace_first = new_seq < cancel_seq && new_ts <= cancel_ts && (live || traded);
+            if (!cancel_first && !replace_first) continue;
+            counts[11] += replace_first && live; counts[12] += replace_first && traded; ++counts[13];
+            CandidateRow row;
+            row.cancel = cancel; row.replacement = replacement; row.flags = gate.flags;
+            row.mode = static_cast<std::uint8_t>(cancel_first) | static_cast<std::uint8_t>(live) << 1
+                | static_cast<std::uint8_t>(traded) << 2;
+            std::copy_n(gate.values, 5, row.values);
+            const bool bbo_observable = std::isfinite(gate_input[5]) && gate_input[5] > 0
+                && std::isfinite(gate_input[6]) && gate_input[6] > 0;
+            row.values[4] = market && (gate.flags & (1U << 3)) ? 0
+                : (gate.flags & (1U << 5)) && bbo_observable ? gate.values[4] : missing;
+            row.values[5] = seconds_abs(new_ts, cancel_ts);
+            auto gap = static_cast<__int128>(new_seq)-cancel_seq;
+            if (gap < 0) gap = -gap;
+            row.values[6] = static_cast<double>(gap > 0 ? gap-1 : 0);
+            row.values[7] = std::abs(std::log((p.floating[0][replacement]+1e-12)/(p.floating[9][cancel]+1e-12)));
+            row.values[8] = std::abs(std::log((p.floating[0][replacement]+1e-12)/(p.floating[10][cancel]+1e-12)));
+            row.values[9] = old_kind == 1 && new_kind == 1 ? (p.side[old] == 1 ? 1 : -1)
+                *(p.floating[2][replacement]-p.floating[2][old]) : missing;
+            row.values[10] = old_kind == 1 ? p.floating[2][old] : missing;
+            row.values[11] = p.floating[12][cancel];
+            row.values[12] = bbo_observable ? std::abs(gate_input[6]-gate_input[5]) : missing;
+            visit(row, emitted++);
+        }
+        counts[14] = scanned;
+        return emitted;
+    }
+};
+
 template<class Function> int checked(Function function) noexcept {
     error.clear();
     try { function(); return 0; }
@@ -303,6 +487,34 @@ extern "C" {
 std::int64_t pair_engine_abi() noexcept { return 1; }
 std::int64_t pair_signature_size() noexcept { return sizeof(Signature); }
 const char* pair_engine_error() noexcept { return error.c_str(); }
+std::int64_t pair_candidate_stock_size() noexcept { return sizeof(CandidateStock); }
+int pair_candidate_create(const CandidateStock* stock, void** output) noexcept {
+    return checked([&] {
+        *output = nullptr;
+        if (stock->orders < 0 || stock->cancels < 0 || stock->children < 0 || stock->axis_count < 0
+            || stock->event_limit < -1 || stock->wall_limit < 0 || stock->workspace_limit < 1)
+            throw std::invalid_argument("invalid native candidate stock dimensions");
+        *output = new CandidateCursor(*stock);
+    });
+}
+void pair_candidate_destroy(void* handle) noexcept { delete static_cast<CandidateCursor*>(handle); }
+std::int64_t pair_candidate_finished(const void* handle) noexcept {
+    const auto& cursor = *static_cast<const CandidateCursor*>(handle);
+    return cursor.cancel >= cursor.p.cancels;
+}
+int pair_candidate_next(void* handle, std::int64_t bound, std::int64_t* const* indices,
+                         double* values, std::uint32_t* flags, std::uint8_t* modes,
+                         std::int64_t* counts, std::int64_t* emitted) noexcept {
+    return checked([&] {
+        if (bound < 1) throw std::invalid_argument("native candidate scan bound must be positive");
+        auto& cursor = *static_cast<CandidateCursor*>(handle);
+        *emitted = cursor.advance(bound, counts, [&](const CandidateRow& row, std::int64_t output) {
+            indices[0][output] = row.cancel; indices[1][output] = row.replacement;
+            for (std::int64_t column = 0; column < 13; ++column) values[column*bound+output] = row.values[column];
+            flags[output] = row.flags; modes[output] = row.mode;
+        });
+    });
+}
 std::int64_t pair_bbo_graph_size() noexcept { return sizeof(BboGraph); }
 
 int pair_bbo_graph_rehash(BboGraph* graph) noexcept {
@@ -683,56 +895,12 @@ int pair_gate_many(std::int64_t rows, const double* const* input, const std::int
                    std::uint32_t* flags) noexcept {
     return checked([&] {
         for (std::int64_t row = 0; row < rows; ++row) {
-            const double qty = input[0][row], cancel = input[1][row], residual = input[2][row];
-            const auto distance = [&](double reference) {
-                return std::isfinite(qty) && qty > 0 && std::isfinite(reference) && reference > 0
-                    ? std::max(qty, reference) / std::min(qty, reference) - 1 : std::numeric_limits<double>::infinity();
-            };
-            const double cancelled = distance(cancel), remaining = distance(residual);
-            const bool choose_cancelled = cancelled <= remaining;
-            const double selected = choose_cancelled ? cancel : residual;
-            const double qty_distance = std::min(cancelled, remaining);
-            const bool quantity_observable = std::isfinite(qty_distance) && std::isfinite(selected) && selected > 0;
-            const bool quantity_accepted = quantity_observable && (quantity_fraction < 0
-                || std::max(qty, selected) <= std::min(qty, selected) * (1 + quantity_fraction));
-            const double old_price = input[3][row], new_price = input[4][row];
-            const double opponent = input[5][row], effective = input[6][row];
-            const bool recognised = side[row] != 0 && old_kind[row] >= 1 && old_kind[row] <= 3
-                && new_kind[row] >= 1 && new_kind[row] <= 4;
-            const bool market = new_kind[row] == 2 || new_kind[row] == 4;
-            const bool observable = std::isfinite(opponent) && opponent > 0 && std::isfinite(effective) && effective > 0;
-            const bool immediately_marketable = observable && (side[row] == 1 ? effective >= opponent : effective <= opponent);
-            const bool special_lane = recognised && (market || old_kind[row] != new_kind[row]
-                || new_kind[row] == 3 || immediately_marketable);
-            const bool limit_lane = recognised && old_kind[row] == 1 && new_kind[row] == 1
-                && observable && !immediately_marketable;
-            const bool limit_observable = limit_lane && std::isfinite(old_price) && old_price > 0
-                && std::isfinite(new_price) && new_price > 0;
-            const double limit_distance = limit_observable ? std::abs(new_price-old_price) : missing;
-            const bool limit_accepted = limit_observable && (price_limit < 0 || limit_distance <= price_limit);
-            const double adverse = side[row] == 1 ? std::max(opponent-effective, 0.0) : std::max(effective-opponent, 0.0);
-            const bool special_non_market = special_lane && !market && observable;
-            double marketability = market && recognised ? 1.0 : missing;
-            if (special_non_market) marketability = std::max(std::exp(-adverse), std::numeric_limits<double>::denorm_min());
-            const bool special_accepted = special_lane && std::isfinite(marketability) && marketability > 0 && marketability <= 1;
-            const bool price_accepted = limit_accepted || special_accepted;
-            const bool ordinary_unobservable = quantity_accepted && limit_lane && !limit_observable;
-            const bool limit_rejected = quantity_accepted && limit_lane && limit_observable && !limit_accepted;
-            const bool special_unobservable = quantity_accepted && !ordinary_unobservable && !limit_rejected && !price_accepted;
-            output[row] = qty_distance;
-            output[rows+row] = quantity_observable ? std::abs(std::log(qty/selected)) : std::numeric_limits<double>::infinity();
-            output[2*rows+row] = limit_distance;
-            output[3*rows+row] = marketability;
-            output[4*rows+row] = adverse;
-            flags[row] = static_cast<std::uint32_t>(choose_cancelled)
-                | static_cast<std::uint32_t>(quantity_observable) << 1 | static_cast<std::uint32_t>(quantity_accepted) << 2
-                | static_cast<std::uint32_t>(recognised) << 3 | static_cast<std::uint32_t>(market) << 4
-                | static_cast<std::uint32_t>(special_lane) << 5 | static_cast<std::uint32_t>(limit_lane) << 6
-                | static_cast<std::uint32_t>(limit_observable) << 7 | static_cast<std::uint32_t>(limit_accepted) << 8
-                | static_cast<std::uint32_t>(special_non_market) << 9 | static_cast<std::uint32_t>(price_accepted) << 10
-                | static_cast<std::uint32_t>(quantity_accepted && price_accepted) << 11
-                | static_cast<std::uint32_t>(ordinary_unobservable) << 12 | static_cast<std::uint32_t>(limit_rejected) << 13
-                | static_cast<std::uint32_t>(special_unobservable) << 14;
+            const double values[7] = {input[0][row], input[1][row], input[2][row],
+                input[3][row], input[4][row], input[5][row], input[6][row]};
+            const auto result = gate_one(values, side[row], old_kind[row], new_kind[row], quantity_fraction, price_limit);
+            for (std::int64_t component = 0; component < 5; ++component)
+                output[component*rows+row] = result.values[component];
+            flags[row] = result.flags;
         }
     });
 }

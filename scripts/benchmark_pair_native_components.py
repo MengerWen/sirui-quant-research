@@ -426,6 +426,51 @@ def bbo_graph_probe(settings, rows):
         passes=2, components=components, build_identity=identity, completed=True)
 
 
+def candidate_probe(settings, rows):
+    from test_formal_pair_native import native_stock_fixture, reference_stock_candidates
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, VALUE_NAMES, COUNT_NAMES
+    fixture = native_stock_fixture(count=max(173, min(rows//50, 20003)))
+    orders, cancels, csr, quote, spread, projection = fixture
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1., limit_price_gate_ticks=5)
+    order_segments = np.arange(len(orders), dtype=np.int64)%3
+    cancel_segments = np.arange(len(cancels), dtype=np.int64)%3
+    warm = native_stock_fixture()
+    reference_stock_candidates(warm, config, np.zeros(len(warm[0]), np.int64),
+        np.zeros(len(warm[1]), np.int64), True, rows)
+    def reference():
+        return reference_stock_candidates(fixture, config, order_segments, cancel_segments, True, rows)
+    def optimized():
+        cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=order_segments,
+            cancel_segments=cancel_segments, cancel_spreads=spread, tick_projection=projection,
+            config=config, full_enumeration_audit=True)
+        integer, floating, counts = [], [], np.zeros(len(COUNT_NAMES), np.int64)
+        try:
+            while not cursor.finished:
+                chunk = cursor.next(rows)
+                counts += chunk.counts
+                integer.append((chunk.cancel_positions, chunk.replacement_positions))
+                floating.append(chunk.values)
+        finally:
+            cursor.close()
+        return np.concatenate(integer, axis=1), np.concatenate(floating, axis=1), counts
+    expected, before = measured(reference)
+    with pair_native_execution(settings):
+        actual, after = measured(optimized)
+        identity = current_native_library().identity
+    result = frame_tolerance_comparison(pd.DataFrame({**dict(zip(VALUE_NAMES, expected[1])),
+        'cancel_position':expected[0][0], 'replacement_position':expected[0][1]}),
+        pd.DataFrame({**dict(zip(VALUE_NAMES, actual[1])),
+        'cancel_position':actual[0][0], 'replacement_position':actual[0][1]}))
+    if not result['passed'] or not np.array_equal(expected[2][:14], actual[2][:14]):
+        raise ValueError('native fused candidate cursor differs from the current Python path')
+    return dict(schema_version='pair-native-candidate-component-v1', synthetic=True, orders=len(orders),
+        cancels=len(cancels), maximum_scanned=rows, counters=dict(zip(COUNT_NAMES, map(int, actual[2]))),
+        reference=before, native=after, comparison=dict(passed=result['passed'], columns=result['columns'],
+        discrete_differences=result['discrete_differences'], boundary_flips=result['boundary_flips']),
+        build_identity=identity, completed=True)
+
+
 def reference_score(data, specs):
     view = PairCandidateBatchView.from_arrays(data, metadata={})
     sink, cache = PairReducerSink(PairReductionPlan(tuple(specs))), {}
@@ -438,7 +483,7 @@ def main():
     probes = {'bbo':bbo_probe, 'local-best':local_best_probe, 'gates':gate_probe, 'f40':f40_probe,
         'matching':matching_probe, 'groups':groups_probe, 'burst':burst_probe, 'response':response_probe,
         'response-query':response_query_probe, 'response-group':response_group_probe,
-        'bbo-graph':bbo_graph_probe}
+        'bbo-graph':bbo_graph_probe, 'candidate':candidate_probe}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-manifest', required=True)
     parser.add_argument('--output', type=Path, required=True)
