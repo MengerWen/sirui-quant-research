@@ -81,6 +81,8 @@ class ObjectPublication:
         value = os.path.abspath(os.path.expanduser(os.fspath(path)))
         if os.name == "posix" and value.startswith("/home/wangly/hdd-store/"):
             return cls("/home/wangly/hdd-store", "sirui-wangly/wangly", native_control_reads=True)
+        if os.name == "posix" and value.startswith("/home/wenjie/hdd-store/"):
+            return cls("/home/wenjie/hdd-store", "quota/wenjie")
         return None
 
     def __post_init__(self):
@@ -358,7 +360,8 @@ def publication_staging(target, *, object_publication=None, staging_root=None):
     mount = Path(os.path.abspath(object_publication.mount_root))
     if local_root == mount or mount in local_root.parents:
         raise ValueError("object file staging must be outside the publication mount")
-    target.parent.mkdir(parents=True, exist_ok=True)
+    if not str(target).startswith('/home/wenjie/hdd-store/'):
+        target.parent.mkdir(parents=True, exist_ok=True)
     owned = local_root / ("object-file-" + uuid4().hex)
     owned.mkdir(parents=True, exist_ok=False)
     local = owned / target.name

@@ -100,8 +100,8 @@ def _inside(root: Path, path: Path) -> Path:
 
 def _selected_runs(path: Path, support_id: str, *, kinds: Iterable[str]):
     from algobench.formal_f40_stages import _archive_reader
-    with _archive_reader(path):
-        return _selected_runs_mapped(path, support_id, kinds=kinds)
+    with _archive_reader(path) as handle:
+        return _selected_runs_mapped(Path(handle.name), support_id, kinds=kinds)
 
 
 def _selected_runs_mapped(

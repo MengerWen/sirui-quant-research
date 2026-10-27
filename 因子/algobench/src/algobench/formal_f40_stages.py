@@ -122,7 +122,10 @@ class ValidatedF40SourceCache:
                 if verify_archive_on_hit:
                     archive = manifest["archive"]
                     path = manifest_path.parent / archive["file"]
-                    if path.stat().st_size != archive["bytes"] or file_sha256(path, release_cache=True) != archive["sha256"]:
+                    from .artifact_io import ObjectPublication
+                    publication=ObjectPublication.for_path(path) if str(path).startswith('/home/wenjie/hdd-store/') else None
+                    observed=publication.object_size(path) if publication is not None else path.stat().st_size
+                    if observed != archive["bytes"] or file_sha256(path, release_cache=True) != archive["sha256"]:
                         raise ValueError("F40 source archive hash mismatch")
             yield entry["path"]
         finally:
@@ -134,10 +137,23 @@ class ValidatedF40SourceCache:
 
 
 @contextmanager
-def _archive_reader(path: Path):
+def _archive_reader(path: Path, *, expected_sha256=None, maximum_bytes=8*1024**3):
     """归档读完即释放页缓存，避免多日文件驻留累计触及任务内存上限。"""
     from .formal_artifact_retirement import require_historical_artifact
     require_historical_artifact(path)
+    if str(path).startswith('/home/wenjie/hdd-store/'):
+        from .artifact_io import ObjectPublication
+        publication = ObjectPublication.for_path(path)
+        size=publication.object_size(path)
+        if size>maximum_bytes:
+            raise ValueError('SSE derived object exceeds bounded staging bytes')
+        expected=expected_sha256 or publication.readback_sha256(path)
+        with tempfile.TemporaryDirectory(prefix='sse-derived-read-',dir=os.environ.get('SIRUI_F40_TEMP_ROOT')) as directory:
+            local=Path(directory)/path.name
+            publication.stage_verified(path,local,expected_sha256=expected,maximum_bytes=maximum_bytes)
+            with local.open('rb') as handle:
+                yield handle
+        return
     with path.open("rb") as handle:
         try:
             yield handle
@@ -151,6 +167,9 @@ def _archive_reader(path: Path):
 def file_sha256(path: Path, *, release_cache: bool = False) -> str:
     from .formal_artifact_retirement import require_historical_artifact
     require_historical_artifact(path)
+    if str(path).startswith('/home/wenjie/hdd-store/'):
+        from .artifact_io import ObjectPublication
+        return ObjectPublication.for_path(path).readback_sha256(path)
     if release_cache:
         with _archive_reader(path) as handle:
             return hashlib.file_digest(handle, "sha256").hexdigest()
@@ -417,7 +436,10 @@ def local_f40_sources(manifest_path: Path, manifest, *, cache=None, verify_archi
 def _extract_f40_archive(manifest_path, manifest, root):
     archive = manifest["archive"]
     path = manifest_path.parent / archive["file"]
-    if path.stat().st_size != archive["bytes"]:
+    from .artifact_io import ObjectPublication
+    publication=ObjectPublication.for_path(path) if str(path).startswith('/home/wenjie/hdd-store/') else None
+    observed_size=publication.object_size(path) if publication is not None else path.stat().st_size
+    if observed_size != archive["bytes"]:
         raise ValueError("F40 source archive hash mismatch")
     expected = {row["file"]: row for row in manifest["sources"]}
     if len(expected) != len(manifest["sources"]):
@@ -435,7 +457,7 @@ def _extract_f40_archive(manifest_path, manifest, root):
             self.bytes += len(data)
             return data
 
-    with _archive_reader(path) as handle:
+    with _archive_reader(path,expected_sha256=archive['sha256']) as handle:
         reader = HashingReader(handle)
         with _archive_payload(reader, archive) as contents:
             with tarfile.open(fileobj=contents, mode="r|", bufsize=1024**2) as bundle:

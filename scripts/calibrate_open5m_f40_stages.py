@@ -22,11 +22,33 @@ sys.path.insert(0, str(REPO_ROOT / "因子/algobench/src"))
 from algobench.formal_f40_stages import STAGE_SCHEMA, collect_f40_stage, file_sha256, local_f40_sources, _archive_reader, ValidatedF40SourceCache
 from algobench.formal_structural_calibration import StructuralCalibrationParameters
 from algobench.formal_calibration_quantiles import WeightedSupportRun, merge_equal_stock_days, equal_date_quantiles
-from algobench.ml.artifacts import atomic_write_json
+from algobench.ml.artifacts import atomic_write_json as _atomic_write_json
 from algobench.artifact_io import ObjectPublication, publish_file
 
 F40_GRAPH_MEMORY_BYTES = 48 * 1024**3
 F40_CANDIDATE_CACHE_BYTES = 512 * 1024**2
+
+
+def atomic_write_json(path,payload,**kwargs):
+    if kwargs or not str(path).startswith('/home/wenjie/hdd-store/'):
+        return _atomic_write_json(path,payload,**kwargs)
+    publication=ObjectPublication.for_path(path)
+    with tempfile.TemporaryDirectory(prefix='sse-f40-control-',dir=os.environ.get('SIRUI_F40_TEMP_ROOT')) as local:
+        return _atomic_write_json(path,payload,object_publication=publication,staging_root=local)
+
+
+def _artifact_exists(path):
+    if not str(path).startswith('/home/wenjie/hdd-store/'):
+        return path.is_file()
+    from cleanup_s3_retired_trials import client
+    from cleanup_wangly_s3 import StorageError
+    try:
+        client('wenjie').head(Path(path).relative_to('/home/wenjie/hdd-store').as_posix())
+    except StorageError as error:
+        if error.status==404:
+            return False
+        raise
+    return True
 
 
 def _canonical(value):
@@ -108,8 +130,10 @@ def _load_sources(root, dates, revision):
     for day in dates:
         day_root = root / "daily_supports" / f"date={day}"
         path = day_root / "f40_sources.json"
-        source = json.loads(path.read_text(encoding="utf-8"))
-        receipt = json.loads((day_root / "receipt.json").read_text(encoding="utf-8"))
+        publication=ObjectPublication.for_path(path)
+        source = publication.read_json(path) if publication is not None else json.loads(path.read_text(encoding="utf-8"))
+        receipt_path=day_root/'receipt.json'
+        receipt = publication.read_json(receipt_path) if publication is not None else json.loads(receipt_path.read_text(encoding="utf-8"))
         if receipt.get("f40_sources_sha256") != file_sha256(path):
             raise ValueError(f"F40 source manifest is not bound to day receipt: {day}")
         if source["business_revision"] != receipt.get("business_revision", revision) or source["date"] != day or source["universe_hash"] != receipt["universe_hash"]:
@@ -150,16 +174,17 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
         manifest = _read_stage_record(prior, optional=True)
         if manifest is not None:
             archive = prior.parent / manifest["archive"]["file"]
-            if manifest.get("identity_sha256") != key or not archive.is_file() or (not defer_archive_validation and file_sha256(archive, release_cache=True) != manifest["archive"]["sha256"]):
+            if manifest.get("identity_sha256") != key or not _artifact_exists(archive) or (not defer_archive_validation and file_sha256(archive, release_cache=True) != manifest["archive"]["sha256"]):
                 raise ValueError(f"immutable F40 episode cache failed validation: {day}")
             atomic_write_json(root / "f40_reuse" / f"episodes-{day}.json", {"manifest": str(prior), "manifest_sha256": file_sha256(prior), "archive_sha256": manifest["archive"]["sha256"]})
             return prior, manifest
     if current_manifest is not None:
         manifest = current_manifest
         archive = cache / manifest["archive"]["file"]
-        if manifest.get("identity_sha256") == key and archive.is_file() and (defer_archive_validation or file_sha256(archive, release_cache=True) == manifest["archive"]["sha256"]):
+        if manifest.get("identity_sha256") == key and _artifact_exists(archive) and (defer_archive_validation or file_sha256(archive, release_cache=True) == manifest["archive"]["sha256"]):
             return manifest_path, manifest
-    cache.mkdir(parents=True, exist_ok=True)
+    if ObjectPublication.for_path(cache/'episodes.tar') is None:
+        cache.mkdir(parents=True, exist_ok=True)
     preparation_started = time.perf_counter()
     with local_f40_sources(source_path, source, cache=input_cache) as local, tempfile.TemporaryDirectory(
             prefix="sirui-f40-prepared-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as prepared_root:
@@ -272,7 +297,8 @@ def _collect_day_results(results, *, day, stage, total, progress_path):
 def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None):
     from algobench.formal_artifact_retirement import require_historical_artifact
     stage_root = root / "f40_stages" / stage / f"date={day}"
-    stage_root.mkdir(parents=True, exist_ok=True)
+    if ObjectPublication.for_path(stage_root/'receipt.json') is None:
+        stage_root.mkdir(parents=True, exist_ok=True)
     dependencies = stage_parameters(stage, parameters)
     facts = {key: source[key] for key in ("date", "universe_hash", "sources", "no_evidence_codes")}
     if source.get('data_source_gaps'):
@@ -283,7 +309,7 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
                 "parameters": dependencies}
     identity_sha = hashlib.sha256(_canonical(identity)).hexdigest()
     receipt_path, support_path = stage_root / "receipt.json", stage_root / "supports.npz"
-    for prior_root in _reuse_sources(reuse_root, reuse_roots) if not receipt_path.exists() else ():
+    for prior_root in _reuse_sources(reuse_root, reuse_roots) if not _artifact_exists(receipt_path) else ():
         prior = prior_root / "f40_stages" / stage / f"date={day}"
         prior_receipt, prior_support, prior_audit = prior / "receipt.json", prior / "supports.npz", prior / "stock_audit.jsonl"
         receipt = _read_stage_record(prior_receipt, optional=True)
@@ -295,16 +321,16 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
             with _archive_reader(prior_support) as handle, np.load(handle, allow_pickle=False) as arrays:
                 return {name: WeightedSupportRun(arrays[name+"_values"], arrays[name+"_weights"], receipt["eligible"][name]) for name in receipt["eligible"]}, receipt
     current_receipt = _read_stage_record(receipt_path, optional=True)
-    if current_receipt is not None and support_path.exists() and (stage_root / "stock_audit.jsonl").exists():
+    if current_receipt is not None and _artifact_exists(support_path) and _artifact_exists(stage_root / "stock_audit.jsonl"):
         receipt = current_receipt
         if receipt.get("identity_sha256") == identity_sha and receipt.get("support_sha256") == file_sha256(support_path) and receipt.get("audit_sha256") == file_sha256(stage_root / "stock_audit.jsonl"):
             with _archive_reader(support_path) as handle, np.load(handle, allow_pickle=False) as arrays:
                 return {name: WeightedSupportRun(arrays[name+"_values"], arrays[name+"_weights"], receipt["eligible"][name]) for name in receipt["eligible"]}, receipt
     require_historical_artifact(Path(source_path).parent / "f40_sources.tar")
-    if stage == "episode" and (source_path.parent / "day_pack.arrow").is_file():
+    if stage == "episode" and _artifact_exists(source_path.parent / "day_pack.arrow"):
         from build_open5m_selected_date_calibration_result import _selected_runs
         pack_path = source_path.parent / "day_pack.arrow"
-        day_receipt = json.loads((source_path.parent / "receipt.json").read_text())
+        day_receipt = _read_stage_record(source_path.parent / 'receipt.json')
         if file_sha256(pack_path) != day_receipt["pack_sha256"]:
             raise ValueError("F40 raw-gap day pack hash mismatch")
         combined = {}
@@ -405,7 +431,7 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         raise ValueError("F40 workers and day concurrency must be positive")
     if component_workers < 1 or workers * component_workers > 16:
         raise ValueError("F40 workers times component workers must be between 1 and 16")
-    root = output_root.resolve()
+    root = (Path(os.path.abspath(output_root)) if str(output_root).startswith('/home/wenjie/hdd-store/') else output_root.resolve())
     immutable_roots = tuple(dict.fromkeys(Path(path).resolve(strict=True) for path in _reuse_sources(reuse_root, reuse_roots)))
     for immutable_root in immutable_roots:
         if not immutable_root.is_dir():
@@ -413,7 +439,8 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         if root == immutable_root or immutable_root in root.parents or root in immutable_root.parents:
             raise ValueError("F40 output must be outside its immutable source")
     progress = progress_path or root / "progress.json"
-    source_root = (source_root or root).resolve()
+    source_root = source_root or root
+    source_root = Path(os.path.abspath(source_root)) if str(source_root).startswith('/home/wenjie/hdd-store/') else source_root.resolve()
     source_revision = source_revision or revision
     manifests = _load_sources(source_root, dates, source_revision)
     parameters = initial_parameters or StructuralCalibrationParameters()
