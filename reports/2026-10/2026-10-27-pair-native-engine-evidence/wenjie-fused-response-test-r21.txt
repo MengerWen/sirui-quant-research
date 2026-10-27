@@ -1,0 +1,112 @@
+Running as unit: guard-pair-engine-fused-response-r21-eea4ed21.scope; invocation ID: a3eef157278a460d9c223d06195851bb
+/tmp/wenjie-pair-engine-20261027/native-build-r21/BUILD.json
+........................................................................ [ 23%]
+........................................................................ [ 46%]
+........................................................F.....F......... [ 69%]
+........................................................................ [ 92%]
+.........................                                                [100%]
+=================================== FAILURES ===================================
+_ test_fused_native_response_preserves_profiles_exclusions_sources_and_winners[act-v3-1.0] _
+
+native_settings = PairNativeExecution(enabled=True, build_manifest='/tmp/wenjie-pair-engine-20261027/native-build-r21/BUILD.json', threads=1, minimum_parallel_rows=250000, maximum_workspace_bytes=268435456, ledger=None)
+power = 1.0, variant = 'act', definition = 'v3'
+
+    @pytest.mark.parametrize('power', [.5, 1., 2.])
+    @pytest.mark.parametrize('variant,definition', [('native', 'v5'), ('px', 'v3'), ('act', 'v3'), ('px', 'v5'), ('act', 'v5')])
+    def test_fused_native_response_preserves_profiles_exclusions_sources_and_winners(native_settings, power, variant, definition):
+        from algobench.formal_pairing import CandidateGateConfig
+        from algobench.formal_response_engine import ResponseBatchEvaluator
+        from algobench.formal_pair_native_response import NativeResponseBundle
+        from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
+        fixture = native_stock_fixture(code='600584' if variant != 'native' else '000001', scrambled=power != 1)
+        orders, cancels, csr, quote, spread, projection = fixture
+        config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+        os, cs = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+        artifacts, specs = stock_response_setup(fixture, variant=variant, definition=definition, power=power)
+>       expected, expected_counts = reference_response_stock(fixture, config, os, cs, artifacts, specs)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/wenjie-pair-engine-20261027/因子/algobench/tests/test_formal_pair_native.py:1100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/wenjie-pair-engine-20261027/因子/algobench/tests/test_formal_pair_native.py:1061: in reference_response_stock
+    batches = evaluator.evaluate(None, scored)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-pair-engine-20261027/因子/algobench/src/algobench/formal_response_engine.py:5605: in evaluate
+    self._evaluate_signature_frame(frame, group_positions)
+/tmp/wenjie-pair-engine-20261027/因子/algobench/src/algobench/formal_response_engine.py:6070: in _evaluate_signature_frame
+    self._scan_impact_chunk(
+/tmp/wenjie-pair-engine-20261027/因子/algobench/src/algobench/formal_response_engine.py:6306: in _scan_impact_chunk
+    np.argmax(shock_sequences[tied_positions])
+/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py:1314: in argmax
+    return _wrapfunc(a, 'argmax', axis=axis, out=out, **kwds)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+obj = array([], dtype=int64), method = 'argmax', args = ()
+kwds = {'axis': None, 'out': None}
+
+    def _wrapfunc(obj, method, *args, **kwds):
+        bound = getattr(obj, method, None)
+        if bound is None:
+            return _wrapit(obj, method, *args, **kwds)
+    
+        try:
+>           return bound(*args, **kwds)
+                   ^^^^^^^^^^^^^^^^^^^^
+E           ValueError: attempt to get argmax of an empty sequence
+
+/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py:54: ValueError
+_ test_fused_native_response_preserves_profiles_exclusions_sources_and_winners[act-v5-1.0] _
+
+native_settings = PairNativeExecution(enabled=True, build_manifest='/tmp/wenjie-pair-engine-20261027/native-build-r21/BUILD.json', threads=1, minimum_parallel_rows=250000, maximum_workspace_bytes=268435456, ledger=None)
+power = 1.0, variant = 'act', definition = 'v5'
+
+    @pytest.mark.parametrize('power', [.5, 1., 2.])
+    @pytest.mark.parametrize('variant,definition', [('native', 'v5'), ('px', 'v3'), ('act', 'v3'), ('px', 'v5'), ('act', 'v5')])
+    def test_fused_native_response_preserves_profiles_exclusions_sources_and_winners(native_settings, power, variant, definition):
+        from algobench.formal_pairing import CandidateGateConfig
+        from algobench.formal_response_engine import ResponseBatchEvaluator
+        from algobench.formal_pair_native_response import NativeResponseBundle
+        from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
+        fixture = native_stock_fixture(code='600584' if variant != 'native' else '000001', scrambled=power != 1)
+        orders, cancels, csr, quote, spread, projection = fixture
+        config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+        os, cs = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+        artifacts, specs = stock_response_setup(fixture, variant=variant, definition=definition, power=power)
+>       expected, expected_counts = reference_response_stock(fixture, config, os, cs, artifacts, specs)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/wenjie-pair-engine-20261027/因子/algobench/tests/test_formal_pair_native.py:1100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/wenjie-pair-engine-20261027/因子/algobench/tests/test_formal_pair_native.py:1061: in reference_response_stock
+    batches = evaluator.evaluate(None, scored)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-pair-engine-20261027/因子/algobench/src/algobench/formal_response_engine.py:5605: in evaluate
+    self._evaluate_signature_frame(frame, group_positions)
+/tmp/wenjie-pair-engine-20261027/因子/algobench/src/algobench/formal_response_engine.py:6070: in _evaluate_signature_frame
+    self._scan_impact_chunk(
+/tmp/wenjie-pair-engine-20261027/因子/algobench/src/algobench/formal_response_engine.py:6306: in _scan_impact_chunk
+    np.argmax(shock_sequences[tied_positions])
+/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py:1314: in argmax
+    return _wrapfunc(a, 'argmax', axis=axis, out=out, **kwds)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+obj = array([], dtype=int64), method = 'argmax', args = ()
+kwds = {'axis': None, 'out': None}
+
+    def _wrapfunc(obj, method, *args, **kwds):
+        bound = getattr(obj, method, None)
+        if bound is None:
+            return _wrapit(obj, method, *args, **kwds)
+    
+        try:
+>           return bound(*args, **kwds)
+                   ^^^^^^^^^^^^^^^^^^^^
+E           ValueError: attempt to get argmax of an empty sequence
+
+/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py:54: ValueError
+=========================== short test summary info ============================
+FAILED 因子/algobench/tests/test_formal_pair_native.py::test_fused_native_response_preserves_profiles_exclusions_sources_and_winners[act-v3-1.0]
+FAILED 因子/algobench/tests/test_formal_pair_native.py::test_fused_native_response_preserves_profiles_exclusions_sources_and_winners[act-v5-1.0]
+2 failed, 311 passed in 13.28s

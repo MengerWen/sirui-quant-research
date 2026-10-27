@@ -6,7 +6,7 @@
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
 - 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
-- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前分别为 `1a11a505c9308145ebcb80e06ebacfe43879b278`、`79cad60a5e9d8be6cbc822fca587083ad6c9bf7e`，构建前占用约 47/48 MiB。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
+- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `939901d9d5ae0f6b7d6896c8bae64e3afaadb2a7`，构建前占用约 47/48 MiB。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
 - 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
 - 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
 - 重计算和构建通过 `heavy_task` 串行；100 GiB scope、16 核账户总预算。输入只驻留公司服务器内存；持久结果只留有界派生比较、身份、计数、资源与编译凭证。
@@ -309,9 +309,21 @@ Windows 71 通过、201 原生项跳过；wenjie 272 通过（11.01 秒）。两
 
 源码 SHA `c6967b8ed81fe949937c82172030680a03365c683adbf26caf5f32acaf684aa6`，库 SHA `1973d89f4ea4e9fab17c1083a514ffd040acf65a3f317f58c2cb42dc8bd4a882`。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r19.json)、[完整比较与 CPU](2026-10-27-pair-native-engine-evidence/wenjie-fused-transforms-r19.json)。guard 为 `pair-engine-fused-transforms-r19_20261027T102256Z_9943340801fb42ec83508210487ae5e3.json`，位于 wenjie 的 `hdd-store/outputs/sirui/algobench/reports/guard/`。wangly 的 r18 仍在排队；本节不声称其已运行 r19。正式响应与 legacy queue transform 仍待候选循环融合。
 
+### E3：正式 impact response 的无数组融合
+
+`3aacb5b1ad93d28f82c66ddf172325b72b00722e` 的引擎实现与 `939901d9d5ae0f6b7d6896c8bae64e3afaadb2a7` 的可观测输入用例已进入本机 main、推送；两台本线检出当前为后者，沿用相同源码的 `native-build-r21`。`NativeResponseBundle` 借用现行 evaluator 构造的逐股强度、CSR 和 weighted/RMQ，`NativePairReducerPlan` 在候选 visitor 内直接计算动作通道、规则查询、来源选择和局部赢家。p=1/微秒对齐沿用现行 weighted 选择，其余情况走 C++ 完整时间核窗口；批查询与 visitor 共用 `ResponseIndex.query_rule`。纯单的 px/act、v3/v5 动作定义保持现有规则。索引与辅助列按租约保活，借用期间拒绝销毁；候选响应数组、字典和 DataFrame 均不生成。
+
+通用索引 `f1efee8a177b2b1c6ce7770a00c9cd61a5f17c0b` 在 wenjie 253 项相关检查通过（9.68 秒），覆盖 p=0.5/1/2、ns 时间戳、完整 int64 触发排除、下溢零值并列和冷热缓存。同一引擎源码的两台组合回归各 311 通过、2 项在当前 Python 参照中失败（13.28/13.46 秒）：合成 act 输入缺失对手价，NaN 导致 `_scan_impact_chunk` 的空数组 argmax。失败日志原样保留；这不是边界翻转，也没有将其判为 native 通过。可观测输入的 15 项针对检查随后在两台通过（2.67/2.68 秒，213 项未选），覆盖原生、px/act、v3/v5、三种 p，7/127/10000 位置续接逐位一致。缺失 act 输入的现行参照错误单独保留，真实单股须再核对是否触发；未据此改变动作方法或缺失定义。
+
+1000 个合成订单、143 撤单、72,607 窗口候选、16,530 最终候选，五个共用计算组的完整响应组件参照 CPU 0.839083419 秒、墙钟 0.839118667 秒，融合为 0.021970367/0.021967497 秒，CPU 约降 97.4%。原生状态、固定容量缓存与辅助列保留 58,834,363 字节；本例 cache hit/miss/retry 为 21,942/1,050/0。E1 通过，最大相对误差 `0`，无离散差异和边界翻转。完整候选仍未连入正式 stream，不能用该组件结果宣称引擎已集成。
+
+源码 SHA `b2b26327389611fc4b923cd968791e4d90531969e4a48c5cbff8d9532f458eef`，库 SHA `d773cbfeb081c3885fab791ca4cbe8af68e230f3ac184a927379d3952d9ad5b4`。证据：[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r21.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r21.json)、[CPU 与比较](2026-10-27-pair-native-engine-evidence/wenjie-fused-response-r22.json)、[参照失败日志](2026-10-27-pair-native-engine-evidence/wenjie-fused-response-test-r21.txt)、两台 r22 测试日志。r22 guard 分别为 `pair-engine-fused-response-r22_20261027T103911Z_ab50c4d26cec4e16b01e5a09d3c3c1f3.json`、`pair-engine-fused-response-r22_20261027T103911Z_4553795361de4b87b79eb6ed6c17f3ee.json`，位于各账户 `hdd-store/outputs/sirui/algobench/reports/guard/`。
+
+wangly 的 burst r18 已在排队结束后完成：268 通过、12.19 秒，库身份与 wenjie 一致；guard 为 `pair-engine-fused-burst-r18_20261027T102928Z_639b3aec1ab846009b27f1ccb36d6032.json`。此前待运行状态以该实际记录补齐。
+
 ### 待完成工作
 
-剩余 transform/response/BBO 的候选循环融合、正式 stream 遥测与哈希集成、BBO 有惩罚窗口、响应最终状态与模板库、F42 和最终输出尚未完成。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询、规则选择、BBO 完整图更新已迁移；候选、打分、局部最优、split/merge 与 burst 已有无数组融合入口。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+legacy queue、响应模板与 BBO 的候选循环融合、正式 stream 遥测与哈希集成、BBO 有惩罚窗口、响应最终状态与模板库、F42 和最终输出尚未完成。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询、规则选择、BBO 完整图更新已迁移；候选、打分、局部最优、split/merge、burst、六类标准 transform 与正式 impact response 已有无数组融合入口。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
 
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
 
