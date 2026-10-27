@@ -903,14 +903,16 @@ class Calibration:
                 values,kernel,kernel_reference = self.freeze_kernels(dates,receipts)
         from calibrate_open5m_f40_stages import calibrate_f40_stages
         stage_start,stage_cpu = active_monotonic(),adapter.scope_sample()['cpu_seconds']
+        stage_measurements={}
         stages = calibrate_f40_stages(output_root=self.a.output/'f40',source_root=self.a.output,
             dates=dates,revision=self.a.expected_revision,
             progress_path=self.a.control/'f40-progress.json',
             dates_sha256=hashlib.sha256(('\n'.join(dates)+'\n').encode()).hexdigest(),
             workers=16,day_concurrency=self.a.f40_day_concurrency,component_workers=1,
+            process_context='fork',stage_measurements=stage_measurements,resource_sample=adapter.scope_sample,
             initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3)
         self.publish('f40_timing.json',dict(seconds=active_monotonic()-stage_start,
-            cpu_seconds=adapter.scope_sample()['cpu_seconds']-stage_cpu))
+            cpu_seconds=adapter.scope_sample()['cpu_seconds']-stage_cpu,stages=stage_measurements))
         structural,structural_reference = self.freeze_structural(dates,structural_receipts,kernel_reference,stages,members,values)
         from algobench.formal_sse_runtime import build_sse_runtime,verify_sse_resolvers
         runtime = build_sse_runtime(kernel,structural,source_files=dict(kernel=kernel_reference,structural=structural_reference),

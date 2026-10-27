@@ -8,6 +8,7 @@ from dataclasses import asdict, replace
 import hashlib
 import json
 import math
+import multiprocessing
 import os
 from pathlib import Path
 import sys
@@ -66,14 +67,28 @@ def _initialize_f40_worker(matching_lock, component_workers=1, matching_memory_b
     pa.set_io_thread_count(1)
 
 
+def _f40_worker_ready():
+    return os.getpid()
+
+
 @contextmanager
-def _matching_pool(workers, component_workers=1):
+def _matching_pool(workers, component_workers=1, *, process_context=None, startup_measurements=None, resource_sample=None):
     with tempfile.TemporaryDirectory(prefix="sirui-f40-memory-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
         previous = os.environ.get("SIRUI_F40_MATCH_LOCK")
         os.environ["SIRUI_F40_MATCH_LOCK"] = str(Path(local) / "matching.lock")
         try:
+            started=time.perf_counter()
+            cpu=resource_sample()['cpu_seconds'] if resource_sample is not None else None
+            options={} if process_context is None else {'mp_context':multiprocessing.get_context(process_context)}
             with ProcessPoolExecutor(max_workers=workers, initializer=_initialize_f40_worker,
-                    initargs=(os.environ["SIRUI_F40_MATCH_LOCK"], component_workers)) as pool:
+                    initargs=(os.environ["SIRUI_F40_MATCH_LOCK"], component_workers),**options) as pool:
+                if process_context is not None:
+                    ready=[pool.submit(_f40_worker_ready) for _ in range(workers)]
+                    for future in ready:
+                        future.result()
+                if startup_measurements is not None:
+                    startup_measurements.update(startup_wall_seconds=time.perf_counter()-started,
+                        startup_cpu_seconds=resource_sample()['cpu_seconds']-cpu if cpu is not None else None)
                 yield pool
         finally:
             if previous is None:
@@ -426,7 +441,7 @@ def stage_workers(stage, workers):
     return min(workers, 15) if stage == 'anchor' else workers
 
 
-def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None):
+def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None, process_context=None, stage_measurements=None, resource_sample=None):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
     if component_workers < 1 or workers * component_workers > 16:
@@ -457,10 +472,14 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
             if admitted_root is not None:
                 immutable_roots = tuple(dict.fromkeys((*immutable_roots, Path(admitted_root))))
         stage_started = time.perf_counter()
+        stage_cpu=resource_sample()['cpu_seconds'] if resource_sample is not None else None
+        measurement={}
         by_name = {}
         receipts = {}
         # 阶段结束即关闭worker，归约前释放其堆与数值库临时内存。
-        with _matching_pool(stage_workers(stage, workers), component_workers) as pool:
+        pool_options=({} if process_context is None and stage_measurements is None else dict(
+            process_context=process_context,startup_measurements=measurement,resource_sample=resource_sample))
+        with _matching_pool(stage_workers(stage, workers), component_workers,**pool_options) as pool:
             def run_day(day, inputs):
                 path, source = inputs
                 return _day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
@@ -491,6 +510,10 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         del runs, combined, by_name
         stages.append({"stage": stage, "input_parameters": asdict(parameters), "theta40_L_input": theta_length, "quantiles": quantiles, "daily_receipt_hashes": receipts})
         stage_timings[stage] = time.perf_counter() - stage_started
+        if stage_measurements is not None:
+            measurement.update(wall_seconds=stage_timings[stage],
+                cpu_seconds=resource_sample()['cpu_seconds']-stage_cpu if stage_cpu is not None else None)
+            stage_measurements[stage]=measurement
         atomic_write_json(timing_path, {"business_revision": revision, "stage_wall_seconds": stage_timings,
             "workers": workers, "day_concurrency": day_concurrency, "component_workers": component_workers,
             "matching_memory_bytes": F40_GRAPH_MEMORY_BYTES,
