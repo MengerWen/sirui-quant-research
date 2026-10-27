@@ -1,1 +1,2 @@
 review-*/*.csv -text
+local-intermediate-cleanup-*.json -text

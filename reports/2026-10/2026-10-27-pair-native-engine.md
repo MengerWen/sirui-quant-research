@@ -254,3 +254,5 @@ wenjie 的最终三股 H2/H3 比较、有界 001391、精确 `native-build-r50` 
 2026-10-27 17:02 UTC 已清理本线 wangly worktree。删除前核对全部 3,372 个文件的属主、设备、大小、mtime、SHA、链接边界及运行引用；没有未提交源码，HEAD 已在 GitHub main 中。删除和移除 worktree 登记均未使用 force。原路径与 Git worktree 登记均已消失，删除后重新回读 retained-r55/r56/r63/r67 的全部 35 个保留文件和四份回执，SHA 一致。删除逻辑字节 501,329,901、清单分配字节 508,461,056，均属 tmpfs；系统盘载荷释放为 0，不把共享 tmpfs 可用量的变化归因于本任务。[清理计划](2026-10-27-pair-native-engine-evidence/wangly-cleanup-plan-r68.json.gz)、[结果凭证](2026-10-27-pair-native-engine-evidence/wangly-cleanup-result-r68.json)。当前源码、精确构建、正式聚合及比较证据可恢复；旧试跑日志、旧二进制和重复检查点的原字节恢复义务已结束。wenjie worktree 仍由 001391 在途任务使用，本机 worktree 仍用于本线收尾，暂不删除。
 
 本机已按 SHA 清单普通删除 74 个自有中间文件，逻辑字节 11,688,737，没有使用 force；包括已由正式组件证据替代的调试记录、旧构建凭证、已发布报告的输入草稿和冻结参数重复副本。必要的 Windows 原始检查记录已压缩保留；冻结参数在 wenjie 的同名副本逐项 SHA 相同，正在被完整单股使用，后续随该股归档。[本机清理计划](2026-10-27-pair-native-engine-evidence/local-intermediate-cleanup-plan-r69.json)、[结果](2026-10-27-pair-native-engine-evidence/local-intermediate-cleanup-result-r69.json)。系统实际分配空间变化未测量，不以逻辑字节替代。
+
+审阅 CSV 与本机清理 JSON 凭证按原始字节保存；目录内 `.gitattributes` 关闭这些文件的文本换行归一化。核对范围包括工作区文件和 Git blob，清理结果中的计划 SHA 对应原始计划字节。
