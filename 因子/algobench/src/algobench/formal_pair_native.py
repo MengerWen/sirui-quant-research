@@ -147,6 +147,7 @@ class NativePairLibrary:
         self.library.pair_response_features.argtypes = [_I] + [_P]*6
         self.library.pair_response_time.argtypes = [_I, _P] + [ct.c_double]*3 + [_I]*2 + [_P]
         self.library.pair_response_profiles.argtypes = [_I]*2 + [_P]*3
+        self.library.pair_response_group.argtypes = [_I]*5 + [_P]*6
         for name, structure in (('pair_response_index_config_size', _ResponseIndexConfig),
                                 ('pair_response_strength_size', _StrengthColumn)):
             getattr(self.library, name).restype = _I
@@ -161,7 +162,7 @@ class NativePairLibrary:
         for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window', 'pair_bbo_support', 'pair_gate_many',
                      'pair_f40_candidates', 'pair_sparse_assignment', 'pair_group_update', 'pair_burst_union',
                      'pair_response_features', 'pair_response_time', 'pair_response_profiles',
-                     'pair_response_index_create', 'pair_response_index_query'):
+                     'pair_response_index_create', 'pair_response_index_query', 'pair_response_group'):
             getattr(self.library, name).restype = ct.c_int
 
     def check(self, code):
@@ -488,6 +489,24 @@ def response_profiles(directed, old_quantity, new_quantity, old_ahead, new_ahead
         _pointer(parameters), _pointer(result)))
     by_key = {key:tuple(result[i]) for i, key in enumerate(keys)}
     return {s:by_key[(s.c_price, s.c_quantity_reduction, s.c_queue_improvement)] for s in signatures}
+
+
+def response_group_scores(raw0, seq0, winner0, consistency0, kind0,
+        raw1, seq1, winner1, consistency1, kind1, rules, no_shock):
+    native = current_native_library()
+    rows = len(raw0)
+    if rows*93 > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native response group workspace exceeds the configured bound')
+    floating = [_array(a, np.float64, rows) for a in (raw0, raw1, consistency0, consistency1)]
+    integer = [_array(a, np.int64, rows) for a in (seq0, seq1, winner0, winner1)]
+    output = np.empty((2, rows))
+    sequences, kinds, zero = np.empty(rows, np.int64), np.empty(rows, np.int32), np.empty(rows, bool)
+    fp = (_P*4)(*[_pointer(a) for a in floating])
+    ip = (_P*4)(*[_pointer(a) for a in integer])
+    op = (_P*2)(*[_pointer(a) for a in output])
+    native.check(native.library.pair_response_group(rows, rules, kind0, kind1, no_shock,
+        fp, ip, op, _pointer(sequences), _pointer(kinds), _pointer(zero)))
+    return zero, output[0], output[1], sequences, kinds
 
 
 class NativeResponseIndex:

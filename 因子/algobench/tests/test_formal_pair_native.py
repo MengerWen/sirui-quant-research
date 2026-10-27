@@ -594,6 +594,28 @@ def test_native_response_query_memory_and_invalid_axes_are_rejected(native_setti
             NativeResponseIndex(*args, cache_budget=1)
 
 
+@pytest.mark.parametrize('rules', [1, 2])
+def test_native_response_rule_selection_preserves_nan_zero_and_full_integer_ties(native_settings, rules):
+    from algobench.formal_response_engine import _response_group_scores_impl, _response_group_scores
+    rng = np.random.default_rng(71391)
+    count = 4093
+    raw = rng.choice([0., -0., .25, .5, 1., np.inf, np.nan], (2, count))
+    consistency = rng.choice([0., -0., .5, 1., -1., np.nan], (2, count))
+    sequences = rng.integers(0, 7, (2, count), dtype=np.int64)+2**60
+    winners = rng.integers(-1, 11, (2, count), dtype=np.int64)
+    args = (raw[0], sequences[0], winners[0], consistency[0], 3,
+        raw[1], sequences[1], winners[1], consistency[1], 7, rules, 9)
+    with np.errstate(invalid='ignore'):
+        expected = _response_group_scores_impl(*args)
+        with pair_native_execution(native_settings):
+            actual = _response_group_scores(*args)
+    for a, b in zip(expected, actual):
+        result = frame_tolerance_comparison(pd.DataFrame({'v':a}), pd.DataFrame({'v':b}))
+        assert result['passed'], result
+        if a.dtype.kind != 'f':
+            np.testing.assert_array_equal(a, b)
+
+
 @pytest.mark.parametrize('variant', ['native', 'px', 'act'])
 @pytest.mark.parametrize('definition', ['v3', 'v5'])
 def test_native_encoded_response_actions_preserve_all_arrays_audits_and_reasons(native_settings, variant, definition):

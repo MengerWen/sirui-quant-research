@@ -922,4 +922,41 @@ int pair_response_profiles(std::int64_t rows, std::int64_t count, const double* 
         }
     });
 }
+
+int pair_response_group(std::int64_t rows, std::int64_t rules, std::int64_t kind0,
+                        std::int64_t kind1, std::int64_t no_shock,
+                        const double* const* floating, const std::int64_t* const* integer,
+                        double* const* out_f, std::int64_t* sequences, std::int32_t* kinds,
+                        std::uint8_t* zero) noexcept {
+    return checked([&] {
+        if (rows < 0 || rules < 1 || rules > 2) throw std::invalid_argument("invalid response rule group");
+        for (std::int64_t row = 0; row < rows; ++row) {
+            const double first = floating[2][row], second = rules == 2 ? floating[3][row] : 0;
+            zero[row] = first == 0 && second == 0;
+            out_f[0][row] = rules == 2 && second > first ? second : first;
+            double best = -std::numeric_limits<double>::infinity();
+            std::int64_t sequence = -1;
+            std::int32_t kind = -1;
+            if (integer[2][row] >= 0 && first != 0) {
+                best = floating[0][row]*first;
+                if (best < 0) best = 0; else if (best > 1) best = 1;
+                sequence = integer[0][row]; kind = static_cast<std::int32_t>(kind0);
+            }
+            if (rules == 2 && integer[3][row] >= 0 && second != 0) {
+                double score = floating[1][row]*second;
+                if (score < 0) score = 0; else if (score > 1) score = 1;
+                const auto candidate_sequence = integer[1][row];
+                const auto candidate_kind = static_cast<std::int32_t>(kind1);
+                if (score > best || (score == best && (candidate_sequence > sequence
+                    || (candidate_sequence == sequence && candidate_kind > kind)))) {
+                    best = score; sequence = candidate_sequence; kind = candidate_kind;
+                }
+            }
+            if (best == -std::numeric_limits<double>::infinity()) {
+                best = 0; kind = static_cast<std::int32_t>(no_shock);
+            }
+            out_f[1][row] = best; sequences[row] = sequence; kinds[row] = kind;
+        }
+    });
+}
 }

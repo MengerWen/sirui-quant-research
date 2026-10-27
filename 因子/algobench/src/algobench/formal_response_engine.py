@@ -341,6 +341,18 @@ def _response_group_scores_impl(
     )
 
 
+def _response_group_scores_available():
+    from .formal_pair_native import current_pair_native_execution
+    return _response_group_scores_numba is not None or current_pair_native_execution().enabled
+
+
+def _response_group_scores(*args):
+    from .formal_pair_native import current_pair_native_execution, response_group_scores
+    if current_pair_native_execution().enabled:
+        return response_group_scores(*args)
+    return _response_group_scores_numba(*args)
+
+
 def _ordered_adaptive_pilot_mask_impl(
     anchors: np.ndarray,
     upper_bounds: np.ndarray,
@@ -4803,7 +4815,7 @@ class ResponseBatchEvaluator:
                 for values in batch_consistencies[group_position]
             )
             if (
-                _response_group_scores_numba is not None
+                _response_group_scores_available()
                 and 1 <= len(group.rule_specs) <= 2
             ):
                 first_rule = group.rule_specs[0]
@@ -4837,7 +4849,7 @@ class ResponseBatchEvaluator:
                     group_scores,
                     group_sequences,
                     group_kinds,
-                ) = _response_group_scores_numba(
+                ) = _response_group_scores(
                     first_lookup[0],
                     first_lookup[1],
                     first_lookup[2],
@@ -5109,7 +5121,7 @@ class ResponseBatchEvaluator:
             consistency_arrays = batch_consistencies[group_position]
             compiled_group = None
             if (
-                _response_group_scores_numba is not None
+                _response_group_scores_available()
                 and 1 <= len(group.rule_specs) <= 2
             ):
                 first_rule = group.rule_specs[0]
@@ -5137,7 +5149,7 @@ class ResponseBatchEvaluator:
                     second_kind = self._source_codes[
                         first_rule.response_kind
                     ]
-                compiled_group = _response_group_scores_numba(
+                compiled_group = _response_group_scores(
                     first_lookup[0],
                     first_lookup[1],
                     first_lookup[2],

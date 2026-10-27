@@ -344,6 +344,32 @@ def response_query_probe(settings, rows):
         query_telemetry=dict(evaluator._telemetry), comparisons=comparisons, build_identity=identity, completed=True)
 
 
+def response_group_probe(settings, rows):
+    from algobench.formal_response_engine import _response_group_scores_numba, _response_group_scores_impl, _response_group_scores
+    rng = np.random.default_rng(71391)
+    raw = rng.uniform(0, 1, (2, rows))
+    consistencies = rng.uniform(0, 1, (2, rows))
+    sequences = rng.integers(0, 70000, (2, rows), dtype=np.int64)+2**60
+    winners = rng.integers(-1, 11, (2, rows), dtype=np.int64)
+    args = (raw[0], sequences[0], winners[0], consistencies[0], 3,
+        raw[1], sequences[1], winners[1], consistencies[1], 7, 2, 9)
+    reference = _response_group_scores_numba or _response_group_scores_impl
+    reference(*args)
+    expected, before = measured(lambda: reference(*args))
+    with pair_native_execution(settings):
+        _response_group_scores(*args)
+        actual, after = measured(lambda: _response_group_scores(*args))
+        identity = current_native_library().identity
+    result = frame_tolerance_comparison(pd.DataFrame({str(i):a for i,a in enumerate(expected)}),
+        pd.DataFrame({str(i):a for i,a in enumerate(actual)}))
+    if not result['passed']:
+        raise ValueError('native response rule selection differs from the current Python path')
+    return dict(schema_version='pair-native-response-group-component-v1', synthetic=True, rows=rows,
+        reference=before, native=after, comparison=dict(passed=result['passed'], columns=result['columns'],
+        discrete_differences=result['discrete_differences'], boundary_flips=result['boundary_flips']),
+        build_identity=identity, completed=True)
+
+
 def reference_score(data, specs):
     view = PairCandidateBatchView.from_arrays(data, metadata={})
     sink, cache = PairReducerSink(PairReductionPlan(tuple(specs))), {}
@@ -355,7 +381,7 @@ def reference_score(data, specs):
 def main():
     probes = {'bbo':bbo_probe, 'local-best':local_best_probe, 'gates':gate_probe, 'f40':f40_probe,
         'matching':matching_probe, 'groups':groups_probe, 'burst':burst_probe, 'response':response_probe,
-        'response-query':response_query_probe}
+        'response-query':response_query_probe, 'response-group':response_group_probe}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-manifest', required=True)
     parser.add_argument('--output', type=Path, required=True)
