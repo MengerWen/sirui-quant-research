@@ -179,6 +179,20 @@ Windows 关闭开关的 F40/结构/原生批次为 74 通过、93 原生项跳�
 
 检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
 
+### E3：正式 stream 的融合入口
+
+`00fbf530036877978d5dfe87c06461edf6e36afc` 接入正式 `produce_pair_candidate_stream`；`56763b7c6b680d9575a4c99306a7e51fc5386435` 补齐赢家重建和 BBO 整股执行适配，均已进入本机 main 并推送。新增 `fused_stock=False`，只有 `enabled=True` 且 `fused_stock=True` 才走无候选数值数组的正式入口；原 Python 路径完整保留。绑定只借用逐股列，所有 reducer 在同一 visitor 更新；最终赢家再调用公共候选列工厂和评分投影重建输出。summary 直接消费逐行 uint64 指纹，H2 校准通过现行 `export_state/merge_state` 协议收尾。
+
+wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）：summary、六类标准 transform、impact response、H2 校准、px/act BBO 整股支持。科学候选计数、订单集合、最终赢家 schema/离散值、BBO 正值/拒绝/图计数与价格距离直方图等价，浮点通过 E1；同版本重跑的指纹逐位一致，无边界翻转。初始参照夹具缺少完整响应上下文；随后本线赢家工厂漏传 signature；两项均已修正，失败 guard 与最终通过记录可追溯。[最终检查](2026-10-27-pair-native-engine-evidence/wenjie-formal-stream-r31.txt)。最终 guard 为 `pair-engine-formal-stream-r31_20261027T115549Z_630a51ec214d4e028652d7104366c2ff.json`。
+
+执行统计按实际算法记录：原生批次数代表续接调用；Arrow/DataFrame 候选物化为零；标量价格抽查为逐股前 64 个数量门槛通过项。BBO 的 action_diagnostics 标记 `native_fused_window_cache_v1`，报告原生窗口准备和命中次数，保留 requested_whole_day_actions/requested_action_diagnostics。它们不作为科学计数伪装成旧批缓存统计。当前没有独立正式入口 CPU 前后测量，仍须 E4 指定股票给出。归档型 sink 暂不支持 native fusion，明确报错；需要逐候选留存的配置仍选择 Python 参照入口。
+
+### E2：股内并行实施细化
+
+复用评核包括 `candidate_pair_workload`、`contiguous_workload_cuts`、`merge_local_frames`、既有 production/structural 分片入口以及 C++ 的 `update_group_candidate`、`burst_union_one` 和 `put_bbo_edge`。旧 production 分片把分组、burst 和部分 BBO 留在串行扫描，不能满足全流融合；新实现固定 16 个逻辑撤单分区，按原始窗口工作量切连续轴，实际并发由 SharedCompute 准入决定。1/4/8/16 线程使用同一分区、同一归并次序，不随资源改变浮点折叠顺序。
+
+每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
+
 ### 待完成工作
 
 ### E3：确定性矩形稀疏匹配
@@ -195,6 +209,20 @@ Windows 22 通过、102 原生项跳过。wenjie/wangly 各通过 124 项（3.99
 
 检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
 
+### E3：正式 stream 的融合入口
+
+`00fbf530036877978d5dfe87c06461edf6e36afc` 接入正式 `produce_pair_candidate_stream`；`56763b7c6b680d9575a4c99306a7e51fc5386435` 补齐赢家重建和 BBO 整股执行适配，均已进入本机 main 并推送。新增 `fused_stock=False`，只有 `enabled=True` 且 `fused_stock=True` 才走无候选数值数组的正式入口；原 Python 路径完整保留。绑定只借用逐股列，所有 reducer 在同一 visitor 更新；最终赢家再调用公共候选列工厂和评分投影重建输出。summary 直接消费逐行 uint64 指纹，H2 校准通过现行 `export_state/merge_state` 协议收尾。
+
+wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）：summary、六类标准 transform、impact response、H2 校准、px/act BBO 整股支持。科学候选计数、订单集合、最终赢家 schema/离散值、BBO 正值/拒绝/图计数与价格距离直方图等价，浮点通过 E1；同版本重跑的指纹逐位一致，无边界翻转。初始参照夹具缺少完整响应上下文；随后本线赢家工厂漏传 signature；两项均已修正，失败 guard 与最终通过记录可追溯。[最终检查](2026-10-27-pair-native-engine-evidence/wenjie-formal-stream-r31.txt)。最终 guard 为 `pair-engine-formal-stream-r31_20261027T115549Z_630a51ec214d4e028652d7104366c2ff.json`。
+
+执行统计按实际算法记录：原生批次数代表续接调用；Arrow/DataFrame 候选物化为零；标量价格抽查为逐股前 64 个数量门槛通过项。BBO 的 action_diagnostics 标记 `native_fused_window_cache_v1`，报告原生窗口准备和命中次数，保留 requested_whole_day_actions/requested_action_diagnostics。它们不作为科学计数伪装成旧批缓存统计。当前没有独立正式入口 CPU 前后测量，仍须 E4 指定股票给出。归档型 sink 暂不支持 native fusion，明确报错；需要逐候选留存的配置仍选择 Python 参照入口。
+
+### E2：股内并行实施细化
+
+复用评核包括 `candidate_pair_workload`、`contiguous_workload_cuts`、`merge_local_frames`、既有 production/structural 分片入口以及 C++ 的 `update_group_candidate`、`burst_union_one` 和 `put_bbo_edge`。旧 production 分片把分组、burst 和部分 BBO 留在串行扫描，不能满足全流融合；新实现固定 16 个逻辑撤单分区，按原始窗口工作量切连续轴，实际并发由 SharedCompute 准入决定。1/4/8/16 线程使用同一分区、同一归并次序，不随资源改变浮点折叠顺序。
+
+每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
+
 ### 待完成工作
 
 ### E3：split/merge 跨批有界状态
@@ -210,6 +238,20 @@ Windows 51 通过、108 原生项跳过。两台分别 159 通过（6.37/6.42 �
 `dea6b6224cc698dadd1a726f6ac6613ce94acfe4` 已进入本机 main 并推送。wenjie 本线 worktree 已同步该版本，构建 `native-build-r28`；沪、深两个合成入口检查通过（2 项，0.51 秒）。复用评核覆盖 `PairStreamSummarySink`、`PairCandidateBatchView.pandas_row_hash_bytes`、`formal_numeric_hash` 和校准 sink 的 `export_state/merge_state`：字符串和输入列按现行算法逐股预哈希，C++ 共用原逐列组合公式，只导出每个 accepted row 的 8 字节指纹；不输出候选数值中间数组。校准直方图在 visitor 内累计，theta_qty 对唯一原距离用现行 numpy.log1p 后重新合并，保留当前统计定义。
 
 检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
+
+### E3：正式 stream 的融合入口
+
+`00fbf530036877978d5dfe87c06461edf6e36afc` 接入正式 `produce_pair_candidate_stream`；`56763b7c6b680d9575a4c99306a7e51fc5386435` 补齐赢家重建和 BBO 整股执行适配，均已进入本机 main 并推送。新增 `fused_stock=False`，只有 `enabled=True` 且 `fused_stock=True` 才走无候选数值数组的正式入口；原 Python 路径完整保留。绑定只借用逐股列，所有 reducer 在同一 visitor 更新；最终赢家再调用公共候选列工厂和评分投影重建输出。summary 直接消费逐行 uint64 指纹，H2 校准通过现行 `export_state/merge_state` 协议收尾。
+
+wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）：summary、六类标准 transform、impact response、H2 校准、px/act BBO 整股支持。科学候选计数、订单集合、最终赢家 schema/离散值、BBO 正值/拒绝/图计数与价格距离直方图等价，浮点通过 E1；同版本重跑的指纹逐位一致，无边界翻转。初始参照夹具缺少完整响应上下文；随后本线赢家工厂漏传 signature；两项均已修正，失败 guard 与最终通过记录可追溯。[最终检查](2026-10-27-pair-native-engine-evidence/wenjie-formal-stream-r31.txt)。最终 guard 为 `pair-engine-formal-stream-r31_20261027T115549Z_630a51ec214d4e028652d7104366c2ff.json`。
+
+执行统计按实际算法记录：原生批次数代表续接调用；Arrow/DataFrame 候选物化为零；标量价格抽查为逐股前 64 个数量门槛通过项。BBO 的 action_diagnostics 标记 `native_fused_window_cache_v1`，报告原生窗口准备和命中次数，保留 requested_whole_day_actions/requested_action_diagnostics。它们不作为科学计数伪装成旧批缓存统计。当前没有独立正式入口 CPU 前后测量，仍须 E4 指定股票给出。归档型 sink 暂不支持 native fusion，明确报错；需要逐候选留存的配置仍选择 Python 参照入口。
+
+### E2：股内并行实施细化
+
+复用评核包括 `candidate_pair_workload`、`contiguous_workload_cuts`、`merge_local_frames`、既有 production/structural 分片入口以及 C++ 的 `update_group_candidate`、`burst_union_one` 和 `put_bbo_edge`。旧 production 分片把分组、burst 和部分 BBO 留在串行扫描，不能满足全流融合；新实现固定 16 个逻辑撤单分区，按原始窗口工作量切连续轴，实际并发由 SharedCompute 准入决定。1/4/8/16 线程使用同一分区、同一归并次序，不随资源改变浮点折叠顺序。
+
+每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
 
 ### 待完成工作
 
@@ -243,6 +285,20 @@ Windows 64 通过、119 原生项跳过；两台各 183 通过（wenjie 5.13、w
 
 检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
 
+### E3：正式 stream 的融合入口
+
+`00fbf530036877978d5dfe87c06461edf6e36afc` 接入正式 `produce_pair_candidate_stream`；`56763b7c6b680d9575a4c99306a7e51fc5386435` 补齐赢家重建和 BBO 整股执行适配，均已进入本机 main 并推送。新增 `fused_stock=False`，只有 `enabled=True` 且 `fused_stock=True` 才走无候选数值数组的正式入口；原 Python 路径完整保留。绑定只借用逐股列，所有 reducer 在同一 visitor 更新；最终赢家再调用公共候选列工厂和评分投影重建输出。summary 直接消费逐行 uint64 指纹，H2 校准通过现行 `export_state/merge_state` 协议收尾。
+
+wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）：summary、六类标准 transform、impact response、H2 校准、px/act BBO 整股支持。科学候选计数、订单集合、最终赢家 schema/离散值、BBO 正值/拒绝/图计数与价格距离直方图等价，浮点通过 E1；同版本重跑的指纹逐位一致，无边界翻转。初始参照夹具缺少完整响应上下文；随后本线赢家工厂漏传 signature；两项均已修正，失败 guard 与最终通过记录可追溯。[最终检查](2026-10-27-pair-native-engine-evidence/wenjie-formal-stream-r31.txt)。最终 guard 为 `pair-engine-formal-stream-r31_20261027T115549Z_630a51ec214d4e028652d7104366c2ff.json`。
+
+执行统计按实际算法记录：原生批次数代表续接调用；Arrow/DataFrame 候选物化为零；标量价格抽查为逐股前 64 个数量门槛通过项。BBO 的 action_diagnostics 标记 `native_fused_window_cache_v1`，报告原生窗口准备和命中次数，保留 requested_whole_day_actions/requested_action_diagnostics。它们不作为科学计数伪装成旧批缓存统计。当前没有独立正式入口 CPU 前后测量，仍须 E4 指定股票给出。归档型 sink 暂不支持 native fusion，明确报错；需要逐候选留存的配置仍选择 Python 参照入口。
+
+### E2：股内并行实施细化
+
+复用评核包括 `candidate_pair_workload`、`contiguous_workload_cuts`、`merge_local_frames`、既有 production/structural 分片入口以及 C++ 的 `update_group_candidate`、`burst_union_one` 和 `put_bbo_edge`。旧 production 分片把分组、burst 和部分 BBO 留在串行扫描，不能满足全流融合；新实现固定 16 个逻辑撤单分区，按原始窗口工作量切连续轴，实际并发由 SharedCompute 准入决定。1/4/8/16 线程使用同一分区、同一归并次序，不随资源改变浮点折叠顺序。
+
+每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
+
 ### 待完成工作
 
 ### E3：响应窗口、触发排除与动作缓存
@@ -266,6 +322,20 @@ Windows 默认关闭检查 46 通过、128 原生项跳过；两台各 192 通�
 `dea6b6224cc698dadd1a726f6ac6613ce94acfe4` 已进入本机 main 并推送。wenjie 本线 worktree 已同步该版本，构建 `native-build-r28`；沪、深两个合成入口检查通过（2 项，0.51 秒）。复用评核覆盖 `PairStreamSummarySink`、`PairCandidateBatchView.pandas_row_hash_bytes`、`formal_numeric_hash` 和校准 sink 的 `export_state/merge_state`：字符串和输入列按现行算法逐股预哈希，C++ 共用原逐列组合公式，只导出每个 accepted row 的 8 字节指纹；不输出候选数值中间数组。校准直方图在 visitor 内累计，theta_qty 对唯一原距离用现行 numpy.log1p 后重新合并，保留当前统计定义。
 
 检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
+
+### E3：正式 stream 的融合入口
+
+`00fbf530036877978d5dfe87c06461edf6e36afc` 接入正式 `produce_pair_candidate_stream`；`56763b7c6b680d9575a4c99306a7e51fc5386435` 补齐赢家重建和 BBO 整股执行适配，均已进入本机 main 并推送。新增 `fused_stock=False`，只有 `enabled=True` 且 `fused_stock=True` 才走无候选数值数组的正式入口；原 Python 路径完整保留。绑定只借用逐股列，所有 reducer 在同一 visitor 更新；最终赢家再调用公共候选列工厂和评分投影重建输出。summary 直接消费逐行 uint64 指纹，H2 校准通过现行 `export_state/merge_state` 协议收尾。
+
+wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）：summary、六类标准 transform、impact response、H2 校准、px/act BBO 整股支持。科学候选计数、订单集合、最终赢家 schema/离散值、BBO 正值/拒绝/图计数与价格距离直方图等价，浮点通过 E1；同版本重跑的指纹逐位一致，无边界翻转。初始参照夹具缺少完整响应上下文；随后本线赢家工厂漏传 signature；两项均已修正，失败 guard 与最终通过记录可追溯。[最终检查](2026-10-27-pair-native-engine-evidence/wenjie-formal-stream-r31.txt)。最终 guard 为 `pair-engine-formal-stream-r31_20261027T115549Z_630a51ec214d4e028652d7104366c2ff.json`。
+
+执行统计按实际算法记录：原生批次数代表续接调用；Arrow/DataFrame 候选物化为零；标量价格抽查为逐股前 64 个数量门槛通过项。BBO 的 action_diagnostics 标记 `native_fused_window_cache_v1`，报告原生窗口准备和命中次数，保留 requested_whole_day_actions/requested_action_diagnostics。它们不作为科学计数伪装成旧批缓存统计。当前没有独立正式入口 CPU 前后测量，仍须 E4 指定股票给出。归档型 sink 暂不支持 native fusion，明确报错；需要逐候选留存的配置仍选择 Python 参照入口。
+
+### E2：股内并行实施细化
+
+复用评核包括 `candidate_pair_workload`、`contiguous_workload_cuts`、`merge_local_frames`、既有 production/structural 分片入口以及 C++ 的 `update_group_candidate`、`burst_union_one` 和 `put_bbo_edge`。旧 production 分片把分组、burst 和部分 BBO 留在串行扫描，不能满足全流融合；新实现固定 16 个逻辑撤单分区，按原始窗口工作量切连续轴，实际并发由 SharedCompute 准入决定。1/4/8/16 线程使用同一分区、同一归并次序，不随资源改变浮点折叠顺序。
+
+每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
 
 ### 待完成工作
 
@@ -293,6 +363,20 @@ Windows 244 通过、139 原生项跳过；两台各 383 通过（wenjie 16.48 �
 
 检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
 
+### E3：正式 stream 的融合入口
+
+`00fbf530036877978d5dfe87c06461edf6e36afc` 接入正式 `produce_pair_candidate_stream`；`56763b7c6b680d9575a4c99306a7e51fc5386435` 补齐赢家重建和 BBO 整股执行适配，均已进入本机 main 并推送。新增 `fused_stock=False`，只有 `enabled=True` 且 `fused_stock=True` 才走无候选数值数组的正式入口；原 Python 路径完整保留。绑定只借用逐股列，所有 reducer 在同一 visitor 更新；最终赢家再调用公共候选列工厂和评分投影重建输出。summary 直接消费逐行 uint64 指纹，H2 校准通过现行 `export_state/merge_state` 协议收尾。
+
+wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）：summary、六类标准 transform、impact response、H2 校准、px/act BBO 整股支持。科学候选计数、订单集合、最终赢家 schema/离散值、BBO 正值/拒绝/图计数与价格距离直方图等价，浮点通过 E1；同版本重跑的指纹逐位一致，无边界翻转。初始参照夹具缺少完整响应上下文；随后本线赢家工厂漏传 signature；两项均已修正，失败 guard 与最终通过记录可追溯。[最终检查](2026-10-27-pair-native-engine-evidence/wenjie-formal-stream-r31.txt)。最终 guard 为 `pair-engine-formal-stream-r31_20261027T115549Z_630a51ec214d4e028652d7104366c2ff.json`。
+
+执行统计按实际算法记录：原生批次数代表续接调用；Arrow/DataFrame 候选物化为零；标量价格抽查为逐股前 64 个数量门槛通过项。BBO 的 action_diagnostics 标记 `native_fused_window_cache_v1`，报告原生窗口准备和命中次数，保留 requested_whole_day_actions/requested_action_diagnostics。它们不作为科学计数伪装成旧批缓存统计。当前没有独立正式入口 CPU 前后测量，仍须 E4 指定股票给出。归档型 sink 暂不支持 native fusion，明确报错；需要逐候选留存的配置仍选择 Python 参照入口。
+
+### E2：股内并行实施细化
+
+复用评核包括 `candidate_pair_workload`、`contiguous_workload_cuts`、`merge_local_frames`、既有 production/structural 分片入口以及 C++ 的 `update_group_candidate`、`burst_union_one` 和 `put_bbo_edge`。旧 production 分片把分组、burst 和部分 BBO 留在串行扫描，不能满足全流融合；新实现固定 16 个逻辑撤单分区，按原始窗口工作量切连续轴，实际并发由 SharedCompute 准入决定。1/4/8/16 线程使用同一分区、同一归并次序，不随资源改变浮点折叠顺序。
+
+每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
+
 ### 待完成工作
 
 ### E3：完整候选游标
@@ -312,6 +396,20 @@ Windows 默认关闭检查 73 通过、155 原生项跳过；两台各 260 通�
 `dea6b6224cc698dadd1a726f6ac6613ce94acfe4` 已进入本机 main 并推送。wenjie 本线 worktree 已同步该版本，构建 `native-build-r28`；沪、深两个合成入口检查通过（2 项，0.51 秒）。复用评核覆盖 `PairStreamSummarySink`、`PairCandidateBatchView.pandas_row_hash_bytes`、`formal_numeric_hash` 和校准 sink 的 `export_state/merge_state`：字符串和输入列按现行算法逐股预哈希，C++ 共用原逐列组合公式，只导出每个 accepted row 的 8 字节指纹；不输出候选数值中间数组。校准直方图在 visitor 内累计，theta_qty 对唯一原距离用现行 numpy.log1p 后重新合并，保留当前统计定义。
 
 检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
+
+### E3：正式 stream 的融合入口
+
+`00fbf530036877978d5dfe87c06461edf6e36afc` 接入正式 `produce_pair_candidate_stream`；`56763b7c6b680d9575a4c99306a7e51fc5386435` 补齐赢家重建和 BBO 整股执行适配，均已进入本机 main 并推送。新增 `fused_stock=False`，只有 `enabled=True` 且 `fused_stock=True` 才走无候选数值数组的正式入口；原 Python 路径完整保留。绑定只借用逐股列，所有 reducer 在同一 visitor 更新；最终赢家再调用公共候选列工厂和评分投影重建输出。summary 直接消费逐行 uint64 指纹，H2 校准通过现行 `export_state/merge_state` 协议收尾。
+
+wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）：summary、六类标准 transform、impact response、H2 校准、px/act BBO 整股支持。科学候选计数、订单集合、最终赢家 schema/离散值、BBO 正值/拒绝/图计数与价格距离直方图等价，浮点通过 E1；同版本重跑的指纹逐位一致，无边界翻转。初始参照夹具缺少完整响应上下文；随后本线赢家工厂漏传 signature；两项均已修正，失败 guard 与最终通过记录可追溯。[最终检查](2026-10-27-pair-native-engine-evidence/wenjie-formal-stream-r31.txt)。最终 guard 为 `pair-engine-formal-stream-r31_20261027T115549Z_630a51ec214d4e028652d7104366c2ff.json`。
+
+执行统计按实际算法记录：原生批次数代表续接调用；Arrow/DataFrame 候选物化为零；标量价格抽查为逐股前 64 个数量门槛通过项。BBO 的 action_diagnostics 标记 `native_fused_window_cache_v1`，报告原生窗口准备和命中次数，保留 requested_whole_day_actions/requested_action_diagnostics。它们不作为科学计数伪装成旧批缓存统计。当前没有独立正式入口 CPU 前后测量，仍须 E4 指定股票给出。归档型 sink 暂不支持 native fusion，明确报错；需要逐候选留存的配置仍选择 Python 参照入口。
+
+### E2：股内并行实施细化
+
+复用评核包括 `candidate_pair_workload`、`contiguous_workload_cuts`、`merge_local_frames`、既有 production/structural 分片入口以及 C++ 的 `update_group_candidate`、`burst_union_one` 和 `put_bbo_edge`。旧 production 分片把分组、burst 和部分 BBO 留在串行扫描，不能满足全流融合；新实现固定 16 个逻辑撤单分区，按原始窗口工作量切连续轴，实际并发由 SharedCompute 准入决定。1/4/8/16 线程使用同一分区、同一归并次序，不随资源改变浮点折叠顺序。
+
+每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
 
 ### 待完成工作
 
@@ -410,9 +508,23 @@ Windows 48 通过、243 原生项跳过（24.05 秒）。wenjie 五项定向检�
 
 检查覆盖两市场全宽 int64 身份、原生浮点列的逐行指纹、数量直方图值与次数、序列计数及价格审计计数自洽；全部逐位一致，无边界翻转。本节尚无独立 CPU 前后比较；该状态将随正式 stream 适配测量，不能据两项检查推定 E4 通过。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r28.json)、[检查记录](2026-10-27-pair-native-engine-evidence/wenjie-candidate-audit-r28.txt)。guard 为 `pair-engine-candidate-audit-r28_20261027T114608Z_66215ac28e404e00826add4dfdb73408.json`，位于 wenjie 的既定 guard 目录。wangly 本线 worktree 仍在 `91e66628`，本项尚未同步或运行。
 
+### E3：正式 stream 的融合入口
+
+`00fbf530036877978d5dfe87c06461edf6e36afc` 接入正式 `produce_pair_candidate_stream`；`56763b7c6b680d9575a4c99306a7e51fc5386435` 补齐赢家重建和 BBO 整股执行适配，均已进入本机 main 并推送。新增 `fused_stock=False`，只有 `enabled=True` 且 `fused_stock=True` 才走无候选数值数组的正式入口；原 Python 路径完整保留。绑定只借用逐股列，所有 reducer 在同一 visitor 更新；最终赢家再调用公共候选列工厂和评分投影重建输出。summary 直接消费逐行 uint64 指纹，H2 校准通过现行 `export_state/merge_state` 协议收尾。
+
+wenjie 在指定版本、r28 库上完成 6 项最小入口检查（1.31 秒）：summary、六类标准 transform、impact response、H2 校准、px/act BBO 整股支持。科学候选计数、订单集合、最终赢家 schema/离散值、BBO 正值/拒绝/图计数与价格距离直方图等价，浮点通过 E1；同版本重跑的指纹逐位一致，无边界翻转。初始参照夹具缺少完整响应上下文；随后本线赢家工厂漏传 signature；两项均已修正，失败 guard 与最终通过记录可追溯。[最终检查](2026-10-27-pair-native-engine-evidence/wenjie-formal-stream-r31.txt)。最终 guard 为 `pair-engine-formal-stream-r31_20261027T115549Z_630a51ec214d4e028652d7104366c2ff.json`。
+
+执行统计按实际算法记录：原生批次数代表续接调用；Arrow/DataFrame 候选物化为零；标量价格抽查为逐股前 64 个数量门槛通过项。BBO 的 action_diagnostics 标记 `native_fused_window_cache_v1`，报告原生窗口准备和命中次数，保留 requested_whole_day_actions/requested_action_diagnostics。它们不作为科学计数伪装成旧批缓存统计。当前没有独立正式入口 CPU 前后测量，仍须 E4 指定股票给出。归档型 sink 暂不支持 native fusion，明确报错；需要逐候选留存的配置仍选择 Python 参照入口。
+
+### E2：股内并行实施细化
+
+复用评核包括 `candidate_pair_workload`、`contiguous_workload_cuts`、`merge_local_frames`、既有 production/structural 分片入口以及 C++ 的 `update_group_candidate`、`burst_union_one` 和 `put_bbo_edge`。旧 production 分片把分组、burst 和部分 BBO 留在串行扫描，不能满足全流融合；新实现固定 16 个逻辑撤单分区，按原始窗口工作量切连续轴，实际并发由 SharedCompute 准入决定。1/4/8/16 线程使用同一分区、同一归并次序，不随资源改变浮点折叠顺序。
+
+每个活动分区借用原始列、独立更新有界 reducer 状态；根状态按分区顺序合并最终赢家、top-k、burst 分量、完整 BBO 图和统计。各分区仅保留 reducer 状态及有界 uint64 审计输出，不保留候选数值数组。完整图保持全部合格唯一边。额外线程和状态预算由现有账本预约；无可用槽时顺序处理相同逻辑分区。输入、每线程状态、哈希输出与最终转交的峰值都须纳入 E4 内存证据。此节为实施设计，尚无股内并行验收结果；不以配额或线程数量代替实测核利用率。
+
 ### 待完成工作
 
-unexpected response、响应模板与 BBO 执行统计的候选循环融合、正式 stream 遥测与哈希集成、响应模板库和最终输出尚未完成。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询、规则选择、BBO 完整图更新已迁移；候选、打分、局部最优、split/merge、burst、六类标准 transform、正式 impact response 与 BBO 支持/完整图已有无数组融合入口。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+unexpected response、响应模板库的复用验收及股内并行尚未完成。正式 stream 已接 summary、校准和现有融合 reducer，真实数据下的最终输出仍待 E4。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询、规则选择、BBO 完整图更新已迁移；候选、打分、局部最优、split/merge、burst、六类标准 transform、正式 impact response 与 BBO 支持/完整图已有无数组融合入口。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
 
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
 
