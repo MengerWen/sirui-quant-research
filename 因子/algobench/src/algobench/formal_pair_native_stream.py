@@ -29,6 +29,12 @@ def _winner_frame(sink, cursor, indices, components, signature, *, config, quote
 
 def _reduction_result(sink, plan, cursor, row_factory, counts, elapsed, positive_gap_count):
     from .formal_pair_reducers import PairReductionResult
+    stages = {}
+    previous = [time.perf_counter(),time.process_time()]
+    def mark(name):
+        now = time.perf_counter(),time.process_time()
+        stages[name] = dict(wall_seconds=now[0]-previous[0],cpu_seconds=now[1]-previous[1])
+        previous[:] = now
     signatures = plan.signatures
     indices, components = plan.snapshot()
     local = {}
@@ -38,6 +44,7 @@ def _reduction_result(sink, plan, cursor, row_factory, counts, elapsed, positive
             if selected.any() else sink.locals[signature].finish(stats=None))
         sink.locals[signature].result = frame
         local[signature] = frame
+    mark('local_winners')
     indices, components = plan.transform_snapshot()
     transformed = {}
     for i, spec in enumerate(plan.transform_specs):
@@ -46,6 +53,7 @@ def _reduction_result(sink, plan, cursor, row_factory, counts, elapsed, positive
             if selected.any() else sink.transform_reducers[spec].finish(stats=None))
         sink.transform_reducers[spec].result = frame
         transformed[spec.identity] = frame
+    mark('transform_winners')
     indices, components, response_counts = plan.response_snapshot()
     for i, group in enumerate(plan.response_groups):
         selected = indices[0] == i
@@ -64,7 +72,9 @@ def _reduction_result(sink, plan, cursor, row_factory, counts, elapsed, positive
         for spec in specs:
             sink.transform_reducers[spec].result = frame
             transformed[spec.identity] = frame
+    mark('response_winners')
     groups = plan.group_views()
+    mark('group_results')
     sink._accepted_pair_rows = sink._special_gap_audited_rows = int(counts[13])
     sink._special_positive_gap_edges = positive_gap_count
     sink._native_identity = current_native_library().identity
@@ -73,8 +83,12 @@ def _reduction_result(sink, plan, cursor, row_factory, counts, elapsed, positive
     details = sink.telemetry_details()
     details['native_pair_engine'].update(fused_stock=True, candidate_numeric_output_arrays=0,
         retained_bytes=plan.retained_bytes(), response_queries=list(map(int, response_counts)),
-        component_clock_collected=False)
+        component_clock_collected=False,finalization=stages)
+    mark('telemetry')
     bbo_results = plan.bbo_results() if sink.plan.bbo_specs else ()
+    mark('bbo_results')
+    bursts = plan.burst_evidence()
+    mark('burst_results')
     bbo_count = len(sink.plan.bbo_specs)
     if hasattr(sink, 'act_collectors'):
         sink.act_bbo_results = {spec.identity:result for spec, result in zip(
@@ -82,7 +96,7 @@ def _reduction_result(sink, plan, cursor, row_factory, counts, elapsed, positive
     return PairReductionResult(local_best=MappingProxyType(local),
         split_groups=MappingProxyType({spec:value[0] for spec, value in groups.items()}),
         merge_groups=MappingProxyType({spec:value[1] for spec, value in groups.items()}),
-        burst_evidence=plan.burst_evidence(), transformed_local_best=MappingProxyType(transformed),
+        burst_evidence=bursts, transformed_local_best=MappingProxyType(transformed),
         transform_errors=MappingProxyType({spec.identity:exc for spec, exc in sink._transform_errors.items()}),
         telemetry_counts=sink.plan.telemetry_counts, telemetry_details=MappingProxyType(details),
         bbo_results=MappingProxyType({spec.identity:result for spec, result in zip(sink.plan.bbo_specs,

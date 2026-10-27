@@ -2,6 +2,7 @@
 import ctypes as ct
 from dataclasses import dataclass
 import weakref
+import time
 
 import numpy as np
 
@@ -382,6 +383,7 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
             raise RuntimeError('native BBO results require a complete candidate cursor and bound collectors')
         results = []
         for index, collector in enumerate(self._bbo_bundle.collectors):
+            started_wall,started_cpu = time.perf_counter(),time.process_time()
             info = self.bbo_info(index)
             count = int(info[0])
             if len(collector.ts)*16 > current_pair_native_execution().maximum_workspace_bytes:
@@ -394,18 +396,24 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
                 graph = BboEdgeAccumulator()
                 graph.data, graph.scores = np.empty((9, count), np.int64), np.empty(count)
                 graph.count, graph.source_count = count, int(info[3])
-                offset = 0
-                for integers, scores in self.bbo_graph_chunks(index):
-                    graph.data[:, offset:offset+len(scores)], graph.scores[offset:offset+len(scores)] = integers, scores
-                    offset += len(scores)
+                limit = current_pair_native_execution().maximum_workspace_bytes//80
+                if limit < 1: raise MemoryError('native BBO graph export cannot fit one edge')
+                for offset in range(0,count,limit):
+                    self.native.check(self.native.library.pair_plan_bbo_graph_into(self._handle,index,offset,
+                        min(limit,count-offset),count,_P(graph.data.ctypes.data+offset*8),
+                        _P(graph.scores.ctypes.data+offset*8)))
                 collector._accumulator = graph
+            export_wall,export_cpu = time.perf_counter()-started_wall,time.process_time()-started_cpu
+            matching_wall,matching_cpu = time.perf_counter(),time.process_time()
             result = collector.finish()
             result.telemetry['action_diagnostics'] = dict(scope='native_fused_window_cache_v1',
                 requested_whole_day_actions=collector.whole_day_actions,
                 requested_action_diagnostics=collector.record_action_diagnostics,
                 window_traversals=int(info[4]), window_cache_hits=int(info[5]))
             result.telemetry['native_fused'] = dict(window_traversals=int(info[4]), window_cache_hits=int(info[5]),
-                retained_bytes=int(info[6]), component_clock_collected=False)
+                retained_bytes=int(info[6]), component_clock_collected=False,
+                graph_export_wall_seconds=export_wall,graph_export_cpu_seconds=export_cpu,
+                matching_wall_seconds=time.perf_counter()-matching_wall,matching_cpu_seconds=time.process_time()-matching_cpu)
             results.append(result)
         self._bbo_results = tuple(results)
         return self._bbo_results

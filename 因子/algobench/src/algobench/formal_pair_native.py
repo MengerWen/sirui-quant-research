@@ -223,6 +223,7 @@ class NativePairLibrary:
         self.library.pair_plan_bbo_info.argtypes = [_P, _I, _P]
         self.library.pair_plan_bbo_best.argtypes = [_P, _I, _P]
         self.library.pair_plan_bbo_graph.argtypes = [_P, _I, _I, _I, _P, _P]
+        self.library.pair_plan_bbo_graph_into.argtypes = [_P, _I, _I, _I, _I, _P, _P]
         for name, structure in (('pair_response_index_config_size', _ResponseIndexConfig),
                                 ('pair_response_strength_size', _StrengthColumn)):
             getattr(self.library, name).restype = _I
@@ -245,7 +246,7 @@ class NativePairLibrary:
                      'pair_plan_create', 'pair_plan_advance', 'pair_plan_export', 'pair_plan_group_export',
                      'pair_plan_burst_export', 'pair_plan_transform_export', 'pair_plan_bind_response',
                      'pair_plan_response_export', 'pair_plan_bind_bbo', 'pair_plan_bbo_info',
-                     'pair_plan_bbo_best', 'pair_plan_bbo_graph'):
+                     'pair_plan_bbo_best', 'pair_plan_bbo_graph', 'pair_plan_bbo_graph_into'):
             getattr(self.library, name).restype = ct.c_int
 
     def check(self, code):

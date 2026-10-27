@@ -1049,6 +1049,22 @@ struct OwnedBboGraph {
     }
 };
 
+void copy_bbo_graph(OwnedBboGraph& graph, std::int64_t offset, std::int64_t count,
+                    std::int64_t stride, std::int64_t* integers, double* values) {
+    std::int64_t emitted = 0;
+    while (emitted < count) {
+        const auto position = offset+emitted;
+        const auto start = position%OwnedBboGraph::block_size;
+        const auto length = std::min(count-emitted,OwnedBboGraph::block_size-start);
+        const auto* records = graph.blocks[position/OwnedBboGraph::block_size].get()+start;
+        for (std::int64_t column = 0; column < 9; ++column)
+            for (std::int64_t row = 0; row < length; ++row)
+                integers[column*stride+emitted+row] = records[row].integers[column];
+        for (std::int64_t row = 0; row < length; ++row) values[emitted+row] = records[row].value;
+        emitted += length;
+    }
+}
+
 std::pair<bool, double> bbo_response_weight(bool buying, bool own, double old_price, double submit_seq,
         std::int64_t submit_ts, std::int64_t terminal_ts, double terminal_seq,
         std::int64_t action_seq, std::int64_t action_ts, std::int64_t ts, std::int64_t seq,
@@ -1804,10 +1820,18 @@ int pair_plan_bbo_graph(const void* handle, std::int64_t index, std::int64_t off
             throw std::invalid_argument("invalid native BBO graph export");
         auto& graph = plan.bbos[index]->graph;
         const auto count = std::min(bound, std::max<std::int64_t>(graph.count-offset, 0));
-        for (std::int64_t row = 0; row < count; ++row) {
-            for (std::int64_t column = 0; column < 9; ++column) integers[column*count+row] = graph.at(column, offset+row);
-            values[row] = graph.score(offset+row);
-        }
+        copy_bbo_graph(graph,offset,count,count,integers,values);
+    });
+}
+int pair_plan_bbo_graph_into(const void* handle, std::int64_t index, std::int64_t offset, std::int64_t bound,
+                            std::int64_t stride, std::int64_t* integers, double* values) noexcept {
+    return checked([&] {
+        const auto& plan = *static_cast<const NativePairPlan*>(handle);
+        if (index < 0 || static_cast<std::size_t>(index) >= plan.bbos.size() || offset < 0 || bound < 0 || stride < bound)
+            throw std::invalid_argument("invalid native BBO strided graph export");
+        auto& graph = plan.bbos[index]->graph;
+        const auto count = std::min(bound,std::max<std::int64_t>(graph.count-offset,0));
+        copy_bbo_graph(graph,offset,count,stride,integers,values);
     });
 }
 std::int64_t pair_plan_response_count(const void* handle) noexcept {

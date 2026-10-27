@@ -1318,6 +1318,18 @@ def test_fused_native_bbo_complete_graph_grows_across_blocks_without_losing_edge
             current, _ = plan.advance(10007)
             counts += current
         assert plan.bbo_info(0)[0] > 4096
+        from algobench.formal_pair_native import _P
+        chunks = list(plan.bbo_graph_chunks(0))
+        expected_graph = np.concatenate([value[0] for value in chunks],axis=1)
+        expected_scores = np.concatenate([value[1] for value in chunks])
+        count = len(expected_scores)
+        direct,values = np.full((9,count+5),-7,np.int64),np.full(count+5,-7.)
+        for offset in range(0,count,4093):
+            plan.native.check(plan.native.library.pair_plan_bbo_graph_into(plan._handle,0,offset,
+                min(4093,count-offset),count+5,_P(direct.ctypes.data+offset*8),_P(values.ctypes.data+offset*8)))
+        np.testing.assert_array_equal(direct[:,:count],expected_graph)
+        np.testing.assert_array_equal(values[:count].view(np.uint64),expected_scores.view(np.uint64))
+        assert np.all(direct[:,count:] == -7) and np.all(values[count:] == -7.)
         actual = plan.bbo_results()
         plan.close()
         bundle.close()
