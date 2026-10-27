@@ -44,6 +44,62 @@ def _order_audit_manifest(root, object_publication):
     return payload, dict(path=str(path), file_sha256=digest)
 
 
+def _verify_order_audit_rows(kind, rows, stock):
+    from .formal_raw_consensus_audit import verify_order_audit
+    from .formal_f63_scale_audit import verify_scale_audit
+    from .formal_response_audit import verify_response_winners
+    if kind == 'raw_consensus_orders':
+        verify_order_audit(rows, stock['mechanism_audit'])
+    elif kind == 'f63_scale_comparison':
+        verify_scale_audit(rows, stock['f63_scale_comparison'])
+    elif kind == 'response_template_winners':
+        verify_response_winners(rows, stock['response_template_winners'])
+    elif kind != 'f40_matching_edges':
+        raise ValueError('unknown order audit kind: ' + kind)
+    elif (len(stock['f40_matching']) != 1
+          or len(rows) != stock['f40_matching'][0]['matched_edge_count']
+          or rows['episode_id'].duplicated().any()
+          or rows['replacement_order_id'].duplicated().any()
+          or not np.isfinite(rows['W']).all() or (rows['W'] <= 0).any()):
+        raise ValueError('persisted F40 edges differ from the accepted one-to-one matching')
+
+
+def verify_in_memory_order_audits(tables, stock, *, date, code, window_token):
+    """Verify the complete owned values before retaining only their summaries."""
+    from .formal_derived_fragments import (
+        RAW_BANK_AUDIT_SCHEMAS, PreparedRawBankAudit, prepare_raw_bank_audit,
+    )
+    from .formal_exactness import canonical_table_frame
+    from .formal_model328_manifest import content_hash
+    date, code = str(date), str(code).zfill(6)
+    if str(stock.get('code', code)) != code or set(tables) != set(RAW_BANK_AUDIT_SCHEMAS):
+        raise ValueError('in-memory order audit stock or table coverage differs')
+    prepared, summaries = {}, {}
+    for kind, schema in RAW_BANK_AUDIT_SCHEMAS.items():
+        source = tables[kind]
+        if isinstance(source, PreparedRawBankAudit):
+            if ((source.kind, source.date, source.code) != (kind, date, code)
+                    or not source.table.schema.equals(schema, check_metadata=False)):
+                raise ValueError('prepared order audit partition or schema differs')
+            rows = canonical_table_frame(source.table,
+                arrow_int64_lists=kind == 'response_template_winners', arrow_strings=True, use_threads=False)
+        else:
+            source, rows, _ = prepare_raw_bank_audit(kind, source, date=date, code=code)
+        if len(source.table) and (source.table['date'].unique().to_pylist() != [date]
+                                  or source.table['code'].unique().to_pylist() != [code]):
+            raise ValueError('in-memory order audit rows differ from their partition')
+        _verify_order_audit_rows(kind, rows, stock)
+        prepared[kind] = source
+        summaries[kind] = dict(row_count=len(source.table), logical_fingerprint=source.logical_fingerprint,
+            passed=True, anomaly_count=0)
+    manifest = dict(date=date, factor_window_token=window_token, stock_proxy_bank_telemetry=[{**stock, 'code': code}])
+    summary = dict(schema_version='formal-order-audit-memory-verification-v1', date=date, code=code,
+        factor_window_token=window_token, row_counts={kind: row['row_count'] for kind, row in summaries.items()},
+        tables=summaries, evidence_sha256=order_audit_evidence_identity(manifest), passed=True)
+    summary['content_sha256'] = content_hash(summary)
+    return prepared, summary
+
+
 def validate_order_audit_verification(output_root, manifest, verification, *, object_publication=None):
     """Bind this run's completed readback to the committed manifest and evidence."""
     from .formal_day_buckets import formal_day_bucket_root
@@ -63,9 +119,6 @@ def validate_order_audit_verification(output_root, manifest, verification, *, ob
 def _verify_order_audit_component(job):
     import pyarrow as pa
     import pyarrow.parquet as pq
-    from .formal_raw_consensus_audit import verify_order_audit
-    from .formal_f63_scale_audit import verify_scale_audit
-    from .formal_response_audit import verify_response_winners
     from .formal_raw_bank_startup import file_identity
     from .formal_exactness import canonical_table_frame
     from .formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
@@ -102,18 +155,7 @@ def _verify_order_audit_component(job):
             seen.add(code)
             total += len(rows)
             stock = stocks[code]
-            if kind == "raw_consensus_orders":
-                verify_order_audit(rows, stock["mechanism_audit"])
-            elif kind == "f63_scale_comparison":
-                verify_scale_audit(rows, stock["f63_scale_comparison"])
-            elif kind == "response_template_winners":
-                verify_response_winners(rows, stock["response_template_winners"])
-            elif (len(stock["f40_matching"]) != 1
-                  or len(rows) != stock["f40_matching"][0]["matched_edge_count"]
-                  or rows["episode_id"].duplicated().any()
-                  or rows["replacement_order_id"].duplicated().any()
-                  or not np.isfinite(rows["W"]).all() or (rows["W"] <= 0).any()):
-                raise ValueError("persisted F40 edges differ from the accepted one-to-one matching")
+            _verify_order_audit_rows(kind, rows, stock)
         return dict(kind=kind, name=name, seen=sorted(seen), rows=total, bytes=size,
             readback_seconds=readback-started, decode_seconds=decoded-readback+frame_decode_seconds,
             verify_seconds=perf_counter()-decoded-frame_decode_seconds)

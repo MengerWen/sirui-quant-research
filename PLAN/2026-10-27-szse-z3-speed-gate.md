@@ -17,6 +17,8 @@
 
 SZ2 的文件缓存沿用 `formal.preregister.load_count_proxy_registry` 的完整展开、版本拒绝及 YAML 身份算法，缓存键增加登记文件和逐级 `base_registry` 的内容 SHA；不使用 mtime。当前 `_parsed_yaml` 只缓存解析，`_count_proxy_json_hash` 对带共享对象引用的合同仍走完整 YAML 序列化，不能避免同一进程反复展开。扩展后的私有缓存保存完整已验证结果，对外复制映射、嵌套标定和清单，防止调用方修改污染后续结果。`validate_corrected344_manifest` 复用同一依赖身份及冻结 authority/328 清单的 SHA，显式传入的自定义 registry 继续完整验证。文件改变、overlay 循环、历史 v6 拒绝及返回对象隔离用最小测试覆盖；不修改沪市取数入口或 SQL 配额。冷启动耗时以现有约 10.05 秒诊断为参照，完整收益在后续三日实测确认。
 
+SZ5 复用 `prepare_raw_bank_audit` 的自有 Arrow 表、完整逻辑指纹及规范 dtype；`verify_order_audit`、`verify_scale_audit`、`verify_response_winners` 和既有 F40 正边一对一检查合成唯一逐股核对入口，由内存和持久回读共同调用。先提供该核对入口与计数/摘要合同，随后接入生产保存模式。正常日期只保留四类摘要，三日样本同时保留原四类明细和摘要，独立核对持久回读的结论、计数与指纹。现有 `verify_published_order_audits` 直接依赖四类全量组件，不能仅通过关闭写出满足 P4；需显式区分完整回读和内存核对凭证，不用空表或订单释放凭证代替未生成的明细。默认历史入口继续执行完整路径。每股四条摘要预计不超过 8 MiB/日；样本明细仍计入既定 14 GiB 包络。共享验收的沪市调用保持完整路径，沿用日桶、字典 dtype、空表和哈希篡改测试。
+
 | 入口 | 合同、调用链与证据 | 决定 |
 |---|---|---|
 | `benchmark_corrected344_factors.prepare/run/accept` | prepare 从冻结 601 日输入收据选择 P75，校验股票池、报价、运行包和 scope；run 调用四来源、完整日签收及 `finalize_accepted_day`；accept 绑定完整 guard 时钟、资源和业务身份。r08 完整 388.554 秒，当前入口已有范围对照及 preflight 回归。 | 直接复用；增加薄编排，不另写评分或签收。 |
