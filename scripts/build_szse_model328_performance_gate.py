@@ -68,7 +68,7 @@ def finalize(args):
     return 0
 
 
-def scientific_audits(sample):
+def scientific_audits(sample, *, audit_frame_identity=None):
     from compare_formal_window_outputs import collect_evidence
     publisher = ObjectPublication(**sample["object_publication"]) if sample.get("object_publication") else None
     read_json = publisher.read_json if publisher else lambda path: json.loads(Path(path).read_text())
@@ -123,8 +123,9 @@ def scientific_audits(sample):
     for name in SOURCES[1:]:
         frame = read_frame(next(item for item in receipts[name]["artifacts"] if item["role"] == "audit"))
         frame = frame.sort_values(["date", "code"], kind="stable").reset_index(drop=True)
-        result[name] = dict(columns=frame.columns.tolist(), rows=len(frame),
-            values_sha256=content_hash(pd.util.hash_pandas_object(frame, index=False).astype(str).tolist()))
+        result[name] = (audit_frame_identity(frame) if audit_frame_identity is not None else
+            dict(columns=frame.columns.tolist(), rows=len(frame),
+                values_sha256=content_hash(pd.util.hash_pandas_object(frame, index=False).astype(str).tolist())))
     return result
 
 

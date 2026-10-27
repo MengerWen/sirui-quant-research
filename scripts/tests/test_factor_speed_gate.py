@@ -7,6 +7,21 @@ from benchmark_factor_speed_gate import canonical_science, canonical_derived_tab
 from compare_production_pair_stock import table_bit_comparison
 
 
+def test_nested_scientific_audit_identity_preserves_schema_nulls_and_float_bits():
+    import pandas as pd
+    from algobench.formal_exactness import frame_exactness_identity
+    frame = pd.DataFrame(dict(code=['000001'], reason=[{'gap': [1, 2]}], value=[-0.], count=[7]))
+    reference = frame_exactness_identity(frame)
+    assert frame_exactness_identity(frame.copy(deep=True)) == reference
+    for column, value in [('reason', {'gap':[1, 3]}), ('value', 0.), ('count', 8)]:
+        changed = frame.copy(deep=True)
+        changed.at[0, column] = value
+        assert frame_exactness_identity(changed) != reference
+    changed = frame.copy(deep=True)
+    changed['count'] = changed['count'].astype('float64')
+    assert frame_exactness_identity(changed) != reference
+
+
 def test_speed_queue_accepts_strata_without_calendar_adjacency():
     dates = ['2024-03-20', '2026-03-19', '2026-06-15']
     validate_speed_dates(dates, dates)

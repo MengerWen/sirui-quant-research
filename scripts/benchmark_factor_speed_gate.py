@@ -300,6 +300,7 @@ def compare(a):
     from algobench.formal_corrected344_manifest import load_corrected344_manifest, CURRENT_METHOD_SCOPE
     from algobench.formal_model328_sources import source_panel_frame
     from build_szse_model328_performance_gate import scientific_audits
+    from algobench.formal_exactness import frame_exactness_identity
     from compare_production_pair_stock import frame_bit_comparison, table_bit_comparison
     definitions = [load_definition(path) for path in (a.baseline_definition, a.candidate_definition)]
     if definitions[0]['dates'] != definitions[1]['dates']:
@@ -320,7 +321,9 @@ def compare(a):
             receipt = store.load(day, 'model328')
             artifact = next(r for r in receipt['artifacts'] if r['role'] == 'panel')
             panels.append(source_panel_frame(store, artifact).sort_values(['date', 'code'], kind='stable').reset_index(drop=True))
-            science.append(canonical_science(scientific_audits(dict(date=day, output_root=str(store.root), object_publication=asdict(publication)))))
+            science.append(canonical_science(scientific_audits(
+                dict(date=day, output_root=str(store.root), object_publication=asdict(publication)),
+                audit_frame_identity=frame_exactness_identity)))
             old = store.load(day, 'old')
             raw = store.root/'old256/runs'/day/old['attempt']
             bucket = formal_day_bucket_root(raw, day, window_token='win_0930_0935')
