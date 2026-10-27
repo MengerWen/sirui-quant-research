@@ -1,0 +1,136 @@
+{
+  "comparison_work_included": true,
+  "comparison_wall_seconds": 269.57149067521095,
+  "schema_version": "szse-full601-speed-forecast-v1",
+  "attempt": "speed-cpu-r01",
+  "revision": "7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d",
+  "status": "over_target",
+  "target_hours": 32.0,
+  "forecast_hours": 72.96532291401893,
+  "compute_floor_hours": 39.167270953408604,
+  "gap_from_compute_floor_hours": 33.798051960610316,
+  "days": [
+    {
+      "date": "2024-03-20",
+      "stratum": 0,
+      "proxy_bytes": 14342754,
+      "ordinary_dates": 300,
+      "ordinary_bytes": 4519772688,
+      "weight": 315.1258599289927,
+      "cpu_seconds": 2820.05321,
+      "wall_seconds": 310.7115597091615
+    },
+    {
+      "date": "2026-03-19",
+      "stratum": 1,
+      "proxy_bytes": 21216946,
+      "ordinary_dates": 241,
+      "ordinary_bytes": 5244483730,
+      "weight": 247.18372427398364,
+      "cpu_seconds": 4206.950902,
+      "wall_seconds": 424.5397980567068
+    },
+    {
+      "date": "2026-06-15",
+      "stratum": 2,
+      "proxy_bytes": 26828586,
+      "ordinary_dates": 59,
+      "ordinary_bytes": 1608127206,
+      "weight": 59.9408111184093,
+      "cpu_seconds": 5176.5189230000005,
+      "wall_seconds": 515.4187333080918
+    }
+  ],
+  "measured": {
+    "wall_seconds": 1261.4820439070463,
+    "cpu_seconds": 12203.684486,
+    "effective_cores": 9.674084974053933,
+    "full_inflight_steady_seconds": 1255.4417014978826,
+    "full_inflight_steady_cores": 9.71948745564318,
+    "scope_peak_bytes": 51467919360
+  },
+  "components": {
+    "ordinary_cpu_seconds": 2238846.227655336,
+    "extreme_historical_cpu_seconds": 17188.579261000035,
+    "sql_service_hours": 5.256858514714581,
+    "sql_two_slot_lower_hours": 2.6284292573572907,
+    "serial_callback_hours": 2.6901090625382493,
+    "noncompute_stage_upper_hours": 28.405188122133932,
+    "ordinary_pipeline_hours": 64.92977576931108,
+    "extreme_historical_day_hours": 3.7483549711128905,
+    "ordinary_historical_tail_idle_hours": 2.7778831830162503,
+    "initial_inventory_hours": 1.4334713529743668,
+    "periodic_full_reconciliation_hours": 0.0717054920229647,
+    "startup_closing_seconds": 14.87572409295372
+  },
+  "tail_extrapolation": [
+    {
+      "stratum": 0,
+      "observed_days": 226,
+      "idle_excess_seconds": 124.77449053689486,
+      "workload_multiplier": 1.370245812354881
+    },
+    {
+      "stratum": 1,
+      "observed_days": 70,
+      "idle_excess_seconds": 140.2362279123128,
+      "workload_multiplier": 3.568156819575135
+    },
+    {
+      "stratum": 2,
+      "observed_days": 10,
+      "idle_excess_seconds": 1606.475858203381,
+      "workload_multiplier": 5.807135435678445
+    }
+  ],
+  "full_reconciliation": {
+    "checkpoints": [
+      50,
+      100,
+      150,
+      200,
+      250,
+      300,
+      350,
+      400,
+      450,
+      500,
+      550,
+      600,
+      601
+    ],
+    "date_checks": 4501,
+    "per_date_seconds": 0.057351648807525635,
+    "probe_source": "speed-cpu-r01-readback.json"
+  },
+  "uncertainty": {
+    "proxy_cpu_pearson": 0.9453990129140845,
+    "historical_cpu_resampling_p95_absolute_error_percent": 9.285351508429336,
+    "extreme_day_not_recomputed": true,
+    "tail_cost_transferred_from_r05": true
+  },
+  "z3_d_bit_comparison": {
+    "columns": 346,
+    "differences": [],
+    "passed": true,
+    "rows": 2884
+  },
+  "sources": [
+    {
+      "path": "reports\\2026-10\\2026-10-27-szse-speed-gate-evidence\\speed-cpu-r01-readback.json",
+      "sha256": "0e68cfeb9d9c8abd208945c98e60086e83762cba58e7481b293e9c5f1908c0c6"
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-27-szse-speed-gate-evidence\\baseline-metadata.json",
+      "sha256": "3b750cc22c5a5aa3bea0eb05c66e7fc5e95310a4a548aaefb5bcc8b760e11d04"
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-26-production-pair-sharding-evidence\\r05-longtail.json",
+      "sha256": "aa6e982e57ac1483f9b66ff2723f984372d8285b77e6f4b34193baba81258489"
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-26-production-pair-sharding-evidence\\full601-workload.json",
+      "sha256": "c48ca8f3a1598812c99c70720b431d124a4791d73ce1eb4cb9ce8109a58e548e"
+    }
+  ]
+}
