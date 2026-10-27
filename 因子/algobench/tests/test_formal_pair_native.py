@@ -838,15 +838,16 @@ def stock_reducer_context(fixture):
         lifecycle=IntColumnarLookup.from_frame(pd.DataFrame({'order_id':orders.order_id}), key_column='order_id'))
 
 
-def reference_pair_stock(fixture, config, order_segments, cancel_segments, signatures, displayed, group_specs=()):
+def reference_pair_stock(fixture, config, order_segments, cancel_segments, signatures, displayed, group_specs=(), burst_specs=()):
     from algobench.formal_pair_reducers import (PairReducerSink, PairReductionPlan, _BoundedGroupReducer,
-        BOUNDED_GROUP_COLUMNS)
+        BOUNDED_GROUP_COLUMNS, _ArrayBurstReducer)
     from algobench.formal_response_engine import ArrayLocalBestPairReducer, ScoredPairArrays
     orders = fixture[0]
     view, counts = stock_score_view(fixture, config, order_segments, cancel_segments)
     context = stock_reducer_context(fixture)
     sink, cache, frames = PairReducerSink(PairReductionPlan(tuple(signatures))), {}, []
     groups = {spec:_BoundedGroupReducer(spec.group_max_orders) for spec in group_specs}
+    bursts = {spec:_ArrayBurstReducer(spec) for spec in burst_specs}
     for reducer in groups.values():
         reducer.bind_context(context)
     visible_by_id = dict(zip(orders.order_id.tolist(), displayed.tolist()))
@@ -870,11 +871,54 @@ def reference_pair_stock(fixture, config, order_segments, cancel_segments, signa
         for group_spec, reducer in groups.items():
             if group_spec.signature == spec:
                 reducer.consume(arrays)
-    return frames, {spec:(r.split, r.merge) for spec, r in groups.items()}, counts
+        for burst_spec, reducer in bursts.items():
+            if burst_spec.signature == spec:
+                reducer.consume(arrays)
+    return frames, {spec:(r.split, r.merge) for spec, r in groups.items()}, counts, {spec:r.finish() for spec, r in bursts.items()}
+
+
+def burst_frame(evidence):
+    return pd.DataFrame(evidence, columns=('order_ids', 'score', 'timestamp', 'source'))
+
+
+@pytest.mark.parametrize('scrambled', [False, True])
+@pytest.mark.parametrize('code', ['000001', '600584'])
+def test_fused_native_burst_components_preserve_evidence_and_continuation_bits(native_settings, scrambled, code):
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_pair_reducers import BurstReductionSpec
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
+    fixture = native_stock_fixture(code=code, scrambled=scrambled)
+    orders, cancels, csr, quote, spread, projection = fixture
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+    os, cs = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    specs, visible = local_stock_signatures(), np.arange(len(orders))%3 != 0
+    bursts = tuple(BurstReductionSpec(specs[i]) for i in (0, 2, 3, 4))
+    expected = reference_pair_stock(fixture, config, os, cs, specs, visible, burst_specs=bursts)
+    first = None
+    for bound in (7, 127, 10000):
+        with pair_native_execution(native_settings):
+            cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=os,
+                cancel_segments=cs, cancel_spreads=spread, tick_projection=projection, config=config)
+            plan = NativePairReducerPlan(cursor, specs, burst_specs=bursts, order_displayed=visible)
+            counts = np.zeros(15, np.int64)
+            while not cursor.finished:
+                current, _ = plan.advance(bound)
+                counts += current
+            actual = plan.burst_evidence()
+            plan.close()
+            cursor.close()
+        np.testing.assert_array_equal(counts[:14], expected[2][:14])
+        assert any(expected[3].values())
+        for spec in bursts:
+            comparison = frame_tolerance_comparison(burst_frame(expected[3][spec]), burst_frame(actual[spec]))
+            assert comparison['passed'], comparison
+            if first is not None:
+                pd.testing.assert_frame_equal(burst_frame(first[spec]), burst_frame(actual[spec]), check_exact=True)
+        first = actual
 
 
 def reference_local_stock(fixture, config, order_segments, cancel_segments, signatures, displayed):
-    frames, _, counts = reference_pair_stock(fixture, config, order_segments, cancel_segments, signatures, displayed)
+    frames, _, counts, _ = reference_pair_stock(fixture, config, order_segments, cancel_segments, signatures, displayed)
     return frames, counts
 
 
@@ -943,7 +987,7 @@ def test_fused_native_groups_preserve_selected_sequence_ordinals_and_compact_fra
     order_segments, cancel_segments = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
     specs, visible = local_stock_signatures(), np.arange(len(orders))%3 != 0
     groups = (GroupReductionSpec(specs[0], 2), GroupReductionSpec(specs[3], 5), GroupReductionSpec(specs[4], 3))
-    expected_local, expected_groups, expected_counts = reference_pair_stock(
+    expected_local, expected_groups, expected_counts, _ = reference_pair_stock(
         fixture, config, order_segments, cancel_segments, specs, visible, groups)
     first = None
     for bound in (7, 127, 10000):

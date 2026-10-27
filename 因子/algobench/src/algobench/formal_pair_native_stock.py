@@ -237,22 +237,69 @@ class NativeLocalReducerPlan:
 
 
 class NativePairReducerPlan(NativeLocalReducerPlan):
-    """同一候选 visitor 更新局部最优与 split/merge 固定槽状态。"""
+    """同一候选 visitor 更新局部最优、split/merge 与 burst 状态。"""
 
     _plan_prefix = 'pair_plan'
 
-    def __init__(self, cursor, signatures, *, group_specs=(), order_displayed=None, state_budget=None):
+    def __init__(self, cursor, signatures, *, group_specs=(), burst_specs=(), order_displayed=None, state_budget=None):
         signatures = tuple(signatures)
         self.group_specs = tuple(group_specs)
+        self.burst_specs = tuple(burst_specs)
+        self._burst_parameters = np.asarray([signatures.index(spec.signature) for spec in self.burst_specs], np.int64)
         self._group_parameters = np.asarray([(signatures.index(spec.signature), spec.group_max_orders)
             for spec in self.group_specs], np.int64).reshape(-1, 2)
         super().__init__(cursor, signatures, order_displayed=order_displayed, state_budget=state_budget)
         del self._group_parameters
+        del self._burst_parameters
 
     def _create_native(self, parameters, displayed, visible, budget):
         self.native.check(self.native.library.pair_plan_create(self.cursor._handle, len(self.signatures),
             parameters, _pointer(displayed), _pointer(visible), len(self.group_specs),
-            _pointer(self._group_parameters), budget, ct.byref(self._handle)))
+            _pointer(self._group_parameters), len(self.burst_specs), _pointer(self._burst_parameters),
+            budget, ct.byref(self._handle)))
+
+    def burst_evidence(self):
+        from types import MappingProxyType
+        from .formal_pair_reducers import _ArrayBurstReducer
+        if not self._release.alive:
+            raise RuntimeError('native pair reducer is closed')
+        orders, cancels = self.cursor.orders, self.cursor.cancels
+        total = len(orders)+len(cancels)
+        if total*160 > current_pair_native_execution().maximum_workspace_bytes:
+            raise MemoryError('native burst export exceeds output workspace')
+        result = {}
+        for index, spec in enumerate(self.burst_specs):
+            integers, sums, flags = np.empty((5, total), np.int64), np.empty((2, total)), np.empty((4, total), np.uint8)
+            self.native.check(self.native.library.pair_plan_burst_export(self._handle, index,
+                _pointer(integers), _pointer(sums), _pointer(flags)))
+            positions = np.flatnonzero(integers[0] >= 0)
+            remap = np.full(total, -1, np.int64)
+            remap[positions] = np.arange(len(positions))
+            reducer = object.__new__(_ArrayBurstReducer)
+            reducer.spec, reducer.node_count, reducer.capacity = spec, len(positions), len(positions)
+            reducer.parent = remap[integers[0, positions]]
+            for column, name in enumerate(('first_seen', 'time_count', 'price_count'), 1):
+                setattr(reducer, name, integers[column, positions])
+            reducer.member_first_seen = integers[4, positions]
+            reducer.time_log_sum, reducer.price_log_sum = sums[:, positions]
+            for column, name in enumerate(('time_zero', 'time_invalid', 'price_zero', 'price_invalid')):
+                setattr(reducer, name, flags[column, positions].astype(bool))
+            is_cancel = positions < len(cancels)
+            cancel = positions[is_cancel]
+            new = positions[~is_cancel]-len(cancels)
+            reducer.node_kind = np.where(is_cancel, 1, 2).astype(np.int8)
+            reducer.node_identity = np.empty(len(positions), np.int64)
+            reducer.node_identity[is_cancel] = orders.order_id[cancels.cancel_old_position[cancel]]
+            reducer.node_identity[~is_cancel] = orders.order_id[new]
+            reducer.node_sequence = np.zeros(len(positions), np.int64)
+            reducer.node_sequence[is_cancel] = cancels.cancel_seq[cancel]
+            reducer.node_quantity = np.empty(len(positions))
+            reducer.node_quantity[is_cancel] = cancels.cancel_event_qty[cancel]
+            reducer.node_quantity[~is_cancel] = orders.submit_qty[new]
+            reducer.node_timestamp_ns = np.zeros(len(positions), np.int64)
+            reducer.node_timestamp_ns[is_cancel] = cancels.cancel_ts_ns[cancel]
+            result[spec] = reducer.finish()
+        return MappingProxyType(result)
 
     def group_views(self):
         from types import MappingProxyType

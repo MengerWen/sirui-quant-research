@@ -174,7 +174,7 @@ class NativePairLibrary:
             getattr(self.library, name).restype = _I
         self.library.pair_local_plan_advance.argtypes = [_P, _I, _P, _P]
         self.library.pair_local_plan_export.argtypes = [_P]*5
-        self.library.pair_plan_create.argtypes = [_P, _I, _P, _P, _P, _I, _P, _I, _P]
+        self.library.pair_plan_create.argtypes = [_P, _I, _P, _P, _P, _I, _P, _I, _P, _I, _P]
         self.library.pair_plan_destroy.argtypes = [_P]
         self.library.pair_plan_destroy.restype = None
         for name in ('pair_plan_count', 'pair_plan_retained'):
@@ -185,6 +185,7 @@ class NativePairLibrary:
         self.library.pair_plan_group_count.argtypes = [_P, _I, _I]
         self.library.pair_plan_group_count.restype = _I
         self.library.pair_plan_group_export.argtypes = [_P, _I, _I, _P, _P]
+        self.library.pair_plan_burst_export.argtypes = [_P, _I, _P, _P, _P]
         for name, structure in (('pair_response_index_config_size', _ResponseIndexConfig),
                                 ('pair_response_strength_size', _StrengthColumn)):
             getattr(self.library, name).restype = _I
@@ -204,7 +205,8 @@ class NativePairLibrary:
                      'pair_bbo_graph_flush', 'pair_bbo_graph_indexed', 'pair_bbo_graph_intervals',
                      'pair_candidate_create', 'pair_candidate_next',
                      'pair_local_plan_create', 'pair_local_plan_advance', 'pair_local_plan_export',
-                     'pair_plan_create', 'pair_plan_advance', 'pair_plan_export', 'pair_plan_group_export'):
+                     'pair_plan_create', 'pair_plan_advance', 'pair_plan_export', 'pair_plan_group_export',
+                     'pair_plan_burst_export'):
             getattr(self.library, name).restype = ct.c_int
 
     def check(self, code):

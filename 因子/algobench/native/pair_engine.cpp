@@ -654,13 +654,87 @@ struct GroupState {
     std::int64_t retained() const { return split.retained()+merge.retained(); }
 };
 
+void burst_union_one(std::int64_t nodes, std::int64_t* const* integers, double* const* sums,
+                     std::uint8_t* const* flags, std::int64_t cancel, std::int64_t replacement,
+                     double time, double price) {
+    auto* parent = integers[0];
+    const auto root_of = [&](std::int64_t node) {
+        if (node < 0 || node >= nodes) throw std::invalid_argument("burst node outside stock");
+        while (parent[node] != node) {
+            const auto next = parent[node];
+            if (next < 0 || next >= nodes || parent[next] < 0 || parent[next] >= nodes)
+                throw std::invalid_argument("burst parent outside stock");
+            parent[node] = parent[next];
+            node = parent[node];
+        }
+        return node;
+    };
+    const auto left = root_of(cancel), right = root_of(replacement);
+    auto root = left;
+    if (left != right) {
+        const auto keep = std::min(left, right), drop = std::max(left, right);
+        parent[drop] = keep;
+        integers[1][keep] = std::min(integers[1][keep], integers[1][drop]);
+        for (std::int64_t component = 0; component < 2; ++component) {
+            integers[component+2][keep] += integers[component+2][drop];
+            sums[component][keep] += sums[component][drop];
+            flags[component*2][keep] = flags[component*2][keep] || flags[component*2][drop];
+            flags[component*2+1][keep] = flags[component*2+1][keep] || flags[component*2+1][drop];
+        }
+        root = keep;
+    }
+    for (std::int64_t component = 0; component < 2; ++component) {
+        const double value = component == 0 ? time : price;
+        ++integers[component+2][root];
+        if (!std::isfinite(value) || value < 0) flags[component*2+1][root] = true;
+        else if (value == 0) flags[component*2][root] = true;
+        else sums[component][root] += std::log(value);
+    }
+}
+
+struct BurstState {
+    std::int64_t signature, edges = 0;
+    double wall_limit, event_limit;
+    std::vector<std::int64_t> integers;
+    std::vector<double> sums;
+    std::vector<std::uint8_t> flags;
+    std::int64_t nodes;
+    BurstState(std::int64_t s, const Signature& p, const CandidateStock& stock)
+        : signature(s), nodes(stock.cancels+stock.orders) {
+        const auto horizon = std::pow(-std::log(0.01), 1.0/p.power);
+        wall_limit = p.wall*horizon;
+        event_limit = p.events*horizon;
+        integers.resize(nodes*5, 0);
+        std::fill_n(integers.data(), nodes, -1);
+        sums.resize(nodes*2, 0);
+        flags.resize(nodes*4, 0);
+    }
+    std::int64_t retained() const { return integers.capacity()*8+sums.capacity()*8+flags.capacity(); }
+    void consume(const CandidateRow& row, const ScoreComponents& score, const CandidateStock& stock) {
+        if (!(row.values[5] <= wall_limit && row.values[6] <= event_limit)) return;
+        const auto left = row.cancel, right = stock.cancels+row.replacement;
+        for (const auto node : {left, right}) if (integers[node] < 0) {
+            integers[node] = node;
+            integers[nodes+node] = edges;
+            integers[nodes*4+node] = edges;
+        }
+        std::int64_t* ip[4]; double* fp[2]; std::uint8_t* bp[4];
+        for (std::int64_t i = 0; i < 4; ++i) { ip[i] = integers.data()+i*nodes; bp[i] = flags.data()+i*nodes; }
+        for (std::int64_t i = 0; i < 2; ++i) fp[i] = sums.data()+i*nodes;
+        burst_union_one(nodes, ip, fp, bp, left, right, score.time, score.price);
+        ++edges;
+    }
+};
+
 struct NativePairPlan {
     NativeLocalPlan local;
     std::vector<GroupState> groups;
+    std::vector<BurstState> bursts;
     std::vector<std::int64_t> source_rows;
     NativePairPlan(CandidateCursor& cursor, std::int64_t signatures, const Signature* parameters,
                    const std::uint8_t* displayed, const std::uint8_t* visible,
-                   std::int64_t group_count, const std::int64_t* group_specs, std::int64_t budget)
+                   std::int64_t group_count, const std::int64_t* group_specs,
+                   std::int64_t burst_count, const std::int64_t* burst_specs, std::int64_t budget)
         : local(cursor, signatures, parameters, displayed, visible, budget) {
         auto required = static_cast<__int128>(local.retained())+sizeof(NativePairPlan)-sizeof(NativeLocalPlan)
             +static_cast<__int128>(signatures)*8+static_cast<__int128>(group_count)*sizeof(GroupState);
@@ -671,16 +745,26 @@ struct NativePairPlan {
                 throw std::invalid_argument("invalid native bounded group specification");
             required += (static_cast<__int128>(cursor.p.cancels)+cursor.p.orders)*(1+maximum*96);
         }
+        if (burst_count < 0) throw std::invalid_argument("invalid native burst specification count");
+        required += static_cast<__int128>(burst_count)*(sizeof(BurstState)
+            +(static_cast<__int128>(cursor.p.cancels)+cursor.p.orders)*60);
+        for (std::int64_t i = 0; i < burst_count; ++i)
+            if (burst_specs[i] < 0 || burst_specs[i] >= signatures)
+                throw std::invalid_argument("invalid native burst signature");
         if (required > budget) throw std::length_error("native pair reducer state exceeds budget");
         groups.reserve(group_count);
         for (std::int64_t i = 0; i < group_count; ++i)
             groups.emplace_back(group_specs[i*2], group_specs[i*2+1], cursor.p);
+        bursts.reserve(burst_count);
+        for (std::int64_t i = 0; i < burst_count; ++i)
+            bursts.emplace_back(burst_specs[i], local.signatures[burst_specs[i]], cursor.p);
         source_rows.resize(signatures, 0);
     }
     std::int64_t retained() const {
         std::int64_t result = local.retained()+sizeof(NativePairPlan)-sizeof(NativeLocalPlan)
-            +groups.capacity()*sizeof(GroupState)+source_rows.capacity()*8;
+            +groups.capacity()*sizeof(GroupState)+bursts.capacity()*sizeof(BurstState)+source_rows.capacity()*8;
         for (const auto& group : groups) result += group.retained();
+        for (const auto& burst : bursts) result += burst.retained();
         return result;
     }
     void consume(const CandidateRow& row) {
@@ -700,6 +784,11 @@ struct NativePairPlan {
                 iv, fv, group.split.counts.data(), group.split.integers.data(), group.split.floating.data());
             update_group_candidate(row.replacement, stock.orders, group.maximum, source_rows[group.signature], true,
                 iv, fv, group.merge.counts.data(), group.merge.integers.data(), group.merge.floating.data());
+        }
+        for (auto& burst : bursts) {
+            const auto& signature = local.signatures[burst.signature];
+            if (signature.sequence == 0 || signature.sequence == sequence)
+                burst.consume(row, local.components[burst.signature], stock);
         }
         for (std::size_t s = 0; s < local.signatures.size(); ++s)
             if (local.signatures[s].sequence == 0 || local.signatures[s].sequence == sequence) ++source_rows[s];
@@ -777,11 +866,12 @@ int pair_local_plan_export(const void* handle, std::int64_t* signatures, std::in
 int pair_plan_create(void* cursor, std::int64_t signatures, const Signature* parameters,
                       const std::uint8_t* displayed, const std::uint8_t* visible,
                       std::int64_t group_count, const std::int64_t* groups,
+                      std::int64_t burst_count, const std::int64_t* bursts,
                       std::int64_t budget, void** output) noexcept {
     return checked([&] {
         *output = nullptr;
         *output = new NativePairPlan(*static_cast<CandidateCursor*>(cursor), signatures, parameters,
-            displayed, visible, group_count, groups, budget);
+            displayed, visible, group_count, groups, burst_count, bursts, budget);
     });
 }
 void pair_plan_destroy(void* handle) noexcept { delete static_cast<NativePairPlan*>(handle); }
@@ -822,6 +912,18 @@ int pair_plan_group_export(const void* handle, std::int64_t index, std::int64_t 
                 }
                 ++output;
             }
+    });
+}
+int pair_plan_burst_export(const void* handle, std::int64_t index, std::int64_t* integers,
+                          double* sums, std::uint8_t* flags) noexcept {
+    return checked([&] {
+        const auto& plan = *static_cast<const NativePairPlan*>(handle);
+        if (index < 0 || static_cast<std::size_t>(index) >= plan.bursts.size())
+            throw std::invalid_argument("native burst index outside plan");
+        const auto& state = plan.bursts[index];
+        std::copy(state.integers.begin(), state.integers.end(), integers);
+        std::copy(state.sums.begin(), state.sums.end(), sums);
+        std::copy(state.flags.begin(), state.flags.end(), flags);
     });
 }
 std::int64_t pair_bbo_graph_size() noexcept { return sizeof(BboGraph); }
@@ -1424,41 +1526,8 @@ int pair_burst_union(std::int64_t rows, std::int64_t nodes,
                      const double* price) noexcept {
     return checked([&] {
         if (rows < 0 || nodes < 0) throw std::invalid_argument("invalid burst axes");
-        auto* parent = integers[0];
-        const auto root_of = [&](std::int64_t node) {
-            if (node < 0 || node >= nodes) throw std::invalid_argument("burst node outside stock");
-            while (parent[node] != node) {
-                const auto next = parent[node];
-                if (next < 0 || next >= nodes || parent[next] < 0 || parent[next] >= nodes)
-                    throw std::invalid_argument("burst parent outside stock");
-                parent[node] = parent[next];
-                node = parent[node];
-            }
-            return node;
-        };
-        for (std::int64_t edge = 0; edge < rows; ++edge) {
-            const auto left = root_of(cancel[edge]), right = root_of(replacement[edge]);
-            auto root = left;
-            if (left != right) {
-                const auto keep = std::min(left, right), drop = std::max(left, right);
-                parent[drop] = keep;
-                integers[1][keep] = std::min(integers[1][keep], integers[1][drop]);
-                for (std::int64_t component = 0; component < 2; ++component) {
-                    integers[component+2][keep] += integers[component+2][drop];
-                    sums[component][keep] += sums[component][drop];
-                    flags[component*2][keep] = flags[component*2][keep] || flags[component*2][drop];
-                    flags[component*2+1][keep] = flags[component*2+1][keep] || flags[component*2+1][drop];
-                }
-                root = keep;
-            }
-            for (std::int64_t component = 0; component < 2; ++component) {
-                const double value = component == 0 ? time[edge] : price[edge];
-                ++integers[component+2][root];
-                if (!std::isfinite(value) || value < 0) flags[component*2+1][root] = true;
-                else if (value == 0) flags[component*2][root] = true;
-                else sums[component][root] += std::log(value);
-            }
-        }
+        for (std::int64_t edge = 0; edge < rows; ++edge)
+            burst_union_one(nodes, integers, sums, flags, cancel[edge], replacement[edge], time[edge], price[edge]);
     });
 }
 
