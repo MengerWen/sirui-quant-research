@@ -178,7 +178,7 @@ def test_matrix_mechanisms_preserve_all_winner_counts_and_explicit_coverage(unio
     from algobench.formal_proxy_bank import build_mechanism_evidence
     rng = np.random.default_rng(137)
     ids = np.arange(513, dtype=np.int64) + 2**60
-    scores = {name: pd.Series(rng.choice([0., .25, .5, 1., np.nan], len(ids)), index=ids)
+    scores = {name: pd.Series(rng.choice([0., -0., .25, .5, 1., np.nan], len(ids)), index=ids)
               for name in FORMAL_SCORER_MEMBER_ORDER}
     masks = {name: rng.random(len(ids)) > .2 for name in scores}
     bank = ScorerMatrix.from_outputs(ids, scores, masks, rng.random(len(ids)) > .1)
@@ -190,7 +190,10 @@ def test_matrix_mechanisms_preserve_all_winner_counts_and_explicit_coverage(unio
     matrix = build_mechanism_evidence(ids, bank, scorer_observable=observed,
         raw_member_contract=True, union_a=union_a)
     for field in ('family_values', 'family_observable', 'union', 'observable'):
-        np.testing.assert_array_equal(getattr(reference, field), getattr(matrix, field))
+        left, right = getattr(reference, field), getattr(matrix, field)
+        if left.dtype.kind == 'f':
+            left, right = left.view(np.uint64), right.view(np.uint64)
+        np.testing.assert_array_equal(left, right)
     assert reference.audit == matrix.audit
 
 
