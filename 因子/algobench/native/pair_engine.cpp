@@ -410,7 +410,7 @@ struct CandidateAudit {
     std::vector<AuditHistogram> histograms;
     std::vector<std::uint8_t> replacements;
     std::int64_t sequence[2]{}, lanes[3]{}, price[2][13]{}, samples[128]{};
-    std::int64_t sample_count = 0, units, budget, entries = 0;
+    std::int64_t sample_count = 0, units, budget, entries = 0, special_positive = 0;
     std::uint64_t* hashes = nullptr;
     std::function<void(std::int64_t)> admit;
     CandidateAudit(const CandidateStock& stock, std::int64_t count, const AuditField* columns,
@@ -466,6 +466,7 @@ struct CandidateAudit {
     }
     void consume(const CandidateRow& row, std::int64_t output) {
         replacements[row.replacement] = 1;
+        special_positive += (row.flags & (1U<<5)) && row.values[4] > 0;
         ++sequence[(row.mode & 1) ? 0 : 1];
         for (auto& h : histograms) {
             if ((h.lane == 1 && !(row.flags & (1U<<6))) || (h.lane == 2 && !(row.flags & (1U<<5)))) continue;
@@ -1470,6 +1471,7 @@ void merge_pair_plan(NativePairPlan& target, NativePairPlan& part) {
 }
 
 void merge_candidate_audit(CandidateAudit& target, const CandidateAudit& part) {
+    target.special_positive += part.special_positive;
     for (std::size_t i = 0; i < part.replacements.size(); ++i) target.replacements[i] |= part.replacements[i];
     for (std::int64_t i = 0; i < 2; ++i) target.sequence[i] += part.sequence[i];
     for (std::int64_t i = 0; i < 3; ++i) target.lanes[i] += part.lanes[i];
@@ -1625,6 +1627,7 @@ void pair_audit_hash_output(void* handle, std::uint64_t* hashes) noexcept {
     static_cast<CandidateAudit*>(handle)->hashes = hashes;
 }
 std::int64_t pair_audit_retained(const void* handle) noexcept { return static_cast<const CandidateAudit*>(handle)->retained(); }
+std::int64_t pair_audit_special_positive(const void* handle) noexcept { return static_cast<const CandidateAudit*>(handle)->special_positive; }
 int pair_audit_export(const void* handle, std::uint8_t* replacements, std::int64_t* sequence,
                       std::int64_t* lanes, std::int64_t* price, std::int64_t* samples) noexcept {
     return checked([&] { const auto& audit = *static_cast<const CandidateAudit*>(handle);

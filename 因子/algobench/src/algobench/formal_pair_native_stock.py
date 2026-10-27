@@ -142,6 +142,8 @@ class NativeCandidateCursor:
     def close(self):
         if self._borrowers:
             raise RuntimeError('native candidate cursor is leased to a reducer')
+        if getattr(self, '_audit_attached', False):
+            raise RuntimeError('native candidate cursor has a live audit')
         self._release()
         self._keep.clear()
         self._integer.clear()
@@ -187,6 +189,7 @@ class NativeLocalReducerPlan:
         if not cursor._release.alive or cursor._borrowers or cursor._started:
             raise ValueError('native local reducer requires an unconsumed exclusive candidate cursor')
         self.cursor, self.native = cursor, cursor.native
+        self._audit_owner = getattr(cursor, '_audit_owner', lambda:None)()
         self.signatures = tuple(signatures)
         budget = settings.maximum_workspace_bytes if state_budget is None else state_budget
         if type(budget) is not int or budget < 1:

@@ -27,7 +27,7 @@ def _winner_frame(sink, cursor, indices, components, signature, *, config, quote
     return _scored_pair_arrays_frame(source, signature)
 
 
-def _reduction_result(sink, plan, cursor, row_factory, counts, elapsed):
+def _reduction_result(sink, plan, cursor, row_factory, counts, elapsed, positive_gap_count):
     from .formal_pair_reducers import PairReductionResult
     signatures = plan.signatures
     indices, components = plan.snapshot()
@@ -65,7 +65,8 @@ def _reduction_result(sink, plan, cursor, row_factory, counts, elapsed):
             sink.transform_reducers[spec].result = frame
             transformed[spec.identity] = frame
     groups = plan.group_views()
-    sink._accepted_pair_rows = int(counts[13])
+    sink._accepted_pair_rows = sink._special_gap_audited_rows = int(counts[13])
+    sink._special_positive_gap_edges = positive_gap_count
     sink._native_identity = current_native_library().identity
     sink._native_score_calls = 1
     sink._native_score_seconds = elapsed
@@ -73,6 +74,11 @@ def _reduction_result(sink, plan, cursor, row_factory, counts, elapsed):
     details['native_pair_engine'].update(fused_stock=True, candidate_numeric_output_arrays=0,
         retained_bytes=plan.retained_bytes(), response_queries=list(map(int, response_counts)),
         component_clock_collected=False)
+    bbo_results = plan.bbo_results() if sink.plan.bbo_specs else ()
+    bbo_count = len(sink.plan.bbo_specs)
+    if hasattr(sink, 'act_collectors'):
+        sink.act_bbo_results = {spec.identity:result for spec, result in zip(
+            sink.plan.bbo_specs, bbo_results[bbo_count:], strict=True)}
     return PairReductionResult(local_best=MappingProxyType(local),
         split_groups=MappingProxyType({spec:value[0] for spec, value in groups.items()}),
         merge_groups=MappingProxyType({spec:value[1] for spec, value in groups.items()}),
@@ -80,7 +86,7 @@ def _reduction_result(sink, plan, cursor, row_factory, counts, elapsed):
         transform_errors=MappingProxyType({spec.identity:exc for spec, exc in sink._transform_errors.items()}),
         telemetry_counts=sink.plan.telemetry_counts, telemetry_details=MappingProxyType(details),
         bbo_results=MappingProxyType({spec.identity:result for spec, result in zip(sink.plan.bbo_specs,
-            plan.bbo_results() if sink.plan.bbo_specs else (), strict=True)}))
+            bbo_results[:bbo_count], strict=True)}))
 
 
 def _price_telemetry(audit, metadata, config, quote, projection):
@@ -126,7 +132,9 @@ def produce_native_pair_stream(orders, cancels, csr, *, order_segments, cancel_s
     summaries = [s for s in sinks if isinstance(s, PairStreamSummarySink)]
     calibration = [s for s in sinks if getattr(s, '_pair_sink_kind', None) == 'calibration'
         and callable(getattr(s, 'export_state', None)) and callable(getattr(s, 'merge_state', None))]
-    if len(scores) > 1 or len(scores)+len(summaries)+len(calibration) != len(sinks):
+    gaps = [s for s in sinks if type(s).__name__ == 'SpecialGapSink' and tuple(getattr(s, 'required_columns', ()))
+        == ('price_gate_lane', 'special_marketability_tick_gap')]
+    if len(scores) > 1 or len(scores)+len(summaries)+len(calibration)+len(gaps) != len(sinks):
         raise ValueError('native stock stream requires registered score/summary/calibration sinks')
     if any(getattr(s, '_compute_fingerprint', False) for s in calibration):
         raise ValueError('calibration fingerprints require an explicit native field contract')
@@ -152,14 +160,18 @@ def produce_native_pair_stream(orders, cancels, csr, *, order_segments, cancel_s
             if sink._response_evaluator is not None:
                 responses = NativeResponseBundle(cursor, signatures, sink._response_evaluator)
             if sink.plan.bbo_specs:
-                bbos = NativeBboBundle(cursor, signatures, sink.plan.bbo_specs, sink._bbo_collectors.values())
+                bbo_specs, collectors = sink.plan.bbo_specs, tuple(sink._bbo_collectors.values())
+                if hasattr(sink, 'act_collectors'):
+                    bbo_specs = (*bbo_specs, *sink.plan.bbo_specs)
+                    collectors = (*collectors, *sink.act_collectors.values())
+                bbos = NativeBboBundle(cursor, signatures, bbo_specs, collectors)
             context = sink._pair_stock_context
             visible = lookup_column(context.order_prestate, 'visible_has_add',
                 context.order_prestate.positions(orders.order_id), default=0.) > 0
         plan = NativePairReducerPlan(cursor, signatures, group_specs=() if sink is None else sink.plan.group_specs,
             burst_specs=() if sink is None else sink.plan.burst_specs, transforms=transforms,
             responses=responses, bbos=bbos, order_displayed=visible,
-            state_budget=settings.maximum_state_bytes//4-audit.retained_bytes())
+            state_budget=settings.maximum_state_bytes*3//16-audit.retained_bytes())
         prepare_seconds = time.perf_counter()-started
         compute_started = time.perf_counter()
         from .formal_pair_native_parallel import run_native_partitions
@@ -171,12 +183,14 @@ def produce_native_pair_stream(orders, cancels, csr, *, order_segments, cancel_s
                 summary._replacement_order_ids = np.sort(orders.order_id[replacements != 0])
         for calibration_sink in calibration:
             calibration_sink.merge_state(audit.calibration_state(calibration_sink.export_state()))
+        for gap in gaps:
+            gap.count = audit.positive_gap_count()
         if sink is not None:
             def factory(indices, components, signature):
                 return _winner_frame(sink, cursor, indices, components, signature, config=config, quote=quote,
                     order_segments=order_segments, cancel_segments=cancel_segments, cancel_spreads=cancel_spreads,
                     tick_projection=tick_projection, metadata=metadata, schema=schema)
-            sink._native_result = _reduction_result(sink, plan, cursor, factory, counts, elapsed)
+            sink._native_result = _reduction_result(sink, plan, cursor, factory, counts, elapsed, audit.positive_gap_count())
             sink._native_result.telemetry_details['native_pair_engine']['stock_parallel'] = parallel
         numbers = {field.name:0. for field in fields(PairCandidateBuildStats) if field.name.endswith('_seconds')}
         numbers.update(build_seconds=time.perf_counter()-started, prepare_seconds=prepare_seconds,

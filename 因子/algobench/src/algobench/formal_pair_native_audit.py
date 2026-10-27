@@ -13,6 +13,11 @@ class _Field(ct.Structure):
     _fields_ = [('kind', _I), ('index', _I), ('constant', ct.c_uint64), ('values', _P)]
 
 
+def _release_audit(cursor, native, handle):
+    native.library.pair_audit_destroy(cursor._handle, handle)
+    cursor._audit_attached = False
+
+
 class NativeCandidateAudit:
     def __init__(self, cursor, metadata, *, fingerprint=False, scale_contract=None, state_budget=None):
         self.cursor, self.native = cursor, cursor.native
@@ -35,7 +40,9 @@ class NativeCandidateAudit:
         self._handle = _P()
         self.native.check(self.native.library.pair_audit_create(cursor._handle, len(fields), columns,
             len(specs), _pointer(specs), int(metadata['raw_units_per_tick']), int(budget), ct.byref(self._handle)))
-        self._release = weakref.finalize(self, self.native.library.pair_audit_destroy, cursor._handle, self._handle)
+        cursor._audit_attached = True
+        cursor._audit_owner = weakref.ref(self)
+        self._release = weakref.finalize(self, _release_audit, cursor, self.native, self._handle)
         # The audit owns the cursor; a reducer may borrow it independently.
         self._cursor_keep = cursor
 
@@ -104,6 +111,8 @@ class NativeCandidateAudit:
         return counts, emitted, None if hashes is None else hashes[:emitted]
 
     def snapshot(self):
+        if not self._release.alive:
+            raise RuntimeError('native candidate audit is closed')
         replacements = np.empty(len(self.cursor.orders), np.uint8)
         sequence, lanes, price, samples = np.empty(2, np.int64), np.empty(3, np.int64), np.empty((2, 13), np.int64), np.empty(129, np.int64)
         self.native.check(self.native.library.pair_audit_export(self._handle,
@@ -136,9 +145,18 @@ class NativeCandidateAudit:
             counts=summaries, histograms=histograms)
 
     def retained_bytes(self):
+        if not self._release.alive:
+            return 0
         return int(self.native.library.pair_audit_retained(self._handle))+sum(
             a.nbytes for a in self._keep if isinstance(a, np.ndarray))
 
+    def positive_gap_count(self):
+        if not self._release.alive:
+            raise RuntimeError('native candidate audit is closed')
+        return int(self.native.library.pair_audit_special_positive(self._handle))
+
     def close(self):
+        if self.cursor._borrowers:
+            raise RuntimeError('native audit is leased to a reducer')
         self._release()
         self._keep.clear()

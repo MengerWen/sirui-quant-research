@@ -177,6 +177,8 @@ class NativePairLibrary:
         self.library.pair_audit_hash_output.restype = None
         self.library.pair_audit_retained.argtypes = [_P]
         self.library.pair_audit_retained.restype = _I
+        self.library.pair_audit_special_positive.argtypes = [_P]
+        self.library.pair_audit_special_positive.restype = _I
         self.library.pair_audit_export.argtypes = [_P]*6
         self.library.pair_audit_histogram_count.argtypes = [_P, _I]
         self.library.pair_audit_histogram_count.restype = _I
