@@ -18,6 +18,7 @@ from pathlib import Path
 import runpy
 import subprocess
 import threading
+import tempfile
 import time
 import traceback
 from types import SimpleNamespace
@@ -216,12 +217,13 @@ def calibration_scorer_ast(source,ignored_functions=('score_response_template',)
 
 
 def coordinator_scientific_ast(source):
-    selected={'stock_worker','monitor_censoring','make_pack','freeze_kernels','freeze_structural','SpecialGapSink'}
+    selected={'stock_worker','monitor_censoring','make_pack','freeze_kernels','freeze_structural',
+        'SpecialGapSink','prepare_day','select_full_period_p75','check_day_determinism'}
     tree=ast.parse(source)
     nodes=[node for node in ast.walk(tree) if isinstance(node,(ast.FunctionDef,ast.ClassDef)) and node.name in selected]
     class RemoveTiming(ast.NodeTransformer):
         def visit_Assign(self,node):
-            if any(isinstance(target,ast.Name) and target.id=='mark' or isinstance(target,ast.Subscript)
+            if any(isinstance(target,ast.Name) and target.id in ('mark','cpu_mark') or isinstance(target,ast.Subscript)
                     and isinstance(target.slice,ast.Constant) and isinstance(target.slice.value,str)
                     and target.slice.value.endswith('_seconds') for target in node.targets):
                 return None
@@ -421,6 +423,46 @@ def validate_stock_rows(rows, codes):
         raise ValueError('SSE positive special-gap invariant failed')
 
 
+def select_full_period_p75(receipts):
+    if len(receipts)!=601 or len({row['date'] for row in receipts})!=601:
+        raise ValueError('D8 requires all 601 first-pass receipts')
+    ordered=sorted(receipts,key=lambda row:(row['timing']['raw_rows'],row['date']))
+    row=ordered[450]
+    return dict(date=row['date'],raw_rows=row['timing']['raw_rows'],rank=451,dates=601,
+        input_axis='first_pass_retained_three_table_rows',
+        daily_receipts_sha256=content_hash([record['content_sha256'] for record in ordered]))
+
+
+def check_day_determinism(codes,baseline,resource_ledger=None):
+    global STATE
+    fields=('code','status','reason','rows','input_identity','events','orders','support_identity',
+        'variant_identity','censoring','special_positive_gap_edges','f40_source')
+    def science(rows):
+        return [{key:row[key] for key in fields if key in row} for row in sorted(rows,key=lambda row:row['code'])]
+    expected=science(baseline)
+    root=STATE['hot']
+    results=[]
+    try:
+        for workers,order in ((1,codes),(16,list(reversed(codes)))):
+            with tempfile.TemporaryDirectory(prefix='determinism-',dir=root) as temporary:
+                STATE['hot']=Path(temporary)
+                if resource_ledger is None:
+                    rows,timing=adapter.pool_run(measured_stock_worker,order,budget=600,max_workers=workers)
+                else:
+                    with ProcessPoolExecutor(max_workers=workers,mp_context=multiprocessing.get_context('fork')) as pool:
+                        rows,timing=adapter.pool_run(measured_stock_worker,order,budget=600,max_workers=workers,
+                            executor=StockExecutor(pool,resource_ledger))
+                validate_stock_rows(rows,codes)
+                observed=science(rows)
+                if canonical(expected)!=canonical(observed):
+                    raise ValueError('H3 determinism differs: '+str(dict(expected=expected,observed=observed)))
+                results.append(dict(workers=workers,order=list(order),timing=timing,
+                    science_sha256=hashlib.sha256(canonical(observed)).hexdigest()))
+    finally:
+        STATE['hot']=root
+    return dict(passed=True,codes=list(codes),baseline_workers=16,checks=results)
+
+
 class Calibration:
     def __init__(self, args):
         self.a = args
@@ -467,7 +509,8 @@ class Calibration:
             structural_config_sha256=sha(self.a.structural_config),
             phase_catalog_sha256=catalog_sha, dates=dates, timing_only=self.a.timing_only,
             stock_keys={day: content_hash(codes) for day, codes in members.items()},
-            scientific_code=self.scientific_code(), engineering_kernel=self.a.engineering_kernel_sha256))
+            scientific_code=self.scientific_code(), engineering_kernel=self.a.engineering_kernel_sha256,
+            coordinator_scientific_sha256=coordinator_scientific_sha()))
         prior = self.pub.read_json(self.a.output/'run_identity.json', optional=True)
         if prior is not None and prior != self.identity:
             if not compatible_kernel_checkpoint(prior,self.identity):
@@ -575,6 +618,10 @@ class Calibration:
             self.publish(Path(phase)/day/'failure.json', dict(rows=[{k:v for k,v in row.items()
                 if k not in ('supports','variants')} for row in rows], telemetry=telemetry))
             raise
+        if phase=='structural' and getattr(self.a,'p75_date',None)==day:
+            heavy=ordered[:7]
+            proof=check_day_determinism(heavy,[row for row in rows if row['code'] in heavy],resource_ledger)
+            self.publish('D8_H3_DETERMINISM.json',proof)
         after = adapter.scope_sample()
         compute_ended=active_monotonic()
         if not getattr(self.a,'retain_day_memory',False):
@@ -764,7 +811,8 @@ class Calibration:
 
     def freeze_kernels(self, dates, receipts):
         mark = active_monotonic()
-        summaries = [row for receipt in receipts for row in receipt['kernel_summaries']]
+        cpu_mark=adapter.scope_sample()['cpu_seconds']
+        summaries = [dict(row) for receipt in receipts for row in receipt['kernel_summaries']]
         for row in summaries:
             for name in self.config.scale_names:
                 if row[name+'__median'] is None:
@@ -779,12 +827,14 @@ class Calibration:
         bundle['bundle_sha256'] = bundle_content_sha256(bundle)
         reference = self.publish('FROZEN_KERNEL_SCALE_BUNDLE.json', bundle)
         self.publish('date_medians.json', fit.date_medians)
-        self.publish('kernel_freeze_timing.json', dict(seconds=active_monotonic()-mark))
+        self.publish('kernel_freeze_timing.json', dict(seconds=active_monotonic()-mark,
+            cpu_seconds=adapter.scope_sample()['cpu_seconds']-cpu_mark))
         return values, bundle, reference
 
     def freeze_structural(self, dates, receipts, kernel_reference, stages, members, values):
         from algobench.formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION_CONTRACT
         mark = active_monotonic()
+        cpu_mark=adapter.scope_sample()['cpu_seconds']
         rows = [dict(date=row['date'], pack_path=row['artifacts']['supports']['path']) for row in receipts]
         names = ('f16.queue_improvement_ratio','f16.price_priority_ticks','f31.bottleneck_quality',
             'lambda42.best_R','f85.two_sided_best_depth','lambda_RV.v32','p03.depletion', 'lambda42_px','lambda42_act')
@@ -846,7 +896,8 @@ class Calibration:
             daily_receipts={row['date']:row['content_sha256'] for row in receipts})
         result = json.loads(canonical(result))
         reference = self.publish('FROZEN_STRUCTURAL_BUNDLE.json', result)
-        self.publish('structural_freeze_timing.json',dict(seconds=active_monotonic()-mark))
+        self.publish('structural_freeze_timing.json',dict(seconds=active_monotonic()-mark,
+            cpu_seconds=adapter.scope_sample()['cpu_seconds']-cpu_mark))
         return result, reference
 
     def run(self):
@@ -900,6 +951,10 @@ class Calibration:
                 overlap_days=self.a.overlap_days,completed_dates=dates,
                 per_date_control_seconds=control_seconds))
             if phase=='kernel':
+                if not self.a.timing_only:
+                    p75=select_full_period_p75(receipts)
+                    self.a.p75_date=p75['date']
+                    self.publish('D8_P75_DATE.json',p75)
                 values,kernel,kernel_reference = self.freeze_kernels(dates,receipts)
         from calibrate_open5m_f40_stages import calibrate_f40_stages
         stage_start,stage_cpu = active_monotonic(),adapter.scope_sample()['cpu_seconds']
@@ -915,10 +970,13 @@ class Calibration:
             cpu_seconds=adapter.scope_sample()['cpu_seconds']-stage_cpu,stages=stage_measurements))
         structural,structural_reference = self.freeze_structural(dates,structural_receipts,kernel_reference,stages,members,values)
         from algobench.formal_sse_runtime import build_sse_runtime,verify_sse_resolvers
+        runtime_start,runtime_cpu=active_monotonic(),adapter.scope_sample()['cpu_seconds']
         runtime = build_sse_runtime(kernel,structural,source_files=dict(kernel=kernel_reference,structural=structural_reference),
             timing_only=self.a.timing_only)
         acceptance = verify_sse_resolvers(runtime,members,timing_only=self.a.timing_only)
         runtime_reference = self.publish('runtime_parameters.json',runtime)
+        self.publish('runtime_timing.json',dict(seconds=active_monotonic()-runtime_start,
+            cpu_seconds=adapter.scope_sample()['cpu_seconds']-runtime_cpu))
         after = adapter.scope_sample()
         result = signed(dict(schema_version='sse-public340-calibration-complete-v1', timing_only=self.a.timing_only,
             revision=self.a.expected_revision,identity_sha256=self.identity['content_sha256'],

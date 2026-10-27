@@ -36,6 +36,15 @@ def test_d7_stops_on_error_and_rejects_duplicate_coverage():
         job.validate_stock_rows([dict(code='600000',status='passed')]*2,['600000','600001'])
 
 
+def test_d8_selects_rank_451_only_after_all_first_pass_receipts():
+    rows=[dict(date=f'day-{i:03}',timing=dict(raw_rows=601-i),content_sha256=str(i)) for i in range(601)]
+    result=job.select_full_period_p75(rows)
+    assert result['rank']==451 and result['date']=='day-150' and result['raw_rows']==451
+    assert result==job.select_full_period_p75(list(reversed(rows)))
+    with pytest.raises(ValueError,match='601'):
+        job.select_full_period_p75(rows[:-1])
+
+
 def test_daily_pack_keeps_every_stock_and_dual_variant_support(tmp_path):
     campaign=object.__new__(job.Calibration)
     campaign.a=SimpleNamespace(expected_revision='a'*40)
