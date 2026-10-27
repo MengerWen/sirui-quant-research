@@ -497,6 +497,7 @@ def test_consumer_sufficient_stream_creates_no_pair_generation(
     item = SimpleNamespace(
         date=DAY1,
         code="000001",
+        input_rows=0,
         order=pd.DataFrame(columns=["code"]),
         trade=pd.DataFrame(columns=["code"]),
         cancel=pd.DataFrame(columns=["code"]),

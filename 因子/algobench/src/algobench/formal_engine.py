@@ -1016,6 +1016,7 @@ class EngineConfig:
     pair_scoring_mode: str = "store"
     response_execution_mode: str = "legacy"
     stock_scoring_mode: str = "reference"
+    order_audit_storage: str = "full"
     capture_exactness_evidence: bool = False
     capture_order_scores: bool = False
     frozen_calibration_replay_through_date: str = ""
@@ -1123,6 +1124,8 @@ class EngineConfig:
                 + ", ".join(PAIR_SCORING_MODES)
             )
         object.__setattr__(self, "pair_scoring_mode", pair_scoring_mode)
+        if self.order_audit_storage not in ('full', 'summary', 'both'):
+            raise ValueError('unsupported order audit storage mode')
         stock_scoring_mode = str(self.stock_scoring_mode).strip().lower()
         if stock_scoring_mode not in ('reference', 'matrix'):
             raise ValueError('stock_scoring_mode must be reference or matrix')

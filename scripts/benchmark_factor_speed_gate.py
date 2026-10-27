@@ -287,6 +287,22 @@ def canonical_derived_table(fragments):
     return pa.concat_tables([table.slice(int(bounds[i]), int(bounds[i+1]-bounds[i])) for i in runs])
 
 
+def comparable_derived_kinds(buckets, audit_verifications):
+    """Allow sample summaries only after binding their completed dual-path proof."""
+    from algobench.formal_derived_fragments import ORDER_AUDIT_SUMMARY_KIND
+    from algobench.formal_order_audit_storage import accepted_summary_inventory
+    kinds = []
+    for bucket, verification in zip(buckets, audit_verifications, strict=True):
+        names = set(bucket['metadata']['entries'])
+        if ORDER_AUDIT_SUMMARY_KIND in names:
+            accepted_summary_inventory(bucket, verification, mode='both')
+            names.remove(ORDER_AUDIT_SUMMARY_KIND)
+        kinds.append(names)
+    if kinds[0] != kinds[1]:
+        raise ValueError('speed comparison derived kinds differ')
+    return sorted(kinds[0])
+
+
 def compare(a):
     import numpy as np
     import pyarrow as pa
@@ -316,7 +332,7 @@ def compare(a):
     if not set(dates) <= set(definitions[0]['dates']):
         raise ValueError('comparison date is outside the accepted speed queue')
     for day in dates:
-        panels, science, buckets = [], [], []
+        panels, science, buckets, audit_verifications = [], [], [], []
         for store in stores:
             receipt = store.load(day, 'model328')
             artifact = next(r for r in receipt['artifacts'] if r['role'] == 'panel')
@@ -325,6 +341,14 @@ def compare(a):
                 dict(date=day, output_root=str(store.root), object_publication=asdict(publication)),
                 audit_frame_identity=frame_exactness_identity)))
             old = store.load(day, 'old')
+            source_manifest = next(row for row in old['artifacts'] if row['role'] == 'manifest')
+            source_record, source_digest = publication.read_json(source_manifest['path'], with_sha256=True)
+            if source_digest != source_manifest['sha256']:
+                raise ValueError('sample summary acceptance differs from source receipt')
+            accepted = source_record['acceptance']
+            if len(accepted['order_audits']) != 1:
+                raise ValueError('speed comparison requires one completed stock-day audit')
+            audit_verifications.append(accepted['order_audits'][0])
             raw = store.root/'old256/runs'/day/old['attempt']
             bucket = formal_day_bucket_root(raw, day, window_token='win_0930_0935')
             manifest = publication.read_json(bucket/'manifest.json')
@@ -332,9 +356,7 @@ def compare(a):
                 object_publication=publication, manifest_snapshot=manifest)
             buckets.append((manifest, components))
         comparisons = dict(panel=frame_bit_comparison(*panels))
-        kinds = sorted(buckets[0][0]['metadata']['entries'])
-        if kinds != sorted(buckets[1][0]['metadata']['entries']):
-            raise ValueError('speed comparison derived kinds differ')
+        kinds = comparable_derived_kinds([bucket for bucket, _ in buckets], audit_verifications)
         for kind in kinds:
             tables = []
             for manifest, components in buckets:

@@ -343,11 +343,16 @@ def registered_day_paths(store,day,attempts):
     raw=store.root/'old256/runs'/day/receipts['old']['attempt']
     bucket=raw/'derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935'/('date='+day)
     release=release_record(bucket,publisher=store.publisher)
-    if release is None:raise ValueError('accepted order release is required')
-    paths={Path(v['path']) for v in release['retained'] if Path(v['path'])!=store.root/'run_identity.json'}
+    from algobench.formal_order_audit_storage import summary_completion, SUMMARY_COMPLETION_NAME
+    summary = summary_completion(bucket, publisher=store.publisher,
+        run_identity_sha256=store.identity_hash) if release is None else None
+    retention = release if release is not None else summary
+    if retention is None:raise ValueError('accepted order release or summary completion is required')
+    paths={Path(v['path']) for v in retention['retained'] if Path(v['path'])!=store.root/'run_identity.json'}
     paths.update(raw/name for name in ('effective_config.json','progress.json','result.json','run_identity.json',
         'panel_invariants.parquet','stage_metrics.parquet','universe_accounting.parquet','performance/query_telemetry.jsonl'))
-    paths.update(bucket/name for name in ('ORDER_AUDIT_RELEASE.json','ORDER_AUDIT_RELEASE_COMPLETE.json'))
+    paths.update(bucket/name for name in (('ORDER_AUDIT_RELEASE.json','ORDER_AUDIT_RELEASE_COMPLETE.json')
+        if release is not None else (SUMMARY_COMPLETION_NAME,)))
     result=store.publisher.read_json(raw/'result.json')
     if (result.get('passed') is not True or result.get('dates')!=[day] or result.get('formal_column_count')!=272
             or result.get('labels_built') is not False or result.get('f40_matching_cache') is not None

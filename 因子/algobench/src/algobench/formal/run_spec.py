@@ -105,6 +105,7 @@ class FormalExecution:
     event_replay_mode: str = 'legacy'
     response_execution_mode: str = 'legacy'
     stock_scoring_mode: str = 'reference'
+    order_audit_storage: str = 'full'
     capture_exactness_evidence: bool = False
     derived_scratch_root: str | Path | None = None
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT
@@ -121,7 +122,8 @@ class FormalExecution:
                               ("pair_scoring_mode", PAIR_SCORING_MODES),
                               ("event_replay_mode", EVENT_REPLAY_MODES),
                               ("response_execution_mode", RESPONSE_EXECUTION_MODES),
-                              ("stock_scoring_mode", ("reference", "matrix"))):
+                              ("stock_scoring_mode", ("reference", "matrix")),
+                              ("order_audit_storage", ("full", "summary", "both"))):
             value = str(getattr(self, name)).strip().lower()
             if value not in allowed:
                 raise ValueError(name + " must be one of: " + ", ".join(sorted(allowed)))

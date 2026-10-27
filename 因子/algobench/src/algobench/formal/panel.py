@@ -51,6 +51,7 @@ from ..formal_event_replay import EVENT_REPLAY_MODES
 from .evaluation import EvaluationBinding, FactorWindowSpec, FormalEvaluationSpecs, FormalLabelSpec, IntradayLabelSpec, default_factor_window_spec, load_formal_evaluation_specs
 from ..formal_day_buckets import DEFAULT_DERIVED_BUCKET_COUNT, day_bucket_committed, merge_day_fragments
 from ..formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS, write_raw_bank_audit_fragments, CALIBRATION_KIND, GATE_CALIBRATION_KIND, HIST_OBSERVATION_FRAME_TO_KIND, DerivedFragment, GateCalibrationCandidateSink, validate_derived_scratch_root, write_calibration_fragment, write_hist_observation_fragments
+from ..formal_order_audit_storage import required_order_audit_kinds
 from ..formal_pairing import PAIR_CANDIDATE_BASE_COLUMNS, PAIR_CANDIDATE_DERIVED_COLUMNS, PAIR_CANDIDATE_SCHEMA_VERSION, PairCandidateBuildTarget, PairCandidateStore, read_pair_candidate_store, write_pair_candidates
 from ..formal_pair_execution import PAIR_SCORING_MODES, TRAIN_ARTIFACT_MODES, PairExecutionPlan, plan_pair_execution
 
@@ -1399,6 +1400,7 @@ class FormalPanelConsumer:
     event_replay_mode: str = "legacy"
     response_execution_mode: str = "legacy"
     stock_scoring_mode: str = "reference"
+    order_audit_storage: str = "full"
     capture_exactness_evidence: bool = False
     derived_scratch_root: Path | None = None
     derived_run_id: str = ""
@@ -1450,6 +1452,8 @@ class FormalPanelConsumer:
                 + ", ".join(EVENT_REPLAY_MODES)
             )
         object.__setattr__(self, "event_replay_mode", replay_mode)
+        if self.order_audit_storage not in ("full", "summary", "both"):
+            raise ValueError("unsupported order audit storage mode")
         stock_mode = str(self.stock_scoring_mode).strip().lower()
         if stock_mode not in ("reference", "matrix"):
             raise ValueError("stock_scoring_mode must be reference or matrix")
@@ -1542,6 +1546,7 @@ class FormalPanelConsumer:
             feature_manifest_path=str(self.feature_manifest_path.resolve()) if self.feature_manifest_path else None,
             scope_runtime_contrast=self.scope_runtime_contrast,
             stock_scoring_mode=self.stock_scoring_mode,
+            order_audit_storage=self.order_audit_storage,
             replay_options=self.replay_options,
         )
 
@@ -1771,9 +1776,11 @@ class FormalPanelConsumer:
         pair_stats = getattr(result.pair_candidates, "stats", None)
         derived_fragments: list[DerivedFragment] = []
         if getattr(engine, "raw_bank", False) and _engine_phase(self.phase) == "score":
-            derived_fragments.extend(write_raw_bank_audit_fragments(
+            from ..formal_order_audit_storage import write_stock_order_audits
+            derived_fragments.extend(write_stock_order_audits(
                 self.derived_scratch_root, run_id=self.derived_run_id, date=item.date, code=item.code,
-                tables=result.audit_tables, metadata={"factor_window_id": self.window_spec.window_id,
+                tables=result.audit_tables, stock=dict(result.proxy_bank_telemetry),
+                mode=self.order_audit_storage, metadata={"factor_window_id": self.window_spec.window_id,
                     "factor_window_token": self.window_spec.output_token, "return_labels_read": False,
                     "input_status": SOURCE_GAP_REASON if source_gap else "available",
                     **({"registered_source_gap": source_gap} if source_gap else {}),
@@ -2014,6 +2021,7 @@ def _cached_engine(
     replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
     scope_runtime_contrast: str | None = None,
     stock_scoring_mode: str = "reference",
+    order_audit_storage: str = "full",
 ) -> FormalFactorEngine:
     from ..formal_scorers import build_formal_scorer_registry
 
@@ -2034,6 +2042,7 @@ def _cached_engine(
             event_replay_mode=event_replay_mode,
             response_execution_mode=response_execution_mode,
             stock_scoring_mode=stock_scoring_mode,
+            order_audit_storage=order_audit_storage,
             capture_exactness_evidence=capture_exactness_evidence,
             capture_order_scores=capture_order_scores,
             replay_options=replay_options,
@@ -2272,6 +2281,7 @@ def run_formal_panel(
     event_replay_mode: str = "legacy",
     response_execution_mode: str = "legacy",
     stock_scoring_mode: str = "reference",
+    order_audit_storage: str = "full",
     capture_exactness_evidence: bool = False,
     derived_scratch_root: str | Path | None = None,
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
@@ -2319,6 +2329,7 @@ def run_formal_panel(
             event_replay_mode=event_replay_mode,
             response_execution_mode=response_execution_mode,
             stock_scoring_mode=stock_scoring_mode,
+            order_audit_storage=order_audit_storage,
             capture_exactness_evidence=capture_exactness_evidence,
             derived_scratch_root=derived_scratch_root,
             derived_bucket_count=derived_bucket_count,
@@ -2462,6 +2473,7 @@ def run_formal_windows(
     event_replay_mode: str = "legacy",
     response_execution_mode: str = "legacy",
     stock_scoring_mode: str = "reference",
+    order_audit_storage: str = "full",
     capture_exactness_evidence: bool = False,
     frozen_calibration_replay_through_date: str = "",
     derived_scratch_root: str | Path | None = None,
@@ -2513,6 +2525,7 @@ def run_formal_windows(
             event_replay_mode=event_replay_mode,
             response_execution_mode=response_execution_mode,
             stock_scoring_mode=stock_scoring_mode,
+            order_audit_storage=order_audit_storage,
             capture_exactness_evidence=capture_exactness_evidence,
             derived_scratch_root=derived_scratch_root,
             derived_bucket_count=derived_bucket_count,
@@ -2837,9 +2850,10 @@ def _finalize_formal_day(
             empty = current_engine.empty_stock_day_result(**empty_kwargs)
             row = empty.row.copy()
             if getattr(current_engine, "raw_bank", False) and _engine_phase(phase) == "score":
-                derived_fragments.extend(write_raw_bank_audit_fragments(
-                    derived_scratch_root, run_id=derived_run_id, date=day, code=code, tables={},
-                    metadata={"factor_window_id": window_spec.window_id,
+                from ..formal_order_audit_storage import write_stock_order_audits
+                derived_fragments.extend(write_stock_order_audits(
+                    derived_scratch_root, run_id=derived_run_id, date=day, code=code, tables={}, stock={},
+                    mode=getattr(current_engine.config, "order_audit_storage", "full"), metadata={"factor_window_id": window_spec.window_id,
                         "factor_window_token": window_spec.output_token,
                         "return_labels_read": False, "input_status": "no_evidence"}))
             if (
@@ -3282,6 +3296,7 @@ def _finalize_formal_day(
         ),
         "retained_task_payload_bytes": 0,
         "derived_bucket_count": int(derived_bucket_count),
+        "order_audit_storage": getattr(current_engine.config, "order_audit_storage", "full"),
         "raw_bank_audit_required": bool(getattr(current_engine, "raw_bank", False) and _engine_phase(phase) == "score"),
         "derived_day_bucket_manifest": (
             str(day_bucket_commit.manifest_path)
@@ -3597,6 +3612,10 @@ def _day_fingerprint(
             "\n".join(formal_columns).encode("utf-8")
         ).hexdigest(),
     }
+    for option, default in (("stock_scoring_mode", "reference"), ("order_audit_storage", "full")):
+        value = getattr(engine.config, option, default)
+        if value != default:
+            payload[option] = value
     if "sse_adapter_clock" in universe_identity:
         payload["sse_adapter_clock"] = universe_identity["sse_adapter_clock"]
     if "sse_phase_exclusion" in universe_identity:
@@ -3859,7 +3878,7 @@ def _completed_day_matches_impl(
         window_token=str(telemetry["factor_window_token"]))
     if telemetry.get("raw_bank_audit_required") and not released_matches and not day_bucket_committed(
         shard.parents[2], date=str(fingerprint["date"]), codes=expected,
-        required_kinds=tuple(RAW_BANK_AUDIT_SCHEMAS),
+        required_kinds=required_order_audit_kinds(telemetry.get("order_audit_storage", "full")),
         bucket_count=int(telemetry["derived_bucket_count"]),
         window_token=str(telemetry["factor_window_token"]),
         object_publication=object_publication):
@@ -4445,6 +4464,7 @@ class _PanelExecution:
         self.event_replay_mode = self.spec.execution.event_replay_mode
         self.response_execution_mode = self.spec.execution.response_execution_mode
         self.stock_scoring_mode = self.spec.execution.stock_scoring_mode
+        self.order_audit_storage = self.spec.execution.order_audit_storage
         self.capture_exactness_evidence = self.spec.execution.capture_exactness_evidence
         self.derived_scratch_root = self.spec.execution.derived_scratch_root
         self.derived_bucket_count = self.spec.execution.derived_bucket_count
@@ -4504,6 +4524,7 @@ class _PanelExecution:
                 event_replay_mode=self.replay_mode,
                 response_execution_mode=self.response_mode,
                 stock_scoring_mode=self.stock_scoring_mode,
+                order_audit_storage=self.order_audit_storage,
                 capture_exactness_evidence=bool(
                     self.capture_exactness_evidence
                 ),
@@ -4837,6 +4858,7 @@ class _PanelExecution:
                     event_replay_mode=self.replay_mode,
                     response_execution_mode=self.response_mode,
                     stock_scoring_mode=self.stock_scoring_mode,
+                    order_audit_storage=self.order_audit_storage,
                     capture_exactness_evidence=bool(
                         self.capture_exactness_evidence
                     ),
@@ -5680,6 +5702,7 @@ class _WindowExecution:
         self.event_replay_mode = self.spec.execution.event_replay_mode
         self.response_execution_mode = self.spec.execution.response_execution_mode
         self.stock_scoring_mode = self.spec.execution.stock_scoring_mode
+        self.order_audit_storage = self.spec.execution.order_audit_storage
         self.capture_exactness_evidence = self.spec.execution.capture_exactness_evidence
         self.frozen_calibration_replay_through_date = self.spec.frozen_calibration_replay_through_date
         self.derived_scratch_root = self.spec.execution.derived_scratch_root
@@ -5931,6 +5954,7 @@ class _WindowExecution:
                         event_replay_mode=self.replay_mode,
                         response_execution_mode=self.response_mode,
                         stock_scoring_mode=self.stock_scoring_mode,
+                        order_audit_storage=self.order_audit_storage,
                         capture_exactness_evidence=bool(
                             self.capture_exactness_evidence
                         ),
@@ -6439,6 +6463,7 @@ class _WindowExecution:
                     event_replay_mode=self.replay_mode,
                     response_execution_mode=self.response_mode,
                     stock_scoring_mode=self.stock_scoring_mode,
+                    order_audit_storage=self.order_audit_storage,
                     capture_exactness_evidence=bool(
                         self.capture_exactness_evidence
                     ),

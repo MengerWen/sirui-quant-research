@@ -31,6 +31,7 @@ def test_scope_and_run_options_copy_caller_sequences():
     (FormalExecution, {'event_replay_mode':'unknown'}, 'event_replay_mode'),
     (FormalExecution, {'pair_scoring_mode':'unknown'}, 'pair_scoring_mode'),
     (FormalExecution, {'stock_scoring_mode':'unknown'}, 'stock_scoring_mode'),
+    (FormalExecution, {'order_audit_storage':'unknown'}, 'order_audit_storage'),
 ])
 def test_invalid_options_fail_before_execution(factory, kwargs, match):
     with pytest.raises(ValueError, match=match):
@@ -86,8 +87,8 @@ def test_new_execution_entry_has_one_configuration_argument():
     ('run_formal_panel', 'run_panel'), ('run_formal_windows', 'run_windows'),
 ])
 def test_stock_matrix_mode_reaches_grouped_execution(monkeypatch, legacy, new):
-    monkeypatch.setattr(panel, new, lambda spec: spec.execution.stock_scoring_mode)
-    assert getattr(panel, legacy)(object(), stock_scoring_mode=' MATRIX ') == 'matrix'
+    monkeypatch.setattr(panel, new, lambda spec: (spec.execution.stock_scoring_mode, spec.execution.order_audit_storage))
+    assert getattr(panel, legacy)(object(), stock_scoring_mode=' MATRIX ', order_audit_storage=' BOTH ') == ('matrix', 'both')
 
 
 def test_runtime_dependencies_are_explicitly_separate_from_research_scope():

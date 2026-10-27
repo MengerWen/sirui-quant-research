@@ -107,8 +107,16 @@ def validate_order_audit_verification(output_root, manifest, verification, *, ob
     from .formal_order_audit_retention import require_order_audits
     require_order_audits(root, publisher=object_publication)
     bucket, identity = _order_audit_manifest(root, object_publication)
-    counts = {kind: sum(int(row["row_count"]) for row in bucket["metadata"]["entries"][kind].values())
-        for kind in _ORDER_AUDIT_FIELDS}
+    mode = manifest.get('order_audit_storage', 'full')
+    if mode in ('summary', 'both'):
+        from .formal_order_audit_storage import memory_summary_inventory
+        _, counts, summary_digest = memory_summary_inventory(manifest, bucket)
+        if (verification.get('memory_summary_sha256') != summary_digest
+                or verification.get('order_audit_storage') != mode):
+            raise ValueError('completed memory verification differs from signed summaries')
+    else:
+        counts = {kind: sum(int(row["row_count"]) for row in bucket["metadata"]["entries"][kind].values())
+            for kind in _ORDER_AUDIT_FIELDS}
     if (verification.get("date") != manifest["date"] or verification.get("manifest") != identity
         or verification.get("evidence_sha256") != order_audit_evidence_identity(manifest)
         or verification.get("row_counts") != counts):
@@ -124,7 +132,8 @@ def _verify_order_audit_component(job):
     from .formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
 
     started = perf_counter()
-    kind, name, path, digest, entries, stocks, day, publisher, staging_root, byte_limit, expected_size = job
+    kind, name, path, digest, entries, stocks, day, publisher, staging_root, byte_limit, expected_size = job[:11]
+    memory_summaries = job[11] if len(job) > 11 else None
     staged = Path(staging_root) / (name + ".parquet") if staging_root else None
     try:
         if staged is not None:
@@ -156,6 +165,10 @@ def _verify_order_audit_component(job):
             total += len(rows)
             stock = stocks[code]
             _verify_order_audit_rows(kind, rows, stock)
+            if memory_summaries is not None:
+                from .formal_exactness import frame_exactness_identity, identities_sha256
+                if identities_sha256(frame_exactness_identity(rows)) != memory_summaries[code]['tables'][kind]['logical_fingerprint']:
+                    raise ValueError('readback order details differ from in-memory verification')
         return dict(kind=kind, name=name, seen=sorted(seen), rows=total, bytes=size,
             readback_seconds=readback-started, decode_seconds=decoded-readback+frame_decode_seconds,
             verify_seconds=perf_counter()-decoded-frame_decode_seconds)
@@ -189,6 +202,27 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
     require_order_audits(root, publisher=object_publication)
     bucket_manifest, manifest_identity = _order_audit_manifest(root, object_publication)
     entries = bucket_manifest["metadata"]["entries"]
+    mode = manifest.get('order_audit_storage', 'full')
+    memory_summaries = None
+    memory_totals = None
+    summary_fields = {}
+    if mode in ('summary', 'both'):
+        from .formal_order_audit_storage import memory_summary_inventory, verify_summary_components
+        memory_summaries, memory_totals, summary_digest = memory_summary_inventory(manifest, bucket_manifest)
+        verify_summary_components(root, bucket_manifest, memory_summaries,
+            publisher=object_publication, staging_root=staging_root)
+        summary_fields = dict(order_audit_storage=mode, memory_summary_sha256=summary_digest)
+        if mode == 'summary':
+            final_digest = (object_publication.readback_sha256(root / 'manifest.json') if object_publication else
+                file_identity(root / 'manifest.json')['file_sha256'])
+            if final_digest != manifest_identity['file_sha256']:
+                raise ValueError('published order audit manifest changed during summary verification')
+            return dict(date=manifest['date'], row_counts=memory_totals, manifest=manifest_identity,
+                evidence_sha256=order_audit_evidence_identity(manifest), verification_workers=1,
+                verification_start_method='inline', verification_wall_seconds=perf_counter()-started,
+                component_timings={}, **summary_fields)
+    elif mode != 'full':
+        raise ValueError('unsupported committed order audit storage mode')
     components = resolve_artifact_components(root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION,
         object_publication=object_publication, manifest_snapshot=bucket_manifest)
     published_hashes = bucket_manifest["metadata"].get("component_file_sha256")
@@ -210,7 +244,7 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
         row_counts = {code: dict(row_count=entry["row_count"]) for code, entry in selected.items()}
         jobs.append((kind, name, path, published_hashes[name] if published_hashes else None,
                      row_counts, evidence, manifest["date"], object_publication, staging_root, maximum_component_bytes,
-                     component_sizes[name] if object_publication else None))
+                     component_sizes[name] if object_publication else None, memory_summaries))
     start_method = "inline" if workers == 1 else ("forkserver" if sys.platform == "linux" else "spawn")
     if workers == 1:
         results = list(map(_verify_order_audit_component, jobs))
@@ -246,11 +280,13 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
         file_identity(root / "manifest.json")["file_sha256"])
     if final_digest != manifest_identity["file_sha256"]:
         raise ValueError("published order audit manifest changed during verification")
+    if memory_totals is not None and totals != memory_totals:
+        raise ValueError('persisted and in-memory order audit counts differ')
     return dict(date=manifest["date"], row_counts=totals, manifest=manifest_identity, evidence_sha256=evidence_sha256,
                 verification_workers=workers, verification_start_method=start_method,
                 verification_wall_seconds=perf_counter()-started,
                 component_timings={row["name"]: {key: value for key, value in row.items() if key not in {"seen", "kind", "name"}}
-                                   for row in results})
+                                   for row in results}, **summary_fields)
 
 
 def condition_groups(values):

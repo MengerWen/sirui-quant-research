@@ -91,12 +91,16 @@ HIST_OBSERVATION_FRAME_TO_KIND = {
     frame_kind: fragment_kind
     for fragment_kind, frame_kind in HIST_OBSERVATION_KIND_TO_FRAME.items()
 }
+ORDER_AUDIT_SUMMARY_KIND = 'order_audit_summary'
+ORDER_AUDIT_SUMMARY_SCHEMA = pa.schema([
+    ('date', pa.string()), ('code', pa.string()), ('verification_json', pa.string())])
 DERIVED_FRAGMENT_KINDS = (
     CALIBRATION_KIND,
     GATE_CALIBRATION_KIND,
     OPEN5M_KERNEL_CALIBRATION_KIND,
     *HIST_OBSERVATION_FRAGMENT_KINDS,
     *RAW_BANK_AUDIT_SCHEMAS,
+    ORDER_AUDIT_SUMMARY_KIND,
 )
 _RUN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 _RAW_L2_COLUMNS = frozenset(
@@ -659,6 +663,7 @@ def _validate_fragment_schema(kind: str, schema: pa.Schema) -> None:
             for fragment_kind, frame_kind in HIST_OBSERVATION_KIND_TO_FRAME.items()
         },
         **{kind: tuple(schema.names) for kind, schema in RAW_BANK_AUDIT_SCHEMAS.items()},
+        ORDER_AUDIT_SUMMARY_KIND: tuple(ORDER_AUDIT_SUMMARY_SCHEMA.names),
     }[kind]
     observed = tuple(schema.names)
     if observed != expected:

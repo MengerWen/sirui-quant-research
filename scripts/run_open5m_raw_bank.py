@@ -26,6 +26,7 @@ from algobench.formal_runtime_v2 import validate_runtime_document as validate_ru
 from algobench.formal_quote_tick_cache import load_cached_quote_tick_validations
 from algobench.formal_reference import load_formal_universe
 from algobench.ml.artifacts import atomic_write_json
+from algobench.formal_order_audit_storage import resolve_order_audit_storage
 from algobench.formal_f40_execution import F40Execution, f40_execution
 from algobench.formal_pair_batch_execution import PairBatchExecution, pair_batch_execution
 from algobench.formal_f40_cache import index_matching_cache, validate_matching_references
@@ -76,6 +77,10 @@ def bind_run_identity(root, identity, *, resume, publication=None):
 
 
 def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, effective_config=None):
+    audit_policy = getattr(args, 'order_audit_storage', 'full')
+    if audit_policy != 'full' and len(dates) != 1:
+        raise ValueError('memory order-audit policy requires one explicit production date')
+    audit_storage = resolve_order_audit_storage(audit_policy, dates[0])
     variant = getattr(args, "execution_variant", "optimized")
     profile_stock = args.diagnostic_stock or getattr(args, "profile_stock", None)
     reference = variant == "reference"
@@ -138,6 +143,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 event_replay_mode="legacy" if reference else "fused",
                 response_execution_mode="legacy" if reference else "optimized", emit_stock_day_progress=True,
                 stock_scoring_mode="reference" if reference else getattr(args, "stock_scoring_mode", "reference"),
+                order_audit_storage=audit_storage,
                 capture_exactness_evidence=True,
                 codes=[args.diagnostic_stock] if args.diagnostic_stock else None,
                 profile_code=profile_stock or "", profile_date=args.date if profile_stock else "",
@@ -417,6 +423,7 @@ def main(argv=None, *, scheduler_factory=None, day_finalizer=None, day_manifest_
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--date")
     parser.add_argument("--range-priority-code", action="append", default=[], help="Read a measured complete stock range before remaining disjoint ranges")
+    parser.add_argument("--order-audit-storage", choices=("full", "memory_summary"), default="full")
     parser.add_argument("--stock-scoring-mode", choices=("reference", "matrix"), default="reference")
     parser.add_argument("--pair-batch-workers", type=int, choices=(1, 3), default=1, help="Reserved CPU slots for independent heavy pair batch outputs")
     parser.add_argument('--exchange',choices=('XSHE','XSHG'),default='XSHE')

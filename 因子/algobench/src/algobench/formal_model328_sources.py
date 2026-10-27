@@ -66,6 +66,8 @@ def resource_settings(resources):
         raise ValueError("pair batch CPU allocation exceeds the sixteen-core source budget")
     if settings.extract_workers != 1 or settings.parser_threads_per_stream != 4 or settings.compute_workers > 12:
         raise ValueError("model328 mixed extraction/compute allocation exceeds 16 cores")
+    if resources.get("order_audit_storage", "full") not in ("full", "memory_summary"):
+        raise ValueError("model328 order audit policy must be full or memory_summary")
     if resources.get("stock_scoring_mode", "reference") not in ("reference", "matrix"):
         raise ValueError("model328 stock scoring mode must be reference or matrix")
     threshold = resources.get("worker_reclaim_threshold_mib", 0)
@@ -220,6 +222,7 @@ class ModelSources:
                 "--compute-memory-budget-gib", str(scheduler["streaming_memory_budget_bytes"] // 1024**3),
                 "--compute-memory-bytes-per-input-row", str(scheduler["streaming_memory_bytes_per_input_row"]),
                 "--derived-bucket-count", str(self.resources.get("derived_bucket_count", 64))]
+        argv.extend(["--order-audit-storage", self.resources.get("order_audit_storage", "full")])
         argv.extend(["--stock-scoring-mode", self.resources.get("stock_scoring_mode", "reference")])
         if self.resources.get("f40_candidate_spool", True):
             argv.append("--f40-candidate-spool")

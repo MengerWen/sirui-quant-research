@@ -102,6 +102,36 @@ def references(raw_root):
                 sleep(.1)
 
 
+def retained_result_artifacts(store, day, acceptance, acceptance_id, manifest_id, raw_root, bucket_manifest):
+    retained = [acceptance_id, manifest_id]
+    for source in (*SOURCES, 'model328'):
+        receipt = store.load(day, source)
+        retained.extend({'path': row['path'], 'sha256': row['sha256']} for row in receipt['artifacts'])
+        for name in ('receipt.json', 'COMMIT.json'):
+            path = store.root / store._base(day, source) / name
+            retained.append(dict(path=str(path), sha256=store._hash(path)))
+    retained.extend({'path': row['path'], 'sha256': row['sha256']} for row in acceptance['factor_files'])
+    retained.extend({'path': row['path'], 'sha256': row['file_sha256']} for row in acceptance['factor_manifest_files'])
+    from algobench.paths import formal_l2_availability_path, formal_l2_availability_manifest_path
+    for path in (formal_l2_availability_path(raw_root, day, window_token='win_0930_0935'),
+                 formal_l2_availability_manifest_path(raw_root, day, window_token='win_0930_0935'),
+                 raw_root/'FACTOR_BANK_RESULT.json', store.root/'run_identity.json'):
+        retained.append(dict(path=str(path), sha256=store._hash(path)))
+    from algobench.formal_derived_fragments import ORDER_AUDIT_SUMMARY_KIND
+    bucket = Path(manifest_id['path']).parent
+    for row in bucket_manifest['components']:
+        if row['name'].split('__', 1)[0] != ORDER_AUDIT_SUMMARY_KIND:
+            continue
+        relative = PurePosixPath(row['relative_path'])
+        generation = bucket_manifest['generation_id']
+        if (relative.is_absolute() or '..' in relative.parts or '\\' in str(relative)
+                or not re.fullmatch(r'[A-Za-z0-9._-]+', generation) or generation in ('.', '..')):
+            raise ValueError('order audit summary component path escapes its generation')
+        retained.append(dict(path=str(bucket/'generations'/generation/str(relative)),
+            sha256=bucket_manifest['metadata']['component_file_sha256'][row['name']]))
+    return list({row['path']: row for row in retained}.values())
+
+
 def prepare_day(store, day, objects):
     merged = store.load(day, "model328")
     if merged is None:
@@ -160,23 +190,7 @@ def prepare_day(store, day, objects):
             or {r["name"].split("__")[0] for r in targets} != KINDS
             or any(sum(r["rows"] for r in targets if r["name"].split("__")[0] == kind) != counts[kind] for kind in KINDS)):
         raise ValueError("订单组件缺失、重复或行数不完整")
-    retained = [acceptance_id, manifest_id]
-    for source in (*SOURCES, "model328"):
-        receipt = store.load(day, source)
-        retained.extend({"path": r["path"], "sha256": r["sha256"]} for r in receipt["artifacts"])
-        for name in ("receipt.json", "COMMIT.json"):
-            path = store.root / store._base(day, source) / name
-            retained.append(dict(path=str(path), sha256=store._hash(path)))
-    # 原始面板也属于旧 runner 的续跑依赖，必须绑定其字节身份。
-    retained.extend({"path": r["path"], "sha256": r["sha256"]} for r in acceptance["factor_files"])
-    retained.extend({"path": r["path"], "sha256": r["file_sha256"]} for r in acceptance["factor_manifest_files"])
-    from algobench.paths import formal_l2_availability_path, formal_l2_availability_manifest_path
-    for path in (formal_l2_availability_path(raw_root, day, window_token="win_0930_0935"),
-                 formal_l2_availability_manifest_path(raw_root, day, window_token="win_0930_0935")):
-        retained.append(dict(path=str(path), sha256=store._hash(path)))
-    for path in (raw_root / "FACTOR_BANK_RESULT.json", store.root / "run_identity.json"):
-        retained.append(dict(path=str(path), sha256=store._hash(path)))
-    retained = list({r["path"]: r for r in retained}.values())
+    retained = retained_result_artifacts(store, day, acceptance, acceptance_id, manifest_id, raw_root, manifest)
     for row in retained:
         if store.root not in Path(row["path"]).parents or objects.hash(objects.head(key(row["path"]))) != row["sha256"]:
             raise ValueError("保留结果完整回读与验收身份不符")
@@ -586,7 +600,62 @@ def finalize_accepted_day(store, day, *, shared_worker_runtime=False):
     from algobench.formal_raw_bank_startup import close_idle_raw_bank_workers
     if not shared_worker_runtime:
         close_idle_raw_bank_workers()
+    from algobench.formal_order_audit_storage import resolve_order_audit_storage
+    policy = getattr(store, 'identity', {}).get('resource_configs', {}).get('order_audit_storage', 'full')
+    if resolve_order_audit_storage(policy, day) == 'summary':
+        return retain_summary_day(store, day)
     return release_day(store, day)
+
+
+def retain_summary_day(store, day):
+    """Sign summary-only retention after complete scientific acceptance; no deletion."""
+    from algobench.formal_order_audit_storage import (
+        SUMMARY_COMPLETION_NAME, accepted_summary_inventory, summary_completion,
+    )
+    from algobench.formal_day_buckets import formal_day_bucket_root
+    if store.load(day, 'model328') is None:
+        raise ValueError('complete model day is required before summary retention')
+    old = store.load(day, 'old')
+    path = next(Path(row['path']) for row in old['artifacts'] if Path(row['path']).name == 'acceptance.json')
+    objects = VersioningObjects()
+    acceptance, acceptance_id = read_path(objects, path)
+    if (acceptance.get('passed') is not True or acceptance.get('business_correctness_passed') is not True
+            or acceptance.get('dates') != [day] or len(acceptance.get('order_audits', ())) != 1
+            or acceptance.get('formal_column_count') != len(source_columns(store.manifest, 'old'))
+            or any(not acceptance.get(name) for name in ('state_comparisons', 'purpose_comparisons',
+                                                         'context_comparisons', 'panel_invariants'))):
+        raise ValueError('summary retention requires complete scientific acceptance')
+    audit = acceptance['order_audits'][0]
+    raw = store.root/'old256/runs'/day/old['attempt']
+    bucket = formal_day_bucket_root(raw, day, window_token='win_0930_0935')
+    manifest, manifest_id = read_path(objects, bucket/'manifest.json')
+    if audit['manifest'] != dict(path=manifest_id['path'], file_sha256=manifest_id['sha256']) or audit['date'] != day:
+        raise ValueError('summary retention differs from accepted bucket identity')
+    summaries = accepted_summary_inventory(manifest, audit, mode='summary')
+    if (set(manifest['metadata']['entries']) != {'order_audit_summary'}
+            or content_hash(sorted(summaries)) != store.identity['stock_keys_sha256'][day]
+            or manifest['metadata'].get('contains_raw_l2_rows') is not False
+            or manifest['metadata'].get('factor_window_token') != 'win_0930_0935'):
+        raise ValueError('summary-only retention contains unexpected details or stock coverage')
+    retained = retained_result_artifacts(store, day, acceptance, acceptance_id, manifest_id, raw, manifest)
+    for row in retained:
+        if store.root not in Path(row['path']).parents or objects.hash(objects.head(key(row['path']))) != row['sha256']:
+            raise ValueError('retained summary result differs from its accepted bytes')
+    current = summary_completion(bucket, publisher=store.publisher, run_identity_sha256=store.identity_hash)
+    if current is not None:
+        if current['retained'] != retained or current['original_order_validation'] != audit:
+            raise ValueError('existing summary completion differs from accepted results')
+        return dict(date=day, status='verified_summary_retained', content_sha256=current['content_sha256'])
+    record = dict(schema_version='accepted-order-audit-summary-completion-v1',
+        status='verified_summary_retained', date=day, bucket_root=str(bucket), raw_root=str(raw),
+        factor_bank_root=str(store.root), run_identity_sha256=store.identity_hash,
+        original_acceptance=acceptance_id, original_order_validation=audit, retained=retained)
+    record['content_sha256'] = content_hash(record)
+    store.write_json(bucket.relative_to(store.root)/SUMMARY_COMPLETION_NAME, record)
+    checked = summary_completion(bucket, publisher=store.publisher, run_identity_sha256=store.identity_hash)
+    if checked != record:
+        raise ValueError('published summary completion differs from accepted results')
+    return dict(date=day, status='verified_summary_retained', content_sha256=record['content_sha256'])
 
 
 if __name__ == "__main__": main()
