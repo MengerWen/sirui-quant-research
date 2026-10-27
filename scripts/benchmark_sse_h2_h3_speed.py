@@ -147,6 +147,9 @@ def compare(args):
     for phase in ('kernel','structural'):
         for day in dates:
             receipts=[check_signed(publication.read_json(root/phase/day/'receipt.json')) for root in roots]
+            for field in ('expected_stock_days','passed_stock_days','status_counts','input_content_sha256','censoring','special_positive_gap_edges'):
+                if not same_bits(receipts[0][field],receipts[1][field]):
+                    raise ValueError('daily scientific aggregate differs: '+phase+'/'+day+'/'+field)
             stock_rows=[publication.read_json(row['artifacts']['stocks']['path']) for row in receipts]
             science=[[{key:row[key] for key in fields if key in row} for row in records] for records in stock_rows]
             if not same_bits(*science):
@@ -186,7 +189,9 @@ def compare(args):
                     raise ValueError('F40 fact archive bytes differ')
             checks.append(dict(phase=phase,date=day,persisted_support_arrays=len(arrays[0]),passed=True))
     runtime=[publication.read_json(root/'runtime_parameters.json') for root in roots]
-    for field in ('parameters',):
+    if not same_bits(completed[0]['acceptance'],completed[1]['acceptance']):
+        raise ValueError('runtime resolver acceptance coverage differs')
+    for field in ('schema_version','scope_sha256','timing_only','execution_policy','parameters'):
         if not same_bits(runtime[0][field],runtime[1][field]):
             raise ValueError('runtime values differ')
     structures=[value['structural_calibration'] for value in runtime]
