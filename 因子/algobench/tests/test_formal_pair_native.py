@@ -1,0 +1,200 @@
+"""用显式构建的库核对配对原生分量、稳定键、预算和线程确定性。"""
+from dataclasses import replace
+import json
+import os
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from algobench.formal_pair_native import (
+    PairNativeExecution, NativePairLibrary, current_pair_native_execution, pair_native_execution,
+    score_many, local_best_offsets, _thread_slots, filter_window,
+)
+from algobench.formal_pair_reducers import PairScoreSignature
+from algobench.formal_pairing import score_candidate_components, _filter_time_pair_window_chunk
+from algobench.formal_tolerance import frame_tolerance_comparison
+
+
+@pytest.fixture
+def native_settings():
+    manifest = os.environ.get('PAIR_NATIVE_TEST_BUILD')
+    if not manifest:
+        pytest.skip('requires an explicitly frozen PAIR_NATIVE_TEST_BUILD')
+    return PairNativeExecution(enabled=True, build_manifest=manifest)
+
+
+class Ledger:
+    def __init__(self, grant):
+        self.grant, self.active, self.calls = grant, False, []
+
+    def acquire(self, slots, memory, **kwargs):
+        self.calls.append((slots, memory, kwargs))
+        if not self.grant:
+            return None
+        self.active = True
+        return SimpleNamespace(slots=min(slots, self.grant), release=lambda: setattr(self, 'active', False))
+
+
+def columns(rows=1007):
+    rng = np.random.default_rng(39017)
+    data = dict(abs_delta_t_seconds=rng.uniform(0, 3, rows), abs_delta_event_count=rng.integers(0, 400, rows).astype(float),
+        abs_log_qty_ratio_cancelled=rng.uniform(0, 2, rows), abs_log_qty_ratio_residual=rng.uniform(0, 2, rows),
+        qty_log_distance_best=rng.uniform(0, .2, rows), price_gate_distance_ticks=rng.uniform(0, 20, rows),
+        replacement_marketability=np.full(rows, .5), special_marketability_tick_gap=rng.uniform(0, 800, rows),
+        price_gate_lane=np.where(np.arange(rows)%2, 'special_or_marketable', 'limit_tick'),
+        sequence_mode=np.where(np.arange(rows)%3, 'cancel_first', 'replace_first'))
+    if rows:
+        data['abs_delta_t_seconds'][0] = np.nan
+        data['abs_delta_event_count'][-1] = np.inf
+    return data
+
+
+def signature():
+    return PairScoreSignature('seq_both', .3, 40., .2, 2., 1., 1., 1., 1., theta_marketability_ticks=2.)
+
+
+def test_native_default_is_off_and_context_restores_after_exception():
+    assert not current_pair_native_execution().enabled
+    settings = PairNativeExecution()
+    with pytest.raises(RuntimeError):
+        with pair_native_execution(settings):
+            assert current_pair_native_execution() is settings
+            raise RuntimeError('test')
+    assert not current_pair_native_execution().enabled
+    for kwargs in (dict(enabled=True), dict(threads=17), dict(threads=True), dict(maximum_workspace_bytes=0)):
+        with pytest.raises(ValueError):
+            PairNativeExecution(**kwargs)
+
+
+def test_native_threads_only_borrow_available_shared_slots_and_release_on_failure():
+    ledger = Ledger(3)
+    settings = PairNativeExecution(threads=16, ledger=ledger, minimum_parallel_rows=1)
+    with pytest.raises(RuntimeError):
+        with _thread_slots(settings, 10, 100) as threads:
+            assert threads == 4 and ledger.active
+            raise RuntimeError('test')
+    assert not ledger.active
+    assert ledger.calls[0][:2] == (15, 100)
+    for settings in (replace(settings, ledger=None), replace(settings, ledger=Ledger(0))):
+        with _thread_slots(settings, 10, 100) as threads:
+            assert threads == 1
+
+
+def test_loader_rejects_changed_build_contract_before_loading_code(tmp_path):
+    manifest = tmp_path/'BUILD.json'
+    manifest.write_text(json.dumps(dict(schema_version='formal-pair-native-build-v1', abi=1,
+        flags=['-ffast-math'], compiler_version='g++')))
+    with pytest.raises(ValueError, match='contract'):
+        NativePairLibrary(manifest)
+
+
+@pytest.mark.parametrize('power', [.5, 1., 2.])
+@pytest.mark.parametrize('quantity', ['cancelled', 'residual', 'best_of_cancelled_or_residual'])
+def test_all_signature_components_match_current_python(native_settings, power, quantity):
+    data = columns()
+    specs = [replace(signature(), sequence=sequence, p=power, quantity_component=quantity,
+        include_price=price, w_t=.7, w_q=.3, w_p=1.7, quantity_gate_fraction=.1)
+        for sequence in ('seq_both', 'seq_cancel_first', 'seq_replace_first') for price in (True, False)]
+    # 包含分量可复用、权重不同的签名。
+    specs.append(replace(specs[0], w_t=1., w_p=1.))
+    with pair_native_execution(native_settings):
+        actual = score_many(data, specs)
+    for spec in specs:
+        mask = np.ones(len(data['sequence_mode']), bool) if spec.sequence == 'seq_both' else data['sequence_mode'] == spec.sequence[4:]
+        source = pd.DataFrame({name: values[mask] for name, values in data.items()})
+        expected = score_candidate_components(source, theta_wall_seconds=spec.theta_wall_seconds,
+            theta_events=spec.theta_events, theta_qty=spec.theta_qty, theta_price_ticks=spec.theta_price,
+            p=spec.p, w_t=spec.w_t, w_q=spec.w_q, w_p=spec.w_p,
+            quantity_component=spec.quantity_component, include_price=spec.include_price,
+            quantity_gate_fraction=spec.quantity_gate_fraction, theta_marketability_ticks=spec.theta_marketability_ticks)
+        names = tuple(actual[spec])
+        result = frame_tolerance_comparison(expected[list(names)],
+            pd.DataFrame({name: actual[spec][name][mask] for name in names}))
+        assert result['passed'], result
+
+
+def test_score_memory_bound_and_special_lane_validation(native_settings):
+    with pair_native_execution(replace(native_settings, maximum_workspace_bytes=1)):
+        with pytest.raises(MemoryError):
+            score_many(columns(), [signature()])
+    with pair_native_execution(native_settings):
+        with pytest.raises(ValueError, match='marketability scale'):
+            score_many(columns(), [replace(signature(), theta_marketability_ticks=None)])
+        assert score_many(columns(0), [signature()])[signature()]['edge_score'].shape == (0,)
+
+
+def test_local_best_uses_full_integer_keys_and_stable_ties(native_settings):
+    anchors = np.array([9, 3, 9, 3, 9, 3, 9])
+    scores = np.array([.5, .8, .5, .9, .5, .9, .5])
+    times = np.array([2., 1., 1., 2., 1., 2., 1.])
+    sequences = np.array([8, 8, 8, 8, 7, 8, 7], dtype=np.int64)
+    ids = np.array([2**62+1]*7, dtype=np.int64)
+    with pair_native_execution(native_settings):
+        assert local_best_offsets(anchors, scores, times, sequences, ids).tolist() == [3, 4]
+        assert local_best_offsets(anchors, scores, times, sequences, ids, prefer_last_exact_tie=True).tolist() == [5, 6]
+
+
+@pytest.mark.parametrize('threads', [1, 4, 8, 16])
+def test_thread_count_preserves_every_output_bit(native_settings, threads):
+    data = columns(20003)
+    specs = [signature(), replace(signature(), sequence='seq_cancel_first', p=2.)]
+    with pair_native_execution(native_settings):
+        reference = score_many(data, specs)
+    ledger = Ledger(threads-1)
+    with pair_native_execution(replace(native_settings, threads=threads, ledger=ledger, minimum_parallel_rows=1)):
+        actual = score_many(data, specs)
+    for spec in specs:
+        for name in reference[spec]:
+            np.testing.assert_array_equal(reference[spec][name].view(np.uint64), actual[spec][name].view(np.uint64))
+    assert not ledger.active
+
+
+@pytest.mark.parametrize('limit', [1., 1.1, np.inf, np.nan])
+def test_window_resume_and_rejection_counts_match_reference(native_settings, limit):
+    starts, stops = np.array([0, 1, 0]), np.array([7, 7, 7])
+    axis, positions = np.arange(7), np.arange(3)
+    old = np.array([0, 1, 2])
+    ids, seq, stamps = np.arange(7)+2**60, np.arange(7), np.arange(7)*100
+    qty = np.array([100., 100., 0., np.nan, 110., 111., np.inf])
+    cancelled, residual = np.array([100., 100., np.nan]), np.array([110., 0., 100.])
+    cursor = offset = 0
+    with pair_native_execution(native_settings):
+        while cursor < len(starts):
+            args = (starts, stops, axis, positions, old, ids, seq, stamps, qty,
+                    cancelled, residual, cursor, offset, limit, 2)
+            reference = _filter_time_pair_window_chunk(*args)
+            actual = filter_window(*args)
+            for a, b in zip(reference[:2], actual[:2]):
+                np.testing.assert_array_equal(a, b)
+            assert reference[2:] == actual[2:]
+            cursor, offset = actual[2:4]
+
+
+def test_stream_sink_matches_current_python_winners_and_group_outputs(native_settings, tmp_path):
+    from test_formal_pair_reducers import _store, _artifacts
+    from algobench.formal_pair_reducers import PairReducerSink
+    lifecycle, prestate, store, seed = _store(tmp_path, replacements=9, include_groups=True)
+    sinks = [PairReducerSink(seed.plan, response_execution_mode='optimized') for _ in range(2)]
+    for sink in sinks:
+        sink.bind_context(_artifacts(lifecycle, prestate, store))
+    for batch in store.iter_record_batches():
+        sinks[0].consume(batch)
+        with pair_native_execution(native_settings):
+            sinks[1].consume(batch)
+    for sink in sinks:
+        sink.finish(stats=store.stats)
+    left, right = [sink.result for sink in sinks]
+    for spec in left.local_best:
+        result = frame_tolerance_comparison(left.local_best[spec], right.local_best[spec])
+        assert result['passed'], result
+    for name in ('split_groups', 'merge_groups'):
+        a, b = getattr(left, name), getattr(right, name)
+        assert a.keys() == b.keys()
+        for spec in a:
+            assert a[spec].keys() == b[spec].keys()
+            for key in a[spec]:
+                assert frame_tolerance_comparison(a[spec][key], b[spec][key])['passed']
+    assert right.telemetry_details['native_pair_engine']['score_calls'] == store.stats.batch_count

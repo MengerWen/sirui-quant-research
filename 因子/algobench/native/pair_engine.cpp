@@ -1,0 +1,166 @@
+// 两市场共用的有界配对数值内核；C ABI 不跨调用持有输入指针。
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <cstdint>
+#include <exception>
+#include <limits>
+#include <string>
+#include <stdexcept>
+#include <thread>
+#include <vector>
+
+namespace {
+thread_local std::string error;
+constexpr double missing = std::numeric_limits<double>::quiet_NaN();
+
+struct Signature {
+    double wall, events, quantity, price, power, wt, wq, wp, quantity_gate, marketability;
+    std::int64_t sequence, quantity_source, include_price;
+};
+static_assert(sizeof(Signature) == 104);
+
+double weighted(double value, double power) {
+    return power == 1.0 ? value : std::pow(value, power);
+}
+
+template<class Function> int checked(Function function) noexcept {
+    error.clear();
+    try { function(); return 0; }
+    catch (const std::exception& failure) { error = failure.what(); return 1; }
+    catch (...) { error = "native pair engine failure"; return 1; }
+}
+
+void score_rows(std::int64_t begin, std::int64_t end, std::int64_t rows,
+                std::int64_t count, const Signature* signatures,
+                const double* const* inputs, const std::int8_t* lanes,
+                const std::int8_t* sequences, const std::int64_t* reuse, double* output) {
+    for (std::int64_t row = begin; row < end; ++row) {
+        for (std::int64_t s = 0; s < count; ++s) {
+            const auto& p = signatures[s];
+            double time = missing, quantity = missing, price = missing, score = missing;
+            if (p.sequence == 0 || p.sequence == sequences[row]) {
+                // 保留参考路径的逐项 exp、乘法和开方顺序。
+                if (reuse[s * 3] >= 0) time = output[(reuse[s * 3] * 4) * rows + row];
+                else {
+                    const double wall = std::exp(-weighted(inputs[0][row] / p.wall, p.power));
+                    const double event = std::exp(-weighted(inputs[1][row] / p.events, p.power));
+                    time = std::sqrt(wall * event);
+                }
+                const double distance = inputs[2 + p.quantity_source][row];
+                quantity = reuse[s * 3 + 1] >= 0 ? output[(reuse[s * 3 + 1] * 4 + 1) * rows + row]
+                    : std::exp(-distance / p.quantity);
+                if (p.include_price) {
+                    price = reuse[s * 3 + 2] >= 0 ? output[(reuse[s * 3 + 2] * 4 + 2) * rows + row]
+                        : lanes[row] == 1 ? std::exp(-inputs[5][row] / p.price)
+                        : std::max(std::exp(-inputs[7][row] / p.marketability),
+                                   std::numeric_limits<double>::denorm_min());
+                }
+                if (std::isfinite(time) && std::isfinite(quantity)
+                    && (p.quantity_gate < 0 || distance <= std::log1p(p.quantity_gate))
+                    && (!p.include_price || std::isfinite(price))) {
+                    score = weighted(time, p.wt) * weighted(quantity, p.wq);
+                    if (p.include_price) score *= weighted(price, p.wp);
+                }
+            }
+            output[(s * 4 + 0) * rows + row] = time;
+            output[(s * 4 + 1) * rows + row] = quantity;
+            output[(s * 4 + 2) * rows + row] = price;
+            output[(s * 4 + 3) * rows + row] = score;
+        }
+    }
+}
+}
+
+extern "C" {
+std::int64_t pair_engine_abi() noexcept { return 1; }
+std::int64_t pair_signature_size() noexcept { return sizeof(Signature); }
+const char* pair_engine_error() noexcept { return error.c_str(); }
+
+int pair_score_many(std::int64_t rows, std::int64_t count, const Signature* signatures,
+                    const double* const* inputs, const std::int8_t* lanes,
+                    const std::int8_t* sequences, double* output, std::int64_t threads) noexcept {
+    return checked([&] {
+        if (rows < 0 || count < 0 || threads < 1 || threads > 16)
+            throw std::invalid_argument("invalid score shape or thread count");
+        std::vector<std::int64_t> reuse(static_cast<std::size_t>(count * 3), -1);
+        for (std::int64_t s = 0; s < count; ++s) {
+            const auto& p = signatures[s];
+            for (std::int64_t previous = 0; previous < s; ++previous) {
+                const auto& q = signatures[previous];
+                if (p.sequence != q.sequence) continue;
+                if (p.wall == q.wall && p.events == q.events && p.power == q.power)
+                    reuse[s * 3] = previous;
+                if (p.quantity == q.quantity && p.quantity_source == q.quantity_source)
+                    reuse[s * 3 + 1] = previous;
+                if (p.include_price && q.include_price && p.price == q.price && p.marketability == q.marketability)
+                    reuse[s * 3 + 2] = previous;
+            }
+        }
+        // jthread 在创建后续线程失败时仍会回收已创建线程。
+        std::vector<std::jthread> workers;
+        for (std::int64_t t = 1; t < threads; ++t)
+            workers.emplace_back(score_rows, rows * t / threads, rows * (t + 1) / threads,
+                                 rows, count, signatures, inputs, lanes, sequences, reuse.data(), output);
+        score_rows(0, rows / threads, rows, count, signatures, inputs, lanes, sequences, reuse.data(), output);
+    });
+}
+
+int pair_local_best(std::int64_t rows, std::int64_t anchors,
+                    const std::int64_t* anchor, const double* score, const double* time,
+                    const std::int64_t* sequence, const std::int64_t* ids,
+                    std::int64_t* winners, std::int64_t prefer_last) noexcept {
+    return checked([&] {
+        if (rows < 0 || anchors < 0) throw std::invalid_argument("invalid local best shape");
+        std::fill(winners, winners + anchors, -1);
+        for (std::int64_t row = 0; row < rows; ++row) {
+            if (anchor[row] < 0 || anchor[row] >= anchors)
+                throw std::invalid_argument("local best anchor outside stock");
+            if (!std::isfinite(score[row])) continue;
+            const auto previous = winners[anchor[row]];
+            bool better = previous < 0;
+            if (!better) {
+                if (score[row] != score[previous]) better = score[row] > score[previous];
+                else if (time[row] != time[previous]) better = time[row] < time[previous];
+                else if (sequence[row] != sequence[previous]) better = sequence[row] < sequence[previous];
+                else if (ids[row] != ids[previous]) better = ids[row] < ids[previous];
+                else better = prefer_last != 0;
+            }
+            if (better) winners[anchor[row]] = row;
+        }
+    });
+}
+
+// 有界窗口过滤与现行 grouped-time 路径共用 cursor/offset 协议。
+int pair_filter_window(std::int64_t groups, const std::int64_t* starts,
+                       const std::int64_t* stops, const std::int64_t* axis,
+                       const std::int64_t* positions, const std::int64_t* old_positions,
+                       const std::int64_t* ids, const std::int64_t* sequence,
+                       const std::int64_t* timestamps, const double* quantity,
+                       const double* cancelled, const double* residual,
+                       std::int64_t cursor, std::int64_t offset, double limit,
+                       std::int64_t bound, std::int64_t* left, std::int64_t* right,
+                       std::int64_t* state) noexcept {
+    return checked([&] {
+        std::int64_t count = 0, scanned = 0, basic = 0, unknown = 0, distant = 0;
+        if (groups < 0 || cursor < 0 || cursor > groups || bound < 1)
+            throw std::invalid_argument("invalid window cursor or shape");
+        while (cursor < groups && scanned < bound) {
+            offset = std::max(offset, starts[cursor]);
+            if (offset >= stops[cursor]) { ++cursor; offset = 0; continue; }
+            const auto cancel = positions[cursor], old = old_positions[cancel], replacement = axis[offset++];
+            ++scanned;
+            if (ids[replacement] == ids[old] || sequence[replacement] <= sequence[old]
+                || timestamps[replacement] < timestamps[old]) { ++basic; continue; }
+            const auto qty = quantity[replacement], a = cancelled[cancel], b = residual[cancel];
+            const bool va = std::isfinite(a) && a > 0, vb = std::isfinite(b) && b > 0;
+            if (!(std::isfinite(qty) && qty > 0 && (va || vb))) { ++unknown; continue; }
+            if (!((va && std::max(qty, a) <= std::min(qty, a) * limit)
+                  || (vb && std::max(qty, b) <= std::min(qty, b) * limit))) { ++distant; continue; }
+            left[count] = cancel; right[count++] = replacement;
+        }
+        state[0] = count; state[1] = cursor; state[2] = offset;
+        state[3] = basic; state[4] = unknown; state[5] = distant;
+    });
+}
+}

@@ -45,6 +45,7 @@ from .formal_fixed_candidate_policy import (
 )
 from .formal_pair_observability import calibration_observability_mask
 from .formal_pair_counts import complete_enumeration_counts
+from .formal_pair_native import current_pair_native_execution, filter_window
 from .formal_price_tick_telemetry import PriceTickTelemetry
 from .formal_primitives import positive_exponential_decay_array, _ragged_window_pairs
 
@@ -1735,10 +1736,11 @@ def _iter_grouped_time_pair_windows(orders, cancels, grouped_index, cancel_segme
         unobservable = distance_rejected = 0
         if quantity_gate_fraction is not None:
             cursor = offset = 0
+            window_filter = filter_window if current_pair_native_execution().enabled else _filter_time_pair_window_chunk
             raw_bound = max(1, min(batch_config.max_pairs_per_batch, int(np.sum(stops - starts))))
             while cursor < len(positions):
                 (cancel_index, replacement, cursor, offset, basic, missing,
-                    distance) = _filter_time_pair_window_chunk(starts, stops, axis,
+                    distance) = window_filter(starts, stops, axis,
                     positions, cancels.cancel_old_position, orders.order_id,
                     orders.submit_seq, orders.submit_ts_ns, orders.submit_qty,
                     cancels.cancel_event_qty, cancels.remaining_before, cursor, offset,

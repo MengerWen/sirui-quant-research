@@ -1,0 +1,247 @@
+"""任务内显式启用的配对原生内核、构建身份与共享资源准入。"""
+from __future__ import annotations
+
+from contextlib import contextmanager
+from contextvars import ContextVar
+import ctypes as ct
+from dataclasses import dataclass
+from functools import lru_cache
+import hashlib
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+
+
+FROZEN_FLAGS = (
+    '-O3', '-std=c++20', '-fPIC', '-shared', '-Wall', '-Wextra', '-Werror',
+    '-fno-fast-math', '-ffp-contract=off', '-march=x86-64', '-mtune=generic', '-pthread',
+)
+NATIVE_SOURCE = Path(__file__).resolve().parents[2] / 'native/pair_engine.cpp'
+_FLOAT_INPUTS = ('abs_delta_t_seconds', 'abs_delta_event_count',
+    'abs_log_qty_ratio_cancelled', 'abs_log_qty_ratio_residual', 'qty_log_distance_best',
+    'price_gate_distance_ticks', 'replacement_marketability', 'special_marketability_tick_gap')
+_COMPONENTS = ('time_similarity', 'quantity_similarity', 'price_similarity', 'edge_score')
+_ACTIVE = ContextVar('pair_native_execution', default=None)
+
+
+@dataclass(frozen=True)
+class PairNativeExecution:
+    enabled: bool = False
+    build_manifest: str | None = None
+    threads: int = 1
+    minimum_parallel_rows: int = 250_000
+    maximum_workspace_bytes: int = 256 * 1024**2
+    ledger: object = None
+
+    def __post_init__(self):
+        if type(self.enabled) is not bool or type(self.threads) is not int or not 1 <= self.threads <= 16:
+            raise ValueError('native pair execution requires a boolean switch and one to sixteen threads')
+        if (type(self.minimum_parallel_rows) is not int or self.minimum_parallel_rows < 1
+            or type(self.maximum_workspace_bytes) is not int or self.maximum_workspace_bytes < 1):
+            raise ValueError('native pair execution limits must be positive integers')
+        if self.enabled and not self.build_manifest:
+            raise ValueError('enabled native pair execution requires a frozen build manifest')
+
+
+def current_pair_native_execution():
+    return _ACTIVE.get() or PairNativeExecution()
+
+
+@contextmanager
+def pair_native_execution(settings):
+    if not isinstance(settings, PairNativeExecution):
+        raise TypeError('pair native settings must be PairNativeExecution')
+    token = _ACTIVE.set(settings)
+    try:
+        yield
+    finally:
+        _ACTIVE.reset(token)
+
+
+def _sha256(path):
+    with Path(path).open('rb') as source:
+        return hashlib.file_digest(source, 'sha256').hexdigest()
+
+
+class _Signature(ct.Structure):
+    _fields_ = [(name, ct.c_double) for name in ('wall', 'events', 'quantity', 'price', 'power',
+        'wt', 'wq', 'wp', 'quantity_gate', 'marketability')] + [
+        (name, ct.c_int64) for name in ('sequence', 'quantity_source', 'include_price')]
+
+
+_I = ct.c_int64
+_P = ct.c_void_p
+
+
+class NativePairLibrary:
+    def __init__(self, manifest):
+        manifest = Path(manifest).resolve(strict=True)
+        payload = json.loads(manifest.read_text(encoding='utf-8'))
+        if (payload.get('schema_version') != 'formal-pair-native-build-v1' or payload.get('abi') != 1
+                or payload.get('flags') != list(FROZEN_FLAGS) or not payload.get('compiler_version')):
+            raise ValueError('native pair build contract differs from the frozen configuration')
+        library = manifest.parent / payload['library']
+        if (library.parent != manifest.parent or library.name != 'libalgobench_pair.so'
+                or _sha256(library) != payload['library_sha256']
+                or _sha256(NATIVE_SOURCE) != payload['source_sha256']):
+            raise ValueError('native pair library or source identity mismatch')
+        self.identity = dict(schema_version=payload['schema_version'], abi=1,
+            source_sha256=payload['source_sha256'], library_sha256=payload['library_sha256'],
+            build_manifest_sha256=_sha256(manifest), compiler_version=payload['compiler_version'],
+            flags=payload['flags'])
+        self.library = ct.CDLL(str(library))
+        self.library.pair_engine_abi.restype = _I
+        self.library.pair_signature_size.restype = _I
+        if self.library.pair_engine_abi() != 1 or self.library.pair_signature_size() != ct.sizeof(_Signature):
+            raise ValueError('native pair ABI mismatch')
+        self.library.pair_engine_error.restype = ct.c_char_p
+        self.library.pair_score_many.argtypes = [_I, _I, ct.POINTER(_Signature), ct.POINTER(_P), _P, _P, _P, _I]
+        self.library.pair_local_best.argtypes = [_I, _I, _P, _P, _P, _P, _P, _P, _I]
+        self.library.pair_filter_window.argtypes = [_I] + [_P]*11 + [_I, _I, ct.c_double, _I, _P, _P, _P]
+        for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window'):
+            getattr(self.library, name).restype = ct.c_int
+
+    def check(self, code):
+        if code:
+            raise RuntimeError(self.library.pair_engine_error().decode('utf-8'))
+
+
+@lru_cache(maxsize=4)
+def _load_library(path):
+    return NativePairLibrary(path)
+
+
+def current_native_library():
+    settings = current_pair_native_execution()
+    if not settings.enabled:
+        raise RuntimeError('native pair execution is disabled')
+    return _load_library(str(Path(settings.build_manifest).resolve(strict=True)))
+
+
+def _array(values, dtype, rows=None):
+    result = np.ascontiguousarray(values, dtype=dtype)
+    if result.ndim != 1 or rows is not None and len(result) != rows:
+        raise ValueError('native pair columns must be aligned one-dimensional arrays')
+    return result
+
+
+def _pointer(array):
+    return _P(array.ctypes.data)
+
+
+@contextmanager
+def _thread_slots(settings, rows, workspace):
+    lease = None
+    if settings.threads > 1 and rows >= settings.minimum_parallel_rows and settings.ledger is not None:
+        # 额外线程借用同一账本；每个槽保守预约一个批工作区。
+        lease = settings.ledger.acquire(settings.threads-1, workspace, label='pair-native', allow_fewer=True)
+    try:
+        yield 1 if lease is None else 1 + lease.slots
+    finally:
+        if lease is not None:
+            lease.release()
+
+
+def score_many(columns, signatures):
+    """一次读取全部候选，返回 signature × 4 × row 的有界分量数组。"""
+    settings, native = current_pair_native_execution(), current_native_library()
+    signatures = tuple(signatures)
+    rows = len(columns['abs_delta_t_seconds'])
+    workspace = rows * (len(signatures) * 4 * 8 + len(_FLOAT_INPUTS) * 8 + 2)
+    if workspace > settings.maximum_workspace_bytes:
+        raise MemoryError('native pair score workspace exceeds the configured bound')
+    arrays = [_array(columns[name], np.float64, rows) for name in _FLOAT_INPUTS]
+    sequence_names = np.asarray(columns['sequence_mode'])
+    if len(sequence_names) != rows or np.any(~np.isin(sequence_names, ('cancel_first', 'replace_first'))):
+        raise ValueError('native pair score has an invalid sequence lane')
+    sequence = _array(np.where(sequence_names == 'cancel_first', 1, 2), np.int8, rows)
+    lane_names = np.asarray(columns['price_gate_lane'])
+    if len(lane_names) != rows or np.any(~np.isin(lane_names, ('limit_tick', 'special_or_marketable'))):
+        raise ValueError('native pair score has an invalid price lane')
+    lane = _array(np.where(lane_names == 'limit_tick', 1, 2), np.int8, rows)
+    parameters = []
+    for signature in signatures:
+        sequence_code = {'both':0, 'cancel_first':1, 'replace_first':2}.get(signature.sequence.removeprefix('seq_'))
+        quantity_code = {'cancelled':0, 'residual':1, 'best_of_cancelled_or_residual':2}.get(signature.quantity_component)
+        if sequence_code is None or quantity_code is None:
+            raise ValueError('native pair signature has an invalid sequence or quantity component')
+        if not all(math.isfinite(v) and v > 0 for v in (
+                signature.theta_wall_seconds, signature.theta_events, signature.theta_qty, signature.p)):
+            raise ValueError('native pair scales and power must be positive and finite')
+        if not all(math.isfinite(v) and v >= 0 for v in (signature.w_t, signature.w_q, signature.w_p)):
+            raise ValueError('native pair weights must be nonnegative and finite')
+        selected = np.ones(rows, dtype=bool) if sequence_code == 0 else sequence == sequence_code
+        if signature.include_price:
+            if not math.isfinite(signature.theta_price) or signature.theta_price <= 0:
+                raise ValueError('native pair price scale must be positive and finite')
+            limit, special = selected & (lane == 1), selected & (lane == 2)
+            if np.any(limit & (~np.isfinite(arrays[5]) | (arrays[5] < 0))):
+                raise ValueError('native pair limit distance must be finite and nonnegative')
+            if np.any(special & (~np.isfinite(arrays[6]) | (arrays[6] <= 0) | (arrays[6] > 1)
+                                | ~np.isfinite(arrays[7]) | (arrays[7] < 0))):
+                raise ValueError('native pair special lane must have observable marketability and gap')
+            if special.any() and (signature.theta_marketability_ticks is None
+                or not math.isfinite(signature.theta_marketability_ticks) or signature.theta_marketability_ticks <= 0):
+                raise ValueError('native pair special lane requires a positive marketability scale')
+        parameters.append(_Signature(signature.theta_wall_seconds, signature.theta_events, signature.theta_qty,
+            signature.theta_price, signature.p, signature.w_t, signature.w_q, signature.w_p,
+            signature.quantity_gate_fraction, signature.theta_marketability_ticks or math.nan,
+            sequence_code, quantity_code, int(signature.include_price)))
+    output = np.empty((len(signatures), 4, rows), dtype=np.float64)
+    pointers = (_P * len(arrays))(*[_pointer(array) for array in arrays])
+    parameter_array = (_Signature * len(parameters))(*parameters)
+    with _thread_slots(settings, rows, workspace) as threads:
+        native.check(native.library.pair_score_many(rows, len(parameters), parameter_array,
+            pointers, _pointer(lane), _pointer(sequence), _pointer(output), threads))
+    output.flags.writeable = False
+    return {signature: dict(zip(_COMPONENTS, output[i])) for i, signature in enumerate(signatures)}
+
+
+def local_best_offsets(anchors, scores, times, sequences, ids, *, prefer_last_exact_tie=False):
+    native = current_native_library()
+    anchor = _array(anchors, np.int64)
+    rows = len(anchor)
+    arrays = [_array(value, dtype, rows) for value, dtype in
+              ((scores, np.float64), (times, np.float64), (sequences, np.int64), (ids, np.int64))]
+    # 紧凑编码避免稀疏的大锚号造成巨额分配。
+    if not rows or np.all(anchor[1:] >= anchor[:-1]):
+        dense = np.cumsum(np.r_[0, anchor[1:] != anchor[:-1]], dtype=np.int64) if rows else np.empty(0, np.int64)
+    else:
+        _, dense = np.unique(anchor, return_inverse=True)
+        dense = _array(dense, np.int64)
+    count = 0 if not rows else int(dense.max()) + 1
+    if (rows + count) * 8 > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native pair local best workspace exceeds the configured bound')
+    output = np.empty(count, dtype=np.int64)
+    native.check(native.library.pair_local_best(rows, count, _pointer(dense),
+        *[_pointer(a) for a in arrays], _pointer(output), int(prefer_last_exact_tie)))
+    return output[output >= 0]
+
+
+def filter_window(starts, stops, axis, positions, old_positions, ids, sequences,
+                  timestamps, quantity, cancelled, residual, cursor, offset, limit, bound):
+    native = current_native_library()
+    starts = _array(starts, np.int64)
+    integers = [starts, _array(stops, np.int64, len(starts)), _array(axis, np.int64),
+        _array(positions, np.int64, len(starts)), _array(old_positions, np.int64),
+        _array(ids, np.int64), _array(sequences, np.int64), _array(timestamps, np.int64)]
+    order_count, cancel_count = len(integers[5]), len(integers[4])
+    if (len(integers[6]) != order_count or len(integers[7]) != order_count
+        or np.any(starts < 0) or np.any(integers[1] < starts) or np.any(integers[1] > len(integers[2]))
+        or np.any(integers[2] < 0) or np.any(integers[2] >= order_count)
+        or np.any(integers[3] < 0) or np.any(integers[3] >= cancel_count)
+        or np.any(integers[4] < 0) or np.any(integers[4] >= order_count)):
+        raise ValueError('native pair window indices are outside their input axes')
+    floats = [_array(quantity, np.float64, order_count), _array(cancelled, np.float64, cancel_count),
+              _array(residual, np.float64, cancel_count)]
+    if type(bound) is not int or bound < 1 or bound * 16 > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native pair window workspace exceeds the configured bound')
+    left, right = np.empty(bound, np.int64), np.empty(bound, np.int64)
+    state = np.empty(6, np.int64)
+    native.check(native.library.pair_filter_window(len(starts), *[_pointer(a) for a in integers],
+        *[_pointer(a) for a in floats], cursor, offset, limit, bound,
+        _pointer(left), _pointer(right), _pointer(state)))
+    count, new_cursor, new_offset, basic, unknown, distant = map(int, state)
+    return left[:count], right[:count], new_cursor, new_offset, basic, unknown, distant

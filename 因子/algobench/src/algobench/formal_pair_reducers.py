@@ -21,6 +21,7 @@ except ImportError:  # pragma: no cover - no-Numba developer environments.
 
 from .formal_exactness import frame_exactness_identity, frame_exactness_identities, identities_sha256
 from .formal_pair_batch_execution import current_pair_batch_execution, parallel_batch_slot
+from .formal_pair_native import current_pair_native_execution, current_native_library, score_many
 from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
     PAIR_CANDIDATE_DERIVED_COLUMNS,
@@ -1986,6 +1987,9 @@ class PairReducerSink:
         }
         self._bbo_collectors = {}
         self._bbo_inputs = None
+        self._native_score_seconds = 0.0
+        self._native_score_calls = 0
+        self._native_identity = None
         self.result: PairReductionResult | None = None
 
     def set_telemetry_enabled(self, enabled: bool) -> None:
@@ -2162,6 +2166,13 @@ class PairReducerSink:
             if isinstance(reducer, LocalBestPairReducer)
         }
         frame_signatures.update(spec.signature for spec in self._transforms)
+        native_scores = None
+        if current_pair_native_execution().enabled:
+            native_started = time.perf_counter()
+            native_scores = score_many(self._project_view_sequence(view, 'seq_both'), self.plan.signatures)
+            self._native_score_seconds += time.perf_counter() - native_started
+            self._native_score_calls += 1
+            self._native_identity = current_native_library().identity
         if isinstance(self._pair_stock_context, PairStockContext):
             base_cancel_anchor_positions = _readonly_array(
                 self._pair_stock_context.cancel_prestate.positions(
@@ -2188,6 +2199,7 @@ class PairReducerSink:
                 signature,
                 projected_columns=projection,
                 component_cache=score_component_cache,
+                native_components=None if native_scores is None else native_scores[signature],
             )
             if isinstance(self._pair_stock_context, PairStockContext):
                 cancel_anchor_positions = (
@@ -2671,6 +2683,9 @@ class PairReducerSink:
 
     def telemetry_details(self) -> dict[str, object]:
         details: dict[str, object] = {
+            **({'native_pair_engine': dict(identity=self._native_identity,
+                score_calls=self._native_score_calls, score_seconds=self._native_score_seconds)}
+               if self._native_identity is not None else {}),
             **({'production_pair_admission':dict(self._production_shard_admission)}
                if hasattr(self, '_production_shard_admission') else {}),
             "accepted_batch_count": int(self._accepted_batch_count),
@@ -2874,6 +2889,7 @@ class PairReducerSink:
             tuple[object, ...],
             np.ndarray,
         ] | None = None,
+        native_components: Mapping[str, np.ndarray] | None = None,
     ) -> ScoredPairArrays:
         quantity_column = {
             "cancelled": "abs_log_qty_ratio_cancelled",
@@ -2896,6 +2912,11 @@ class PairReducerSink:
         columns = _ScoredPairColumns(projection, excluded={
             name for name in ("abs_log_qty_ratio_cancelled", "abs_log_qty_ratio_residual") if name != quantity_column
         })
+        if native_components is not None:
+            positions = getattr(projection, 'positions', None)
+            selected = slice(None) if positions is None else positions
+            return ScoredPairArrays(columns=_ScoredPairColumns(columns,
+                {name: values[selected] for name, values in native_components.items()}))
         # Each score signature retains its selected quantity distance, matching
         # the materialized scorer schema. The shared projection keeps both.
         wall_distance = np.asarray(

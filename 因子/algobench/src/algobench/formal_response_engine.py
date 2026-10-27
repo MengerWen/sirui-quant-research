@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 from .formal_datetime import to_datetime
+from .formal_pair_native import current_pair_native_execution, local_best_offsets
 
 try:  # Optional locally; installed in the formal server runtime.
     from numba import njit
@@ -732,6 +733,10 @@ def _ordered_group_local_best_offsets(
         or not np.all(np.isfinite(absolute_values))
     ):
         return None
+
+    if current_pair_native_execution().enabled:
+        return local_best_offsets(anchor_values, score_values, absolute_values, sequence_values,
+            order_id_values, prefer_last_exact_tie=prefer_last_exact_tie)
 
     starts = np.r_[
         0,
