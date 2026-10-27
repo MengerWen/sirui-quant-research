@@ -36,7 +36,7 @@ def measured(function):
 
 
 @contextmanager
-def capture_pair_stream(*, capture_graphs=True):
+def capture_pair_stream(*, capture_graphs=True,profile_native=False):
     import algobench.formal_engine as engine
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     original, calls = engine.produce_pair_candidate_stream, []
@@ -55,8 +55,18 @@ def capture_pair_stream(*, capture_graphs=True):
         return result
     def capture(lifecycle, prestate, **kwargs):
         start = len(graphs)
-        result, timing = measured(lambda:original(lifecycle, prestate, **kwargs))
-        calls.append(dict(lifecycle=lifecycle, prestate=prestate, kwargs=kwargs, result=result, timing=timing,bbo_graphs=graphs[start:]))
+        from algobench.formal_pair_native import current_pair_native_execution
+        profile = None
+        if profile_native and current_pair_native_execution().enabled:
+            import cProfile,pstats
+            profiler = cProfile.Profile(timer=time.thread_time)
+            result,timing = measured(lambda:profiler.runcall(original,lifecycle,prestate,**kwargs))
+            stats = pstats.Stats(profiler)
+            profile = [dict(file=key[0],line=key[1],function=key[2],calls=value[1],self_cpu=value[2],cumulative_cpu=value[3])
+                for key,value in sorted(stats.stats.items(),key=lambda item:item[1][3],reverse=True)[:80]]
+        else:
+            result, timing = measured(lambda:original(lifecycle, prestate, **kwargs))
+        calls.append(dict(lifecycle=lifecycle, prestate=prestate, kwargs=kwargs, result=result, timing=timing,bbo_graphs=graphs[start:],profile=profile))
         return result
     engine.produce_pair_candidate_stream = capture
     BboEdgeAccumulator.match = match
@@ -196,13 +206,14 @@ def run_szse(args, settings, ledger):
         for mode in modes:
             print(json.dumps(dict(phase='stock',mode=mode,date=args.date,code=args.code)),flush=True)
             active = settings if mode == 'native' else PairNativeExecution()
-            with pair_native_execution(active),capture_pair_stream(capture_graphs=not args.bounded_python) as calls:
+            with pair_native_execution(active),capture_pair_stream(capture_graphs=not args.bounded_python,profile_native=args.profile_pair) as calls:
                 runner = runners[mode]
                 payload,timing = measured(lambda:runner(item).payload)
             if len(calls) != 1: raise ValueError('single-stock pair stream coverage differs')
             rows[mode] = dict(timing=timing,pair_timing=calls[0]['timing'],
                 stats=asdict(calls[0]['result'].stats),counts=payload.get('counts'),
                 pair_reduction=payload.get('pair_reduction_telemetry'),
+                pair_profile=calls[0]['profile'],
                 factors=len(payload['row'].columns),derived_bytes=sum(path.stat().st_size for path in args.hot.rglob('*') if path.is_file()))
             if rows[mode]['derived_bytes'] > 768*1024**2: raise MemoryError('single-stock derived outputs exceed retention budget')
             outputs[mode] = payload,calls[0]
@@ -213,7 +224,7 @@ def run_szse(args, settings, ledger):
             comparisons.append(dict(name='formal_output',**frame_tolerance_comparison(outputs['python'][0]['row'],outputs['native'][0]['row'])))
             from benchmark_pair_native_boundaries import response_boundaries,bbo_boundaries
             boundaries = dict(response=response_boundaries(outputs['python'][1],outputs['native'][1],settings),
-                bbo=bbo_boundaries(outputs['python'][1],outputs['native'][1]),
+                bbo=bbo_boundaries(outputs['python'][1],outputs['native'][1],settings),
                 downstream_formal=comparisons[-1])
         bounded = bounded_pair_comparison(outputs['native'][1],settings) if args.bounded_python else None
         return dict(read=read_timing,queries=queries,modes=rows,comparisons=comparisons,bounded_python=bounded,boundaries=boundaries,
@@ -229,6 +240,7 @@ def main():
     parser.add_argument('--threads',type=int,choices=(1,4,8,16),default=16)
     parser.add_argument('--bounded-python',action='store_true')
     parser.add_argument('--reference-only',action='store_true')
+    parser.add_argument('--profile-pair',action='store_true')
     args = parser.parse_args()
     if args.bounded_python and args.reference_only:
         raise ValueError('bounded comparison requires the full native run')
