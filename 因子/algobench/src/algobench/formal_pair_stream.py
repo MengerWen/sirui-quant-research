@@ -992,7 +992,7 @@ def produce_pair_candidate_stream(
         from .formal_pair_native_stream import produce_native_pair_stream
         if cancel_shard_count != 1 or cancel_shard_index != 0:
             raise ValueError('native stock fusion owns cancel partitioning; external shards must be disabled')
-        return produce_native_pair_stream(orders, cancels, csr, order_segments=order_segments,
+        return produce_native_pair_stream(orders, cancels, csr, child_lookup=child_lookup, order_segments=order_segments,
             cancel_segments=cancel_segments, cancel_spreads=cancel_spreads, tick_projection=tick_projection,
             config=gate_config, metadata=metadata, quote=quote_metadata, schema=stream_schema,
             dispatcher=dispatcher, started=started, telemetry_enabled=telemetry_enabled)

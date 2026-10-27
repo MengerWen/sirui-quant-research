@@ -78,7 +78,7 @@ def _window_plan(orders, cancels, order_segments, cancel_segments, wall_limit, *
 
 class NativeCandidateCursor:
     def __init__(self, orders, cancels, csr, *, order_segments, cancel_segments,
-            cancel_spreads, tick_projection, config, full_enumeration_audit=True):
+            cancel_spreads, tick_projection, config, full_enumeration_audit=True, selected_pairs=None):
         settings = current_pair_native_execution()
         self.native = current_native_library()
         if tick_projection is None:
@@ -93,8 +93,28 @@ class NativeCandidateCursor:
         wall_limit = round(config.pair_horizon_seconds*1_000_000_000)
         order_segments = _array(order_segments, np.int64, n)
         cancel_segments = _array(cancel_segments, np.int64, c)
-        axis, starts, stops, canonical = _window_plan(orders, cancels, order_segments, cancel_segments,
-            wall_limit, grouped=not full_enumeration_audit)
+        if selected_pairs is None:
+            axis, starts, stops, canonical = _window_plan(orders, cancels, order_segments, cancel_segments,
+                wall_limit, grouped=not full_enumeration_audit)
+        else:
+            # An acceptance probe may evaluate a bounded set of already selected
+            # pairs through the same gate/score visitor, without enumerating a stock again.
+            selected = np.asarray(selected_pairs)
+            if selected.ndim != 2 or selected.shape[0] != 2 or selected.dtype.kind not in 'iu' or selected.shape[1] > 1_000_000:
+                raise ValueError('native selected pair probe requires at most one million typed positions')
+            cancel, replacement = selected.astype(np.int64, copy=False)
+            if (np.any(cancel < 0) or np.any(cancel >= c) or np.any(replacement < 0) or np.any(replacement >= n)):
+                raise ValueError('native selected pair probe is outside the stock axes')
+            if any(abs(int(orders.submit_ts_ns[new])-int(cancels.cancel_ts_ns[old])) > wall_limit
+                    for old,new in zip(cancel,replacement,strict=True)):
+                raise ValueError('native selected pair probe is outside the wall window')
+            order = np.lexsort((replacement,cancel))
+            cancel, axis = cancel[order], replacement[order]
+            if np.any((cancel[1:] == cancel[:-1]) & (axis[1:] == axis[:-1])):
+                raise ValueError('native selected pair probe contains duplicate pairs')
+            starts = np.searchsorted(cancel,np.arange(c),side='left').astype(np.int64,copy=False)
+            stops = np.searchsorted(cancel,np.arange(c),side='right').astype(np.int64,copy=False)
+            canonical = True
         if axis.nbytes+starts.nbytes+stops.nbytes > settings.maximum_workspace_bytes:
             raise MemoryError('native candidate window index exceeds workspace bound')
         integers = [orders.order_id, orders.submit_seq, orders.submit_ts_ns, orders.channel_no,

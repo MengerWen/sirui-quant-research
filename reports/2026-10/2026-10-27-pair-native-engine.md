@@ -689,3 +689,15 @@ unexpected response 与响应模板库的复用验收尚未完成。股内并行
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
 
 本机和两台服务器 worktree 仍保留，用于继续 E3/E4；尚未达到任务结束清理条件。没有运行整日、正式计算或速度门，也没有将组件结果写成 E5“集成就绪”。
+
+### E4：深市 P75 首股的真实对照与待核边界
+
+`551ad4026754aedbc76ee098d0b30ddd9ba4b463` 已在本机 main、GitHub 和 wangly 本线 worktree 核实。300164/2026-03-19 使用当前正式消费者、同一份内存输入完成 Python 与 native 全股对照；没有整日运行。取数为 94,942 条 order、55,959 条 trade、21,971 条 cancel。原始候选 31,717,313、门槛通过 1,201,658、最终接受 1,196,286；所有科学候选计数逐位相同。基础 local、group、burst 和普通 transform 通过 E1。
+
+响应赢家和 BBO 匹配存在离散差异，正式输出有 131 个浮点列超出 E1。目前不能判定验收通过：所选响应分数相对差异最高约 4.51e-16，BBO 匹配分数最高约 4.16e-14，但仍需在两条路径上交叉计算替代选择的分差，逐例分类并列出下游变化。边界翻转待核，不能把接近分数作为已证明的翻转。
+
+组件 CPU：Python 配对 19.720 秒、native 25.183 秒；对应墙钟 19.721 / 17.443 秒，native 融合遍历本身 2.813 秒墙钟。整股 Python 57.041 CPU 秒、56.728 秒墙钟；native 42.815 CPU 秒、35.062 秒墙钟。scope 内存峰值分别约 3.53 / 6.70 GiB。16 个逻辑分区和实际线程准入已记录，尚不能据此宣称用满 16 核。配对组件 CPU 收益尚未达到目标。
+
+复用评核发现：`_candidate_record_batch` 已支持现成 child 查询索引；native 最终赢家重建原来逐次传 CSR，导致反复建立整股索引。正式 producer 已建立同一个索引，现直接复用，避免新增另一套 child 查询实现。另提供最多一百万对的显式验收候选轴，仍走同一个 C++ 门槛与打分 visitor，用于有界交叉比较；正式枚举默认路径不变。后续测量核对此项收益。
+
+运行 guard 为 `pair-engine-szse-p75-300164-r36_20261027T123040Z_e41e62bdf60c4e569d485fbd2f2c552a.json`；原始结果暂存在 `/tmp/wangly-pair-engine-20261027/e4-szse-300164-r36.json`，无原始公司数据落盘。本节描述实测状态，E4 未完成，默认 native 仍关闭。服务器 worktree：`/tmp/wangly-pair-engine-20261027`、`/tmp/wenjie-pair-engine-20261027`。

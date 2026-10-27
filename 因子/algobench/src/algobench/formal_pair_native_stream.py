@@ -13,7 +13,7 @@ def _winner_frame(sink, cursor, indices, components, signature, *, config, quote
     from .formal_pairing import _candidate_record_batch, PairCandidateBatchView
     from .formal_pair_reducers import _scored_pair_arrays_frame
     cancel, replacement = indices
-    batch = _candidate_record_batch(cursor.orders, cursor.cancels, cursor._integer_csr,
+    batch = _candidate_record_batch(cursor.orders, cursor.cancels, cursor._child_lookup,
         cancel_positions=cancel, replacement_positions=replacement, cancel_segments=cancel_segments,
         order_segments=order_segments, cancel_spreads=cancel_spreads,
         wall_limit_ns=round(config.pair_horizon_seconds*1e9), event_limit=config.event_horizon,
@@ -116,7 +116,7 @@ def _price_telemetry(audit, metadata, config, quote, projection):
     return result
 
 
-def produce_native_pair_stream(orders, cancels, csr, *, order_segments, cancel_segments,
+def produce_native_pair_stream(orders, cancels, csr, *, child_lookup, order_segments, cancel_segments,
         cancel_spreads, tick_projection, config, metadata, quote, schema, dispatcher, started, telemetry_enabled):
     from .formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan, COUNT_NAMES
     from .formal_pair_native_audit import NativeCandidateAudit
@@ -145,7 +145,7 @@ def produce_native_pair_stream(orders, cancels, csr, *, order_segments, cancel_s
     cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=order_segments, cancel_segments=cancel_segments,
         cancel_spreads=cancel_spreads, tick_projection=tick_projection, config=config,
         full_enumeration_audit=metadata['pair_enumeration_audit_scope'] == 'full_window_v1')
-    cursor._integer_csr = csr
+    cursor._child_lookup = child_lookup
     audit = plan = responses = bbos = None
     try:
         dispatcher.begin(schema=schema, metadata=metadata)

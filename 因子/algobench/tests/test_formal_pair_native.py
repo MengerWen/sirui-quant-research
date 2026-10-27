@@ -887,6 +887,30 @@ def local_stock_signatures():
         replace(signature(), w_t=0., w_q=.5, w_p=2.))
 
 
+def test_native_selected_pairs_reuse_complete_candidate_visitor(native_settings):
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_pair_native_stock import NativeCandidateCursor
+    fixture = native_stock_fixture(count=173)
+    orders,cancels,csr,_,spread,projection = fixture
+    os,cs = np.zeros(len(orders),np.int64),np.zeros(len(cancels),np.int64)
+    config = CandidateGateConfig(pair_horizon_seconds=.003)
+    indices,values,_ = reference_stock_candidates(fixture,config,os,cs,True)
+    selected = np.arange(0,indices.shape[1],7)
+    with pair_native_execution(native_settings):
+        arguments = dict(order_segments=os,cancel_segments=cs,cancel_spreads=spread,
+            tick_projection=projection,config=config)
+        cursor = NativeCandidateCursor(orders,cancels,csr,selected_pairs=indices[:,selected][:,::-1],**arguments)
+        chunks = []
+        while not cursor.finished: chunks.append(cursor.next(97))
+        cursor.close()
+        np.testing.assert_array_equal(indices[:,selected],np.concatenate([
+            np.array([chunk.cancel_positions,chunk.replacement_positions]) for chunk in chunks],axis=1))
+        assert frame_tolerance_comparison(pd.DataFrame(values[:,selected].T),
+            pd.DataFrame(np.concatenate([chunk.values for chunk in chunks],axis=1).T))['passed']
+        with pytest.raises(ValueError,match='duplicate'):
+            NativeCandidateCursor(orders,cancels,csr,selected_pairs=np.repeat(indices[:,:1],2,axis=1),**arguments)
+
+
 def stock_score_view(fixture, config, order_segments, cancel_segments):
     from algobench.formal_pairing import PairCandidateBatchView
     from algobench.formal_pair_native_stock import VALUE_NAMES
