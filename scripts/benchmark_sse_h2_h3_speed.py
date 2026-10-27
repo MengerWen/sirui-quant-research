@@ -132,15 +132,9 @@ def same_bits(left,right):
     return left==right
 
 
-def compare(args):
+def compare_daily_outputs(publication,roots,dates):
     from run_sse_public340_calibration import check_signed
     from build_open5m_selected_date_calibration_result import _selected_runs
-    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
-    roots=[OUTPUT/args.baseline,OUTPUT/args.candidate]
-    completed=[check_signed(publication.read_json(root/'COMPLETE.json')) for root in roots]
-    dates=completed[0]['dates']
-    if completed[1]['dates']!=dates:
-        raise ValueError('comparison dates differ')
     fields=('code','status','reason','rows','input_identity','phase_present','events','orders','kernel',
         'support_identity','variant_identity','censoring','special_positive_gap_edges')
     checks=[]
@@ -188,6 +182,18 @@ def compare(args):
                 if sources[0]['archive']['sha256']!=sources[1]['archive']['sha256']:
                     raise ValueError('F40 fact archive bytes differ')
             checks.append(dict(phase=phase,date=day,persisted_support_arrays=len(arrays[0]),passed=True))
+    return checks
+
+
+def compare(args):
+    from run_sse_public340_calibration import check_signed
+    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    roots=[OUTPUT/args.baseline,OUTPUT/args.candidate]
+    completed=[check_signed(publication.read_json(root/'COMPLETE.json')) for root in roots]
+    dates=completed[0]['dates']
+    if completed[1]['dates']!=dates:
+        raise ValueError('comparison dates differ')
+    checks=compare_daily_outputs(publication,roots,dates)
     runtime=[publication.read_json(root/'runtime_parameters.json') for root in roots]
     if not same_bits(completed[0]['acceptance'],completed[1]['acceptance']):
         raise ValueError('runtime resolver acceptance coverage differs')
