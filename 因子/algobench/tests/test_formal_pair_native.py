@@ -1013,7 +1013,7 @@ def stock_response_setup(fixture, *, variant='native', definition='v5', power=1.
     options = FactorInputOptions(public_order_behavior=variant != 'native', response_variant=variant,
         public_definition=definition)
     pre = artifacts.order_prestate.assign(visible_has_add=np.arange(len(orders))%3 == 0,
-        visible_side_sign=orders.side_code)
+        visible_side_sign=orders.side_code, best_ask_tick_pre=np.nan_to_num(orders.pre_best_ask_tick, nan=10500.))
     cancel_pre = artifacts.event_prestate.assign(qty=cancels.cancel_event_qty)
     rows = []
     base = int(orders.submit_ts_ns.min())
