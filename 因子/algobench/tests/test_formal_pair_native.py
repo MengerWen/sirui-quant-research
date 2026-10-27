@@ -755,7 +755,7 @@ def test_native_indexed_and_interval_bbo_batches_keep_complete_graph(native_sett
         test_indexed_and_interval_batches_share_exact_graph_winners_and_source_counts(own, monkeypatch)
 
 
-def native_stock_fixture(code='000001', scrambled=False, count=173):
+def native_stock_fixture(code='000001', scrambled=False, count=173, two_cancels=False):
     from test_formal_pairing import _order, _cancel, _trade, _ts
     from algobench.formal_pairing import (_prepare_order_columns, _flatten_cancel_columns,
         _build_child_event_csr, _prepare_pair_tick_projection)
@@ -778,6 +778,10 @@ def native_stock_fixture(code='000001', scrambled=False, count=173):
             event = _cancel(i*3+20, '09:30:00', 100, 25)
             event['ts'] = pd.Timestamp(base+times[i]+500000+(i%3))
             row['cancel_events'] = [event]
+            if two_cancels:
+                second = _cancel(i*3+23,'09:30:00',75,25)
+                second['ts'] = pd.Timestamp(base+times[i]+600000+(i%3))
+                row['cancel_events'].append(second)
         if i%11 == 0:
             event = _trade(i*3+4, '09:30:00', 25)
             event['ts'] = pd.Timestamp(base+times[i]+1000)
@@ -1280,6 +1284,32 @@ def test_fused_native_bbo_preserves_complete_graph_supports_counts_and_final_mat
                 pd.testing.assert_frame_equal(first.matches, b.matches, check_exact=True)
                 np.testing.assert_array_equal(first.best_positive.view(np.uint8), b.best_positive.view(np.uint8))
             first = b
+
+
+def test_fused_bbo_repeated_order_cancellations_preserve_cache_disabled_bits(native_settings):
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_bbo_matching import BboResponseCollector
+    from algobench.formal_pair_native_bbo import NativeBboBundle
+    from algobench.formal_pair_native_stock import NativeCandidateCursor,NativePairReducerPlan
+    fixture = native_stock_fixture('600584',scrambled=True,two_cancels=True)
+    orders,cancels,csr,_,spread,projection = fixture
+    artifacts,specs = stock_bbo_setup(fixture,variant='px')
+    config = CandidateGateConfig(pair_horizon_seconds=.003,quantity_gate_fraction=1.)
+    os,cs = np.zeros(len(orders),np.int64),np.zeros(len(cancels),np.int64)
+    first = None
+    for cache in (0,None):
+        with pair_native_execution(native_settings):
+            collectors = [BboResponseCollector(artifacts,spec.params,support_only=True) for spec in specs.bbo_specs]
+            cursor = NativeCandidateCursor(orders,cancels,csr,order_segments=os,cancel_segments=cs,
+                cancel_spreads=spread,tick_projection=projection,config=config)
+            bundle = NativeBboBundle(cursor,specs.signatures,specs.bbo_specs,collectors,window_cache_bytes=cache)
+            plan = NativePairReducerPlan(cursor,specs.signatures,bbos=bundle)
+            while not cursor.finished: plan.advance(127)
+            result = plan.bbo_results()[0]
+            current = result.best_positive.tobytes(),result.telemetry['positive_response_candidates']
+            if first is None: first = current
+            else: assert current == first
+            plan.close();bundle.close();cursor.close()
 
 
 def test_fused_native_bbo_shares_geometry_between_public_px_and_act(native_settings):

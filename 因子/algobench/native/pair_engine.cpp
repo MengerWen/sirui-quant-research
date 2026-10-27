@@ -1160,6 +1160,7 @@ struct BboState {
     std::int64_t positive = 0, rejected = 0, sources = 0, generation = -1;
     double maximum[2] = {0, 0};
     std::unordered_map<BboSupportKey,BboSupportMemo,BboSupportHash> support_memos;
+    BboSupportMemo* active_memo = nullptr;
     BboState(const BboSpec& spec, BboGeometry& windows) : p(spec), geometry(windows), best(p.events*2, 0) {}
     std::int64_t retained() const { return sizeof(BboState)+best.capacity()*8+graph.retained()
         +support_memos.size()*256+support_memos.bucket_count()*sizeof(void*); }
@@ -1175,7 +1176,12 @@ struct BboState {
         const auto ts = std::min(stock.integer[6][row.cancel], stock.integer[2][row.replacement]);
         const auto seq = std::min(stock.integer[5][row.cancel], stock.integer[1][row.replacement]);
         const BboSupportKey key{old,ts,seq};
-        auto memo = support_memos.find(key);
+        const bool multiple = (row.cancel > 0 && stock.integer[4][row.cancel-1] == old)
+            || (row.cancel+1 < stock.cancels && stock.integer[4][row.cancel+1] == old);
+        const bool memo_enabled = p.support_only && p.penalty == 0 && multiple;
+        const bool continuing = geometry.cached && generation == geometry.generation
+            && geometry.old == old && geometry.timestamp == ts && geometry.sequence == seq;
+        auto memo = memo_enabled && !continuing ? support_memos.find(key) : support_memos.end();
         if (memo != support_memos.end()) {
             bool unchanged = true;
             for (std::int64_t kind = 0; kind < 2; ++kind)
@@ -1190,7 +1196,8 @@ struct BboState {
         }
         geometry.prepare(old, ts, seq, buy, graph.admit);
         if (generation != geometry.generation) { generation = geometry.generation; std::fill_n(maximum, 2, 0); }
-        if (p.support_only && p.penalty == 0 && geometry.cached) {
+        if (!continuing) active_memo = nullptr;
+        if (memo_enabled && !continuing && geometry.cached) {
             if (memo == support_memos.end() && support_memos.size() < static_cast<std::uint64_t>(p.cache_budget/512)) {
                 const bool grow = support_memos.size()+1 > support_memos.max_load_factor()*support_memos.bucket_count();
                 graph.admit(512+(grow ? support_memos.bucket_count()*sizeof(void*)*2 : 0));
@@ -1198,7 +1205,10 @@ struct BboState {
                     {geometry.minimum[0],geometry.minimum[1]},{0,0}};
                 memo = support_memos.emplace(key,value).first;
             }
-            if (memo != support_memos.end()) std::copy_n(memo->second.maximum,2,maximum);
+            if (memo != support_memos.end()) {
+                active_memo = &memo->second;
+                std::copy_n(active_memo->maximum,2,maximum);
+            }
         }
         const auto apply = [&](const BboWindowRow& entry, bool count, bool update) {
             const double value = entry.weight*amplitude[entry.kind];
@@ -1223,7 +1233,7 @@ struct BboState {
                     if (entry.kind == kind) apply(entry, !direct_count, update);
                 maximum[kind] = std::max(maximum[kind], amplitude[kind]);
             }
-            if (memo != support_memos.end()) std::copy_n(maximum,2,memo->second.maximum);
+            if (active_memo) std::copy_n(maximum,2,active_memo->maximum);
         } else if (geometry.cached) for (const auto& entry : geometry.window) apply(entry, true, true);
         else for (auto event = geometry.left; event < geometry.right; ++event) {
             const auto value = geometry.weight(event, buy);
