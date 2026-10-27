@@ -692,7 +692,9 @@ class Calibration:
         from release_factor_computation_h0 import quota
         from _open5m_t1_storage import local_bytes
         system=quota()
-        hot,control=local_bytes(self.a.hot),local_bytes(self.a.control)
+        hot_root=Path('/tmp/wenjie-sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.hot
+        control_root=Path('/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.control
+        hot,control=local_bytes(hot_root),local_bytes(control_root)
         if system['available_bytes']<3*1024**3 or hot>16*1024**3 or control>64*1024**2:
             raise ValueError('SSE daily system/control/hot storage boundary failed')
         result=dict(system=system,hot_bytes=hot,control_bytes=control)
@@ -713,9 +715,12 @@ class Calibration:
         objects = client('wenjie')
         account = objects.account()
         system = quota()
-        control_bytes, hot_bytes = local_bytes(self.a.control), local_bytes(self.a.hot)
+        control_root=Path('/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.control
+        hot_root=Path('/tmp/wenjie-sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.hot
+        control_bytes, hot_bytes = local_bytes(control_root), local_bytes(hot_root)
         envelope = 8_000_000_000 if self.a.timing_only else 325_000_000_000
-        prefix = self.a.output.relative_to(MOUNT).as_posix()+'/'
+        retained_root=MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027' if self.a.timing_only else self.a.output
+        prefix = retained_root.relative_to(MOUNT).as_posix()+'/'
         known, count, token = 0, 0, None
         for _ in range(100):
             page = objects.page(prefix, token=token)
