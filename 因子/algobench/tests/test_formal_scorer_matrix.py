@@ -169,3 +169,41 @@ def test_complete_raw_engine_matrix_preserves_rows_audits_and_censoring(correcte
     assert matrix.cache_counts['aggregation_score_alignment_count'] == 1
     assert reference.cache_counts['aggregation_score_alignment_count'] == sum(
         row.status == 'computed' for row in reference.telemetry)
+
+
+@pytest.mark.parametrize('union_a', [False, True])
+@pytest.mark.parametrize('override', ['none', 'horizon', 'different'])
+def test_matrix_mechanisms_preserve_all_winner_counts_and_explicit_coverage(union_a, override):
+    from algobench.formal_consensus import FORMAL_SCORER_MEMBER_ORDER
+    from algobench.formal_proxy_bank import build_mechanism_evidence
+    rng = np.random.default_rng(137)
+    ids = np.arange(513, dtype=np.int64) + 2**60
+    scores = {name: pd.Series(rng.choice([0., .25, .5, 1., np.nan], len(ids)), index=ids)
+              for name in FORMAL_SCORER_MEMBER_ORDER}
+    masks = {name: rng.random(len(ids)) > .2 for name in scores}
+    bank = ScorerMatrix.from_outputs(ids, scores, masks, rng.random(len(ids)) > .1)
+    observed = None if override == 'none' else {
+        name: (bank.available[:, position] if override == 'horizon' else rng.random(len(ids)) > .3)
+        for position, name in enumerate(bank.names)}
+    reference = build_mechanism_evidence(ids, dict(bank), scorer_observable=observed,
+        raw_member_contract=True, union_a=union_a)
+    matrix = build_mechanism_evidence(ids, bank, scorer_observable=observed,
+        raw_member_contract=True, union_a=union_a)
+    for field in ('family_values', 'family_observable', 'union', 'observable'):
+        np.testing.assert_array_equal(getattr(reference, field), getattr(matrix, field))
+    assert reference.audit == matrix.audit
+
+
+def test_column_ordered_directional_matrix_keeps_individual_numpy_reductions():
+    from algobench.formal_aggregation import reduce_count_directional_matrix
+    from test_formal_proxy_bank import _aggregation_context
+    aggregation = _aggregation_context(('B', 'S', 'B', 'S') * 251)
+    rng = np.random.default_rng(13)
+    values = rng.uniform(-1., 1., (len(aggregation.order_id), 43))
+    result = reduce_count_directional_matrix(aggregation, values, minimum=-1., maximum=1.,
+        preserve_column_sum_order=True)
+    for side in ('buy', 'sell'):
+        mask = aggregation.count_base_mask & getattr(aggregation, side+'_side_mask')
+        expected = np.asarray([np.sum(values[mask, column], dtype=np.float64)
+            / aggregation.window_count for column in range(values.shape[1])])
+        np.testing.assert_array_equal(getattr(result, side).view(np.uint64), expected.view(np.uint64))

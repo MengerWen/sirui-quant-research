@@ -458,7 +458,7 @@ def build_algorithm_purpose_factors(
             passive_valid, aggressive_valid, recovery_valid & refresh_valid & passive_valid,
             withdrawal_valid, window_states, {"trigger_index_event_count": trigger_index.event_count,
             "retreat_source": retreat_source, "retreat_matched_edge_count": int(retreat_matched_edge_count or 0)},
-            compute_illiquidity=compute_illiquidity)
+            compute_illiquidity=compute_illiquidity, matrix_reduction=isinstance(scorer_scores, ScorerMatrix))
         from .formal_purpose_version_comparison import build_purpose_version_evidence
         reference = {"p34_maker_minus_taker": _historical_maker_taker_contrast(contributions,
             contributions["p17_counterflow_buy_liquidity"] + contributions["p18_counterflow_sell_liquidity"]),
@@ -544,13 +544,23 @@ def _raw_aligned(raw, order_ids):
 
 
 def _reduce_purposes_v2(aggregation, mechanisms, contributions, passive, aggressive,
-        passive_valid, aggressive_valid, refill_valid, withdrawal_valid, states, telemetry, *, compute_illiquidity=True):
+        passive_valid, aggressive_valid, refill_valid, withdrawal_valid, states, telemetry, *,
+        compute_illiquidity=True, matrix_reduction=False):
     """Reduce directional activities and contrasts against the same all-order axis."""
     base, denominator = aggregation.count_base_mask, float(aggregation.window_count)
     sides = {"buy": base & aggregation.buy_side_mask, "sell": base & aggregation.sell_side_mask}
     result = {}
-    for name in PURPOSE_FACTOR_IDS_V2:
-        if name in contributions:
+    names = tuple(name for name in PURPOSE_FACTOR_IDS_V2 if name in contributions)
+    if matrix_reduction:
+        from .formal_aggregation import reduce_count_directional_matrix
+        projection = reduce_count_directional_matrix(aggregation,
+            np.column_stack([contributions[name] for name in names]), minimum=-1., maximum=1.,
+            preserve_column_sum_order=True)
+        for position, name in enumerate(names):
+            for side in sides:
+                result[f'{name}__side_{side}'] = float(getattr(projection, side)[position])
+    else:
+        for name in names:
             for side, mask in sides.items():
                 result[f"{name}__side_{side}"] = _mean_all(contributions[name], mask, denominator)
     p01 = contributions["p01_maker_wide_spread"]

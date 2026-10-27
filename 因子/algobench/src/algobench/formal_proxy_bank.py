@@ -255,6 +255,35 @@ def _build_raw_member_evidence(ids, scorer_scores, scorer_observable, *, union_a
     values = np.zeros((len(ids), 4))
     observed = np.zeros_like(values, dtype=bool)
     winner_counts = {}
+    from .formal_scoring_workspace import ScorerMatrix
+    if isinstance(scorer_scores, ScorerMatrix):
+        if not np.array_equal(ids, scorer_scores.order_ids):
+            raise ValueError('scoring matrix order axis differs from mechanism context')
+        groups = [tuple(member for group in FORMAL_FAMILY_GROUPS[family] for member in group.members)
+                  for family in family_ids]
+        if union_a:
+            from .sse_visible_v3 import EXCLUDED_MEMBERS
+            groups = [tuple(name for name in group if name not in EXCLUDED_MEMBERS) for group in groups]
+        members = tuple(name for group in groups for name in group)
+        matrix = scorer_scores.contributions[:, [scorer_scores.column_index[name] for name in members]]
+        mask = np.ones(matrix.shape, dtype=bool)
+        if scorer_observable is not None:
+            for position, name in enumerate(members):
+                if name in scorer_observable:
+                    mask[:, position] = _aligned_observable(scorer_observable[name], ids)
+            matrix = np.where(mask, matrix, 0.)
+        starts = np.cumsum([0, *map(len, groups)])[:-1]
+        values = np.maximum.reduceat(matrix, starts, axis=1)
+        observed = np.logical_or.reduceat(mask, starts, axis=1)
+        for column, (start, group) in enumerate(zip(starts, groups, strict=True)):
+            winners = matrix[:, start:start+len(group)].argmax(axis=1)
+            counts = np.bincount(winners[values[:, column] > 0.], minlength=len(group))
+            winner_counts.update({name: int(counts[position]) for position, name in enumerate(group)})
+        return MechanismEvidence(order_ids=ids, family_ids=family_ids, family_values=values,
+            union=values.max(axis=1), observable=observed.any(axis=1), family_observable=observed,
+            audit={'definition': 'sse-visible-v3' if union_a else 'raw_observable_nested_max_63_v1',
+                'winner_counts': winner_counts, 'member_count': 57 if union_a else 63,
+                'coverage': float(np.mean(observed.any(axis=1))) if len(ids) else 0.})
     for column, family in enumerate(family_ids):
         members = tuple(member for group in FORMAL_FAMILY_GROUPS[family] for member in group.members)
         if union_a:

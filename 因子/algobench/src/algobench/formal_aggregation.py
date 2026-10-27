@@ -480,6 +480,7 @@ def reduce_count_directional_matrix(
     *,
     minimum: float = 0.0,
     maximum: float = 1.0,
+    preserve_column_sum_order: bool = False,
 ) -> CountDirectionalProjection:
     """Reduce many order contributions with one buy/sell grouped sum.
 
@@ -521,12 +522,14 @@ def reduce_count_directional_matrix(
             denominator=0.0,
         )
 
-    buy_sum = np.sum(
-        matrix[base & context.buy_side_mask], axis=0, dtype=np.float64
-    )
-    sell_sum = np.sum(
-        matrix[base & context.sell_side_mask], axis=0, dtype=np.float64
-    )
+    def side_sum(mask):
+        selected = matrix[mask]
+        if preserve_column_sum_order:
+            # Each member keeps NumPy's contiguous one-dimensional reduction order.
+            return np.sum(np.ascontiguousarray(selected.T), axis=1, dtype=np.float64)
+        return np.sum(selected, axis=0, dtype=np.float64)
+    buy_sum = side_sum(base & context.buy_side_mask)
+    sell_sum = side_sum(base & context.sell_side_mask)
     buy = buy_sum / denominator
     sell = sell_sum / denominator
     total = buy + sell
