@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import json
+import hashlib
 import math
 from typing import Iterable, Sequence
 
@@ -45,6 +46,21 @@ class DecisionBoundary:
 def _render(value):
     """精确编码可安全写入 JSON，保留大整数、嵌套值及缺失类别。"""
     return json.loads(_canonical_cell(value))
+
+
+def _discrete_identity(frame):
+    identity = frame_exactness_identity(frame)
+    # nullable/Arrow 整数的身份补充整数 buffer，避免通用 hash 转换经过浮点。
+    digest = hashlib.sha256(identity['values_sha256'].encode('ascii'))
+    for column in frame:
+        series = frame[column]
+        if pd.api.types.is_integer_dtype(series.dtype) or pd.api.types.is_bool_dtype(series.dtype):
+            unsigned = pd.api.types.is_unsigned_integer_dtype(series.dtype)
+            values = series.to_numpy(dtype='<u8' if unsigned else '<i8', na_value=0)
+            digest.update(str(column).encode('utf-8') + b'\0' + str(series.dtype).encode('utf-8') + b'\0')
+            digest.update(values.tobytes())
+            digest.update(np.packbits(series.isna().to_numpy(), bitorder='little').tobytes())
+    return dict(identity, schema_version='formal-discrete-tolerance-identity-v1', values_sha256=digest.hexdigest())
 
 
 def _relative_errors(x, y, median):
@@ -199,10 +215,14 @@ def frame_tolerance_comparison(
         else:
             discrete_names.append(column)
             # 递归身份保留嵌套 ID 和整数精度；不把对象浮点放入容差路径。
-            if frame_exactness_identity(a.to_frame()) == frame_exactness_identity(b.to_frame()):
-                continue
-            equal = np.fromiter((_canonical_cell(x) == _canonical_cell(y)
-                for x, y in zip(a, b)), dtype=bool, count=len(a))
+            if pd.api.types.is_integer_dtype(a.dtype) or pd.api.types.is_bool_dtype(a.dtype):
+                compared = a.array == b.array
+                if hasattr(compared, 'fillna'):
+                    compared = compared.fillna(False)
+                equal = np.asarray(compared, dtype=bool) | (null_a & null_b)
+            else:
+                equal = np.fromiter((_canonical_cell(x) == _canonical_cell(y)
+                    for x, y in zip(a, b)), dtype=bool, count=len(a))
             bad = missing | ~equal
             summary["value_mismatch"] = int(bad.sum())
             for i in np.flatnonzero(bad):
@@ -223,8 +243,8 @@ def frame_tolerance_comparison(
     if evidence.keys() - used:
         raise ValueError("boundary evidence must correspond to a discrete value difference")
     if discrete_names:
-        result["discrete_identities"] = dict(left=frame_exactness_identity(left[discrete_names]),
-                                              right=frame_exactness_identity(right[discrete_names]))
+        result["discrete_identities"] = dict(left=_discrete_identity(left[discrete_names]),
+                                              right=_discrete_identity(right[discrete_names]))
     defects = (result["schema_differences"] or result["float_differences"] or
                len(result["discrete_differences"]) != len(result["boundary_flips"]))
     result["status"] = "defect" if defects else "review_required" if result["boundary_flips"] else "passed"
@@ -239,7 +259,14 @@ def table_tolerance_comparison(left, right, **kwargs) -> dict:
         raise TypeError("table comparison requires Arrow tables or record batches")
     if not left.schema.equals(right.schema, check_metadata=False) or len(left) != len(right):
         return dict(schema_version=COMPARISON_SCHEMA, passed=False, status="defect", reason="schema_or_shape")
-    frames = [canonical_table_frame(table) for table in (left, right)]
+    frames = []
+    for table in (left, right):
+        frame = canonical_table_frame(table).reset_index(drop=True)
+        # pandas metadata 可把存储列恢复为 index；Arrow 表合同仍包含这些列。
+        for field in table.schema:
+            if field.name not in frame.columns:
+                frame[field.name] = pd.Series(table.column(field.name), dtype=pd.ArrowDtype(field.type))
+        frames.append(frame.loc[:, table.schema.names])
     result = frame_tolerance_comparison(*frames, **kwargs)
     a, b, alignment = _aligned_frames(*frames, tuple(kwargs.get("key_columns", ())), kwargs.get("ordered", True))
     if alignment is None:

@@ -146,3 +146,25 @@ def test_boundary_evidence_records_tie_break_keys(kind):
     evidence = DecisionBoundary('id', 0, kind, 0., 0., 0., 0., 0., ['time', 7], ['time', 8])
     result = frame_tolerance_comparison(pd.DataFrame(dict(id=[7])), pd.DataFrame(dict(id=[8])), boundaries=[evidence])
     assert result['status'] == 'review_required'
+
+
+def test_arrow_stored_index_columns_remain_in_row_contract_and_use_positional_alignment():
+    frame = pd.DataFrame(dict(score=[1., np.nan]),
+        index=pd.Index(np.array([2**63+1, 2**63+2], dtype=np.uint64), name='order_id'))
+    left = pa.Table.from_pandas(frame, preserve_index=True)
+    right = left.take(pa.array([1, 0]))
+    result = table_tolerance_comparison(left, right, key_columns=['order_id'], ordered=False)
+    assert result['passed'] and 'order_id' in result['columns']
+    changed = right.set_column(1, right.schema.field('order_id'), pa.array([2**63+3, 2**63+1], type=pa.uint64()))
+    assert not table_tolerance_comparison(left, changed, key_columns=['order_id'], ordered=False)['passed']
+
+
+def test_arrow_nullable_integer_index_does_not_round_large_identity_values():
+    frame = pd.DataFrame(dict(score=[1., 2.]),
+        index=pd.Index(pd.array([2**54+1, None], dtype='Int64'), name='order_id'))
+    left = pa.Table.from_pandas(frame, preserve_index=True)
+    right = left.set_column(1, left.schema.field('order_id'), pa.array([2**54+2, None], type=pa.int64()))
+    result = table_tolerance_comparison(left, right)
+    assert not result['passed']
+    assert result['discrete_differences'][0]['left']['value'] == 2**54+1
+    assert result['discrete_identities']['left'] != result['discrete_identities']['right']
