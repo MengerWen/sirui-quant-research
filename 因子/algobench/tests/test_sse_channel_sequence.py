@@ -12,6 +12,20 @@ from test_sse_order_flow import tables, book
 DAY = "2026-06-30"
 
 
+@pytest.mark.parametrize('dtype',['object','string','string[pyarrow]'])
+@pytest.mark.parametrize('missing',[False,True])
+def test_channel_dictionary_projection_keeps_original_string_and_equity_semantics(dtype,missing):
+    from algobench.sse_channel_sequence import _channel_code_projection,EQUITY_PREFIXES
+    values=[b'600001.SH','600001.SH','688001','11','abc']
+    source=pd.Series(values+([None,np.nan,pd.NA] if missing else []),dtype=dtype)
+    expected=source.astype(str).str.split('.').str[0].str.zfill(6)
+    codes,mask=_channel_code_projection(source)
+    pd.testing.assert_series_equal(codes,expected,check_names=False)
+    expected_mask=expected.str.startswith(EQUITY_PREFIXES)
+    pd.testing.assert_series_equal(pd.Series(mask,index=source.index).astype('boolean'),
+        expected_mask.astype('boolean'),check_names=False)
+
+
 def index(o, t, c, channel=5):
     return build_channel_index(t, o, c, day=DAY, channel_no=channel, code_version="synthetic-v1")
 

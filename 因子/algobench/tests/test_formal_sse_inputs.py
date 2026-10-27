@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 import pytest
 from algobench.formal_sse_inputs import context_plan, stock_row_identity, normalized_stock_rows, FIELDS
@@ -45,6 +46,17 @@ def test_normalization_rejects_truncated_quantities_and_required_field_gaps():
         normalized_stock_rows(left,tuple(left.columns),types)
     with pytest.raises(ValueError,match='missing'):
         normalized_stock_rows(left.drop(columns='seq'),tuple(left.columns),types)
+
+
+def test_unique_first_key_normalization_matches_full_lexicographic_contract():
+    frame=pd.DataFrame(dict(seq=np.array([2**54+3,2**54+1,2**54+2],dtype='int64'),
+        code=pd.Series(['600001.SH']*3,dtype='string'),price=[np.nan,-0.,1.]))
+    fields=tuple(frame.columns)
+    expected=frame.copy()
+    expected['code']=expected.code.map(lambda value:str(value).split('.')[0]).astype(frame.code.dtype)
+    expected=expected.sort_values(list(fields),kind='stable',na_position='last').reset_index(drop=True)
+    actual=normalized_stock_rows(frame,fields,frame.dtypes.to_dict())
+    pd.testing.assert_frame_equal(actual,expected,check_exact=True)
 
 
 def test_memory_loader_uses_bounded_gateway_and_keeps_context_codes(monkeypatch):

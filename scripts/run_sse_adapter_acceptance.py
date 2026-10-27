@@ -29,6 +29,7 @@ from algobench.event_windows import canonicalize_event_block, split_event_window
 from algobench.formal_event_replay import build_formal_event_replay
 from algobench.formal_factor_input import FactorInput
 from algobench.formal_worker_memory import reclaim_worker_memory
+from algobench.formal_sse_inputs import normalized_native_codes
 from algobench.sse_channel_sequence import build_channel_index, ChannelSequenceIndex, EQUITY_CLOCK
 from algobench.sse_public_adapter import build_public_input, public_order_facts as sse_facts
 from algobench.sse_reconstruction import depth_projection
@@ -149,16 +150,6 @@ def require_cache_integrity(error):
             ('historical baseline', 'source cache', 'reference shard', 'acceptance audit', 'quote source')):
         from audit_sse_native_certification_inputs import CacheIntegrityError
         raise CacheIntegrityError('STOP_CACHE_SHA256: '+str(error)) from error
-
-
-def normalized_native_codes(values):
-    def normalize(value):
-        return (value.decode() if isinstance(value,bytes) else str(value)).split('.')[0]
-    if values.empty or values.isna().any():
-        return values.map(normalize)
-    positions,labels=pd.factorize(values,sort=False)
-    codes=np.asarray([normalize(value) for value in labels],dtype=object)
-    return pd.Series(codes[positions],index=values.index)
 
 
 def read_certified_pages(paths):

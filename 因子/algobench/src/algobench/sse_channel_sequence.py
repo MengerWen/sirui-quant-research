@@ -166,6 +166,17 @@ class ChannelSequenceIndex:
         return result
 
 
+def _channel_code_projection(values):
+    text=values.astype(str)
+    if text.empty or text.isna().any():
+        codes=text.str.split('.').str[0].str.zfill(6)
+        return codes,codes.str.startswith(EQUITY_PREFIXES)
+    positions,labels=pd.factorize(text,sort=False)
+    normalized=pd.Series(labels,dtype=text.dtype).str.split('.').str[0].str.zfill(6)
+    codes=pd.Series(normalized.to_numpy()[positions],index=values.index,dtype=normalized.dtype)
+    return codes,normalized.str.startswith(EQUITY_PREFIXES).to_numpy()[positions]
+
+
 def build_channel_index(trade, order, cancel, *, day, channel_no,
                         input_sha256=None, code_version=None, cutoff="09:35:00", clock=CLOCK):
     """Build once from all securities of one channel, including pre-open context.
@@ -198,18 +209,22 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
                 raise ValueError("channel index requires one exchange date")
             f["data_time"] = ts
             f = f.loc[ts.lt(end)]
-        f["code"] = f.code.astype(str).str.split(".").str[0].str.zfill(6)
+        f['code'],equity=_channel_code_projection(f.code)
         if clock == EQUITY_CLOCK:
-            f = f.loc[f.code.str.startswith(EQUITY_PREFIXES)].copy()
+            f = f.loc[equity].copy()
         for n in ("seq", "channel_no", "order_id", "bid_id", "ask_id"):
             if n in f:
+                if f[n].dtype==np.dtype('int64'):
+                    continue
                 a = pd.to_numeric(f[n], errors="raise")
                 if a.isna().any() or (a != a.astype(np.int64)).any():
                     raise ValueError(f"invalid integer {n}")
                 f[n] = a.astype(np.int64)
         if "side" in f:
             f["side"] = f.side.fillna("").astype(str).str.upper()
-        f = f.drop_duplicates().sort_values("seq", kind="stable").reset_index(drop=True)
+        if not f.seq.is_unique:
+            f=f.drop_duplicates()
+        f = f.sort_values("seq", kind="stable").reset_index(drop=True)
         if f.seq.duplicated().any():
             raise ValueError(f"conflicting {name} channel message position")
         hasher.update(name.encode())

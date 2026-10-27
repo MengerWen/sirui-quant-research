@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 import time
+import numpy as np
 import pandas as pd
 
 from .paths import ensure_reuse_paths
@@ -64,13 +65,27 @@ def load_verified_equity_indices(root, day, *, source_sha256, expected_identitie
     return result
 
 
+def normalized_native_codes(values):
+    def normalize(value):
+        return (value.decode() if isinstance(value,bytes) else str(value)).split('.')[0]
+    if values.empty or values.isna().any():
+        return values.map(normalize)
+    positions,labels=pd.factorize(values,sort=False)
+    if any(not isinstance(value,(str,bytes)) for value in labels):
+        return values.map(normalize)
+    codes=np.asarray([normalize(value) for value in labels],dtype=object)
+    return pd.Series(codes[positions],index=values.index)
+
+
 def normalized_stock_rows(frame, fields, dtypes):
     if not set(fields).issubset(frame.columns):
         raise ValueError('SSE raw source is missing certified fields')
     result = frame.loc[:,list(fields)].copy()
-    result['code'] = result.code.map(lambda value:(value.decode() if isinstance(value,bytes) else str(value)).split('.')[0])
+    result['code'] = normalized_native_codes(result.code)
     for name in fields:
         before = result[name]
+        if before.dtype==pd.api.types.pandas_dtype(dtypes[name]):
+            continue
         converted = before.astype(dtypes[name])
         if not before.isna().equals(converted.isna()):
             raise ValueError('SSE dtype normalization changed a null mask')
@@ -79,7 +94,8 @@ def normalized_stock_rows(frame, fields, dtypes):
             if not (numeric.eq(converted) | (numeric.isna() & converted.isna())).all():
                 raise ValueError('SSE dtype normalization changed a numeric value')
         result[name] = converted
-    return result.sort_values(list(fields), kind='stable', na_position='last').reset_index(drop=True)
+    keys=[fields[0]] if fields and result[fields[0]].is_unique else list(fields)
+    return result.sort_values(keys, kind='stable', na_position='last').reset_index(drop=True)
 
 
 def stock_row_identity(frame, fields, dtypes):
