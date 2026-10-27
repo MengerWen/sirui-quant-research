@@ -6,7 +6,9 @@
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
 - 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
-- 服务器 worktree：尚未创建。计划分别使用 `/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027`，先核对容量、账户和 CPU 指令集，再稀疏检出。不更新两市场线的运行目录。
+- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027`，当前均为 `dfb967fb3789829ff78d840a62adc095a901da8a`、约 30 MiB。包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；未更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
+- 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
+- 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
 - 重计算和构建通过 `heavy_task` 串行；100 GiB scope、16 核账户总预算。输入只驻留公司服务器内存；持久结果只留有界派生比较、身份、计数、资源与编译凭证。
 - 模型配置及当前 `turn_context` 已核对为 `gpt-6.1-sol / xhigh`。本任务没有译文请求。
 
@@ -39,8 +41,49 @@ result = frame_tolerance_comparison(reference, candidate,
 assert result["passed"]  # review_required 同样不会通过此门
 ```
 
-本机实现已通过检查，准备提交。GitHub 推送、服务器同步与 Linux 验证尚未执行；实现 SHA 在提交后补记。服务器 worktree 均未创建。
+实现提交：`dfb967fb3789829ff78d840a62adc095a901da8a`，已进入本机 `main` 并推送；远端 `refs/heads/main` 已核对。初次 HTTPS 推送遇到 TLS EOF，单次使用 HTTP/1.1 完成，未修改 Git 配置。
 
-## E0、E2–E5 状态
+wenjie 指定提交在 `heavy_task`、16 核/100 GiB、swap 0 下通过 17 项 Linux 测试：测试 1.47 秒，命令活动墙钟 2.011535 秒，scope CPU 2.011803 秒、scope 墙钟 2.681650 秒、有效核 0.7502，内存峰值 168,038,400 字节、无 swap。测试是小规模串行比较，核利用率不代表原生重股并行表现。[guard 凭证](2026-10-27-pair-native-engine-evidence/wenjie-e1-guard-r01.json)记录实际解释器、源码版本和资源。
 
-配对生产者、消费者和配置盘点进行中；原生设计、实现及真实单股验收尚未完成。两市场全日函数剖析由市场线提供，E0–E2 不等待剖析。
+wangly 已同步本线稀疏 worktree；`heavy_task` 锁繁忙，guard 拒绝启动，未运行测试、未产生业务结果。此项排队，不阻塞后续本机工作。
+
+## E0：正式生产者和消费者
+
+### 配对链路与函数级复用决定
+
+| 模块、入口 | 输入与保留状态 | 输出、两市场配置及复用决定 |
+|---|---|---|
+| `formal_pairing._prepare_order_columns`、`_flatten_cancel_columns`、`_build_child_event_csr` | 生命周期、逐订单子事件；int64 身份、ns 时间、CSR 的消费量/成交计数前缀 | 逐股 `_OrderColumns`、`_CancelColumns`、CSR；两市场继续共用 Python 输入准备，不在 C++ 复制事件回放。 |
+| `_encode_segments`、`_prepare_spread_lookup`、`_prepare_pair_tick_projection` | 规范事件、撤单 prestate、冻结 quote 元数据；交易区段、价差和 tick 投影 | 保留现有区段与 tick 单位合同，传只读列数组给 C++。 |
+| `_iter_candidate_pair_windows`、`formal_pair_counts.complete_enumeration_counts` | 时间/seq 排序轴、同侧同区段索引；撤单连续/交错分片游标 | ns 窗口双端闭合；事件距离 `max(abs(seq差)-1,0)`；原始、基础拒绝、区段和缺失计数。完整枚举审计可用正交范围计数，不必实际扫描全部基础拒绝对。保留此计数算法及一般回退，迁移候选热循环。 |
+| `_candidate_record_batch`、`_evaluate_candidate_gates_vectorized` | 撤单和后继位置；同订单排除、同侧、后继提交因果、区段、qty 两参照、普通/特殊价格通道、child CSR | 按现行优先级计数；先数量/价格，再 overlap；cancel_first 或活着/成交过的 replace_first。输出 schema v5。数量平局选 cancelled；普通 lane 可没有硬价格上限；V 证书的 marketability=1。逐项移入原生热循环，现函数留作参照。 |
+| `formal_pair_stream.produce_pair_candidate_stream`、`_PairSinkDispatcher` | 逐股输入、投影列、门槛、sink；有界批、统计与事务状态 | 两市场共用生产入口；统计、begin/finish/abort 和观测性保留。当前能直接发送 `PairCandidateBatchView`，不要求编码 Arrow。原生开关接在本线入口。 |
+| `CalibrationObservabilitySink`、`PairStreamSummarySink` | 通过门槛的完整边；精确身份、计数、替换订单集合、支持数组 | H2 六核观测；生产科学收据、离散指纹。保留合同与有界状态；原生只替换计算，浮点跨版本用 E1 比较。 |
+| `PairScoreSignature`、`PairReductionPlan.from_parameter_specs`、`_score_view_signature_arrays`、`score_candidate_components` | sequence、数量参照、time/qty/price/marketability 的冻结尺度、幂和权重；按签名缓存 | time 为 wall/event 衰减乘积开方，qty 为 exp，price 区分 lane，再乘权重幂；单独签名 qty 门槛、display_only 保留。原生一次读取候选后处理全部签名；原标量/NumPy 路径均作参照。 |
+| `LocalBestPairReducer`、`ArrayLocalBestPairReducer` | 每个撤单锚的 score/time/replacement seq/ID 与胜出行 | 先 score 降序，再绝对时间差、后继 seq、ID 升序；完全并列保留先到者；最终按旧单/撤单 seq/后继 ID 排序。数组状态和有界胜出行布局复用，选择热循环迁移。 |
+| `_BoundedGroupReducer` | split/merge 锚、最多 `group_max_orders` 的局部候选、全局 first-seen 顺序 | 订单组及充分统计；两市场是否启用由冻结 plan 决定。保留排序和边界，迁移分组循环。 |
+| `_BurstReducer`、`_ArrayBurstReducer` | 图节点、并查集、组件 first-seen、几何归约、方向统计 | burst 连通组件证据；不按线程完成顺序归约。以数组实现为参照，移植同一遍历和归约顺序。 |
+| transform_reducers、`bind_context` | 原边、订单与撤单查表、market impact 与 depth、参数化 transform | 原生支持的 transform 批量处理；同一签名各 transform 独立错误状态、选择与输出顺序保留。Python transform 不可无声遗漏。 |
+| `ResponseBatchEvaluator.evaluate`、`ResponseReductionPlan`、`ResponseArrayLocalBestReducer` | 共享来源、响应查询缓存、kernel/action/rule/output 分组、range index；每个输出的胜出边/动作 | 响应来源构造、impact/template/action 评估及局部最优；按完整 compute_group 分组，保持 tie key 和科学明细。接口保留，热评估与归约逐项原生化。 |
+| `BboResponseInputs`、`BboResponseCollector`、`consume_zero_penalty_variants` | BBO 事件 ts/seq、订单生存期、pair action、公开动作、区间最大值、正边图或 support-only 状态 | own/opposite BBO 两类；沪市另有 px/act 两种公开变体，`_PublicDualVariantReducer` 共享窗口后分别收集。零惩罚 supports 和生产全局匹配均纳入，不把一种变体代替另一种。 |
+| `formal_bbo_range_index.BboRangeIndex`、`formal_bbo_interval.BboIntervalAccumulator`、`BboEdgeAccumulator` | 时间桶、层次最大值和 successor 上界、事件/替换单唯一边图 | 复用已有严格正边与上界算法；原生化遍历、去重及 winner tie key。全局图是输出所需状态，受内存预算约束。 |
+| `formal_structural_calibration.build_f40_candidates`、`_f40_*`、`formal_f40_candidates.linear_candidate_blocks` | 交易 episode、按侧排序的 L 单、搜索窗、价量特征与冻结尺度；首个后继 anchor | F40 正 W 边、best_W 与 wall/event/price 支持、独立匹配切片。复用 episode 准备；候选、打分和有界最佳/图状态迁移。 |
+| `_f42_best_responses`、`_range_top_two_edge_indices*` | 对应事件与候选范围、响应两优、时间/seq 和稳定键 | F42 边界与 tie 选择；生产 BBO 与结构路径共用合同，保留既有参照。 |
+| `_global_positive_matching_pairs`、`formal_sparse_assignment.rectangular_sparse_assignment`、BBO `.match` | 唯一正边、惩罚、节点编码、稳定独立连通图/切片 | 全局匹配节点 ID；复用现有密/稀疏算法和确定性顺序，不能以局部最佳替代全局匹配。C++ 接管同一图算法及稳定输出。 |
+| `formal_parallel_production_pairs`、`formal_parallel_structural_pairs`、`formal_memory_pairs` | 旧分片、SharedCompute 预约、股内输入/有界当前运行重放 | 输入准备、资源账本和可恢复事务复用；原生并行取代复制整股的打分分片；H2/H3 的当前运行重放预算耗尽仍完整重算。 |
+
+深市正式入口由 `formal_engine` 装配 PairReductionPlan，优化模式使用数组局部最佳和响应评估。沪市 `collect_kernels` 的 H2 使用观测 sink，`collect_structural` 的 H3 使用结构 plan、BBO support-only 和 staged F40；px/act 由 `_PublicDualVariantReducer` 或两个独立 reducer 提供。引擎线不改这两个市场装配文件；需要的配置接入写在集成需求中。
+
+### 成本依据与优先级
+
+001391/2024-12-30 旧单股证据版本为 `886f2a14def231e6e235b5362235da8335f56b01`：2,387,654,560 原始窗口对，694,214,003 门槛通过，692,866,228 overlap 后候选；8 个签名、11 个 transform、2 个 BBO spec、6 个 response output。该次记录的 pandas 构建/复制均为 0，不能把本任务收益归因于消除原路径上并未发生的 pandas 转换。
+
+单核 old 总 CPU 13,527.567 秒、墙钟 13,529.968 秒；`pair_score_derive` 累计墙钟 12,573.773 秒，约占单核主体 93%，但该计时包住了 `_consume_response_sources` 中的 BBO/响应评估，不能当作单独指数打分 CPU。其余嵌套墙钟包括 score_reduce 162.727、sink_finish 106.732、summary 80.707、枚举 21.366、overlap 21.039、encode 30.578 秒。计时有嵌套，不直接相加。原始 [单股记录](2026-10-26-production-pair-sharding-evidence/stock-baseline-001391-r02.json)保留完整计数与版本。
+
+深市 P75 日已有记录将配对全链约束在全日 CPU 的 10–15%；沪市 600584 记录为单股 CPU 22.8 秒、结构采集 18.5 秒、BBO 窗口约 8.7 秒。两者只是既有诊断；PLAN 4.2 全日 self-time 剖析尚未交付。因此先做枚举/门槛/多签名，reducer 暂按 BBO/响应、local-best、transform、分组/burst/F40/匹配的候选顺序安排，收到新剖析后按 self CPU 排序。
+
+E0 本身没有修改计算，组件前后 CPU 不适用；没有新增跨版本输出和边界翻转。E1 的提交与服务器位置见上节。E0 报告 SHA 在下一次里程碑补记。
+
+## E2–E5 状态
+
+原生设计、实现及真实单股验收尚未完成。两市场全日函数剖析由市场线提供，E0–E2 不等待剖析。
