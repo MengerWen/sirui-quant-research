@@ -130,7 +130,6 @@ def run_szse(args, settings, ledger):
     from algobench.formal_panel import FormalPanelConsumer, FORMAL_L2_COLUMNS_BY_TABLE, _dated_query_intervals
     from algobench.formal_evaluation_specs import load_formal_evaluation_specs
     from algobench.formal_engine import load_frozen_gate_bundle
-    from algobench.formal_corrected344_manifest import DEFAULT_SCOPE
     from algobench.formal_runtime_corrected344 import local_parameter_sources
     from algobench.replay_options import ReplayOptions
     from snapshot.query_plan import QueryPlan
@@ -148,29 +147,40 @@ def run_szse(args, settings, ledger):
         raise ValueError('acceptance stock is outside the point-in-time formal universe')
     with local_parameter_sources(sources):
         gate = load_frozen_gate_bundle(args.runtime,window_spec=window)
-    queries = []
-    item,read_timing = measured(lambda:read_matching_stock_input(query,code=args.code,
-        telemetry_sink=lambda value:queries.append(asdict(value))))
-    print(json.dumps(dict(phase='read_complete',date=args.date,code=args.code,input_rows=item.input_rows,queries=queries)),flush=True)
+    candidates = [ROOT/f'因子/algobench/configs/open5m_corrected_344_scope_v{version}.json' for version in (1,2,3)]
+    matching = [path for path in candidates if json.loads(path.read_bytes())['content_sha256']
+        == runtime['feature_scope_identity']['content_sha256']]
+    if len(matching) != 1: raise ValueError('runtime has no unique registered feature manifest')
+    manifest = matching[0]
+    method = int(json.loads(manifest.read_bytes())['schema_version'].rsplit('v',1)[1])
+    registry = ROOT/f'PLAN/factor_preregister_intraday_open5m_raw_bank_v{method+4}.yaml'
     with local_parameter_sources(sources):
         cfg = load_config(ROOT/'因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v8.yaml')
         def consumer(mode):
             return FormalPanelConsumer(cfg=cfg,output_root=args.hot/mode,
-                preregister_path=ROOT/'PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml',
-                feature_manifest_path=DEFAULT_SCOPE,frozen_parameters_path=args.runtime,phase='evaluation',
+                preregister_path=registry,
+                feature_manifest_path=manifest,frozen_parameters_path=args.runtime,phase='evaluation',
                 train_artifact_mode='sufficient',pair_scoring_mode='stream',event_replay_mode='fused',
                 response_execution_mode='optimized',capture_exactness_evidence=True,order_audit_storage='summary',
                 derived_scratch_root=args.hot/mode/'derived',derived_run_id='pair-native-single-stock',window_spec=window,
                 candidate_gate_config=gate.gate,frozen_gate_bundle_hash=gate.bundle_sha256,
                 replay_options=ReplayOptions(runtime['structural_calibration']['replay_options']['version'],True))
         modes = (['python'] if args.reference_only else ['native'] if args.bounded_python else ['python','native'])
-        rows,outputs = {},{}
+        rows,outputs,runners = {},{},{}
+        for mode in modes:
+            with pair_native_execution(settings if mode == 'native' else PairNativeExecution()):
+                runners[mode] = consumer(mode)
+                runners[mode].prepare_profile(None)
+        print(json.dumps(dict(phase='preflight_complete',manifest=str(manifest),registry=str(registry))),flush=True)
+        queries = []
+        item,read_timing = measured(lambda:read_matching_stock_input(query,code=args.code,
+            telemetry_sink=lambda value:queries.append(asdict(value))))
+        print(json.dumps(dict(phase='read_complete',date=args.date,code=args.code,input_rows=item.input_rows,queries=queries)),flush=True)
         for mode in modes:
             print(json.dumps(dict(phase='stock',mode=mode,date=args.date,code=args.code)),flush=True)
             active = settings if mode == 'native' else PairNativeExecution()
             with pair_native_execution(active),capture_pair_stream() as calls:
-                runner = consumer(mode)
-                runner.prepare_profile(item)
+                runner = runners[mode]
                 payload,timing = measured(lambda:runner(item).payload)
             if len(calls) != 1: raise ValueError('single-stock pair stream coverage differs')
             rows[mode] = dict(timing=timing,pair_timing=calls[0]['timing'],
@@ -185,7 +195,7 @@ def run_szse(args, settings, ledger):
             comparisons.append(dict(name='formal_output',**frame_tolerance_comparison(outputs['python'][0]['row'],outputs['native'][0]['row'])))
         bounded = bounded_pair_comparison(outputs['native'][1],settings) if args.bounded_python else None
         return dict(read=read_timing,queries=queries,modes=rows,comparisons=comparisons,bounded_python=bounded,
-            runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest(),runtime_content_sha256=runtime['bundle_content_sha256'])
+            runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest(),runtime_content_sha256=runtime['bundle_content_sha256'],feature_manifest=str(manifest),preregister=str(registry))
 
 
 def main():
