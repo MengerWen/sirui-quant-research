@@ -5,7 +5,7 @@
 ## 版本、隔离与资源
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
-- 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
+- 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；成果逐项进入共享 `main` 并推送。最终清理被执行策略拦截，检出保留，详见收尾凭证。
 - 服务器 detached 稀疏 worktree 均已完成验收并清理：`/tmp/wenjie-pair-engine-20261027` 最后运行版本为 `3e9448e0c71890c30562b5f93975bb8cdf4dd475`、构建 `native-build-r50`；`/tmp/wangly-pair-engine-20261027` 最后运行版本为 `80577d838029c7c779221c4c64f24714f47a8cf4`、构建 `native-build-r51`。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements 及实际导入所需的已登记证据；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
 - 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
 - 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
@@ -239,7 +239,7 @@ r58 进一步完成 P75 shared 最重的 300164 与 000988：同一真实输入�
 
 ### 检查总量及交付边界
 
-准备和检查累计超过 1 小时，已缩为受影响功能的最小检查；没有重复全套测试、冷热网格或全日取数。E4 的真实重股、当前 Python 300059、001391 完整 native 和有界逐值、最重股确定性均已完成；离散边界仍待用户审阅。真实 SSE、300059、最重股确定性及边界表随 `917cfd54ab33b8a6cd65ece8d9e1f1f484bf7f6c` 进入本机 main 并推送，完整 001391 配对检查点随 `640f08f6ff9d4b7e6fdc15ee3ea32a24ac689f82`、完整单股结果随 `0f9e222447c331d1f069fee6f5b6c94c087c7832` 发布；GitHub SHA 均已核对。当前剩余为本机 worktree 收尾、E5 集成说明。
+准备和检查累计超过 1 小时，已缩为受影响功能的最小检查；没有重复全套测试、冷热网格或全日取数。E4 的真实重股、当前 Python 300059、001391 完整 native 和有界逐值、最重股确定性均已完成；离散边界仍待用户审阅。真实 SSE、300059、最重股确定性及边界表随 `917cfd54ab33b8a6cd65ece8d9e1f1f484bf7f6c` 进入本机 main 并推送，完整 001391 配对检查点随 `640f08f6ff9d4b7e6fdc15ee3ea32a24ac689f82`、完整单股结果随 `0f9e222447c331d1f069fee6f5b6c94c087c7832` 发布；GitHub SHA 均已核对。两台服务器临时检出已清理。本机 worktree 因执行策略保留，是本次未清理项。
 
 ### 产物保留
 
@@ -253,14 +253,43 @@ wenjie 的最终三股 H2/H3 比较、有界 001391、精确 `native-build-r50` 
 
 2026-10-27 17:02 UTC 已清理本线 wangly worktree。删除前核对全部 3,372 个文件的属主、设备、大小、mtime、SHA、链接边界及运行引用；没有未提交源码，HEAD 已在 GitHub main 中。删除和移除 worktree 登记均未使用 force。原路径与 Git worktree 登记均已消失，删除后重新回读 retained-r55/r56/r63/r67 的全部 35 个保留文件和四份回执，SHA 一致。删除逻辑字节 501,329,901、清单分配字节 508,461,056，均属 tmpfs；系统盘载荷释放为 0，不把共享 tmpfs 可用量的变化归因于本任务。[清理计划](2026-10-27-pair-native-engine-evidence/wangly-cleanup-plan-r68.json.gz)、[结果凭证](2026-10-27-pair-native-engine-evidence/wangly-cleanup-result-r68.json)。
 
-2026-10-27 18:09 UTC 已按同一流程清理本线 wenjie worktree，核对 3,341 个文件、删除 923 个自有未跟踪文件后，用普通 `git worktree remove` 移除检出和登记；没有 force、独有提交或未保存源码。删除逻辑字节 229,859,112、清单分配字节 236,961,792，均属 tmpfs。删除后重新回读 retained-r70/r71/r73 的全部 16 个文件和三份回执，SHA 一致。[清理计划](2026-10-27-pair-native-engine-evidence/wenjie-cleanup-plan-r74.json.gz)、[结果](2026-10-27-pair-native-engine-evidence/wenjie-cleanup-result-r74.json)。两台的额外清理凭证暂存目录也已移除，持久凭证仍在各自公司存储的 cleanup 前缀。当前源码、精确构建、正式聚合及比较证据可恢复；旧试跑日志、旧二进制和重复检查点的原字节恢复义务已结束。本机 worktree 仍用于最后的交付说明。
+2026-10-27 18:09 UTC 已按同一流程清理本线 wenjie worktree，核对 3,341 个文件、删除 923 个自有未跟踪文件后，用普通 `git worktree remove` 移除检出和登记；没有 force、独有提交或未保存源码。删除逻辑字节 229,859,112、清单分配字节 236,961,792，均属 tmpfs。删除后重新回读 retained-r70/r71/r73 的全部 16 个文件和三份回执，SHA 一致。[清理计划](2026-10-27-pair-native-engine-evidence/wenjie-cleanup-plan-r74.json.gz)、[结果](2026-10-27-pair-native-engine-evidence/wenjie-cleanup-result-r74.json)。两台的额外清理凭证暂存目录也已移除，持久凭证仍在各自公司存储的 cleanup 前缀。当前源码、精确构建、正式聚合及比较证据可恢复；旧试跑日志、旧二进制和重复检查点的原字节恢复义务已结束。
 
 本机已按 SHA 清单普通删除 74 个自有中间文件，逻辑字节 11,688,737，没有使用 force；包括已由正式组件证据替代的调试记录、旧构建凭证、已发布报告的输入草稿和冻结参数重复副本。必要的 Windows 原始检查记录已压缩保留；冻结参数与 wenjie 的同名副本逐项 SHA 相同，现已随完整单股材料归档到 retained-r70。[本机清理计划](2026-10-27-pair-native-engine-evidence/local-intermediate-cleanup-plan-r69.json)、[结果](2026-10-27-pair-native-engine-evidence/local-intermediate-cleanup-result-r69.json)。系统实际分配空间变化未测量，不以逻辑字节替代。
 
 审阅 CSV 与本机清理 JSON 凭证按原始字节保存；目录内 `.gitattributes` 关闭这些文件的文本换行归一化。核对范围包括工作区文件和 Git blob，清理结果中的计划 SHA 对应原始计划字节。
+
+本机 worktree 的最终清理未执行。准备阶段核对根目录属主、9,311 个文件的大小/mtime/SHA、链接边界和进程命令引用，清单逻辑字节 557,766,529，剩余忽略文件为 410 个 Python/Numba 编译缓存及 pytest 元数据。随后 PowerShell 普通删除请求在工具创建进程前被拒绝，返回 `rejected: blocked by policy`；工具没有提供具体匹配规则或自动审批记录。只读复查确认 410 个文件、完整检出及 Git 登记仍在，实际删除为 0。当前审批策略为 `never`，没有可用的正式审批路径，默认权限和策略均未修改，检出保留。[准备清单](2026-10-27-pair-native-engine-evidence/local-worktree-cleanup-plan-r75.json.gz)、[含被拒命令的结果凭证](2026-10-27-pair-native-engine-evidence/local-worktree-cleanup-result-r75.json)已随 `23b63e1f8cda4d0f984fea156f772faba2e10860` 推送。
 
 ## 市场线接入约束
 
 集成由两市场线修改各自入口；本线没有改动 `formal_engine.py`、评分装配、聚合或市场定参编排。需要市场线在股票 worker 内显式构造 `PairNativeExecution(enabled=True, fused_stock=True, build_manifest=..., threads=..., ledger=现有共享账本, ...)`，通过 `pair_native_execution` 包住股票计算。构建身份可在该执行配置内读取 `current_native_library().identity`，纳入业务代码身份；评分 reducer 的结果也提供 `native_pair_engine.identity`，H2 没有评分 reducer 时使用前者。
 
 父任务、root、工作分区、借用索引和最终 NumPy 图的预约须一起进入原资源模型；股内原生并行不能与旧配对分片叠加。重股参数须按实际内存需求准入，不使用有损图上限。构建和库身份失败直接报错，关闭执行配置恢复 Python；不会静默切换或吞错。完整 344 列、沪市各级定参与最终三日端到端速度门由市场线在集成后执行，本任务没有运行这些流程。
+
+## E5：集成就绪
+
+引擎、共用比较器、构建入口和单股验收材料已可供两市场线集成审阅。接入基线为 main 的 `23b63e1f8cda4d0f984fea156f772faba2e10860`；完整 001391 验收材料提交为 `0f9e222447c331d1f069fee6f5b6c94c087c7832`，比较器初始交付为 `dfb967fb3789829ff78d840a62adc095a901da8a`。数值 C++ 源码最后变更于 `2dffd4ab34d9e63fb9f6f06658ae01bd0783171c`。本节交付后停下等待审阅。
+
+开关为 `PairNativeExecution.enabled`，默认 `False`；完整融合还需显式设置 `fused_stock=True`。在股票 worker 内通过 `pair_native_execution(settings)` 启用，传入 `build_manifest`、线程上限、现有共享账本及状态预算。关闭开关即可走保留的 Python 路径；切换配置后从整股入口重算。重股的实际预算见 E3，市场线须按账户总量准入，不能把单股验收配置直接复制到全部并发股票。归档全候选、内存全候选和可选候选 replay 配置继续显式使用 Python。
+
+构建由市场线在自己的已发布检出中执行，先核对容量，并纳入现有 `heavy_task`、16 核/100 GiB、swap 0 的 guard。以下命令创建新的构建目录，已有目录会拒绝覆盖：
+
+```bash
+source scripts/server-env.sh
+python scripts/build_pair_native.py --output-root "/tmp/$(id -un)-pair-native-$(git rev-parse --short=12 HEAD)"
+```
+
+将该目录的 `BUILD.json` 作为 `build_manifest`，同时保留 `.so`、`BUILD.log` 和 `THIRD_PARTY_NOTICE.txt`。ABI 为 1，GCC 15.2.0，冻结参数包含 `-O3 -std=c++20 -fno-fast-math -ffp-contract=off -march=x86-64 -mtune=generic -pthread`。两台实测 C++ 源码 SHA 均为 `da8b2478e5c79a967df811fe0f7e406c312bf42948439dd8fa6bba488aed0eb5`，库 SHA 均为 `37067d1d46a98b1bdf692cf3ab829ae0544b4cd1a41adae0b97e2e38a143bbb4`。精确构建可从 wenjie retained-r70 或 wangly retained-r63 恢复；加载时核对当前源码、库、ABI、冻结参数和许可文件身份。
+
+已验收范围：
+
+- E3 全部组件的合成对照，包括枚举/门槛、多签名、local、group、burst、标准/legacy/response transform、BBO、F40 候选/稀疏匹配和 F42 两优；固定分区的 1/4/8/16 线程输出逐位一致。
+- 沪市 600584、600667、600206 / 2026-06-30 的实际 H2 六核、H3 px/act、支持及权重、summary、special-gap、F40 事实和 lineage 均通过 E1，无离散翻转；各级定参归约由沪市线接续。
+- 深市 P75 四股及当前代码的 300059 完整两路径，覆盖配对 reducer 和实际 278 列正式输出；响应/BBO 近并列引起的离散与下游变化已逐例列出，保持待审。300164、300059 的选择归因后正式行全部通过 E1。
+- 001391 完整 native、16 项科学计数、内存和耗时已核对；同一真实输入的 32 个撤单、704,886 个原始窗口位置、66,088 个候选完成全部候选字段及 8 签名分量逐值核对。12 处响应翻转及 7,202 行 BBO 边/来源变化待审。完整 001391 正式行已保留，未进行完整 Python 浮点对照。
+- 真实 P75 五股（含最重的 300164）的单进程/单线程正序与双进程/多线程倒序结果字节一致，账本预约全部归还。
+
+开关继续默认关闭。P75 深市配对 CPU 增加约 15%–46%，沪市 H3 增加约 25%–36%；300059 配对 CPU 降低约 9.05%，001391 没有同版本全股 Python CPU 参照。当前不能据此宣称两市场总 CPU 或速度门已达标。边界翻转交用户审阅；市场线按上述接入约束完成全 344 列、各级归约和最终速度门。
+
+本机提交及 GitHub 推送逐项完成；两台服务器仅同步并运行过本线临时检出，现已清理。公司存储保留源均已回读核对。本机 `D:\MG\pair-native-engine-20261027` 因执行策略拦截而保留，属于明确的未清理项。本任务没有启动全日、正式 601 日运行或测速运行。
