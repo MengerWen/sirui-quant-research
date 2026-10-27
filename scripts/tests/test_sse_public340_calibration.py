@@ -88,12 +88,29 @@ def test_speed_comparison_rejects_signed_zero_and_changed_value_types():
     assert same_bits({'x':[1,2.]},{'x':[1,2.]})
 
 
+def test_speed_estimate_uses_only_filled_slots_after_initial_supply():
+    from benchmark_sse_h2_h3_speed import steady_effective_cores,proportional_backtest
+    samples=[dict(active_seconds=float(i),cpu_seconds=float(4*i)) for i in range(11)]
+    times=[dict(started_active_seconds=0.,ended_active_seconds=7.,compute_started_active_seconds=2.),
+        dict(started_active_seconds=1.,ended_active_seconds=9.,compute_started_active_seconds=3.)]
+    measured=steady_effective_cores(samples,times,inflight=2)
+    assert measured['seconds']==5. and measured['effective_cores']==4.
+    assert proportional_backtest([1.,2.,3.],[3.,6.,9.])['maximum_absolute_relative_error']==0.
+
+
 def test_checkpoint_compatibility_preserves_every_consumed_scorer_body():
     source='def score_response_template():\n return 1\ndef score_aggressive_burst():\n return 2\n'
     template=source.replace('return 1','return 3')
     changed=source.replace('return 2','return 3')
     assert job.calibration_scorer_ast(source)==job.calibration_scorer_ast(template)
     assert job.calibration_scorer_ast(source)!=job.calibration_scorer_ast(changed)
+
+
+def test_coordinator_checkpoint_rejects_science_changes_and_ignores_clock_only_fields():
+    source='def stock_worker(code):\n row={"quantity":1}\n return row\n'
+    timed=source.replace(' return row',' mark=clock()\n row["d9_seconds"]=clock()-mark\n return row')
+    assert job.coordinator_scientific_ast(source)==job.coordinator_scientific_ast(timed)
+    assert job.coordinator_scientific_ast(source)!=job.coordinator_scientific_ast(source.replace(':1',':2'))
 
 
 def test_external_cpu_and_memory_lease_is_released_on_failure(tmp_path):

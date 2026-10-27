@@ -207,13 +207,65 @@ def compare(args):
         if not same_bits(publication.read_json(roots[0]/field),publication.read_json(roots[1]/field)):
             raise ValueError('date reduction differs')
     for a,b in zip(structures[0]['f40_stages']['stages'],structures[1]['f40_stages']['stages']):
-        if not same_bits(a['quantiles'],b['quantiles']):
+        if not same_bits({k:v for k,v in a.items() if k!='daily_receipt_hashes'},
+                {k:v for k,v in b.items() if k!='daily_receipt_hashes'}):
             raise ValueError('F40 stage quantiles differ')
+        stage=a['stage']
+        for day in dates:
+            paths=[root/'f40/f40_stages'/stage/('date='+day) for root in roots]
+            records=[publication.read_json(path/'receipt.json') for path in paths]
+            for field in ('schema_version','stage','facts_sha256','parameters','identity_sha256','eligible','counts','completed_stocks'):
+                if not same_bits(records[0][field],records[1][field]):
+                    raise ValueError('F40 stage scientific receipt differs: '+stage+'/'+day+'/'+field)
+            with tempfile.TemporaryDirectory(prefix='f40-bit-compare-',dir=HOT) as temporary:
+                files=[]
+                for i,(path,record) in enumerate(zip(paths,records)):
+                    local=Path(temporary)/str(i)
+                    publication.stage_verified(path/'supports.npz',local,
+                        expected_sha256=record['support_sha256'],maximum_bytes=4*1024**3)
+                    files.append(local)
+                    audit=Path(temporary)/(str(i)+'.jsonl')
+                    publication.stage_verified(path/'stock_audit.jsonl',audit,
+                        expected_sha256=record['audit_sha256'],maximum_bytes=64*1024**2)
+                with np.load(files[0],allow_pickle=False) as left,np.load(files[1],allow_pickle=False) as right:
+                    if set(left.files)!=set(right.files) or any(left[key].dtype!=right[key].dtype
+                            or left[key].shape!=right[key].shape or left[key].tobytes()!=right[key].tobytes() for key in left.files):
+                        raise ValueError('F40 stage support bits differ: '+stage+'/'+day)
+                audits=[[{key:value for key,value in json.loads(line).items() if key not in
+                    ('worker_pid','worker_process_peak_rss_bytes','worker_wall_seconds')}
+                    for line in (Path(temporary)/(str(i)+'.jsonl')).read_text().splitlines()] for i in range(2)]
+                if not same_bits(*audits):
+                    raise ValueError('F40 stock scientific audit differs: '+stage+'/'+day)
+            checks.append(dict(phase='f40_'+stage,date=day,passed=True))
     result=signed(dict(passed=True,baseline=args.baseline,candidate=args.candidate,checks=checks,
         covered=['stock_values_weights','input_multiset','support_identity','f40_facts','date_and_period_reductions',
             'six_kernels','eight_groups','runtime_values','scientific_counts']))
     persist(args.candidate+'-comparison.json',result)
     print(json.dumps(result),flush=True)
+
+
+def steady_effective_cores(samples,times,*,inflight):
+    if not samples or not all('started_active_seconds' in row for row in times):
+        raise ValueError('overlap projection requires sampled phase CPU and day boundaries')
+    beginning=min(row['compute_started_active_seconds'] for row in times)
+    seconds=cpu=0.
+    for left,right in zip(samples,samples[1:]):
+        midpoint=(left['active_seconds']+right['active_seconds'])/2
+        if midpoint<beginning or sum(row['started_active_seconds']<=midpoint<row['ended_active_seconds'] for row in times)!=inflight:
+            continue
+        seconds+=right['active_seconds']-left['active_seconds']
+        cpu+=right['cpu_seconds']-left['cpu_seconds']
+    if seconds<1 or cpu<=0:
+        raise ValueError('filled pipeline has insufficient steady-state evidence')
+    return dict(seconds=seconds,cpu_seconds=cpu,effective_cores=min(16.,cpu/seconds),
+        boundary='after_first_compute_start_and_all_day_slots_occupied')
+
+
+def proportional_backtest(proxies,observed):
+    x,y=np.asarray(proxies,float),np.asarray(observed,float)
+    errors=[((y.sum()-y[i])/(x.sum()-x[i])*x[i])/y[i]-1 for i in range(len(x))]
+    return dict(pearson=float(np.corrcoef(x,y)[0,1]),leave_one_out_relative_errors=errors,
+        maximum_absolute_relative_error=max(abs(value) for value in errors))
 
 
 def project(args):
@@ -223,39 +275,64 @@ def project(args):
     proxies={row['date']:float(row['proxy']) for row in workload['days']}
     dates=result['dates']
     ratio=workload['full_proxy_total']/sum(proxies[day] for day in dates)
+    root=OUTPUT/args.candidate
+    sql_limit=publication.read_json(root/'account_sql.json')['limit']
+    if sql_limit==2:
+        sql_rows=37_403_528
+        sql_seconds=104.0188916158
+    else:
+        grade=publication.read_json(OUTPUT/('sql-grade-'+str(sql_limit)+'.json'))
+        sql_rows=sum(row['rows'] for row in grade['records'])
+        sql_seconds=sum(row['seconds'] for row in grade['records'])
+    cold_throughput=sql_rows/sql_seconds
     phases={}
-    cold_by_day={}
     for phase in ('kernel','structural'):
-        rows=[publication.read_json(OUTPUT/args.candidate/phase/day/'receipt.json') for day in dates]
+        rows=[publication.read_json(root/phase/day/'receipt.json') for day in dates]
         times=[row['timing'] for row in rows]
-        if phase=='kernel':
-            cold_by_day={row['date']:row['timing']['extraction']['elapsed_seconds'] for row in rows}
-        cold_adjustment=(sum(cold_by_day[row['date']]-row['extraction']['elapsed_seconds'] for row in times)*ratio
-            if phase=='structural' else 0.)
         cpu=sum(row['day_cpu_seconds'] for row in times)*ratio
         extract=sum(row['extraction']['elapsed_seconds'] for row in times)*ratio
-        wall=sum(row['active_wall_seconds'] for row in rows)*ratio+cold_adjustment
+        cold_extract=sum(row['raw_rows'] for row in times)*ratio/cold_throughput
+        phase_timing=publication.read_json(root/(phase+'_phase_timing.json'))
+        overlap=phase_timing['overlap_days']
+        serial=sum(max(0,row['active_wall_seconds']-row['timing']['extraction']['elapsed_seconds']
+            -row['timing']['clock']['wall_seconds']-row['timing']['compute']['wall_seconds']) for row in rows)*ratio
+        control=sum(phase_timing.get('per_date_control_seconds',[]))*601/len(dates)
+        longest=max(row['longest_stock_seconds'] for row in times)
+        if overlap==1:
+            steady=dict(effective_cores=cpu/(sum(row['active_wall_seconds'] for row in rows)*ratio))
+            wall=sum(row['active_wall_seconds'] for row in rows)*ratio+max(0,cold_extract-extract)+control
+            edge=0.
+        else:
+            pipeline=publication.read_json(root/'pipelines'/(phase+'.json'))
+            steady=steady_effective_cores(pipeline['samples'],times,inflight=overlap)
+            edge=max(row['extraction']['elapsed_seconds']+row['clock']['wall_seconds'] for row in times)+longest
+            wall=max(cpu/steady['effective_cores'],cold_extract,serial)+control+edge
         measured_cpu=[row['day_cpu_seconds'] for row in times]
         phases[phase]=dict(cpu_seconds=cpu,compute_lower_bound_seconds=cpu/16,
-            extraction_wall_seconds=extract,measured_wall_extrapolation_seconds=wall,
-            second_pass_cold_adjustment_seconds=cold_adjustment,
-            effective_cores=sum(measured_cpu)/sum(row['active_wall_seconds'] for row in rows),
-            measured_cpu_proxy_pearson=float(np.corrcoef([proxies[day] for day in dates],measured_cpu)[0,1]),
-            serial_residual_seconds=max(0,wall-extract-sum(row['compute']['wall_seconds'] for row in times)*ratio),
-            longest_observed_stock_seconds=max(row['longest_stock_seconds'] for row in times),dates=dates)
-    followup=publication.read_json(OUTPUT/args.candidate/'f40_timing.json')['seconds']
-    followup+=publication.read_json(OUTPUT/args.candidate/'structural_freeze_timing.json')['seconds']
-    followup+=publication.read_json(OUTPUT/args.candidate/'kernel_freeze_timing.json')['seconds']
-    daily_wall=sum((phase['measured_wall_extrapolation_seconds']-phase['second_pass_cold_adjustment_seconds'])/ratio for phase in phases.values())
-    fixed=max(0,result['active_wall_seconds']-daily_wall-followup)
+            measured_extraction_wall_seconds=extract,cold_extraction_wall_seconds=cold_extract,
+            measured_wall_extrapolation_seconds=wall,overlap_days=overlap,steady=steady,
+            cpu_proxy_backtest=proportional_backtest([proxies[day] for day in dates],measured_cpu),
+            serial_residual_seconds=serial,per_date_control_seconds=control,fill_and_drain_seconds=edge,
+            longest_observed_stock_seconds=longest,dates=dates)
+    followup=publication.read_json(root/'f40_timing.json')['seconds']
+    followup+=publication.read_json(root/'structural_freeze_timing.json')['seconds']
+    followup+=publication.read_json(root/'kernel_freeze_timing.json')['seconds']
+    actual_phase_wall=sum(publication.read_json(root/(phase+'_phase_timing.json'))['active_wall_seconds'] for phase in phases)
+    fixed=max(0,result['active_wall_seconds']-actual_phase_wall-followup)
     estimate=sum(phase['measured_wall_extrapolation_seconds'] for phase in phases.values())+followup*601/len(dates)+fixed
+    f40_cpu=publication.read_json(root/'f40_timing.json').get('cpu_seconds')
+    lower=sum(phase['compute_lower_bound_seconds'] for phase in phases.values())
+    if f40_cpu is not None:
+        lower+=f40_cpu*601/len(dates)/16
     out=signed(dict(schema_version='sse-h2-h3-speed-projection-v1',attempt=args.candidate,
-        method='full_L1_num_trades_ratio_for_passes_date_count_for_reductions_and_F40',
+        method='proxy_CPU_filled_pipeline_effective_cores_cold_SQL_date_count_followup',
         proxy_scale=ratio,phases=phases,followup_measured_seconds=followup,
         followup_extrapolated_seconds=followup*601/len(dates),fixed_seconds=fixed,
         full_period_wall_seconds=estimate,full_period_wall_hours=estimate/3600,
-        lower_bound_seconds=sum(phase['compute_lower_bound_seconds'] for phase in phases.values()),
-        passed=estimate<=43200,second_pass_extraction_cache='repeat_date_read_requires_cold_adjustment'))
+        lower_bound_seconds=lower,f40_cpu_in_lower_bound=f40_cpu is not None,
+        gap_to_compute_lower_bound_seconds=estimate-lower,
+        sql_limit=sql_limit,cold_rows_per_second=cold_throughput,
+        passed=estimate<=43200,second_pass_extraction_cache='repeat_read_measured_cold_throughput_applied_to_both_passes'))
     persist(args.candidate+'-projection.json',out)
     print(json.dumps(out),flush=True)
 

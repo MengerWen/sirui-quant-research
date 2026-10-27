@@ -9,6 +9,7 @@ from copy import copy
 from dataclasses import asdict
 import gc
 import hashlib
+from functools import lru_cache
 import json
 import math
 import multiprocessing
@@ -16,6 +17,7 @@ import os
 from pathlib import Path
 import runpy
 import subprocess
+import threading
 import time
 import traceback
 from types import SimpleNamespace
@@ -53,6 +55,31 @@ SCOPE = '4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666'
 STATE = {}
 DAY_CONTEXT = {}
 ORIGINAL_CHANNEL_WORKER = adapter.channel_worker
+from algobench.audits.server_inputs import bounded as BOUNDED_INPUTS
+ORIGINAL_BOUNDED_READER = BOUNDED_INPUTS._read_one
+
+
+class PhaseSampler:
+    def __init__(self):
+        self.stop=threading.Event()
+        self.samples=[]
+        self.thread=threading.Thread(target=self.sample,daemon=True)
+
+    def sample(self):
+        while True:
+            value=adapter.scope_sample()
+            self.samples.append(dict(active_seconds=value['wall'],cpu_seconds=value['cpu_seconds'],
+                memory_bytes=value['memory_bytes']))
+            if self.stop.wait(.25):
+                return
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self,*error):
+        self.stop.set()
+        self.thread.join()
 
 
 @contextmanager
@@ -141,6 +168,11 @@ def collect_day_process(task):
     campaign.identity=ctx['identity']
     phase,day,codes=task
     try:
+        from algobench.audits.server_inputs import Budget
+        BOUNDED_INPUTS._read_one=ORIGINAL_BOUNDED_READER
+        budget=Budget(args.control/'query-budget'/phase/day)
+        budget.value['XSHG'].update(max_queries=300,max_bytes=8_000_000_000)
+        budget.install('sse-public340-'+phase+'-day')
         return campaign.collect_day(phase,day,codes,ctx['catalog'],ctx['scales'])
     except BaseException:
         ctx['stop'].set()
@@ -181,6 +213,37 @@ def calibration_scorer_ast(source,ignored_functions=('score_response_template',)
         if isinstance(node, ast.ImportFrom) and node.module=='formal_response_templates':
             node.names=[item for item in node.names if item.name not in ('THETA_PRICE_TICKS','THETA_MARKETABILITY_TICKS')]
     return ast.dump(tree,include_attributes=False)
+
+
+def coordinator_scientific_ast(source):
+    selected={'stock_worker','monitor_censoring','make_pack','freeze_kernels','freeze_structural','SpecialGapSink'}
+    tree=ast.parse(source)
+    nodes=[node for node in ast.walk(tree) if isinstance(node,(ast.FunctionDef,ast.ClassDef)) and node.name in selected]
+    class RemoveTiming(ast.NodeTransformer):
+        def visit_Assign(self,node):
+            if any(isinstance(target,ast.Name) and target.id=='mark' or isinstance(target,ast.Subscript)
+                    and isinstance(target.slice,ast.Constant) and isinstance(target.slice.value,str)
+                    and target.slice.value.endswith('_seconds') for target in node.targets):
+                return None
+            return self.generic_visit(node)
+        def visit_Call(self,node):
+            node.keywords=[item for item in node.keywords if item.arg is None or not item.arg.endswith('_seconds')]
+            return self.generic_visit(node)
+        def visit_Expr(self,node):
+            call=node.value
+            if (isinstance(call,ast.Call) and isinstance(call.func,ast.Attribute) and call.func.attr=='publish'
+                    and call.args and isinstance(call.args[0],ast.Constant)
+                    and str(call.args[0].value).endswith('_timing.json')):
+                return None
+            return self.generic_visit(node)
+    return ast.dump(RemoveTiming().visit(ast.Module(body=nodes,type_ignores=[])),include_attributes=False)
+
+
+@lru_cache(maxsize=None)
+def coordinator_scientific_sha(revision=None):
+    source=(Path(__file__).read_text(encoding='utf8') if revision is None else
+        subprocess.check_output(['git','show',revision+':scripts/run_sse_public340_calibration.py'],cwd=REPO,text=True,encoding='utf8'))
+    return hashlib.sha256(coordinator_scientific_ast(source).encode()).hexdigest()
 
 
 def compatible_kernel_checkpoint(prior,current):
@@ -298,19 +361,25 @@ def stock_worker(code):
         if phase == 'kernel':
             entry = {}
             gap = SpecialGapSink()
+            mark=active_monotonic()
             row['kernel'] = collect_kernels(value, window_spec=SPEC, quote=quote,
                 config=STATE['config'], marketability_out=entry, diagnostic_sinks=(gap,))
+            row['kernel_collect_seconds']=active_monotonic()-mark
             row['special_positive_gap_edges'] = gap.count
             row['supports'] = {'theta_marketability_ticks': entry['sample'].support}
         else:
             telemetry = {}
+            mark=active_monotonic()
             result, facts, lineage, variants = collect_structural(value, window_spec=SPEC, quote=quote,
                 scales=STATE['scales'], f40_source_path=STATE['hot']/'f40_sources'/f'{code}.parquet',
                 telemetry_out=telemetry, method_version=3)
+            row['structural_collect_seconds']=active_monotonic()-mark
             row.update(supports=dict(result.supports), variants=variants, f40_source=facts,
                 lineage=lineage, collector_seconds=dict(result.telemetry.collector_seconds), execution=telemetry)
             row['special_positive_gap_edges'] = telemetry['special_positive_gap_edges']
+            mark=active_monotonic()
             row['censoring'] = monitor_censoring(value, STATE['scales'])
+            row['d9_seconds']=active_monotonic()-mark
         if row['special_positive_gap_edges']:
             raise ValueError('SSE special lane has positive-gap edges')
         row['support_identity'] = {name: support_identity(run) for name, run in row['supports'].items()}
@@ -426,6 +495,10 @@ class Calibration:
                 and receipt.get('execution_scientific_code_sha256')!=self.scientific_code()['content_sha256']):
             raise ValueError('compatibility proof admits only the collected kernel checkpoints')
         check_signed(receipt)
+        coordinator=receipt.get('coordinator_scientific_sha256') or coordinator_scientific_sha(
+            receipt.get('executed_revision','9411eed33aa39525f53c74f2cbb3d571540bf802'))
+        if coordinator!=coordinator_scientific_sha():
+            raise ValueError('completed day coordinator science differs')
         if receipt['identity_sha256'] != self.identity['content_sha256']:
             raise ValueError('completed day belongs to different science')
         for item in receipt['artifacts'].values():
@@ -469,6 +542,7 @@ class Calibration:
             stop_event=getattr(self.a,'stop_event',None))
         weights = {code: sum(len(raw.table_frames[name].get(code, ())) for name in FIELDS) for code in codes}
         ordered = sorted(codes, key=lambda code: (-weights[code], code))
+        compute_started=active_monotonic()
         if resource_ledger is None:
             rows, compute = adapter.pool_run(measured_stock_worker, ordered,
                 budget=self.a.day_timeout_seconds, max_workers=self.a.workers)
@@ -486,6 +560,7 @@ class Calibration:
                 if k not in ('supports','variants')} for row in rows], telemetry=telemetry))
             raise
         after = adapter.scope_sample()
+        compute_ended=active_monotonic()
         STATE = {}
         del raw, clocks
         gc.collect()
@@ -517,6 +592,8 @@ class Calibration:
                     if key not in ('supports','variants','f40_source')})
             artifacts['stocks'] = self.publish(Path(phase)/day/'stocks.json', science_rows)
             timing = dict(date=day, phase=phase, extraction=telemetry, clock=clock_timing, compute=compute,
+                started_active_seconds=start,compute_started_active_seconds=compute_started,
+                compute_ended_active_seconds=compute_ended,ended_active_seconds=active_monotonic(),
                 extraction_cpu_seconds=extraction['cpu_seconds']-before['cpu_seconds'],
                 day_cpu_seconds=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-tree_cpu_before,
                 cpu_boundary='completed_day_process_tree',
@@ -525,6 +602,7 @@ class Calibration:
                 raw_rows=sum(item['retained_rows'] for item in telemetry['tables']))
             receipt = signed(dict(schema_version='sse-public340-calibration-day-v1', date=day, phase=phase,
                 executed_revision=self.a.expected_revision,
+                coordinator_scientific_sha256=coordinator_scientific_sha(),
                 execution_scientific_code_sha256=self.scientific_code()['content_sha256'],
                 identity_sha256=self.identity['content_sha256'], artifacts=artifacts,
                 expected_stock_days=len(codes), passed_stock_days=len(good),
@@ -582,22 +660,23 @@ class Calibration:
                 future=None if existing[day] is not None else pool.submit(collect_day_process,(phase,day,members[day]))
                 tail()
                 return existing[day] if future is None else future.result()
-            iterator=pipeline.map(dates,collect)
-            try:
-                for result in iterator:
-                    if result.error is not None:
-                        raise result.error
-                    receipt=result.value
-                    if existing[receipt['date']] is None:
-                        self.publish(Path(phase)/receipt['date']/'receipt.json',receipt)
-                    yield receipt
-            finally:
-                stop.set()
-                iterator.close()
-                self.publish(Path('pipelines')/(phase+'.json'),dict(peak_days=pipeline.peak_days,
-                    dispatched=pipeline.dispatched,delivered=pipeline.delivered,unaccepted=pipeline.unaccepted,
-                    resource_ledger=ledger_path,raw_memory_limit_bytes=16*1024**3,
-                    compute_memory_limit_bytes=64*1024**3))
+            with PhaseSampler() as sampler:
+                iterator=pipeline.map(dates,collect)
+                try:
+                    for result in iterator:
+                        if result.error is not None:
+                            raise result.error
+                        receipt=result.value
+                        if existing[receipt['date']] is None:
+                            self.publish(Path(phase)/receipt['date']/'receipt.json',receipt)
+                        yield receipt
+                finally:
+                    stop.set()
+                    iterator.close()
+            self.publish(Path('pipelines')/(phase+'.json'),dict(peak_days=pipeline.peak_days,
+                dispatched=pipeline.dispatched,delivered=pipeline.delivered,unaccepted=pipeline.unaccepted,
+                resource_ledger=ledger_path,raw_memory_limit_bytes=16*1024**3,
+                compute_memory_limit_bytes=64*1024**3,samples=sampler.samples))
 
     def incremental_capacity(self, receipts):
         from release_factor_computation_h0 import quota
@@ -617,6 +696,7 @@ class Calibration:
         return result
 
     def capacity(self, *, completed=0, receipts=()):
+        started=active_monotonic()
         from cleanup_s3_retired_trials import client
         from release_factor_computation_h0 import quota
         from _open5m_t1_storage import local_bytes
@@ -655,6 +735,7 @@ class Calibration:
             result[phase] = dict(written_bytes=size, forecast_bytes=forecast, envelope_bytes=limit)
             if size>limit or (forecast is not None and forecast>limit):
                 raise ValueError('SSE calibration five-date forecast exceeds envelope')
+        result['active_wall_seconds']=active_monotonic()-started
         return result
 
     def freeze_kernels(self, dates, receipts):
@@ -763,6 +844,7 @@ class Calibration:
         values = None
         for phase,receipts in (('kernel',kernel_receipts),('structural',structural_receipts)):
             phase_before,phase_start=adapter.scope_sample(),active_monotonic()
+            control_seconds=[]
             if phase=='structural' and self.a.timing_only:
                 if self.a.engineering_kernel is None or sha(self.a.engineering_kernel)!=self.a.engineering_kernel_sha256:
                     raise ValueError('timing requires a signed engineering kernel source')
@@ -773,6 +855,7 @@ class Calibration:
             iterator=self.iter_days(phase,dates,members,catalog,values)
             try:
                 for receipt in iterator:
+                    control_start=active_monotonic()
                     day=receipt['date']
                     receipts.append(receipt)
                     if phase=='structural':
@@ -784,22 +867,25 @@ class Calibration:
                     self.publish('daily_capacity.json',self.incremental_capacity(kernel_receipts+structural_receipts))
                     if len(receipts)%50==0 or day==dates[-1] or len(receipts)==5:
                         self.publish('capacity.json',self.capacity(completed=len(receipts),receipts=kernel_receipts+structural_receipts))
+                    control_seconds.append(active_monotonic()-control_start)
             finally:
                 iterator.close()
             phase_after=adapter.scope_sample()
             self.publish(phase+'_phase_timing.json',dict(active_wall_seconds=active_monotonic()-phase_start,
                 cpu_seconds=phase_after['cpu_seconds']-phase_before['cpu_seconds'],
-                overlap_days=self.a.overlap_days,completed_dates=dates))
+                overlap_days=self.a.overlap_days,completed_dates=dates,
+                per_date_control_seconds=control_seconds))
             if phase=='kernel':
                 values,kernel,kernel_reference = self.freeze_kernels(dates,receipts)
         from calibrate_open5m_f40_stages import calibrate_f40_stages
-        stage_start = active_monotonic()
+        stage_start,stage_cpu = active_monotonic(),adapter.scope_sample()['cpu_seconds']
         stages = calibrate_f40_stages(output_root=self.a.output/'f40',source_root=self.a.output,
             dates=dates,revision=self.a.expected_revision,
             dates_sha256=hashlib.sha256(('\n'.join(dates)+'\n').encode()).hexdigest(),
             workers=16,day_concurrency=self.a.f40_day_concurrency,component_workers=1,
             initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3)
-        self.publish('f40_timing.json',dict(seconds=active_monotonic()-stage_start))
+        self.publish('f40_timing.json',dict(seconds=active_monotonic()-stage_start,
+            cpu_seconds=adapter.scope_sample()['cpu_seconds']-stage_cpu))
         structural,structural_reference = self.freeze_structural(dates,structural_receipts,kernel_reference,stages,members,values)
         from algobench.formal_sse_runtime import build_sse_runtime,verify_sse_resolvers
         runtime = build_sse_runtime(kernel,structural,source_files=dict(kernel=kernel_reference,structural=structural_reference),
