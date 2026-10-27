@@ -506,11 +506,8 @@ class Calibration:
                 raise ValueError('completed day artifact changed')
         return receipt
 
-    def collect_day(self, phase, day, codes, catalog, scales):
+    def prepare_day(self, phase, day, codes, catalog, scales):
         global STATE
-        import resource
-        before, start = adapter.scope_sample(), active_monotonic()
-        tree_cpu_before=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
         resource_ledger=getattr(self.a,'resource_ledger',None)
         ledger = self.a.control.parent/'cold-read-ledger.json'
         cold = record_day_read(ledger,day)
@@ -540,6 +537,16 @@ class Calibration:
         STATE = dict(raw=raw, templates=templates, phases=statuses, clocks=clocks,
             day=day, phase=phase, scales=scales, config=self.config, hot=hot,
             stop_event=getattr(self.a,'stop_event',None))
+        return telemetry,clock_timing,extraction
+
+    def collect_day(self, phase, day, codes, catalog, scales):
+        global STATE
+        import resource
+        before, start = adapter.scope_sample(), active_monotonic()
+        tree_cpu_before=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
+        resource_ledger=getattr(self.a,'resource_ledger',None)
+        telemetry,clock_timing,extraction=self.prepare_day(phase,day,codes,catalog,scales)
+        raw,clocks,hot=STATE['raw'],STATE['clocks'],STATE['hot']
         weights = {code: sum(len(raw.table_frames[name].get(code, ())) for name in FIELDS) for code in codes}
         ordered = sorted(codes, key=lambda code: (-weights[code], code))
         compute_started=active_monotonic()

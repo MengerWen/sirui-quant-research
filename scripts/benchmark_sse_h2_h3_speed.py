@@ -306,7 +306,11 @@ def anchor(args):
     budget.install('sse-p75-correctness-anchor')
     settings.retain_day_memory=True
     try:
-        receipt=campaign.collect_day('kernel',day,codes,catalog,None)
+        receipt=campaign.accepted('kernel',day)
+        if receipt is None:
+            receipt=campaign.collect_day('kernel',day,codes,catalog,None)
+        else:
+            campaign.prepare_day('kernel',day,codes,catalog,None)
         observed=publication.read_json(receipt['artifacts']['stocks']['path'])
         expected={row['code']:row for row in original['kernel_records']}
         for row in observed:
@@ -324,7 +328,7 @@ def anchor(args):
             _,runs=_selected_runs(pack,'theta_marketability_ticks',kinds=('stock',))
             identities={row['code']:row['support_identity']['theta_marketability_ticks'] for row in research['structural_records']}
             with np.load(archive,allow_pickle=False) as prior:
-                for _,_,code,run in runs:
+                for _,code,run in runs:
                     if not same_bits(job.support_identity(run),identities[code]):
                         raise ValueError('P75 independent order support identity differs: '+code)
                     for name in ('values','weights'):
