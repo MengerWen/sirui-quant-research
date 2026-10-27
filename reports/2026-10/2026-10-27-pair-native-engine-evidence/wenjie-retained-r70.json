@@ -1,0 +1,77 @@
+{
+  "schema_version": "pair-native-retained-evidence-v1",
+  "account": "wenjie",
+  "utc": "2026-10-27T17:11:58.502620+00:00",
+  "code_revision": "3e9448e0c71890c30562b5f93975bb8cdf4dd475",
+  "purpose": "final SSE and bounded SZ comparisons, exact build and frozen configuration recovery for integration",
+  "review_by": "2026-11-27",
+  "raw_data": false,
+  "capacity": {
+    "used_bytes": 150483928878,
+    "quota_bytes": 644245094400,
+    "other_write_reserve_bytes": 72000000000
+  },
+  "files": [
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/evidence-export-r65/e4-sse-600584-r62.json.gz",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/metrics/e4-sse-600584-r62.json.gz",
+      "bytes": 19812,
+      "sha256": "50497d7c57d9c2e726fe5267de435c4b3cef7bc03780e57804b0d9f2cdba0a4b"
+    },
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/evidence-export-r65/e4-sse-600667-r62.json.gz",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/metrics/e4-sse-600667-r62.json.gz",
+      "bytes": 19676,
+      "sha256": "c4d03e6957bf095bd10b0455d8f8d59765374c40a89a6a9a03aa6d0f77c98756"
+    },
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/evidence-export-r65/e4-sse-600206-r62.json.gz",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/metrics/e4-sse-600206-r62.json.gz",
+      "bytes": 19776,
+      "sha256": "559cd225df2f66212ff77135e83f1a10c9d18a0622584bb1d3060aebc9ac4d11"
+    },
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/evidence-export-r65/e4-bounded-001391-r62.json.gz",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/metrics/e4-bounded-001391-r62.json.gz",
+      "bytes": 2537136,
+      "sha256": "8f0f8974f09c519def61ea2d7b4e8ad7c8f7ff5034f53101d962a0d56f908d55"
+    },
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/native-build-r50/BUILD.json",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/native-build-r50/BUILD.json",
+      "bytes": 1623,
+      "sha256": "4a5e8f9bd0f6d0f101dfef7c502321d5f7a674a6fdee08f973722c3539a47b63"
+    },
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/native-build-r50/BUILD.log",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/native-build-r50/BUILD.log",
+      "bytes": 513,
+      "sha256": "9408628bb0783e3537f2140c98775ba45d151661ca57147b739410b8af7ead9b"
+    },
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/native-build-r50/THIRD_PARTY_NOTICE.txt",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/native-build-r50/THIRD_PARTY_NOTICE.txt",
+      "bytes": 1677,
+      "sha256": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+    },
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/native-build-r50/libalgobench_pair.so",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/native-build-r50/libalgobench_pair.so",
+      "bytes": 227816,
+      "sha256": "37067d1d46a98b1bdf692cf3ab829ae0544b4cd1a41adae0b97e2e38a143bbb4"
+    },
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/retained-r70/frozen-parameter-sources.json.gz",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/frozen-parameter-sources.json.gz",
+      "bytes": 1434075,
+      "sha256": "a37471e3299de761a4a88441af4c3d9736c5d1b25a80d991722e92129d413380"
+    },
+    {
+      "source": "/tmp/wenjie-pair-engine-20261027/retained-r70/RESTORE.md",
+      "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/RESTORE.md",
+      "bytes": 724,
+      "sha256": "c5349a342ec60c1795f9390e662061b4e21f33ea40def7f11ef4171aaf50ef3f"
+    }
+  ],
+  "bytes": 4262828
+}

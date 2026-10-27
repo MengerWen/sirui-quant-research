@@ -233,6 +233,8 @@ r58 进一步完成 P75 shared 最重的 300164 与 000988：同一真实输入�
 
 2026-10-27 15:38 UTC 的账户摘要为 wenjie 已用 150,484,012,595 / 644,245,094,400 字节、wangly 已用 277,418,893,347 / 500,000,000,000 字节；另预留其他任务 72 GB 写入和本任务各 64 MiB 凭证。系统盘余量分别约 3.75/3.37 GiB。wangly 已回读核对三份唯一保留源：`/home/wangly/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r55/receipt.json`（339,128 字节材料，当前 Python 300059 行）、`retained-r56/receipt.json`（2,708,014 字节，P75 四股两路径聚合）、`retained-r63/receipt.json`（18,422,551 字节，300059 完整比较、来源补核、确定性、有界比较、精确构建及 native 聚合）。三份回执 SHA 分别为 `94eb8d4d629c5d9b3dd2908023465a004721800e3a6112247a2c545f48485218`、`848e35109828e6fc72fbf82a21e66b51a65096049d5e136bfa01f744da835a31`、`fd0dbe7e74c50a7273e0916fe220b7d57a719d43af4b596712b6dbf826f75428`。保留用于市场线集成与边界复核，集成签收后复查，最晚人工复查日期 2026-11-27；没有原始行情或完整候选落盘。CSV 从有身份的压缩比较原文和已发布 exporter 重建，Git 保存本次用户审阅副本。
 
+wenjie 的最终三股 H2/H3 比较、有界 001391、精确 `native-build-r50` 和 10 份冻结参数/证明原字节已保存在 `/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/`，材料共 4,262,828 字节，全部回读 SHA 一致。[回执](2026-10-27-pair-native-engine-evidence/wenjie-retained-r70.json) SHA 为 `c9e6182e39560ef130c8e51211754e87b0497efa51e2446a0da2479015c35548`，含恢复说明，复查条件同上。写入前该账户实时占用为 150,483,928,878 / 644,245,094,400 字节，计入其他任务 72 GB 和本任务 64 MiB 后仍满足预算。001391 完整结果尚未归档。
+
 ## 市场线接入约束
 
 集成由两市场线修改各自入口；本线没有改动 `formal_engine.py`、评分装配、聚合或市场定参编排。需要市场线显式构造 `PairNativeExecution(enabled=True, fused_stock=True, build_manifest=..., threads=..., ledger=现有共享账本, ...)`，通过 `pair_native_execution` 包住股票计算；并把结果 `native_pair_engine.identity` 纳入业务代码身份。
