@@ -218,4 +218,64 @@ int pair_bbo_support(std::int64_t rows, std::int64_t events, std::int64_t groups
         }
     });
 }
+
+int pair_gate_many(std::int64_t rows, const double* const* input, const std::int8_t* side,
+                   const std::int8_t* old_kind, const std::int8_t* new_kind,
+                   double quantity_fraction, double price_limit, double* output,
+                   std::uint32_t* flags) noexcept {
+    return checked([&] {
+        for (std::int64_t row = 0; row < rows; ++row) {
+            const double qty = input[0][row], cancel = input[1][row], residual = input[2][row];
+            const auto distance = [&](double reference) {
+                return std::isfinite(qty) && qty > 0 && std::isfinite(reference) && reference > 0
+                    ? std::max(qty, reference) / std::min(qty, reference) - 1 : std::numeric_limits<double>::infinity();
+            };
+            const double cancelled = distance(cancel), remaining = distance(residual);
+            const bool choose_cancelled = cancelled <= remaining;
+            const double selected = choose_cancelled ? cancel : residual;
+            const double qty_distance = std::min(cancelled, remaining);
+            const bool quantity_observable = std::isfinite(qty_distance) && std::isfinite(selected) && selected > 0;
+            const bool quantity_accepted = quantity_observable && (quantity_fraction < 0
+                || std::max(qty, selected) <= std::min(qty, selected) * (1 + quantity_fraction));
+            const double old_price = input[3][row], new_price = input[4][row];
+            const double opponent = input[5][row], effective = input[6][row];
+            const bool recognised = side[row] != 0 && old_kind[row] >= 1 && old_kind[row] <= 3
+                && new_kind[row] >= 1 && new_kind[row] <= 4;
+            const bool market = new_kind[row] == 2 || new_kind[row] == 4;
+            const bool observable = std::isfinite(opponent) && opponent > 0 && std::isfinite(effective) && effective > 0;
+            const bool immediately_marketable = observable && (side[row] == 1 ? effective >= opponent : effective <= opponent);
+            const bool special_lane = recognised && (market || old_kind[row] != new_kind[row]
+                || new_kind[row] == 3 || immediately_marketable);
+            const bool limit_lane = recognised && old_kind[row] == 1 && new_kind[row] == 1
+                && observable && !immediately_marketable;
+            const bool limit_observable = limit_lane && std::isfinite(old_price) && old_price > 0
+                && std::isfinite(new_price) && new_price > 0;
+            const double limit_distance = limit_observable ? std::abs(new_price-old_price) : missing;
+            const bool limit_accepted = limit_observable && (price_limit < 0 || limit_distance <= price_limit);
+            const double adverse = side[row] == 1 ? std::max(opponent-effective, 0.0) : std::max(effective-opponent, 0.0);
+            const bool special_non_market = special_lane && !market && observable;
+            double marketability = market && recognised ? 1.0 : missing;
+            if (special_non_market) marketability = std::max(std::exp(-adverse), std::numeric_limits<double>::denorm_min());
+            const bool special_accepted = special_lane && std::isfinite(marketability) && marketability > 0 && marketability <= 1;
+            const bool price_accepted = limit_accepted || special_accepted;
+            const bool ordinary_unobservable = quantity_accepted && limit_lane && !limit_observable;
+            const bool limit_rejected = quantity_accepted && limit_lane && limit_observable && !limit_accepted;
+            const bool special_unobservable = quantity_accepted && !ordinary_unobservable && !limit_rejected && !price_accepted;
+            output[row] = qty_distance;
+            output[rows+row] = quantity_observable ? std::abs(std::log(qty/selected)) : std::numeric_limits<double>::infinity();
+            output[2*rows+row] = limit_distance;
+            output[3*rows+row] = marketability;
+            output[4*rows+row] = adverse;
+            flags[row] = static_cast<std::uint32_t>(choose_cancelled)
+                | static_cast<std::uint32_t>(quantity_observable) << 1 | static_cast<std::uint32_t>(quantity_accepted) << 2
+                | static_cast<std::uint32_t>(recognised) << 3 | static_cast<std::uint32_t>(market) << 4
+                | static_cast<std::uint32_t>(special_lane) << 5 | static_cast<std::uint32_t>(limit_lane) << 6
+                | static_cast<std::uint32_t>(limit_observable) << 7 | static_cast<std::uint32_t>(limit_accepted) << 8
+                | static_cast<std::uint32_t>(special_non_market) << 9 | static_cast<std::uint32_t>(price_accepted) << 10
+                | static_cast<std::uint32_t>(quantity_accepted && price_accepted) << 11
+                | static_cast<std::uint32_t>(ordinary_unobservable) << 12 | static_cast<std::uint32_t>(limit_rejected) << 13
+                | static_cast<std::uint32_t>(special_unobservable) << 14;
+        }
+    });
+}
 }

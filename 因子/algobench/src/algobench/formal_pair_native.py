@@ -109,7 +109,8 @@ class NativePairLibrary:
         self.library.pair_local_best.argtypes = [_I, _I, _P, _P, _P, _P, _P, _P, _I]
         self.library.pair_filter_window.argtypes = [_I] + [_P]*11 + [_I, _I, ct.c_double, _I, _P, _P, _P]
         self.library.pair_bbo_support.argtypes = [_I]*4 + [_P]*8 + [_I] + [ct.c_double]*3 + [_P]*3
-        for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window', 'pair_bbo_support'):
+        self.library.pair_gate_many.argtypes = [_I, _P, _P, _P, _P, ct.c_double, ct.c_double, _P, _P]
+        for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window', 'pair_bbo_support', 'pair_gate_many'):
             getattr(self.library, name).restype = ct.c_int
 
     def check(self, code):
@@ -309,3 +310,20 @@ def reduce_bbo_support(collectors, actions, edge, event, amplitudes):
         event_i, event_f, _pointer(changed), action_i, action_f, _pointer(buy), int(first.own),
         params.theta_wall_seconds, params.theta_events, params.p, ct.byref(state), _pointer(positive), _pointer(eligible)))
     return positive, int(eligible[0])
+
+
+def gate_many(values, side, old_kind, new_kind, *, quantity_fraction, price_limit):
+    native = current_native_library()
+    rows = len(side)
+    if rows * (7*8 + 3 + 5*8 + 4) > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native pair gate workspace exceeds the configured bound')
+    floats = [_array(value, np.float64, rows) for value in values]
+    if len(floats) != 7:
+        raise ValueError('native pair gates require seven aligned numeric columns')
+    side, old_kind, new_kind = [_array(value, np.int8, rows) for value in (side, old_kind, new_kind)]
+    pointers = (_P * 7)(*[_pointer(a) for a in floats])
+    output, flags = np.empty((5, rows), np.float64), np.empty(rows, np.uint32)
+    native.check(native.library.pair_gate_many(rows, pointers, _pointer(side), _pointer(old_kind), _pointer(new_kind),
+        -1. if quantity_fraction is None else quantity_fraction, -1. if price_limit is None else price_limit,
+        _pointer(output), _pointer(flags)))
+    return output, flags

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import replace
+from dataclasses import replace, fields
 import json
 from pathlib import Path
 import sys
@@ -20,7 +20,7 @@ from algobench.formal_pair_reducers import PairReductionPlan, PairReducerSink
 from algobench.formal_pairing import PairCandidateBatchView
 from algobench.formal_tolerance import frame_tolerance_comparison
 from snapshot.resource_ledger import ResourceLedger
-from test_formal_pair_native import columns, signature
+from test_formal_pair_native import columns, signature, gate_inputs
 
 
 def bbo_probe(settings, rows):
@@ -94,6 +94,33 @@ def local_best_probe(settings, rows):
         build_identity=identity, discrete_bitwise_equal=True, boundary_flips=[], completed=True)
 
 
+def gate_probe(settings, rows):
+    from algobench.formal_pairing import _evaluate_candidate_gates_vectorized
+    orders, cancels, arguments = gate_inputs(rows=rows)
+    def run():
+        return _evaluate_candidate_gates_vectorized(orders, cancels, **arguments)
+    run()
+    expected, before = measured(run)
+    with pair_native_execution(settings):
+        run()
+        actual, after = measured(run)
+        identity = current_native_library().identity
+    comparisons = {}
+    for field in fields(expected):
+        a, b = getattr(expected, field.name), getattr(actual, field.name)
+        if isinstance(a, np.ndarray):
+            result = frame_tolerance_comparison(pd.DataFrame({field.name:a}), pd.DataFrame({field.name:b}))
+            comparisons[field.name] = dict(passed=result['passed'], columns=result['columns'],
+                discrete_differences=result['discrete_differences'], boundary_flips=result['boundary_flips'])
+        else:
+            comparisons[field.name] = dict(passed=a == b)
+    if not all(result['passed'] for result in comparisons.values()):
+        raise ValueError('native candidate gates differ from the current Python path')
+    return dict(schema_version='pair-native-gates-component-v1', synthetic=True, rows=rows,
+        reference=before, native=after, build_identity=identity, comparisons=comparisons,
+        accepted_rows=int(actual.accepted.sum()), price_tick_telemetry=actual.price_tick_telemetry, completed=True)
+
+
 def measured(function):
     wall, cpu = time.perf_counter(), time.process_time()
     value = function()
@@ -116,19 +143,21 @@ def main():
     parser.add_argument('--rows', type=int, default=250_000)
     parser.add_argument('--bbo-only', action='store_true')
     parser.add_argument('--local-best-only', action='store_true')
+    parser.add_argument('--gates-only', action='store_true')
     args = parser.parse_args()
     if not 1 <= args.rows <= 1_000_000:
         raise ValueError('component probe requires one to one million synthetic rows')
     if args.output.exists():
         raise FileExistsError(args.output)
     settings = PairNativeExecution(True, args.build_manifest, maximum_workspace_bytes=512*1024**2)
-    if args.bbo_only and args.local_best_only:
+    if sum((args.bbo_only, args.local_best_only, args.gates_only)) > 1:
         raise ValueError('select one component per bounded probe')
-    if args.bbo_only or args.local_best_only:
-        payload = (bbo_probe if args.bbo_only else local_best_probe)(settings, args.rows)
+    if args.bbo_only or args.local_best_only or args.gates_only:
+        probe = bbo_probe if args.bbo_only else local_best_probe if args.local_best_only else gate_probe
+        payload = probe(settings, args.rows)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)+'\n', encoding='utf-8')
-        print(json.dumps({k:v for k,v in payload.items() if k not in ('comparisons', 'build_identity')}))
+        print(json.dumps({k:v for k,v in payload.items() if k not in ('comparisons', 'build_identity', 'price_tick_telemetry')}))
         return
     specs = [replace(signature(), p=power, include_price=price, sequence=sequence)
         for power in (1., 2.) for price in (True, False) for sequence in ('seq_both', 'seq_cancel_first')]

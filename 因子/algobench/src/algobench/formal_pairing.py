@@ -2868,6 +2868,111 @@ def _evaluate_candidate_gates_vectorized(
     quote_tick_metadata: QuoteTickMetadata,
     tick_projection=None,
 ) -> _CandidateGateArrays:
+    """共用既有输入与遥测合同，按执行配置选择门槛数值内核。"""
+    if not current_pair_native_execution().enabled:
+        return _evaluate_candidate_gates_numpy(orders, cancels, cancel_index=cancel_index,
+            old=old, replacement=replacement, config=config,
+            quote_tick_metadata=quote_tick_metadata, tick_projection=tick_projection)
+    from .formal_pair_native import gate_many
+    replacement_qty = orders.submit_qty[replacement].astype(
+        np.float64, copy=False
+    )
+    cancel_qty = cancels.cancel_event_qty[cancel_index].astype(
+        np.float64, copy=False
+    )
+    residual_qty = cancels.remaining_before[cancel_index].astype(
+        np.float64, copy=False
+    )
+    side_code = orders.side_code[old]
+    old_kind = orders.ord_type_code[old]
+    new_kind = orders.ord_type_code[replacement]
+    recognised = (
+        (side_code != 0)
+        & np.isin(old_kind, (1, 2, 3))
+        & np.isin(new_kind, (1, 2, 3, 4))
+    )
+    raw_units_per_tick = quote_tick_metadata.raw_units_per_tick
+    replacement_price_raw = orders.submit_price_tick[replacement]
+    old_price_raw = orders.submit_price_tick[old]
+    opponent_raw = np.where(
+        side_code == 1,
+        orders.pre_best_ask_tick[replacement],
+        orders.pre_best_bid_tick[replacement],
+    )
+    effective_raw = np.where(
+        new_kind == 1,
+        replacement_price_raw,
+        orders.effective_price_tick_pre[replacement],
+    )
+    # V is a public certificate of M_i=1, not an inferred native market type.
+    market_order = np.isin(new_kind, (2, 4))
+    replacement_price = np.full(
+        replacement_price_raw.shape, np.nan, dtype=np.float64
+    )
+    old_price = np.full(old_price_raw.shape, np.nan, dtype=np.float64)
+    opponent = np.full(opponent_raw.shape, np.nan, dtype=np.float64)
+    effective = np.full(effective_raw.shape, np.nan, dtype=np.float64)
+    if tick_projection is not None and tick_projection['raw_units_per_tick']!=raw_units_per_tick:
+        raise ValueError('pair tick projection differs from quote units')
+    projected_sources=(
+        tick_projection['submit_price_tick'][replacement],tick_projection['submit_price_tick'][old],
+        np.where(side_code==1,tick_projection['pre_best_ask_tick'][replacement],
+            tick_projection['pre_best_bid_tick'][replacement]),
+        np.where(new_kind==1,tick_projection['submit_price_tick'][replacement],
+            tick_projection['effective_price_tick_pre'][replacement])) if tick_projection is not None else ()
+    if tick_projection is not None:
+        replacement_price,old_price,opponent,effective=projected_sources
+    for position,(raw, output, applicable) in enumerate((
+        (replacement_price_raw, replacement_price, new_kind == 1),
+        (
+            old_price_raw,
+            old_price,
+            (old_kind == 1) & (new_kind == 1),
+        ),
+        (opponent_raw, opponent, ~market_order),
+        (effective_raw, effective, ~market_order),
+    )):
+        positive = applicable & (np.asarray(raw) > 0)
+        if tick_projection is not None:
+            output[~positive]=np.nan
+        elif np.any(positive):
+            output[positive] = raw_prices_to_ticks(
+                np.asarray(raw)[positive],
+                raw_units_per_tick,
+            )
+    values, flags = gate_many((replacement_qty, cancel_qty, residual_qty, old_price,
+        replacement_price, opponent, effective), side_code, old_kind, new_kind,
+        quantity_fraction=config.quantity_gate_fraction, price_limit=config.limit_price_gate_ticks)
+    qty_distance, qty_log_distance, limit_distance, marketability, adverse_gap = values
+    (choose_cancelled, quantity_observable, quantity_accepted, recognised, market_order,
+     special_lane, limit_lane, limit_observable, limit_accepted, special_non_market,
+     price_accepted, accepted, ordinary_unobservable, limit_rejected, special_unobservable) = (
+        (flags & (1 << bit)) != 0 for bit in range(15))
+    qty_reference = np.where(choose_cancelled, np.asarray("cancelled", dtype=object),
+                             np.asarray("residual", dtype=object))
+    qty_reference[~np.isfinite(qty_distance)] = ""
+    price_lane = np.full(len(old), "", dtype=object)
+    price_lane[limit_lane] = "limit_tick"
+    price_lane[special_lane] = "special_or_marketable"
+    quantity_unobservable = ~quantity_observable
+    quantity_distance_rejected = quantity_observable & ~quantity_accepted
+    quantity_rejected = quantity_unobservable | quantity_distance_rejected
+    opponent_valid = np.isfinite(opponent) & (opponent > 0)
+    effective_valid = np.isfinite(effective) & (effective > 0)
+    return _finish_candidate_gates(locals())
+
+
+def _evaluate_candidate_gates_numpy(
+    orders: _OrderColumns,
+    cancels: _CancelColumns,
+    *,
+    cancel_index: np.ndarray,
+    old: np.ndarray,
+    replacement: np.ndarray,
+    config: CandidateGateConfig,
+    quote_tick_metadata: QuoteTickMetadata,
+    tick_projection=None,
+) -> _CandidateGateArrays:
     """Evaluate the causal quantity/price lanes without per-edge objects."""
 
     replacement_qty = orders.submit_qty[replacement].astype(
@@ -3068,6 +3173,35 @@ def _evaluate_candidate_gates_vectorized(
         & ~limit_rejected
         & ~price_accepted
     )
+    return _finish_candidate_gates(locals())
+
+
+_GATE_FINISH_FIELDS = (
+    'accepted', 'adverse_gap', 'config', 'effective',
+    'effective_raw', 'effective_valid', 'limit_accepted', 'limit_distance',
+    'limit_lane', 'limit_observable', 'limit_rejected', 'market_order',
+    'marketability', 'new_kind', 'old', 'old_kind',
+    'old_price', 'old_price_raw', 'opponent', 'opponent_raw',
+    'opponent_valid', 'ordinary_unobservable', 'price_accepted', 'price_lane',
+    'qty_distance', 'qty_log_distance', 'qty_reference', 'quantity_accepted',
+    'quantity_distance_rejected', 'quantity_rejected', 'quantity_unobservable', 'quote_tick_metadata',
+    'raw_units_per_tick', 'recognised', 'replacement_price_raw', 'side_code',
+    'special_lane', 'special_non_market', 'special_unobservable',
+)
+
+
+def _finish_candidate_gates(state):
+    """两条数值路径共用计数、价格遥测和标量核对。"""
+    (accepted, adverse_gap, config, effective,
+     effective_raw, effective_valid, limit_accepted, limit_distance,
+     limit_lane, limit_observable, limit_rejected, market_order,
+     marketability, new_kind, old, old_kind,
+     old_price, old_price_raw, opponent, opponent_raw,
+     opponent_valid, ordinary_unobservable, price_accepted, price_lane,
+     qty_distance, qty_log_distance, qty_reference, quantity_accepted,
+     quantity_distance_rejected, quantity_rejected, quantity_unobservable, quote_tick_metadata,
+     raw_units_per_tick, recognised, replacement_price_raw, side_code,
+     special_lane, special_non_market, special_unobservable) = (state[name] for name in _GATE_FINISH_FIELDS)
     ordinary_telemetry = PriceTickTelemetry()
     ordinary_raw_gap = np.abs(
         np.asarray(replacement_price_raw, dtype=np.int64)
@@ -3282,6 +3416,7 @@ def _evaluate_candidate_gates_vectorized(
         ),
         price_tick_telemetry=price_tick_telemetry,
     )
+
 
 
 def _candidate_record_batch(

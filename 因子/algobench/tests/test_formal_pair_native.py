@@ -252,3 +252,48 @@ def test_bbo_native_checks_window_positions_before_dereferencing(native_settings
     actions, amplitudes = collector.inputs.prepare_zero_penalty_actions(_pairs(), collector.params)
     with pair_native_execution(native_settings), pytest.raises(RuntimeError, match='outside their axes'):
         reduce_bbo_support((collector,), actions, edge, event, (amplitudes,))
+
+
+def gate_inputs(quantity_fraction=.1, price_limit=None, projected=True, rows=None):
+    from algobench.formal_pairing import _prepare_pair_tick_projection, _evaluate_candidate_gates_vectorized
+    from algobench.formal_candidate_gates import CandidateGateConfig
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    n = 21
+    orders = SimpleNamespace(submit_qty=np.resize([50., 100., 110., 200., 0., np.nan], n),
+        side_code=np.resize(np.array([1, 2, 0], np.int8), n),
+        ord_type_code=np.resize(np.array([1, 2, 3, 4, 0], np.int8), n),
+        submit_price_tick=np.arange(100, 100+n, dtype=float)*100,
+        pre_best_bid_tick=np.resize([9900., 0., 10000.], n),
+        pre_best_ask_tick=np.resize([10500., 10200., np.nan], n),
+        effective_price_tick_pre=np.resize([10000., 10200., 0.], n))
+    cancels = SimpleNamespace(cancel_event_qty=np.array([100., 50., 0., np.nan]),
+        remaining_before=np.array([100., 120., 100., 0.]))
+    quote = resolve_quote_tick_metadata(date='2026-06-30', code='600000', exchange='XSHG')
+    old_axis = np.flatnonzero(np.isin(orders.ord_type_code, (1, 2, 3)) & (orders.side_code != 0))
+    old = np.repeat(old_axis, n) if rows is None else np.resize(old_axis, rows)
+    projection = _prepare_pair_tick_projection(orders, np.empty(0), quote) if projected else None
+    arguments = dict(cancel_index=np.arange(len(old))%4, old=old,
+        replacement=np.tile(np.arange(n), len(old_axis)) if rows is None else np.arange(rows)%n,
+        tick_projection=projection,
+        config=CandidateGateConfig(quantity_gate_fraction=quantity_fraction, limit_price_gate_ticks=price_limit),
+        quote_tick_metadata=quote)
+    return orders, cancels, arguments
+
+
+@pytest.mark.parametrize('quantity_fraction', [None, 0., .1, 1.])
+@pytest.mark.parametrize('price_limit', [None, 0, 5])
+@pytest.mark.parametrize('projected', [False, True])
+def test_native_gates_preserve_all_fields_and_price_telemetry(native_settings, quantity_fraction, price_limit, projected):
+    from dataclasses import fields
+    from algobench.formal_pairing import _evaluate_candidate_gates_vectorized
+    orders, cancels, arguments = gate_inputs(quantity_fraction, price_limit, projected)
+    expected = _evaluate_candidate_gates_vectorized(orders, cancels, **arguments)
+    with pair_native_execution(native_settings):
+        actual = _evaluate_candidate_gates_vectorized(orders, cancels, **arguments)
+    for field in fields(expected):
+        a, b = getattr(expected, field.name), getattr(actual, field.name)
+        if isinstance(a, np.ndarray):
+            result = frame_tolerance_comparison(pd.DataFrame({field.name:a}), pd.DataFrame({field.name:b}))
+            assert result['passed'], result
+        else:
+            assert a == b, field.name
