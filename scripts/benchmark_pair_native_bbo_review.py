@@ -67,7 +67,8 @@ def main():
         runtime_sha256=reference['runtime_sha256'])
     try:
         expected = reference.get('input_identity')
-        if expected is None: raise ValueError('review requires saved input table identity')
+        if expected is None and not args.bounded:
+            raise ValueError('saved selected matching review requires the original input table identity')
         with pair_native_execution(settings):
             payload['build_identity'] = current_native_library().identity
         if reference.get('build_identity',payload['build_identity'])['source_sha256'] != payload['build_identity']['source_sha256']:

@@ -294,6 +294,8 @@ def run_szse(args, settings, ledger, *, context_consumer=None, expected_inputs=N
         print(json.dumps(dict(phase='read_complete',date=args.date,code=args.code,input_rows=item.input_rows,queries=queries)),flush=True)
         if context_consumer is not None:
             import algobench.formal_engine as engine
+            from algobench.formal_exactness import frame_exactness_identity
+            input_identity = {table:frame_exactness_identity(getattr(item,table)) for table in FORMAL_L2_COLUMNS_BY_TABLE}
             class ContextReady(BaseException):
                 pass
             calls = []
@@ -315,7 +317,8 @@ def run_szse(args, settings, ledger, *, context_consumer=None, expected_inputs=N
             with pair_native_execution(settings):
                 diagnostic,timing = measured(lambda:context_consumer(calls[0]))
             return dict(read=read_timing,queries=queries,diagnostic=diagnostic,diagnostic_timing=timing,
-                input_identity_matched=expected_inputs is not None,runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest())
+                input_identity=input_identity,input_identity_matched=expected_inputs is not None,
+                runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest())
         for mode in modes:
             print(json.dumps(dict(phase='stock',mode=mode,date=args.date,code=args.code)),flush=True)
             active = settings if mode == 'native' else PairNativeExecution()
