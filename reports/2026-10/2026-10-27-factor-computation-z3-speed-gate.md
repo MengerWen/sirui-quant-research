@@ -6,13 +6,15 @@
 
 T1 运行包为 `/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json`，完整文件 SHA `5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb`。A 使用原 r08 已签收的 P75 结果，不重算。
 
-当前计算检出为清洁 wangly/main `e339b44492e0c94a4ceb91679df47c8e9219533b`。使用当前默认 16 核、100G、swap 0、4 解析线程、12→16 股票 worker、8 派生桶、16 发布、12 审计和 8 GiB 热暂存；分片、重股优先和跨日重叠仍关闭。全部重任务用 `heavy_task` 和交易窗口冻结。默认解释器为 `/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python`，锁文件 SHA `ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44`。
+当前计算检出为清洁 wangly/main `f4137cb14362687df8c5fa8636d736353269ea9f`。使用当前默认 16 核、100G、swap 0、4 解析线程、12→16 股票 worker、8 派生桶、16 发布、12 审计和 8 GiB 热暂存；分片、重股优先和跨日重叠仍关闭。全部重任务用 `heavy_task` 和交易窗口冻结。默认解释器为 `/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python`，锁文件 SHA `ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44`。
 
 同步前核对账户全部进程、父子关系、cmdline、cwd、exe、映射和 fd，以及 main、远端、工作区、ignored 材料、worktree 与子模块。未发现研究任务依赖检出。systemd 用户管理器、sd-pam 和 SSH 会话的部分 `/proc` 信息受保护；其身份及 scope 清单已另行核对。lsof 警告均为其他账户的挂载，目标检出位于本账户 ext4。没有停止其他任务或清理既有 ignored 文件。
 
 ## Z3 状态
 
-e339b444 上 B/C/D r02 均完成单日生产签收，独立分解门的 B→C、C→D 通过，A→B 失败。2,290 个正 gap 为零股票日中有 130 列、38,549 个单元格变化，最大绝对差约 0.01178。直接变化集中于 f44、f45 窄价差、f66、f68、f70 的 active_priority 响应，及其复合下游。速度门未启动，Z3 未签收。
+76216bb7 上 B/C/D r03 完成单日生产签收，独立分解门全部通过：A→B 在 2,290 个零正 gap 股票日上覆盖 344 列，B→C、C→D 分别在全部 2,884 股票日上覆盖 198、188 个门控列，违规数均为零。[逐列及输入证据](2026-10-27-szse-speed-gate-evidence/z3-r03-comparison.json)保留完整结果。历史 r02 的失败记录保留为诊断证据，不作为参照。
+
+三日基线入口沿用 `publish_source` 的父目录权限初始化次序：先创建本任务订单目录，再原生发布保留标记。f4137cb1 上 D r04 的生产签收及独立分解门再次通过。基线 r02 已签收 2024-03-20：活动墙钟 249.435 秒，scope 累计 CPU 2,681.263 秒；剩余两日仍在执行，暂不发布全期外推结论。
 
 函数级复用评核：`formal_scorers.score_response_template` 已统一接入 `build_response_action_table`，后者的编码与参考实现均支持显式尺度；直接复用两个实现和既有 `test_formal_response_actions.inputs/same`，在评分调用边界检查完整动作数组及审计的浮点位，不新增响应算法。原生输入使用 `formal_response_templates` 登记的固定响应尺度和原生价格单位；公开订单行为输入使用绑定运行尺度和报价单位。三订单最小检查中，公开输入通过、原生输入逐位失败，已捕获到真实评分调用越过输入合同的单位传播。沪市公开输入的尺度与报价合同须保留，并运行对应测试。
 
@@ -35,6 +37,8 @@ e339b444 上 B/C/D r02 均完成单日生产签收，独立分解门的 B→C、
 D 的股票 worker 累计时间约 3,374.2 秒，其中共享构造 1,454.8、评分 999.8、汇总及审计 573.6 秒；细分包括回放 389.0、共享精确身份 200.3、冲击构造 197.8 秒。分段存在嵌套，不能相加当墙钟。评分最大的入口为 F40 约 180.0 秒、F42 模板首次构造约 165.7 秒、f26 相邻簇约 144.2 秒。CPU 总量和实际核利用率将与三日基线一起判断瓶颈。[原始分段和资源](2026-10-27-szse-speed-gate-evidence/initial-z3-resource-diagnostics.json)保留诊断边界。
 
 基线全期外推、最终外推及每轮优化差值尚待真实测速完成。最终判定会单列总 CPU/16 的下限、取数、串行签收与盘点、历史长尾、启动与周期性完整核对，不把重叠区段重复相加。
+
+单股性能剖析使用既有 `--diagnostic-stock 000001` 入口，仅作瓶颈定位：首次引擎构造约 10.05 秒，主要为冻结范围、运行包的重复注册哈希和验证；单股 `run_stock_day` 约 2.04 秒，其中共享构造约 0.97、评分约 0.64 秒。剖析含首次加载和采样开销，不将其外推成全日成本；普通单股的参数准备约 0.012 秒，暂不优先优化。[调用统计](2026-10-27-szse-speed-gate-evidence/profile-000001-r03.json)保留函数级依据。
 
 ## 存储与逐位参照
 
