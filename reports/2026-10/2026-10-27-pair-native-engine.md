@@ -6,7 +6,7 @@
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
 - 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
-- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `79cad60a5e9d8be6cbc822fca587083ad6c9bf7e`，构建前占用约 47/48 MiB。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
+- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前分别为 `1a11a505c9308145ebcb80e06ebacfe43879b278`、`79cad60a5e9d8be6cbc822fca587083ad6c9bf7e`，构建前占用约 47/48 MiB。基础检出包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
 - 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
 - 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
 - 重计算和构建通过 `heavy_task` 串行；100 GiB scope、16 核账户总预算。输入只驻留公司服务器内存；持久结果只留有界派生比较、身份、计数、资源与编译凭证。
@@ -301,9 +301,17 @@ Windows 71 通过、197 原生项跳过；wenjie 268 通过（10.60 秒）。新
 
 源码 SHA `bec9dfeada664fe8ad6e9394fb2ce586cefffc3c6d11971b84e04ead83f1a998`，库 SHA `f81d0b9fe1eb22ca7573daeafc58701042447a28858d140edc04d16c2a326822`。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r18.json)、[完整比较与 CPU](2026-10-27-pair-native-engine-evidence/wenjie-fused-burst-r18.json)。wenjie guard 为 `pair-engine-fused-burst-r18_20261027T101533Z_5adc6c6bd3c9498aab4fed6ec22510cb.json`，保存在该账户 `hdd-store/outputs/sirui/algobench/reports/guard/`。
 
+### E3：六类标准 transform 与候选循环融合
+
+`1a11a505c9308145ebcb80e06ebacfe43879b278` 已进入本机 main、推送，wenjie 本线检出同步、构建 `native-build-r19` 并运行。复用评核覆盖 `build_pair_stream_array_transform`、`_marketability_by_order`、`_execution_speed_by_order`、`_columnar_numeric_values` 和 `_take_int_lookup_values`。逐股 lookup、可成交性、执行速度与紧急重报的生命周期时间核继续调用现有函数；C++ 只计算每个候选的同价刷新、进攻/节省价格、改善排队、撤单后转市价和紧急重报分数，保留原乘法顺序。基础与 transform 共用 `update_local_winner` 的有限性、范围和稳定比较键。辅助列与赢家状态一起核算预算，最终仅导出赢家，不生成候选 transform 数组。
+
+Windows 71 通过、201 原生项跳过；wenjie 272 通过（11.01 秒）。两市场、规范/乱序时间轴、NaN/负/零/正排队值和完整生命周期投影均核对；7/127/10000 位置续接结果逐位一致。5000 合成订单、715 撤单、98,365 最终候选，含六类投影和赢家展开的完整组件参照 CPU 0.194235262 秒、墙钟 0.194256304 秒，融合为 0.021169266/0.021167139 秒，CPU 约降 89.1%。原生状态与辅助列保留 417,386 字节，另借用逐股输入和窗口索引。E1 全部通过，最大相对误差 `1.679229217074977e-16`，无离散差异或边界翻转。
+
+源码 SHA `c6967b8ed81fe949937c82172030680a03365c683adbf26caf5f32acaf684aa6`，库 SHA `1973d89f4ea4e9fab17c1083a514ffd040acf65a3f317f58c2cb42dc8bd4a882`。[构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r19.json)、[完整比较与 CPU](2026-10-27-pair-native-engine-evidence/wenjie-fused-transforms-r19.json)。guard 为 `pair-engine-fused-transforms-r19_20261027T102256Z_9943340801fb42ec83508210487ae5e3.json`，位于 wenjie 的 `hdd-store/outputs/sirui/algobench/reports/guard/`。wangly 的 r18 仍在排队；本节不声称其已运行 r19。正式响应与 legacy queue transform 仍待候选循环融合。
+
 ### 待完成工作
 
-transform/response/BBO 的候选循环融合、正式 stream 遥测与哈希集成、BBO 有惩罚窗口、响应最终状态与模板库、F42 和最终输出尚未完成。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询、规则选择、BBO 完整图更新已迁移；候选、打分、局部最优、split/merge 与 burst 已有无数组融合入口。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+剩余 transform/response/BBO 的候选循环融合、正式 stream 遥测与哈希集成、BBO 有惩罚窗口、响应最终状态与模板库、F42 和最终输出尚未完成。F40 候选、矩形稀疏匹配、split/merge、burst 数值状态、p=1 微秒对齐的响应查询、规则选择、BBO 完整图更新已迁移；候选、打分、局部最优、split/merge 与 burst 已有无数组融合入口。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
 
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
 
