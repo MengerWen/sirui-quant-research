@@ -73,7 +73,7 @@ def stream_bit_identity(stream):
 
 
 @contextmanager
-def capture_pair_stream(*, capture_graphs=True,profile_native=False,selected_graphs_only=False):
+def capture_pair_stream(*, capture_graphs=True,profile_native=False,selected_graphs_only=False,on_complete=None):
     import algobench.formal_engine as engine
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     original, calls = engine.produce_pair_candidate_stream, []
@@ -111,6 +111,8 @@ def capture_pair_stream(*, capture_graphs=True,profile_native=False,selected_gra
         else:
             result, timing = measured(lambda:original(lifecycle, prestate, **kwargs))
         calls.append(dict(lifecycle=lifecycle, prestate=prestate, kwargs=kwargs, result=result, timing=timing,bbo_graphs=graphs[start:],profile=profile))
+        if on_complete is not None:
+            on_complete(calls[-1])
         return result
     engine.produce_pair_candidate_stream = capture
     BboEdgeAccumulator.match = match
@@ -292,8 +294,15 @@ def run_szse(args, settings, ledger):
         for mode in modes:
             print(json.dumps(dict(phase='stock',mode=mode,date=args.date,code=args.code)),flush=True)
             active = settings if mode == 'native' else PairNativeExecution()
+            def pair_checkpoint(call):
+                checkpoint = dict(mode=mode,date=args.date,code=args.code,timing=call['timing'],
+                    stats=asdict(call['result'].stats),revision=subprocess.check_output(
+                        ['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+                    runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest(),raw_data_persisted=False)
+                (args.hot/(mode+'-pair-checkpoint.json')).write_text(
+                    json.dumps(checkpoint,ensure_ascii=False,default=json_value)+'\n',encoding='utf-8')
             with pair_native_execution(active),capture_pair_stream(capture_graphs=not (args.bounded_python or args.reference_only),
-                    profile_native=args.profile_pair,selected_graphs_only=args.code == '300059') as calls:
+                    profile_native=args.profile_pair,selected_graphs_only=args.code == '300059',on_complete=pair_checkpoint) as calls:
                 runner = runners[mode]
                 payload,timing = measured(lambda:runner(item).payload)
             if len(calls) != 1: raise ValueError('single-stock pair stream coverage differs')
@@ -369,7 +378,7 @@ def main():
     heavy = args.code in ('001391','300059')
     ledger = ResourceLedger(str(args.hot/'compute-ledger'),16,(96 if heavy else 80)*1024**3)
     settings = PairNativeExecution(True,str(args.build_manifest),threads=args.threads,ledger=ledger,
-        fused_stock=True,maximum_workspace_bytes=512*1024**2,maximum_state_bytes=(80 if heavy else 64)*1024**3,
+        fused_stock=True,maximum_workspace_bytes=(8192 if heavy else 512)*1024**2,maximum_state_bytes=(80 if heavy else 64)*1024**3,
         partition_state_bytes=3*1024**3 if heavy else 0,partition_graph_bytes=128*1024**2 if heavy else 0,
         root_state_bytes=32*1024**3 if heavy else 0,finalization_state_bytes=40*1024**3 if heavy else 0)
     payload = dict(schema_version='pair-native-single-stock-acceptance-v1',revision=revision,date=args.date,code=args.code,

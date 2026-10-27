@@ -493,7 +493,8 @@ def sparse_assignment(first, columns, costs, nr, nc):
         raise ValueError('assignment edge columns and costs have different lengths')
     workspace = 64*nc + 8*nr + first.nbytes + columns.nbytes + costs.nbytes
     if workspace > current_pair_native_execution().maximum_workspace_bytes:
-        raise MemoryError('native assignment workspace exceeds the configured bound')
+        raise MemoryError(f'native assignment workspace needs {workspace} bytes; '
+            f'configured bound is {current_pair_native_execution().maximum_workspace_bytes} bytes')
     result = np.empty(nr, np.int64)
     code = native.library.pair_sparse_assignment(nr, nc, len(costs), _pointer(first),
         _pointer(columns), _pointer(costs), _pointer(result))
