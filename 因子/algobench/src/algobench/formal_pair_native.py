@@ -141,6 +141,7 @@ class NativePairLibrary:
         self.library.pair_bbo_support.argtypes = [_I]*4 + [_P]*8 + [_I] + [ct.c_double]*3 + [_P]*3
         self.library.pair_gate_many.argtypes = [_I, _P, _P, _P, _P, ct.c_double, ct.c_double, _P, _P]
         self.library.pair_f40_candidates.argtypes = [_I]*5 + [_P]*3 + [_I]*2 + [_P]*4
+        self.library.pair_range_top_two.argtypes = [_I]*2+[_P]*3+[_I]+[_P]*2
         self.library.pair_sparse_assignment.argtypes = [_I]*3 + [_P]*4
         self.library.pair_group_update.argtypes = [_I]*5 + [_P]*5
         self.library.pair_burst_union.argtypes = [_I]*2 + [_P]*7
@@ -209,7 +210,7 @@ class NativePairLibrary:
         self.library.pair_response_index_retained.restype = _I
         self.library.pair_response_index_query.argtypes = [_P, _I, _I] + [_P]*9
         for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window', 'pair_bbo_support', 'pair_gate_many',
-                     'pair_f40_candidates', 'pair_sparse_assignment', 'pair_group_update', 'pair_burst_union',
+                     'pair_f40_candidates', 'pair_range_top_two', 'pair_sparse_assignment', 'pair_group_update', 'pair_burst_union',
                      'pair_response_features', 'pair_response_time', 'pair_response_profiles',
                      'pair_response_index_create', 'pair_response_index_query', 'pair_response_group',
                      'pair_bbo_graph_rehash', 'pair_bbo_graph_edges', 'pair_bbo_graph_ranges',
@@ -569,6 +570,24 @@ def response_group_scores(raw0, seq0, winner0, consistency0, kind0,
     native.check(native.library.pair_response_group(rows, rules, kind0, kind1, no_shock,
         fp, ip, op, _pointer(sequences), _pointer(kinds), _pointer(zero)))
     return zero, output[0], output[1], sequences, kinds
+
+
+def range_top_two_edges(starts, stops, priorities, point_count):
+    if type(point_count) is not int or point_count < 0:
+        raise ValueError('native F42 point count must be a nonnegative integer')
+    starts = _array(starts, np.int64)
+    stops, priorities = _array(stops, np.int64, len(starts)), _array(priorities, np.float64, len(starts))
+    if np.any(starts < 0) or np.any(starts > point_count) or np.any(stops < 0) or np.any(stops > point_count):
+        raise ValueError('native F42 intervals are outside the point axis')
+    size = 1 << (max(point_count, 1)-1).bit_length()
+    budget = current_pair_native_execution().maximum_workspace_bytes
+    if size*64+point_count*16+len(starts)*24 > budget:
+        raise MemoryError('native F42 interval tree exceeds workspace budget')
+    first, second = np.empty(point_count, np.int64), np.empty(point_count, np.int64)
+    native = current_native_library()
+    native.check(native.library.pair_range_top_two(len(starts), point_count, _pointer(starts), _pointer(stops),
+        _pointer(priorities), budget, _pointer(first), _pointer(second)))
+    return first, second
 
 
 class NativeResponseIndex:

@@ -1514,11 +1514,18 @@ def _range_top_two_edge_indices_impl(
     return first_edge[leaf_slice], second_edge[leaf_slice]
 
 
-_range_top_two_edge_indices = (
+_range_top_two_edge_indices_reference = (
     njit(cache=True, nogil=True)(_range_top_two_edge_indices_impl)
     if njit is not None
     else _range_top_two_edge_indices_impl
 )
+
+
+def _range_top_two_edge_indices(starts, stops, priorities, point_count):
+    from .formal_pair_native import current_pair_native_execution, range_top_two_edges
+    if current_pair_native_execution().enabled:
+        return range_top_two_edges(starts, stops, priorities, point_count)
+    return _range_top_two_edge_indices_reference(starts, stops, priorities, point_count)
 
 
 def _f42_best_responses(

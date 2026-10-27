@@ -53,6 +53,37 @@ def columns(rows=1007):
     return data
 
 
+@pytest.mark.parametrize('points', [0, 1, 17, 257])
+def test_native_f42_top_two_matches_exhaustive_stable_interval_order(native_settings, points):
+    from algobench.formal_structural_calibration import _range_top_two_edge_indices
+    rng = np.random.default_rng(420027)
+    starts, stops = rng.integers(0, points+1, (2, 1007), dtype=np.int64)
+    priorities = rng.choice([np.nan, -np.inf, np.inf, -1., 0., .1, np.nextafter(.1, 1.), 1.], len(starts))
+    expected = np.full((2, points), -1, np.int64)
+    for point in range(points):
+        active = np.flatnonzero((starts <= point) & (point < stops) & np.isfinite(priorities))
+        order = np.lexsort((active, -priorities[active]))
+        selected = active[order[:2]]
+        expected[:len(selected), point] = selected
+    reference = _range_top_two_edge_indices(starts, stops, priorities, points)
+    with pair_native_execution(native_settings):
+        actual = _range_top_two_edge_indices(starts, stops, priorities, points)
+        with pair_native_execution(replace(native_settings, maximum_workspace_bytes=1)):
+            with pytest.raises(MemoryError, match='workspace'):
+                _range_top_two_edge_indices(starts, stops, priorities, points)
+    for a, b, c in zip(expected, reference, actual, strict=True):
+        np.testing.assert_array_equal(a, b)
+        np.testing.assert_array_equal(a, c)
+
+
+def test_native_f42_final_responses_match_the_current_ragged_oracle(native_settings):
+    from test_formal_structural_calibration import (test_f42_interval_reduction_matches_ragged_oracle,
+        test_f42_reduces_repeated_shocks_to_the_best_response)
+    with pair_native_execution(native_settings):
+        test_f42_interval_reduction_matches_ragged_oracle()
+        test_f42_reduces_repeated_shocks_to_the_best_response()
+
+
 def signature():
     return PairScoreSignature('seq_both', .3, 40., .2, 2., 1., 1., 1., 1., theta_marketability_ticks=2.)
 

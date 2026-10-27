@@ -1834,6 +1834,61 @@ int pair_gate_many(std::int64_t rows, const double* const* input, const std::int
     });
 }
 
+int pair_range_top_two(std::int64_t rows, std::int64_t points, const std::int64_t* starts,
+                        const std::int64_t* stops, const double* priorities, std::int64_t budget,
+                        std::int64_t* first, std::int64_t* second) noexcept {
+    return checked([&] {
+        struct Node {
+            double first_priority = -std::numeric_limits<double>::infinity();
+            double second_priority = -std::numeric_limits<double>::infinity();
+            std::int64_t first = -1, second = -1;
+        };
+        std::int64_t size = 1;
+        if (rows < 0 || points < 0) throw std::invalid_argument("invalid F42 interval axes");
+        while (size < points) {
+            if (size > std::numeric_limits<std::int64_t>::max()/2)
+                throw std::length_error("F42 interval tree exceeds integer range");
+            size *= 2;
+        }
+        if (static_cast<__int128>(size)*2*sizeof(Node)+static_cast<__int128>(points)*16
+            +static_cast<__int128>(rows)*24 > budget)
+            throw std::length_error("F42 interval tree exceeds configured workspace");
+        std::vector<Node> tree(size*2);
+        const auto insert = [&](std::int64_t node, double priority, std::int64_t edge) {
+            auto& state = tree[node];
+            if (edge < 0 || !std::isfinite(priority) || edge == state.first) return;
+            if (priority > state.first_priority || (priority == state.first_priority
+                && (state.first < 0 || edge < state.first))) {
+                state.second_priority = state.first_priority; state.second = state.first;
+                state.first_priority = priority; state.first = edge;
+            } else if (edge != state.second && (priority > state.second_priority || (priority == state.second_priority
+                && (state.second < 0 || edge < state.second)))) {
+                state.second_priority = priority; state.second = edge;
+            }
+        };
+        for (std::int64_t edge = 0; edge < rows; ++edge) {
+            if (starts[edge] < 0 || stops[edge] > points)
+                throw std::invalid_argument("F42 interval outside point axis");
+            if (!std::isfinite(priorities[edge]) || starts[edge] >= stops[edge]) continue;
+            auto left = starts[edge]+size, right = stops[edge]+size;
+            while (left < right) {
+                if (left & 1) insert(left++, priorities[edge], edge);
+                if (right & 1) insert(--right, priorities[edge], edge);
+                left /= 2; right /= 2;
+            }
+        }
+        for (std::int64_t node = 1; node < size; ++node)
+            for (const auto child : {node*2, node*2+1}) {
+                insert(child, tree[node].first_priority, tree[node].first);
+                insert(child, tree[node].second_priority, tree[node].second);
+            }
+        for (std::int64_t point = 0; point < points; ++point) {
+            first[point] = tree[size+point].first;
+            second[point] = tree[size+point].second;
+        }
+    });
+}
+
 int pair_f40_candidates(std::int64_t episodes, std::int64_t orders, std::int64_t count,
                         std::int64_t episode, std::int64_t order,
                         const std::int64_t* const* integers, const double* const* values,

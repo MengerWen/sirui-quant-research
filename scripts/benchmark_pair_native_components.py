@@ -697,6 +697,26 @@ def fused_bbo_probe(settings, rows, *, support_only=True):
             boundary_flips=c['boundary_flips']) for c in comparisons], build_identity=identity, completed=True)
 
 
+def f42_interval_probe(settings, rows):
+    from algobench.formal_structural_calibration import _range_top_two_edge_indices
+    rng = np.random.default_rng(420027)
+    points = min(rows, 65536)
+    starts = rng.integers(0, points+1, rows, dtype=np.int64)
+    stops = np.minimum(starts+rng.integers(0, 1000, rows, dtype=np.int64), points)
+    priorities = rng.choice([np.nan, -np.inf, np.inf, -1., 0., .1, np.nextafter(.1, 1.), 1.], rows)
+    _range_top_two_edge_indices(starts[:17], stops[:17], priorities[:17], points)
+    expected, before = measured(lambda:_range_top_two_edge_indices(starts, stops, priorities, points))
+    with pair_native_execution(settings):
+        actual, after = measured(lambda:_range_top_two_edge_indices(starts, stops, priorities, points))
+        identity = current_native_library().identity
+    comparison = frame_tolerance_comparison(pd.DataFrame(dict(first=expected[0], second=expected[1])),
+        pd.DataFrame(dict(first=actual[0], second=actual[1])))
+    if not comparison['passed']:
+        raise ValueError('native F42 interval winners differ')
+    return dict(schema_version='pair-native-f42-interval-component-v1', synthetic=True, rows=rows, points=points,
+        reference=before, native=after, comparison=comparison, build_identity=identity, completed=True)
+
+
 def reference_score(data, specs):
     view = PairCandidateBatchView.from_arrays(data, metadata={})
     sink, cache = PairReducerSink(PairReductionPlan(tuple(specs))), {}
@@ -714,7 +734,8 @@ def main():
         'fused-burst':lambda settings, rows:fused_local_probe(settings, rows, burst=True),
         'fused-transforms':fused_transform_probe, 'fused-response':fused_response_probe,
         'fused-legacy-queue':lambda settings, rows:fused_transform_probe(settings, rows, legacy_queue=True),
-        'fused-bbo':fused_bbo_probe, 'fused-bbo-matching':lambda settings, rows:fused_bbo_probe(settings, rows, support_only=False)}
+        'fused-bbo':fused_bbo_probe, 'fused-bbo-matching':lambda settings, rows:fused_bbo_probe(settings, rows, support_only=False),
+        'f42-interval':f42_interval_probe}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-manifest', required=True)
     parser.add_argument('--output', type=Path, required=True)
