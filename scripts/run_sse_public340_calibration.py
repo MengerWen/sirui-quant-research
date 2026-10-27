@@ -508,12 +508,15 @@ class Calibration:
 
     def prepare_day(self, phase, day, codes, catalog, scales):
         global STATE
+        import resource
+        extraction_cpu=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
         resource_ledger=getattr(self.a,'resource_ledger',None)
         ledger = self.a.control.parent/'cold-read-ledger.json'
         cold = record_day_read(ledger,day)
         with resource_lease(resource_ledger,4):
             raw, telemetry = load_memory_day(day, maximum_bytes=8*1024**3 if resource_ledger else 16*1024**3)
         telemetry['cache_state'] = 'first_recorded_task_read' if cold else 'previously_read_task_date'
+        telemetry['cpu_seconds']=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-extraction_cpu
         extraction = adapter.scope_sample()
         hot = self.a.hot / phase / day
         hot.mkdir(parents=True, exist_ok=True)
@@ -529,8 +532,12 @@ class Calibration:
             if resource_ledger is not None:
                 adapter.channel_worker=ledger_channel_worker
             try:
+                clock_cpu=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
                 clocks, clock_timing = adapter.channel_indices(tables, input_sha256=content_hash(
                     dict(date=day, tables=telemetry['tables'])))
+                clock_timing['cpu_seconds']=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-clock_cpu
+                clock_timing['average_effective_cores']=clock_timing['cpu_seconds']/clock_timing['wall_seconds']
+                clock_timing['cpu_boundary']='completed_day_clock_process_tree'
             finally:
                 adapter.channel_worker=ORIGINAL_CHANNEL_WORKER
             del tables
@@ -604,7 +611,7 @@ class Calibration:
             timing = dict(date=day, phase=phase, extraction=telemetry, clock=clock_timing, compute=compute,
                 started_active_seconds=start,compute_started_active_seconds=compute_started,
                 compute_ended_active_seconds=compute_ended,ended_active_seconds=active_monotonic(),
-                extraction_cpu_seconds=extraction['cpu_seconds']-before['cpu_seconds'],
+                extraction_cpu_seconds=telemetry['cpu_seconds'],
                 day_cpu_seconds=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-tree_cpu_before,
                 cpu_boundary='completed_day_process_tree',
                 compute_lower_bound_seconds=(time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-tree_cpu_before)/16,
