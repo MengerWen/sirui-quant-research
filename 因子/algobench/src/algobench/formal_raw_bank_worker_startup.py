@@ -137,7 +137,7 @@ if os.environ.get('SIRUI_RAW_BANK_PARAMETER_PRELOAD'):
     from .formal_engine import load_yaml_document
     from .formal_runtime_corrected344 import RUNTIME_SCHEMAS, validate_runtime_parameters_corrected344
     from .formal_corrected344_manifest import load_corrected344_manifest, CURRENT_METHOD_SCOPE
-    from .formal_evaluation_specs import default_factor_window_spec
+    from .formal_raw_bank_startup import parameter_preload_window
     parameter_preload = json.loads(os.environ['SIRUI_RAW_BANK_PARAMETER_PRELOAD'])
     parameter_path = Path(parameter_preload['path'])
     if hashlib.sha256(parameter_path.read_bytes()).hexdigest() != parameter_preload['file_sha256']:
@@ -145,7 +145,7 @@ if os.environ.get('SIRUI_RAW_BANK_PARAMETER_PRELOAD'):
     parameter_document = load_yaml_document(parameter_path)
     if parameter_document.get('schema_version') in RUNTIME_SCHEMAS:
         validate_runtime_parameters_corrected344(parameter_document)
-        validate_runtime_parameters_corrected344(parameter_document, window_spec=default_factor_window_spec())
+        validate_runtime_parameters_corrected344(parameter_document, window_spec=parameter_preload_window())
         manifest = load_corrected344_manifest(CURRENT_METHOD_SCOPE)
         from .formal_model328_manifest import load_feature_registry
         load_feature_registry(CURRENT_METHOD_SCOPE)

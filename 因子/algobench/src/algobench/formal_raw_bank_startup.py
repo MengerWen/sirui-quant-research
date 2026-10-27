@@ -139,6 +139,13 @@ def prepare_worker_parameter_preload(runtime_path):
     os.environ['SIRUI_RAW_BANK_PARAMETER_PRELOAD'] = json.dumps(file_identity(runtime_path))
 
 
+def parameter_preload_window():
+    from .formal_evaluation_specs import load_formal_evaluation_specs
+    root = Path(__file__).resolve().parents[4]
+    path = root / '因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml'
+    return load_formal_evaluation_specs(path).factor_windows['open5m_v1']
+
+
 def raw_bank_scheduler_factory():
     """Use the existing scheduler with Linux forkserver kernel inheritance."""
     from snapshot.scheduler import DailyScheduler

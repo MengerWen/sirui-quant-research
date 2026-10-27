@@ -32,6 +32,15 @@ from algobench.config import load_config
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_raw_bank_startup import resolve_scheduler_settings
 
+
+def test_parameter_preload_uses_the_production_window_identity():
+    from algobench.formal_raw_bank_startup import parameter_preload_window
+    from algobench.formal_evaluation_specs import default_factor_window_spec
+    root = Path(__file__).resolve().parents[3]
+    expected = load_formal_evaluation_specs(root/'因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml').factor_windows['open5m_v1']
+    assert parameter_preload_window() == expected
+    assert expected.spec_hash != default_factor_window_spec().spec_hash
+
 ROOT = Path(__file__).resolve().parents[3]
 BASE = ROOT / "因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml"
 WINDOWS = ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
