@@ -1,6 +1,7 @@
 """文件协议、版本读取和派生产物发布的公共实现。"""
 from pathlib import Path
 import hashlib
+import gzip
 import json
 import os
 import subprocess
@@ -201,7 +202,8 @@ class ObjectPublication:
 
     def read_json(self, path, *, optional=False, with_sha256=False):
         """Read small control records directly, independent of mount caching."""
-        if self.native_control_reads:
+        compressed=Path(path).suffix=='.gz'
+        if self.native_control_reads and not compressed:
             return self._native_reader().read_json(path, optional=optional, with_sha256=with_sha256)
         result = subprocess.run([self.executable, "cat", self.target(path)], stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL)
@@ -224,7 +226,7 @@ class ObjectPublication:
                 if listing.returncode == 0 and not listing.stdout.strip():
                     return None
             raise RuntimeError(f"object control-record readback failed: {path}")
-        value = json.loads(result.stdout)
+        value = json.loads(gzip.decompress(result.stdout) if compressed else result.stdout)
         return (value, hashlib.sha256(result.stdout).hexdigest()) if with_sha256 else value
 
     def upload(self, source, target):

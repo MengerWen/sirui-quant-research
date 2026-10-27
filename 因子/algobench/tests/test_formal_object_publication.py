@@ -9,6 +9,22 @@ import pytest
 from algobench.prescreen_runtime import ObjectPublication, publish_file
 
 
+@pytest.mark.parametrize('native',[False,True])
+def test_gzip_json_keeps_numbers_and_hashes_stored_bytes(tmp_path,monkeypatch,native):
+    import gzip,json,math
+    from types import SimpleNamespace
+    value={'id':2**54+1,'value':-0.,'missing':None,'text':'沪市'}
+    encoded=gzip.compress(json.dumps(value,ensure_ascii=False).encode(),mtime=0)
+    publication=ObjectPublication(str(tmp_path),'company/bucket',native_control_reads=native)
+    def run(command,**kwargs):
+        assert command[-1]=='company/bucket/day.json.gz'
+        return SimpleNamespace(returncode=0,stdout=encoded)
+    monkeypatch.setattr(subprocess,'run',run)
+    observed,digest=publication.read_json(tmp_path/'day.json.gz',with_sha256=True)
+    assert observed==value and math.copysign(1.,observed['value'])==-1.
+    assert digest==hashlib.sha256(encoded).hexdigest()
+
+
 def test_verified_control_reads_check_remote_identity_and_keep_return_values_independent(tmp_path):
     import json
     from algobench.artifact_io import _ObjectControlReader

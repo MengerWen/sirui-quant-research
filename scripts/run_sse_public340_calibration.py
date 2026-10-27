@@ -8,6 +8,7 @@ from contextlib import contextmanager, nullcontext
 from copy import copy
 from dataclasses import asdict
 import gc
+import gzip
 import hashlib
 from functools import lru_cache
 import json
@@ -29,7 +30,7 @@ import pandas as pd
 import pyarrow as pa
 
 from algobench.artifact_io import ObjectPublication, publish_file
-from algobench.durable_control import durable_json
+from algobench.durable_control import durable_json,durable_bytes
 from algobench.formal_model328_manifest import content_hash
 from algobench.formal_sse_calibration import (
     collect_kernels, collect_structural, kernel_config, bind_marketability, scope_manifest,
@@ -486,13 +487,25 @@ class Calibration:
         self.a.control.mkdir(parents=True, exist_ok=True)
         self.a.hot.mkdir(parents=True, exist_ok=True)
         self.timings = []
+        self.receipt_bytes={}
         self.config = kernel_config(method_version=3)
         self.identity = None
 
     def publish(self, relative, value):
+        relative=Path(relative)
+        compressed=(len(relative.parts)==3 and relative.parts[0] in ('kernel','structural')
+            and relative.name in ('receipt.json','stocks.json'))
+        if compressed:
+            relative=relative.with_suffix('.json.gz')
         local = self.a.control / relative
-        durable_json(local, cleaned(value))
+        if compressed:
+            raw=(json.dumps(cleaned(value),ensure_ascii=False,indent=2,allow_nan=False)+'\n').encode()
+            durable_bytes(local,gzip.compress(raw,compresslevel=6,mtime=0))
+        else:
+            durable_json(local, cleaned(value))
         result = self.publish_file(local, self.a.output / relative)
+        if compressed and relative.name=='receipt.json.gz':
+            self.receipt_bytes[(relative.parts[0],relative.parts[1])]=result['bytes']
         local.unlink()
         return result
 
@@ -521,6 +534,7 @@ class Calibration:
         if set(members) != set(dates):
             raise ValueError('SSE PIT universe missing')
         self.identity = signed(dict(schema_version='sse-public340-calibration-identity-v1',
+            daily_control_codec='gzip-v1',
             kernel_config_sha256=self.config.config_hash, scope_sha256=SCOPE,
             structural_config_sha256=sha(self.a.structural_config),
             phase_catalog_sha256=catalog_sha, dates=dates, timing_only=self.a.timing_only,
@@ -548,7 +562,8 @@ class Calibration:
         return scientific_code_identity()
 
     def accepted(self, phase, day):
-        path = self.a.output / phase / day / 'receipt.json'
+        name='receipt.json.gz' if self.identity.get('daily_control_codec')=='gzip-v1' else 'receipt.json'
+        path = self.a.output / phase / day / name
         receipt = self.pub.read_json(path, optional=True)
         if receipt is None:
             return None
@@ -776,8 +791,17 @@ class Calibration:
         result=dict(system=system,hot_bytes=hot,control_bytes=control)
         for phase,limit in (('kernel',5_000_000_000),('structural',320_000_000_000)):
             selected=[row for row in receipts if row['phase']==phase]
-            size=sum(sum(item['bytes'] for item in row['artifacts'].values()) for row in selected)
-            forecast=size+size/len(selected)*(len(self.identity['dates'])-len(selected))*1.25 if len(selected)>=5 else None
+            for row in selected:
+                key=(phase,row['date'])
+                if key not in self.receipt_bytes:
+                    raw=(json.dumps(cleaned(row),ensure_ascii=False,indent=2,allow_nan=False)+'\n').encode()
+                    self.receipt_bytes[key]=len(gzip.compress(raw,compresslevel=6,mtime=0)) if self.identity.get(
+                        'daily_control_codec')=='gzip-v1' else len(raw)
+            payload=sum(sum(item['bytes'] for item in row['artifacts'].values())+
+                self.receipt_bytes[(phase,row['date'])] for row in selected)
+            fixed=getattr(self,'h1_retained_bytes',0) if phase=='kernel' else 0
+            size=payload+fixed
+            forecast=storage_forecast(payload,len(selected),len(self.identity['dates']),fixed) if len(selected)>=5 else None
             if size>limit or forecast is not None and forecast>limit:
                 raise ValueError('SSE daily five-date storage projection exceeds its envelope')
             result[phase]=dict(bytes=size,forecast_bytes=forecast,envelope_bytes=limit)
@@ -799,15 +823,36 @@ class Calibration:
         retained_root=MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027' if self.a.timing_only else self.a.output
         prefix = retained_root.relative_to(MOUNT).as_posix()+'/'
         known, count, token = 0, 0, None
+        current_prefix=self.a.output.relative_to(MOUNT).as_posix()+'/'
+        phase_bytes=dict(kernel=0,structural=0)
+        kernel_files={'FROZEN_KERNEL_SCALE_BUNDLE.json','date_medians.json','kernel_freeze_timing.json',
+            'kernel_phase_timing.json','D8_P75_DATE.json'}
         for _ in range(100):
             page = objects.page(prefix, token=token)
             known += sum(row['bytes'] for row in page['rows'])
+            for row in page['rows']:
+                if row['key'].startswith(current_prefix):
+                    relative=row['key'][len(current_prefix):]
+                    phase='kernel' if relative.startswith('kernel/') or relative in kernel_files else 'structural'
+                    phase_bytes[phase]+=row['bytes']
             count += len(page['rows'])
             if page['complete']:
                 break
             token = page['next_token']
         else:
             raise ValueError('bounded calibration inventory did not terminate')
+        h1_bytes,h1_token=0,None
+        for _ in range(10):
+            phase_projection=objects.page(PHASE_ROOT.relative_to(MOUNT).as_posix()+'/',token=h1_token)
+            h1_bytes+=sum(row['bytes'] for row in phase_projection['rows'])
+            if phase_projection['complete']:
+                break
+            h1_token=phase_projection['next_token']
+        else:
+            raise ValueError('frozen H1 projection inventory exceeded its bounded pages')
+        if h1_bytes>1_000_000_000:
+            raise ValueError('frozen H1 projection exceeded its kernel sub-budget')
+        self.h1_retained_bytes=h1_bytes
         control_limit = 64*1024**2 if self.a.timing_only else 300*1024**2
         future_control_budget=control_limit if self.a.timing_only else 900*1024**2
         required = 3*1024**3 + max(0, future_control_budget-control_bytes)
@@ -822,9 +867,12 @@ class Calibration:
             raise ValueError('SSE calibration capacity admission failed: '+str(result))
         for phase, limit in (('kernel',5_000_000_000),('structural',320_000_000_000)):
             selected = [row for row in receipts if row['phase']==phase]
-            size = sum(sum(item['bytes'] for item in row['artifacts'].values()) for row in selected)
-            forecast = size+size/len(selected)*(len(self.identity['dates'])-len(selected))*1.25 if len(selected)>=5 else None
-            result[phase] = dict(written_bytes=size, forecast_bytes=forecast, envelope_bytes=limit)
+            fixed=h1_bytes if phase=='kernel' else 0
+            size = phase_bytes[phase]+fixed
+            forecast = storage_forecast(phase_bytes[phase],len(selected),len(self.identity['dates']),fixed) if len(selected)>=5 else None
+            preview=storage_forecast(phase_bytes[phase],len(selected),601,fixed) if selected else None
+            result[phase] = dict(written_bytes=size,current_run_bytes=phase_bytes[phase],
+                frozen_projection_bytes=fixed,forecast_bytes=forecast,full_period_preview_bytes=preview,envelope_bytes=limit)
             if size>limit or (forecast is not None and forecast>limit):
                 raise ValueError('SSE calibration five-date forecast exceeds envelope')
         result['active_wall_seconds']=active_monotonic()-started
@@ -1021,6 +1069,12 @@ class Calibration:
             formal_601_days_started=not self.a.timing_only))
         self.publish('COMPLETE.json',result)
         return result
+
+
+def storage_forecast(payload_bytes,completed,total,fixed_bytes=0):
+    if completed<1 or total<completed or min(payload_bytes,fixed_bytes)<0:
+        raise ValueError('storage forecast requires positive coverage and nonnegative bytes')
+    return fixed_bytes+payload_bytes+payload_bytes/completed*(total-completed)*1.25
 
 
 def parse_args(argv=None):

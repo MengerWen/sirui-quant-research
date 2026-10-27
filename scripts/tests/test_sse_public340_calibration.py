@@ -24,6 +24,36 @@ def test_worker_function_profile_accumulates_calls_without_changing_results(tmp_
     assert sum(value[1] for key,value in stats.stats.items() if key[2]=='counted')==2
 
 
+def test_daily_codec_preserves_receipt_bytes_and_keeps_phase_projection_fixed(tmp_path):
+    import gzip,json
+    campaign=object.__new__(job.Calibration)
+    campaign.a=SimpleNamespace(control=tmp_path/'control',output=tmp_path/'output')
+    campaign.receipt_bytes={}
+    observed={}
+    def publish(local,target):
+        observed['raw']=local.read_bytes()
+        return dict(path=str(target),bytes=len(observed['raw']),sha256=job.sha(local))
+    campaign.publish_file=publish
+    record=job.signed(dict(id=2**54+1,value=-0.,reason='沪市',missing=None))
+    ref=campaign.publish(Path('kernel/2025-02-10/receipt.json'),record)
+    expected=(json.dumps(record,ensure_ascii=False,indent=2,allow_nan=False)+'\n').encode()
+    assert gzip.decompress(observed['raw'])==expected and ref['path'].endswith('receipt.json.gz')
+    assert campaign.receipt_bytes[('kernel','2025-02-10')]==ref['bytes']
+    assert job.storage_forecast(100,5,10,49)==274
+
+
+@pytest.mark.parametrize('codec,suffix',[('json','.json'),('gzip-v1','.json.gz')])
+def test_daily_receipt_reader_uses_the_immutable_run_codec(codec,suffix):
+    from algobench.formal_sse_calibration_records import read_day_receipt
+    class Publication:
+        def read_json(self,path,**kwargs):
+            if path.name=='run_identity.json':
+                return {'daily_control_codec':codec}
+            assert path.as_posix().endswith('kernel/2025-02-10/receipt'+suffix)
+            return {'passed':True}
+    assert read_day_receipt(Publication(),Path('/owned'),'kernel','2025-02-10')=={'passed':True}
+
+
 def test_scientific_receipt_rejects_nested_mutation():
     record = job.signed(dict(supports={'600000':{'observations':1,'sha256':'a'*64}}))
     assert job.check_signed(record) is record

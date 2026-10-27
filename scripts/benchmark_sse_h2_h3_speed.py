@@ -19,6 +19,7 @@ from algobench.formal_model328_manifest import content_hash
 from algobench.durable_control import durable_json
 from sirui_trading_window import active_monotonic
 from run_sse_public340_calibration import Calibration, parse_args as calibration_args, canonical, sha, signed
+from algobench.formal_sse_calibration_records import read_day_receipt
 
 REPO=Path(__file__).resolve().parents[1]
 CONTROL=Path('/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027')
@@ -146,7 +147,7 @@ def compare_daily_outputs(publication,roots,dates):
     checks=[]
     for phase in ('kernel','structural'):
         for day in dates:
-            receipts=[check_signed(publication.read_json(root/phase/day/'receipt.json')) for root in roots]
+            receipts=[check_signed(read_day_receipt(publication,root,phase,day)) for root in roots]
             for field in ('expected_stock_days','passed_stock_days','status_counts','input_content_sha256','censoring','special_positive_gap_edges'):
                 if not same_bits(receipts[0][field],receipts[1][field]):
                     raise ValueError('daily scientific aggregate differs: '+phase+'/'+day+'/'+field)
@@ -534,7 +535,7 @@ def project(args):
     version=getattr(args,'projection_version','v1')
     phases={}
     for phase in ('kernel','structural'):
-        rows=[publication.read_json(root/phase/day/'receipt.json') for day in dates]
+        rows=[read_day_receipt(publication,root,phase,day) for day in dates]
         times=[row['timing'] for row in rows]
         cpu=sum(row['day_cpu_seconds'] for row in times)*ratio
         extract=sum(row['extraction']['elapsed_seconds'] for row in times)*ratio

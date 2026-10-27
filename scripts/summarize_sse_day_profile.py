@@ -12,6 +12,7 @@ from algobench.artifact_io import ObjectPublication
 from algobench.durable_control import durable_json
 from benchmark_sse_h2_h3_speed import compare_daily_outputs, OUTPUT, HOT
 from run_sse_public340_calibration import check_signed, signed
+from algobench.formal_sse_calibration_records import read_day_receipt
 
 
 def category(key):
@@ -79,7 +80,7 @@ def main():
         intended_use='CPU cost ranking only, excluded from speed gate',phases={})
     for phase in ('kernel','structural'):
         summary=summarize_directory(HOT/args.run/'function-profiles'/phase)
-        receipt=check_signed(pub.read_json(OUTPUT/args.run/phase/complete['dates'][0]/'receipt.json'))
+        receipt=check_signed(read_day_receipt(pub,OUTPUT/args.run,phase,complete['dates'][0]))
         stocks=pub.read_json(receipt['artifacts']['stocks']['path'])
         summary.update(day_process_tree_cpu_seconds=receipt['timing']['day_cpu_seconds'],
             extraction_cpu_seconds=receipt['timing']['extraction_cpu_seconds'],
