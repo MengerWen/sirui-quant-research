@@ -139,6 +139,49 @@ def same_bits(left,right):
     return left==right
 
 
+def compare_gateway_szse(args):
+    from dataclasses import asdict
+    from algobench.formal_exactness import frame_input_identities
+    from snapshot.io import TABLE_COLUMNS
+    from snapshot.query_plan import QueryPlan, load_raw_day
+    if os.getuid()!=1005:
+        raise ValueError('gateway regression is restricted to wenjie')
+    name='gateway-szse-comparison.json'
+    if (CONTROL/name).exists():
+        raise FileExistsError('gateway regression evidence already exists')
+    class SzseBudget(Budget):
+        def reserve(self,market='XSHE'):
+            return super().reserve(market)
+        def record(self,row,market='XSHE'):
+            return super().record(row,market)
+    budget=SzseBudget(CONTROL/'gateway-szse-query-budget')
+    budget.value['XSHE'].update(max_queries=20,max_bytes=1_500_000_000)
+    budget.install('sse-owned-gateway-szse-regression')
+    date='2026-06-30'
+    codes=('000001','000002','000005')
+    records=[]
+    for width,adaptive in ((1,False),(3,True)):
+        plan=QueryPlan.for_research(date,codes,tables=tuple(TABLE_COLUMNS),
+            data_time_upper_bound=date+' 09:35:00',code_range_page_size=width,
+            adaptive_page_size=adaptive)
+        telemetry=[]
+        raw=load_raw_day(plan,arrow_threads=4,telemetry_sink=telemetry.append)
+        if raw.parent_retained_bytes()>256*1024**2:
+            raise ValueError('gateway regression exceeded its RAM allowance')
+        identities={table:{code:frame_input_identities(frame)['multiset']
+            for code,frame in frames.items()} for table,frames in raw.table_frames.items()}
+        records.append(dict(width=width,adaptive=adaptive,identities=identities,
+            telemetry=[asdict(row) for row in telemetry]))
+        del raw
+    if not same_bits(records[0]['identities'],records[1]['identities']):
+        raise ValueError('SZSE gateway input multiset, dtype or null mask differs')
+    result=signed(dict(schema_version='gateway-szse-regression-v1',
+        revision=args.expected_revision,date=date,codes=codes,passed=True,
+        account='wenjie',raw_persisted=False,cold_timing=False,records=records))
+    persist(name,result)
+    print(json.dumps(result),flush=True)
+
+
 def compare_daily_outputs(publication,roots,dates):
     from run_sse_public340_calibration import check_signed
     from build_open5m_selected_date_calibration_result import _selected_runs
@@ -593,7 +636,7 @@ def project(args):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode',choices=('inventory','sql-grade','compare','project','anchor','profile'))
+    parser.add_argument('mode',choices=('inventory','sql-grade','compare','project','anchor','profile','gateway-szse'))
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--grade',type=int,default=3)
     parser.add_argument('--sql-series')
@@ -618,6 +661,8 @@ def main(argv=None):
         sql_grade(args)
     elif args.mode=='compare':
         compare(args)
+    elif args.mode=='gateway-szse':
+        compare_gateway_szse(args)
     elif args.mode in ('anchor','profile'):
         anchor(args)
     else:
