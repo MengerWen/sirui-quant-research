@@ -701,3 +701,15 @@ unexpected response 与响应模板库的复用验收尚未完成。股内并行
 复用评核发现：`_candidate_record_batch` 已支持现成 child 查询索引；native 最终赢家重建原来逐次传 CSR，导致反复建立整股索引。正式 producer 已建立同一个索引，现直接复用，避免新增另一套 child 查询实现。另提供最多一百万对的显式验收候选轴，仍走同一个 C++ 门槛与打分 visitor，用于有界交叉比较；正式枚举默认路径不变。后续测量核对此项收益。
 
 运行 guard 为 `pair-engine-szse-p75-300164-r36_20261027T123040Z_e41e62bdf60c4e569d485fbd2f2c552a.json`；原始结果暂存在 `/tmp/wangly-pair-engine-20261027/e4-szse-300164-r36.json`，无原始公司数据落盘。本节描述实测状态，E4 未完成，默认 native 仍关闭。服务器 worktree：`/tmp/wangly-pair-engine-20261027`、`/tmp/wenjie-pair-engine-20261027`。
+
+### E4：有界边界核对与沪市单股入口
+
+`fe2de6472bd29909f5020d096a446483db626f24`（child 索引复用）、`f83dba4b856ec14ee45d31a5e9e46d41812d1157`（交叉得分诊断）和 `41840bf0ad2fd3b930a81d5c73ddaf610f1f6481`（完整图诊断列压缩）均已进入本机 main 并推送 GitHub。wangly 本线 worktree 已同步后者。9 项受影响检查通过，压缩诊断后追加的匹配目标比较检查也通过。
+
+300164 的 r38 真实对照已完成：631 处响应赢家变化均经过四个分数交叉核对，两个后端各自的赢家与替代项分差均在 1e-12 内，探针所选分数与全股分数一致。两张完整 BBO 图的边键逐位一致、全图分数通过 E1；两组匹配在两边图上的总目标值均一致。仍有 14 处匹配来源锚点需要单独交叉得分，正式输出的变化亦保留待审。因此该结果仍未通过验收，不自动放行近并列翻转。
+
+r38 配对 CPU 为 Python 16.700 秒、native 24.815 秒，墙钟 16.701 / 16.783 秒；诊断额外复制完整图的边键和分数，Python 约 0.213 CPU 秒、native 约 0.323 CPU 秒，均单列记录。整股 CPU 35.390 / 42.791 秒，墙钟 35.355 / 34.746 秒。此轮 Python 已使用缓存后的编译代码，不能把首轮编译成本当成收益；索引复用尚未解决组件 CPU 偏高的问题。保留单股函数剖析以定位开销，不扩大测试网格。
+
+沪市验收入口复用 `read_matching_stock_input`、`build_public_input`、`collect_kernels`、`collect_structural`、`SpecialGapSink`、`read_day` 和 `ChannelSequenceIndex.load`。单股原始输入仅在内存中保留；Q_equity 直接读取既有认证派生索引，不用单股重建市场时钟。H2 和 H3 独立构建各自投影，分别与 Python 参照比较；H3 使用实际双变体 reducer，额外比较 F40 紧凑事实、支持、来源及科学计数。工程尺度只作为本次单股对照的一致输入，读取既有 p75-r01 源文件并核对 SHA，不进行定参或登记修改。
+
+边界诊断每种执行最多保留 2 GiB 的完整边键与分数，单股两种执行最多 4 GiB，计入父任务 28 GiB 预约；不持久化候选图。任务 100 GiB guard、64 GiB native 状态上限及磁盘保留上限不变。r37 在旧 512 MiB 诊断限额触发后正常停止，未被误记为通过。r38 guard 为 `pair-engine-szse-p75-300164-r38_20261027T130354Z_a605817c6c1b4004b75dcbaf7aaa7760.json`；结果在 `/tmp/wangly-pair-engine-20261027/e4-szse-300164-r38.json`。E4 仍在进行。

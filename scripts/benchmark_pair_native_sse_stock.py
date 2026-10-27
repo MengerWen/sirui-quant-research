@@ -1,0 +1,149 @@
+"""只读既有 Q_equity 时钟，单股验收 H2 与 H3 双 BBO 变体。"""
+from dataclasses import asdict
+import argparse
+import json
+from pathlib import Path
+import subprocess
+
+import _bootstrap
+import numpy as np
+import pandas as pd
+
+from benchmark_pair_native_stock import measured,capture_pair_stream,compare_streams
+from algobench.formal_pair_native import PairNativeExecution,pair_native_execution,current_native_library
+from algobench.formal_tolerance import frame_tolerance_comparison
+from snapshot.resource_ledger import ResourceLedger
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(args,settings):
+    from algobench.artifact_io import ObjectPublication
+    from algobench.formal_sse_calibration import collect_kernels,collect_structural,kernel_config
+    from algobench.formal_sse_inputs import FIELDS
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    from algobench.sse_channel_sequence import ChannelSequenceIndex,EQUITY_CLOCK
+    from snapshot.query_plan import QueryPlan
+    from benchmark_production_pair_stock import read_matching_stock_input
+    from factor_computation_sse_phases import OUTPUT as PHASE_ROOT,read_day
+    from run_sse_public340_calibration import SpecialGapSink,SPEC
+    import run_sse_adapter_acceptance as adapter
+    publication = ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    engineering_source = Path('/home/wenjie/hdd-store/outputs/sirui/sse-marketability-f26-research-20261025/p75-r01/summary.json')
+    engineering,digest = publication.read_json(engineering_source,with_sha256=True)
+    scales = engineering['pilot_scales']
+    config = kernel_config(method_version=3)
+    catalog = publication.read_json(PHASE_ROOT/'catalog.json')
+    phase_entry = catalog['days'][args.date]
+    phase = adapter.phase_statuses(read_day(publication,phase_entry,scratch=args.hot),[args.code])[args.code]
+    if phase.excluded: raise ValueError('acceptance stock is excluded by the certified phase')
+    queries = []
+    query = QueryPlan.for_research(args.date,[args.code],tables=tuple(FIELDS),columns_by_table=FIELDS,
+        data_time_upper_bound=args.date+' 09:35:00')
+    item,read_timing = measured(lambda:read_matching_stock_input(query,code=args.code,
+        telemetry_sink=lambda value:queries.append(asdict(value))))
+    frames = [getattr(item,name).copy() for name in FIELDS]
+    for frame in frames: frame['data_time'] = pd.to_datetime(frame.data_time,format='mixed')
+    events = adapter.build_event_stream(*frames)
+    events = events.loc[events.ts.lt(args.date+' 09:35:00')].copy()
+    events = events.drop_duplicates([name for name in events if name != 'received_ts'])
+    events = events.sort_values(['channel_no','seq'],kind='stable').reset_index(drop=True)
+    events['event_pos'] = np.arange(len(events),dtype=np.int64)
+    if events.channel_no.nunique() != 1: raise ValueError('SSE stock requires one certified channel')
+    channel = int(events.channel_no.iloc[0])
+    clock_path = Path(f'/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/equity-{args.date}-channel-{channel}.npz')
+    clock = ChannelSequenceIndex.load(clock_path,expected_clock=EQUITY_CLOCK)
+    quote = resolve_quote_tick_metadata(date=args.date,code=args.code,exchange='XSHG')
+    results,comparisons = {},[]
+    def table(name,a,b,discrete=()):
+        comparisons.append(dict(name=name,**frame_tolerance_comparison(a,b,discrete_columns=discrete)))
+    def support(name,a,b):
+        table(name+'/eligible',pd.DataFrame({'count':[a.eligible_observations]}),
+            pd.DataFrame({'count':[b.eligible_observations]}),('count',))
+        table(name,pd.DataFrame({'value':a.values,'weight':a.weights}),
+            pd.DataFrame({'value':b.values,'weight':b.weights}))
+    for stage in ('kernel','structural'):
+        value,input_timing = measured(lambda:adapter.build_public_input(events,window_spec=SPEC,channel_index=clock,
+            phase=phase,kernel_projection=stage == 'kernel',calibration_projection=stage == 'structural'))
+        public,diagnostics = value
+        outputs,rows = {},{}
+        for mode in ('python','native'):
+            print(json.dumps(dict(phase=stage,mode=mode,date=args.date,code=args.code)),flush=True)
+            active = settings if mode == 'native' else PairNativeExecution()
+            execution,entry = {},{}
+            gap = SpecialGapSink()
+            folder = args.hot/stage/mode
+            folder.mkdir(parents=True)
+            def collect():
+                if stage == 'kernel':
+                    summary = collect_kernels(public,window_spec=SPEC,quote=quote,config=config,
+                        marketability_out=entry,diagnostic_sinks=(gap,))
+                    return dict(summary=summary,entry=entry['sample'].support,gap=gap.count)
+                return collect_structural(public,window_spec=SPEC,quote=quote,scales=scales,
+                    f40_source_path=folder/'f40.parquet',telemetry_out=execution,method_version=3)
+            with pair_native_execution(active),capture_pair_stream(capture_graphs=False) as calls:
+                output,timing = measured(collect)
+            if len(calls) != 1: raise ValueError('SSE acceptance requires one complete pair stream')
+            rows[mode] = dict(timing=timing,pair_timing=calls[0]['timing'],stats=asdict(calls[0]['result'].stats),
+                execution=execution)
+            outputs[mode] = output,calls[0]
+        comparisons.extend(dict(row,name=stage+'/'+row['name']) for row in compare_streams(
+            outputs['python'][1]['result'],outputs['native'][1]['result']))
+        a,b = outputs['python'][0],outputs['native'][0]
+        if stage == 'kernel':
+            table('kernel/summary',pd.DataFrame([a['summary']]),pd.DataFrame([b['summary']]),
+                [name for name in a['summary'] if name.endswith('_count')])
+            table('kernel/special_gap',pd.DataFrame({'count':[a['gap']]}),pd.DataFrame({'count':[b['gap']]}),('count',))
+            support('kernel/public_entry',a['entry'],b['entry'])
+        else:
+            for name in a[0].supports: support('structural/'+name,a[0].supports[name],b[0].supports[name])
+            for variant in a[3]: support('structural/bbo-'+variant,a[3][variant],b[3][variant])
+            table('structural/f40_source',pd.read_parquet(args.hot/stage/'python/f40.parquet'),
+                pd.read_parquet(args.hot/stage/'native/f40.parquet'))
+            table('structural/lineage',pd.DataFrame([a[2]]),pd.DataFrame([b[2]]))
+        results[stage] = dict(input_timing=input_timing,input_phases=diagnostics['phases'],modes=rows)
+    return dict(read=read_timing,queries=queries,input_rows=item.input_rows,events=len(events),
+        clock_path=str(clock_path),clock_identity=clock.identity,phase_source=phase_entry,
+        engineering_source=str(engineering_source),engineering_sha256=digest,engineering_scales=scales,
+        stages=results,comparisons=comparisons)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ('build-manifest','output','hot'): parser.add_argument('--'+name,type=Path,required=True)
+    for name in ('expected-revision','date','code'): parser.add_argument('--'+name,required=True)
+    args = parser.parse_args()
+    revision = subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+    if revision != args.expected_revision: raise ValueError('SSE acceptance revision differs')
+    from algobench.formal_factor_resources import observe_scope_resources
+    resources = observe_scope_resources()
+    if resources['cpu_cores'] != 16 or resources['memory_max_bytes'] != 100*1024**3:
+        raise ValueError('SSE acceptance requires the sixteen-core, 100 GiB guard')
+    if args.output.exists() or args.hot.exists(): raise FileExistsError('SSE acceptance outputs must be new')
+    args.hot.mkdir(parents=True)
+    ledger = ResourceLedger(str(args.hot/'compute-ledger'),16,80*1024**3)
+    settings = PairNativeExecution(True,str(args.build_manifest),threads=16,ledger=ledger,
+        fused_stock=True,maximum_workspace_bytes=512*1024**2,maximum_state_bytes=64*1024**3)
+    payload = dict(schema_version='pair-native-sse-single-stock-v1',revision=revision,date=args.date,code=args.code,
+        raw_data_persisted=False,complete_day_receipt=False,resources=resources,passed=False)
+    try:
+        with ledger.acquire(1,28*1024**3,label='pair-native-sse-stock-parent'):
+            payload.update(run(args,settings))
+        payload['passed'] = all(row['passed'] for row in payload['comparisons'])
+        payload['ledger'] = ledger.snapshot()
+        with pair_native_execution(settings): payload['build_identity'] = current_native_library().identity
+        if not payload['passed']: raise ValueError('SSE single-stock comparison failed')
+    except BaseException as error:
+        payload['error'] = str(error)
+        raise
+    finally:
+        def encode(value):
+            if isinstance(value,np.generic): return value.item()
+            if isinstance(value,(Path,pd.Timestamp)): return str(value)
+            if isinstance(value,np.ndarray): return value.tolist()
+            raise TypeError(type(value).__name__)
+        args.output.write_text(json.dumps(payload,ensure_ascii=False,indent=2,default=encode)+'\n',encoding='utf-8')
+        print(json.dumps({key:payload.get(key) for key in ('passed','error','date','code')}),flush=True)
+
+
+if __name__ == '__main__': main()
