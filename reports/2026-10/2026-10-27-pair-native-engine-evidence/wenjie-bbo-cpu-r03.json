@@ -1,0 +1,113 @@
+{
+  "schema_version": "pair-native-bbo-support-component-v1",
+  "synthetic": true,
+  "rows": 1000000,
+  "variants": 2,
+  "reference": {
+    "wall_seconds": 0.010491004213690758,
+    "cpu_seconds": 0.010488699000000046,
+    "effective_cores": 0.9997802675850893
+  },
+  "native": {
+    "wall_seconds": 0.007950862869620323,
+    "cpu_seconds": 0.00795180299999998,
+    "effective_cores": 1.0001182425599677
+  },
+  "build_identity": {
+    "schema_version": "formal-pair-native-build-v1",
+    "abi": 1,
+    "source_sha256": "5c7194a9248c9f8f6fe5ee0fad717fb5d50814101406e9696b4db1a9f90d003a",
+    "library_sha256": "acb43cf8f652845483cb252d965cca35e18226e1baa346a1cfea852f3b8c7d9c",
+    "build_manifest_sha256": "d6e39c4a1e27b3f1589fab57c3eb6fae4b6275944192b5c64c8513c693fff435",
+    "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "flags": [
+      "-O3",
+      "-std=c++20",
+      "-fPIC",
+      "-shared",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-march=x86-64",
+      "-mtune=generic",
+      "-pthread"
+    ]
+  },
+  "positive_counts": [
+    1499385,
+    1499385
+  ],
+  "comparisons": [
+    {
+      "schema_version": "formal-structural-tolerance-v1",
+      "rtol": 1e-12,
+      "median_policy": "pooled_finite_nonzero_absolute",
+      "passed": true,
+      "status": "passed",
+      "rows": 2003,
+      "columns": {
+        "0": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 2.834120778945733e-16,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.04896681860177062,
+          "nonfinite_mismatch": 0
+        },
+        "1": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 3.838452243387277e-16,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.04896679535601405,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "schema_differences": [],
+      "discrete_differences": [],
+      "boundary_flips": [],
+      "float_differences": []
+    },
+    {
+      "schema_version": "formal-structural-tolerance-v1",
+      "rtol": 1e-12,
+      "median_policy": "pooled_finite_nonzero_absolute",
+      "passed": true,
+      "status": "passed",
+      "rows": 2003,
+      "columns": {
+        "0": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 2.834120778945733e-16,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.04896681860177062,
+          "nonfinite_mismatch": 0
+        },
+        "1": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 3.838452243387277e-16,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.04896679535601405,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "schema_differences": [],
+      "discrete_differences": [],
+      "boundary_flips": [],
+      "float_differences": []
+    }
+  ],
+  "completed": true
+}

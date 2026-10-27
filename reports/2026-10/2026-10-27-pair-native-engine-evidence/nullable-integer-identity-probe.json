@@ -1,0 +1,31 @@
+{
+  "synthetic": true,
+  "dtype": "int64[pyarrow]",
+  "left_id": 18014398509481985,
+  "right_id": 18014398509481986,
+  "legacy_identity_equal": true,
+  "left_identity": {
+    "schema_version": "formal-exactness-identity-v1",
+    "rows": 2,
+    "columns": [
+      "id"
+    ],
+    "dtypes": {
+      "id": "int64[pyarrow]"
+    },
+    "values_sha256": "1d9a4985b627d890d11242ea713e6d06955bd33f327d8a009f784f676c3b0400",
+    "null_mask_sha256": "c7fb1b77b7a5f36f49f672cc3d4cdd0355a9a6e313e47591d904cc37c5e4cdbb"
+  },
+  "right_identity": {
+    "schema_version": "formal-exactness-identity-v1",
+    "rows": 2,
+    "columns": [
+      "id"
+    ],
+    "dtypes": {
+      "id": "int64[pyarrow]"
+    },
+    "values_sha256": "1d9a4985b627d890d11242ea713e6d06955bd33f327d8a009f784f676c3b0400",
+    "null_mask_sha256": "c7fb1b77b7a5f36f49f672cc3d4cdd0355a9a6e313e47591d904cc37c5e4cdbb"
+  }
+}

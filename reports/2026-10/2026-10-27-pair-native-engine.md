@@ -6,7 +6,7 @@
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
 - 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
-- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027`，当前均为 `dfb967fb3789829ff78d840a62adc095a901da8a`、约 30 MiB。包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；未更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
+- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027` 当前为 `14e0a3ec070b9ad90bf816b376ef79832aabb8ac`，`/tmp/wangly-pair-engine-20261027` 当前为 `7bba2dfafa28647b2f81d561b71a9c8f7ee16a15`。基础检出约 30 MiB，包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
 - 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
 - 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
 - 重计算和构建通过 `heavy_task` 串行；100 GiB scope、16 核账户总预算。输入只驻留公司服务器内存；持久结果只留有界派生比较、身份、计数、资源与编译凭证。
@@ -80,7 +80,11 @@ wangly 已同步本线稀疏 worktree；`heavy_task` 锁繁忙，guard 拒绝启
 
 单核 old 总 CPU 13,527.567 秒、墙钟 13,529.968 秒；`pair_score_derive` 累计墙钟 12,573.773 秒，约占单核主体 93%，但该计时包住了 `_consume_response_sources` 中的 BBO/响应评估，不能当作单独指数打分 CPU。其余嵌套墙钟包括 score_reduce 162.727、sink_finish 106.732、summary 80.707、枚举 21.366、overlap 21.039、encode 30.578 秒。计时有嵌套，不直接相加。原始 [单股记录](2026-10-26-production-pair-sharding-evidence/stock-baseline-001391-r02.json)保留完整计数与版本。
 
-深市 P75 日已有记录将配对全链约束在全日 CPU 的 10–15%；沪市 600584 记录为单股 CPU 22.8 秒、结构采集 18.5 秒、BBO 窗口约 8.7 秒。两者只是既有诊断；PLAN 4.2 全日 self-time 剖析尚未交付。因此先做枚举/门槛/多签名，reducer 暂按 BBO/响应、local-best、transform、分组/burst/F40/匹配的候选顺序安排，收到新剖析后按 self CPU 排序。
+深市 P75 日已有记录将配对全链约束在全日 CPU 的 10–15%；沪市 600584 记录为单股 CPU 22.8 秒、结构采集 18.5 秒、BBO 窗口约 8.7 秒。两个单股/阶段诊断不代表其他日期的全日比例。
+
+沪市 PLAN 4.2 全日剖析已交付：`76aba2ab727b0eb268f237f9a6d74fd9dd791fb6`、2025-02-10，每遍 2277 股，所有股票与 Q_equity 进程覆盖。H2/H3 的配对完整边界分别为 50.906 / 89.564 CPU 秒，占函数 self 合计的 5.338% / 5.654%；两遍配对合计 140.469 秒。H3 的 `build_pairs` 324.72 秒含 `build_impacts` 139.15 秒，不能整体算配对成本。原始 [全日汇总](2026-10-27-sse-h2-h3-speed-evidence/full-day-profile-summary-r02.json)签名为 `5be6db58e0c97054a6bacd2b7d628ab1b51470bbb400381e7d7ca5217b85968a`，详细前 50 个 self 函数见市场线报告。它表明必做 C++ 引擎之外仍需市场线处理主要 CPU；不据最重股的 BBO 比例外推全日收益。
+
+当前迁移优先级保持完整门槛/多签名 → BBO/响应和动作准备 → transform/局部状态 → 分组/burst/F40/匹配。先消除调用层对象和重复投影，再处理已经在 Numba 中的叶循环。深市完整 self 汇总仍以其正式报告后续签收为准，不拿暖态单股替代全日排名。
 
 E0 本身没有修改计算，组件前后 CPU 不适用；没有新增跨版本输出和边界翻转。E1 的提交与服务器位置见上节。E0 报告 SHA 在下一次里程碑补记。
 
@@ -126,8 +130,29 @@ CPU 对照在 wangly 的 `ba22534f`、heavy_task / 16 核 / 100 GiB 下运行：
 
 单线程 CPU 约降 35.1%；较高线程数在这个小批上增加了线程启动和资源准入开销，16 线程没有满核，不能据此给重股并行放行。默认仍为 1 线程，待实际重股测量后选择并行粒度。全部线程配置的分量均通过 E1，且与 1 线程逐位相同。原始精确数值见 [组件计时与比较](2026-10-27-pair-native-engine-evidence/wangly-component-cpu-r01.json)，[完整 guard](2026-10-27-pair-native-engine-evidence/wangly-component-cpu-guard-r01.json)峰值内存 435,011,584 字节、无 swap。该结果不外推完整配对流或全日速度。
 
-### 剩余范围与集成约束
+### E3：BBO 零惩罚支持与局部选择
 
-全门槛、general 窗口枚举、BBO/响应来源及评估、transform、分组/burst、F40/F42 和全局匹配尚未全部迁移并融合。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python；还需记录该 reducer 单独的前后 CPU。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+BBO 支持模块提交为 `e1f73b70c3b19f13d6d2a79908b7eb4584fa20e7`，索引检查与遍历融合提交为 `7bba2dfafa28647b2f81d561b71a9c8f7ee16a15`，均已在本机 main 提交、推送并核对 GitHub。C++ 在同一遍历内完成 BBO 资格、响应时间核、强度、各变体最大值和严格正乘积计数，支持 own/opposite、买卖方向、共享变体及单独 collector。区间计数/剪枝和动作准备继续复用原实现；有惩罚生产图、全局匹配尚未迁移。
+
+wenjie 与 wangly 的 r03 均在该提交上通过 45 项原生检查，分别 1.22、1.23 秒；涵盖新增的越界索引在解引用前拒绝。两台编译结果一致：源码 SHA `5c7194a9248c9f8f6fe5ee0fad717fb5d50814101406e9696b4db1a9f90d003a`，库 SHA `acb43cf8f652845483cb252d965cca35e18226e1baa346a1cfea852f3b8c7d9c`。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r03.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r03.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-bbo-guard-r03.json)。只更新了本线 /tmp 检出。
+
+| 模块与实际运行版本 | 合成规模 | 参照 CPU 秒 | 原生 CPU 秒 | 比较 |
+|---|---|---:|---:|---|
+| BBO 支持，`7bba2dfa` | 1,000,000 窗口、2 变体 | 0.010489 | 0.007952 | 支持值按 E1 通过；每变体正乘积计数均为 1,499,385 |
+| 稳定局部选择，`e1f73b70` | 250,000 候选、10,870 赢家 | 0.004812 | 0.001652 | 胜出位置逐位一致 |
+
+BBO 组件 CPU 约降 24.2%，局部选择约降 65.7%。两项是预热后的有界合成模块对照；局部选择函数从 `e1f73b70` 到 `7bba2dfa` 没有变动，没有把旧版本计时标成重测。各项参照保留当前 NumPy/Numba 数组实现。边界翻转为空；没有真实股票的边界结论。[BBO 对照](2026-10-27-pair-native-engine-evidence/wenjie-bbo-cpu-r03.json)、[局部选择对照](2026-10-27-pair-native-engine-evidence/wenjie-local-best-cpu-r02.json)、[wenjie r03 guard](2026-10-27-pair-native-engine-evidence/wenjie-bbo-guard-r03.json)保留版本、资源和完整比较结果；r03 scope CPU 2.984190 秒、峰值 192,401,408 字节、无 swap。
+
+### E1：存储索引、大整数和跨行边界证据
+
+`8f8794c64d24dbd48736a7fbe938470ba50714df` 保留 Arrow 实际存储的 pandas index 列，按位置对齐 null mask；整数/布尔直接逐值比较，不以摘要相等跳过值检查。离散身份同时编码精确整数 buffer 和缺失掩码。Windows 更新检查 20 项通过；`DecisionBoundary.downstream_rows` 可声明一例翻转影响的其他输出行，报告同时列出这些行中容差内的浮点变化。跨行证据提交为 `14e0a3ec070b9ad90bf816b376ef79832aabb8ac`，已在本机 main 并推送；GitHub `192f711e` 已包含该提交。wenjie 在指定 `14e0a3ec` 上通过同批 20 项 Linux 检查，测试 0.50 秒，见 [guard 凭证](2026-10-27-pair-native-engine-evidence/wenjie-e1-final-guard-r01.json)。
+
+需要由用户转达深市线：`formal_exactness.frame_exactness_identity` 对 `int64[pyarrow]` 的 nullable 大整数有精度缺口。合成的 `[18014398509481985, null]` 与 `[18014398509481986, null]` 得到相同 values/null 摘要，见 [复现证据](2026-10-27-pair-native-engine-evidence/nullable-integer-identity-probe.json)。共用比较器已独立防止误放行；原身份函数归深市线，本线没有修改。深市线修复时须保留已有 v1 身份合同，逐项确认哪些入口实际使用 nullable Arrow 整数，不能据此直接声称既有生产结果受影响。
+
+### 待完成工作
+
+全门槛、general 窗口枚举、有惩罚 BBO 生产图、响应来源/评估、transform、分组/burst、F40/F42 和全局匹配尚未全部迁移并融合。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
 
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
+
+本机和两台服务器 worktree 仍保留，用于继续 E3/E4；尚未达到任务结束清理条件。没有运行整日、正式计算或速度门，也没有将组件结果写成 E5“集成就绪”。
