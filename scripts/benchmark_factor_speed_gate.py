@@ -1,0 +1,350 @@
+"""Run one bounded production configuration for the 601-day wall-clock gate."""
+from __future__ import annotations
+
+import argparse
+from contextlib import ExitStack
+from copy import deepcopy
+from dataclasses import asdict
+from functools import partial
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import threading
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+for name in ('scripts', '因子/algobench/src', 'lv2_snapshot_workspace/src'):
+    sys.path.insert(0, str(ROOT / name))
+
+from algobench.ml.artifacts import atomic_write_json, sha256_file
+from algobench.formal_model328_manifest import content_hash
+from algobench.formal_raw_bank_startup import file_identity, object_publication_settings
+from run_factor_computation_z3 import CONTROL, OUTPUT, HOT, checkpoint, configure_environment
+
+
+def prepare(a):
+    from benchmark_corrected344_factors import verify_preflight_files
+    from run_corrected344_factor_production import current_inputs, current_selection, revision
+    from algobench.config import load_config
+    from algobench.formal_reference import load_formal_universe
+    from algobench.formal_quote_tick_cache import load_cached_quote_tick_validations
+    from algobench.formal_model328_sources import resource_settings
+    revision(a.expected_revision)
+    if not re.fullmatch(r'[a-z0-9-]+', a.attempt):
+        raise ValueError('invalid speed attempt')
+    seed = json.loads(a.seed_preflight.read_text())
+    verify_preflight_files(seed)
+    runtime, manifest, binding = current_inputs(seed)
+    selection_args = argparse.Namespace(**vars(a))
+    selection_args.resource_config = Path(seed['resource_config']['path'])
+    current_selection(selection_args, seed)
+    validate_speed_dates(a.dates, runtime['kernel_calibration']['dates'])
+    resources = json.loads(a.resource_config.read_text())
+    resource_settings(resources)
+    cfg = load_config(seed['config']['path'])
+    universe = load_formal_universe(cfg, a.dates)
+    quotes = load_cached_quote_tick_validations(universe, a.dates,
+        root=seed['quote_tick_validation_root'], window_token='win_0930_0935')
+    preflight = deepcopy(seed)
+    preflight.update(revision=a.expected_revision, resource_config=file_identity(a.resource_config),
+        stock_keys_sha256={day: content_hash(sorted(universe.loc[universe.date.astype(str).eq(day), 'code'].astype(str))) for day in a.dates})
+    preflight.pop('content_sha256')
+    preflight['content_sha256'] = content_hash(preflight)
+    path = CONTROL / (a.attempt + '-inputs.json')
+    atomic_write_json(path, preflight)
+    definition = dict(schema_version='factor-speed-bounded-run-v1', revision=a.expected_revision,
+        dates=a.dates, overlap_days=a.overlap_days, attempt=a.attempt,
+        input_preflight=file_identity(path), resource_config=file_identity(a.resource_config),
+        complete_process_sample=file_identity(a.complete_process_sample),
+        expected_sample_sha256=a.expected_sample_sha256, seed_preflight=file_identity(a.seed_preflight),
+        quote_hashes={day: row['validation_hash'] for day, row in quotes.items()},
+        output_root=str(OUTPUT / a.attempt), hot_root=str(HOT / a.attempt),
+        object_publication_prefix=a.object_publication_prefix, object_publication_mount=str(a.object_publication_mount),
+        storage=checkpoint())
+    definition['content_sha256'] = content_hash(definition)
+    atomic_write_json(CONTROL / (a.attempt + '-definition.json'), definition)
+    print(json.dumps(dict(definition=str(CONTROL / (a.attempt + '-definition.json')), dates=a.dates)))
+
+
+def validate_speed_dates(dates, calendar):
+    if (not 2 <= len(dates) <= 5 or len(set(dates)) != len(dates)
+            or dates != sorted(dates) or '2026-03-19' not in dates or '2024-12-30' in dates
+            or not set(dates) <= set(calendar)):
+        raise ValueError('speed gate requires a bounded stratified queue including Z3-D and excluding the extreme day')
+
+
+def load_definition(path):
+    d = json.loads(path.read_text())
+    if d['content_sha256'] != content_hash({k:v for k,v in d.items() if k != 'content_sha256'}):
+        raise ValueError('speed definition content identity differs')
+    for name in ('input_preflight', 'resource_config', 'complete_process_sample', 'seed_preflight'):
+        if file_identity(Path(d[name]['path'])) != d[name]:
+            raise ValueError('speed definition file changed: ' + name)
+    return d
+
+
+def run(a):
+    import ctypes
+    if os.name != 'posix' or ctypes.CDLL(None).prctl(41, 1, 0, 0, 0) != 0:
+        raise ValueError('speed gate requires Linux THP-disabled processes')
+    from algobench.formal_factor_performance_contract import business_code_identity
+    from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES, business_clock
+    from algobench.formal_model328_sources import source_adapters, merge_day
+    from algobench.formal_factor_day_pipeline import collect_factor_days
+    from algobench.formal_production_audit import ProductionAuditJournal
+    from benchmark_corrected344_factors import verify_preflight_files
+    from run_corrected344_factor_production import current_inputs, current_selection, revision, counters
+    from run_szse_model328_factor_benchmark import complete_current_source
+    from release_model328_order_audits import finalize_accepted_day
+    d = load_definition(a.definition)
+    revision(d['revision'])
+    preflight = json.loads(Path(d['input_preflight']['path']).read_text())
+    verify_preflight_files(preflight)
+    runtime, manifest, binding = current_inputs(preflight)
+    selected_args = argparse.Namespace(resource_config=Path(json.loads(Path(d['seed_preflight']['path']).read_text())['resource_config']['path']),
+        complete_process_sample=Path(d['complete_process_sample']['path']),
+        expected_sample_sha256=d['expected_sample_sha256'],
+        object_publication_prefix=d['object_publication_prefix'], object_publication_mount=Path(d['object_publication_mount']))
+    selection = current_selection(selected_args, json.loads(Path(d['seed_preflight']['path']).read_text()))
+    resources = json.loads(Path(d['resource_config']['path']).read_text())
+    work = argparse.Namespace(input_preflight=Path(d['input_preflight']['path']),
+        resource_config=Path(d['resource_config']['path']), output_root=Path(d['output_root']),
+        hot_root=Path(d['hot_root']), scratch_root=Path(d['hot_root'])/'scratch',
+        feature_manifest=Path(preflight['feature_manifest']['path']), attempt=d['attempt'],
+        expected_revision=d['revision'], object_publication_prefix=d['object_publication_prefix'],
+        object_publication_mount=Path(d['object_publication_mount']))
+    if work.output_root.exists() or work.hot_root.exists():
+        raise ValueError('speed gate requires new output and hot roots')
+    identity = dict(schema_version='factor-speed-production-identity-v1', revision=d['revision'],
+        canonical_dates=d['dates'], priority_dates=[], performance_policy='record_only',
+        model_columns=[r['model_column'] for r in manifest['features']], resource_configs=resources,
+        stock_keys_sha256=preflight['stock_keys_sha256'], scientific_identity=dict(
+            runtime_content_sha256=preflight['runtime_content_sha256'], feature_manifest_sha256=manifest['content_sha256'],
+            replay_parameter_binding=binding), business_code=business_code_identity(ROOT),
+        selected_trial=selection['complete_process_sample'], overlap_days=d['overlap_days'],
+        input_preflight_content_sha256=preflight['content_sha256'])
+    store = ReceiptStore(work.output_root, work.hot_root, identity, manifest, publisher=object_publication_settings(work))
+    store.root.mkdir(parents=True, exist_ok=False)
+    store.write_json('run_identity.json', identity)
+    journal = ProductionAuditJournal(store)
+    completed, samples, active, finalizations = [], [], set(), {}
+    lock, stop = threading.RLock(), threading.Event()
+    def admit(day):
+        checkpoint()
+        with lock:
+            active.add(day)
+    def sample():
+        while not stop.wait(.5):
+            with lock:
+                samples.append(dict(clock=business_clock(), cpu_seconds=counters()['cpu_seconds'], active_dates=sorted(active)))
+    def source(store_, adapters, day, name, attempt):
+        if name == SOURCES[0]:
+            # Full persisted tables remain available for independent bit comparison.
+            store_.write_json(Path('old256/runs')/day/attempt/'KEEP_ORDER_AUDITS.json',
+                dict(purpose='bounded_speed_gate_bit_comparison', review_date='2026-11-09'))
+        return complete_current_source(store_, adapters, day, name, attempt)
+    monitor = threading.Thread(target=sample, daemon=True)
+    started, before = business_clock(), counters()
+    monitor.start()
+    shared = d['overlap_days'] > 1 or resources.get('production_pair_sharding', {}).get('enabled', False)
+    if a.baseline_definition:
+        baseline = load_definition(a.baseline_definition)
+        if baseline['dates'] != d['dates'] or baseline['output_root'] == d['output_root']:
+            raise ValueError('candidate baseline queue or output differs')
+        from run_corrected344_factor_production import register_attempts
+        attempts = register_attempts(store, CONTROL, work.attempt, fresh=True)
+    def finalize(store_, day):
+        tick, comparison_seconds = business_clock(), 0.
+        if a.baseline_definition:
+            proof_path = CONTROL / (d['attempt']+'-'+day+'-comparison.json')
+            compare(argparse.Namespace(baseline_definition=a.baseline_definition,
+                candidate_definition=a.definition, date=day, output=proof_path))
+            store_.write_json(Path('speed_comparisons')/(day+'.json'), json.loads(proof_path.read_text()))
+            comparison_seconds = business_clock()-tick
+            from cleanup_precheck_prediction_exports import VersioningObjects
+            from release_model328_order_audits import key
+            objects = VersioningObjects()
+            marker = store_.root/'old256/runs'/day/work.attempt/'KEEP_ORDER_AUDITS.json'
+            record = store_.publisher.read_json(marker)
+            if record != dict(purpose='bounded_speed_gate_bit_comparison', review_date='2026-11-09'):
+                raise ValueError('candidate detail retention marker changed')
+            identity_ = objects.head(key(marker))
+            objects.delete(identity_)
+            if not objects.absent(key(marker)):
+                raise ValueError('candidate detail marker remains after conditional deletion')
+        released = business_clock()
+        finalize_accepted_day(store_, day, shared_worker_runtime=shared)
+        finalizations[day] = dict(comparison_seconds=comparison_seconds,
+            release_seconds=business_clock()-released, finalization_seconds=business_clock()-tick)
+    try:
+        with ExitStack() as stack:
+            if shared:
+                collection = collect_factor_days(work, identity, manifest, store, d['dates'], admit=admit,
+                    counters=counters, complete_source=source, overlap_days=d['overlap_days'])
+                stack.callback(collection.close)
+                scheduled = ((item.day, item) for item in collection)
+            else:
+                scheduled = ((day, None) for day in d['dates'])
+            for day, item in scheduled:
+                if item is None:
+                    admit(day)
+                    tick = business_clock()
+                    adapters = source_adapters(work, identity, manifest)
+                    try:
+                        for name in SOURCES:
+                            source(store, adapters, day, name, work.attempt)
+                        receipt = store.accept_completed_day(merge_day(work)(day, work.attempt, store),
+                            started=tick, fresh_sources=True, finalize=finalize)
+                    finally:
+                        store.write_json(Path('production_days')/day/'resource_history.json', work._model_sources.close())
+                else:
+                    with item.shared_compute.external(1):
+                        receipt = store.accept_completed_day(merge_day(item.args)(day, work.attempt, store),
+                            started=item.started, fresh_sources=item.fresh_sources,
+                            finalize=finalize)
+                journal.record(day)
+                if a.baseline_definition:
+                    from cleanup_wangly_s3 import Objects
+                    from run_corrected344_factor_production import registered_day_inventory
+                    inventory_started = business_clock()
+                    inventory = registered_day_inventory(Objects(timeout=20), store, day, attempts)
+                    finalizations[day].update(inventory_seconds=business_clock()-inventory_started, inventory=inventory)
+                with lock:
+                    active.discard(day)
+                completed.append(dict(date=day, clock=business_clock(), cpu_seconds=counters()['cpu_seconds'],
+                    business_wall_seconds=receipt['business_wall_seconds'], receipt_sha256=store.receipt_hash(day, 'model328')))
+                store.write_json('speed_progress.json', dict(completed=completed, storage=checkpoint()))
+                print(json.dumps(dict(event='speed_day_accepted', **completed[-1])), flush=True)
+    finally:
+        stop.set()
+        monitor.join()
+    after, wall = counters(), business_clock()-started
+    result = dict(schema_version='factor-speed-measurement-v1', status='accepted', identity=identity,
+        started=started, wall_seconds=wall, cpu_seconds=after['cpu_seconds']-before['cpu_seconds'],
+        effective_cores=(after['cpu_seconds']-before['cpu_seconds'])/wall, completed=completed,
+        samples=samples, counters_before=before, counters_after=after, storage=checkpoint(),
+        finalizations=finalizations, order_details_retained_for_comparison=not bool(a.baseline_definition),
+        comparison_work_included=bool(a.baseline_definition))
+    store.write_json('speed_result.json', result)
+    atomic_write_json(CONTROL / (d['attempt']+'-result.json'), result)
+    print(json.dumps(dict(wall_seconds=wall, cpu_seconds=result['cpu_seconds'], effective_cores=result['effective_cores'])))
+
+
+def canonical_science(science):
+    result = deepcopy(science)
+    for row in result['exactness']:
+        if set(row.get('input_table_multisets', {})) != {'order', 'trade', 'cancel'}:
+            raise ValueError('speed comparison requires complete row-order-independent raw input identities')
+        for key in ('input_tables', 'input_tables_sha256', 'stock_day_sha256'):
+            row.pop(key)
+    return result
+
+
+def canonical_derived_table(fragments):
+    import numpy as np
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    table = pa.concat_tables(fragments)
+    indexed = table.append_column('_comparison_position', pa.array(np.arange(len(table), dtype=np.int64)))
+    positions = pc.sort_indices(indexed, sort_keys=[('code', 'ascending'), ('_comparison_position', 'ascending')])
+    return table.take(positions)
+
+
+def compare(a):
+    import numpy as np
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+    from tempfile import TemporaryDirectory
+    from algobench.artifact_io import ObjectPublication
+    from algobench.formal_artifact_commit import resolve_artifact_components
+    from algobench.formal_day_buckets import formal_day_bucket_root, DAY_BUCKET_SCHEMA_VERSION
+    from algobench.formal_factor_run_schedule import ReceiptStore
+    from algobench.formal_corrected344_manifest import load_corrected344_manifest, CURRENT_METHOD_SCOPE
+    from algobench.formal_model328_sources import source_panel_frame
+    from build_szse_model328_performance_gate import scientific_audits
+    from compare_production_pair_stock import frame_bit_comparison, table_bit_comparison
+    definitions = [load_definition(path) for path in (a.baseline_definition, a.candidate_definition)]
+    if definitions[0]['dates'] != definitions[1]['dates']:
+        raise ValueError('speed comparison queues differ')
+    publication = ObjectPublication('/home/wangly/hdd-store', 'sirui-wangly/wangly')
+    stores = []
+    for d in definitions:
+        identity = publication.read_json(Path(d['output_root'])/'run_identity.json')
+        stores.append(ReceiptStore(Path(d['output_root']), Path(d['hot_root']), identity,
+            load_corrected344_manifest(CURRENT_METHOD_SCOPE), publisher=publication))
+    rows = []
+    dates = [a.date] if a.date is not None else definitions[0]['dates']
+    if not set(dates) <= set(definitions[0]['dates']):
+        raise ValueError('comparison date is outside the accepted speed queue')
+    for day in dates:
+        panels, science, buckets = [], [], []
+        for store in stores:
+            receipt = store.load(day, 'model328')
+            artifact = next(r for r in receipt['artifacts'] if r['role'] == 'panel')
+            panels.append(source_panel_frame(store, artifact).sort_values(['date', 'code'], kind='stable').reset_index(drop=True))
+            science.append(canonical_science(scientific_audits(dict(date=day, output_root=str(store.root), object_publication=asdict(publication)))))
+            old = store.load(day, 'old')
+            raw = store.root/'old256/runs'/day/old['attempt']
+            bucket = formal_day_bucket_root(raw, day, window_token='win_0930_0935')
+            manifest = publication.read_json(bucket/'manifest.json')
+            components = resolve_artifact_components(bucket, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION,
+                object_publication=publication, manifest_snapshot=manifest)
+            buckets.append((manifest, components))
+        comparisons = dict(panel=frame_bit_comparison(*panels))
+        kinds = sorted(buckets[0][0]['metadata']['entries'])
+        if kinds != sorted(buckets[1][0]['metadata']['entries']):
+            raise ValueError('speed comparison derived kinds differ')
+        for kind in kinds:
+            tables = []
+            for manifest, components in buckets:
+                fragments = []
+                with TemporaryDirectory(prefix='derived-compare-', dir=HOT) as temporary:
+                    for name, path in sorted(components.items()):
+                        if not name.startswith(kind+'__'):
+                            continue
+                        local = Path(temporary)/(name+'.parquet')
+                        size = next(r['byte_size'] for r in manifest['components'] if r['name'] == name)
+                        publication.stage_verified(path, local, expected_sha256=manifest['metadata']['component_file_sha256'][name], maximum_bytes=size)
+                        fragments.append(pq.ParquetFile(local).read(use_threads=False))
+                # Component placement follows completion order; stock-internal rows are causal and retained.
+                tables.append(canonical_derived_table(fragments))
+            comparisons[kind] = table_bit_comparison(*tables)
+        row = dict(date=day, outputs=comparisons, scientific_receipts_equal=science[0] == science[1],
+            science_sha256=[content_hash(s) for s in science])
+        row['passed'] = row['scientific_receipts_equal'] and all(r['passed'] for r in comparisons.values())
+        rows.append(row)
+    result = dict(schema_version='factor-speed-bit-comparison-v1', passed=all(r['passed'] for r in rows), days=rows,
+        definitions=[file_identity(path) for path in (a.baseline_definition, a.candidate_definition)])
+    atomic_write_json(a.output, result)
+    print(json.dumps(dict(passed=result['passed'], days=len(rows), report=str(a.output))))
+    if not result['passed']:
+        raise SystemExit(1)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    sub = p.add_subparsers(dest='action', required=True)
+    prep = sub.add_parser('prepare')
+    for name in ('seed-preflight', 'resource-config', 'complete-process-sample', 'object-publication-mount'):
+        prep.add_argument('--'+name, type=Path, required=True)
+    for name in ('expected-revision', 'expected-sample-sha256', 'attempt', 'object-publication-prefix'):
+        prep.add_argument('--'+name, required=True)
+    prep.add_argument('--dates', nargs='+', required=True)
+    prep.add_argument('--overlap-days', type=int, choices=(1, 2), default=1)
+    business = sub.add_parser('run')
+    business.add_argument('--definition', type=Path, required=True)
+    business.add_argument('--baseline-definition', type=Path)
+    comparison = sub.add_parser('compare')
+    for name in ('baseline-definition', 'candidate-definition', 'output'):
+        comparison.add_argument('--'+name, type=Path, required=True)
+    comparison.add_argument('--date')
+    a = p.parse_args()
+    configure_environment()
+    {'prepare':prepare, 'run':run, 'compare':compare}[a.action](a)
+
+
+if __name__ == '__main__':
+    main()

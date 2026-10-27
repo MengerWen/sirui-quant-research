@@ -64,11 +64,19 @@ def command(body, *, label):
     return guard
 
 
+def configure_environment():
+    os.environ.update(NUMBA_CACHE_DIR=str(HOT / 'numba'), PYTHONPYCACHEPREFIX=str(HOT / 'pycache'),
+        SIRUI_GUARD_RUNTIME_ROOT=str(CONTROL / 'guard-runtime'),
+        NUMPY_MADVISE_HUGEPAGE='0', MIMALLOC_ALLOW_THP='0', ARROW_DEFAULT_MEMORY_POOL='mimalloc',
+        OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1', NUMEXPR_NUM_THREADS='1', NUMBA_NUM_THREADS='1')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--configuration', choices=('B', 'C', 'D'), required=True)
     p.add_argument('--attempt', required=True)
     p.add_argument('--expected-revision', required=True)
+    p.add_argument('--resource-config', type=Path, default=ROOT / '因子/algobench/configs/szse_model328_resources_v1.json')
     a = p.parse_args()
     if not re.fullmatch(r'[a-z0-9-]+', a.attempt):
         raise ValueError('invalid Z3 attempt')
@@ -77,10 +85,7 @@ def main():
     if subprocess.check_output(['git', 'status', '--porcelain=v1', '--untracked-files=all'], text=True).strip():
         raise ValueError('Z3 requires the clean published checkout')
     CONTROL.mkdir(parents=True, exist_ok=True)
-    os.environ.update(NUMBA_CACHE_DIR=str(HOT / 'numba'), PYTHONPYCACHEPREFIX=str(HOT / 'pycache'),
-        SIRUI_GUARD_RUNTIME_ROOT=str(CONTROL / 'guard-runtime'),
-        NUMPY_MADVISE_HUGEPAGE='0', MIMALLOC_ALLOW_THP='0', ARROW_DEFAULT_MEMORY_POOL='mimalloc',
-        OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1', NUMEXPR_NUM_THREADS='1', NUMBA_NUM_THREADS='1')
+    configure_environment()
     atomic_write_json(CONTROL / (a.attempt + '-capacity.json'), checkpoint())
     config = ROOT / '因子/algobench/configs'
     old = HOME / 'hdd-store/outputs/sirui/f40-full-period-20261024/calibration/runtime_parameters.json'
@@ -100,10 +105,10 @@ def main():
         '--expected-runtime-sha256', expected, '--expected-revision', a.expected_revision,
         '--feature-manifest', config / ('open5m_corrected_344_scope_v1.json' if a.configuration == 'B' else 'open5m_corrected_344_scope_v3.json'),
         '--quote-tick-validation-root', HOME / 'hdd-store/outputs/sirui/published/szse-model328-factor-bank/model328-preparation-20261012T0328Z/quote-validation',
-        '--resource-config', config / 'szse_model328_resources_v1.json', '--output-root', inputs,
+        '--resource-config', a.resource_config, '--output-root', inputs,
         *(['--comparison-old-runtime'] if a.configuration == 'C' else []), *publication], label=a.attempt + '-prepare')
     guard = command([benchmark, 'run', '--input-preflight', inputs / 'input-preflight.json',
-        '--resource-config', config / 'szse_model328_resources_v1.json', '--output-root', bank,
+        '--resource-config', a.resource_config, '--output-root', bank,
         '--hot-root', hot, '--scratch-root', hot / 'scratch', '--expected-revision', a.expected_revision,
         '--date', '2026-03-19', '--attempt', a.attempt, *publication], label=a.attempt)
     command([benchmark, 'accept', '--output-root', bank, '--hot-root', hot,
