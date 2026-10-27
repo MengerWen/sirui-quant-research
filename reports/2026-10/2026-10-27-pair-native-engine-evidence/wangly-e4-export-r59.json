@@ -1,0 +1,34 @@
+[
+  {
+    "source": "e4-szse-300059-r53.json",
+    "file": "e4-szse-300059-r53.json.gz",
+    "bytes": 127539204,
+    "source_sha256": "03ae7ae29fdf63d3ce0169bb1d0c56ac3fdc1b2e396f27c580094c1284c99802",
+    "packed_bytes": 7268611,
+    "packed_sha256": "7c230eaa28fcb42e9ff2f8c19a05e6e3567178f63ede0ccf0a65a7db132649cc"
+  },
+  {
+    "source": "e4-szse-300059-r53/native-checkpoint.json",
+    "file": "native-checkpoint.json.gz",
+    "bytes": 51657,
+    "source_sha256": "4b32e67e2e8b0105b22c903e4af90adc0cedbbba23156683859e4afc737a7176",
+    "packed_bytes": 7353,
+    "packed_sha256": "2ad3c63a38c1e3dcefd131908f13d41c7cb0fbd9445ecd5050390867a291afe6"
+  },
+  {
+    "source": "e4-szse-300059-r53/native-pair-checkpoint.json",
+    "file": "native-pair-checkpoint.json.gz",
+    "bytes": 1715,
+    "source_sha256": "79c2d5f4ee46685fb1d952790b402984293520361a2456169f32d1e6a68cc609",
+    "packed_bytes": 740,
+    "packed_sha256": "628da805d15bbe3a444288458bc67b2f468aa4340f1407777439552702104f0e"
+  },
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/pair-engine-heavy-300059-r53_20261027T150307Z_b3ebce5b20d447c196564ff84dc85b56.json",
+    "file": "pair-engine-heavy-300059-r53_20261027T150307Z_b3ebce5b20d447c196564ff84dc85b56.json.gz",
+    "bytes": 6952,
+    "source_sha256": "1a64ec962fec72547cd5db491a275c9f47c5b8e6272e12b8748b3c0be587d041",
+    "packed_bytes": 1924,
+    "packed_sha256": "e3005e66d62731c411d08b2054bd71ef6072befd3aad720e88d54063197651e5"
+  }
+]

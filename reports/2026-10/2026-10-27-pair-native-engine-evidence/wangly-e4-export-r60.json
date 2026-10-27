@@ -1,0 +1,18 @@
+[
+  {
+    "file": "e4-selected-sources-300059-r58.json.gz",
+    "source": "e4-selected-sources-300059-r58.json",
+    "bytes": 115692658,
+    "source_sha256": "2206223a6a8d475bfbe00a802b2a92b43bc2d842a5aa233b31d4b0f7d03aac93",
+    "packed_bytes": 8768641,
+    "packed_sha256": "4dfeb4aef8c7cbe1bfb68fa69984623918cb5177695187976df82b53416c37bc"
+  },
+  {
+    "file": "e4-determinism-r58.json.gz",
+    "source": "e4-determinism-r58.json",
+    "bytes": 27796127,
+    "source_sha256": "ba9993d7a3d8108f2217440e46e80521d968cf42e798bf34def6f7521ec1396d",
+    "packed_bytes": 1395064,
+    "packed_sha256": "ab581ea222d5670cb91f7099b909671a80eb9bc132b28e7a9f9b7c0d64d75b90"
+  }
+]

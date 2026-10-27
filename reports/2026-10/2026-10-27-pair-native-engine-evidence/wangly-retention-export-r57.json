@@ -1,0 +1,26 @@
+[
+  {
+    "file": "retention-capacity-r54.json.gz",
+    "source": "retention-capacity-r54.json",
+    "bytes": 474,
+    "source_sha256": "414b8e87f92611680108caed7cf77c5e434be6b33281ffa2042903f82dbd337c",
+    "packed_bytes": 288,
+    "packed_sha256": "6487d67a4621ebf6d313a59e66b37d06d6fb19e4c9bf3f784a2285460dc43915"
+  },
+  {
+    "file": "retained-aggregate-r55.json.gz",
+    "source": "retained-aggregate-r55.json",
+    "bytes": 1970,
+    "source_sha256": "94eb8d4d629c5d9b3dd2908023465a004721800e3a6112247a2c545f48485218",
+    "packed_bytes": 805,
+    "packed_sha256": "6811973a84eeeda235b4bc764789ff171499454ef9789c8370c053f3146692d0"
+  },
+  {
+    "file": "retained-p75-aggregates-r56.json.gz",
+    "source": "retained-p75-aggregates-r56.json",
+    "bytes": 9083,
+    "source_sha256": "848e35109828e6fc72fbf82a21e66b51a65096049d5e136bfa01f744da835a31",
+    "packed_bytes": 1579,
+    "packed_sha256": "a509d0df319504afe2ded4a7f8c1eee8248ca76ad588ed434de0b032c4603784"
+  }
+]

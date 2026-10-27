@@ -1,0 +1,26 @@
+[
+  {
+    "file": "e4-bounded-sources-300502-r58.json.gz",
+    "source": "e4-bounded-sources-300502-r58.json",
+    "bytes": 7235628,
+    "source_sha256": "4426ccfc92e0af36b61ae11c714352ccc3065f83ac02e80414aac40766844cf8",
+    "packed_bytes": 409058,
+    "packed_sha256": "86d26d1ec655b50262144c8976d083330433d4773a94931848344c96fb01e0e5"
+  },
+  {
+    "file": "e4-bounded-reference-300502-r58.json.gz",
+    "source": "e4-bounded-reference-300502-r58.json",
+    "bytes": 2893,
+    "source_sha256": "67e82168f449a584298c52be0119728d088b5af03c76a7355fe63c80cf8d1513",
+    "packed_bytes": 1351,
+    "packed_sha256": "a150e01bb2d8720f7a4450b6c508326cee665c4163f09b325824603c90f7d3b8"
+  },
+  {
+    "file": "pair-engine-source-review-and-determinism-r58_20261027T155614Z_39aba065d3254ee1875f316c06d587c1.json.gz",
+    "source": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/pair-engine-source-review-and-determinism-r58_20261027T155614Z_39aba065d3254ee1875f316c06d587c1.json",
+    "bytes": 10609,
+    "source_sha256": "c9c91ec26df5fda2b85e46528a9bacc807a7d8515d5e652bb8edcc87513df84c",
+    "packed_bytes": 2423,
+    "packed_sha256": "10699d7c225e65669e562b9f870e7de9d244c358a59d937ddc8ae9ef7717024f"
+  }
+]

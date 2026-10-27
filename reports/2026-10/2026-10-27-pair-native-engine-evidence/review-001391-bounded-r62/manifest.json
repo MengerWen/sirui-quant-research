@@ -1,0 +1,41 @@
+{
+  "schema_version": "pair-native-boundary-review-tables-v1",
+  "date": "2024-12-30",
+  "code": "001391",
+  "comparison_scope": "bounded_python",
+  "bbo_source_supplement": null,
+  "revision": "d668d7a6fac73110c94a6fad4d0669ade2d6d2b3",
+  "source": "reports\\2026-10\\2026-10-27-pair-native-engine-evidence\\wenjie-e4-bounded-001391-r62.json.gz",
+  "source_sha256": "965bb4b29b4dd64307bbc1d675e9b34d088a3248c96cbe3d0792fd045777858f",
+  "packed_sha256": "8f0f8974f09c519def61ea2d7b4e8ad7c8f7ff5034f53101d962a0d56f908d55",
+  "review_required": true,
+  "response_output_definitions": {
+    "0aa920551e6fb1dd2ed4ce9f4588cfb86af816dac4ee73bbcd9533e11659e2ef": "('depletion_or_large_trade_response', (('theta_wall_seconds', 1.933211354791211), ('theta_events', 24778.287327267946), ('p', 1.0), ('theta_qty', 0.1069152039165119), ('theta_price', 5.7707801635558535), ('theta_bbo_ticks', 2.8853900817779268), ('theta_marketability_ticks', 2.8853900817779268), ('c_price', 5.7707801635558535), ('display_only', False), ('c_depth_consumption', 1.0), ('c_quantity_reduction', 1.0), ('c_queue_improvement', 1.0), ('c_level_span', 1.0), ('theta_incident_strength', 1.0), ('theta_chain_length', 1.0), ('c_marketability_gain', 1.0), ('c_state_response_ratio', 1.0), ('c_z', 1.0), ('same_level_theta_ticks', 1.0), ('w_t', 1.0), ('w_q', 1.0), ('w_p', 1.0), ('group_max_orders', 6), ('sequence', 'seq_both'), ('matching', 'match_local_best'), ('calibration', 'calib_histmed_stock'), ('registered_logic', 'depletion_or_large_trade_response'), ('contract_version', 2), ('tau_hc', None), ('lambda42', 0.0)))",
+    "42a3281e102accfcda988c4820ed54a311699382e1623cb5c8e70556a1af6be1": "('imbalance_flip_response', (('theta_wall_seconds', 1.933211354791211), ('theta_events', 24778.287327267946), ('p', 1.0), ('theta_qty', 0.1069152039165119), ('theta_price', 5.7707801635558535), ('theta_bbo_ticks', 2.8853900817779268), ('theta_marketability_ticks', 2.8853900817779268), ('c_price', 5.7707801635558535), ('display_only', False), ('c_depth_consumption', 1.0), ('c_quantity_reduction', 1.0), ('c_queue_improvement', 1.0), ('c_level_span', 1.0), ('theta_incident_strength', 1.0), ('theta_chain_length', 1.0), ('c_marketability_gain', 1.0), ('c_state_response_ratio', 1.0), ('c_z', 1.0), ('same_level_theta_ticks', 1.0), ('w_t', 1.0), ('w_q', 1.0), ('w_p', 1.0), ('group_max_orders', 6), ('sequence', 'seq_both'), ('matching', 'match_local_best'), ('calibration', 'calib_histmed_liqfallback'), ('registered_logic', 'imbalance_flip_response'), ('contract_version', 2), ('tau_hc', None), ('lambda42', 0.0)))",
+    "eae9220a5ce11b263d41c990fd8e65443c1fb6a6cb6847b9f4640f116893e66a": "('queue_dilution_response', (('theta_wall_seconds', 1.933211354791211), ('theta_events', 24778.287327267946), ('p', 1.0), ('theta_qty', 0.1069152039165119), ('theta_price', 5.7707801635558535), ('theta_bbo_ticks', 2.8853900817779268), ('theta_marketability_ticks', 2.8853900817779268), ('c_price', 5.7707801635558535), ('display_only', False), ('c_depth_consumption', 1.0), ('c_quantity_reduction', 1.0), ('c_queue_improvement', 1.0), ('c_level_span', 1.0), ('theta_incident_strength', 1.0), ('theta_chain_length', 1.0), ('c_marketability_gain', 1.0), ('c_state_response_ratio', 1.0), ('c_z', 1.0), ('same_level_theta_ticks', 1.0), ('w_t', 1.0), ('w_q', 1.0), ('w_p', 1.0), ('group_max_orders', 6), ('sequence', 'seq_both'), ('matching', 'match_local_best'), ('calibration', 'calib_na'), ('registered_logic', 'queue_dilution_response_formal'), ('contract_version', 2), ('tau_hc', None), ('lambda42', 0.0)))",
+    "43de85a43e3fa460e16bf2ead05d08a228a2b9b829d7a0442de82a7496b26bc9": "('spread_regime_response', (('theta_wall_seconds', 1.933211354791211), ('theta_events', 24778.287327267946), ('p', 1.0), ('theta_qty', 0.1069152039165119), ('theta_price', 5.7707801635558535), ('theta_bbo_ticks', 2.8853900817779268), ('theta_marketability_ticks', 2.8853900817779268), ('c_price', 5.7707801635558535), ('display_only', False), ('c_depth_consumption', 1.0), ('c_quantity_reduction', 1.0), ('c_queue_improvement', 1.0), ('c_level_span', 1.0), ('theta_incident_strength', 1.0), ('theta_chain_length', 1.0), ('c_marketability_gain', 1.0), ('c_state_response_ratio', 1.0), ('c_z', 1.0), ('same_level_theta_ticks', 1.0), ('w_t', 1.0), ('w_q', 1.0), ('w_p', 1.0), ('group_max_orders', 6), ('sequence', 'seq_both'), ('matching', 'match_local_best'), ('calibration', 'calib_na'), ('registered_logic', 'spread_narrowing_response'), ('contract_version', 2), ('tau_hc', None), ('lambda42', 0.0)))"
+  },
+  "counts": {
+    "response": 12,
+    "bbo": 7202,
+    "formal": 0
+  },
+  "downstream_attribution": null,
+  "files": [
+    {
+      "file": "bbo.csv",
+      "bytes": 3597380,
+      "sha256": "75584eeec9478761af90dd5ad1920a6f9bcf1cb1e6d8fee845f5e7a2d6655af3"
+    },
+    {
+      "file": "formal.csv",
+      "bytes": 9,
+      "sha256": "d2c52128a76bf41fecb8ce2539c26a4f4f7ab51574d4ec4707ada5192324f988"
+    },
+    {
+      "file": "response.csv",
+      "bytes": 9015,
+      "sha256": "6ea7110a7e44212215b0d457872303f80f37c83f9790d220da06adf3a0c0ede1"
+    }
+  ]
+}

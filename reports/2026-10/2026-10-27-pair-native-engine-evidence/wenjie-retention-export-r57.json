@@ -1,0 +1,10 @@
+[
+  {
+    "file": "retention-capacity-r54.json.gz",
+    "source": "retention-capacity-r54.json",
+    "bytes": 474,
+    "source_sha256": "287c40cbe6db5eeb21ca78f6e66d15cc5fe20ef4ec85b3268b98b0801d931966",
+    "packed_bytes": 293,
+    "packed_sha256": "61140053a4ea77704c8737144ab9da35b83451e9cb57b2424975bd97b7de8b06"
+  }
+]

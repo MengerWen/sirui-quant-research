@@ -1,0 +1,66 @@
+[
+  {
+    "file": "e4-sse-600584-r62.json.gz",
+    "source": "e4-sse-600584-r62.json",
+    "bytes": 174557,
+    "source_sha256": "e1fc3dabb357cf4aad29068c449253a29d5511b71fae9fa4f968db92f1830116",
+    "packed_bytes": 19812,
+    "packed_sha256": "50497d7c57d9c2e726fe5267de435c4b3cef7bc03780e57804b0d9f2cdba0a4b"
+  },
+  {
+    "file": "e4-sse-600667-r62.json.gz",
+    "source": "e4-sse-600667-r62.json",
+    "bytes": 174605,
+    "source_sha256": "38978538b6e0ada610e6d14b8ce709f7fba58035c14357e03ade5e7542b6616d",
+    "packed_bytes": 19676,
+    "packed_sha256": "c4d03e6957bf095bd10b0455d8f8d59765374c40a89a6a9a03aa6d0f77c98756"
+  },
+  {
+    "file": "e4-sse-600206-r62.json.gz",
+    "source": "e4-sse-600206-r62.json",
+    "bytes": 174597,
+    "source_sha256": "2eb6f480e5a0753f019b21584547aa4a7ec19d0781df71eaf5e0795a0774606b",
+    "packed_bytes": 19776,
+    "packed_sha256": "559cd225df2f66212ff77135e83f1a10c9d18a0622584bb1d3060aebc9ac4d11"
+  },
+  {
+    "file": "e4-bounded-001391-r62.json.gz",
+    "source": "e4-bounded-001391-r62.json",
+    "bytes": 49623572,
+    "source_sha256": "965bb4b29b4dd64307bbc1d675e9b34d088a3248c96cbe3d0792fd045777858f",
+    "packed_bytes": 2537136,
+    "packed_sha256": "8f0f8974f09c519def61ea2d7b4e8ad7c8f7ff5034f53101d962a0d56f908d55"
+  },
+  {
+    "file": "e4-szse-001391-r50.json.gz",
+    "source": "e4-szse-001391-r50.json",
+    "bytes": 900,
+    "source_sha256": "609c868c8b5d2d9dfd00d679dcea546a84a738cbeb316c9f7328b0592fd0fe3d",
+    "packed_bytes": 503,
+    "packed_sha256": "508917d60c5a25dcfc94e09944f482a3422d2d22189e7b1a2c4d4af713717575"
+  },
+  {
+    "file": "native-build-r50-BUILD.json.gz",
+    "source": "native-build-r50/BUILD.json",
+    "bytes": 1623,
+    "source_sha256": "4a5e8f9bd0f6d0f101dfef7c502321d5f7a674a6fdee08f973722c3539a47b63",
+    "packed_bytes": 890,
+    "packed_sha256": "f60d4de1af2c8a6324555a073e116408933dd53ce95253a56cd396f33f1bcf97"
+  },
+  {
+    "file": "pair-engine-final-sse-and-bounded-001391-r62_20261027T162603Z_95cf701bfc7345119ddf0231efc57a1b.json.gz",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/pair-engine-final-sse-and-bounded-001391-r62_20261027T162603Z_95cf701bfc7345119ddf0231efc57a1b.json",
+    "bytes": 7555,
+    "source_sha256": "1f0a0e5f509b0d11331940671eaad1eb48d9fa8b0a63a84fc60defab481d0a0c",
+    "packed_bytes": 1987,
+    "packed_sha256": "f08bd74e20ae9d125611e88fb2ce1695b8e96f2d0cfd32592b48f74fd6a8615d"
+  },
+  {
+    "file": "pair-engine-streamed-graphs-001391-r50_20261027T143348Z_0305a76f3a104e03b459a6ced624573c.json.gz",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/pair-engine-streamed-graphs-001391-r50_20261027T143348Z_0305a76f3a104e03b459a6ced624573c.json",
+    "bytes": 7335,
+    "source_sha256": "9571428426334ca8bc4a6a374589916fb69ac0b468494dd70ae6f3aa4bf08eab",
+    "packed_bytes": 2007,
+    "packed_sha256": "7f047f5b011cac25f6573ef956adc5805b82e573318563964a747c4b61eb92bb"
+  }
+]

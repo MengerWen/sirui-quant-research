@@ -1,0 +1,10 @@
+[
+  {
+    "file": "retained-final-evidence-r63.json.gz",
+    "source": "retained-final-evidence-r63.json",
+    "bytes": 5500,
+    "source_sha256": "fd0dbe7e74c50a7273e0916fe220b7d57a719d43af4b596712b6dbf826f75428",
+    "packed_bytes": 1514,
+    "packed_sha256": "d5a609857e770730befd5e51c6d6680461c9ef935073ec2f9cecc10938647770"
+  }
+]
