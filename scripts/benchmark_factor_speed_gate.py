@@ -24,6 +24,23 @@ from algobench.formal_raw_bank_startup import file_identity, object_publication_
 from run_factor_computation_z3 import CONTROL, OUTPUT, HOT, checkpoint, configure_environment
 
 
+def reference_business_code(a, baseline_path):
+    if baseline_path is None:
+        return None
+    from algobench.artifact_io import ObjectPublication
+    baseline = load_definition(baseline_path)
+    publication = ObjectPublication(a.object_publication_mount, a.object_publication_prefix)
+    identity = publication.read_json(Path(baseline['output_root'])/'run_identity.json')
+    measured = publication.read_json(Path(baseline['output_root'])/'speed_result.json')
+    if (identity['canonical_dates'] != a.dates
+            or measured.get('status') != 'accepted' or measured.get('identity') != identity
+            or [r['date'] for r in measured['completed']] != a.dates
+            or baseline['complete_process_sample']['path'] != str(a.complete_process_sample)
+            or baseline['expected_sample_sha256'] != a.expected_sample_sha256):
+        raise ValueError('candidate reference differs from the accepted baseline selection')
+    return identity['business_code']
+
+
 def prepare(a):
     from benchmark_corrected344_factors import verify_preflight_files
     from run_corrected344_factor_production import current_inputs, current_selection, revision
@@ -39,7 +56,8 @@ def prepare(a):
     runtime, manifest, binding = current_inputs(seed)
     selection_args = argparse.Namespace(**vars(a))
     selection_args.resource_config = Path(seed['resource_config']['path'])
-    current_selection(selection_args, seed)
+    current_selection(selection_args, seed,
+        expected_business_code=reference_business_code(a, a.baseline_definition))
     validate_speed_dates(a.dates, runtime['kernel_calibration']['dates'])
     resources = json.loads(a.resource_config.read_text())
     resource_settings(resources)
@@ -63,6 +81,8 @@ def prepare(a):
         output_root=str(OUTPUT / a.attempt), hot_root=str(HOT / a.attempt),
         object_publication_prefix=a.object_publication_prefix, object_publication_mount=str(a.object_publication_mount),
         storage=checkpoint())
+    if a.baseline_definition is not None:
+        definition['baseline_definition'] = file_identity(a.baseline_definition)
     definition['content_sha256'] = content_hash(definition)
     atomic_write_json(CONTROL / (a.attempt + '-definition.json'), definition)
     print(json.dumps(dict(definition=str(CONTROL / (a.attempt + '-definition.json')), dates=a.dates)))
@@ -82,6 +102,8 @@ def load_definition(path):
     for name in ('input_preflight', 'resource_config', 'complete_process_sample', 'seed_preflight'):
         if file_identity(Path(d[name]['path'])) != d[name]:
             raise ValueError('speed definition file changed: ' + name)
+    if d.get('baseline_definition') and file_identity(Path(d['baseline_definition']['path'])) != d['baseline_definition']:
+        raise ValueError('speed baseline definition changed')
     return d
 
 
@@ -107,7 +129,13 @@ def run(a):
         complete_process_sample=Path(d['complete_process_sample']['path']),
         expected_sample_sha256=d['expected_sample_sha256'],
         object_publication_prefix=d['object_publication_prefix'], object_publication_mount=Path(d['object_publication_mount']))
-    selection = current_selection(selected_args, json.loads(Path(d['seed_preflight']['path']).read_text()))
+    selected_args.dates = d['dates']
+    bound_baseline = d.get('baseline_definition')
+    if bool(bound_baseline) != bool(a.baseline_definition) or (bound_baseline
+            and bound_baseline != file_identity(a.baseline_definition)):
+        raise ValueError('candidate must compare against its bound baseline')
+    selection = current_selection(selected_args, json.loads(Path(d['seed_preflight']['path']).read_text()),
+        expected_business_code=reference_business_code(selected_args, a.baseline_definition))
     resources = json.loads(Path(d['resource_config']['path']).read_text())
     work = argparse.Namespace(input_preflight=Path(d['input_preflight']['path']),
         resource_config=Path(d['resource_config']['path']), output_root=Path(d['output_root']),
@@ -248,9 +276,15 @@ def canonical_derived_table(fragments):
     import pyarrow as pa
     import pyarrow.compute as pc
     table = pa.concat_tables(fragments)
-    indexed = table.append_column('_comparison_position', pa.array(np.arange(len(table), dtype=np.int64)))
-    positions = pc.sort_indices(indexed, sort_keys=[('code', 'ascending'), ('_comparison_position', 'ascending')])
-    return table.take(positions)
+    if not len(table):
+        return table
+    codes = pc.dictionary_encode(table['code']).combine_chunks()
+    if codes.null_count:
+        raise ValueError('derived comparison requires complete stock identities')
+    labels, positions = codes.dictionary.to_pylist(), codes.indices.to_numpy()
+    bounds = np.r_[0, np.flatnonzero(positions[1:] != positions[:-1]) + 1, len(table)]
+    runs = sorted(range(len(bounds)-1), key=lambda i:(labels[int(positions[bounds[i]])], i))
+    return pa.concat_tables([table.slice(int(bounds[i]), int(bounds[i+1]-bounds[i])) for i in runs])
 
 
 def compare(a):
@@ -309,10 +343,17 @@ def compare(a):
                         local = Path(temporary)/(name+'.parquet')
                         size = next(r['byte_size'] for r in manifest['components'] if r['name'] == name)
                         publication.stage_verified(path, local, expected_sha256=manifest['metadata']['component_file_sha256'][name], maximum_bytes=size)
-                        fragments.append(pq.ParquetFile(local).read(use_threads=False))
+                        schema = pq.read_schema(local)
+                        strings = [f.name for f in schema if pa.types.is_string(f.type) or pa.types.is_large_string(f.type)]
+                        fragment = pq.ParquetFile(local, read_dictionary=strings).read(use_threads=False)
+                        if any((f.type.value_type if pa.types.is_dictionary(f.type) else f.type) != schema.field(f.name).type
+                                for f in fragment.schema):
+                            raise ValueError('dictionary read changed a derived logical dtype')
+                        fragments.append(fragment)
                 # Component placement follows completion order; stock-internal rows are causal and retained.
                 tables.append(canonical_derived_table(fragments))
-            comparisons[kind] = table_bit_comparison(*tables)
+            joined = pa.concat_tables(tables).unify_dictionaries()
+            comparisons[kind] = table_bit_comparison(joined.slice(0, len(tables[0])), joined.slice(len(tables[0])))
         row = dict(date=day, outputs=comparisons, scientific_receipts_equal=science[0] == science[1],
             science_sha256=[content_hash(s) for s in science])
         row['passed'] = row['scientific_receipts_equal'] and all(r['passed'] for r in comparisons.values())
@@ -335,6 +376,7 @@ def main():
         prep.add_argument('--'+name, required=True)
     prep.add_argument('--dates', nargs='+', required=True)
     prep.add_argument('--overlap-days', type=int, choices=(1, 2), default=1)
+    prep.add_argument('--baseline-definition', type=Path)
     business = sub.add_parser('run')
     business.add_argument('--definition', type=Path, required=True)
     business.add_argument('--baseline-definition', type=Path)

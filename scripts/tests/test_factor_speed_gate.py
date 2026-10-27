@@ -42,3 +42,35 @@ def test_component_repartition_preserves_stock_internal_rows_and_float_bits():
     assert table_bit_comparison(left, right)['passed']
     changed = canonical_derived_table([b, stock('000001', [-0., 0.])])
     assert not table_bit_comparison(left, changed)['passed']
+
+
+def test_stock_run_canonicalization_preserves_noncontiguous_runs_and_dictionary_values():
+    codes = ['000002', '000001', '000001', '000002', '000001']
+    source = pa.table(dict(code=pa.array(codes).dictionary_encode(),
+        score=[-0., 1., np.nan, 0., 2.], ids=[[2**54+i] for i in range(5)]))
+    expected = source.take(pa.array([1, 2, 4, 0, 3]))
+    actual = canonical_derived_table([source.slice(0, 3), source.slice(3)])
+    assert table_bit_comparison(actual, expected)['passed']
+    # Stock slices retain the source buffers rather than copying all audit cells.
+    assert actual['score'].chunk(0).buffers()[1].address == source['score'].chunk(0).buffers()[1].address
+    assert canonical_derived_table([source.slice(0, 0)]).equals(source.slice(0, 0))
+
+
+def test_candidate_reference_requires_complete_signed_baseline(monkeypatch):
+    from pathlib import Path
+    from types import SimpleNamespace
+    import benchmark_factor_speed_gate as speed
+    import algobench.artifact_io as artifacts
+    dates = ['2024-03-20', '2026-03-19', '2026-06-15']
+    identity = dict(canonical_dates=dates, business_code={'sha256':'baseline'})
+    measured = dict(status='accepted',identity=identity,completed=[dict(date=d) for d in dates])
+    baseline = dict(output_root='/baseline',complete_process_sample=dict(path=str(Path('/sample'))),expected_sample_sha256='a'*64)
+    monkeypatch.setattr(speed,'load_definition',lambda _:baseline)
+    monkeypatch.setattr(artifacts,'ObjectPublication',lambda *a:SimpleNamespace(
+        read_json=lambda p:identity if p.name=='run_identity.json' else measured))
+    args = SimpleNamespace(object_publication_mount='/mount',object_publication_prefix='bucket',
+        dates=dates,complete_process_sample=Path('/sample'),expected_sample_sha256='a'*64)
+    assert speed.reference_business_code(args,Path('/definition'))==identity['business_code']
+    measured['completed'].pop()
+    with pytest.raises(ValueError,match='accepted baseline selection'):
+        speed.reference_business_code(args,Path('/definition'))

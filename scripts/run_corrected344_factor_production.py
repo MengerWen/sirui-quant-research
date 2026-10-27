@@ -174,13 +174,13 @@ def current_inputs(seed):
     return runtime,manifest,binding
 
 
-def current_selection(args,seed):
+def current_selection(args,seed,*,expected_business_code=None):
     sample_path=getattr(args,'complete_process_sample',None)
     expected=getattr(args,'expected_sample_sha256',None)
     if sample_path is None or not isinstance(expected,str) or not re.fullmatch(r'[0-9a-f]{64}',expected):
         raise ValueError('v3 production requires the exact Z3-D sample and SHA')
     sample,digest=object_publication_settings(args).read_json(sample_path,with_sha256=True)
-    code=business_code_identity(ROOT)
+    code=business_code_identity(ROOT) if expected_business_code is None else expected_business_code
     manifest=load_corrected344_manifest(CURRENT_METHOD_SCOPE)
     science=dict(runtime_content_sha256=seed['runtime_content_sha256'],
         feature_manifest_sha256=manifest['content_sha256'],replay_parameter_binding=seed['replay_parameter_binding'])

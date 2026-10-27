@@ -353,6 +353,10 @@ def test_current_selection_binds_full_execution_resource_configuration(tmp_path,
     monkeypatch.setattr(m,'load_corrected344_manifest',lambda _:dict(content_sha256='scope',features=[{'model_column':'f1'}]))
     args = SimpleNamespace(complete_process_sample='sample',expected_sample_sha256='a'*64,resource_config=resource)
     assert m.current_selection(args,seed)['business_seconds']==100.
-    resource.write_text(json.dumps({'production_pair_sharding':{'enabled':False,'max_shards':3}}))
+    monkeypatch.setattr(m,'business_code_identity',lambda _:{'sha256':'candidate'})
     with pytest.raises(ValueError,match='Z3-D acceptance differs'):
         m.current_selection(args,seed)
+    assert m.current_selection(args,seed,expected_business_code={'sha256':'code'})['business_seconds']==100.
+    resource.write_text(json.dumps({'production_pair_sharding':{'enabled':False,'max_shards':3}}))
+    with pytest.raises(ValueError,match='Z3-D acceptance differs'):
+        m.current_selection(args,seed,expected_business_code={'sha256':'code'})
