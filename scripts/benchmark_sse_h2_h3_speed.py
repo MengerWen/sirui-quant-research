@@ -268,6 +268,97 @@ def proportional_backtest(proxies,observed):
         maximum_absolute_relative_error=max(abs(value) for value in errors))
 
 
+def anchor(args):
+    import gc
+    import run_sse_public340_calibration as job
+    from algobench.formal_factor_resources import observe_scope_resources
+    resources=observe_scope_resources()
+    if os.getuid()!=1005 or resources['cpu_cores']!=16 or resources['memory_max_bytes']!=100*1024**3:
+        raise ValueError('P75 anchor requires the wenjie sixteen-core guard')
+    from build_open5m_selected_date_calibration_result import _selected_runs
+    from algobench.event_prestate_accel import prepare_event_prestate_kernel
+    from algobench.formal_lifecycle_accel import prepare_lifecycle_kernel
+    from algobench.formal_real_data_calibration import _prepare_structural_numeric_kernels
+    prepare_event_prestate_kernel();prepare_lifecycle_kernel();_prepare_structural_numeric_kernels()
+    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    reference=Path('/home/wenjie/hdd-store/outputs/sirui/sse-public-v5-calibration-pilot-20261024/p75-r01')
+    original,original_sha=publication.read_json(reference/'summary.json',with_sha256=True)
+    if original_sha!='00eabff0733c5279e143bcdb45894ee0ef31a21bc381f794dbaa29529347b41c':
+        raise ValueError('P75 r01 reference identity differs')
+    engineering=Path('/home/wenjie/hdd-store/outputs/sirui/sse-marketability-f26-research-20261025/p75-r01')
+    research,research_sha=publication.read_json(engineering/'summary.json',with_sha256=True)
+    if research_sha!='4856863f8fdc851a7a3dea437b5868badbfb208f1796f9f098f092fa38eaf947':
+        raise ValueError('independent public-order reference identity differs')
+    target=args.candidate or 'anchor-r01'
+    day='2026-06-30'
+    settings=calibration_args(['--output',str(OUTPUT/target),'--control',str(CONTROL/target),
+        '--hot',str(HOT/target),'--expected-revision',args.expected_revision,'--timing-only','--dates',day,
+        '--engineering-kernel',str(engineering/'summary.json'),'--engineering-kernel-sha256',research_sha])
+    campaign=Calibration(settings)
+    dates,members,catalog=campaign.references()
+    campaign.publish('admission.json',campaign.capacity())
+    codes=sorted(row['code'] for row in original['kernel_records'])
+    if len(codes)!=2296 or not set(codes)<=set(members[day]):
+        raise ValueError('P75 reference requires all 2296 registered stock keys')
+    from snapshot.account_sql import configure_account_sql
+    configure_account_sql(3)
+    budget=Budget(settings.control/'query-budget')
+    budget.install('sse-p75-correctness-anchor')
+    settings.retain_day_memory=True
+    try:
+        receipt=campaign.collect_day('kernel',day,codes,catalog,None)
+        observed=publication.read_json(receipt['artifacts']['stocks']['path'])
+        expected={row['code']:row for row in original['kernel_records']}
+        for row in observed:
+            prior=expected[row['code']]
+            if row['status']!=prior['status'] or any(row[key]!=prior[key] for key in ('events','orders')):
+                raise ValueError('P75 stock status or population differs: '+row['code'])
+            if not same_bits({key:row['kernel'][key] for key in prior['kernel']},prior['kernel']):
+                raise ValueError('P75 five-kernel stock statistics differ: '+row['code'])
+        with tempfile.TemporaryDirectory(prefix='anchor-supports-',dir=HOT) as temporary:
+            pack,archive=Path(temporary)/'day.arrow',Path(temporary)/'reference.npz'
+            publication.stage_verified(receipt['artifacts']['supports']['path'],pack,
+                expected_sha256=receipt['artifacts']['supports']['sha256'],maximum_bytes=2*1024**3)
+            publication.stage_verified(engineering/'supports.npz',archive,
+                expected_sha256=research['bundle_publication']['support_sha256'],maximum_bytes=4*1024**3)
+            _,runs=_selected_runs(pack,'theta_marketability_ticks',kinds=('stock',))
+            identities={row['code']:row['support_identity']['theta_marketability_ticks'] for row in research['structural_records']}
+            with np.load(archive,allow_pickle=False) as prior:
+                for _,_,code,run in runs:
+                    if not same_bits(job.support_identity(run),identities[code]):
+                        raise ValueError('P75 independent order support identity differs: '+code)
+                    for name in ('values','weights'):
+                        actual=getattr(run,name); reference_array=prior[code+'__theta_marketability_ticks__'+name]
+                        if actual.dtype!=reference_array.dtype or actual.shape!=reference_array.shape or actual.tobytes()!=reference_array.tobytes():
+                            raise ValueError('P75 independent order support bits differ: '+code+'/'+name)
+            if len(runs)!=2296:
+                raise ValueError('P75 independent order support coverage differs')
+        weights={code:sum(len(job.STATE['raw'].table_frames[name].get(code,())) for name in job.FIELDS) for code in codes}
+        heavy=sorted(codes,key=lambda code:(-weights[code],code))[:7]
+        records=[]
+        for workers,order in ((1,heavy),(16,heavy),(16,list(reversed(heavy)))):
+            job.STATE.update(phase='structural',scales=research['pilot_scales'],hot=settings.hot/('heavy-'+str(len(records))))
+            job.STATE['hot'].mkdir(parents=True,exist_ok=True)
+            rows,timing=job.adapter.pool_run(job.measured_stock_worker,order,budget=600,max_workers=workers)
+            job.validate_stock_rows(rows,heavy)
+            fields=('code','status','rows','input_identity','events','orders','support_identity','variant_identity','censoring','special_positive_gap_edges','f40_source')
+            science=[{key:row[key] for key in fields if key in row} for row in sorted(rows,key=lambda row:row['code'])]
+            records.append(dict(workers=workers,order=order,science=science,timing=timing,
+                worker_profile={name:sum(row.get(name,0) for row in rows) for name in
+                    ('cpu_seconds','normalize_seconds','public_input_seconds','structural_collect_seconds','d9_seconds')}))
+            if not same_bits(records[0]['science'],science):
+                raise ValueError('seven-heavy-stock workers or order changed scientific outputs')
+        evidence=signed(dict(passed=True,date=day,revision=args.expected_revision,stocks=2296,
+            five_kernel_reference_sha256=original_sha,independent_order_reference_sha256=research_sha,
+            all_physical_order_supports_compared=True,heavy_codes=heavy,heavy_checks=records,
+            raw_persistent_files=0,intended_use='correctness_and_component_timing_only'))
+        campaign.publish('ANCHOR.json',evidence)
+        print(json.dumps({key:value for key,value in evidence.items() if key!='heavy_checks'}),flush=True)
+    finally:
+        job.STATE={}
+        gc.collect()
+
+
 def project(args):
     publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
     workload=json.loads((CONTROL/'workload.json').read_text())
@@ -339,7 +430,7 @@ def project(args):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode',choices=('inventory','sql-grade','compare','project'))
+    parser.add_argument('mode',choices=('inventory','sql-grade','compare','project','anchor'))
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--grade',type=int,default=3)
     parser.add_argument('--dates',nargs='+')
@@ -356,6 +447,8 @@ def main(argv=None):
         sql_grade(args)
     elif args.mode=='compare':
         compare(args)
+    elif args.mode=='anchor':
+        anchor(args)
     else:
         project(args)
 

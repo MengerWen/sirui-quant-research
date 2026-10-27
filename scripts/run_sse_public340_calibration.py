@@ -561,7 +561,10 @@ class Calibration:
             raise
         after = adapter.scope_sample()
         compute_ended=active_monotonic()
-        STATE = {}
+        if not getattr(self.a,'retain_day_memory',False):
+            STATE = {}
+        elif not self.a.timing_only:
+            raise ValueError('raw day retention is restricted to the bounded correctness anchor')
         del raw, clocks
         gc.collect()
         good = sorted((row for row in rows if row['status'] == 'passed'), key=lambda row: row['code'])
@@ -881,6 +884,7 @@ class Calibration:
         stage_start,stage_cpu = active_monotonic(),adapter.scope_sample()['cpu_seconds']
         stages = calibrate_f40_stages(output_root=self.a.output/'f40',source_root=self.a.output,
             dates=dates,revision=self.a.expected_revision,
+            progress_path=self.a.control/'f40-progress.json',
             dates_sha256=hashlib.sha256(('\n'.join(dates)+'\n').encode()).hexdigest(),
             workers=16,day_concurrency=self.a.f40_day_concurrency,component_workers=1,
             initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3)
