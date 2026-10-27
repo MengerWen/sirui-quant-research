@@ -6,7 +6,7 @@
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
 - 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
-- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `bc65a6ae49b14057c9a7770c2293814b41b605b9`。基础检出约 30 MiB，包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
+- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `b2e2a7fe9d1235c7f25d106857c7444c0a83cd49`。基础检出约 30 MiB，包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
 - 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
 - 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
 - 重计算和构建通过 `heavy_task` 串行；100 GiB scope、16 核账户总预算。输入只驻留公司服务器内存；持久结果只留有界派生比较、身份、计数、资源与编译凭证。
@@ -165,7 +165,15 @@ Windows 的候选流/门槛相关批次为 45 通过、3 项旧冻结参照 dtyp
 
 评分批工作区控制与线程任务配置传递已在 `3864e8d36dfea88c37eda20d274df399b738e404` 进入本机 main 并推送。超预算批次按连续区间借用 Arrow/NumPy buffer，不复制整个批次，保持原候选顺序、外部批次数和候选总数；评分输出仍受配置上限约束。两个现有线程池入口显式复制任务上下文，沿用同一资源账本。Windows 51 通过、68 原生项跳过；wenjie 指定提交通过 119 项（5.61 秒），包含 1 行/3 行切分、赢家和分组核对、完整整数身份及线程任务开关传递，见 [guard](2026-10-27-pair-native-engine-evidence/wenjie-tiling-guard-r02.json)。这是执行合同修复，不单列 CPU 提速。
 
-F40 候选实现复用 `_f40_weighted_blocks`、`linear_candidate_blocks` 的窗口顺序、完整候选计数和保守上界；C++ 将候选检查与 W 权重放在同一遍历，输出仅为匹配所需的 episode/order/W 向量。输入准备、首个合法后继 anchor、正边筛选与独立匹配切片继续共用原函数。原线性内核已经是 Numba，新增实现针对权重分量及中间向量的重复扫描，并为后续统一引擎提供原生入口；不假定收益。合成 CPU 与服务器比较仍待执行。Windows 关闭开关的 F40/结构/原生批次为 74 通过、93 原生项跳过。
+### E3：F40 候选与权重
+
+`b2e2a7fe9d1235c7f25d106857c7444c0a83cd49` 已进入本机 main、推送并核对两台本线检出。F40 候选复用 `_f40_weighted_blocks`、`linear_candidate_blocks` 的窗口顺序、完整候选计数和保守上界；C++ 将候选检查与 W 权重放在同一遍历，输出为匹配所需的 episode/order/W 向量。输入准备、首个合法后继 anchor、正边筛选与独立匹配切片共用原函数。原线性内核已是 Numba，新增实现合并权重分量与中间向量的扫描；匹配尚待迁移。
+
+Windows 关闭开关的 F40/结构/原生批次为 74 通过、93 原生项跳过。wenjie 与 wangly 指定版本各通过 167 项，分别 20.56/22.41 秒。新增组合覆盖 p=1/0.5/2、完整/最佳候选、0/0.1/0.5/1 门槛、97 行跨块续接、非有限输入和内存拒绝；候选身份、full_count、attrs 与 anchors 一致，W 按 E1 通过，边界翻转为空。两台构建源码 SHA 均为 `a8d40bdadea6a12e062bd0745a51d6d554207ec3dbcf1e9cc5c68f83018a7207`、库 SHA 均为 `91255e39ce000cbaa06c8c1a0d5b71f4a383563e421e1e0e7c56c6a9e3c117c1`。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r05.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r05.json)、[两机检查之 wangly guard](2026-10-27-pair-native-engine-evidence/wangly-f40-guard-r05.json)。
+
+1,000,000 合成候选的当前线性 Numba/NumPy 参照 CPU 0.039304 秒、墙钟 0.039305 秒；C++ 为 CPU 0.015354 秒、墙钟 0.015355 秒，组件 CPU 约降 60.9%。完整计数与保留量均为 1,000,000；比较在计时外执行，见 [完整比较](2026-10-27-pair-native-engine-evidence/wenjie-f40-cpu-r05.json)和 [wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-f40-guard-r05.json)。这不是 F40 全链或真实单股提速结果。
+
+### 待完成工作
 
 基础条件与 general 窗口枚举、有惩罚 BBO 生产图、响应来源/评估、transform、分组/burst、F40/F42 和全局匹配尚未全部迁移并融合。数量/价格门槛已原生化，但输入准备、遥测和候选列物化仍需合并到最终逐股循环。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
 

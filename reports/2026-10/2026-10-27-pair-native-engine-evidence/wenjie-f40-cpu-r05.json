@@ -1,0 +1,75 @@
+{
+  "schema_version": "pair-native-f40-component-v1",
+  "synthetic": true,
+  "rows": 1000000,
+  "reference": {
+    "wall_seconds": 0.03930497355759144,
+    "cpu_seconds": 0.03930376999999996,
+    "effective_cores": 0.9999693790000974
+  },
+  "native": {
+    "wall_seconds": 0.015354674309492111,
+    "cpu_seconds": 0.015354321000000004,
+    "effective_cores": 0.9999769901018423
+  },
+  "build_identity": {
+    "schema_version": "formal-pair-native-build-v1",
+    "abi": 1,
+    "source_sha256": "a8d40bdadea6a12e062bd0745a51d6d554207ec3dbcf1e9cc5c68f83018a7207",
+    "library_sha256": "91255e39ce000cbaa06c8c1a0d5b71f4a383563e421e1e0e7c56c6a9e3c117c1",
+    "build_manifest_sha256": "775ccdd66f055eb1efe3b7ab2d8d9d6b789982488b4d0a995e15f80197c9b092",
+    "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "flags": [
+      "-O3",
+      "-std=c++20",
+      "-fPIC",
+      "-shared",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-march=x86-64",
+      "-mtune=generic",
+      "-pthread"
+    ]
+  },
+  "comparisons": [
+    {
+      "passed": true,
+      "columns": {
+        "episode": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "order": {
+          "dtype": "int64",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        },
+        "weight": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 4.3875217383669826e-16,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.37956154664149094,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "boundary_flips": [],
+      "discrete_differences": []
+    }
+  ],
+  "full_count": 1000000,
+  "retained": 1000000,
+  "completed": true
+}
