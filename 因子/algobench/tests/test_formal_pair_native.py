@@ -1080,7 +1080,7 @@ def stock_bbo_setup(fixture, *, variant='native', power=1., own=True, penalty=0.
         terminal_seq=np.where(np.arange(len(orders))%3, np.nan, 10000.))
     events, bid, ask = [], 9000., 11000.
     for i in range(event_count):
-        events.append(dict(event_pos=i, seq=i*3+1, channel_no=1, ts=pd.Timestamp(base+i*23000),
+        events.append(dict(event_pos=i, seq=i*6+1, channel_no=1, ts=pd.Timestamp(base+i*20000),
             best_bid_tick_pre=bid, best_ask_tick_pre=ask, event_leg='order', action_order_id=-1))
         if i%2:
             ask += 100. if i%4 == 1 else -100.
@@ -1198,6 +1198,40 @@ def test_fused_native_bbo_shares_geometry_between_public_px_and_act(native_setti
         assert a.telemetry['positive_response_candidates'] == b.telemetry['positive_response_candidates']
         comparison = frame_tolerance_comparison(pd.DataFrame(a.event_best), pd.DataFrame(b.event_best))
         assert comparison['passed'], comparison
+
+
+def test_fused_native_bbo_complete_graph_grows_across_blocks_without_losing_edges(native_settings):
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_bbo_matching import BboResponseCollector
+    from algobench.formal_pair_native_bbo import NativeBboBundle
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
+    fixture = native_stock_fixture(count=1503)
+    orders, cancels, csr, quote, spread, projection = fixture
+    config = CandidateGateConfig(pair_horizon_seconds=.003, quantity_gate_fraction=1.)
+    os, cs = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    artifacts, specs = stock_bbo_setup(fixture, event_count=1003)
+    expected, expected_counts = reference_bbo_stock(fixture, config, os, cs, artifacts, specs, support_only=False)
+    with pair_native_execution(native_settings):
+        collectors = [BboResponseCollector(artifacts, spec.params) for spec in specs.bbo_specs]
+        cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=os, cancel_segments=cs,
+            cancel_spreads=spread, tick_projection=projection, config=config)
+        bundle = NativeBboBundle(cursor, specs.signatures, specs.bbo_specs, collectors)
+        plan = NativePairReducerPlan(cursor, specs.signatures, bbos=bundle)
+        counts = np.zeros(15, np.int64)
+        while not cursor.finished:
+            current, _ = plan.advance(10007)
+            counts += current
+        assert plan.bbo_info(0)[0] > 4096
+        actual = plan.bbo_results()
+        plan.close()
+        bundle.close()
+        cursor.close()
+    np.testing.assert_array_equal(counts[:14], expected_counts[:14])
+    for a, b in zip(expected, actual, strict=True):
+        comparison = frame_tolerance_comparison(a.matches, b.matches)
+        assert comparison['passed'], comparison
+        for name in ('matching_graph_edges', 'positive_response_candidates', 'penalty_rejected_candidates'):
+            assert a.telemetry[name] == b.telemetry[name]
 
 
 def native_response_frames(fixture, groups, labels, indices, scores):
