@@ -143,19 +143,29 @@ def bbo_boundaries(before,after):
     records,defects,comparisons = [],[],[]
     def key(row): return int(row.event_id),0 if row.side == 'B' else 1,int(row.replacement_order_id)
     for number,(a,b) in enumerate(zip(left,right,strict=True)):
-        maps = [{tuple(map(int,data[:3,i])):i for i in range(data.shape[1])} for data in (a['data'],b['data'])]
-        if set(maps[0]) != set(maps[1]):
+        orders = [np.lexsort(data[:3][::-1]) for data in (a['data'],b['data'])]
+        keys = [graph['data'][:3,order].T.copy() for graph,order in zip((a,b),orders,strict=True)]
+        if not np.array_equal(keys[0],keys[1]):
             defects.append(dict(graph=number,reason='complete_graph_edge_keys_differ'));continue
-        keys = sorted(maps[0])
-        values = [graph['scores'][[index[k] for k in keys]] for graph,index in zip((a,b),maps,strict=True)]
+        values = [graph['scores'][order] for graph,order in zip((a,b),orders,strict=True)]
         comparison = frame_tolerance_comparison(pd.DataFrame({'score':values[0]}),pd.DataFrame({'score':values[1]}))
         comparisons.append(dict(graph=number,**comparison))
         if not comparison['passed']:
             defects.append(dict(graph=number,reason='complete_graph_scores_exceed_tolerance'))
         matched = [{key(row):row for row in graph['matches'].itertuples(index=False)} for graph in (a,b)]
         if a['penalty'] != b['penalty']: raise ValueError('BBO matching penalty changed')
-        objectives = [[math.fsum(float(graph['scores'][index[k]])-graph['penalty'] for k in chosen)
-            for chosen in matched] for graph,index in zip((a,b),maps,strict=True)]
+        dtype = np.dtype([('event','<i8'),('side','<i8'),('replacement','<i8')])
+        axis = keys[0].view(dtype).reshape(-1)
+        positions = []
+        for chosen in matched:
+            selected = np.array(list(chosen),np.int64).reshape(-1,3)
+            selected = selected.view(dtype).reshape(-1)
+            found = np.searchsorted(axis,selected)
+            if np.any(found >= len(axis)) or not np.array_equal(axis[found],selected):
+                raise ValueError('BBO cross-matching is infeasible on the complete graph')
+            positions.append(found)
+        objectives = [[math.fsum(float(score[i])-a['penalty'] for i in chosen)
+            for chosen in positions] for score in values]
         x,y = objectives[0];z,w = objectives[1]
         near = abs(x-y) <= 1e-12*max(abs(x),abs(y)) and abs(z-w) <= 1e-12*max(abs(z),abs(w))
         changed = []
@@ -173,6 +183,7 @@ def bbo_boundaries(before,after):
                 source_cross_score_pending=sum(row['source_cross_score_pending'] for row in changed))
             (records if near and comparison['passed'] else defects).append(record)
     return dict(schema_version='pair-bbo-boundary-cross-objective-v1',graphs=comparisons,
+        diagnostic_capture=[{key:graph[key] for key in graph if key.startswith('diagnostic_copy_')} for graph in (*left,*right)],
         boundary_flips=records,defects=defects,review_required=bool(records),
         source_cross_score_pending=sum(row.get('source_cross_score_pending',0) for row in records),
         all_objective_margins_near_ties=not defects)

@@ -36,19 +36,22 @@ def measured(function):
 
 
 @contextmanager
-def capture_pair_stream():
+def capture_pair_stream(*, capture_graphs=True):
     import algobench.formal_engine as engine
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     original, calls = engine.produce_pair_candidate_stream, []
     original_match, graphs = BboEdgeAccumulator.match, []
     def match(graph, ts, seq, penalty, **kwargs):
-        # Retain views only while comparing this stock. No candidate graph is
-        # serialized and the production matching work remains unchanged.
-        data, scores = graph.data[:, :graph.count],graph.scores[:graph.count]
-        if sum(value['data'].nbytes+value['scores'].nbytes for value in graphs)+data.nbytes+scores.nbytes > 512*1024**2:
-            raise MemoryError('single-stock matching evidence exceeds its RAM bound')
         result = original_match(graph,ts,seq,penalty,**kwargs)
-        graphs.append(dict(data=data,scores=scores,ts=ts,seq=seq,penalty=penalty,matches=result))
+        if capture_graphs:
+            # Compact complete edge keys and scores stay in this stock's RAM;
+            # no graph or source input is serialized.
+            if sum(value['data'].nbytes+value['scores'].nbytes for value in graphs)+graph.count*32 > 2*1024**3:
+                raise MemoryError('single-stock matching evidence exceeds its RAM bound')
+            wall,cpu = time.perf_counter(),time.process_time()
+            data,scores = graph.data[:3,:graph.count].copy(),graph.scores[:graph.count].copy()
+            graphs.append(dict(data=data,scores=scores,penalty=penalty,matches=result,
+                diagnostic_copy_wall_seconds=time.perf_counter()-wall,diagnostic_copy_cpu_seconds=time.process_time()-cpu))
         return result
     def capture(lifecycle, prestate, **kwargs):
         start = len(graphs)
@@ -193,7 +196,7 @@ def run_szse(args, settings, ledger):
         for mode in modes:
             print(json.dumps(dict(phase='stock',mode=mode,date=args.date,code=args.code)),flush=True)
             active = settings if mode == 'native' else PairNativeExecution()
-            with pair_native_execution(active),capture_pair_stream() as calls:
+            with pair_native_execution(active),capture_pair_stream(capture_graphs=not args.bounded_python) as calls:
                 runner = runners[mode]
                 payload,timing = measured(lambda:runner(item).payload)
             if len(calls) != 1: raise ValueError('single-stock pair stream coverage differs')
