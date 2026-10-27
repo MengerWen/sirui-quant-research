@@ -612,37 +612,38 @@ def run(args):
                         "boundary":"accepted-day finalization repair; complete fresh-process timing unavailable"}
                     store.write_json(store._base(day,"model328")/"completion_timing.json",timing)
                     store.load(day,"model328")
-            audit_journal.record(day)
-            inventory = registered_day_inventory(objects,store,day,attempts)
-            inventories[day] = inventory
-            progress["accepted_dates"].append(day)
-            progress["retained_bytes"] += inventory["bytes"]
-            capacity(storage_read(objects.account),baseline=baseline,retained=progress["retained_bytes"])
-            update(phase="day_complete", completed_dates=len(progress["accepted_dates"]), last_inventory=inventory)
-            if current:
-                if len(inventories) % 50 == 0 or len(inventories) == len(preflight['dates']):
-                    progress['full_reconciliation'] = reconcile_inventories(objects, store, inventories, attempts)
-                globals_ = global_inventory(objects, store, attempts, {d[:7] for d in audit_journal.days})
-                daily_bytes = sum(row['bytes'] for row in inventories.values())
-                progress['retained_bytes'] = daily_bytes + globals_['bytes']
-                progress['global_inventory'] = globals_
-                settle_progress_inventory(progress, daily_bytes=daily_bytes)
-                progress['storage'] = capacity(storage_read(objects.account), baseline=baseline,
-                    retained=progress['retained_bytes'], completed=len(inventories), daily_bytes=daily_bytes,
-                    total=len(preflight['dates']))
-                progress['local_storage'] = local_storage_checkpoint(args)
-                if existing is None:
-                    intervals[day] = business_clock() - cycle_started
-                progress['measured_new_dates'] = len(intervals)
-                progress['measured_day_boundary_seconds'] = sum(intervals.values())
-                progress['projected_run_seconds'] = (sum(intervals.values()) / len(intervals) * len(preflight['dates'])
-                                                     if len(intervals) >= 10 else None)
-                if overlapping:
-                    progress['measured_day_boundary_seconds'] = business_clock()-run_started
-                    progress['projected_run_seconds'] = ((business_clock()-run_started)/len(intervals)*len(preflight['dates'])
-                                                         if len(intervals)>=10 else None)
-                progress['projection_boundary'] = 'source collection through publication, daily audit and storage checks; active clock'
-                update()
+            with work.shared_compute.external(4) if work is not None else nullcontext():
+                audit_journal.record(day)
+                inventory = registered_day_inventory(objects,store,day,attempts)
+                inventories[day] = inventory
+                progress["accepted_dates"].append(day)
+                progress["retained_bytes"] += inventory["bytes"]
+                capacity(storage_read(objects.account),baseline=baseline,retained=progress["retained_bytes"])
+                update(phase="day_complete", completed_dates=len(progress["accepted_dates"]), last_inventory=inventory)
+                if current:
+                    if len(inventories) % 50 == 0 or len(inventories) == len(preflight['dates']):
+                        progress['full_reconciliation'] = reconcile_inventories(objects, store, inventories, attempts)
+                    globals_ = global_inventory(objects, store, attempts, {d[:7] for d in audit_journal.days})
+                    daily_bytes = sum(row['bytes'] for row in inventories.values())
+                    progress['retained_bytes'] = daily_bytes + globals_['bytes']
+                    progress['global_inventory'] = globals_
+                    settle_progress_inventory(progress, daily_bytes=daily_bytes)
+                    progress['storage'] = capacity(storage_read(objects.account), baseline=baseline,
+                        retained=progress['retained_bytes'], completed=len(inventories), daily_bytes=daily_bytes,
+                        total=len(preflight['dates']))
+                    progress['local_storage'] = local_storage_checkpoint(args)
+                    if existing is None:
+                        intervals[day] = business_clock() - cycle_started
+                    progress['measured_new_dates'] = len(intervals)
+                    progress['measured_day_boundary_seconds'] = sum(intervals.values())
+                    progress['projected_run_seconds'] = (sum(intervals.values()) / len(intervals) * len(preflight['dates'])
+                                                         if len(intervals) >= 10 else None)
+                    if overlapping:
+                        progress['measured_day_boundary_seconds'] = business_clock()-run_started
+                        progress['projected_run_seconds'] = ((business_clock()-run_started)/len(intervals)*len(preflight['dates'])
+                                                             if len(intervals)>=10 else None)
+                    progress['projection_boundary'] = 'source collection through publication, daily audit and storage checks; active clock'
+                    update()
         contexts.close()
         if overlapping:
             after=counters();seconds=business_clock()-run_started

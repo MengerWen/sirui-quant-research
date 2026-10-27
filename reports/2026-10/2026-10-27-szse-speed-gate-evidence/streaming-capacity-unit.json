@@ -1,0 +1,17 @@
+{
+  "schema_version": "szse-streaming-capacity-unit-v1",
+  "cases": 29,
+  "pytest_seconds": 6.44,
+  "passed": true,
+  "log": ".artifacts\\z3-speed-20261027\\streaming-capacity-r01.log",
+  "sha256": "33168af1990239932670db19afb0a395a1cb0fca6288ae16da0c1e5bb12f9d5c",
+  "bucket_target_bytes": 536870912,
+  "bucket_count": 64,
+  "hot_limit_bytes": 8589934592,
+  "bound": "Each pair of adjacent closed buffers exceeds the target, so at most 2*hot_limit/target+1=33 buckets can occur within the byte limit; 64 covers indivisible complete-stock groups.",
+  "production_preload": {
+    "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+    "parameter_seconds": 2.540747931227088,
+    "total_seconds": 2.9723494462668896
+  }
+}

@@ -109,8 +109,10 @@ def test_each_pipeline_owns_a_fresh_ledger_after_interrupted_reservations(tmp_pa
 
 
 def test_full_compute_budget_is_explicit_and_requires_shared_admission(tmp_path):
-    resources=json.loads((Path(__file__).parents[1]/'configs/szse_model328_resources_speed_v3.json').read_text(encoding='utf-8'))
+    resources=json.loads((Path(__file__).parents[1]/'configs/szse_model328_resources_speed_v5.json').read_text(encoding='utf-8'))
     assert module.resource_settings(resources).compute_workers == 16
+    target = resources['streaming_day_bucket_bytes']
+    assert resources['derived_bucket_count'] > 2 * resources['hot_derived_limit_bytes'] / target + 1
     resources['shared_compute_budget'] = False
     with pytest.raises(ValueError, match='sixteen-core'):
         module.resource_settings(resources)
