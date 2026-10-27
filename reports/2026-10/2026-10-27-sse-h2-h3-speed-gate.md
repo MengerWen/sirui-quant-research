@@ -94,7 +94,7 @@ D9 保留实际使用的四个前态列后，在同股同参数剖析中降至�
 
 历史 13 日原始认证 CPU 回测的代理相关系数为 0.933426，三日期分层估计总 CPU 的误差为 +6.0787%；该任务含独立外部认证，不等同于定参代码。它支持本轮三层日数选择，正式 CPU 外推仍使用本轮实测。见 [历史 CPU 回测](2026-10-27-sse-h2-h3-speed-evidence/historical-cpu-backtest.json)。
 
-下一项是 2025-02-10 两遍正式配置的全日函数级剖析，随后依次执行 SH1–SH4，再做 SH5。SH2 的 Doris profile 将单列，尚未执行。结构改写按新计划第 2 节验收；其他改动继续逐位核对。只有全部必做项交付、集成且最终代码通过速度门后才停；本线先完成而引擎未就绪时，按第 8.3 条汇报中间门并等待。
+2025-02-10 两遍全日函数剖析已完成并逐位通过，详见下节。接下来依次执行 SH1–SH4，再做 SH5。SH2 的 Doris profile 将单列，尚未执行。结构改写按新计划第 2 节验收；其他改动继续逐位核对。只有全部必做项交付、集成且最终代码通过速度门后才停；本线先完成而引擎未就绪时，按第 8.3 条汇报中间门并等待。
 
 当前测速线持久材料 3,643,053,248 字节、315 个对象；热暂存 53,212,850 字节，控制目录 1,885,839 字节。参考输出和收据保留供 SH6 集成对照，8 GB 独立包络未超限。pytest 的 21 个已核实目录别名已移除，测试目录内容保留；科学产物未据名称清理。
 
@@ -102,9 +102,159 @@ D9 保留实际使用的四个前态列后，在同股同参数剖析中降至�
 
 共享对象层新增 wenjie 规范前缀识别；F40 与归约在已登记的有界热目录中按 SHA 读取派生对象，解决 S3FS 对新对象返回 PermissionError 的问题。wangly 原分支保留。下一日重叠复用 `DayPipeline`、`SharedCompute` 和跨进程 `ResourceLedger`：两日原始输入合计至多 16 GiB，计算预留合计 64 GiB，解析、Q 索引、股票工作和发布共同计入 16 核。未修改深市专用入口。
 
+## 2025-02-10 全日函数剖析（第 4.2 节）
+
+正式配置为 16 个股票 worker、两日在途、账户 SQL 3 路；单日诊断只占一个日槽，分别完成 H2 与 H3。实际代码 `76aba2ab727b0eb268f237f9a6d74fd9dd791fb6`，配对原生开关关闭。每遍 2277 个股票日，2273 通过、4 无证据、0 错误；全部 16 个股票进程及 6 个 Q_equity 时钟进程均有函数记录。
+
+采用逐进程累计 cProfile，计时器为 `time.thread_time`，按 self CPU 汇总；原生内部指令只能计到可见调用边界。Python 内建容器和类型操作归 Python 层，NumPy/pandas 的 C 调用归其内部类，不能把 `isinstance` 的开销误记为 Numba 收益。逐股记录文件写出、进程派发、解析线程及主入口未计入函数 self 合计，进程树 CPU 另列。剖析有额外开销，只用于排序，不用于全期外推。
+
+| CPU 范围（秒） | H2 | H3 |
+|---|---:|---:|
+| 进程树实测 | 1041.252 | 1681.262 |
+| 取数与客户端整理 | 30.724 | 22.812 |
+| 股票进程实测 | 895.690 | 1541.999 |
+| 函数 self 合计（股票及时钟） | 953.670 | 1584.093 |
+| Q_equity 时钟 | 96.745 | 95.355 |
+| 行序无关输入身份 | 152.391 | 151.751 |
+| 公开输入构建 | 422.143 | 447.828 |
+| 六核采集（含配对） | 183.850 | 0.000 |
+| 结构采集（含配对） | 0.000 | 686.271 |
+| D9 | 0.000 | 102.439 |
+| 其他规范化、支持身份与股票编排 | 98.541 | 100.449 |
+
+上表函数阶段互不重叠。配对流以 `produce_pair_candidate_stream` 为边界，包含枚举、门槛、派发及全部 sink/reducer 的 finish；H2 为 50.906 秒（函数 CPU 的 5.338%），H3 为 89.564 秒（5.654%），两遍合计 140.469 秒。它是采集阶段的子项，不能再与采集阶段相加。H3 的 `build_pairs` 为 324.72 秒，但内含上游 `build_impacts` 139.15 秒等依赖，不能整个归为候选流。P75 最重单股的 BBO 占比不能代表这个全日。
+
+| 函数分类 self CPU（秒） | H2 | H3 |
+|---|---:|---:|
+| Python 层 | 245.164 | 493.957 |
+| numpy/pandas 内部（含 Arrow） | 688.793 | 1049.476 |
+| Numba / 其他原生调用 | 19.713 | 40.660 |
+
+两遍与基线当天逐位核对通过：2274 / 20466 个实际支持数组的 values、weights、dtype 和 eligible 计数，逐股输入多重集身份、核统计、支持身份、F40 事实归档、D9 与科学收据均一致。只比较共同日期的日输出，不把单日子集归约冒充三日或全期参数核对。完整证据及前 50 个累计成本函数见 [函数汇总](2026-10-27-sse-h2-h3-speed-evidence/full-day-profile-summary-r02.json)，签名 `5be6db58e0c97054a6bacd2b7d628ab1b51470bbb400381e7d7ca5217b85968a`。
+
+py-spy 0.4.2 位于独立热目录，没有修改运行环境锁文件；首次 native 采样以 139 退出，没有 guard OOM 或 watchdog 事件，也没有可用采样文件。有效 cProfile 两遍 guard 正常退出；剖析与分析在 1 小时预算内完成。所有结果只用于计时和逐位对照，未启动 601 日。
+
+### H2：self CPU 前 50 个函数
+
+| 排名 | 分类 | 函数（文件:行） | self CPU 秒 |
+|---:|---|---|---:|
+| 1 | Python | `<built-in method builtins.isinstance>` (`~:0`) | 46.633997 |
+| 2 | numpy/pandas | `_take_nd_ndarray` (`pandas/core/array_algos/take.py:120`) | 30.864070 |
+| 3 | numpy/pandas | `_str_map` (`pandas/core/strings/object_array.py:46`) | 23.120695 |
+| 4 | Python | `<built-in method builtins.len>` (`~:0`) | 17.186337 |
+| 5 | numpy/pandas | `<lambda>` (`pandas/core/strings/object_array.py:165`) | 13.129645 |
+| 6 | numpy/pandas | `_merge_blocks` (`pandas/core/internals/managers.py:2295`) | 13.065760 |
+| 7 | numpy/pandas | `sanitize_array` (`pandas/core/construction.py:517`) | 12.439513 |
+| 8 | numpy/pandas | `factorize_array` (`pandas/core/algorithms.py:548`) | 11.761545 |
+| 9 | numpy/pandas | `__init__` (`pandas/core/series.py:392`) | 11.326478 |
+| 10 | numpy/pandas | `__iter__` (`pandas/core/arrays/datetimes.py:647`) | 11.119897 |
+| 11 | numpy/pandas | `comp_method_OBJECT_ARRAY` (`pandas/core/ops/array_ops.py:113`) | 10.752952 |
+| 12 | numpy/pandas | `_instancecheck` (`pandas/core/dtypes/generic.py:42`) | 10.674494 |
+| 13 | numpy/pandas | `__finalize__` (`pandas/core/generic.py:6258`) | 10.106195 |
+| 14 | numpy/pandas | `<lambda>` (`pandas/core/strings/object_array.py:439`) | 9.761169 |
+| 15 | Python | `<built-in method builtins.getattr>` (`~:0`) | 9.752582 |
+| 16 | numpy/pandas | `<method 'copy' of 'numpy.ndarray' objects>` (`~:0`) | 9.676028 |
+| 17 | numpy/pandas | `_check` (`pandas/core/dtypes/generic.py:37`) | 9.618687 |
+| 18 | Python | `<lambda>` (`因子/algobench/src/algobench/formal_sse_inputs.py:69`) | 9.376450 |
+| 19 | numpy/pandas | `f` (`pandas/core/strings/object_array.py:305`) | 9.315194 |
+| 20 | numpy/pandas | `<built-in method numpy.empty>` (`~:0`) | 8.829249 |
+| 21 | Python | `<genexpr>` (`因子/algobench/src/algobench/formal_exactness.py:273`) | 8.067224 |
+| 22 | numpy/pandas | `_isna_string_dtype` (`pandas/core/dtypes/missing.py:305`) | 7.796576 |
+| 23 | numpy/pandas | `__setattr__` (`pandas/core/generic.py:6323`) | 7.615655 |
+| 24 | numpy/pandas | `vstack` (`numpy/_core/shape_base.py:218`) | 7.447831 |
+| 25 | Python | `_hashable_series` (`因子/algobench/src/algobench/formal_exactness.py:259`) | 7.320680 |
+| 26 | Python | `<method 'startswith' of 'str' objects>` (`~:0`) | 6.940306 |
+| 27 | numpy/pandas | `<lambda>` (`pandas/core/strings/accessor.py:1830`) | 6.835499 |
+| 28 | numpy/pandas | `<method 'reduce' of 'numpy.ufunc' objects>` (`~:0`) | 6.789678 |
+| 29 | numpy/pandas | `copy` (`pandas/core/internals/blocks.py:816`) | 6.755500 |
+| 30 | numpy/pandas | `<method 'searchsorted' of 'numpy.ndarray' objects>` (`~:0`) | 6.662069 |
+| 31 | Python | `<method 'split' of 'str' objects>` (`~:0`) | 6.492671 |
+| 32 | Python | `<method 'upper' of 'str' objects>` (`~:0`) | 6.206524 |
+| 33 | Python | `_deepcopy_dict` (`/usr/lib/python3.14/copy.py:198`) | 6.088534 |
+| 34 | Python | `deepcopy` (`/usr/lib/python3.14/copy.py:110`) | 6.010360 |
+| 35 | numpy/pandas | `<lambda>` (`pandas/core/strings/object_array.py:395`) | 5.651578 |
+| 36 | Python | `build_public_input` (`因子/algobench/src/algobench/sse_public_adapter.py:83`) | 5.493937 |
+| 37 | Python | `clean_lifecycle` (`因子/algobench/src/algobench/formal_lifecycle_accel.py:111`) | 5.493489 |
+| 38 | Python | `_sufficient_fingerprint` (`scripts/run_open5m_kernel_calibration_szse_history.py:1408`) | 5.403053 |
+| 39 | numpy/pandas | `<lambda>` (`pandas/core/strings/object_array.py:488`) | 5.211021 |
+| 40 | Numba/原生 | `<built-in method gc.collect>` (`~:0`) | 5.148049 |
+| 41 | numpy/pandas | `__init__` (`pandas/core/generic.py:281`) | 5.061704 |
+| 42 | numpy/pandas | `<method 'take' of 'numpy.ndarray' objects>` (`~:0`) | 4.854558 |
+| 43 | numpy/pandas | `construct_1d_object_array_from_listlike` (`pandas/core/dtypes/cast.py:1591`) | 4.457273 |
+| 44 | Python | `build_certified_sse_prestate` (`因子/algobench/src/algobench/event_prestate_accel.py:349`) | 4.438165 |
+| 45 | numpy/pandas | `iget` (`pandas/core/internals/managers.py:1031`) | 4.385001 |
+| 46 | numpy/pandas | `map_array` (`pandas/core/algorithms.py:1667`) | 4.325718 |
+| 47 | numpy/pandas | `_get_indexer` (`pandas/core/indexes/base.py:3962`) | 4.161493 |
+| 48 | numpy/pandas | `<built-in method numpy._core._multiarray_umath._unique_hash>` (`~:0`) | 4.072740 |
+| 49 | numpy/pandas | `__new__` (`pandas/core/indexes/base.py:475`) | 4.010627 |
+| 50 | numpy/pandas | `take_nd` (`pandas/core/array_algos/take.py:59`) | 4.005492 |
+
+### H3：self CPU 前 50 个函数
+
+| 排名 | 分类 | 函数（文件:行） | self CPU 秒 |
+|---:|---|---|---:|
+| 1 | Python | `<built-in method builtins.isinstance>` (`~:0`) | 77.689839 |
+| 2 | numpy/pandas | `_take_nd_ndarray` (`pandas/core/array_algos/take.py:120`) | 34.421578 |
+| 3 | numpy/pandas | `_str_map` (`pandas/core/strings/object_array.py:46`) | 30.215377 |
+| 4 | Python | `<built-in method builtins.len>` (`~:0`) | 26.117259 |
+| 5 | numpy/pandas | `<lambda>` (`pandas/core/strings/object_array.py:439`) | 21.655724 |
+| 6 | Python | `deepcopy` (`/usr/lib/python3.14/copy.py:110`) | 21.098854 |
+| 7 | numpy/pandas | `sanitize_array` (`pandas/core/construction.py:517`) | 19.672653 |
+| 8 | Python | `_deepcopy_dict` (`/usr/lib/python3.14/copy.py:198`) | 19.279383 |
+| 9 | numpy/pandas | `_instancecheck` (`pandas/core/dtypes/generic.py:42`) | 18.727700 |
+| 10 | numpy/pandas | `__init__` (`pandas/core/series.py:392`) | 17.941150 |
+| 11 | numpy/pandas | `_check` (`pandas/core/dtypes/generic.py:37`) | 17.115282 |
+| 12 | Python | `<built-in method builtins.getattr>` (`~:0`) | 16.499633 |
+| 13 | numpy/pandas | `__finalize__` (`pandas/core/generic.py:6258`) | 16.299423 |
+| 14 | Python | `iterencode` (`/usr/lib/python3.14/json/encoder.py:207`) | 16.265731 |
+| 15 | numpy/pandas | `factorize_array` (`pandas/core/algorithms.py:548`) | 15.830344 |
+| 16 | numpy/pandas | `__iter__` (`pandas/core/arrays/datetimes.py:647`) | 15.371623 |
+| 17 | numpy/pandas | `<method 'copy' of 'numpy.ndarray' objects>` (`~:0`) | 15.176896 |
+| 18 | numpy/pandas | `__setattr__` (`pandas/core/generic.py:6323`) | 13.701492 |
+| 19 | Python | `<method 'upper' of 'str' objects>` (`~:0`) | 13.211922 |
+| 20 | numpy/pandas | `_merge_blocks` (`pandas/core/internals/managers.py:2295`) | 11.763786 |
+| 21 | Python | `build_market_impacts` (`因子/algobench/src/algobench/formal_impacts.py:118`) | 11.342459 |
+| 22 | numpy/pandas | `<lambda>` (`pandas/core/strings/object_array.py:165`) | 11.309870 |
+| 23 | numpy/pandas | `comp_method_OBJECT_ARRAY` (`pandas/core/ops/array_ops.py:113`) | 11.262302 |
+| 24 | Python | `<genexpr>` (`因子/algobench/src/algobench/formal_impacts.py:283`) | 10.971914 |
+| 25 | numpy/pandas | `<built-in method numpy.empty>` (`~:0`) | 10.921187 |
+| 26 | numpy/pandas | `<lambda>` (`pandas/core/strings/object_array.py:488`) | 10.115008 |
+| 27 | numpy/pandas | `<method 'reduce' of 'numpy.ufunc' objects>` (`~:0`) | 9.606471 |
+| 28 | numpy/pandas | `f` (`pandas/core/strings/object_array.py:305`) | 9.371774 |
+| 29 | Python | `<lambda>` (`因子/algobench/src/algobench/formal_sse_inputs.py:69`) | 9.235421 |
+| 30 | Python | `raw_decode` (`/usr/lib/python3.14/json/decoder.py:351`) | 9.117969 |
+| 31 | Numba/原生 | `<built-in method fromkeys>` (`~:0`) | 8.924337 |
+| 32 | numpy/pandas | `<lambda>` (`pandas/core/strings/accessor.py:1830`) | 8.903043 |
+| 33 | numpy/pandas | `iget` (`pandas/core/internals/managers.py:1031`) | 8.818581 |
+| 34 | numpy/pandas | `_isna_string_dtype` (`pandas/core/dtypes/missing.py:305`) | 8.785243 |
+| 35 | numpy/pandas | `<method 'searchsorted' of 'numpy.ndarray' objects>` (`~:0`) | 8.724927 |
+| 36 | numpy/pandas | `__init__` (`pandas/core/generic.py:281`) | 8.549202 |
+| 37 | Python | `build_aggressive_clusters` (`因子/algobench/src/algobench/formal_chains.py:412`) | 8.483637 |
+| 38 | numpy/pandas | `copy` (`pandas/core/internals/blocks.py:816`) | 8.307887 |
+| 39 | Python | `build_f16_priority_primitives` (`因子/algobench/src/algobench/formal_structural_calibration.py:146`) | 7.854331 |
+| 40 | numpy/pandas | `to_numeric` (`pandas/core/tools/numeric.py:47`) | 7.790359 |
+| 41 | Python | `<genexpr>` (`因子/algobench/src/algobench/formal_exactness.py:273`) | 7.786544 |
+| 42 | Python | `stock_worker` (`scripts/run_sse_public340_calibration.py:338`) | 7.225427 |
+| 43 | Python | `_hashable_series` (`因子/algobench/src/algobench/formal_exactness.py:259`) | 7.190211 |
+| 44 | numpy/pandas | `__iter__` (`pandas/core/arrays/masked.py:333`) | 7.094560 |
+| 45 | Numba/原生 | `<built-in method gc.collect>` (`~:0`) | 6.848956 |
+| 46 | Python | `<method 'split' of 'str' objects>` (`~:0`) | 6.708300 |
+| 47 | numpy/pandas | `__new__` (`pandas/core/indexes/base.py:475`) | 6.658114 |
+| 48 | numpy/pandas | `__getitem__` (`pandas/core/frame.py:4073`) | 6.494953 |
+| 49 | numpy/pandas | `apply` (`pandas/core/internals/managers.py:317`) | 6.468416 |
+| 50 | numpy/pandas | `<lambda>` (`pandas/core/strings/object_array.py:395`) | 6.228122 |
+
+## SH1–SH4 函数级复用评核
+
+正式调用链为 `formal_sse_inputs.load_memory_day` → `context_plan` → `query_plan.load_raw_day` / `_iter_code_range_pages` → `snapshot.io.load_table_code_range` → `bounded_page_io.load_bounded_code_range` → `page_processing.group_code_page`。范围规划、账户 SQL 许可、整页解析、超预算二分及逐股交付继续复用这条链，不新增取数实现。最近的共享修改包括 `ac535c4a` 的重股范围优先级；新页形状必须仍覆盖全部互不重叠区块。`scheduler.py` 的剖析准备钩子归深市线，沪市不修改。
+
+SH1 只移除 `_iter_code_range_pages` 的 512 代码宽度上限，并接入运行独享的上一完整日密度提示。既有 48 MiB / 80 万行自适应目标及 64 MiB / 100 万行硬预算、超限二分、页准入和账户许可继续生效。密度提示只保存每个代码区块的行数、字节数、代码数与日期；按查询字段、代码区块和时间窗口身份隔离，成功完整取数后更新，失败不更新。每个运行的元数据预计小于 64 KiB，不含原始行，纳入既有控制目录包络。
+
+SH3 的现行正式路径已是稳定哈希分组：唯一代码用 `factorize(sort=False)` 归一化，再以哈希组索引选原始位置，组内不排序，最后仅排序股票键。10-09 报告所指的整页排序已不在这条路径中。优先保留此公共函数，通过当前路径计时及代码归一化碰撞、稀疏股票池、组内行序、dtype、超大整数测试核实；没有依据再新增同类分组器。SH1 的输入等价检查同时覆盖这一复用决定。
+
 ## 当前状态
 
-2026-10-27：本轮主会话配置及原始 turn_context 均为 `gpt-6.1-sol / xhigh`。wenjie 当前运行检出为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d`，对应第二轮完整候选及其逐位对照，均正常退出。后续 D8 编排和新计划已在本机提交、推送，尚未同步到 wenjie。未访问 wangly，未启动正式 601 日。
+2026-10-27：本轮主会话配置及原始 turn_context 均为 `gpt-6.1-sol / xhigh`。wenjie 当前运行检出为 `1c8bf085a6ce27a394d47524aa1ba81d859fbda9`；剖析实际执行版本为 `76aba2ab727b0eb268f237f9a6d74fd9dd791fb6`，函数分析与日级逐位检查正常退出。第二轮完整候选仍为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d`，后续版本没有冒充重测。未访问 wangly，未启动正式 601 日。
 
 配置提交 `4bf3cedf72887fa0354f51f1e2db5199673b50b6` 已推送并从 GitHub main 读回。v2 配置仅改 schema 与范围；结构配置相对 v7 仅改 XSHG、沪市原生回放/schema/范围，并移除深市专用源缺口登记。Linux 原生路径、资源账本、对象读写和 F40 检查已通过；数值签收以指定服务器 commit 的真实输出为准。本机没有替其他线提交工作区修改。
 

@@ -1,0 +1,2139 @@
+{
+  "schema_version": "sse-whole-day-function-profile-v1",
+  "run": "full-day-profile-r02",
+  "revision": "76aba2ab727b0eb268f237f9a6d74fd9dd791fb6",
+  "dates": [
+    "2025-02-10"
+  ],
+  "profile_complete_sha256": "07929c43d02102e36d781f04b8c3f85021416bfa8e936b41972cd2ed161adeec",
+  "timer": "cProfile with time.thread_time; cumulative worker profiles; excludes profiler dump and dispatch",
+  "native_visibility": "native calls visible at Python boundary; compiled inner instructions are not separately resolved",
+  "intended_use": "CPU cost ranking only, excluded from speed gate",
+  "phases": {
+    "kernel": {
+      "files": 22,
+      "profiled_thread_cpu_seconds": 953.6698025990011,
+      "category_cpu_seconds": {
+        "python": 245.16378987299973,
+        "numpy_pandas": 688.7927652620014,
+        "numba_native": 19.713247464000023
+      },
+      "stage_cpu_seconds": {
+        "equity_clock": 96.74526352600002,
+        "input_identity": 152.391132529,
+        "public_input": 422.1425063019999,
+        "kernel_collection": 183.84950688300003,
+        "structural_collection": 0,
+        "d9": 0,
+        "other_clock_normalization_identity_and_worker": 98.54139335900106
+      },
+      "pair_stream_cpu_seconds": 50.905635143000005,
+      "pair_stream_share": 0.053378679920732267,
+      "top50_self": [
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "category": "python",
+          "primitive_calls": 157390622,
+          "calls": 159622946,
+          "self_cpu_seconds": 46.63399673500001,
+          "cumulative_cpu_seconds": 73.50329293200001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/array_algos/take.py",
+          "line": 120,
+          "function": "_take_nd_ndarray",
+          "category": "numpy_pandas",
+          "primitive_calls": 1498993,
+          "calls": 1498993,
+          "self_cpu_seconds": 30.864069603,
+          "cumulative_cpu_seconds": 48.798030077
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 46,
+          "function": "_str_map",
+          "category": "numpy_pandas",
+          "primitive_calls": 38719,
+          "calls": 38719,
+          "self_cpu_seconds": 23.12069512600001,
+          "cumulative_cpu_seconds": 96.15815885
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.len>",
+          "category": "python",
+          "primitive_calls": 50837343,
+          "calls": 61230726,
+          "self_cpu_seconds": 17.186337246,
+          "cumulative_cpu_seconds": 22.792944384000002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 165,
+          "function": "<lambda>",
+          "category": "numpy_pandas",
+          "primitive_calls": 33636000,
+          "calls": 33636000,
+          "self_cpu_seconds": 13.129644843999998,
+          "cumulative_cpu_seconds": 19.799017391
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+          "line": 2295,
+          "function": "_merge_blocks",
+          "category": "numpy_pandas",
+          "primitive_calls": 209266,
+          "calls": 209266,
+          "self_cpu_seconds": 13.065760243000003,
+          "cumulative_cpu_seconds": 23.371940471
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/construction.py",
+          "line": 517,
+          "function": "sanitize_array",
+          "category": "numpy_pandas",
+          "primitive_calls": 2179084,
+          "calls": 2179084,
+          "self_cpu_seconds": 12.439513329000002,
+          "cumulative_cpu_seconds": 48.551953929
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/algorithms.py",
+          "line": 548,
+          "function": "factorize_array",
+          "category": "numpy_pandas",
+          "primitive_calls": 156389,
+          "calls": 156389,
+          "self_cpu_seconds": 11.761545318999998,
+          "cumulative_cpu_seconds": 18.820685628000003
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/series.py",
+          "line": 392,
+          "function": "__init__",
+          "category": "numpy_pandas",
+          "primitive_calls": 1112288,
+          "calls": 1141817,
+          "self_cpu_seconds": 11.326478162,
+          "cumulative_cpu_seconds": 92.96016973700002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/arrays/datetimes.py",
+          "line": 647,
+          "function": "__iter__",
+          "category": "numpy_pandas",
+          "primitive_calls": 2883346,
+          "calls": 2883346,
+          "self_cpu_seconds": 11.119897122,
+          "cumulative_cpu_seconds": 11.209406558000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/ops/array_ops.py",
+          "line": 113,
+          "function": "comp_method_OBJECT_ARRAY",
+          "category": "numpy_pandas",
+          "primitive_calls": 86380,
+          "calls": 86380,
+          "self_cpu_seconds": 10.752952429,
+          "cumulative_cpu_seconds": 11.175813592999999
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/dtypes/generic.py",
+          "line": 42,
+          "function": "_instancecheck",
+          "category": "numpy_pandas",
+          "primitive_calls": 18699230,
+          "calls": 18699230,
+          "self_cpu_seconds": 10.674494091000001,
+          "cumulative_cpu_seconds": 25.460376233
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+          "line": 6258,
+          "function": "__finalize__",
+          "category": "numpy_pandas",
+          "primitive_calls": 2624322,
+          "calls": 2624322,
+          "self_cpu_seconds": 10.106195464000002,
+          "cumulative_cpu_seconds": 30.621267882999998
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 439,
+          "function": "<lambda>",
+          "category": "numpy_pandas",
+          "primitive_calls": 24509523,
+          "calls": 24509523,
+          "self_cpu_seconds": 9.761168874,
+          "cumulative_cpu_seconds": 15.655957380000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.getattr>",
+          "category": "python",
+          "primitive_calls": 34494739,
+          "calls": 34789971,
+          "self_cpu_seconds": 9.752582351000001,
+          "cumulative_cpu_seconds": 12.929757779
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'copy' of 'numpy.ndarray' objects>",
+          "category": "numpy_pandas",
+          "primitive_calls": 1828312,
+          "calls": 1828312,
+          "self_cpu_seconds": 9.676027968000001,
+          "cumulative_cpu_seconds": 9.676027968000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/dtypes/generic.py",
+          "line": 37,
+          "function": "_check",
+          "category": "numpy_pandas",
+          "primitive_calls": 18699230,
+          "calls": 18699230,
+          "self_cpu_seconds": 9.618687052999999,
+          "cumulative_cpu_seconds": 14.197997967
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sse_inputs.py",
+          "line": 69,
+          "function": "<lambda>",
+          "category": "python",
+          "primitive_calls": 11960426,
+          "calls": 11960426,
+          "self_cpu_seconds": 9.376450026000002,
+          "cumulative_cpu_seconds": 15.046909881000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 305,
+          "function": "f",
+          "category": "numpy_pandas",
+          "primitive_calls": 12220781,
+          "calls": 12220781,
+          "self_cpu_seconds": 9.315194221000002,
+          "cumulative_cpu_seconds": 15.636075178000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method numpy.empty>",
+          "category": "numpy_pandas",
+          "primitive_calls": 2646165,
+          "calls": 2646165,
+          "self_cpu_seconds": 8.829248572000001,
+          "cumulative_cpu_seconds": 8.829248572000001
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_exactness.py",
+          "line": 273,
+          "function": "<genexpr>",
+          "category": "python",
+          "primitive_calls": 30172210,
+          "calls": 30172210,
+          "self_cpu_seconds": 8.06722423,
+          "cumulative_cpu_seconds": 8.06722423
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/dtypes/missing.py",
+          "line": 305,
+          "function": "_isna_string_dtype",
+          "category": "numpy_pandas",
+          "primitive_calls": 254878,
+          "calls": 254878,
+          "self_cpu_seconds": 7.796576372000001,
+          "cumulative_cpu_seconds": 7.803282637999999
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+          "line": 6323,
+          "function": "__setattr__",
+          "category": "numpy_pandas",
+          "primitive_calls": 6676003,
+          "calls": 7014520,
+          "self_cpu_seconds": 7.615655266999999,
+          "cumulative_cpu_seconds": 16.794831489000003
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/shape_base.py",
+          "line": 218,
+          "function": "vstack",
+          "category": "numpy_pandas",
+          "primitive_calls": 95514,
+          "calls": 95514,
+          "self_cpu_seconds": 7.447831047000001,
+          "cumulative_cpu_seconds": 8.251324543
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_exactness.py",
+          "line": 259,
+          "function": "_hashable_series",
+          "category": "python",
+          "primitive_calls": 56912,
+          "calls": 56912,
+          "self_cpu_seconds": 7.320679931000001,
+          "cumulative_cpu_seconds": 25.474820618000006
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'startswith' of 'str' objects>",
+          "category": "python",
+          "primitive_calls": 34604252,
+          "calls": 34604252,
+          "self_cpu_seconds": 6.940306260000002,
+          "cumulative_cpu_seconds": 6.940306260000002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/accessor.py",
+          "line": 1830,
+          "function": "<lambda>",
+          "category": "numpy_pandas",
+          "primitive_calls": 18438406,
+          "calls": 18438406,
+          "self_cpu_seconds": 6.835498601000002,
+          "cumulative_cpu_seconds": 10.214780428
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+          "category": "numpy_pandas",
+          "primitive_calls": 3731096,
+          "calls": 3731096,
+          "self_cpu_seconds": 6.7896781,
+          "cumulative_cpu_seconds": 6.7896781
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/blocks.py",
+          "line": 816,
+          "function": "copy",
+          "category": "numpy_pandas",
+          "primitive_calls": 1060226,
+          "calls": 1060226,
+          "self_cpu_seconds": 6.755500167999999,
+          "cumulative_cpu_seconds": 15.439858081000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'searchsorted' of 'numpy.ndarray' objects>",
+          "category": "numpy_pandas",
+          "primitive_calls": 66992,
+          "calls": 66992,
+          "self_cpu_seconds": 6.662068958000001,
+          "cumulative_cpu_seconds": 6.694583732000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'split' of 'str' objects>",
+          "category": "python",
+          "primitive_calls": 25407070,
+          "calls": 25407070,
+          "self_cpu_seconds": 6.492671146000001,
+          "cumulative_cpu_seconds": 6.492671146000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'upper' of 'str' objects>",
+          "category": "python",
+          "primitive_calls": 25661977,
+          "calls": 25661977,
+          "self_cpu_seconds": 6.206524496000001,
+          "cumulative_cpu_seconds": 6.206524496000001
+        },
+        {
+          "file": "/usr/lib/python3.14/copy.py",
+          "line": 198,
+          "function": "_deepcopy_dict",
+          "category": "python",
+          "primitive_calls": 329425,
+          "calls": 640666,
+          "self_cpu_seconds": 6.088534344999999,
+          "cumulative_cpu_seconds": 12.553385997000001
+        },
+        {
+          "file": "/usr/lib/python3.14/copy.py",
+          "line": 110,
+          "function": "deepcopy",
+          "category": "python",
+          "primitive_calls": 329425,
+          "calls": 17354647,
+          "self_cpu_seconds": 6.010359735000001,
+          "cumulative_cpu_seconds": 13.963513289
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 395,
+          "function": "<lambda>",
+          "category": "numpy_pandas",
+          "primitive_calls": 12220781,
+          "calls": 12220781,
+          "self_cpu_seconds": 5.651577634000001,
+          "cumulative_cpu_seconds": 8.672072349000002
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py",
+          "line": 83,
+          "function": "build_public_input",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 5.493937402999999,
+          "cumulative_cpu_seconds": 422.1425063019999
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_lifecycle_accel.py",
+          "line": 111,
+          "function": "clean_lifecycle",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 5.493489177000001,
+          "cumulative_cpu_seconds": 73.91539765
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/scripts/run_open5m_kernel_calibration_szse_history.py",
+          "line": 1408,
+          "function": "_sufficient_fingerprint",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 5.4030534260000005,
+          "cumulative_cpu_seconds": 9.442232056
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 488,
+          "function": "<lambda>",
+          "category": "numpy_pandas",
+          "primitive_calls": 12947674,
+          "calls": 12947674,
+          "self_cpu_seconds": 5.2110211049999995,
+          "cumulative_cpu_seconds": 7.772025324000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method gc.collect>",
+          "category": "numba_native",
+          "primitive_calls": 2277,
+          "calls": 2277,
+          "self_cpu_seconds": 5.148048621,
+          "cumulative_cpu_seconds": 5.148048621
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+          "line": 281,
+          "function": "__init__",
+          "category": "numpy_pandas",
+          "primitive_calls": 2912863,
+          "calls": 2912863,
+          "self_cpu_seconds": 5.061704485000001,
+          "cumulative_cpu_seconds": 6.534537418
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'take' of 'numpy.ndarray' objects>",
+          "category": "numpy_pandas",
+          "primitive_calls": 222275,
+          "calls": 222275,
+          "self_cpu_seconds": 4.854558059000002,
+          "cumulative_cpu_seconds": 4.854558059000002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/dtypes/cast.py",
+          "line": 1591,
+          "function": "construct_1d_object_array_from_listlike",
+          "category": "numpy_pandas",
+          "primitive_calls": 154607,
+          "calls": 154607,
+          "self_cpu_seconds": 4.457272891000001,
+          "cumulative_cpu_seconds": 4.741390932000002
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/event_prestate_accel.py",
+          "line": 349,
+          "function": "build_certified_sse_prestate",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 4.438164767,
+          "cumulative_cpu_seconds": 33.685361926
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+          "line": 1031,
+          "function": "iget",
+          "category": "numpy_pandas",
+          "primitive_calls": 993699,
+          "calls": 993699,
+          "self_cpu_seconds": 4.385001296,
+          "cumulative_cpu_seconds": 7.683672251000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/algorithms.py",
+          "line": 1667,
+          "function": "map_array",
+          "category": "numpy_pandas",
+          "primitive_calls": 53350,
+          "calls": 53350,
+          "self_cpu_seconds": 4.325717775,
+          "cumulative_cpu_seconds": 38.857384681000006
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 3962,
+          "function": "_get_indexer",
+          "category": "numpy_pandas",
+          "primitive_calls": 93812,
+          "calls": 102903,
+          "self_cpu_seconds": 4.161492638,
+          "cumulative_cpu_seconds": 5.888290045000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method numpy._core._multiarray_umath._unique_hash>",
+          "category": "numpy_pandas",
+          "primitive_calls": 16102,
+          "calls": 16102,
+          "self_cpu_seconds": 4.072739825,
+          "cumulative_cpu_seconds": 4.072739825
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 475,
+          "function": "__new__",
+          "category": "numpy_pandas",
+          "primitive_calls": 414834,
+          "calls": 414834,
+          "self_cpu_seconds": 4.01062715,
+          "cumulative_cpu_seconds": 27.213501554000004
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/array_algos/take.py",
+          "line": 59,
+          "function": "take_nd",
+          "category": "numpy_pandas",
+          "primitive_calls": 1271751,
+          "calls": 1888329,
+          "self_cpu_seconds": 4.005492245,
+          "cumulative_cpu_seconds": 69.829002586
+        }
+      ],
+      "top50_cumulative": [
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_calibration.py",
+          "line": 338,
+          "function": "stock_worker",
+          "category": "python",
+          "primitive_calls": 2277,
+          "calls": 2277,
+          "self_cpu_seconds": 3.2552849640000003,
+          "cumulative_cpu_seconds": 857.347562854
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py",
+          "line": 83,
+          "function": "build_public_input",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 5.493937402999999,
+          "cumulative_cpu_seconds": 422.1425063019999
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sse_calibration.py",
+          "line": 158,
+          "function": "collect_kernels",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.5482712340000001,
+          "cumulative_cpu_seconds": 183.84950688300003
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sse_inputs.py",
+          "line": 83,
+          "function": "stock_row_identity",
+          "category": "python",
+          "primitive_calls": 6819,
+          "calls": 6819,
+          "self_cpu_seconds": 0.294664211,
+          "cumulative_cpu_seconds": 152.391132529
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sse_calibration.py",
+          "line": 114,
+          "function": "_build",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.08069864999999998,
+          "cumulative_cpu_seconds": 142.29667242300002
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+          "line": 1801,
+          "function": "build_shared_artifacts",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.024909137000000005,
+          "cumulative_cpu_seconds": 142.18063003200004
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+          "line": 3194,
+          "function": "run",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.025661005,
+          "cumulative_cpu_seconds": 142.13059712200004
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexing.py",
+          "line": 1177,
+          "function": "__getitem__",
+          "category": "numpy_pandas",
+          "primitive_calls": 300198,
+          "calls": 334293,
+          "self_cpu_seconds": 1.2232060590000002,
+          "cumulative_cpu_seconds": 109.08438428300002
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sse_inputs.py",
+          "line": 65,
+          "function": "normalized_stock_rows",
+          "category": "python",
+          "primitive_calls": 6819,
+          "calls": 6819,
+          "self_cpu_seconds": 1.0200675030000002,
+          "cumulative_cpu_seconds": 106.880312535
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+          "line": 3282,
+          "function": "_build_graph",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.09514859700000002,
+          "cumulative_cpu_seconds": 103.3683761
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py",
+          "line": 95,
+          "function": "build",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.023582399999999996,
+          "cumulative_cpu_seconds": 102.07298020200002
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py",
+          "line": 79,
+          "function": "get",
+          "category": "python",
+          "primitive_calls": 11365,
+          "calls": 25003,
+          "self_cpu_seconds": 0.06945608700000003,
+          "cumulative_cpu_seconds": 102.02539849300004
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/scripts/run_sse_adapter_acceptance.py",
+          "line": 201,
+          "function": "channel_worker",
+          "category": "python",
+          "primitive_calls": 6,
+          "calls": 6,
+          "self_cpu_seconds": 0.14997147100000002,
+          "cumulative_cpu_seconds": 96.74526352600002
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_channel_sequence.py",
+          "line": 169,
+          "function": "build_channel_index",
+          "category": "python",
+          "primitive_calls": 6,
+          "calls": 6,
+          "self_cpu_seconds": 0.223416658,
+          "cumulative_cpu_seconds": 96.595267855
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 46,
+          "function": "_str_map",
+          "category": "numpy_pandas",
+          "primitive_calls": 38719,
+          "calls": 38719,
+          "self_cpu_seconds": 23.12069512600001,
+          "cumulative_cpu_seconds": 96.15815885
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/accessor.py",
+          "line": 132,
+          "function": "wrapper",
+          "category": "numpy_pandas",
+          "primitive_calls": 40974,
+          "calls": 40974,
+          "self_cpu_seconds": 0.10641427700000002,
+          "cumulative_cpu_seconds": 94.48366740999998
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/series.py",
+          "line": 392,
+          "function": "__init__",
+          "category": "numpy_pandas",
+          "primitive_calls": 1112288,
+          "calls": 1141817,
+          "self_cpu_seconds": 11.326478162,
+          "cumulative_cpu_seconds": 92.96016973700002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+          "line": 642,
+          "function": "reindex_indexer",
+          "category": "numpy_pandas",
+          "primitive_calls": 168314,
+          "calls": 168314,
+          "self_cpu_seconds": 1.6714586260000002,
+          "cumulative_cpu_seconds": 84.56610081099998
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/event_windows.py",
+          "line": 162,
+          "function": "canonicalize_event_block",
+          "category": "python",
+          "primitive_calls": 4546,
+          "calls": 4546,
+          "self_cpu_seconds": 0.15553118400000002,
+          "cumulative_cpu_seconds": 78.773831125
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_lifecycle_accel.py",
+          "line": 111,
+          "function": "clean_lifecycle",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 5.493489177000001,
+          "cumulative_cpu_seconds": 73.91539765
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "category": "python",
+          "primitive_calls": 157390622,
+          "calls": 159622946,
+          "self_cpu_seconds": 46.63399673500001,
+          "cumulative_cpu_seconds": 73.50329293200001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexing.py",
+          "line": 1398,
+          "function": "_getitem_axis",
+          "category": "numpy_pandas",
+          "primitive_calls": 113736,
+          "calls": 113736,
+          "self_cpu_seconds": 0.46982971900000015,
+          "cumulative_cpu_seconds": 72.575442967
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/blocks.py",
+          "line": 1353,
+          "function": "take_nd",
+          "category": "numpy_pandas",
+          "primitive_calls": 1064266,
+          "calls": 1064266,
+          "self_cpu_seconds": 2.4902324670000002,
+          "cumulative_cpu_seconds": 70.77648276500003
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/array_algos/take.py",
+          "line": 59,
+          "function": "take_nd",
+          "category": "numpy_pandas",
+          "primitive_calls": 1271751,
+          "calls": 1888329,
+          "self_cpu_seconds": 4.005492245,
+          "cumulative_cpu_seconds": 69.829002586
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+          "line": 4164,
+          "function": "_take_with_is_copy",
+          "category": "numpy_pandas",
+          "primitive_calls": 129607,
+          "calls": 129607,
+          "self_cpu_seconds": 0.4199119700000001,
+          "cumulative_cpu_seconds": 60.601277620000005
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py",
+          "line": 26,
+          "function": "build_event_stream",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.27633208000000004,
+          "cumulative_cpu_seconds": 58.636239779
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+          "line": 4049,
+          "function": "take",
+          "category": "numpy_pandas",
+          "primitive_calls": 129607,
+          "calls": 129607,
+          "self_cpu_seconds": 0.8246074160000001,
+          "cumulative_cpu_seconds": 58.515562063
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+          "line": 888,
+          "function": "take",
+          "category": "numpy_pandas",
+          "primitive_calls": 134171,
+          "calls": 134171,
+          "self_cpu_seconds": 0.5477086780000001,
+          "cumulative_cpu_seconds": 57.947636895
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/ops/common.py",
+          "line": 62,
+          "function": "new_method",
+          "category": "numpy_pandas",
+          "primitive_calls": 334277,
+          "calls": 377530,
+          "self_cpu_seconds": 0.741813906,
+          "cumulative_cpu_seconds": 57.76509118999999
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/frame.py",
+          "line": 698,
+          "function": "__init__",
+          "category": "numpy_pandas",
+          "primitive_calls": 25003,
+          "calls": 25003,
+          "self_cpu_seconds": 0.36837274999999997,
+          "cumulative_cpu_seconds": 55.050464346000005
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/lowlat/src/lowlat/events.py",
+          "line": 33,
+          "function": "standardize_events",
+          "category": "python",
+          "primitive_calls": 4546,
+          "calls": 4546,
+          "self_cpu_seconds": 0.8100711830000001,
+          "cumulative_cpu_seconds": 54.45081669299999
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/construction.py",
+          "line": 423,
+          "function": "dict_to_mgr",
+          "category": "numpy_pandas",
+          "primitive_calls": 20457,
+          "calls": 20457,
+          "self_cpu_seconds": 1.04301899,
+          "cumulative_cpu_seconds": 51.490122788
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+          "line": 3432,
+          "function": "build_pairs",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.12763664000000002,
+          "cumulative_cpu_seconds": 51.45644038300001
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+          "line": 1261,
+          "function": "_produce_pair_candidate_source",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.20801419800000004,
+          "cumulative_cpu_seconds": 51.234794506
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_pair_stream.py",
+          "line": 788,
+          "function": "produce_pair_candidate_stream",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.658206362,
+          "cumulative_cpu_seconds": 50.905635143000005
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+          "line": 3350,
+          "function": "build_lifecycle",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.592649266,
+          "cumulative_cpu_seconds": 50.472696125
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/frame.py",
+          "line": 4073,
+          "function": "__getitem__",
+          "category": "numpy_pandas",
+          "primitive_calls": 1043657,
+          "calls": 1043657,
+          "self_cpu_seconds": 3.8136506239999997,
+          "cumulative_cpu_seconds": 50.28210739900001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/array_algos/take.py",
+          "line": 120,
+          "function": "_take_nd_ndarray",
+          "category": "numpy_pandas",
+          "primitive_calls": 1498993,
+          "calls": 1498993,
+          "self_cpu_seconds": 30.864069603,
+          "cumulative_cpu_seconds": 48.798030077
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/construction.py",
+          "line": 517,
+          "function": "sanitize_array",
+          "category": "numpy_pandas",
+          "primitive_calls": 2179084,
+          "calls": 2179084,
+          "self_cpu_seconds": 12.439513329000002,
+          "cumulative_cpu_seconds": 48.551953929
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+          "line": 1452,
+          "function": "_prepare_direct_pair_inputs",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 2.2516115240000003,
+          "cumulative_cpu_seconds": 48.511814894000004
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_exactness.py",
+          "line": 23,
+          "function": "frame_exactness_identity",
+          "category": "python",
+          "primitive_calls": 6819,
+          "calls": 6819,
+          "self_cpu_seconds": 0.073722084,
+          "cumulative_cpu_seconds": 45.216155783000005
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/series.py",
+          "line": 4639,
+          "function": "map",
+          "category": "numpy_pandas",
+          "primitive_calls": 53350,
+          "calls": 53350,
+          "self_cpu_seconds": 0.250174157,
+          "cumulative_cpu_seconds": 45.187226423
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_exactness.py",
+          "line": 53,
+          "function": "frame_exactness_identities",
+          "category": "python",
+          "primitive_calls": 6819,
+          "calls": 6819,
+          "self_cpu_seconds": 1.7083696740000003,
+          "cumulative_cpu_seconds": 45.110924848
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_phase.py",
+          "line": 39,
+          "function": "reconstruct_eligible",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.021197829999999997,
+          "cumulative_cpu_seconds": 44.466744222
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_reconstruction.py",
+          "line": 190,
+          "function": "reconstruct_sse_orders",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.553250938,
+          "cumulative_cpu_seconds": 44.443438994
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexing.py",
+          "line": 1366,
+          "function": "_getitem_tuple",
+          "category": "numpy_pandas",
+          "primitive_calls": 43205,
+          "calls": 43205,
+          "self_cpu_seconds": 0.26325637300000004,
+          "cumulative_cpu_seconds": 43.726369872
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+          "line": 6684,
+          "function": "copy",
+          "category": "numpy_pandas",
+          "primitive_calls": 136488,
+          "calls": 136488,
+          "self_cpu_seconds": 0.505419849,
+          "cumulative_cpu_seconds": 41.975421585999996
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+          "line": 317,
+          "function": "apply",
+          "category": "numpy_pandas",
+          "primitive_calls": 632075,
+          "calls": 632075,
+          "self_cpu_seconds": 3.885606494,
+          "cumulative_cpu_seconds": 41.90389261000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexing.py",
+          "line": 1206,
+          "function": "_getbool_axis",
+          "category": "numpy_pandas",
+          "primitive_calls": 70531,
+          "calls": 70531,
+          "self_cpu_seconds": 0.22827454300000002,
+          "cumulative_cpu_seconds": 40.712344875
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_public_marketability_calibration.py",
+          "line": 45,
+          "function": "collect_public_marketability",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.7073674640000001,
+          "cumulative_cpu_seconds": 40.345371404000005
+        }
+      ],
+      "day_process_tree_cpu_seconds": 1041.251790975,
+      "extraction_cpu_seconds": 30.723918316000002,
+      "clock_process_tree_cpu_seconds": 99.07333170300001,
+      "stock_process_cpu_seconds": 895.6902475130003,
+      "stock_worker_pids": [
+        295124,
+        295143,
+        295144,
+        295147,
+        295152,
+        295155,
+        295158,
+        295161,
+        295162,
+        295165,
+        295168,
+        295172,
+        295177,
+        295178,
+        295179,
+        295180
+      ],
+      "clock_worker_pids": [
+        292448,
+        292449,
+        292450,
+        292451,
+        292452,
+        292453
+      ],
+      "all_computing_worker_pids_profiled": true
+    },
+    "structural": {
+      "files": 22,
+      "profiled_thread_cpu_seconds": 1584.0932435150023,
+      "category_cpu_seconds": {
+        "python": 493.9574317499995,
+        "numpy_pandas": 1049.4761312460028,
+        "numba_native": 40.659680519000055
+      },
+      "stage_cpu_seconds": {
+        "equity_clock": 95.354624257,
+        "input_identity": 151.75149890000003,
+        "public_input": 447.8277132380001,
+        "kernel_collection": 0,
+        "structural_collection": 686.271421069,
+        "d9": 102.43914106400001,
+        "other_clock_normalization_identity_and_worker": 100.44884498700208
+      },
+      "pair_stream_cpu_seconds": 89.563529232,
+      "pair_stream_share": 0.05653930385642212,
+      "top50_self": [
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "category": "python",
+          "primitive_calls": 263838851,
+          "calls": 267261602,
+          "self_cpu_seconds": 77.68983855500001,
+          "cumulative_cpu_seconds": 127.375935142
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/array_algos/take.py",
+          "line": 120,
+          "function": "_take_nd_ndarray",
+          "category": "numpy_pandas",
+          "primitive_calls": 2164930,
+          "calls": 2164930,
+          "self_cpu_seconds": 34.421578456,
+          "cumulative_cpu_seconds": 57.764098088000004
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 46,
+          "function": "_str_map",
+          "category": "numpy_pandas",
+          "primitive_calls": 47811,
+          "calls": 47811,
+          "self_cpu_seconds": 30.215377283000002,
+          "cumulative_cpu_seconds": 123.92534803800001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.len>",
+          "category": "python",
+          "primitive_calls": 74941752,
+          "calls": 91181123,
+          "self_cpu_seconds": 26.117258772000007,
+          "cumulative_cpu_seconds": 34.537772997000005
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 439,
+          "function": "<lambda>",
+          "category": "numpy_pandas",
+          "primitive_calls": 55774292,
+          "calls": 55774292,
+          "self_cpu_seconds": 21.655724282,
+          "cumulative_cpu_seconds": 34.521208900000005
+        },
+        {
+          "file": "/usr/lib/python3.14/copy.py",
+          "line": 110,
+          "function": "deepcopy",
+          "category": "python",
+          "primitive_calls": 1161161,
+          "calls": 57377883,
+          "self_cpu_seconds": 21.098853561,
+          "cumulative_cpu_seconds": 47.59563373500001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/construction.py",
+          "line": 517,
+          "function": "sanitize_array",
+          "category": "numpy_pandas",
+          "primitive_calls": 3538844,
+          "calls": 3538844,
+          "self_cpu_seconds": 19.672652834999997,
+          "cumulative_cpu_seconds": 78.642860727
+        },
+        {
+          "file": "/usr/lib/python3.14/copy.py",
+          "line": 198,
+          "function": "_deepcopy_dict",
+          "category": "python",
+          "primitive_calls": 1161161,
+          "calls": 2140642,
+          "self_cpu_seconds": 19.279383449,
+          "cumulative_cpu_seconds": 42.965652606
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/dtypes/generic.py",
+          "line": 42,
+          "function": "_instancecheck",
+          "category": "numpy_pandas",
+          "primitive_calls": 34782864,
+          "calls": 34782864,
+          "self_cpu_seconds": 18.72770048,
+          "cumulative_cpu_seconds": 44.87871124900001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/series.py",
+          "line": 392,
+          "function": "__init__",
+          "category": "numpy_pandas",
+          "primitive_calls": 1735800,
+          "calls": 1794906,
+          "self_cpu_seconds": 17.941149624,
+          "cumulative_cpu_seconds": 148.400050117
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/dtypes/generic.py",
+          "line": 37,
+          "function": "_check",
+          "category": "numpy_pandas",
+          "primitive_calls": 34782864,
+          "calls": 34782864,
+          "self_cpu_seconds": 17.115281658,
+          "cumulative_cpu_seconds": 25.235480926000005
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.getattr>",
+          "category": "python",
+          "primitive_calls": 61129142,
+          "calls": 61622366,
+          "self_cpu_seconds": 16.499633133,
+          "cumulative_cpu_seconds": 20.641705187
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+          "line": 6258,
+          "function": "__finalize__",
+          "category": "numpy_pandas",
+          "primitive_calls": 4216853,
+          "calls": 4216853,
+          "self_cpu_seconds": 16.299422917,
+          "cumulative_cpu_seconds": 75.84409733500001
+        },
+        {
+          "file": "/usr/lib/python3.14/json/encoder.py",
+          "line": 207,
+          "function": "iterencode",
+          "category": "python",
+          "primitive_calls": 51499,
+          "calls": 51499,
+          "self_cpu_seconds": 16.265731194,
+          "cumulative_cpu_seconds": 16.265731194
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/algorithms.py",
+          "line": 548,
+          "function": "factorize_array",
+          "category": "numpy_pandas",
+          "primitive_calls": 206395,
+          "calls": 206395,
+          "self_cpu_seconds": 15.830344298,
+          "cumulative_cpu_seconds": 24.986928403
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/arrays/datetimes.py",
+          "line": 647,
+          "function": "__iter__",
+          "category": "numpy_pandas",
+          "primitive_calls": 11288468,
+          "calls": 11288468,
+          "self_cpu_seconds": 15.371622861000002,
+          "cumulative_cpu_seconds": 15.511213873000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'copy' of 'numpy.ndarray' objects>",
+          "category": "numpy_pandas",
+          "primitive_calls": 3596336,
+          "calls": 3596336,
+          "self_cpu_seconds": 15.176896378000002,
+          "cumulative_cpu_seconds": 15.176896378000002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+          "line": 6323,
+          "function": "__setattr__",
+          "category": "numpy_pandas",
+          "primitive_calls": 12784844,
+          "calls": 13957370,
+          "self_cpu_seconds": 13.701492358000003,
+          "cumulative_cpu_seconds": 28.000024827000004
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'upper' of 'str' objects>",
+          "category": "python",
+          "primitive_calls": 57028739,
+          "calls": 57028739,
+          "self_cpu_seconds": 13.211922292999999,
+          "cumulative_cpu_seconds": 13.211922292999999
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+          "line": 2295,
+          "function": "_merge_blocks",
+          "category": "numpy_pandas",
+          "primitive_calls": 397778,
+          "calls": 397778,
+          "self_cpu_seconds": 11.763785636000001,
+          "cumulative_cpu_seconds": 24.104046862000004
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py",
+          "line": 118,
+          "function": "build_market_impacts",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 11.342459402,
+          "cumulative_cpu_seconds": 138.66651446900002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 165,
+          "function": "<lambda>",
+          "category": "numpy_pandas",
+          "primitive_calls": 29537439,
+          "calls": 29537439,
+          "self_cpu_seconds": 11.309870134999999,
+          "cumulative_cpu_seconds": 17.090009155
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/ops/array_ops.py",
+          "line": 113,
+          "function": "comp_method_OBJECT_ARRAY",
+          "category": "numpy_pandas",
+          "primitive_calls": 79561,
+          "calls": 79561,
+          "self_cpu_seconds": 11.262302460999999,
+          "cumulative_cpu_seconds": 11.648651053000002
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py",
+          "line": 283,
+          "function": "<genexpr>",
+          "category": "python",
+          "primitive_calls": 23691062,
+          "calls": 23691062,
+          "self_cpu_seconds": 10.971914222000004,
+          "cumulative_cpu_seconds": 10.971914222000004
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method numpy.empty>",
+          "category": "numpy_pandas",
+          "primitive_calls": 4527073,
+          "calls": 4527073,
+          "self_cpu_seconds": 10.921186502000001,
+          "cumulative_cpu_seconds": 10.921186502000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 488,
+          "function": "<lambda>",
+          "category": "numpy_pandas",
+          "primitive_calls": 25895348,
+          "calls": 25895348,
+          "self_cpu_seconds": 10.115008325000002,
+          "cumulative_cpu_seconds": 15.103678379
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+          "category": "numpy_pandas",
+          "primitive_calls": 5146457,
+          "calls": 5146457,
+          "self_cpu_seconds": 9.606470856000001,
+          "cumulative_cpu_seconds": 9.606470856000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 305,
+          "function": "f",
+          "category": "numpy_pandas",
+          "primitive_calls": 12220781,
+          "calls": 12220781,
+          "self_cpu_seconds": 9.371774247,
+          "cumulative_cpu_seconds": 15.678791034
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sse_inputs.py",
+          "line": 69,
+          "function": "<lambda>",
+          "category": "python",
+          "primitive_calls": 11960426,
+          "calls": 11960426,
+          "self_cpu_seconds": 9.235420621000001,
+          "cumulative_cpu_seconds": 14.775256799
+        },
+        {
+          "file": "/usr/lib/python3.14/json/decoder.py",
+          "line": 351,
+          "function": "raw_decode",
+          "category": "python",
+          "primitive_calls": 22734,
+          "calls": 22734,
+          "self_cpu_seconds": 9.117969112,
+          "cumulative_cpu_seconds": 9.117969112
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method fromkeys>",
+          "category": "numba_native",
+          "primitive_calls": 11914360,
+          "calls": 11914360,
+          "self_cpu_seconds": 8.924337495000001,
+          "cumulative_cpu_seconds": 20.02726296
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/accessor.py",
+          "line": 1830,
+          "function": "<lambda>",
+          "category": "numpy_pandas",
+          "primitive_calls": 23807827,
+          "calls": 23807827,
+          "self_cpu_seconds": 8.903043356000001,
+          "cumulative_cpu_seconds": 13.331462177000002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+          "line": 1031,
+          "function": "iget",
+          "category": "numpy_pandas",
+          "primitive_calls": 2138636,
+          "calls": 2138636,
+          "self_cpu_seconds": 8.818580722,
+          "cumulative_cpu_seconds": 15.337566168
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/dtypes/missing.py",
+          "line": 305,
+          "function": "_isna_string_dtype",
+          "category": "numpy_pandas",
+          "primitive_calls": 302693,
+          "calls": 302693,
+          "self_cpu_seconds": 8.785243141,
+          "cumulative_cpu_seconds": 8.796165866
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'searchsorted' of 'numpy.ndarray' objects>",
+          "category": "numpy_pandas",
+          "primitive_calls": 205527,
+          "calls": 205527,
+          "self_cpu_seconds": 8.724927107000001,
+          "cumulative_cpu_seconds": 8.789581703000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+          "line": 281,
+          "function": "__init__",
+          "category": "numpy_pandas",
+          "primitive_calls": 5110733,
+          "calls": 5110733,
+          "self_cpu_seconds": 8.54920248,
+          "cumulative_cpu_seconds": 11.060642648
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_chains.py",
+          "line": 412,
+          "function": "build_aggressive_clusters",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 8.483636995000001,
+          "cumulative_cpu_seconds": 55.452813806
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/blocks.py",
+          "line": 816,
+          "function": "copy",
+          "category": "numpy_pandas",
+          "primitive_calls": 2032236,
+          "calls": 2032236,
+          "self_cpu_seconds": 8.307887404000002,
+          "cumulative_cpu_seconds": 22.111095573
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_structural_calibration.py",
+          "line": 146,
+          "function": "build_f16_priority_primitives",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 7.854331151,
+          "cumulative_cpu_seconds": 55.053591764000004
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/tools/numeric.py",
+          "line": 47,
+          "function": "to_numeric",
+          "category": "numpy_pandas",
+          "primitive_calls": 3090718,
+          "calls": 3090718,
+          "self_cpu_seconds": 7.7903593440000005,
+          "cumulative_cpu_seconds": 50.09305779500001
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_exactness.py",
+          "line": 273,
+          "function": "<genexpr>",
+          "category": "python",
+          "primitive_calls": 30172210,
+          "calls": 30172210,
+          "self_cpu_seconds": 7.786543863000001,
+          "cumulative_cpu_seconds": 7.786543863000001
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_calibration.py",
+          "line": 338,
+          "function": "stock_worker",
+          "category": "python",
+          "primitive_calls": 2277,
+          "calls": 2277,
+          "self_cpu_seconds": 7.225427312,
+          "cumulative_cpu_seconds": 1489.729423486
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_exactness.py",
+          "line": 259,
+          "function": "_hashable_series",
+          "category": "python",
+          "primitive_calls": 56912,
+          "calls": 56912,
+          "self_cpu_seconds": 7.190210517,
+          "cumulative_cpu_seconds": 24.99724416
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/arrays/masked.py",
+          "line": 333,
+          "function": "__iter__",
+          "category": "numpy_pandas",
+          "primitive_calls": 28608281,
+          "calls": 28608281,
+          "self_cpu_seconds": 7.094560307000001,
+          "cumulative_cpu_seconds": 7.162693408
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method gc.collect>",
+          "category": "numba_native",
+          "primitive_calls": 2277,
+          "calls": 2277,
+          "self_cpu_seconds": 6.848955832,
+          "cumulative_cpu_seconds": 6.848955832
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'split' of 'str' objects>",
+          "category": "python",
+          "primitive_calls": 26105350,
+          "calls": 26105350,
+          "self_cpu_seconds": 6.708299728000001,
+          "cumulative_cpu_seconds": 6.708299728000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 475,
+          "function": "__new__",
+          "category": "numpy_pandas",
+          "primitive_calls": 713892,
+          "calls": 713892,
+          "self_cpu_seconds": 6.658114065,
+          "cumulative_cpu_seconds": 46.24327608
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/frame.py",
+          "line": 4073,
+          "function": "__getitem__",
+          "category": "numpy_pandas",
+          "primitive_calls": 1818543,
+          "calls": 1818543,
+          "self_cpu_seconds": 6.494953467999999,
+          "cumulative_cpu_seconds": 108.618591694
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+          "line": 317,
+          "function": "apply",
+          "category": "numpy_pandas",
+          "primitive_calls": 998720,
+          "calls": 998720,
+          "self_cpu_seconds": 6.468415843000001,
+          "cumulative_cpu_seconds": 63.180175727000005
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 395,
+          "function": "<lambda>",
+          "category": "numpy_pandas",
+          "primitive_calls": 12220781,
+          "calls": 12220781,
+          "self_cpu_seconds": 6.228122218999999,
+          "cumulative_cpu_seconds": 9.250507502000001
+        }
+      ],
+      "top50_cumulative": [
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_calibration.py",
+          "line": 338,
+          "function": "stock_worker",
+          "category": "python",
+          "primitive_calls": 2277,
+          "calls": 2277,
+          "self_cpu_seconds": 7.225427312,
+          "cumulative_cpu_seconds": 1489.729423486
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sse_calibration.py",
+          "line": 240,
+          "function": "collect_structural",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 1.290752729,
+          "cumulative_cpu_seconds": 686.271421069
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py",
+          "line": 83,
+          "function": "build_public_input",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 5.628539344000002,
+          "cumulative_cpu_seconds": 447.8277132380001
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sse_calibration.py",
+          "line": 114,
+          "function": "_build",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.074518135,
+          "cumulative_cpu_seconds": 424.9835550199999
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+          "line": 1801,
+          "function": "build_shared_artifacts",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.026617405,
+          "cumulative_cpu_seconds": 424.8817900220001
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+          "line": 3194,
+          "function": "run",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.029855339000000005,
+          "cumulative_cpu_seconds": 424.83611969000003
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+          "line": 3282,
+          "function": "_build_graph",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.08693152199999998,
+          "cumulative_cpu_seconds": 386.003231961
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py",
+          "line": 95,
+          "function": "build",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.031479386000000005,
+          "cumulative_cpu_seconds": 384.99802097800006
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py",
+          "line": 79,
+          "function": "get",
+          "category": "python",
+          "primitive_calls": 15911,
+          "calls": 43187,
+          "self_cpu_seconds": 0.162281481,
+          "cumulative_cpu_seconds": 384.916892336
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+          "line": 3432,
+          "function": "build_pairs",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.28943878,
+          "cumulative_cpu_seconds": 324.716848699
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexing.py",
+          "line": 1177,
+          "function": "__getitem__",
+          "category": "numpy_pandas",
+          "primitive_calls": 599819,
+          "calls": 643006,
+          "self_cpu_seconds": 2.4972968159999995,
+          "cumulative_cpu_seconds": 173.780679846
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_structural_calibration.py",
+          "line": 1847,
+          "function": "collect_structural_calibration_observations",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.292232723,
+          "cumulative_cpu_seconds": 152.30400464600004
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sse_inputs.py",
+          "line": 83,
+          "function": "stock_row_identity",
+          "category": "python",
+          "primitive_calls": 6819,
+          "calls": 6819,
+          "self_cpu_seconds": 0.30607967700000005,
+          "cumulative_cpu_seconds": 151.75149890000003
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/series.py",
+          "line": 392,
+          "function": "__init__",
+          "category": "numpy_pandas",
+          "primitive_calls": 1735800,
+          "calls": 1794906,
+          "self_cpu_seconds": 17.941149624,
+          "cumulative_cpu_seconds": 148.400050117
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+          "line": 3573,
+          "function": "build_impacts",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.481595688,
+          "cumulative_cpu_seconds": 139.15485813600003
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py",
+          "line": 118,
+          "function": "build_market_impacts",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 11.342459402,
+          "cumulative_cpu_seconds": 138.66651446900002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/accessor.py",
+          "line": 132,
+          "function": "wrapper",
+          "category": "numpy_pandas",
+          "primitive_calls": 54612,
+          "calls": 54612,
+          "self_cpu_seconds": 0.142134513,
+          "cumulative_cpu_seconds": 135.62600926
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "category": "python",
+          "primitive_calls": 263838851,
+          "calls": 267261602,
+          "self_cpu_seconds": 77.68983855500001,
+          "cumulative_cpu_seconds": 127.375935142
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 46,
+          "function": "_str_map",
+          "category": "numpy_pandas",
+          "primitive_calls": 47811,
+          "calls": 47811,
+          "self_cpu_seconds": 30.215377283000002,
+          "cumulative_cpu_seconds": 123.92534803800001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/frame.py",
+          "line": 4073,
+          "function": "__getitem__",
+          "category": "numpy_pandas",
+          "primitive_calls": 1818543,
+          "calls": 1818543,
+          "self_cpu_seconds": 6.494953467999999,
+          "cumulative_cpu_seconds": 108.618591694
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sse_inputs.py",
+          "line": 65,
+          "function": "normalized_stock_rows",
+          "category": "python",
+          "primitive_calls": 6819,
+          "calls": 6819,
+          "self_cpu_seconds": 1.0307506450000001,
+          "cumulative_cpu_seconds": 106.57630891500003
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexing.py",
+          "line": 1398,
+          "function": "_getitem_axis",
+          "category": "numpy_pandas",
+          "primitive_calls": 177352,
+          "calls": 177352,
+          "self_cpu_seconds": 0.790844469,
+          "cumulative_cpu_seconds": 105.349103474
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+          "line": 642,
+          "function": "reindex_indexer",
+          "category": "numpy_pandas",
+          "primitive_calls": 252378,
+          "calls": 252378,
+          "self_cpu_seconds": 2.4971863290000003,
+          "cumulative_cpu_seconds": 104.442843882
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_calibration.py",
+          "line": 290,
+          "function": "monitor_censoring",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.236873903,
+          "cumulative_cpu_seconds": 102.43914106400001
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/scripts/run_sse_adapter_acceptance.py",
+          "line": 201,
+          "function": "channel_worker",
+          "category": "python",
+          "primitive_calls": 6,
+          "calls": 6,
+          "self_cpu_seconds": 0.148438984,
+          "cumulative_cpu_seconds": 95.354624257
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/frame.py",
+          "line": 4637,
+          "function": "_get_item_cache",
+          "category": "numpy_pandas",
+          "primitive_calls": 2243842,
+          "calls": 2243842,
+          "self_cpu_seconds": 5.821754272000001,
+          "cumulative_cpu_seconds": 95.295960025
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_channel_sequence.py",
+          "line": 169,
+          "function": "build_channel_index",
+          "category": "python",
+          "primitive_calls": 6,
+          "calls": 6,
+          "self_cpu_seconds": 0.22791751500000001,
+          "cumulative_cpu_seconds": 95.206162621
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/frame.py",
+          "line": 698,
+          "function": "__init__",
+          "category": "numpy_pandas",
+          "primitive_calls": 63616,
+          "calls": 63616,
+          "self_cpu_seconds": 0.8508263800000002,
+          "cumulative_cpu_seconds": 91.803099384
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/frame.py",
+          "line": 3994,
+          "function": "_ixs",
+          "category": "numpy_pandas",
+          "primitive_calls": 2068213,
+          "calls": 2068213,
+          "self_cpu_seconds": 4.290567847,
+          "cumulative_cpu_seconds": 91.67500862000001
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+          "line": 1261,
+          "function": "_produce_pair_candidate_source",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.22863409900000004,
+          "cumulative_cpu_seconds": 89.92220334600002
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_pair_stream.py",
+          "line": 788,
+          "function": "produce_pair_candidate_stream",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.8048188880000001,
+          "cumulative_cpu_seconds": 89.563529232
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/construction.py",
+          "line": 423,
+          "function": "dict_to_mgr",
+          "category": "numpy_pandas",
+          "primitive_calls": 59070,
+          "calls": 59070,
+          "self_cpu_seconds": 2.049272392,
+          "cumulative_cpu_seconds": 88.025755695
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/blocks.py",
+          "line": 1353,
+          "function": "take_nd",
+          "category": "numpy_pandas",
+          "primitive_calls": 1650663,
+          "calls": 1650663,
+          "self_cpu_seconds": 3.6893501610000006,
+          "cumulative_cpu_seconds": 85.59062947000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/array_algos/take.py",
+          "line": 59,
+          "function": "take_nd",
+          "category": "numpy_pandas",
+          "primitive_calls": 1921754,
+          "calls": 2633852,
+          "self_cpu_seconds": 5.567149029,
+          "cumulative_cpu_seconds": 83.35155377100001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/construction.py",
+          "line": 517,
+          "function": "sanitize_array",
+          "category": "numpy_pandas",
+          "primitive_calls": 3538844,
+          "calls": 3538844,
+          "self_cpu_seconds": 19.672652834999997,
+          "cumulative_cpu_seconds": 78.642860727
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+          "line": 4164,
+          "function": "_take_with_is_copy",
+          "category": "numpy_pandas",
+          "primitive_calls": 172785,
+          "calls": 172785,
+          "self_cpu_seconds": 0.599171761,
+          "cumulative_cpu_seconds": 78.112964416
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/event_windows.py",
+          "line": 162,
+          "function": "canonicalize_event_block",
+          "category": "python",
+          "primitive_calls": 4546,
+          "calls": 4546,
+          "self_cpu_seconds": 0.16711228900000002,
+          "cumulative_cpu_seconds": 77.798031989
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+          "line": 6258,
+          "function": "__finalize__",
+          "category": "numpy_pandas",
+          "primitive_calls": 4216853,
+          "calls": 4216853,
+          "self_cpu_seconds": 16.299422917,
+          "cumulative_cpu_seconds": 75.84409733500001
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_lifecycle_accel.py",
+          "line": 111,
+          "function": "clean_lifecycle",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 4.534520533000001,
+          "cumulative_cpu_seconds": 75.375572272
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+          "line": 4049,
+          "function": "take",
+          "category": "numpy_pandas",
+          "primitive_calls": 172785,
+          "calls": 172785,
+          "self_cpu_seconds": 1.145428606,
+          "cumulative_cpu_seconds": 75.113819518
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scorers.py",
+          "line": 1267,
+          "function": "score_aggressive_burst",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 0.054472179,
+          "cumulative_cpu_seconds": 74.379489434
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexing.py",
+          "line": 1366,
+          "function": "_getitem_tuple",
+          "category": "numpy_pandas",
+          "primitive_calls": 84091,
+          "calls": 84091,
+          "self_cpu_seconds": 0.6300880990000001,
+          "cumulative_cpu_seconds": 71.916530319
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+          "line": 888,
+          "function": "take",
+          "category": "numpy_pandas",
+          "primitive_calls": 177349,
+          "calls": 177349,
+          "self_cpu_seconds": 0.741462949,
+          "cumulative_cpu_seconds": 71.60559457300002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+          "line": 6684,
+          "function": "copy",
+          "category": "numpy_pandas",
+          "primitive_calls": 275034,
+          "calls": 275034,
+          "self_cpu_seconds": 0.952029974,
+          "cumulative_cpu_seconds": 68.212204128
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scoring_workspace.py",
+          "line": 277,
+          "function": "get_or_compute",
+          "category": "python",
+          "primitive_calls": 11365,
+          "calls": 13638,
+          "self_cpu_seconds": 0.06039591600000001,
+          "cumulative_cpu_seconds": 67.204241853
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/frame.py",
+          "line": 4619,
+          "function": "_box_col_values",
+          "category": "numpy_pandas",
+          "primitive_calls": 2068213,
+          "calls": 2068213,
+          "self_cpu_seconds": 4.109497526,
+          "cumulative_cpu_seconds": 64.488993352
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_f40_stages.py",
+          "line": 491,
+          "function": "write_f40_source",
+          "category": "python",
+          "primitive_calls": 2273,
+          "calls": 2273,
+          "self_cpu_seconds": 2.911501883,
+          "cumulative_cpu_seconds": 64.457808222
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+          "line": 317,
+          "function": "apply",
+          "category": "numpy_pandas",
+          "primitive_calls": 998720,
+          "calls": 998720,
+          "self_cpu_seconds": 6.468415843000001,
+          "cumulative_cpu_seconds": 63.180175727000005
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+          "line": 576,
+          "function": "copy",
+          "category": "numpy_pandas",
+          "primitive_calls": 327845,
+          "calls": 327845,
+          "self_cpu_seconds": 1.396872227,
+          "cumulative_cpu_seconds": 62.079323386000006
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/ops/common.py",
+          "line": 62,
+          "function": "new_method",
+          "category": "numpy_pandas",
+          "primitive_calls": 332004,
+          "calls": 388895,
+          "self_cpu_seconds": 0.7910411150000002,
+          "cumulative_cpu_seconds": 59.591672164
+        }
+      ],
+      "day_process_tree_cpu_seconds": 1681.2623665480003,
+      "extraction_cpu_seconds": 22.812323766,
+      "clock_process_tree_cpu_seconds": 97.38677736599999,
+      "stock_process_cpu_seconds": 1541.9985629640003,
+      "stock_worker_pids": [
+        313604,
+        313605,
+        313606,
+        313607,
+        313608,
+        313611,
+        313616,
+        313617,
+        313618,
+        313619,
+        313620,
+        313621,
+        313622,
+        313623,
+        313624,
+        313625
+      ],
+      "clock_worker_pids": [
+        311192,
+        311193,
+        311194,
+        311195,
+        311196,
+        311200
+      ],
+      "all_computing_worker_pids_profiled": true
+    }
+  },
+  "bitwise_daily_comparison": [
+    {
+      "phase": "kernel",
+      "date": "2025-02-10",
+      "persisted_support_arrays": 2274,
+      "passed": true
+    },
+    {
+      "phase": "structural",
+      "date": "2025-02-10",
+      "persisted_support_arrays": 20466,
+      "passed": true
+    }
+  ],
+  "content_sha256": "5be6db58e0c97054a6bacd2b7d628ab1b51470bbb400381e7d7ca5217b85968a"
+}
