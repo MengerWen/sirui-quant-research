@@ -2,6 +2,7 @@
 import ctypes as ct
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
+from dataclasses import replace
 import time
 
 import numpy as np
@@ -23,7 +24,9 @@ def run_native_partitions(plan, audit, summaries):
     cursor._started = True
     # Root state and audit have a separate quarter of the configured total.
     # Each admitted worker reserves a complete bounded partition, including hashes.
-    worker_budget = settings.maximum_state_bytes*3//4//max(settings.threads, 1)
+    worker_pool_budget = settings.maximum_state_bytes*3//4
+    worker_budget = settings.partition_state_bytes or worker_pool_budget//max(settings.threads, 1)
+    memory_limited_workers = max(1,min(settings.threads,worker_pool_budget//worker_budget))
     fingerprint = audit.fingerprint
     handles, completed = [], []
 
@@ -41,7 +44,7 @@ def run_native_partitions(plan, audit, summaries):
 
     counts = np.zeros(len(COUNT_NAMES), np.int64)
     maximum_scanned = maximum_emitted = peak_partition = 0
-    with _thread_slots(settings, estimated, worker_budget) as workers:
+    with _thread_slots(replace(settings,threads=memory_limited_workers), estimated, worker_budget) as workers:
         with (ThreadPoolExecutor(max_workers=workers) if workers > 1 else nullcontext(None)) as pool:
             pending = []
             try:
@@ -82,5 +85,6 @@ def run_native_partitions(plan, audit, summaries):
                         native.library.pair_partition_destroy(handle)
     return counts, logical_partitions, maximum_scanned, maximum_emitted, dict(logical_partitions=logical_partitions,
         actual_workers=workers, requested_workers=settings.threads, worker_state_budget=worker_budget,
+        memory_limited_workers=memory_limited_workers,
         peak_partition_bytes=peak_partition, root_state_budget=settings.maximum_state_bytes//4,
         estimated_window_positions=estimated, cuts=list(map(int,cuts)), partitions=completed)

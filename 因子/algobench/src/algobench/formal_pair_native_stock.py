@@ -391,7 +391,8 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
             self.native.check(self.native.library.pair_plan_bbo_best(self._handle, index, _pointer(collector.best)))
             collector.positive_count, collector.rejected_count = int(info[1]), int(info[2])
             if not collector.support_only and count:
-                if count*80+self.retained_bytes() > self._state_budget:
+                transfer_budget = current_pair_native_execution().finalization_state_bytes or self._state_budget
+                if count*80+self.retained_bytes() > transfer_budget:
                     raise MemoryError('native BBO final graph transfer exceeds reducer state budget')
                 graph = BboEdgeAccumulator()
                 graph.data, graph.scores = np.empty((9, count), np.int64), np.empty(count)

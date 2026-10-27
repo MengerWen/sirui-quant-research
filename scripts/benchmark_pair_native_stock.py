@@ -335,12 +335,14 @@ def main():
     args.output.parent.mkdir(parents=True,exist_ok=True)
     ledger = ResourceLedger(str(args.hot/'compute-ledger'),16,80*1024**3)
     settings = PairNativeExecution(True,str(args.build_manifest),threads=args.threads,ledger=ledger,
-        fused_stock=True,maximum_workspace_bytes=512*1024**2,maximum_state_bytes=64*1024**3)
+        fused_stock=True,maximum_workspace_bytes=512*1024**2,maximum_state_bytes=64*1024**3,
+        partition_state_bytes=12*1024**3 if args.code == '001391' else 0,
+        finalization_state_bytes=32*1024**3 if args.code == '001391' else 0)
     payload = dict(schema_version='pair-native-single-stock-acceptance-v1',revision=revision,date=args.date,code=args.code,
         raw_data_persisted=False,complete_day_receipt=False,resources=resources,passed=False,
         runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest())
     try:
-        with ledger.acquire(1,28*1024**3,label='pair-native-stock-parent'):
+        with ledger.acquire(1,(48 if args.code == '001391' else 28)*1024**3,label='pair-native-stock-parent'):
             result = run_szse(args,settings,ledger)
         payload.update(result)
         all_comparisons = result['comparisons']+(result['bounded_python']['comparisons'] if result['bounded_python'] else [])

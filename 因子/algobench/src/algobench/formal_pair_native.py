@@ -37,6 +37,8 @@ class PairNativeExecution:
     ledger: object = None
     fused_stock: bool = False
     maximum_state_bytes: int = 8 * 1024**3
+    partition_state_bytes: int = 0
+    finalization_state_bytes: int = 0
 
     def __post_init__(self):
         if type(self.fused_stock) is not bool or type(self.enabled) is not bool or type(self.threads) is not int or not 1 <= self.threads <= 16:
@@ -47,6 +49,9 @@ class PairNativeExecution:
             raise ValueError('native pair execution limits must be positive integers')
         if self.enabled and not self.build_manifest:
             raise ValueError('enabled native pair execution requires a frozen build manifest')
+        if (type(self.partition_state_bytes) is not int or not 0 <= self.partition_state_bytes <= self.maximum_state_bytes*3//4
+                or type(self.finalization_state_bytes) is not int or not 0 <= self.finalization_state_bytes <= self.maximum_state_bytes):
+            raise ValueError('native partition and finalization limits must fit the stock state budget')
 
 
 def current_pair_native_execution():

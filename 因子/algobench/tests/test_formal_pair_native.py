@@ -1852,9 +1852,10 @@ def test_native_stock_fixed_partitions_preserve_groups_bursts_and_thread_bits(na
     expected = reference_pair_stock(fixture, config, os, cs, signatures, displayed, groups, bursts)
     first = None
     ledger = ResourceLedger(str(tmp_path/'ledger'),16,16*1024**3)
-    for threads in (1,4,8,16):
+    for threads,partition_bytes in ((1,0),(4,0),(8,0),(16,0),(16,2*1024**3)):
         with ledger.acquire(1, 2*1024**3, label='stock-parent'):
-            with pair_native_execution(replace(native_settings, threads=threads, ledger=ledger, minimum_parallel_rows=1)):
+            with pair_native_execution(replace(native_settings, threads=threads, ledger=ledger, minimum_parallel_rows=1,
+                    partition_state_bytes=partition_bytes)):
                 cursor = NativeCandidateCursor(orders,cancels,csr,order_segments=os,cancel_segments=cs,
                     cancel_spreads=spread,tick_projection=projection,config=config)
                 audit = NativeCandidateAudit(cursor, {'raw_units_per_tick':quote.raw_units_per_tick})
@@ -1863,7 +1864,7 @@ def test_native_stock_fixed_partitions_preserve_groups_bursts_and_thread_bits(na
                 counts, _, _, _, telemetry = run_native_partitions(plan,audit,[])
                 indices, values = plan.snapshot()
                 actual = native_local_frames(fixture,signatures,indices,values), plan.group_views(), plan.burst_evidence()
-                assert telemetry['actual_workers'] == threads
+                assert telemetry['actual_workers'] == (3 if partition_bytes else threads)
                 assert telemetry['logical_partitions'] == 16
                 np.testing.assert_array_equal(counts[:14],expected[2][:14])
                 for a,b in zip(expected[0],actual[0]): assert frame_tolerance_comparison(a,b)['passed']
