@@ -291,11 +291,12 @@ def run_szse(args, settings, ledger, *, context_consumer=None, expected_inputs=N
         queries = []
         item,read_timing = measured(lambda:read_matching_stock_input(query,code=args.code,expected=expected_inputs,
             telemetry_sink=lambda value:queries.append(asdict(value))))
+        from algobench.formal_exactness import frame_exactness_identity
+        input_identity = expected_inputs if expected_inputs is not None else {
+            table:frame_exactness_identity(getattr(item,table)) for table in FORMAL_L2_COLUMNS_BY_TABLE}
         print(json.dumps(dict(phase='read_complete',date=args.date,code=args.code,input_rows=item.input_rows,queries=queries)),flush=True)
         if context_consumer is not None:
             import algobench.formal_engine as engine
-            from algobench.formal_exactness import frame_exactness_identity
-            input_identity = {table:frame_exactness_identity(getattr(item,table)) for table in FORMAL_L2_COLUMNS_BY_TABLE}
             class ContextReady(BaseException):
                 pass
             calls = []
@@ -323,9 +324,14 @@ def run_szse(args, settings, ledger, *, context_consumer=None, expected_inputs=N
             print(json.dumps(dict(phase='stock',mode=mode,date=args.date,code=args.code)),flush=True)
             active = settings if mode == 'native' else PairNativeExecution()
             def pair_checkpoint(call):
+                if mode == 'native':
+                    call['bit_identity'] = stream_bit_identity(call['result'])
                 checkpoint = dict(mode=mode,date=args.date,code=args.code,timing=call['timing'],
                     stats=asdict(call['result'].stats),revision=subprocess.check_output(
                         ['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+                    input_identity=input_identity,pair_bit_identity=call.get('bit_identity'),
+                    native_execution=[dict(value.telemetry_details.get('native_pair_engine',{}))
+                        for value in call['result'].sink_results if isinstance(value,PairReductionResult)],
                     runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest(),raw_data_persisted=False)
                 (args.hot/(mode+'-pair-checkpoint.json')).write_text(
                     json.dumps(checkpoint,ensure_ascii=False,default=json_value)+'\n',encoding='utf-8')
@@ -373,9 +379,9 @@ def run_szse(args, settings, ledger, *, context_consumer=None, expected_inputs=N
                     boundaries['counterfactual_error'] = str(error)
         bounded = bounded_pair_comparison(outputs['native'][1],settings) if args.bounded_python else None
         bits = None if 'native' not in outputs else dict(formal=frame_bit_identity(outputs['native'][0]['row']),
-            pair=stream_bit_identity(outputs['native'][1]['result']))
+            pair=outputs['native'][1].get('bit_identity') or stream_bit_identity(outputs['native'][1]['result']))
         return dict(read=read_timing,queries=queries,modes=rows,comparisons=comparisons,bounded_python=bounded,boundaries=boundaries,native_bit_identity=bits,
-            input_identity=next(iter(outputs.values()))[0].get('exactness_evidence',{}).get('input_tables'),
+            input_identity=input_identity,
             runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest(),runtime_content_sha256=runtime['bundle_content_sha256'],feature_manifest=str(manifest),preregister=str(registry))
 
 
@@ -408,7 +414,8 @@ def main():
     ledger = ResourceLedger(str(args.hot/'compute-ledger'),16,(96 if heavy else 80)*1024**3)
     settings = PairNativeExecution(True,str(args.build_manifest),threads=args.threads,ledger=ledger,
         fused_stock=True,maximum_workspace_bytes=(8192 if heavy else 512)*1024**2,maximum_state_bytes=(80 if heavy else 64)*1024**3,
-        partition_state_bytes=3*1024**3 if heavy else 0,partition_graph_bytes=128*1024**2 if heavy else 0,
+        partition_state_bytes=3*1024**3 if heavy else 0,
+        partition_graph_bytes=(512 if args.code == '001391' else 128)*1024**2 if heavy else 0,
         root_state_bytes=32*1024**3 if heavy else 0,finalization_state_bytes=40*1024**3 if heavy else 0)
     payload = dict(schema_version='pair-native-single-stock-acceptance-v1',revision=revision,date=args.date,code=args.code,
         raw_data_persisted=False,complete_day_receipt=False,resources=resources,passed=False,
@@ -429,6 +436,8 @@ def main():
     finally:
         payload['completed_mode_checkpoints'] = {mode:json.loads(path.read_bytes()) for mode in ('python','native')
             if (path := args.hot/(mode+'-checkpoint.json')).exists()}
+        payload['completed_pair_checkpoints'] = {mode:json.loads(path.read_bytes()) for mode in ('python','native')
+            if (path := args.hot/(mode+'-pair-checkpoint.json')).exists()}
         args.output.write_text(json.dumps(payload,ensure_ascii=False,indent=2,default=json_value)+'\n',encoding='utf-8')
         print(json.dumps({key:payload.get(key) for key in ('passed','error','date','code')}),flush=True)
 
