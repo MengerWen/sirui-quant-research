@@ -6,7 +6,7 @@
 
 - 起点：`a9fe7e5322bc25cf0681e7fc00ed2786488fac05`，GitHub `MengerWen/sirui-quant-research` 的 `main` 已核对。
 - 本机 detached worktree：`D:\MG\pair-native-engine-20261027`，用于隔离三条线的修改与测试；完整改动逐项进入共享 `main`、推送后再继续。
-- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027` 当前为 `14e0a3ec070b9ad90bf816b376ef79832aabb8ac`，`/tmp/wangly-pair-engine-20261027` 当前为 `7bba2dfafa28647b2f81d561b71a9c8f7ee16a15`。基础检出约 30 MiB，包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
+- 服务器 detached 稀疏 worktree：`/tmp/wenjie-pair-engine-20261027`、`/tmp/wangly-pair-engine-20261027` 当前均为 `bc65a6ae49b14057c9a7770c2293814b41b605b9`。基础检出约 30 MiB，包含 src/tests/configs/native、lowlat、snapshot、scripts、requirements；本线没有更新两市场线的运行目录。创建前两运行目录均干净，HEAD 分别为 `7c7ae17573ffb1ae6cab73a197b4323cf1f0ac9d` 和 `7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d`。
 - 创建前 ext4 配额：wenjie 已用 6,090,224 KiB / 10,000,000 KiB，wangly 6,417,652 KiB / 10,000,000 KiB，均满足保留 3 GiB。`/tmp` 两台均为 tmpfs；代码、编译与有界比较的任务峰值预算各 1 GiB，另计入账户 128 GiB 总内存。当前 `/tmp` 共享可用分别约 367.7 GiB、327.1 GiB，不能代替账户内存限额。构建和比较日志、二进制与派生异常最多 1 GiB/账户；交付后核对引用并清理本线 worktree，持久凭证最多 64 MiB/账户，保留到集成签收后复查。
 - 两台均为 GCC 15.2.0、支持 x86-64 与 SSE2。引擎统一采用 x86-64 基线，不使用本机专属指令集和 fast-math，关闭 FMA 收缩。
 - 重计算和构建通过 `heavy_task` 串行；100 GiB scope、16 核账户总预算。输入只驻留公司服务器内存；持久结果只留有界派生比较、身份、计数、资源与编译凭证。
@@ -149,9 +149,19 @@ BBO 组件 CPU 约降 24.2%，局部选择约降 65.7%。两项是预热后的�
 
 需要由用户转达深市线：`formal_exactness.frame_exactness_identity` 对 `int64[pyarrow]` 的 nullable 大整数有精度缺口。合成的 `[18014398509481985, null]` 与 `[18014398509481986, null]` 得到相同 values/null 摘要，见 [复现证据](2026-10-27-pair-native-engine-evidence/nullable-integer-identity-probe.json)。共用比较器已独立防止误放行；原身份函数归深市线，本线没有修改。深市线修复时须保留已有 v1 身份合同，逐项确认哪些入口实际使用 nullable Arrow 整数，不能据此直接声称既有生产结果受影响。
 
+### E3：数量与价格门槛
+
+`bc65a6ae49b14057c9a7770c2293814b41b605b9` 已进入本机 main、推送并在两台本线检出同步。C++ 的单遍门槛内核覆盖数量参照选择、可观测性、数量门槛、普通/特殊价格通道、marketability、价格硬门槛及各级拒绝分类。输入单位准备与输出遥测继续共用现行 Python 入口，标量核对、raw-gap 直方图及计数不另写一套实现。
+
+两台 r04 各通过 69 项原生检查，wenjie 1.75 秒、wangly 1.78 秒。新增 24 组组合覆盖数量门槛 None/0/0.1/1、价格门槛 None/0/5、带/不带 tick 投影；逐项检查所有门槛数组、离散结果和完整价格遥测，边界翻转为空。两台编译的源码 SHA 均为 `f707ce962ee6373ecd94a4c8e9248da446f19191cf66fb9940b408a7093b900b`，库 SHA 均为 `0df24d0b3f15510c957d337c7fe3d0c7a9cb3a583f57d8cfcd1817bd29fed3a4`。[wenjie 构建](2026-10-27-pair-native-engine-evidence/wenjie-build-r04.json)、[wangly 构建](2026-10-27-pair-native-engine-evidence/wangly-build-r04.json)、[wangly guard](2026-10-27-pair-native-engine-evidence/wangly-gates-guard-r04.json)。
+
+250,000 合成候选在当前数量/价格合同下保留 40,177 行；当前 Python 数值路径 CPU 0.026042 秒、墙钟 0.026051 秒，原生为 CPU 0.019928 秒、墙钟 0.019929 秒，组件 CPU 约降 23.5%。计时保留共同的 tick 准备、遥测和 64 例标量核对，比较在计时之外。[全部字段与计时](2026-10-27-pair-native-engine-evidence/wenjie-gates-cpu-r04.json)、[wenjie guard](2026-10-27-pair-native-engine-evidence/wenjie-gates-guard-r04.json)记录指定版本；scope CPU 3.978890 秒、峰值 218,546,176 字节、无 swap。
+
+Windows 的候选流/门槛相关批次为 45 通过、3 项旧冻结参照 dtype 不同；这 3 项在已发布 `9e71edf8` 模块上逐项复现，差异是旧参照默认 `datetime64[s/us]` 与当前规范候选 `datetime64[ns]`。没有关闭 dtype 检查或改写科学输出；构造候选和窗口枚举函数的 AST 与基线一致。当前 Python 对照及原生门槛逐值核对通过，旧冻结参照测试不能充当本次通过凭证。[环境与复现记录](2026-10-27-pair-native-engine-evidence/gates-windows-baseline.json)。
+
 ### 待完成工作
 
-全门槛、general 窗口枚举、有惩罚 BBO 生产图、响应来源/评估、transform、分组/burst、F40/F42 和全局匹配尚未全部迁移并融合。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
+基础条件与 general 窗口枚举、有惩罚 BBO 生产图、响应来源/评估、transform、分组/burst、F40/F42 和全局匹配尚未全部迁移并融合。数量/价格门槛已原生化，但输入准备、遥测和候选列物化仍需合并到最终逐股循环。局部最佳目前原生化的是稳定选择热循环，跨批状态和赢家字段收集仍复用 Python。E4 所有真实单股检查均未执行，包括 300059 当前 Python 参照、两市场 P75 重股与 001391 完整原生运行。
 
 市场线后续集成须在执行配置中显式构造 `PairNativeExecution(enabled=True, build_manifest=..., ledger=共享账本, threads=...)`，通过 `pair_native_execution` 包住当前股票计算；并将 `native_pair_engine.identity` 纳入业务代码身份。默认 `PairNativeExecution()` 关闭开关。此处只是待完整引擎交付时的接入约束，尚未提供 E5 集成放行。
 

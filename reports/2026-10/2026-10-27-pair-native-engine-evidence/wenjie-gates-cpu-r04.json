@@ -1,0 +1,297 @@
+{
+  "schema_version": "pair-native-gates-component-v1",
+  "synthetic": true,
+  "rows": 250000,
+  "reference": {
+    "wall_seconds": 0.026051025837659836,
+    "cpu_seconds": 0.026041927999999992,
+    "effective_cores": 0.9996507685449111
+  },
+  "native": {
+    "wall_seconds": 0.019928770139813423,
+    "cpu_seconds": 0.019928356999999952,
+    "effective_cores": 0.999979269176644
+  },
+  "build_identity": {
+    "schema_version": "formal-pair-native-build-v1",
+    "abi": 1,
+    "source_sha256": "f707ce962ee6373ecd94a4c8e9248da446f19191cf66fb9940b408a7093b900b",
+    "library_sha256": "0df24d0b3f15510c957d337c7fe3d0c7a9cb3a583f57d8cfcd1817bd29fed3a4",
+    "build_manifest_sha256": "056a7f49a23c0746713e13ac4134dda79cde32e21700c62ad4c6f7da706c0489",
+    "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "flags": [
+      "-O3",
+      "-std=c++20",
+      "-fPIC",
+      "-shared",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-march=x86-64",
+      "-mtune=generic",
+      "-pthread"
+    ]
+  },
+  "comparisons": {
+    "accepted": {
+      "passed": true,
+      "columns": {
+        "accepted": {
+          "dtype": "bool",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    "qty_gate_distance_fraction": {
+      "passed": true,
+      "columns": {
+        "qty_gate_distance_fraction": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.6666666666666667,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    "qty_log_distance_best": {
+      "passed": true,
+      "columns": {
+        "qty_log_distance_best": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 0.5108256237659907,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    "qty_reference_selected": {
+      "passed": true,
+      "columns": {
+        "qty_reference_selected": {
+          "dtype": "object",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    "price_gate_lane": {
+      "passed": true,
+      "columns": {
+        "price_gate_lane": {
+          "dtype": "object",
+          "kind": "discrete",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    "price_gate_distance_ticks": {
+      "passed": true,
+      "columns": {
+        "price_gate_distance_ticks": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 10.0,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    "bbo_distance_ticks": {
+      "passed": true,
+      "columns": {
+        "bbo_distance_ticks": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 5.0,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    "special_marketability_tick_gap": {
+      "passed": true,
+      "columns": {
+        "special_marketability_tick_gap": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 5.0,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    "replacement_marketability": {
+      "passed": true,
+      "columns": {
+        "replacement_marketability": {
+          "dtype": "float64",
+          "kind": "float",
+          "missing_mismatch": 0,
+          "value_mismatch": 0,
+          "max_relative_error": 0.0,
+          "over_tolerance_count": 0,
+          "median_nonzero": 1.0,
+          "nonfinite_mismatch": 0
+        }
+      },
+      "discrete_differences": [],
+      "boundary_flips": []
+    },
+    "quantity_unobservable_rejected_count": {
+      "passed": true
+    },
+    "quantity_distance_rejected_count": {
+      "passed": true
+    },
+    "ordinary_price_unobservable_rejected_count": {
+      "passed": true
+    },
+    "qty_rejected_count": {
+      "passed": true
+    },
+    "limit_price_rejected_count": {
+      "passed": true
+    },
+    "special_price_unobservable_rejected_count": {
+      "passed": true
+    },
+    "price_tick_telemetry": {
+      "passed": true
+    }
+  },
+  "accepted_rows": 40177,
+  "price_tick_telemetry": {
+    "schema_version": "formal_pair_price_tick_telemetry_v1",
+    "price_unit_semantics": "normalized_quote_tick_v1",
+    "quote_metadata_schema_version": "formal_quote_tick_metadata_v1",
+    "quote_metadata_hash": "000c58dc2ebddc1c76c91ebc9ea8340ef9b5d906143f4ec4dda2abc2d8fd03ff",
+    "quote_rule_sha256": "7aa2319f6dcf597be1e86b3b69d7c2ad0e6acb2a5d0cc6be48a01af602fded40",
+    "raw_units_per_tick": 100,
+    "ordinary_lane_count": 8929,
+    "special_or_marketable_lane_count": 186012,
+    "unclassified_lane_count": 55059,
+    "ordinary": {
+      "schema_version": "formal_price_tick_telemetry_v1",
+      "price_unit_semantics": "normalized_quote_tick_v1",
+      "lane": "ordinary_limit",
+      "checked_rows": 8929,
+      "observable_rows": 8929,
+      "unobservable_rows": 0,
+      "alignment_failure_count": 0,
+      "raw_distance_sum": 6696000,
+      "raw_distance_max": 1500,
+      "raw_price_distance_histogram": {
+        "0": 1489,
+        "100": 0,
+        "200": 0,
+        "300": 0,
+        "400": 0,
+        "500": 2976,
+        "600-1000": 2976,
+        "1100+": 1488
+      },
+      "normalized_tick_distance_histogram": {
+        "0": 1489,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 2976,
+        "6-10": 2976,
+        "11+": 1488
+      },
+      "marketability_underflow_count": 0,
+      "scalar_vector_reconciliation_count": 3,
+      "scalar_vector_mismatch_count": 0,
+      "quote_metadata_hash": "000c58dc2ebddc1c76c91ebc9ea8340ef9b5d906143f4ec4dda2abc2d8fd03ff",
+      "quote_rule_sha256": "7aa2319f6dcf597be1e86b3b69d7c2ad0e6acb2a5d0cc6be48a01af602fded40"
+    },
+    "special_or_marketable": {
+      "schema_version": "formal_price_tick_telemetry_v1",
+      "price_unit_semantics": "normalized_quote_tick_v1",
+      "lane": "special_or_marketable",
+      "checked_rows": 186012,
+      "observable_rows": 145833,
+      "unobservable_rows": 40179,
+      "alignment_failure_count": 0,
+      "raw_distance_sum": 23809700,
+      "raw_distance_max": 2000,
+      "raw_price_distance_histogram": {
+        "0": 113095,
+        "100": 10417,
+        "200": 0,
+        "300": 0,
+        "400": 0,
+        "500": 13392,
+        "600-1000": 0,
+        "1100+": 8929
+      },
+      "normalized_tick_distance_histogram": {
+        "0": 113095,
+        "1": 10417,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 13392,
+        "6-10": 0,
+        "11+": 8929
+      },
+      "marketability_underflow_count": 0,
+      "scalar_vector_reconciliation_count": 47,
+      "scalar_vector_mismatch_count": 0,
+      "quote_metadata_hash": "000c58dc2ebddc1c76c91ebc9ea8340ef9b5d906143f4ec4dda2abc2d8fd03ff",
+      "quote_rule_sha256": "7aa2319f6dcf597be1e86b3b69d7c2ad0e6acb2a5d0cc6be48a01af602fded40"
+    },
+    "scalar_vector_reconciliation_count": 64,
+    "scalar_vector_mismatch_count": 0,
+    "ordinary_price_distance_gt_10_retained_count": 0,
+    "ordinary_price_distance_rejected_count": 0,
+    "ordinary_price_hard_gate_applied": false
+  },
+  "completed": true
+}

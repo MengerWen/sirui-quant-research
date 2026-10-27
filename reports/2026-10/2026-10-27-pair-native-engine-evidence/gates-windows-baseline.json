@@ -1,0 +1,31 @@
+{
+  "synthetic": true,
+  "pandas": "3.0.5",
+  "baseline_revision": "9e71edf8d4db93460da567310dc8a9776f6764e8",
+  "current_result": {
+    "passed": 45,
+    "failed": 3
+  },
+  "baseline_result": {
+    "failed": 3
+  },
+  "reason": "frozen reference uses datetime64[s/us], current canonical candidates use datetime64[ns]",
+  "unchanged_functions": [
+    "_candidate_record_batch",
+    "_iter_candidate_pair_windows"
+  ],
+  "logs": [
+    {
+      "path": "gates-python-r01.log",
+      "sha256": "303a252698ee094d9186588c3fda928e4b5992b0548de4503529eed3b852b20c"
+    },
+    {
+      "path": "gates-published-baseline-r01.log",
+      "sha256": "5c9ea6746e8340f0fa8d47c47b5bcce0722abb9ac97f3f20b1da4ea201da1ec9"
+    },
+    {
+      "path": "gates-published-baseline-r02.log",
+      "sha256": "f0a1c3d0618146ce420029b8fe155c62dc9dceeff3cee5d78272ec0ea35e3e0c"
+    }
+  ]
+}
