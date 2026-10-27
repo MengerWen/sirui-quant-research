@@ -575,6 +575,51 @@ def test_native_response_query_matches_current_rmq_exclusions_and_exact_time(nat
             run()
 
 
+@pytest.mark.parametrize('power', [.5, 1., 2.])
+@pytest.mark.parametrize('underflow', [False, True])
+def test_native_generic_response_index_preserves_nanoseconds_powers_exclusions_and_zero_ties(native_settings, power, underflow):
+    from algobench.formal_pair_native import NativeResponseIndex
+    from algobench.formal_response_engine import _response_time_kernel_hybrid_exact
+    evaluator, kernel = response_query_fixture(events=131)
+    kernel = replace(kernel, p=power, theta_wall_seconds=1e-8 if underflow else .00017,
+        theta_events=.1 if underflow else 19.)
+    response = evaluator.context.response
+    response.shock_timestamps = (response.shock_timestamps.view(np.int64)+251).view('datetime64[ns]')
+    count = 97
+    actions = np.arange(count, dtype=np.int64)*1777+999
+    sequences = np.arange(count, dtype=np.int64)*3+11
+    sides = (np.arange(count)%2).astype(np.int8)
+    old, new = np.arange(count, dtype=np.int64)%13+2**60, np.arange(count, dtype=np.int64)%17+2**60
+    expected_i, expected_f = np.full((3, count), -1, np.int64), np.zeros((3, count))
+    for row in range(count):
+        for rule in range(3):
+            best = -np.inf
+            for event in range(response.event_count):
+                ts, seq = int(response.shock_timestamps[event].view(np.int64)), int(response.shock_sequences[event])
+                strength = response.strengths[str(rule)].value(int(sides[row])*response.event_count+event)
+                trigger = int(response.trigger_order_ids[event])
+                if ts < max(int(actions[row])-1000000, 0) or ts > actions[row] or seq >= sequences[row]:
+                    continue
+                if strength <= 0 or trigger in (old[row], new[row]):
+                    continue
+                value = strength*_response_time_kernel_hybrid_exact(shock_ts_ns=ts, action_ts_ns=int(actions[row]),
+                    shock_seq=seq, action_seq=int(sequences[row]), theta_wall_seconds=kernel.theta_wall_seconds,
+                    theta_events=kernel.theta_events, p=kernel.p, boundary_start_ts_ns=0, boundary_end_ts_ns=10**10)
+                if value > best or (value == best and seq > response.shock_sequences[expected_i[rule, row]]):
+                    best = value
+                    expected_i[rule, row], expected_f[rule, row] = event, value
+    with pair_native_execution(native_settings):
+        index = NativeResponseIndex(response, kernel, None, None, cache_budget=65536)
+        first = index.query(actions, sequences, sides, old, new, (0, 1, 2))
+        second = index.query(actions, sequences, sides, old, new, (0, 1, 2))
+        index.close()
+    np.testing.assert_array_equal(first[4], expected_i)
+    comparison = frame_tolerance_comparison(pd.DataFrame(expected_f.T), pd.DataFrame(first[2].T))
+    assert comparison['passed'], comparison
+    for a, b in zip(first[:5], second[:5]):
+        np.testing.assert_array_equal(a.view(np.uint8), b.view(np.uint8))
+
+
 def test_native_response_query_memory_and_invalid_axes_are_rejected(native_settings):
     from algobench.formal_pair_native import NativeResponseIndex
     evaluator, kernel = response_query_fixture()

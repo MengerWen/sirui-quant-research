@@ -249,6 +249,51 @@ struct ResponseIndex {
             *response_time_value(p.timestamps[event], ts, p.sequences[event], seq,
                 p.wall_scale, p.event_scale, p.power, p.boundary_start, p.boundary_end);
     }
+    std::pair<std::int64_t, std::int64_t> bounds(std::int64_t ts, std::int64_t seq) const {
+        const auto lower = std::max(static_cast<__int128>(ts)-p.lookback, static_cast<__int128>(p.evidence_start));
+        const auto safe = static_cast<std::int64_t>(std::clamp(lower,
+            static_cast<__int128>(std::numeric_limits<std::int64_t>::min()),
+            static_cast<__int128>(std::numeric_limits<std::int64_t>::max())));
+        return {std::lower_bound(p.timestamps, p.timestamps+p.events, safe)-p.timestamps,
+            std::min(std::upper_bound(p.timestamps, p.timestamps+p.events, ts)-p.timestamps,
+                std::lower_bound(p.sequences, p.sequences+p.events, seq)-p.sequences)};
+    }
+    std::int64_t generic_range(std::int64_t left, std::int64_t right, std::int64_t ts, std::int64_t seq,
+                               std::int64_t side, std::int64_t rule,
+                               bool exclude, std::int64_t cancel, std::int64_t replacement) const {
+        std::int64_t winner = -1;
+        double maximum = -std::numeric_limits<double>::infinity();
+        for (auto event = left; event < right; ++event) {
+            if (!(strengths[rule].at(side*p.events+event) > 0) || (exclude && excluded(event, cancel, replacement))) continue;
+            const auto raw = score(event, ts, seq, side, rule);
+            if (raw > maximum || (raw == maximum && winner >= 0 && p.sequences[event] > p.sequences[winner])) {
+                maximum = raw; winner = event;
+            }
+        }
+        return winner;
+    }
+    std::pair<std::int64_t, double> query_rule(std::int64_t left, std::int64_t right,
+            std::int64_t ts, std::int64_t seq, std::int64_t side, std::int64_t rule,
+            std::int64_t cancel, std::int64_t replacement, std::int64_t* counters = nullptr) {
+        std::int64_t winner = -1;
+        double raw = 0;
+        const bool weighted_mode = p.weighted_values && p.power == 1 && ts%1000 == 0;
+        if (cached(ts, seq, side, rule, winner, raw)) { if (counters) ++counters[0]; }
+        else {
+            if (counters) ++counters[1];
+            winner = weighted_mode ? range(left, right, side, rule)
+                : generic_range(left, right, ts, seq, side, rule, false, cancel, replacement);
+            raw = score(winner, ts, seq, side, rule);
+            remember(ts, seq, side, rule, winner, raw);
+        }
+        if (excluded(winner, cancel, replacement)) {
+            if (counters) ++counters[2];
+            winner = weighted_mode ? excluding_range(left, right, side, rule, cancel, replacement)
+                : generic_range(left, right, ts, seq, side, rule, true, cancel, replacement);
+            raw = score(winner, ts, seq, side, rule);
+        }
+        return {winner, raw};
+    }
 };
 
 struct CandidateGates { double values[5]; std::uint32_t flags; };
@@ -1178,7 +1223,8 @@ int pair_response_index_create(const ResponseIndexConfig* config, void** output)
         const auto& p = *config;
         if (p.events < 0 || p.rules < 0 || p.blocks < 0 || p.levels < 0 || p.block_size <= 0
             || (p.index_width != 4 && p.index_width != 8) || p.lookback < 0 || p.cache_budget < 0
-            || !(p.wall_scale > 0 && p.event_scale > 0 && p.power == 1))
+            || !(std::isfinite(p.wall_scale) && p.wall_scale > 0 && std::isfinite(p.event_scale) && p.event_scale > 0
+                && std::isfinite(p.power) && p.power > 0))
             throw std::invalid_argument("invalid native response index configuration");
         if (p.blocks != (p.events+p.block_size-1)/p.block_size)
             throw std::invalid_argument("native response block count differs from event axis");
@@ -1205,14 +1251,7 @@ int pair_response_index_query(void* handle, std::int64_t rows, std::int64_t rule
                 throw std::invalid_argument("response query rule outside index");
         for (std::int64_t row = 0; row < rows; ++row) {
             const auto ts = input[0][row], seq = input[1][row];
-            const auto lower = std::max(static_cast<__int128>(ts)-p.lookback,
-                static_cast<__int128>(p.evidence_start));
-            const auto safe_lower = static_cast<std::int64_t>(std::clamp(lower,
-                static_cast<__int128>(std::numeric_limits<std::int64_t>::min()),
-                static_cast<__int128>(std::numeric_limits<std::int64_t>::max())));
-            const auto left = std::lower_bound(p.timestamps, p.timestamps+p.events, safe_lower)-p.timestamps;
-            const auto right = std::min(std::upper_bound(p.timestamps, p.timestamps+p.events, ts)-p.timestamps,
-                std::lower_bound(p.sequences, p.sequences+p.events, seq)-p.sequences);
+            const auto [left, right] = index.bounds(ts, seq);
             bounds[row] = left; bounds[rows+row] = right;
             if (sides[row] < 0 || sides[row] > 1) throw std::invalid_argument("invalid response query side");
             for (std::int64_t selected = 0; selected < rules; ++selected) {
@@ -1220,18 +1259,9 @@ int pair_response_index_query(void* handle, std::int64_t rows, std::int64_t rule
                 std::int64_t winner = -1;
                 double score = 0;
                 if (active[row]) {
-                    if (index.cached(ts, seq, sides[row], rule, winner, score)) ++counters[0];
-                    else {
-                        ++counters[1];
-                        winner = index.range(left, right, sides[row], rule);
-                        score = index.score(winner, ts, seq, sides[row], rule);
-                        index.remember(ts, seq, sides[row], rule, winner, score);
-                    }
-                    if (index.excluded(winner, input[2][row], input[3][row])) {
-                        ++counters[2];
-                        winner = index.excluding_range(left, right, sides[row], rule, input[2][row], input[3][row]);
-                        score = index.score(winner, ts, seq, sides[row], rule);
-                    }
+                    const auto hit = index.query_rule(left, right, ts, seq, sides[row], rule,
+                        input[2][row], input[3][row], counters);
+                    winner = hit.first; score = hit.second;
                 }
                 winners[at] = winner; raw[at] = score;
                 shock_sequences[at] = winner >= 0 ? p.sequences[winner] : -1;

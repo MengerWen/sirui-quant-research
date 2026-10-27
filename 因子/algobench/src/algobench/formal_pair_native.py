@@ -580,15 +580,19 @@ class NativeResponseIndex:
 
         events = int(response.event_count)
         rules = len(response.block_index.rule_columns)
-        levels = np.asarray(sparse_levels)
-        if levels.dtype not in (np.dtype('int32'), np.dtype('int64')) or levels.ndim != 4:
-            raise ValueError('native response sparse index has invalid storage')
         blocks = (events+response.block_index.block_size-1)//response.block_index.block_size
         count = max(blocks.bit_length(), 1) if blocks else 0
-        if levels.shape != (count, 2, rules, blocks):
-            raise ValueError('native response sparse index has invalid shape')
-        if np.any(levels < -1) or np.any(levels >= events):
-            raise ValueError('native response sparse winners are outside event axis')
+        if (weighted_values is None) != (sparse_levels is None):
+            raise ValueError('native weighted response index requires both value and sparse axes')
+        weighted = weighted_values is not None
+        if weighted:
+            levels = np.asarray(sparse_levels)
+            if levels.dtype not in (np.dtype('int32'), np.dtype('int64')) or levels.ndim != 4:
+                raise ValueError('native response sparse index has invalid storage')
+            if levels.shape != (count, 2, rules, blocks):
+                raise ValueError('native response sparse index has invalid shape')
+            if np.any(levels < -1) or np.any(levels >= events):
+                raise ValueError('native response sparse winners are outside event axis')
         descriptors = []
         for column in response.block_index.rule_columns:
             strength = response.strengths[column]
@@ -610,25 +614,31 @@ class NativeResponseIndex:
         timestamps = response.shock_timestamps.view(np.int64)
         sequences = response.shock_sequences
         offsets = response.trigger_offsets
+        if weighted and (kernel.p != 1 or np.any(timestamps%1000 != 0)):
+            raise ValueError('native weighted response index requires p=1 and microsecond shock timestamps')
         if (len(offsets) != events+1 or offsets[0] != 0 or np.any(offsets[1:] < offsets[:-1])
             or offsets[-1] != len(response.trigger_order_ids)
             or np.any(timestamps[1:] < timestamps[:-1]) or np.any(sequences[1:] < sequences[:-1])):
             raise ValueError('native response index axes or trigger CSR are invalid')
         config = _ResponseIndexConfig(events, rules, blocks, count, response.block_index.block_size,
-            levels.dtype.itemsize, response.kernel_boundary_start_ts_ns, response.kernel_boundary_end_ts_ns,
+            levels.dtype.itemsize if weighted else 8, response.kernel_boundary_start_ts_ns, response.kernel_boundary_end_ts_ns,
             response.evidence_start_ts_ns, round(response.response_lookback_seconds*1_000_000_000), cache_budget,
             kernel.theta_wall_seconds, kernel.theta_events, kernel.p,
             borrow(timestamps, np.int64, (events,)), borrow(sequences, np.int64, (events,)),
             borrow(offsets, np.int64, (events+1,)),
             borrow(response.trigger_order_ids, np.int64, (len(response.trigger_order_ids),)),
-            borrow(levels, levels.dtype, (count, 2, rules, blocks)),
-            borrow(weighted_values, np.float64, (2, rules, events)), ct.cast(descriptor_array, _P))
+            borrow(levels, levels.dtype, (count, 2, rules, blocks)) if weighted else None,
+            borrow(weighted_values, np.float64, (2, rules, events)) if weighted else None, ct.cast(descriptor_array, _P))
         self._handle = _P()
+        self._borrowers = 0
         self.native.check(self.native.library.pair_response_index_create(ct.byref(config), ct.byref(self._handle)))
         self._release = weakref.finalize(self, self.native.library.pair_response_index_destroy, self._handle)
 
     def close(self):
+        if self._borrowers:
+            raise RuntimeError('native response index is leased to a reducer')
         self._release()
+        self._keep.clear()
 
     def retained_bytes(self):
         return self.native.library.pair_response_index_retained(self._handle) if self._release.alive else 0
