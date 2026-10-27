@@ -1,0 +1,4 @@
+Running as unit: guard-pair-engine-fused-catchup-r27-1561aaf8.scope; invocation ID: a4e9ae27a32e4b34b94f1a882c713710
+/tmp/wangly-pair-engine-20261027/native-build-r27/BUILD.json
+........................................................                 [100%]
+56 passed, 193 deselected in 10.40s
