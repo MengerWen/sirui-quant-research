@@ -241,3 +241,14 @@ def test_bbo_individual_collector_matches_python(native_settings, own):
         actual.consume(_pairs())
     assert frame_tolerance_comparison(pd.DataFrame(reference.best.T), pd.DataFrame(actual.best.T))['passed']
     assert reference.positive_count == actual.positive_count
+
+
+@pytest.mark.parametrize('edge,event', [([-1], [0]), ([0], [-1]), ([100], [0]), ([0], [100])])
+def test_bbo_native_checks_window_positions_before_dereferencing(native_settings, edge, event):
+    import algobench.formal_bbo_matching as matching
+    from algobench.formal_pair_native import reduce_bbo_support
+    from test_formal_bbo_matching import _fixture, _pairs, PARAMS
+    collector = matching.BboResponseCollector(_fixture(), replace(PARAMS, lambda42=0.), support_only=True)
+    actions, amplitudes = collector.inputs.prepare_zero_penalty_actions(_pairs(), collector.params)
+    with pair_native_execution(native_settings), pytest.raises(RuntimeError, match='outside their axes'):
+        reduce_bbo_support((collector,), actions, edge, event, (amplitudes,))

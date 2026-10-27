@@ -173,7 +173,7 @@ int pair_filter_window(std::int64_t groups, const std::int64_t* starts,
     });
 }
 
-int pair_bbo_support(std::int64_t rows, std::int64_t events, std::int64_t variants,
+int pair_bbo_support(std::int64_t rows, std::int64_t events, std::int64_t groups, std::int64_t variants,
                      const std::int64_t* edge, const std::int64_t* event,
                      const std::int64_t* const* event_i, const double* const* event_f,
                      const std::uint8_t* changed, const std::int64_t* const* action_i,
@@ -185,6 +185,9 @@ int pair_bbo_support(std::int64_t rows, std::int64_t events, std::int64_t varian
         *eligible = 0;
         for (std::int64_t i = 0; i < rows; ++i) {
             const auto group = edge[i], position = event[i];
+            if (static_cast<std::uint64_t>(group) >= static_cast<std::uint64_t>(groups)
+                || static_cast<std::uint64_t>(position) >= static_cast<std::uint64_t>(events))
+                throw std::invalid_argument("native BBO window positions are outside their axes");
             const bool buying = buy[group] != 0;
             if (!(((changed[position] != 0) == buying) == (own != 0)
                 && (buying ? action_f[0][group] < event_f[1][position] : action_f[0][group] > event_f[0][position])

@@ -108,7 +108,7 @@ class NativePairLibrary:
         self.library.pair_score_many.argtypes = [_I, _I, ct.POINTER(_Signature), ct.POINTER(_P), _P, _P, _P, _I]
         self.library.pair_local_best.argtypes = [_I, _I, _P, _P, _P, _P, _P, _P, _I]
         self.library.pair_filter_window.argtypes = [_I] + [_P]*11 + [_I, _I, ct.c_double, _I, _P, _P, _P]
-        self.library.pair_bbo_support.argtypes = [_I]*3 + [_P]*8 + [_I] + [ct.c_double]*3 + [_P]*3
+        self.library.pair_bbo_support.argtypes = [_I]*4 + [_P]*8 + [_I] + [ct.c_double]*3 + [_P]*3
         for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window', 'pair_bbo_support'):
             getattr(self.library, name).restype = ct.c_int
 
@@ -267,8 +267,6 @@ def reduce_bbo_support(collectors, actions, edge, event, amplitudes):
     workspace += sum(len(pair[kind][0])*8 for pair in amplitudes for kind in (0, 1))
     if workspace > current_pair_native_execution().maximum_workspace_bytes:
         raise MemoryError('native BBO workspace exceeds the configured bound')
-    if np.any(edge < 0) or np.any(edge >= groups) or np.any(event < 0) or np.any(event >= events):
-        raise ValueError('native BBO window positions are outside their axes')
     keep = [edge, event]
     def pointers(values):
         keep.extend(values)
@@ -307,7 +305,7 @@ def reduce_bbo_support(collectors, actions, edge, event, amplitudes):
         states.append(_BboVariant(*native_amplitudes, _pointer(best)))
     state = (_BboVariant * len(states))(*states)
     positive, eligible = np.empty(len(states), np.int64), np.empty(1, np.int64)
-    native.check(native.library.pair_bbo_support(len(edge), events, len(states), _pointer(edge), _pointer(event),
+    native.check(native.library.pair_bbo_support(len(edge), events, groups, len(states), _pointer(edge), _pointer(event),
         event_i, event_f, _pointer(changed), action_i, action_f, _pointer(buy), int(first.own),
         params.theta_wall_seconds, params.theta_events, params.p, ct.byref(state), _pointer(positive), _pointer(eligible)))
     return positive, int(eligible[0])
