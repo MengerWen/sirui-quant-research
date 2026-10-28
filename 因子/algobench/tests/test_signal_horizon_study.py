@@ -84,6 +84,11 @@ def test_complete_synthetic_study_includes_all_states_groups_and_independent_che
     assert json.loads((output / "k3.json").read_text())["passed"]
     assert set(pd.read_csv(output / "k2-daily.csv").columns) >= {"end_A", "start_A", "A"}
     assert len(list((output / "exit_prices").glob("*.parquet"))) == 3
+    coverage = pd.read_csv(output / "price_coverage.csv")
+    assert set(coverage.exit) == set(EXIT_TIMES)
+    assert coverage.priced_stock_days.eq(60).all()
+    assert coverage.fallback_count.eq(0).all()
+    assert coverage.fallback_fraction.eq(0).all()
     (root / "stocks" / (dates[0] + ".parquet")).write_bytes(b"bad")
     with pytest.raises(ValueError, match="content mismatch"):
         study.verify_dataset(root)

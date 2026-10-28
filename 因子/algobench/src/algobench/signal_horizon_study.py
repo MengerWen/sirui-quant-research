@@ -227,6 +227,10 @@ def analyze(*, signal: Path, root: Path, output: Path, revision: str) -> dict:
         print(json.dumps(dict(date=day, wall_seconds=time.perf_counter() - stamp, missing_entry=diagnostic["missing_entry"])), flush=True)
     full = pd.concat(daily, ignore_index=True)
     full.to_parquet(output / "daily_metrics.parquet", index=False, compression="zstd")
+    coverage = full.drop_duplicates(["date", "exit"]).groupby(["exit", "minutes"], as_index=False).agg(
+        fallback_count=("fallback_count", "sum"), priced_stock_days=("N", "sum"))
+    coverage["fallback_fraction"] = coverage["fallback_count"] / coverage["priced_stock_days"]
+    coverage.sort_values("minutes").to_csv(output / "price_coverage.csv", index=False)
     summary = summarize_daily(full)
     summary.to_csv(output / "summary.csv", index=False)
     grouping = pd.concat(groups, ignore_index=True)
