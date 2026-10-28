@@ -537,7 +537,8 @@ def _retained_payload_bytes(value: object, seen: set[int] | None = None) -> int:
         return 0
     seen.add(identity)
     if isinstance(value, pd.DataFrame):
-        return int(value.memory_usage(index=True, deep=True).sum())
+        frame = pd.DataFrame(value, copy=False) if value.attrs else value
+        return int(frame.memory_usage(index=True, deep=True).sum())
     if isinstance(value, pd.Series):
         return int(value.memory_usage(index=True, deep=True))
     if pa is not None and isinstance(value, (pa.Table, pa.RecordBatch)):

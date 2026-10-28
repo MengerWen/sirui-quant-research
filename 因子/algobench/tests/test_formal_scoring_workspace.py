@@ -215,3 +215,27 @@ def test_retained_bytes_does_not_walk_large_scalar_mappings():
     retained = workspace.retained_bytes_by_cache()
 
     assert retained["order_projection"] > 0
+
+
+def test_retained_dataframe_bytes_exclude_metadata_without_copying_it():
+    import numpy as np
+
+    class Metadata:
+        def __deepcopy__(self, memo):
+            raise AssertionError('cache payload statistics copied metadata')
+
+    indices = [pd.RangeIndex(2), pd.Index(['a', 'b']),
+        pd.MultiIndex.from_tuples([('a', 1), ('b', 2)])]
+    columns = [{'value': np.array([1., np.nan]), 'label': ['a', 'longer']},
+        {'value': pd.array([1, None], dtype='Int64')},
+        {'value': pd.Categorical(['a', 'b'])}]
+    for index in indices:
+        for data in columns:
+            expected = int(pd.DataFrame(data, index=index).memory_usage(index=True, deep=True).sum())
+            frame = pd.DataFrame(data, index=index)
+            metadata = Metadata()
+            frame.attrs['source'] = metadata
+            workspace = ScoringWorkspace()
+            workspace.store('matching', 'stock', frame)
+            assert workspace.retained_bytes_by_cache()['matching'] == expected
+            assert frame.attrs['source'] is metadata
