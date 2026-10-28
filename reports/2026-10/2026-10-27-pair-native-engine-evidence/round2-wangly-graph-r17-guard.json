@@ -1,0 +1,225 @@
+{
+  "argv": [
+    "/bin/bash",
+    "-c",
+    "set -eu\npython scripts/build_pair_native.py --output-root \"$PWD/build-r17\"\nexport PAIR_NATIVE_TEST_BUILD=\"$PWD/build-r17/BUILD.json\"\npython -m pytest -q scripts/tests/test_pair_native_round2.py 因子/algobench/tests/test_formal_pair_native.py::test_fused_native_bbo_preserves_complete_graph_supports_counts_and_final_matching 因子/algobench/tests/test_formal_pair_native.py::test_fused_bbo_repeated_order_cancellations_preserve_cache_disabled_bits 因子/algobench/tests/test_formal_pair_native.py::test_native_stock_fixed_partitions_preserve_groups_bursts_and_thread_bits 因子/algobench/tests/test_formal_pair_native.py::test_streamed_bbo_partitions_preserve_sources_hashes_groups_and_thread_bits\npython scripts/benchmark_pair_native_round2.py --market szse --date 2024-10-10 --code 300059 --runtime \"$PWD/parameter-sources/runtime.json\" --parameter-sources \"$PWD/parameter-sources\" --build-manifest \"$PWD/build-r17/BUILD.json\" --output \"$PWD/300059-r17.json.gz\" --hot \"$PWD/300059-r17\" --expected-revision 18520dc8560d40e4b93fb9980fc1306f65000ada --profile-only --reuse-reference \"$PWD/300059-r11.json.gz\"\n"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 1674.5392172466964,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/bin/bash",
+      "-c",
+      "set -eu\npython scripts/build_pair_native.py --output-root \"$PWD/build-r17\"\nexport PAIR_NATIVE_TEST_BUILD=\"$PWD/build-r17/BUILD.json\"\npython -m pytest -q scripts/tests/test_pair_native_round2.py 因子/algobench/tests/test_formal_pair_native.py::test_fused_native_bbo_preserves_complete_graph_supports_counts_and_final_matching 因子/algobench/tests/test_formal_pair_native.py::test_fused_bbo_repeated_order_cancellations_preserve_cache_disabled_bits 因子/algobench/tests/test_formal_pair_native.py::test_native_stock_fixed_partitions_preserve_groups_bursts_and_thread_bits 因子/algobench/tests/test_formal_pair_native.py::test_streamed_bbo_partitions_preserve_sources_hashes_groups_and_thread_bits\npython scripts/benchmark_pair_native_round2.py --market szse --date 2024-10-10 --code 300059 --runtime \"$PWD/parameter-sources/runtime.json\" --parameter-sources \"$PWD/parameter-sources\" --build-manifest \"$PWD/build-r17/BUILD.json\" --output \"$PWD/300059-r17.json.gz\" --hot \"$PWD/300059-r17\" --expected-revision 18520dc8560d40e4b93fb9980fc1306f65000ada --profile-only --reuse-reference \"$PWD/300059-r11.json.gz\"\n"
+    ],
+    "end_epoch": 1793215858.8469093,
+    "exit_code": 0,
+    "raw_wall_seconds": 1674.539117662236,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1793214184.3077888
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-28T19:31:00.693821Z",
+  "exit_code": 0,
+  "git_revision": "18520dc8560d40e4b93fb9980fc1306f65000ada",
+  "guard_error": null,
+  "hostname": "dataserver-2",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "pair-r2-graph-r17",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+    "peak_bytes": 52383854592
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.46 avg60=1.70 avg300=1.40 total=55658999457\nfull avg10=0.46 avg60=1.70 avg300=1.40 total=55319844979",
+    "start": "some avg10=0.00 avg60=0.02 avg300=0.05 total=55650377601\nfull avg10=0.00 avg60=0.02 avg300=0.05 total=55311225264"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 1.0004487168418559,
+    "cpu_system_seconds": 298.787712,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 1676.716797,
+    "cpu_user_seconds": 1377.929084,
+    "io_read_bytes": 32952320,
+    "io_read_operations": 59388,
+    "io_write_bytes": 1532,
+    "io_write_operations": 44174,
+    "memory_current_end_bytes": 24956928,
+    "memory_peak_bytes": 40298680320,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 1675.9647633843124
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 40298680320,
+  "scope_unit": "guard-pair-r2-graph-r17-4a579b32.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-28T19:03:03.255653Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 1675.9647633843124,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-29T08:57:00+08:00",
+        "missing_started": "2026-10-29T08:52:00+08:00",
+        "thaw": "2026-10-29T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1007/sirui-trading-events/guard-pair-r2-graph-r17-4a579b32.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 7.4e-05,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 60138783,
+      "marks": 27,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 1625573133
+    },
+    "enabled": true,
+    "idle_seconds": 2.6981589011847973,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-28T19:30:57.446798Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 7200.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

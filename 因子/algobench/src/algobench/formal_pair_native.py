@@ -221,8 +221,6 @@ class NativePairLibrary:
         self.library.pair_partition_run.argtypes = [_P]
         self.library.pair_partition_stream.argtypes = [_P, _P, _I]
         self.library.pair_partition_advance.argtypes = [_P, _I, _P]
-        self.library.pair_partition_flush_required.argtypes = [_P]
-        self.library.pair_partition_flush_required.restype = ct.c_int64
         self.library.pair_partition_flush_bbo.argtypes = [_P, _P]
         for name in ('pair_partition_stream','pair_partition_advance','pair_partition_flush_bbo'):
             getattr(self.library,name).restype = ct.c_int
