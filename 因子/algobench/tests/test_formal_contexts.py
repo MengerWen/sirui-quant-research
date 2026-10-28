@@ -13,6 +13,38 @@ from algobench.formal_contexts import (
 DAY = "2026-04-01"
 
 
+def test_event_axis_uses_the_maximum_finite_positive_jump_at_each_integer_position():
+    from algobench.formal_contexts import _build_event_axis
+
+    impacts = pd.DataFrame({
+        'shock_event_pos': [0, 0.9, -0.9, 1.9, 2, 2, 3, 3, 39, 40,
+            np.nan, np.inf, -np.inf, 1.e30, -1.e30, 2. ** 63, -(2. ** 63)],
+        'volatility_jump_strength': [0.2, 0.7, 0.8, 0.4, -1., -0., np.nan, np.inf, 0.6, 0.9,
+            0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9],
+    })
+    axis = _build_event_axis(_event_prestate(), impacts)
+    expected = np.zeros(40)
+    expected[[0, 1, 39]] = [0.8, 0.4, 0.6]
+    np.testing.assert_array_equal(axis.jump_strength.view(np.uint64), expected.view(np.uint64))
+    assert not axis.jump_strength.flags.writeable
+
+
+@pytest.mark.parametrize('positions, expected', [([], []), ([2**54, 2**54 + 4], [0.7, 0.7]),
+    ([np.iinfo(np.int64).min], [0.7]), ([np.iinfo(np.int64).max], [0.0])])
+def test_event_axis_jump_alignment_keeps_exact_int64_positions_and_empty_axes(positions, expected):
+    from algobench.formal_contexts import _build_event_axis
+
+    events = _event_prestate(len(positions))
+    if not positions:
+        events = _event_prestate().iloc[:0].copy()
+    events['event_pos'] = np.asarray(positions, dtype=np.int64)
+    impacts = pd.DataFrame({'shock_event_pos': np.asarray(positions, dtype=np.float64),
+        'volatility_jump_strength': np.full(len(positions), 0.7)})
+    axis = _build_event_axis(events, impacts)
+    np.testing.assert_array_equal(axis.positions, np.asarray(positions, dtype=np.int64))
+    np.testing.assert_array_equal(axis.jump_strength, np.asarray(expected, dtype=float))
+
+
 def _event_prestate(count: int = 40) -> pd.DataFrame:
     rows: list[dict[str, object]] = []
     bid = 100

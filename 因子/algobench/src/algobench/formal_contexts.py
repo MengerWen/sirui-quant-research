@@ -802,13 +802,15 @@ def _build_event_axis(
             market_impacts["shock_event_pos"], errors="coerce"
         ).to_numpy(dtype=np.float64)
         strengths = _numeric(market_impacts["volatility_jump_strength"])
-        grouped: dict[int, float] = {}
-        for event_position, strength in zip(impact_positions, strengths, strict=True):
-            if math.isfinite(event_position) and math.isfinite(strength):
-                key = int(event_position)
-                grouped[key] = max(grouped.get(key, 0.0), float(strength))
-        for offset, event_position in enumerate(positions):
-            jump[offset] = grouped.get(int(event_position), 0.0)
+        # The zero-initialized maximum ignores nonpositive strengths, including -0.
+        valid = (np.isfinite(impact_positions) & np.isfinite(strengths) & (strengths > 0.0)
+            & (impact_positions >= -(2. ** 63)) & (impact_positions < 2. ** 63))
+        requested = impact_positions[valid].astype(np.int64)
+        offsets = np.searchsorted(positions, requested)
+        inside = offsets < len(positions)
+        matched = np.zeros(len(offsets), dtype=bool)
+        matched[inside] = positions[offsets[inside]] == requested[inside]
+        np.maximum.at(jump, offsets[matched], strengths[valid][matched])
     readonly_arrays = (
         positions,
         timestamps_ns,

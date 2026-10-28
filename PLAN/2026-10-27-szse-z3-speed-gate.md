@@ -16,6 +16,8 @@
 
 ## 顺序与验收
 
+后续两个组件候选分别评核、提交。上下文复用 `_build_event_axis` 的已排序 int64 轴和 `_numeric` 转换，以 searchsorted / maximum.at 汇总有限正冲击，保留 Python int 对分数位置的截断、重复位置最大值和缺失语义；不改 `_EventAxis` 字段。当前单股事件轴占 0.02919 插桩墙钟秒；32,768 轴、65,536 冲击的组件为约 0.030→0.0049 CPU 秒，16 组逐位相同。缓存内存统计复用身份模块已采用的无 attrs DataFrame 列视图，仅替换 `_retained_payload_bytes` 的 pandas 统计接收者；原数值、索引、深度统计与源 attrs 保持不变。当前单股 `retained_bytes_by_cache` 为 0.04601 插桩墙钟秒；300 个带元数据帧的相同字节统计为 0.55→0.13 CPU 秒，8 个 dtype/属性案例相同。均不新增持久输入或跨股缓存；先跑已有上下文、缓存统计及边界测试，服务器补另一市场的最小等价检查，三日联合测量时不分摊单项全期收益。
+
 数值短序列身份候选复用 `numeric_sequence_column_hashes` 和 `formal_numeric_cell_hash.numeric_sequence_hashes` 的已验收 v1 编码，不另写哈希算法。当前单股 pstats 的 `_hashable_numeric_sequences` 两次共 0.0492/2.0865 插桩墙钟秒，仍在逐列表检查 Python 元素并 struct.pack；已有原生前缀入口能处理同一 int64/float64 序列，但通用对象列没有接入。扩展只接受普通 list/tuple、整列相同的 Python int 或 float 元素、每行至多 20 个值；按原 32,768 行块展平、构造有界列数组，立即送入同一原生编码。混合元素、子类、布尔、缺失单元格和 int64 溢出继续原规范化入口，输出协议仍为 v1。最大瞬时数组按 32 MiB/worker 估计，不落原始行、不留跨股缓存。先对照逐单元格规范 JSON 的哈希、缺失与行投影，组件计时后再决定三日验证。
 
 同股计划复用候选：`current-stock-profile-000001-r02` 的 `ReplayPlan.from_events` 两次分别由 `build_event_prestate`（0.1278 插桩墙钟秒）和 `formal_engine.build_impacts`（0.1183 秒）调用。后者只经 `formal_impacts.queue_evidence` 消费 `initial_quantity` 与 `has_visible_add`，不读取回放状态机。现有 `SharedDepthReplay` 的计划绑定完整原事件身份，消费一次后释放；不能把它用作跨调用的通用缓存。拟用 `build_event_prestate` 验证后的一次性回调把本股已验证计划交回同一个 artifact builder，仅供 observable/cutoff 版本的市场冲击使用；不把计划塞进 pandas attrs，不共享到下一股或下一次引擎调用。可见投影会删即时撤余、截短申报量，所以先按 retained order 行对照两列队列证据，覆盖成交完结、即时残余、末尾截断、多档及大整数身份；本机 16 组已逐位通过。复用还要求 09:35 截止和投影来源绑定一致；存在初始成交、残量且初始片段止于投影末尾序号时，队列是否公开仍由原建计划入口决定。完整市场冲击测试覆盖末尾部分成交和投影移除闭合见证，其他类别保持原建计划路径；三日审计继续验收。
