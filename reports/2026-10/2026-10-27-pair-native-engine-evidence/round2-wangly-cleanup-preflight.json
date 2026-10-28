@@ -1,0 +1,23 @@
+{
+  "schema": "pair-native-round2-cleanup-preflight-v1",
+  "utc": "2026-10-28T19:57:39Z",
+  "root": "/tmp/wangly-pair-engine-r2-20261028",
+  "plan_sha256": "155e1584e264156fa91a39a0aeca00942878130edf65a20490800e34b72ec27f",
+  "files": 5296,
+  "untracked_files": 2012,
+  "untracked_bytes": 207069075,
+  "references": [],
+  "protected_denials": [
+    [
+      "531847",
+      "systemd"
+    ],
+    [
+      "531849",
+      "(sd-pam)"
+    ]
+  ],
+  "source_in_remote_main": true,
+  "tracked_clean": true,
+  "symlink_policy": "仅 pytest 内部 current 链接，删除链接本身，不跟随目标"
+}

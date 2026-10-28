@@ -1,0 +1,15 @@
+本文件仅记录被工具在创建进程前拒绝的命令，未执行。
+
+$ErrorActionPreference = 'Stop'
+$planPath = 'D:\MG\pair-native-engine-20261027\reports\2026-10\2026-10-27-pair-native-engine-evidence\round2-local-cleanup-plan.json'
+$plan = Get-Content -LiteralPath $planPath -Raw | ConvertFrom-Json
+foreach ($entry in $plan.files) { $item=Get-Item -LiteralPath $entry.path; if (-not $item.FullName.StartsWith($plan.workspace+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'workspace boundary' }; if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'link boundary' }; if ($item.Length -ne $entry.bytes -or $item.LastWriteTimeUtc.Ticks -ne $entry.mtimeTicks -or (Get-FileHash -LiteralPath $entry.path -Algorithm SHA256).Hash.ToLowerInvariant() -ne $entry.sha256) { throw ('changed file '+$entry.path) } }
+foreach ($entry in $plan.files) { Remove-Item -LiteralPath $entry.path }
+foreach ($directory in ($plan.directories | Sort-Object { $_.Length } -Descending)) { if (@(Get-ChildItem -LiteralPath $directory -Force).Count -eq 0) { Remove-Item -LiteralPath $directory } }
+$remaining = @($plan.files | Where-Object { Test-Path -LiteralPath $_.path })
+if ($remaining.Count -gt 0) { throw 'cleanup incomplete' }
+[PSCustomObject]@{removedFiles=$plan.files.Count;logicalBytes=$plan.logical_bytes;remainingFiles=$remaining.Count;worktreeRetained=(Test-Path -LiteralPath $plan.workspace);forced=$false} | ConvertTo-Json
+
+工具返回：exec_command failed: CreateProcess Rejected; rejected: blocked by policy。
+没有具体匹配规则或自动审批记录。当前 approval_policy=never，默认权限和策略未更改。
+后续将该命令作为 Python 字符串写入审计记录的 shell 请求也在创建进程前被同一工具策略拒绝；该请求只写文档和校验文件，不含实际删除调用。审计文本最终通过文件补丁保存，没有重试删除。

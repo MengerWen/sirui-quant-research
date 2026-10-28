@@ -1,0 +1,38 @@
+{
+  "schema": "pair-native-round2-final-closeout-v1",
+  "account": "wangly",
+  "utc": "2026-10-28T20:02:14Z",
+  "server_worktree_absent": true,
+  "server_worktree_registration_absent": true,
+  "closeout_stage_absent": true,
+  "retained": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/pair-native-engine-20261027/round2-retained-20261029/evidence.tar.gz",
+      "bytes": 10724672,
+      "sha256": "6e0519796853704cf1fa450885130add04153d0698c83c1f8761a3f45ea13bf5"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/pair-native-engine-20261027/round2-retained-20261029/retention-receipt.json",
+      "bytes": 907,
+      "sha256": "bfec971baf55b754bd799ecda5b32672ee39b8017a9de5d0f09e0651d341b4f4"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/pair-native-engine-20261027/round2-retained-20261029/cleanup-plan.json.gz",
+      "bytes": 314421,
+      "sha256": "155e1584e264156fa91a39a0aeca00942878130edf65a20490800e34b72ec27f"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/pair-native-engine-20261027/round2-retained-20261029/cleanup-preflight.json",
+      "bytes": 593,
+      "sha256": "8e31121528a78cc82884fc7fd385dd4282cf9e73c168426eacc20332cb845043"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/pair-native-engine-20261027/round2-retained-20261029/cleanup-result.json",
+      "bytes": 2292,
+      "sha256": "5f6bd673d153dd362137dca0d32b898a03c587ef5a7fcd1994bb24603e3ad380"
+    }
+  ],
+  "retained_total_bytes": 11042885,
+  "review_by": "2026-11-28",
+  "canonical_runtime_head": "02feea21c6c67308e1de623ed5fea5ab34ee7301"
+}

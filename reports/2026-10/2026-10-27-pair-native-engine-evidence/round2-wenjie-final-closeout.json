@@ -1,0 +1,38 @@
+{
+  "schema": "pair-native-round2-final-closeout-v1",
+  "account": "wenjie",
+  "utc": "2026-10-28T20:02:13Z",
+  "server_worktree_absent": true,
+  "server_worktree_registration_absent": true,
+  "closeout_stage_absent": true,
+  "retained": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/round2-retained-20261029/evidence.tar.gz",
+      "bytes": 1135461,
+      "sha256": "c0bb69cc3eebed0f30512352938e45142d82be7d9cf615bb900bef5f236b2b24"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/round2-retained-20261029/retention-receipt.json",
+      "bytes": 906,
+      "sha256": "d449c9127830c7b16611591f3894dd2c713de374b280d63e1918538fb030436f"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/round2-retained-20261029/cleanup-plan.json.gz",
+      "bytes": 315962,
+      "sha256": "63e3209e5c93ccaebe914d4331a17a234db23b6c3d6b8f1afdea3bee3d3fbf60"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/round2-retained-20261029/cleanup-preflight.json",
+      "bytes": 591,
+      "sha256": "48d1b17eab928fbe18a8576aab6eafba3a609a0ca9ca50ee0148631b6a005772"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/round2-retained-20261029/cleanup-result.json",
+      "bytes": 2353,
+      "sha256": "69ce03aadb287de995493906952177b16fd5c8a7dbb014c184d5a37ce9de314b"
+    }
+  ],
+  "retained_total_bytes": 1455273,
+  "review_by": "2026-11-28",
+  "canonical_runtime_head": "90dbdac9f3db3db644ba32b2913408968c26cf61"
+}

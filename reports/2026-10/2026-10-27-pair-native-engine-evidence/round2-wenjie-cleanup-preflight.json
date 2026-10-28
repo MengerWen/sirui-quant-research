@@ -1,0 +1,23 @@
+{
+  "schema": "pair-native-round2-cleanup-preflight-v1",
+  "utc": "2026-10-28T19:57:39Z",
+  "root": "/tmp/wenjie-pair-engine-r2-20261028",
+  "plan_sha256": "63e3209e5c93ccaebe914d4331a17a234db23b6c3d6b8f1afdea3bee3d3fbf60",
+  "files": 5322,
+  "untracked_files": 2038,
+  "untracked_bytes": 139005761,
+  "references": [],
+  "protected_denials": [
+    [
+      "77727",
+      "systemd"
+    ],
+    [
+      "77729",
+      "(sd-pam)"
+    ]
+  ],
+  "source_in_remote_main": true,
+  "tracked_clean": true,
+  "symlink_policy": "仅 pytest 内部 current 链接，删除链接本身，不跟随目标"
+}

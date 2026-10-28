@@ -1,0 +1,24 @@
+{
+  "schema": "pair-native-round2-retention-receipt-v1",
+  "account": "wangly",
+  "utc": "2026-10-28T19:56:41Z",
+  "source_head": "0c3c48df58c1b4e8971f2be0dc76794dab284577",
+  "target": "/home/wangly/hdd-store/outputs/sirui/pair-native-engine-20261027/round2-retained-20261029/evidence.tar.gz",
+  "bytes": 10724672,
+  "sha256": "6e0519796853704cf1fa450885130add04153d0698c83c1f8761a3f45ea13bf5",
+  "verified_members": 76,
+  "member_content_verified": true,
+  "quota_before": {
+    "used_bytes": 277511904104,
+    "quota": {
+      "quota": 500000000000,
+      "size": 0,
+      "rate": 0,
+      "requests": 0,
+      "quotatype": "hard"
+    }
+  },
+  "parameter_source": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/frozen-parameter-sources.json.gz",
+  "parameter_source_sha256": "a37471e3299de761a4a88441af4c3d9736c5d1b25a80d991722e92129d413380",
+  "review_by": "2026-11-28"
+}
