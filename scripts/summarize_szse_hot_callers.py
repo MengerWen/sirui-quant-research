@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import deque
 import hashlib
 import json
 from pathlib import Path
@@ -32,21 +33,23 @@ def function_row(key, values):
 
 def project_callers(stats, key):
     """越过库包装层，列出最先进入的项目调用者及对应边。"""
-    pending, visited, found = [(key, 0)], set(), {}
-    while pending:
-        target, depth = pending.pop()
-        if target in visited or depth >= 14:
+    pending, visited, found = deque([(key, 0)]), set(), {}
+    while pending and len(visited) < 256:
+        target, depth = pending.popleft()
+        if target in visited or depth >= 8:
             continue
         visited.add(target)
         for caller, counts in stats[target][4].items():
             normalized = caller[0].replace('\\', '/')
             if '/sirui-quant-research/' in normalized:
-                entry = found.setdefault(caller, dict(**function_row(caller, stats[caller]), edges=[]))
-                entry['edges'].append(dict(callee=dict(file=target[0], line=target[1], function=target[2]),
-                    **function_row(caller, counts)))
+                entry = found.setdefault(caller, dict(**function_row(caller, stats[caller]),
+                    library_depth=depth + 1, edges=[]))
+                if len(entry['edges']) < 4:
+                    entry['edges'].append(dict(callee=dict(file=target[0], line=target[1], function=target[2]),
+                        **function_row(caller, counts)))
             elif caller in stats:
                 pending.append((caller, depth + 1))
-    return sorted(found.values(), key=lambda row: (-row['cumulative_cpu_seconds'], row['file']))
+    return sorted(found.values(), key=lambda row: (row['library_depth'], -row['cumulative_cpu_seconds'], row['file']))[:32]
 
 
 def summarize(summary_path):
@@ -80,7 +83,7 @@ def summarize(summary_path):
         revision=document['revision'], files=len(document['profile_files']),
         source_summary=dict(path=str(summary_path), sha256=hashlib.sha256(summary_path.read_bytes()).hexdigest()),
         profile_files=document['profile_files'],
-        caveat='秒数包含 cProfile 插桩开销，只用于调用链诊断；不用于未插桩速度外推。嵌套累计秒数不能相加。',
+        caveat='秒数包含 cProfile 插桩开销，只用于调用链诊断；不用于未插桩速度外推。嵌套累计秒数不能相加。库包装层聚合不同操作，间接项目入口仅为候选，最多展示最近32个入口，不能将其全部累计时间归因于目标。完整直接调用者不截断。',
         functions=functions)
 
 
