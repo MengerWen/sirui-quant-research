@@ -12,6 +12,36 @@ import run_sse_public340_calibration as job
 from algobench.formal_calibration_quantiles import reduce_stock_day
 
 
+def test_native_calibration_binds_library_and_bounded_stock_execution(monkeypatch):
+    import algobench.formal_pair_native as native
+    campaign=object.__new__(job.Calibration)
+    campaign.a=SimpleNamespace(pair_native_build=Path('/tmp/sse-native/BUILD.json'),pair_native_threads=4)
+    monkeypatch.setattr(native,'current_native_library',lambda:SimpleNamespace(identity={'library_sha256':'a'*64}))
+    identity=campaign.native_identity()
+    assert identity['library']['library_sha256']=='a'*64
+    assert identity['stock_execution']['threads']==4
+    assert identity['f40_execution']['threads']==1
+    assert identity['stock_execution']['maximum_state_bytes']==2*1024**3
+    assert identity['parent_stock_reservation_bytes']==4*1024**3
+    assert not native.current_pair_native_execution().enabled
+
+
+def test_stock_worker_receives_native_configuration_and_existing_ledger(monkeypatch):
+    import algobench.formal_pair_native as native
+    ledger=object()
+    options=dict(enabled=True,fused_stock=True,build_manifest='/tmp/sse-native/BUILD.json',threads=4)
+    monkeypatch.setattr(job,'STATE',dict(pair_native_options=options,resource_ledger=ledger))
+    observed=[]
+    def collect(kind,function,code):
+        settings=native.current_pair_native_execution()
+        observed.append((settings.enabled,settings.fused_stock,settings.ledger,settings.threads))
+        return dict(code=code,status='passed')
+    monkeypatch.setattr(job,'profile_worker_call',collect)
+    assert job.measured_stock_worker('600584')['status']=='passed'
+    assert observed==[(True,True,ledger,4)]
+    assert not native.current_pair_native_execution().enabled
+
+
 def test_worker_function_profile_accumulates_calls_without_changing_results(tmp_path,monkeypatch):
     import pstats
     def counted(value):

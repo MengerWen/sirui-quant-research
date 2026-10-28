@@ -422,7 +422,11 @@ def measured_stock_worker(code):
     if stop is not None and stop.is_set():
         return dict(code=code,status='error',error='earlier stock-day failure stopped this in-flight day')
     start, cpu = active_monotonic(), time.process_time()
-    row = profile_worker_call('stock',stock_worker,code)
+    from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
+    options=STATE.get('pair_native_options')
+    settings=PairNativeExecution(**options,ledger=STATE.get('resource_ledger')) if options else PairNativeExecution()
+    with pair_native_execution(settings):
+        row = profile_worker_call('stock',stock_worker,code)
     if row['status']=='error' and stop is not None:
         stop.set()
     row.update(worker_seconds=active_monotonic()-start, cpu_seconds=time.process_time()-cpu,
@@ -491,6 +495,27 @@ class Calibration:
         self.config = kernel_config(method_version=3)
         self.identity = None
 
+    def native_options(self, *, f40=False):
+        manifest=getattr(self.a,'pair_native_build',None)
+        if manifest is None:
+            return None
+        return dict(enabled=True,fused_stock=True,build_manifest=str(manifest),
+            threads=1 if f40 else self.a.pair_native_threads,
+            maximum_workspace_bytes=(512 if f40 else 256)*1024**2,
+            maximum_state_bytes=2*1024**3,root_state_bytes=512*1024**2,
+            partition_state_bytes=64*1024**2,finalization_state_bytes=512*1024**2)
+
+    def native_identity(self):
+        options=self.native_options()
+        if options is None:
+            return None
+        from algobench.formal_pair_native import PairNativeExecution,pair_native_execution,current_native_library
+        with pair_native_execution(PairNativeExecution(**options)):
+            library=dict(current_native_library().identity)
+        return dict(library=library,stock_execution=options,f40_execution=self.native_options(f40=True),
+            parent_stock_reservation_bytes=4*1024**3,
+            reservation_contract='parent_covers_input_root_all_partition_states_workspace_and_finalization')
+
     def publish(self, relative, value):
         relative=Path(relative)
         compressed=(len(relative.parts)==3 and relative.parts[0] in ('kernel','structural')
@@ -541,6 +566,8 @@ class Calibration:
             stock_keys={day: content_hash(codes) for day, codes in members.items()},
             scientific_code=self.scientific_code(), engineering_kernel=self.a.engineering_kernel_sha256,
             coordinator_scientific_sha256=coordinator_scientific_sha()))
+        self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
+            dict(pair_native_execution=self.native_identity()))
         prior = self.pub.read_json(self.a.output/'run_identity.json', optional=True)
         self.fresh_day_checkpoints=False
         if prior is None:
@@ -570,7 +597,9 @@ class Calibration:
 
     def scientific_code(self):
         from algobench.formal_calibration_lineage import scientific_code_identity
-        return scientific_code_identity()
+        source=scientific_code_identity()
+        native=self.native_identity()
+        return source if native is None else signed(dict(source_identity=source,pair_native_execution=native))
 
     def accepted(self, phase, day):
         name='receipt.json.gz' if self.identity.get('daily_control_codec')=='gzip-v1' else 'receipt.json'
@@ -632,6 +661,7 @@ class Calibration:
             del tables
         STATE = dict(raw=raw, templates=templates, phases=statuses, clocks=clocks,
             day=day, phase=phase, scales=scales, config=self.config, hot=hot,
+            resource_ledger=resource_ledger,pair_native_options=self.native_options(),
             function_profile_root=profile_root,
             stop_event=getattr(self.a,'stop_event',None))
         return telemetry,clock_timing,extraction
@@ -1049,13 +1079,16 @@ class Calibration:
         from calibrate_open5m_f40_stages import calibrate_f40_stages
         stage_start,stage_cpu = active_monotonic(),adapter.scope_sample()['cpu_seconds']
         stage_measurements={}
-        stages = calibrate_f40_stages(output_root=self.a.output/'f40',source_root=self.a.output,
-            dates=dates,revision=self.a.expected_revision,
-            progress_path=self.a.control/'f40-progress.json',
-            dates_sha256=hashlib.sha256(('\n'.join(dates)+'\n').encode()).hexdigest(),
-            workers=16,day_concurrency=self.a.f40_day_concurrency,component_workers=1,
-            process_context='fork',stage_measurements=stage_measurements,resource_sample=adapter.scope_sample,
-            initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3)
+        from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
+        native=self.native_options(f40=True)
+        with pair_native_execution(PairNativeExecution(**native) if native else PairNativeExecution()):
+            stages = calibrate_f40_stages(output_root=self.a.output/'f40',source_root=self.a.output,
+                dates=dates,revision=self.a.expected_revision,
+                progress_path=self.a.control/'f40-progress.json',
+                dates_sha256=hashlib.sha256(('\n'.join(dates)+'\n').encode()).hexdigest(),
+                workers=16,day_concurrency=self.a.f40_day_concurrency,component_workers=1,
+                process_context='fork',stage_measurements=stage_measurements,resource_sample=adapter.scope_sample,
+                initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3)
         self.publish('f40_timing.json',dict(seconds=active_monotonic()-stage_start,
             cpu_seconds=adapter.scope_sample()['cpu_seconds']-stage_cpu,stages=stage_measurements))
         structural,structural_reference = self.freeze_structural(dates,structural_receipts,kernel_reference,stages,members,values)
@@ -1104,9 +1137,13 @@ def parse_args(argv=None):
     parser.add_argument('--f40-day-concurrency', type=int, choices=(1,2), default=1)
     parser.add_argument('--overlap-days',type=int,choices=(1,2),default=1)
     parser.add_argument('--sql-limit', type=int, default=2)
+    parser.add_argument('--pair-native-build',type=Path)
+    parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)
     parser.add_argument('--structural-config', type=Path,
         default=REPO/'因子/algobench/configs/formal_real_data_calibration_sse_public_340_v1.yaml')
     args=parser.parse_args(argv)
+    if args.pair_native_build is not None and args.overlap_days!=2:
+        parser.error('native calibration requires the shared two-day resource ledger')
     if args.profile_daily_only and (not args.timing_only or len(args.dates or [])!=1):
         parser.error('daily profiling requires timing-only and exactly one date')
     return args
