@@ -692,6 +692,64 @@ def inventory_head_reserve(sample_objects,inventory_objects,inventory_seconds,in
         extra_cpu_seconds=extra*inventory_cpu/max(1,inventory_objects))
 
 
+def f40_coordinator_run_identity(revision):
+    import ast
+    source=subprocess.check_output(['git','show',revision+':scripts/run_sse_public340_calibration.py'],cwd=REPO)
+    tree=ast.parse(source)
+    owner=next(node for node in tree.body if isinstance(node,ast.ClassDef) and node.name=='Calibration')
+    function=next(node for node in owner.body if isinstance(node,ast.FunctionDef) and node.name=='run')
+    return content_hash(ast.dump(function,include_attributes=False))
+
+
+def f40_cycle_reuse_proof(publication,root,result,probe):
+    """沿用同一 F40 路径的完整周期，要求输入、参数和执行配置一致。"""
+    from run_sse_public340_calibration import check_signed
+    from calibrate_open5m_f40_stages import _load_sources
+    old=Path(probe['source_root'])
+    if old==root and probe['revision']==result['revision']:
+        if probe['source_complete_sha256']!=result['content_sha256']:
+            raise ValueError('F40 cycle source complete changed')
+        return None
+    if not old.is_relative_to(OUTPUT) or old==root:
+        raise ValueError('F40 cycle reuse source must be a distinct registered timing root')
+    previous=check_signed(publication.read_json(old/'COMPLETE.json'))
+    if (previous['revision']!=probe['revision'] or previous['content_sha256']!=probe['source_complete_sha256']
+            or previous['dates']!=result['dates'] or probe['dates']!=result['dates'] or not previous['timing_only'] or previous['formal_601_days_started']):
+        raise ValueError('F40 cycle reuse complete identity differs')
+    identities=[check_signed(publication.read_json(folder/'run_identity.json')) for folder in (old,root)]
+    left,right=[identity['scientific_code']['files'] for identity in identities]
+    allowed={'lv2_snapshot_workspace/src/snapshot/day_pipeline.py',
+        '因子/algobench/src/algobench/sse_public_adapter.py'}
+    changed={name for name in left if left[name]!=right.get(name)}
+    if (set(left)!=set(right) or changed-allowed or any(identity.get('pair_native_execution') is not None for identity in identities)
+            or identities[0]['f40_date_schedule']!=identities[1]['f40_date_schedule']
+            or f40_coordinator_run_identity(previous['revision'])!=f40_coordinator_run_identity(result['revision'])):
+        raise ValueError('F40 cycle reuse changed a consumer or execution path')
+    for folder in (old,root):
+        comparison=publication.read_json(folder.parent/(folder.name+'-comparison.json'))
+        if not comparison['passed'] or len(comparison['checks'])!=18 or not all(row['passed'] for row in comparison['checks']):
+            raise ValueError('F40 cycle reuse requires complete three-day scientific comparisons')
+    sources=[_load_sources(folder,result['dates'],revision) for folder,revision in
+        ((old,previous['revision']),(root,result['revision']))]
+    manifests=[]
+    for day in result['dates']:
+        left,right=[rows[day][1] for rows in sources]
+        if {k:v for k,v in left.items() if k!='business_revision'}!={k:v for k,v in right.items() if k!='business_revision'}:
+            raise ValueError('F40 cycle reuse derived facts differ: '+day)
+        manifests.append(dict(date=day,source_manifest_sha256=content_hash(left),target_manifest_sha256=content_hash(right)))
+    stages=[check_signed(publication.read_json(folder/'f40/f40_stages.json')) for folder in (old,root)]
+    def parameters(value):
+        return dict(parameters=value['parameters'],theta40_L=value['theta40_L'],stages=[
+            {k:v for k,v in row.items() if k!='daily_receipt_hashes'} for row in value['stages']])
+    if parameters(stages[0])!=parameters(stages[1]):
+        raise ValueError('F40 cycle reuse frozen stage parameters differ')
+    return dict(source_root=str(old),source_revision=previous['revision'],target_revision=result['revision'],
+        source_complete_sha256=previous['content_sha256'],target_complete_sha256=result['content_sha256'],
+        changed_upstream_files=sorted(changed),identical_derived_manifests=manifests,
+        stage_parameters_sha256=content_hash(parameters(stages[0])),
+        coordinator_run_ast_sha256=f40_coordinator_run_identity(result['revision']))
+
+
 def project_complete_boundary(args,publication,root,result,phases,workload,prior):
     from run_sse_public340_calibration import check_signed
     from cleanup_s3_retired_trials import client
@@ -715,20 +773,19 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
         cycle_guard,cycle_guard_sha=publication.read_json(args.f40_cycle_guard,with_sha256=True)
         command=cycle_guard['business_command_timing']['command']
         configured_cycles=int(command[command.index('--day-concurrency')+1]) if '--day-concurrency' in command else 3
-        if (probe['revision']!=result['revision'] or probe['source_root']!=str(root)
-                or configured_cycles!=probe['day_concurrency']
+        reuse=f40_cycle_reuse_proof(publication,root,result,probe)
+        if (configured_cycles!=probe['day_concurrency']
                 or schedule['days']!=probe['day_concurrency'] or schedule['anchor_days']!=probe['day_concurrency']
-                or probe['source_complete_sha256']!=result['content_sha256']
-                or cycle_guard['exit_code']!=0 or cycle_guard['git_revision']!=result['revision']
+                or cycle_guard['exit_code']!=0 or cycle_guard['git_revision']!=probe['revision']
                 or cycle_guard['cpu_quota']!='1600%' or cycle_guard['memory_max']!='100G'
                 or not any(Path(part).name=='benchmark_sse_f40_cycles.py' for part in command)
                 or '--label' not in command or command[command.index('--label')+1]!=args.f40_cycle_probe.parent.name
-                or '--source' not in command or command[command.index('--source')+1]!=root.name):
+                or '--source' not in command or command[command.index('--source')+1]!=Path(probe['source_root']).name):
             raise ValueError('cycle projection requires matching run, code and resource evidence')
         followup['f40']=project_f40_cycles(probe,timings['f40'],
             dispatch_cycles=args.projection_version=='v5')
         cycle_proof=dict(path=str(args.f40_cycle_probe),content_sha256=probe['content_sha256'],
-            guard_path=str(args.f40_cycle_guard),guard_sha256=cycle_guard_sha,
+            guard_path=str(args.f40_cycle_guard),guard_sha256=cycle_guard_sha,compatibility=reuse,
             cache_policy=probe['cache_policy'],distinct_dates=3,repetitions=probe['repetitions'],
             day_concurrency=probe['day_concurrency'])
     phase_timings=[publication.read_json(root/(phase+'_phase_timing.json')) for phase in phases]
