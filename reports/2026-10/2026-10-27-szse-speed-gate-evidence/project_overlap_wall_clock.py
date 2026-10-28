@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 
-def project_overlap(d, meta, history, workload, *, attempt, evidence):
+def project_overlap(d, meta, history, workload, *, attempt, evidence, cycle_windows=None):
     measured = d['result']
     chosen = d['definition']['dates']
     by_date = {row['date']: row for row in workload['rows']}
@@ -52,6 +52,9 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence):
         if len(left['active_dates']) >= slots and len(right['active_dates']) >= slots:
             steady_cpu += right['cpu_seconds']-left['cpu_seconds']
             steady_wall += right['clock']-left['clock']
+    if cycle_windows is not None:
+        steady_cpu = sum(row['cpu_seconds'] for row in cycle_windows)
+        steady_wall = sum(row['wall_seconds'] for row in cycle_windows)
     if not steady_wall or steady_cpu <= 0:
         raise ValueError('no full-inflight interval was measured')
     cores = steady_cpu/steady_wall
@@ -103,7 +106,7 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence):
     source_paths = [evidence/(attempt+'-readback.json'), evidence/'baseline-metadata.json', cold_path,
         evidence.parent/'2026-10-26-production-pair-sharding-evidence/r05-longtail.json',
         evidence.parent/'2026-10-26-production-pair-sharding-evidence/full601-workload.json', Path(__file__)]
-    return dict(schema_version='szse-full601-overlap-speed-forecast-v2', attempt=attempt,
+    result = dict(schema_version='szse-full601-overlap-speed-forecast-v2', attempt=attempt,
         revision=d['definition']['revision'], target_hours=32., status='accepted' if upper <= 32*3600 else 'over_target',
         forecast_hours=forecast/3600, forecast_upper_hours=upper/3600,
         compute_floor_hours=floor/3600, gap_from_compute_floor_hours=(forecast-floor)/3600,
@@ -136,3 +139,12 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence):
             extreme_day_not_recomputed=True, old_serial_tail_retained_without_claiming_overlap_savings=True,
             summary_only_dates='598 dates retain summaries; observed sample-day detail cost is conservatively transferred to all strata'),
         sources=[dict(path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest()) for path in source_paths])
+    if cycle_windows is not None:
+        result['schema_version'] = 'szse-full601-day-cycle-speed-forecast-v3'
+        result['measured'].pop('full_inflight_steady_seconds')
+        result['measured'].pop('full_inflight_steady_cores')
+        result['measured'].update(day_cycle_seconds=steady_wall,
+            day_cycle_effective_cores=cores, day_cycles=cycle_windows,
+            cycle_boundary='相邻来源日首次准入采样；排除首日填充与末日排空，包含周期内全部交接等待',
+            cycle_boundary_uncertainty='采用相同采样定义；边界分辨率受归档采样实际间隔限制')
+    return result
