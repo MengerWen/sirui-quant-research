@@ -1,0 +1,61 @@
+{
+  "schema_version": "szse-speed-storage-admission-block-v1",
+  "compiled_at_utc": "2026-10-28T21:32:11.361080+00:00",
+  "account": "wangly",
+  "inspection_revision": "a1ab3b2af86c01ffad20ef0b4f26508b2b5d106a",
+  "system_available_bytes": 2754310144,
+  "system_minimum_bytes": 3221225472,
+  "control_bytes": 60060846,
+  "control_limit_bytes": 67108864,
+  "hot_bytes": 341814744,
+  "hot_limit_bytes": 8589934592,
+  "minimum_shortfall_with_remaining_control_budget": 473963346,
+  "archive_attempt": {
+    "label": "closed-round-log-archive-v2-r01",
+    "status": "failed_before_archive_creation",
+    "execution_revision": "29c5cc89bf659256c5d10602ae9ba9cc2486d5e5",
+    "reason": "bounded task storage admission failed",
+    "originals_retained": true,
+    "original_bytes": 4466914
+  },
+  "summary_round": {
+    "revision": "a1ab3b2af86c01ffad20ef0b4f26508b2b5d106a",
+    "synchronized": true,
+    "linux_regression_started": false,
+    "single_stock_profiles_started": false,
+    "speed_round_started": false
+  },
+  "external_summary_payloads": {
+    "root": "/home/wangly/.local/state/sirui/accepted-detail-summaries",
+    "records": 1202,
+    "bytes": 1028430896,
+    "groups": {
+      "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank": {
+        "records": 646,
+        "payload_bytes": 0,
+        "latest_mtime_ns": 0
+      },
+      "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank": {
+        "records": 1202,
+        "payload_bytes": 1028430896,
+        "latest_mtime_ns": 1792282422691732859
+      }
+    },
+    "authorization": "requested; no migration or deletion performed",
+    "required_invariant": "preserve original identities, existing readers and restoration"
+  },
+  "source_transcripts": [
+    {
+      "name": "storage-block-inspection.json",
+      "sha256": "df2d095540d0070aec7ca21279866ad0fd6de282f27ae520377645a4720ddf4c"
+    },
+    {
+      "name": "accepted-summary-owners.json",
+      "sha256": "0ee5eb2f2581926be369aec795d9a4d5747189548fc2fb6d44a5909a0ab81972"
+    },
+    {
+      "name": "archive-v2-inspection.json",
+      "sha256": "5ad24dd972eb5d3af9ce632a7fed04c0d32a7225ee27b43357a5b749c4924564"
+    }
+  ]
+}
