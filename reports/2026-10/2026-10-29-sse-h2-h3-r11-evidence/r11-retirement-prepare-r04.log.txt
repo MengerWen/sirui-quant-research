@@ -1,0 +1,4 @@
+Running as unit: guard-sse-r11-retirement-prepare-r04-7ecec88d.scope; invocation ID: c54621f0eb114f75a0ad5692f2136620
+Traceback (most recent call last):
+  File "<stdin>", line 17, in <module>
+ValueError: outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/kernel/2024-02-22/day_pack.arrow

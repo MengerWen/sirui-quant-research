@@ -1,0 +1,1282 @@
+{
+  "seconds": 59.52080053649843,
+  "cpu_seconds": 630.988648,
+  "stages": {
+    "episode": {
+      "startup_wall_seconds": 0.11057296395301819,
+      "startup_cpu_seconds": 0.1353369999997085,
+      "days": {
+        "2024-02-22": {
+          "compute_started_active_seconds": 9032534.618538404,
+          "ended_active_seconds": 9032538.621560872
+        },
+        "2025-02-10": {
+          "compute_started_active_seconds": 9032534.623412002,
+          "ended_active_seconds": 9032538.870521327
+        },
+        "2026-06-10": {
+          "compute_started_active_seconds": 9032534.627784716,
+          "ended_active_seconds": 9032539.302405156
+        }
+      },
+      "wall_seconds": 5.015982324257493,
+      "cpu_seconds": 41.73549299999968
+    },
+    "anchor": {
+      "startup_wall_seconds": 0.11039814166724682,
+      "startup_cpu_seconds": 0.13197600000012244,
+      "days": {
+        "2024-02-22": {
+          "compute_started_active_seconds": 9032539.75501088,
+          "ended_active_seconds": 9032550.099482795
+        },
+        "2026-06-10": {
+          "compute_started_active_seconds": 9032539.766448904,
+          "ended_active_seconds": 9032551.168097368
+        },
+        "2025-02-10": {
+          "compute_started_active_seconds": 9032539.76043684,
+          "ended_active_seconds": 9032551.434658427
+        }
+      },
+      "wall_seconds": 11.88556034117937,
+      "cpu_seconds": 113.08976299999995
+    },
+    "cost": {
+      "startup_wall_seconds": 0.25098924338817596,
+      "startup_cpu_seconds": 0.28138399999988906,
+      "days": {
+        "2024-02-22": {
+          "compute_started_active_seconds": 9032552.082314732,
+          "ended_active_seconds": 9032559.767399354
+        },
+        "2026-06-10": {
+          "compute_started_active_seconds": 9032552.09476256,
+          "ended_active_seconds": 9032560.301852165
+        },
+        "2025-02-10": {
+          "compute_started_active_seconds": 9032552.087765552,
+          "ended_active_seconds": 9032561.100398412
+        }
+      },
+      "wall_seconds": 10.544902570545673,
+      "cpu_seconds": 97.52797999999984
+    },
+    "match_1": {
+      "startup_wall_seconds": 0.12045040167868137,
+      "startup_cpu_seconds": 0.1479620000000068,
+      "days": {
+        "2024-02-22": {
+          "compute_started_active_seconds": 9032562.736035531,
+          "ended_active_seconds": 9032587.41151435
+        },
+        "2026-06-10": {
+          "compute_started_active_seconds": 9032562.750551673,
+          "ended_active_seconds": 9032587.904251318
+        },
+        "2025-02-10": {
+          "compute_started_active_seconds": 9032562.742908308,
+          "ended_active_seconds": 9032593.190715505
+        }
+      },
+      "compute_ledger": {
+        "workers": 16,
+        "memory_budget_bytes": 68719476736,
+        "leases": {},
+        "peak_slots": 16,
+        "peak_reserved_bytes": 0,
+        "active_slots": 0,
+        "reserved_bytes": 0
+      },
+      "wall_seconds": 30.838350038975477,
+      "cpu_seconds": 378.43051400000013
+    }
+  },
+  "scope_samples": [
+    {
+      "active_seconds": 9032534.460601155,
+      "cpu_seconds": 2731.851081,
+      "memory_bytes": 537137152
+    },
+    {
+      "active_seconds": 9032534.46170512,
+      "cpu_seconds": 2731.852428,
+      "memory_bytes": 537137152
+    },
+    {
+      "active_seconds": 9032534.712366847,
+      "cpu_seconds": 2732.22788,
+      "memory_bytes": 755634176
+    },
+    {
+      "active_seconds": 9032534.963316252,
+      "cpu_seconds": 2732.856453,
+      "memory_bytes": 1138126848
+    },
+    {
+      "active_seconds": 9032535.214802856,
+      "cpu_seconds": 2733.318867,
+      "memory_bytes": 1310302208
+    },
+    {
+      "active_seconds": 9032535.465455893,
+      "cpu_seconds": 2733.77709,
+      "memory_bytes": 1377628160
+    },
+    {
+      "active_seconds": 9032535.717487734,
+      "cpu_seconds": 2737.891453,
+      "memory_bytes": 2304000000
+    },
+    {
+      "active_seconds": 9032535.969058832,
+      "cpu_seconds": 2741.849473,
+      "memory_bytes": 2786979840
+    },
+    {
+      "active_seconds": 9032536.220676761,
+      "cpu_seconds": 2745.833752,
+      "memory_bytes": 3036831744
+    },
+    {
+      "active_seconds": 9032536.471617576,
+      "cpu_seconds": 2749.892143,
+      "memory_bytes": 2992902144
+    },
+    {
+      "active_seconds": 9032536.722389877,
+      "cpu_seconds": 2753.880242,
+      "memory_bytes": 3622817792
+    },
+    {
+      "active_seconds": 9032536.973659797,
+      "cpu_seconds": 2756.973834,
+      "memory_bytes": 3759869952
+    },
+    {
+      "active_seconds": 9032537.224722153,
+      "cpu_seconds": 2760.046119,
+      "memory_bytes": 3911475200
+    },
+    {
+      "active_seconds": 9032537.475844571,
+      "cpu_seconds": 2764.107041,
+      "memory_bytes": 3489316864
+    },
+    {
+      "active_seconds": 9032537.726339653,
+      "cpu_seconds": 2768.081464,
+      "memory_bytes": 3623870464
+    },
+    {
+      "active_seconds": 9032537.977140253,
+      "cpu_seconds": 2771.169019,
+      "memory_bytes": 3718733824
+    },
+    {
+      "active_seconds": 9032538.23067011,
+      "cpu_seconds": 2772.432634,
+      "memory_bytes": 3807350784
+    },
+    {
+      "active_seconds": 9032538.501682363,
+      "cpu_seconds": 2772.73438,
+      "memory_bytes": 3827924992
+    },
+    {
+      "active_seconds": 9032538.752624787,
+      "cpu_seconds": 2772.830608,
+      "memory_bytes": 3827941376
+    },
+    {
+      "active_seconds": 9032539.003213985,
+      "cpu_seconds": 2772.846665,
+      "memory_bytes": 3827376128
+    },
+    {
+      "active_seconds": 9032539.253742736,
+      "cpu_seconds": 2772.883089,
+      "memory_bytes": 3812466688
+    },
+    {
+      "active_seconds": 9032539.504281992,
+      "cpu_seconds": 2773.596474,
+      "memory_bytes": 1277341696
+    },
+    {
+      "active_seconds": 9032539.760520702,
+      "cpu_seconds": 2773.752697,
+      "memory_bytes": 1350463488
+    },
+    {
+      "active_seconds": 9032540.024078978,
+      "cpu_seconds": 2776.456274,
+      "memory_bytes": 2215538688
+    },
+    {
+      "active_seconds": 9032540.275102803,
+      "cpu_seconds": 2779.949411,
+      "memory_bytes": 2794672128
+    },
+    {
+      "active_seconds": 9032540.525854252,
+      "cpu_seconds": 2783.490502,
+      "memory_bytes": 3079307264
+    },
+    {
+      "active_seconds": 9032540.77653413,
+      "cpu_seconds": 2786.983506,
+      "memory_bytes": 3327598592
+    },
+    {
+      "active_seconds": 9032541.027240068,
+      "cpu_seconds": 2790.480132,
+      "memory_bytes": 3530506240
+    },
+    {
+      "active_seconds": 9032541.278814016,
+      "cpu_seconds": 2794.011361,
+      "memory_bytes": 3771654144
+    },
+    {
+      "active_seconds": 9032541.529781573,
+      "cpu_seconds": 2797.521731,
+      "memory_bytes": 3748667392
+    },
+    {
+      "active_seconds": 9032541.7814166,
+      "cpu_seconds": 2801.116566,
+      "memory_bytes": 4059942912
+    },
+    {
+      "active_seconds": 9032542.03219334,
+      "cpu_seconds": 2804.687022,
+      "memory_bytes": 4235075584
+    },
+    {
+      "active_seconds": 9032542.282869767,
+      "cpu_seconds": 2808.210077,
+      "memory_bytes": 4385603584
+    },
+    {
+      "active_seconds": 9032542.533477532,
+      "cpu_seconds": 2811.805736,
+      "memory_bytes": 4124659712
+    },
+    {
+      "active_seconds": 9032542.788256688,
+      "cpu_seconds": 2815.156419,
+      "memory_bytes": 4274393088
+    },
+    {
+      "active_seconds": 9032543.039756887,
+      "cpu_seconds": 2818.693429,
+      "memory_bytes": 4423254016
+    },
+    {
+      "active_seconds": 9032543.402411792,
+      "cpu_seconds": 2822.43841,
+      "memory_bytes": 4574171136
+    },
+    {
+      "active_seconds": 9032543.653312664,
+      "cpu_seconds": 2825.995342,
+      "memory_bytes": 4479926272
+    },
+    {
+      "active_seconds": 9032543.903861618,
+      "cpu_seconds": 2829.557404,
+      "memory_bytes": 4703424512
+    },
+    {
+      "active_seconds": 9032544.15478588,
+      "cpu_seconds": 2833.073761,
+      "memory_bytes": 4832649216
+    },
+    {
+      "active_seconds": 9032544.406323928,
+      "cpu_seconds": 2836.578003,
+      "memory_bytes": 4689739776
+    },
+    {
+      "active_seconds": 9032544.658995904,
+      "cpu_seconds": 2840.191287,
+      "memory_bytes": 4692381696
+    },
+    {
+      "active_seconds": 9032544.91088068,
+      "cpu_seconds": 2843.722155,
+      "memory_bytes": 4747378688
+    },
+    {
+      "active_seconds": 9032545.162012517,
+      "cpu_seconds": 2847.259654,
+      "memory_bytes": 4830875648
+    },
+    {
+      "active_seconds": 9032545.413623309,
+      "cpu_seconds": 2850.843958,
+      "memory_bytes": 4817502208
+    },
+    {
+      "active_seconds": 9032545.664181203,
+      "cpu_seconds": 2854.383753,
+      "memory_bytes": 4841582592
+    },
+    {
+      "active_seconds": 9032545.949935323,
+      "cpu_seconds": 2857.498526,
+      "memory_bytes": 4938960896
+    },
+    {
+      "active_seconds": 9032546.202403652,
+      "cpu_seconds": 2861.079418,
+      "memory_bytes": 4988649472
+    },
+    {
+      "active_seconds": 9032546.45313752,
+      "cpu_seconds": 2864.576656,
+      "memory_bytes": 4755124224
+    },
+    {
+      "active_seconds": 9032546.704173977,
+      "cpu_seconds": 2868.095654,
+      "memory_bytes": 4871716864
+    },
+    {
+      "active_seconds": 9032546.954853833,
+      "cpu_seconds": 2871.613309,
+      "memory_bytes": 4925558784
+    },
+    {
+      "active_seconds": 9032547.205541551,
+      "cpu_seconds": 2875.117191,
+      "memory_bytes": 4975534080
+    },
+    {
+      "active_seconds": 9032547.456390962,
+      "cpu_seconds": 2878.561516,
+      "memory_bytes": 4887904256
+    },
+    {
+      "active_seconds": 9032547.707657173,
+      "cpu_seconds": 2881.819095,
+      "memory_bytes": 4892422144
+    },
+    {
+      "active_seconds": 9032547.958827011,
+      "cpu_seconds": 2883.716281,
+      "memory_bytes": 4942782464
+    },
+    {
+      "active_seconds": 9032548.20946102,
+      "cpu_seconds": 2883.746993,
+      "memory_bytes": 4944515072
+    },
+    {
+      "active_seconds": 9032548.460046925,
+      "cpu_seconds": 2883.925982,
+      "memory_bytes": 4812242944
+    },
+    {
+      "active_seconds": 9032548.7106489,
+      "cpu_seconds": 2884.083607,
+      "memory_bytes": 4550070272
+    },
+    {
+      "active_seconds": 9032548.961215183,
+      "cpu_seconds": 2884.269072,
+      "memory_bytes": 4563681280
+    },
+    {
+      "active_seconds": 9032549.233455308,
+      "cpu_seconds": 2884.560601,
+      "memory_bytes": 4423229440
+    },
+    {
+      "active_seconds": 9032549.484338371,
+      "cpu_seconds": 2884.931157,
+      "memory_bytes": 4070522880
+    },
+    {
+      "active_seconds": 9032549.735005708,
+      "cpu_seconds": 2885.04541,
+      "memory_bytes": 4080791552
+    },
+    {
+      "active_seconds": 9032550.039106576,
+      "cpu_seconds": 2885.36041,
+      "memory_bytes": 4126326784
+    },
+    {
+      "active_seconds": 9032550.315688437,
+      "cpu_seconds": 2885.67306,
+      "memory_bytes": 4191375360
+    },
+    {
+      "active_seconds": 9032550.566410864,
+      "cpu_seconds": 2885.925137,
+      "memory_bytes": 4232699904
+    },
+    {
+      "active_seconds": 9032550.81698576,
+      "cpu_seconds": 2886.008616,
+      "memory_bytes": 4235427840
+    },
+    {
+      "active_seconds": 9032551.06739281,
+      "cpu_seconds": 2886.016897,
+      "memory_bytes": 4233334784
+    },
+    {
+      "active_seconds": 9032551.317826072,
+      "cpu_seconds": 2886.071048,
+      "memory_bytes": 4222132224
+    },
+    {
+      "active_seconds": 9032551.568290815,
+      "cpu_seconds": 2886.710854,
+      "memory_bytes": 1356103680
+    },
+    {
+      "active_seconds": 9032551.819014883,
+      "cpu_seconds": 2886.711248,
+      "memory_bytes": 1354739712
+    },
+    {
+      "active_seconds": 9032552.080457589,
+      "cpu_seconds": 2886.98847,
+      "memory_bytes": 1439277056
+    },
+    {
+      "active_seconds": 9032552.332513768,
+      "cpu_seconds": 2887.627275,
+      "memory_bytes": 1778339840
+    },
+    {
+      "active_seconds": 9032552.584434817,
+      "cpu_seconds": 2888.079467,
+      "memory_bytes": 1937186816
+    },
+    {
+      "active_seconds": 9032552.836312111,
+      "cpu_seconds": 2888.489048,
+      "memory_bytes": 2053566464
+    },
+    {
+      "active_seconds": 9032553.101355473,
+      "cpu_seconds": 2891.157788,
+      "memory_bytes": 2875015168
+    },
+    {
+      "active_seconds": 9032553.35199748,
+      "cpu_seconds": 2895.173606,
+      "memory_bytes": 3566698496
+    },
+    {
+      "active_seconds": 9032553.602538774,
+      "cpu_seconds": 2899.174901,
+      "memory_bytes": 3680509952
+    },
+    {
+      "active_seconds": 9032553.85313414,
+      "cpu_seconds": 2903.183722,
+      "memory_bytes": 4126253056
+    },
+    {
+      "active_seconds": 9032554.103723055,
+      "cpu_seconds": 2907.159529,
+      "memory_bytes": 4151947264
+    },
+    {
+      "active_seconds": 9032554.354248969,
+      "cpu_seconds": 2911.188455,
+      "memory_bytes": 4165861376
+    },
+    {
+      "active_seconds": 9032554.605327545,
+      "cpu_seconds": 2915.21997,
+      "memory_bytes": 4294914048
+    },
+    {
+      "active_seconds": 9032554.856245115,
+      "cpu_seconds": 2919.25234,
+      "memory_bytes": 4375445504
+    },
+    {
+      "active_seconds": 9032555.106847892,
+      "cpu_seconds": 2923.260689,
+      "memory_bytes": 4360466432
+    },
+    {
+      "active_seconds": 9032555.357890269,
+      "cpu_seconds": 2927.264981,
+      "memory_bytes": 4333907968
+    },
+    {
+      "active_seconds": 9032555.608473834,
+      "cpu_seconds": 2931.298667,
+      "memory_bytes": 4358828032
+    },
+    {
+      "active_seconds": 9032555.859146353,
+      "cpu_seconds": 2935.318555,
+      "memory_bytes": 4363870208
+    },
+    {
+      "active_seconds": 9032556.10988175,
+      "cpu_seconds": 2939.322366,
+      "memory_bytes": 4331175936
+    },
+    {
+      "active_seconds": 9032556.360369962,
+      "cpu_seconds": 2943.339669,
+      "memory_bytes": 4319186944
+    },
+    {
+      "active_seconds": 9032556.610822164,
+      "cpu_seconds": 2947.340355,
+      "memory_bytes": 4330438656
+    },
+    {
+      "active_seconds": 9032556.862061065,
+      "cpu_seconds": 2951.358392,
+      "memory_bytes": 4334292992
+    },
+    {
+      "active_seconds": 9032557.113145312,
+      "cpu_seconds": 2955.376675,
+      "memory_bytes": 4346474496
+    },
+    {
+      "active_seconds": 9032557.364110716,
+      "cpu_seconds": 2959.389501,
+      "memory_bytes": 4356173824
+    },
+    {
+      "active_seconds": 9032557.61797462,
+      "cpu_seconds": 2963.430511,
+      "memory_bytes": 4362784768
+    },
+    {
+      "active_seconds": 9032557.86879586,
+      "cpu_seconds": 2967.468092,
+      "memory_bytes": 4375506944
+    },
+    {
+      "active_seconds": 9032558.119643971,
+      "cpu_seconds": 2971.463098,
+      "memory_bytes": 4379656192
+    },
+    {
+      "active_seconds": 9032558.370911231,
+      "cpu_seconds": 2975.503554,
+      "memory_bytes": 4382752768
+    },
+    {
+      "active_seconds": 9032558.621484198,
+      "cpu_seconds": 2979.248191,
+      "memory_bytes": 4431773696
+    },
+    {
+      "active_seconds": 9032558.87777066,
+      "cpu_seconds": 2980.357579,
+      "memory_bytes": 4595535872
+    },
+    {
+      "active_seconds": 9032559.129489793,
+      "cpu_seconds": 2980.883323,
+      "memory_bytes": 4828893184
+    },
+    {
+      "active_seconds": 9032559.444125855,
+      "cpu_seconds": 2981.380943,
+      "memory_bytes": 4995235840
+    },
+    {
+      "active_seconds": 9032559.7322533,
+      "cpu_seconds": 2981.78362,
+      "memory_bytes": 4908244992
+    },
+    {
+      "active_seconds": 9032559.982862767,
+      "cpu_seconds": 2981.89662,
+      "memory_bytes": 4921409536
+    },
+    {
+      "active_seconds": 9032560.233310448,
+      "cpu_seconds": 2981.966432,
+      "memory_bytes": 4869869568
+    },
+    {
+      "active_seconds": 9032560.483837003,
+      "cpu_seconds": 2982.012565,
+      "memory_bytes": 4870213632
+    },
+    {
+      "active_seconds": 9032560.734380865,
+      "cpu_seconds": 2982.018246,
+      "memory_bytes": 4870148096
+    },
+    {
+      "active_seconds": 9032560.984765107,
+      "cpu_seconds": 2982.045843,
+      "memory_bytes": 4828798976
+    },
+    {
+      "active_seconds": 9032561.366789665,
+      "cpu_seconds": 2983.231661,
+      "memory_bytes": 1968500736
+    },
+    {
+      "active_seconds": 9032561.61732536,
+      "cpu_seconds": 2983.482834,
+      "memory_bytes": 1968193536
+    },
+    {
+      "active_seconds": 9032561.867837423,
+      "cpu_seconds": 2983.733257,
+      "memory_bytes": 1967554560
+    },
+    {
+      "active_seconds": 9032562.13604928,
+      "cpu_seconds": 2984.002778,
+      "memory_bytes": 1967525888
+    },
+    {
+      "active_seconds": 9032562.386539813,
+      "cpu_seconds": 2984.243529,
+      "memory_bytes": 1908875264
+    },
+    {
+      "active_seconds": 9032562.661219196,
+      "cpu_seconds": 2984.293711,
+      "memory_bytes": 1929371648
+    },
+    {
+      "active_seconds": 9032562.918227116,
+      "cpu_seconds": 2985.347065,
+      "memory_bytes": 2922889216
+    },
+    {
+      "active_seconds": 9032563.168831632,
+      "cpu_seconds": 2989.345215,
+      "memory_bytes": 4249686016
+    },
+    {
+      "active_seconds": 9032563.419334495,
+      "cpu_seconds": 2993.363082,
+      "memory_bytes": 5165465600
+    },
+    {
+      "active_seconds": 9032563.66986098,
+      "cpu_seconds": 2997.367101,
+      "memory_bytes": 5424979968
+    },
+    {
+      "active_seconds": 9032563.920344831,
+      "cpu_seconds": 3001.360557,
+      "memory_bytes": 6056329216
+    },
+    {
+      "active_seconds": 9032564.170858083,
+      "cpu_seconds": 3005.323085,
+      "memory_bytes": 6672809984
+    },
+    {
+      "active_seconds": 9032564.421276525,
+      "cpu_seconds": 3009.344965,
+      "memory_bytes": 6702411776
+    },
+    {
+      "active_seconds": 9032564.671754189,
+      "cpu_seconds": 3013.349114,
+      "memory_bytes": 7172239360
+    },
+    {
+      "active_seconds": 9032564.922324061,
+      "cpu_seconds": 3017.360433,
+      "memory_bytes": 7841394688
+    },
+    {
+      "active_seconds": 9032565.172872888,
+      "cpu_seconds": 3021.358768,
+      "memory_bytes": 8632635392
+    },
+    {
+      "active_seconds": 9032565.423545955,
+      "cpu_seconds": 3025.370732,
+      "memory_bytes": 8413179904
+    },
+    {
+      "active_seconds": 9032565.674131468,
+      "cpu_seconds": 3029.386698,
+      "memory_bytes": 8690737152
+    },
+    {
+      "active_seconds": 9032565.924696904,
+      "cpu_seconds": 3033.38549,
+      "memory_bytes": 9366695936
+    },
+    {
+      "active_seconds": 9032566.175261598,
+      "cpu_seconds": 3037.403644,
+      "memory_bytes": 9604202496
+    },
+    {
+      "active_seconds": 9032566.425809152,
+      "cpu_seconds": 3041.400237,
+      "memory_bytes": 9391144960
+    },
+    {
+      "active_seconds": 9032566.676413516,
+      "cpu_seconds": 3045.414103,
+      "memory_bytes": 9177337856
+    },
+    {
+      "active_seconds": 9032566.927053183,
+      "cpu_seconds": 3049.414949,
+      "memory_bytes": 8749772800
+    },
+    {
+      "active_seconds": 9032567.177604537,
+      "cpu_seconds": 3053.432321,
+      "memory_bytes": 8788942848
+    },
+    {
+      "active_seconds": 9032567.428196425,
+      "cpu_seconds": 3057.445703,
+      "memory_bytes": 9106894848
+    },
+    {
+      "active_seconds": 9032567.678743877,
+      "cpu_seconds": 3061.445863,
+      "memory_bytes": 9599459328
+    },
+    {
+      "active_seconds": 9032567.929307332,
+      "cpu_seconds": 3065.466941,
+      "memory_bytes": 9493532672
+    },
+    {
+      "active_seconds": 9032568.179902269,
+      "cpu_seconds": 3069.462762,
+      "memory_bytes": 9440890880
+    },
+    {
+      "active_seconds": 9032568.430488372,
+      "cpu_seconds": 3073.481163,
+      "memory_bytes": 9605492736
+    },
+    {
+      "active_seconds": 9032568.681040777,
+      "cpu_seconds": 3077.484939,
+      "memory_bytes": 9616912384
+    },
+    {
+      "active_seconds": 9032568.932281189,
+      "cpu_seconds": 3081.514673,
+      "memory_bytes": 10222804992
+    },
+    {
+      "active_seconds": 9032569.18284006,
+      "cpu_seconds": 3085.517845,
+      "memory_bytes": 9374142464
+    },
+    {
+      "active_seconds": 9032569.433342334,
+      "cpu_seconds": 3089.499161,
+      "memory_bytes": 9675268096
+    },
+    {
+      "active_seconds": 9032569.683891028,
+      "cpu_seconds": 3093.518174,
+      "memory_bytes": 9733808128
+    },
+    {
+      "active_seconds": 9032569.934490344,
+      "cpu_seconds": 3097.476856,
+      "memory_bytes": 9774583808
+    },
+    {
+      "active_seconds": 9032570.1850693,
+      "cpu_seconds": 3101.503756,
+      "memory_bytes": 9300221952
+    },
+    {
+      "active_seconds": 9032570.435582163,
+      "cpu_seconds": 3105.50954,
+      "memory_bytes": 9308184576
+    },
+    {
+      "active_seconds": 9032570.686115677,
+      "cpu_seconds": 3109.520923,
+      "memory_bytes": 9394585600
+    },
+    {
+      "active_seconds": 9032570.93665026,
+      "cpu_seconds": 3113.527045,
+      "memory_bytes": 9429921792
+    },
+    {
+      "active_seconds": 9032571.187200414,
+      "cpu_seconds": 3117.464827,
+      "memory_bytes": 9657036800
+    },
+    {
+      "active_seconds": 9032571.438611418,
+      "cpu_seconds": 3121.439095,
+      "memory_bytes": 9803051008
+    },
+    {
+      "active_seconds": 9032571.690047754,
+      "cpu_seconds": 3125.372596,
+      "memory_bytes": 9974325248
+    },
+    {
+      "active_seconds": 9032571.948915089,
+      "cpu_seconds": 3129.54025,
+      "memory_bytes": 10041491456
+    },
+    {
+      "active_seconds": 9032572.199488582,
+      "cpu_seconds": 3133.049805,
+      "memory_bytes": 10260561920
+    },
+    {
+      "active_seconds": 9032572.450057467,
+      "cpu_seconds": 3136.979851,
+      "memory_bytes": 10390073344
+    },
+    {
+      "active_seconds": 9032572.700736053,
+      "cpu_seconds": 3140.8832,
+      "memory_bytes": 10604273664
+    },
+    {
+      "active_seconds": 9032572.951377252,
+      "cpu_seconds": 3144.847104,
+      "memory_bytes": 10672357376
+    },
+    {
+      "active_seconds": 9032573.202082608,
+      "cpu_seconds": 3148.725179,
+      "memory_bytes": 10718154752
+    },
+    {
+      "active_seconds": 9032573.452759895,
+      "cpu_seconds": 3152.620221,
+      "memory_bytes": 11626659840
+    },
+    {
+      "active_seconds": 9032573.70332581,
+      "cpu_seconds": 3156.600951,
+      "memory_bytes": 11708542976
+    },
+    {
+      "active_seconds": 9032573.953912744,
+      "cpu_seconds": 3160.577556,
+      "memory_bytes": 11684249600
+    },
+    {
+      "active_seconds": 9032574.20449524,
+      "cpu_seconds": 3164.403448,
+      "memory_bytes": 11708571648
+    },
+    {
+      "active_seconds": 9032574.455093935,
+      "cpu_seconds": 3168.203002,
+      "memory_bytes": 12196311040
+    },
+    {
+      "active_seconds": 9032574.70563172,
+      "cpu_seconds": 3172.111199,
+      "memory_bytes": 12414046208
+    },
+    {
+      "active_seconds": 9032574.956728147,
+      "cpu_seconds": 3175.858657,
+      "memory_bytes": 12434018304
+    },
+    {
+      "active_seconds": 9032575.207363252,
+      "cpu_seconds": 3179.738388,
+      "memory_bytes": 12447838208
+    },
+    {
+      "active_seconds": 9032575.457931438,
+      "cpu_seconds": 3183.625981,
+      "memory_bytes": 11393318912
+    },
+    {
+      "active_seconds": 9032575.708471432,
+      "cpu_seconds": 3187.452527,
+      "memory_bytes": 11386712064
+    },
+    {
+      "active_seconds": 9032575.959014745,
+      "cpu_seconds": 3191.280376,
+      "memory_bytes": 11406741504
+    },
+    {
+      "active_seconds": 9032576.20955612,
+      "cpu_seconds": 3195.134309,
+      "memory_bytes": 11476566016
+    },
+    {
+      "active_seconds": 9032576.460055511,
+      "cpu_seconds": 3199.030545,
+      "memory_bytes": 11404668928
+    },
+    {
+      "active_seconds": 9032576.710578606,
+      "cpu_seconds": 3202.828571,
+      "memory_bytes": 11451469824
+    },
+    {
+      "active_seconds": 9032576.961028269,
+      "cpu_seconds": 3206.595811,
+      "memory_bytes": 11501096960
+    },
+    {
+      "active_seconds": 9032577.25358593,
+      "cpu_seconds": 3210.879023,
+      "memory_bytes": 11559698432
+    },
+    {
+      "active_seconds": 9032577.504717428,
+      "cpu_seconds": 3214.8114,
+      "memory_bytes": 11595571200
+    },
+    {
+      "active_seconds": 9032577.75516152,
+      "cpu_seconds": 3218.819055,
+      "memory_bytes": 11630489600
+    },
+    {
+      "active_seconds": 9032578.006720668,
+      "cpu_seconds": 3222.668926,
+      "memory_bytes": 11658252288
+    },
+    {
+      "active_seconds": 9032578.257279564,
+      "cpu_seconds": 3226.568484,
+      "memory_bytes": 11700584448
+    },
+    {
+      "active_seconds": 9032578.507836709,
+      "cpu_seconds": 3230.484575,
+      "memory_bytes": 11727466496
+    },
+    {
+      "active_seconds": 9032578.758495824,
+      "cpu_seconds": 3234.407063,
+      "memory_bytes": 11761147904
+    },
+    {
+      "active_seconds": 9032579.009245692,
+      "cpu_seconds": 3238.435938,
+      "memory_bytes": 11804069888
+    },
+    {
+      "active_seconds": 9032579.2603618,
+      "cpu_seconds": 3242.484936,
+      "memory_bytes": 11836534784
+    },
+    {
+      "active_seconds": 9032579.51193973,
+      "cpu_seconds": 3246.496861,
+      "memory_bytes": 10524377088
+    },
+    {
+      "active_seconds": 9032579.762525337,
+      "cpu_seconds": 3249.067376,
+      "memory_bytes": 10561777664
+    },
+    {
+      "active_seconds": 9032580.013028927,
+      "cpu_seconds": 3253.103059,
+      "memory_bytes": 10604326912
+    },
+    {
+      "active_seconds": 9032580.2639443,
+      "cpu_seconds": 3257.12923,
+      "memory_bytes": 10635448320
+    },
+    {
+      "active_seconds": 9032580.514526736,
+      "cpu_seconds": 3261.141792,
+      "memory_bytes": 10799579136
+    },
+    {
+      "active_seconds": 9032580.765274255,
+      "cpu_seconds": 3265.172035,
+      "memory_bytes": 10958733312
+    },
+    {
+      "active_seconds": 9032581.015714565,
+      "cpu_seconds": 3269.162322,
+      "memory_bytes": 10731073536
+    },
+    {
+      "active_seconds": 9032581.266178267,
+      "cpu_seconds": 3273.185463,
+      "memory_bytes": 10759020544
+    },
+    {
+      "active_seconds": 9032581.517078131,
+      "cpu_seconds": 3277.178751,
+      "memory_bytes": 10798018560
+    },
+    {
+      "active_seconds": 9032581.767562184,
+      "cpu_seconds": 3281.195696,
+      "memory_bytes": 10794541056
+    },
+    {
+      "active_seconds": 9032582.018028565,
+      "cpu_seconds": 3285.185419,
+      "memory_bytes": 11676876800
+    },
+    {
+      "active_seconds": 9032582.268497309,
+      "cpu_seconds": 3289.218628,
+      "memory_bytes": 11672608768
+    },
+    {
+      "active_seconds": 9032582.519216657,
+      "cpu_seconds": 3293.226332,
+      "memory_bytes": 11690209280
+    },
+    {
+      "active_seconds": 9032582.769855803,
+      "cpu_seconds": 3297.229128,
+      "memory_bytes": 11719065600
+    },
+    {
+      "active_seconds": 9032583.020642122,
+      "cpu_seconds": 3301.239562,
+      "memory_bytes": 11753705472
+    },
+    {
+      "active_seconds": 9032583.271712769,
+      "cpu_seconds": 3305.266061,
+      "memory_bytes": 11794661376
+    },
+    {
+      "active_seconds": 9032583.522265164,
+      "cpu_seconds": 3309.267649,
+      "memory_bytes": 11816398848
+    },
+    {
+      "active_seconds": 9032583.772775946,
+      "cpu_seconds": 3313.282293,
+      "memory_bytes": 11921182720
+    },
+    {
+      "active_seconds": 9032584.023254188,
+      "cpu_seconds": 3317.282294,
+      "memory_bytes": 12219330560
+    },
+    {
+      "active_seconds": 9032584.273719132,
+      "cpu_seconds": 3321.287707,
+      "memory_bytes": 12380659712
+    },
+    {
+      "active_seconds": 9032584.524216345,
+      "cpu_seconds": 3325.297802,
+      "memory_bytes": 12508725248
+    },
+    {
+      "active_seconds": 9032584.774653705,
+      "cpu_seconds": 3329.310062,
+      "memory_bytes": 12528357376
+    },
+    {
+      "active_seconds": 9032585.025137099,
+      "cpu_seconds": 3333.313557,
+      "memory_bytes": 12612595712
+    },
+    {
+      "active_seconds": 9032585.276301987,
+      "cpu_seconds": 3337.344642,
+      "memory_bytes": 12766969856
+    },
+    {
+      "active_seconds": 9032585.526978744,
+      "cpu_seconds": 3341.334799,
+      "memory_bytes": 12780732416
+    },
+    {
+      "active_seconds": 9032585.777935278,
+      "cpu_seconds": 3345.363588,
+      "memory_bytes": 12863098880
+    },
+    {
+      "active_seconds": 9032586.048504332,
+      "cpu_seconds": 3349.589817,
+      "memory_bytes": 12883587072
+    },
+    {
+      "active_seconds": 9032586.3287318,
+      "cpu_seconds": 3352.540411,
+      "memory_bytes": 12932194304
+    },
+    {
+      "active_seconds": 9032586.58290241,
+      "cpu_seconds": 3353.103204,
+      "memory_bytes": 12963028992
+    },
+    {
+      "active_seconds": 9032586.833403124,
+      "cpu_seconds": 3353.523383,
+      "memory_bytes": 12973826048
+    },
+    {
+      "active_seconds": 9032587.083816884,
+      "cpu_seconds": 3353.773906,
+      "memory_bytes": 12973211648
+    },
+    {
+      "active_seconds": 9032587.334336316,
+      "cpu_seconds": 3354.054256,
+      "memory_bytes": 12927987712
+    },
+    {
+      "active_seconds": 9032587.58478044,
+      "cpu_seconds": 3354.360462,
+      "memory_bytes": 12873555968
+    },
+    {
+      "active_seconds": 9032587.835308032,
+      "cpu_seconds": 3354.622944,
+      "memory_bytes": 12845539328
+    },
+    {
+      "active_seconds": 9032588.085791957,
+      "cpu_seconds": 3354.935088,
+      "memory_bytes": 12844113920
+    },
+    {
+      "active_seconds": 9032588.33631542,
+      "cpu_seconds": 3355.186536,
+      "memory_bytes": 12842164224
+    },
+    {
+      "active_seconds": 9032588.586961685,
+      "cpu_seconds": 3355.437146,
+      "memory_bytes": 12841521152
+    },
+    {
+      "active_seconds": 9032588.837488849,
+      "cpu_seconds": 3355.688455,
+      "memory_bytes": 12841320448
+    },
+    {
+      "active_seconds": 9032589.088091673,
+      "cpu_seconds": 3355.940276,
+      "memory_bytes": 12841320448
+    },
+    {
+      "active_seconds": 9032589.33869348,
+      "cpu_seconds": 3356.1905,
+      "memory_bytes": 12839202816
+    },
+    {
+      "active_seconds": 9032589.589144902,
+      "cpu_seconds": 3356.44213,
+      "memory_bytes": 12838526976
+    },
+    {
+      "active_seconds": 9032589.839734675,
+      "cpu_seconds": 3356.692321,
+      "memory_bytes": 12835827712
+    },
+    {
+      "active_seconds": 9032590.090140255,
+      "cpu_seconds": 3356.943956,
+      "memory_bytes": 12834873344
+    },
+    {
+      "active_seconds": 9032590.3406651,
+      "cpu_seconds": 3357.194161,
+      "memory_bytes": 12834873344
+    },
+    {
+      "active_seconds": 9032590.591073591,
+      "cpu_seconds": 3357.44578,
+      "memory_bytes": 12834787328
+    },
+    {
+      "active_seconds": 9032590.841670295,
+      "cpu_seconds": 3357.695876,
+      "memory_bytes": 12834410496
+    },
+    {
+      "active_seconds": 9032591.092072928,
+      "cpu_seconds": 3357.9476,
+      "memory_bytes": 12834115584
+    },
+    {
+      "active_seconds": 9032591.34252884,
+      "cpu_seconds": 3358.197764,
+      "memory_bytes": 12834115584
+    },
+    {
+      "active_seconds": 9032591.592898209,
+      "cpu_seconds": 3358.448132,
+      "memory_bytes": 12834111488
+    },
+    {
+      "active_seconds": 9032591.843363462,
+      "cpu_seconds": 3358.699375,
+      "memory_bytes": 12834111488
+    },
+    {
+      "active_seconds": 9032592.093783583,
+      "cpu_seconds": 3358.949843,
+      "memory_bytes": 11137986560
+    },
+    {
+      "active_seconds": 9032592.351852609,
+      "cpu_seconds": 3359.207624,
+      "memory_bytes": 11155136512
+    },
+    {
+      "active_seconds": 9032592.60688474,
+      "cpu_seconds": 3359.470188,
+      "memory_bytes": 11201986560
+    },
+    {
+      "active_seconds": 9032592.85734994,
+      "cpu_seconds": 3359.516317,
+      "memory_bytes": 11189821440
+    },
+    {
+      "active_seconds": 9032593.108116232,
+      "cpu_seconds": 3359.542636,
+      "memory_bytes": 11151785984
+    },
+    {
+      "active_seconds": 9032593.358669195,
+      "cpu_seconds": 3362.259532,
+      "memory_bytes": 3615539200
+    },
+    {
+      "active_seconds": 9032593.609291753,
+      "cpu_seconds": 3362.678237,
+      "memory_bytes": 2052870144
+    },
+    {
+      "active_seconds": 9032593.859878035,
+      "cpu_seconds": 3362.717523,
+      "memory_bytes": 2036232192
+    },
+    {
+      "active_seconds": 9032593.981401691,
+      "cpu_seconds": 3362.839729,
+      "memory_bytes": 1145556992
+    }
+  ]
+}

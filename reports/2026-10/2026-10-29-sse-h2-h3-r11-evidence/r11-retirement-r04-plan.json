@@ -1,0 +1,1741 @@
+{
+  "schema": "wangly-s3-cleanup-v1",
+  "bucket": "wenjie",
+  "allowed_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/"
+  ],
+  "cleanup_batch": "primary",
+  "protected_prefixes": [],
+  "entries": [
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62719042,
+        "etag": "\"25a03e606eac44fb85023b0ec02c06a2-4\"",
+        "modified": "Wed, 28 Oct 2026 19:56:54 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7c00328f6102b877147f3565b004151ff328e21004b3d989fa55560209bb8182",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 94134375,
+        "etag": "\"3c8855b80ac62033a886dbe112f199c5-6\"",
+        "modified": "Wed, 28 Oct 2026 19:56:54 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ea57abd4aeaf00d79c1eed5850ea4350a7807780554893d4def5a36425ae6572",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131654492,
+        "etag": "\"070d5f583822250a1e0f40011d9e7989-8\"",
+        "modified": "Wed, 28 Oct 2026 19:56:55 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ebd0167efcbf8af183ec4d84369c19ca54251b48bd90dafc514c28968e929bed",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62776070,
+        "etag": "\"76a45f00a3962ad4caea750cbc358caa-4\"",
+        "modified": "Wed, 28 Oct 2026 19:57:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "beb4bbc3f98b3b81e0f3daea051b4af064e4b30d19d4d7faa87ee7240f11dd7c",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 93976832,
+        "etag": "\"ba4754bfe1120a32f0164604c64a00be-6\"",
+        "modified": "Wed, 28 Oct 2026 19:57:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "5d245db277e8b2d5e3febb257a891e51295f1e5a3c488e7bdf3c11106ba6599d",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131446838,
+        "etag": "\"a70c8bcbb3a9b414428247cb9d6216d2-8\"",
+        "modified": "Wed, 28 Oct 2026 19:57:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0d2239437273bea7f62f9345758acf6e7e8b532333ad895758aa5017ab576160",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62749193,
+        "etag": "\"8bc0e619fc4a99a3b4531546a3b46252-4\"",
+        "modified": "Wed, 28 Oct 2026 19:57:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6be02349e2ccb1a225c16ee54aa1e6595ccb42de7624fc448f5180c913fa368c",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 94102934,
+        "etag": "\"9e91df069eeab0cf10f70f1dd461648b-6\"",
+        "modified": "Wed, 28 Oct 2026 19:57:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1d755410784fcb4a41966834f0a3a062cbacce126e826bd8c1c1c984b330a8c3",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131693215,
+        "etag": "\"20bbdbbe740d42806ad0ea00e7c3aeb1-8\"",
+        "modified": "Wed, 28 Oct 2026 19:57:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "07c95d4ed3a5c1fd163bb48e03117192265c48e16ca44f9a185b4b1cac6a698d",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+        "bytes": 84167363,
+        "etag": "\"0bdb812612258ff01e785647473af80c\"",
+        "modified": "Wed, 28 Oct 2026 18:33:07 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c318071aa889b9875d87555a16dd8efb98b596b035ab15023de3d16d8a2b51be",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/daily_supports/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+        "bytes": 129298709,
+        "etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+        "modified": "Wed, 28 Oct 2026 18:33:15 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "936320be446de8f57c65d4f0a48c2998bb3f7dfd114bd9167ae10556a4853417",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/daily_supports/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+        "bytes": 180078711,
+        "etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+        "modified": "Wed, 28 Oct 2026 18:33:14 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3323db4dcbea98ec6c9624545743d694d8c6579850888a586535607fdf618bfc",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/daily_supports/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62762437,
+        "etag": "\"6efe9c70f606c6b69f82932e954819bc-4\"",
+        "modified": "Wed, 28 Oct 2026 18:33:31 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "047308fd35b74b6da488be991065faac4ca0d21ae04168bc28720ae95b67eafc",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 94004844,
+        "etag": "\"8a2f13f289c11a268121b9f75e5cbceb-6\"",
+        "modified": "Wed, 28 Oct 2026 18:33:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b9fc99fa1d1a2e18b2e778da92987790b8f78d6d148203ed6e18afea50e5ca29",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131449695,
+        "etag": "\"c3442ac8448b9ecc23e4025d2698706b-8\"",
+        "modified": "Wed, 28 Oct 2026 18:33:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "372db300855f8f93cab8c8e8fb06de561cf6aab448f1e3c79e5f129497b92562",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/kernel/2024-02-22/day_pack.arrow",
+        "bytes": 2671058,
+        "etag": "\"caa1698bc5b54fe631340557e33d6b96\"",
+        "modified": "Wed, 28 Oct 2026 18:30:53 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "125d632d08ae67e9e3af848365b1ec5ecec9f615611b457ddf76301f891cc1f3",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/kernel/2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/kernel/2025-02-10/day_pack.arrow",
+        "bytes": 2788018,
+        "etag": "\"4f57b7ed5867fab68909529883ccc361\"",
+        "modified": "Wed, 28 Oct 2026 18:31:04 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c85375c778d9c9a87241c91ad3ed7bc0fae7a69fa277e36e1c5abbb0ee2bb326",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/kernel/2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/kernel/2026-06-10/day_pack.arrow",
+        "bytes": 3221802,
+        "etag": "\"9acc10a198f18f616037bb5ca7edaa92\"",
+        "modified": "Wed, 28 Oct 2026 18:31:04 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "993978ee5a90c83c2b0eb006ef5c08862dcfaf0a517176c715ea8a3b2b45c616",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/kernel/2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/structural/2024-02-22/day_pack.arrow",
+        "bytes": 47447250,
+        "etag": "\"2a7686c161e59001a2c944507075ac05\"",
+        "modified": "Wed, 28 Oct 2026 18:33:06 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e6cc60d585d00dd0e012075f4fa5c20d0a2bdcc4f3874e708d9297ff227ad4e8",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/structural/2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/structural/2025-02-10/day_pack.arrow",
+        "bytes": 65958154,
+        "etag": "\"0307cf90d8ced7367529300dba6ebe48\"",
+        "modified": "Wed, 28 Oct 2026 18:33:14 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "212bcb473e945aebb4944009763083d5e77497acf22219d4995fc1b6555b2d0e",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/structural/2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/structural/2026-06-10/day_pack.arrow",
+        "bytes": 95095482,
+        "etag": "\"cf1879b7c22b383d87825e96e9f22006\"",
+        "modified": "Wed, 28 Oct 2026 18:33:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "973d29e155ce48e7bbdadd79b47b45204badddb85067bfce9fd57f8bb00249e4",
+      "classification": "obsolete",
+      "reason": "Completed bounded diagnostic or failed capacity attempt; no active resumption obligation; verified reference and current source retained",
+      "proof": {
+        "completed_probe": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; recomputation from current source remains available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/structural/2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    }
+  ],
+  "retained": [
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/result.json",
+        "bytes": 112848,
+        "etag": "\"c0d565b102697fb1ef6abd7d4ec7bd9b\"",
+        "modified": "Wed, 28 Oct 2026 19:59:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e67c6ac1daee7ea9aaab65fcfc6eb68cb8fe7df2b70da4dcd167ca26a078b8d2"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "bytes": 987,
+        "etag": "\"98df3434bc9a88e0a9ecafcca365dfab\"",
+        "modified": "Wed, 28 Oct 2026 19:52:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "57d98949cc3e0722bb16d78bf63949d8519d02561fbe1162dd5477617f5dc0c8"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "bytes": 2295,
+        "etag": "\"95fa626b9373f39b432ea56a0f72c9e1\"",
+        "modified": "Wed, 28 Oct 2026 19:55:08 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d2a8b87c114805919894d11baae731bb5b8b9346966c6958f14875cbfa77ca81"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-projection-v4.json",
+        "bytes": 16430,
+        "etag": "\"a8a94a5b52fd3b255001fa5bf2fd79d7\"",
+        "modified": "Wed, 28 Oct 2026 19:59:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c7807a03a6cde491ca7c78eb928865af929e927113ec9227f27b60e3dcc49f8d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/f40_timing.json",
+        "bytes": 1143,
+        "etag": "\"bbb692f212a1eda6b886f642a41e6e3c\"",
+        "modified": "Wed, 28 Oct 2026 18:34:21 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0009ebbdfbe38b807a6fdb2b6efa562032add7592c72a8ee67364ae516b7097b"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_stages/episode/date=2024-02-22/receipt.json",
+        "bytes": 853,
+        "etag": "\"e6546d97dbfbb44a792a04eec822e6d9\"",
+        "modified": "Wed, 28 Oct 2026 19:56:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "46f5deef9375665c4ab47cdbc09545ed712edc8330c1139cb947fee0aeaaa6e7"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_stages/episode/date=2025-02-10/receipt.json",
+        "bytes": 855,
+        "etag": "\"cc92d4d40d7f9d66ef1068c60800a79d\"",
+        "modified": "Wed, 28 Oct 2026 19:56:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e1a17b1a617bdc05d04575c6338e1c3ceba9d1f11add6fe20514f341a4fba256"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_stages/episode/date=2026-06-10/receipt.json",
+        "bytes": 855,
+        "etag": "\"c88bff922940475a93e28f8d206f6b3a\"",
+        "modified": "Wed, 28 Oct 2026 19:56:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "882eb69193c5f600ba218a38a334f77967f3a6e4334e3331c9d2f6dcad3017ff"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_stages/anchor/date=2024-02-22/receipt.json",
+        "bytes": 925,
+        "etag": "\"0b2e019a7ab3b21d64ff779ce613606f\"",
+        "modified": "Wed, 28 Oct 2026 19:56:56 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7c559edd8a41182b87e43b83e447d801c956b41a4a3cbc1163080b752b762f21"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_stages/anchor/date=2025-02-10/receipt.json",
+        "bytes": 925,
+        "etag": "\"bb5e5923dfda69d01e6be8b0d3184d5a\"",
+        "modified": "Wed, 28 Oct 2026 19:56:59 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "4781bcf4694d4134a3fed7663978e6e8776daa8c8ec58f82476e4dfb62b08fc1"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_stages/anchor/date=2026-06-10/receipt.json",
+        "bytes": 925,
+        "etag": "\"e35f31ddfa4441e1c1cf4adc2664a36c\"",
+        "modified": "Wed, 28 Oct 2026 19:57:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ba756780718334d55c0e0dff2850a5b25dd4b15c2ca7ad458044746c14077d72"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_stages/cost/date=2024-02-22/receipt.json",
+        "bytes": 1124,
+        "etag": "\"5f283efb673896b9f45b30761fee0b1e\"",
+        "modified": "Wed, 28 Oct 2026 19:57:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "328ef39628520bf60b875db796e825b6223ab0627631f20a49a24ed36b6ad483"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_stages/cost/date=2025-02-10/receipt.json",
+        "bytes": 1122,
+        "etag": "\"152937fc12fcc63097f142f754bfef24\"",
+        "modified": "Wed, 28 Oct 2026 19:57:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "33b7aff8c50105f2a76238fe34b8f43eaeae884896ae261b990c698600e73bf2"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_stages/cost/date=2026-06-10/receipt.json",
+        "bytes": 1123,
+        "etag": "\"58fb8dd776ef7a05d56f0214a5fd6aa2\"",
+        "modified": "Wed, 28 Oct 2026 19:57:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "aa94d20666761f3de1f747394ff29553c721b146682e70ec793a6661cb074d5e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_stages/match_1/date=2024-02-22/receipt.json",
+        "bytes": 1177,
+        "etag": "\"efe5365bf906ff4a15a26a30a4369fe8\"",
+        "modified": "Wed, 28 Oct 2026 19:58:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a86678ae0b480cdad751300dd0d1292f07d8ca11075198f02352da72dad5a766"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_stages/match_1/date=2025-02-10/receipt.json",
+        "bytes": 1180,
+        "etag": "\"1070cac47a54776b0d4606b9983950f0\"",
+        "modified": "Wed, 28 Oct 2026 19:58:35 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c915a0325a5c57f3973fa0ea12f84948b5318a19b1014ec756502ac77def81e4"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-0/f40_stages/match_1/date=2026-06-10/receipt.json",
+        "bytes": 1179,
+        "etag": "\"736dc685626f9c4f8b562dc3b4cdc566\"",
+        "modified": "Wed, 28 Oct 2026 19:58:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "71baf870e0f0356a27ec35e14369d943e5bf7f1e903d3f3410735116c99fda94"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_stages/episode/date=2024-02-22/receipt.json",
+        "bytes": 854,
+        "etag": "\"bed2aa5fc9c4fab0563a2a0b84f1db7a\"",
+        "modified": "Wed, 28 Oct 2026 19:56:38 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e36c384d54c1b40b479981d400869f0d22366a935d17ad34621c80a63bf5a9dd"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_stages/episode/date=2025-02-10/receipt.json",
+        "bytes": 857,
+        "etag": "\"90b3dc2c20ffdd406c290995b329ac81\"",
+        "modified": "Wed, 28 Oct 2026 19:56:41 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "484fe84035eb1d6570988b9e1a07450054d192fb8d903907805f1793acf5251d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_stages/episode/date=2026-06-10/receipt.json",
+        "bytes": 856,
+        "etag": "\"f578a84cc9c353f63a0602d615dffdde\"",
+        "modified": "Wed, 28 Oct 2026 19:56:41 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "cba97352bfbb861c8f0255e7879dee68a24e3753357a6bc0090a5aa9494076a6"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_stages/anchor/date=2024-02-22/receipt.json",
+        "bytes": 924,
+        "etag": "\"fc3156f1ef54b7d7d84466db5369d252\"",
+        "modified": "Wed, 28 Oct 2026 19:57:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6d701406371922ef759ccf22d1951136a265968321be6bf13afe9e7170a635eb"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_stages/anchor/date=2025-02-10/receipt.json",
+        "bytes": 925,
+        "etag": "\"927244070b774cb110829b68004f7c2c\"",
+        "modified": "Wed, 28 Oct 2026 19:57:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "8694232274c0656d3e80f82cba139ba89a202ce919012b9b27bcbea987f71fa9"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_stages/anchor/date=2026-06-10/receipt.json",
+        "bytes": 925,
+        "etag": "\"4025d4078ebc8ec56064a89d80b7c025\"",
+        "modified": "Wed, 28 Oct 2026 19:57:14 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "f286b4904568bfb2b24633fb6e68c5e10c74a491b4ff4d233bf0cc0854e15df2"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_stages/cost/date=2024-02-22/receipt.json",
+        "bytes": 1122,
+        "etag": "\"79fba33ae3658243e0145261bbb67f16\"",
+        "modified": "Wed, 28 Oct 2026 19:57:41 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e460b0e2a7398304a019791538bbb2a9f7315fae3107f497e87b962d9d3bbf67"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_stages/cost/date=2025-02-10/receipt.json",
+        "bytes": 1123,
+        "etag": "\"855b478d5a700b14e7651a1a4b218b40\"",
+        "modified": "Wed, 28 Oct 2026 19:57:41 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "179ab235a99d7535ad8fc43b0ec350743c85c94054e5f8bae05d7478e9bdf89a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_stages/cost/date=2026-06-10/receipt.json",
+        "bytes": 1123,
+        "etag": "\"852a1bfc2645bb3bd44e75d190a85287\"",
+        "modified": "Wed, 28 Oct 2026 19:57:41 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "082e0e22a04145269f06a266ce34a58e7e0836a65d6905cc9ae27f051b48f788"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_stages/match_1/date=2024-02-22/receipt.json",
+        "bytes": 1181,
+        "etag": "\"3e886787d452267b0c205aa16873f39a\"",
+        "modified": "Wed, 28 Oct 2026 19:58:35 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0ea0e215746945056626d2d51b75164db383f8d17ac71b964db53e73aa62d7f1"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_stages/match_1/date=2025-02-10/receipt.json",
+        "bytes": 1181,
+        "etag": "\"5a3f402a20161c4be16fa727f273dfbc\"",
+        "modified": "Wed, 28 Oct 2026 19:58:48 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "41b621617e758baa698e2300281016d2ff81f578d4976c2604bf51ac5a9ecfe8"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-1/f40_stages/match_1/date=2026-06-10/receipt.json",
+        "bytes": 1181,
+        "etag": "\"2e8f78967ab1005633322f79ec3f3f4b\"",
+        "modified": "Wed, 28 Oct 2026 19:59:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "17a3fe23ae929e3bdac72cdbdb98393bae3deba7cd3d275b7a283d7c69c19e88"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_stages/episode/date=2024-02-22/receipt.json",
+        "bytes": 854,
+        "etag": "\"d23fb772486a498bb18bad0217408630\"",
+        "modified": "Wed, 28 Oct 2026 19:56:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "df9ab1b130095a158b715176a7a761fd74666ae378603be23553a86f30e87182"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_stages/episode/date=2025-02-10/receipt.json",
+        "bytes": 856,
+        "etag": "\"2d0a160c05696303e07b96a50542a4b9\"",
+        "modified": "Wed, 28 Oct 2026 19:56:43 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "086673e9878a4be12ab527362f5a067dc0e99f9faf79ee7086733737f3339224"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_stages/episode/date=2026-06-10/receipt.json",
+        "bytes": 855,
+        "etag": "\"c27ca815b9d484bbd6d35473ea727b51\"",
+        "modified": "Wed, 28 Oct 2026 19:56:45 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0451e66ce2ff09e351f40ce79ac40fae0bffd1cc10410508b5235c8923e24f26"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_stages/anchor/date=2024-02-22/receipt.json",
+        "bytes": 922,
+        "etag": "\"bc6cb250ed4feaf4e5653ca40062fc34\"",
+        "modified": "Wed, 28 Oct 2026 19:57:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "8266a91899b2ebc2c02bddbb0b2ddc90a09108e3394bdc3f0eb53e17469c88e3"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_stages/anchor/date=2025-02-10/receipt.json",
+        "bytes": 923,
+        "etag": "\"b50573ebc3f1688fa69854859903fe72\"",
+        "modified": "Wed, 28 Oct 2026 19:57:21 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "8e99ddebebd98950c5c5e5b65b73fb5a1e44ace66c8f269d588a6ffc86108ce3"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_stages/anchor/date=2026-06-10/receipt.json",
+        "bytes": 922,
+        "etag": "\"0923a1d3e58de53bb95272117717f964\"",
+        "modified": "Wed, 28 Oct 2026 19:57:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2f65a6dbc251e4a9a11ca3a84b307f80d75bae168520f964f5dea07be9d6ce2a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_stages/cost/date=2024-02-22/receipt.json",
+        "bytes": 1124,
+        "etag": "\"2011d7f3ecedffd6863e4975af836637\"",
+        "modified": "Wed, 28 Oct 2026 19:57:48 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "707992dadce1229b3308a81003d066bb0baca1177e37511bd2e7f25c78afa955"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_stages/cost/date=2025-02-10/receipt.json",
+        "bytes": 1125,
+        "etag": "\"69e254390226a4a3fe5c80a2b731b678\"",
+        "modified": "Wed, 28 Oct 2026 19:57:49 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a3f368559cbdceecd84204c6eb268dbeb5a418605ee60de634d45b060fd5c015"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_stages/cost/date=2026-06-10/receipt.json",
+        "bytes": 1122,
+        "etag": "\"e21e67c87a90207ea6bfa690238cfc40\"",
+        "modified": "Wed, 28 Oct 2026 19:57:49 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2b84d80735e0b6b8aba3447463271593160de50409a3fc2e93db6436a30f1e3c"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_stages/match_1/date=2024-02-22/receipt.json",
+        "bytes": 1178,
+        "etag": "\"cb8d13b1bb042b374225c57eba3bd39e\"",
+        "modified": "Wed, 28 Oct 2026 19:58:59 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3817fbeda8971221ff340e85fcaaae6c64bb2a2666e3dfa20297327bf251f801"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_stages/match_1/date=2025-02-10/receipt.json",
+        "bytes": 1180,
+        "etag": "\"31123765967602cc3cdfeec631f642e9\"",
+        "modified": "Wed, 28 Oct 2026 19:59:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "258d0542a6cab7c2dc178d9d2124aefda33ee8a633cea8039530c4ff4727827c"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/cycle-2/f40_stages/match_1/date=2026-06-10/receipt.json",
+        "bytes": 1180,
+        "etag": "\"18c6790a7e4cf1e9016acb8f628610a1\"",
+        "modified": "Wed, 28 Oct 2026 19:59:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "24992669d03a97876ea158d045b1121f70d0fc7721161671cfbbbd47ece66f09"
+    }
+  ],
+  "created_utc": "2026-10-28T21:21:39.875206+00:00",
+  "lifecycle": "Retire only completed cycle-probe prepared archives and abandoned failed-run derived payloads. Keep all supports, audits, parameters, receipts, error evidence, baseline facts and current verified facts. Loss of failed-run resume/archive recovery is explicit; no raw data involved.",
+  "execution_revision": "a45059c388448c98d95a82f016f1930f28d38e80",
+  "max_delete_bytes": 1764196514
+}

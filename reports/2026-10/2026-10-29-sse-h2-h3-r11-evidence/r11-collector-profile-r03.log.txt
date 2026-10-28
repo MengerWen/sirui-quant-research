@@ -1,0 +1,2 @@
+Running as unit: guard-sse-r11-collector-profile-r03-52ad1d6e.scope; invocation ID: d6578714fb6b4fffa4c37a12f46dc5b1
+{"stocks": 2, "content_sha256": "4bd950456d6c196add4944993405b978306d424195cd1a2416e72a63f067b2f1"}

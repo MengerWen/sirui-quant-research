@@ -1,0 +1,28 @@
+{
+  "schema_version": "sse-public340-calibration-complete-v1",
+  "timing_only": true,
+  "revision": "63da92a5328d360ba957470a4d57376e0e9646a2",
+  "identity_sha256": "179414512dbe2488104faa474dafc8eca7286116bc8e76b9eca1ec9c1cca7047",
+  "runtime": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01/runtime_parameters.json",
+    "sha256": "4fada756e706b6629f3ef830d28e0a75f81c164399be15a0bc7076b0cb2b39a2",
+    "bytes": 868625
+  },
+  "acceptance": {
+    "passed": true,
+    "stock_days": 6854,
+    "dates": 3
+  },
+  "dates": [
+    "2024-02-22",
+    "2025-02-10",
+    "2026-06-10"
+  ],
+  "active_wall_seconds": 354.9924666248262,
+  "cpu_seconds": 3381.73092,
+  "memory_peak_bytes": 27975561216,
+  "timings": [],
+  "engineering_kernel_used_for_second_pass": "4856863f8fdc851a7a3dea437b5868badbfb208f1796f9f098f092fa38eaf947",
+  "formal_601_days_started": false,
+  "content_sha256": "c563428880efac337d42d744e644b14a4b1a4bba0ae0faf6217efd8ec7da61dd"
+}
