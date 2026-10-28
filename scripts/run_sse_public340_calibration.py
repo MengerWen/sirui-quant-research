@@ -1253,7 +1253,7 @@ def parse_args(argv=None):
     parser.add_argument('--f40-borrow-sides',action='store_true')
     parser.add_argument('--f40-day-concurrency', type=int, choices=(1,2,3,6), default=1)
     parser.add_argument('--f40-anchor-concurrency', type=int, choices=(1,2,3,6), default=1)
-    parser.add_argument('--overlap-days',type=int,choices=(1,2,3),default=1)
+    parser.add_argument('--overlap-days',type=int,choices=(1,2,3,4),default=1)
     parser.add_argument('--sql-limit', type=int, default=2)
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)

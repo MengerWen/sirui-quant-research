@@ -15,7 +15,7 @@ def sampled(concurrency=3):
     return samples,jobs
 
 
-@pytest.mark.parametrize('concurrency',[3,6])
+@pytest.mark.parametrize('concurrency',[3,4,6])
 def test_middle_dispatch_cycles_exclude_full_fill_and_drain_waves(concurrency):
     samples,jobs=sampled(concurrency)
     result=complete_dispatch_cycles(samples,jobs,inflight=concurrency)
@@ -82,18 +82,19 @@ def test_cycle_root_publishes_the_canonical_identity_for_daily_receipt_readers(m
     assert settings.hot==Path('/hot')
 
 
-@pytest.mark.parametrize('change',[None,'comparison','revision','native','guard','source'])
-def test_projection_binds_actual_day_cycle_guard_and_all_scientific_checks(change):
+@pytest.mark.parametrize('concurrency',[3,4])
+@pytest.mark.parametrize('change',[None,'comparison','revision','native','guard','source','window'])
+def test_projection_binds_actual_day_cycle_guard_and_all_scientific_checks(change,concurrency):
     dates=['2024-02-22','2025-02-10','2026-06-10']
-    samples,jobs=sampled()
+    samples,jobs=sampled(concurrency)
     stages={phase:dict(samples=samples,jobs={str(i//3)+'/'+dates[i%3]:row for i,row in enumerate(jobs)})
         for phase in ('kernel','structural')}
     result=dict(revision='revision',dates=dates,content_sha256='complete')
     value=dict(revision='revision',dates=dates,source_root=str(Path('/out/source')),source_complete_sha256='complete',
-        repetitions=3,day_concurrency=3,pair_native_enabled=False,raw_data_persisted=False,
+        repetitions=concurrency,day_concurrency=concurrency,pair_native_enabled=False,raw_data_persisted=False,
         formal_601_days_started=False,passed=True,stages=stages,
         checks=[dict(phase=phase,cycle=cycle,date=day,passed=True)
-            for phase in stages for cycle in range(3) for day in dates])
+            for phase in stages for cycle in range(concurrency) for day in dates])
     guard=dict(exit_code=0,git_revision='revision',cpu_quota='1600%',memory_max='100G',
         business_command_timing=dict(command=['python','scripts/benchmark_sse_day_cycles.py',
             '--source','source','--label','probe']))
@@ -105,6 +106,8 @@ def test_projection_binds_actual_day_cycle_guard_and_all_scientific_checks(chang
     args=SimpleNamespace(day_cycle_probe=Path('/out/probe/result.json'),day_cycle_guard=Path('/guard.json'))
     class Publication:
         def read_json(self,path,**kwargs):
+            if Path(path).name=='run_identity.json':
+                return probe.job.signed(dict(daily_schedule=dict(overlap_days=concurrency if change!='window' else 1)))
             return (guard,'guard-sha') if kwargs else probe.job.signed(value)
     if change:
         with pytest.raises(ValueError):verified_day_cycles(args,Publication(),Path('/out/source'),result)

@@ -800,13 +800,17 @@ def verified_day_cycles(args,publication,root,result):
     probe=check_signed(publication.read_json(args.day_cycle_probe))
     guard,guard_sha=publication.read_json(args.day_cycle_guard,with_sha256=True)
     command=guard['business_command_timing']['command']
-    expected={(phase,cycle,day) for phase in ('kernel','structural') for cycle in range(3) for day in result['dates']}
+    concurrency=probe['day_concurrency']
+    repetitions=probe['repetitions']
+    source_identity=check_signed(publication.read_json(root/'run_identity.json'))
+    expected={(phase,cycle,day) for phase in ('kernel','structural') for cycle in range(repetitions) for day in result['dates']}
     checks=probe['checks']
     if (probe['revision']!=result['revision'] or probe['source_root']!=str(root)
             or probe['source_complete_sha256']!=result['content_sha256']
-            or probe['dates']!=result['dates'] or probe['repetitions']!=3 or probe['day_concurrency']!=3
+            or probe['dates']!=result['dates'] or concurrency not in (3,4) or repetitions!=concurrency
+            or source_identity['daily_schedule']['overlap_days']!=concurrency
             or probe['pair_native_enabled'] or probe['raw_data_persisted'] or probe['formal_601_days_started']
-            or not probe['passed'] or len(checks)!=18 or not all(row['passed'] for row in checks)
+            or not probe['passed'] or len(checks)!=len(expected) or not all(row['passed'] for row in checks)
             or {(row['phase'],row['cycle'],row['date']) for row in checks}!=expected
             or guard['exit_code']!=0 or guard['git_revision']!=result['revision']
             or guard['cpu_quota']!='1600%' or guard['memory_max']!='100G'
@@ -815,11 +819,11 @@ def verified_day_cycles(args,publication,root,result):
             or '--label' not in command or command[command.index('--label')+1]!=args.day_cycle_probe.parent.name):
         raise ValueError('day cycles require complete matching code, resources and scientific evidence')
     steady={}
-    keys={str(cycle)+'/'+day for cycle in range(3) for day in result['dates']}
+    keys={str(cycle)+'/'+day for cycle in range(repetitions) for day in result['dates']}
     for phase in ('kernel','structural'):
         measured=probe['stages'][phase]
         if set(measured['jobs'])!=keys:raise ValueError('day cycle job coverage differs')
-        steady[phase]=complete_dispatch_cycles(measured['samples'],list(measured['jobs'].values()),inflight=3)
+        steady[phase]=complete_dispatch_cycles(measured['samples'],list(measured['jobs'].values()),inflight=concurrency)
     return steady,dict(path=str(args.day_cycle_probe),content_sha256=probe['content_sha256'],
         guard_path=str(args.day_cycle_guard),guard_sha256=guard_sha,repetitions=3,
         boundary='complete_middle_dispatch_to_next_dispatch_cycles')

@@ -73,9 +73,9 @@ def main():
     command=guard['business_command_timing']['command']
     index=next(i for i,part in enumerate(command) if Path(part).name=='run_sse_public340_calibration.py')
     settings=job.parse_args(command[index+1:])
-    if (settings.output!=source or settings.expected_revision!=args.expected_revision or settings.overlap_days!=3
+    if (settings.output!=source or settings.expected_revision!=args.expected_revision or settings.overlap_days not in (3,4)
             or settings.pair_native_build is not None or getattr(settings,'retain_day_memory',False) or settings.profile_daily_only):
-        raise ValueError('day cycle source must use the formal three-day Python schedule')
+        raise ValueError('day cycle source must use the formal bounded Python day schedule')
     settings=copy(settings)
     settings.output,settings.control,settings.hot=OUTPUT/args.label,CONTROL/args.label,HOT/args.label
     if settings.hot.exists():raise FileExistsError('day cycle timing requires a fresh label: '+args.label)
@@ -87,7 +87,9 @@ def main():
     admission=campaign.capacity()
     payload=sum(sum(int(item['bytes']) for item in read_day_receipt(pub,source,phase,day)['artifacts'].values())
         for phase in ('kernel','structural') for day in dates)
-    future=3*payload+64*1024**2
+    concurrency=settings.overlap_days
+    repetitions=concurrency
+    future=repetitions*payload+64*1024**2
     if admission['known_write_bytes']+future>admission['envelope_bytes']:
         raise ValueError('continuous day payloads exceed the existing timing envelope')
     campaign.publish('admission.json',{**admission,'planned_cycle_payload_bytes':future,
@@ -108,14 +110,14 @@ def main():
         context=multiprocessing.get_context('fork')
         stop=context.Event()
         ledger=str(settings.hot/'resource-ledgers'/phase)
-        pipeline=DayPipeline(max_days=3)
+        pipeline=DayPipeline(max_days=concurrency)
         boundaries={};receipts=[];controls=[]
-        children=[cycle_campaign(settings,campaign.identity,cycle) for cycle in range(3)]
+        children=[cycle_campaign(settings,campaign.identity,cycle) for cycle in range(repetitions)]
         before=scope_sample()
-        with job.PhaseSampler() as sampler, ProcessPoolExecutor(max_workers=3,mp_context=context,
+        with job.PhaseSampler() as sampler, ProcessPoolExecutor(max_workers=concurrency,mp_context=context,
                 initializer=job.initialize_day_process,
                 initargs=(settings,campaign.identity,catalog,values if phase=='structural' else None,ledger,stop)) as pool:
-            for future in [pool.submit(job.ready_day_process) for _ in range(3)]:future.result()
+            for future in [pool.submit(job.ready_day_process) for _ in range(concurrency)]:future.result()
             def collect(item,tail):
                 cycle,day=item
                 key=str(cycle)+'/'+day
@@ -123,7 +125,7 @@ def main():
                 future=pool.submit(cycle_day,(cycle,phase,day,members[day]))
                 tail()
                 return future.result()
-            for result in pipeline.map([(cycle,day) for cycle in range(3) for day in dates],collect):
+            for result in pipeline.map([(cycle,day) for cycle in range(repetitions) for day in dates],collect):
                 if result.error is not None:raise result.error
                 cycle,day=result.item;receipt=result.value;child=children[cycle]
                 start=active_monotonic()
@@ -141,21 +143,21 @@ def main():
         after=scope_sample()
         samples=[before,*sampler.samples,after]
         stages[phase]=dict(jobs=boundaries,samples=samples,
-            steady=complete_dispatch_cycles(samples,list(boundaries.values()),inflight=3),
+            steady=complete_dispatch_cycles(samples,list(boundaries.values()),inflight=concurrency),
             per_date_control_seconds=controls,wall_seconds=after['active_seconds']-before['active_seconds'],
             cpu_seconds=after['cpu_seconds']-before['cpu_seconds'])
         campaign.publish('progress.json',dict(completed_phases=list(stages)))
     checks=[]
-    for cycle in range(3):
+    for cycle in range(repetitions):
         checks.extend(dict(cycle=cycle,**row) for row in compare_daily_outputs(pub,[source,settings.output/('cycle-'+str(cycle))],dates))
     campaign.f40_inventory_pending=True
     campaign.publish('final_capacity.json',campaign.capacity(completed=3))
     result=job.signed(dict(schema_version='sse-complete-day-cycle-probe-v1',revision=args.expected_revision,
         source_root=str(source),source_complete_sha256=complete['content_sha256'],dates=dates,
-        repetitions=3,day_concurrency=3,resources=resources,pair_native_enabled=False,
+        repetitions=repetitions,day_concurrency=concurrency,resources=resources,pair_native_enabled=False,
         formal_601_days_started=False,raw_data_persisted=False,
         cycle_boundary='parent_dispatch_to_next_parent_dispatch_including_acceptance',
-        stages=stages,checks=checks,passed=len(checks)==18 and all(row['passed'] for row in checks)))
+        stages=stages,checks=checks,passed=len(checks)==6*repetitions and all(row['passed'] for row in checks)))
     campaign.publish('result.json',result)
     print(json.dumps(dict(passed=result['passed'],checks=len(checks),
         effective_cores={phase:row['steady']['effective_cores'] for phase,row in stages.items()})),flush=True)
