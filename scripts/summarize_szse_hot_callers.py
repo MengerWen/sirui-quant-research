@@ -30,6 +30,25 @@ def function_row(key, values):
         cumulative_cpu_seconds=cumulative)
 
 
+def project_callers(stats, key):
+    """越过库包装层，列出最先进入的项目调用者及对应边。"""
+    pending, visited, found = [(key, 0)], set(), {}
+    while pending:
+        target, depth = pending.pop()
+        if target in visited or depth >= 14:
+            continue
+        visited.add(target)
+        for caller, counts in stats[target][4].items():
+            normalized = caller[0].replace('\\', '/')
+            if '/sirui-quant-research/' in normalized:
+                entry = found.setdefault(caller, dict(**function_row(caller, stats[caller]), edges=[]))
+                entry['edges'].append(dict(callee=dict(file=target[0], line=target[1], function=target[2]),
+                    **function_row(caller, counts)))
+            elif caller in stats:
+                pending.append((caller, depth + 1))
+    return sorted(found.values(), key=lambda row: (-row['cumulative_cpu_seconds'], row['file']))
+
+
 def summarize(summary_path):
     document = json.loads(summary_path.read_text(encoding='utf-8'))
     if not document['all_stock_calls_profiled'] or not document['panel_bit_comparison']['passed']:
@@ -55,7 +74,8 @@ def summarize(summary_path):
         key, value = matches[0]
         callers = [function_row(caller, counts) for caller, counts in value[4].items()]
         callers.sort(key=lambda row: (-row['calls'], -row['cumulative_cpu_seconds'], row['file']))
-        functions.append(dict(label=label, **function_row(key, value), callers=callers))
+        functions.append(dict(label=label, **function_row(key, value), callers=callers,
+            project_callers=project_callers(merged.stats, key)))
     return dict(schema_version='szse-profile-hot-callers-v1', date=document['date'],
         revision=document['revision'], files=len(document['profile_files']),
         source_summary=dict(path=str(summary_path), sha256=hashlib.sha256(summary_path.read_bytes()).hexdigest()),
