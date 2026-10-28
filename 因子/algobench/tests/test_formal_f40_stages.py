@@ -31,6 +31,31 @@ def write_source(root):
     return path, receipt
 
 
+@pytest.mark.parametrize('empty_trades', [False, True])
+def test_fact_and_prepared_readers_preserve_sparse_column_types(tmp_path, empty_trades):
+    import algobench.formal_f40_stages as module
+    lifecycle = lifecycle_case()
+    if empty_trades:
+        lifecycle['trade_events'] = [[] for _ in range(len(lifecycle))]
+    replay = SimpleNamespace(lifecycle=lifecycle, canonical_events=None,
+        quote_tick_metadata=SimpleNamespace(raw_units_per_tick=1.))
+    source_path = tmp_path/'source.parquet'
+    source = module.write_f40_source(source_path, replay, date='2026-04-22', code='000001')
+    parameters = StructuralCalibrationParameters()
+    prepared_path = tmp_path/'prepared.parquet'
+    prepared = module.prepare_f40_source((source_path, source, parameters, prepared_path))
+    for path, actual, kinds in (
+        (source_path, module.read_f40_source(source_path, source), ('order', 'trade')),
+        (prepared_path, module.read_f40_prepared_source(prepared_path, prepared, parameters), ('order', 'episode'))):
+        table = module.pq.ParquetFile(path).read(use_threads=False)
+        for frame, kind in zip(actual[:2], kinds):
+            columns = [name for name in table.column_names if name.startswith(kind+'_')]
+            reference = table.filter(module.pc.equal(table['kind'], kind)).select(columns).to_pandas()
+            reference = reference.rename(columns=lambda name:name[len(kind)+1:]).reset_index(drop=True)
+            pd.testing.assert_frame_equal(frame, reference, check_exact=True)
+        assert actual[2] == 1.
+
+
 def test_stock_fact_conversion_keeps_one_worker_and_identical_parquet_bytes(tmp_path, monkeypatch):
     import algobench.formal_f40_stages as module
     arrow = module.pa

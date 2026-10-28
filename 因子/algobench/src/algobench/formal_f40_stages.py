@@ -525,7 +525,7 @@ def read_f40_source(path: Path, expected: Mapping[str, object]):
     frames = []
     for kind in ("order", "trade"):
         columns = [column for column in table.column_names if column.startswith(kind + "_")]
-        rows = table.filter(pc.equal(table["kind"], kind)).select(columns).to_pandas().rename(columns=lambda name: name[len(kind)+1:]).reset_index(drop=True)
+        rows = table.select(columns).filter(pc.equal(table["kind"], kind)).to_pandas().rename(columns=lambda name: name[len(kind)+1:]).reset_index(drop=True)
         frames.append(rows)
     orders, trades = frames
     return orders, trades, float(identity["raw_units_per_tick"])
@@ -819,7 +819,7 @@ def read_f40_prepared_source(path, expected, parameters):
     frames = []
     for kind, count in (("order", "orders"), ("episode", "episodes")):
         columns = [name for name in table.column_names if name.startswith(kind + "_")]
-        frame = table.filter(pc.equal(table["kind"], kind)).select(columns).to_pandas().rename(columns=lambda name: name[len(kind)+1:]).reset_index(drop=True)
+        frame = table.select(columns).filter(pc.equal(table["kind"], kind)).to_pandas().rename(columns=lambda name: name[len(kind)+1:]).reset_index(drop=True)
         if len(frame) != expected[count]:
             raise ValueError("F40 prepared source row count mismatch")
         frames.append(frame)
