@@ -81,8 +81,11 @@ class QueryPlan:
     workload_by_code: Mapping[str, float] = field(default_factory=dict)
     workload_target: float = 1.0
     workload_by_table: Mapping[TableName,Mapping[str,float]] = field(default_factory=dict)
+    range_prefetch_pages: int = 2
 
     def __post_init__(self) -> None:
+        if type(self.range_prefetch_pages) is not int or not 1<=self.range_prefetch_pages<=4:
+            raise ValueError('range page prefetch must be within one to four pages')
         if not isinstance(self.adaptive_page_size, bool):
             raise TypeError("adaptive_page_size must be a boolean")
         if self.adaptive_page_size and self.code_range_page_size is None:
@@ -651,6 +654,7 @@ def load_raw_day(
                 path=Path(history)
                 history=str(path.with_name(path.stem+'-'+table+path.suffix))
             single=replace(plan,tables=(table,),table_parallelism=1,workload_by_table={},
+                range_prefetch_pages=max(2,min(4,account_sql_limit())),
                 workload_by_code=plan.workload_by_table.get(table,plan.workload_by_code),
                 columns_by_table={key:value for key,value in plan.columns_by_table.items() if key==table},
                 data_time_intervals_by_table={key:value for key,value in plan.data_time_intervals_by_table.items() if key==table},
@@ -1036,7 +1040,7 @@ def _iter_code_range_pages(
     tables = plan.tables
     loaded: Queue[tuple[str, object, object, object]] = Queue(maxsize=1)
     stop = threading.Event()
-    admission = threading.Semaphore(2)
+    admission = threading.Semaphore(plan.range_prefetch_pages)
     blocks = plan.code_range_blocks()
     workloads=[list(accumulate((plan.workload_by_code.get(code,0.) for code in block),initial=0.))
         for block in blocks] if plan.workload_by_code else None
@@ -1108,7 +1112,7 @@ def _iter_code_range_pages(
 
         try:
             while not exhausted or inflight:
-                while not exhausted and len(inflight) < (2 if limit > 1 else 1):
+                while not exhausted and len(inflight) < (plan.range_prefetch_pages if limit > 1 else 1):
                     if stop.is_set():
                         return
                     if not admission.acquire(timeout=.1 if not inflight else 0):

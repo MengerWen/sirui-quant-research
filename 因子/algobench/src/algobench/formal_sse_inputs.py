@@ -28,6 +28,13 @@ def load_memory_day(day, *, maximum_bytes=None,page_density_history_path=None,wo
     """Keep non-PIT context securities for the native channel sequence clock."""
     telemetry = []
     started = time.perf_counter()
+    reserve=0
+    if workload_by_table:
+        from snapshot.account_sql import account_sql_limit
+        from snapshot.bounded_page_io import MAX_PAGE_BYTES
+        reserve=max(0,min(4,account_sql_limit())-2)*len(TABLES)*MAX_PAGE_BYTES
+        if maximum_bytes is not None and maximum_bytes<=reserve:
+            raise ValueError('SSE raw-input budget cannot admit the bounded table page buffers')
     options={}
     if page_density_history_path is not None:options['page_density_history_path']=page_density_history_path
     if workload_by_code is not None:options.update(workload_by_code=workload_by_code,workload_target=workload_target)
@@ -35,11 +42,11 @@ def load_memory_day(day, *, maximum_bytes=None,page_density_history_path=None,wo
     plan=context_plan(day,**options)
     raw = load_raw_day(plan, arrow_threads=4, telemetry_sink=telemetry.append)
     retained = raw.parent_retained_bytes()
-    if maximum_bytes is not None and retained > maximum_bytes:
+    if maximum_bytes is not None and retained > maximum_bytes-reserve:
         raise ValueError('SSE memory day exceeds its admitted raw-input budget')
     return raw, dict(date=day, elapsed_seconds=time.perf_counter()-started,
         tables=[asdict(row) for row in telemetry], raw_three_table_persisted=False,
-        raw_retained_bytes=retained)
+        raw_retained_bytes=retained,extra_page_buffer_reserve_bytes=reserve)
 
 
 def workload_page_hints(frame,model,*,table=None):

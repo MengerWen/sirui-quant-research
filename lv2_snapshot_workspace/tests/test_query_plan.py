@@ -1058,3 +1058,23 @@ def test_independent_table_pages_keep_complete_stock_rows_and_publish_only_compl
 def test_table_workload_hints_reject_unselected_tables_and_invalid_code_weights(weights):
     with pytest.raises(ValueError,match='workload'):
         QueryPlan.for_research('2024-01-02',('000001',),tables=('trade',),workload_by_table=weights)
+
+
+def test_three_page_single_table_pipeline_fills_admitted_sql_routes(monkeypatch):
+    from dataclasses import replace
+    codes=tuple(f'{n:06}' for n in range(1,7))
+    barrier=threading.Barrier(3)
+    lock=threading.Lock()
+    active=maximum=0
+    def load(spec,**kwargs):
+        nonlocal active,maximum
+        with lock:active+=1;maximum=max(maximum,active)
+        barrier.wait(timeout=10)
+        result={code:pd.DataFrame(dict(code=[code],seq=[2**54+1])) for code in spec.codes}
+        with lock:active-=1
+        return result
+    monkeypatch.setattr(query_plan_module,'account_sql_limit',lambda:3)
+    monkeypatch.setattr(query_plan_module,'load_table_code_range',load)
+    plan=QueryPlan.for_research('2024-01-02',codes,tables=('trade',),code_range_page_size=1,adaptive_page_size=False)
+    raw=load_raw_day(replace(plan,range_prefetch_pages=3))
+    assert raw.codes==codes and maximum==3
