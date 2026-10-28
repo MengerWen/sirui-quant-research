@@ -194,12 +194,17 @@ def analyze(*, signal: Path, root: Path, output: Path, revision: str) -> dict:
     daily, groups, states, diagnostics, comparisons, baseline, k3 = [], [], [], [], [], [], []
     days = sorted(panel["date"].unique())
     check_days = {days[0], days[len(days) // 2], days[-1]}
+    phase_seconds = {"verify_and_reference": time.perf_counter() - started,
+                     "minute_read": 0., "price_build": 0., "price_write": 0., "metrics": 0.}
     (output / "exit_prices").mkdir(parents=True, exist_ok=True)
     for day, scores in panel.groupby("date", sort=True):
         stamp = time.perf_counter()
         bars = pd.read_parquet(root / "stocks" / f"{day}.parquet")
+        read_done = time.perf_counter()
         prices = build_exit_prices(bars, codes=scores["code"])
+        build_done = time.perf_counter()
         prices.to_parquet(output / "exit_prices" / f"{day}.parquet", index=False, compression="zstd")
+        write_done = time.perf_counter()
         measured, diagnostic, priced = evaluate_day(scores, prices)
         daily.append(measured)
         opening = opening_stock_features(bars, alignment="end")
@@ -224,7 +229,13 @@ def analyze(*, signal: Path, root: Path, output: Path, revision: str) -> dict:
             errors = {key: abs(independent[key] - vector[key]) / max(abs(independent[key]), 1e-300) for key in ("L", "S", "A")}
             k3.append(dict(date=day, independent=independent, vector={k: float(vector[k]) for k in independent},
                            relative_errors=errors, passed=all(x <= 1e-12 for x in errors.values())))
-        print(json.dumps(dict(date=day, wall_seconds=time.perf_counter() - stamp, missing_entry=diagnostic["missing_entry"])), flush=True)
+        timings = dict(minute_read=read_done - stamp, price_build=build_done - read_done,
+                       price_write=write_done - build_done, metrics=time.perf_counter() - write_done)
+        for key, value in timings.items():
+            phase_seconds[key] += value
+        print(json.dumps(dict(date=day, wall_seconds=time.perf_counter() - stamp,
+                              missing_entry=diagnostic["missing_entry"], phase_seconds=timings)), flush=True)
+    summarize_started = time.perf_counter()
     full = pd.concat(daily, ignore_index=True)
     full.to_parquet(output / "daily_metrics.parquet", index=False, compression="zstd")
     coverage = full.drop_duplicates(["date", "exit"]).groupby(["exit", "minutes"], as_index=False).agg(
@@ -269,10 +280,12 @@ def analyze(*, signal: Path, root: Path, output: Path, revision: str) -> dict:
                  comparison=k2, raw_return_q20_A_bp=float(np.mean([x["A"] for x in baseline]) * 1e4))))
     durable_json(output / "k3.json", cleaned(dict(passed=all(row["passed"] for row in k3), checks=k3)))
     durable_json(output / "diagnostics.json", dict(days=diagnostics, state_coverage=state_audit))
+    phase_seconds["summarize_write"] = time.perf_counter() - summarize_started
     result = dict(revision=revision, signal_sha256=SIGNAL_SHA, dataset_run_id=root.name,
                   dataset_manifest_sha256=_sha256_file(root / "manifest.json"), days=len(days),
                   started_at=started_at, ended_at=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
                   wall_seconds=time.perf_counter() - started, cpu_seconds=time.process_time() - cpu,
+                  phase_seconds=phase_seconds,
                   K3_passed=all(row["passed"] for row in k3),
                   peaks=[row for row in summary.loc[summary["metric"].eq("A") & summary["q"].isin((.05, .1, .2))]
                          .sort_values("mean", ascending=False).groupby("q").head(1).to_dict("records")])
