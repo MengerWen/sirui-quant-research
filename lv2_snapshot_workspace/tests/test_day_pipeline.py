@@ -7,6 +7,39 @@ import pytest
 from snapshot.day_pipeline import DayPipeline, SharedCompute, prefetch_days
 
 
+def test_three_day_pipeline_fills_around_a_leading_tail_and_delivers_in_order():
+    import threading
+    third=threading.Event()
+    pipeline=DayPipeline(max_days=3)
+    def worker(day,tail):
+        tail()
+        if day==1:
+            assert third.wait(3)
+        if day==3:
+            third.set()
+        return day*10
+    results=list(pipeline.map([1,2,3,4],worker))
+    assert [(row.item,row.value,row.error) for row in results]==[(n,n*10,None) for n in (1,2,3,4)]
+    assert pipeline.peak_days==3 and pipeline.delivered==[1,2,3,4]
+
+
+def test_three_day_pipeline_stops_new_dates_after_a_worker_error():
+    import threading
+    failed=threading.Event()
+    pipeline=DayPipeline(max_days=3)
+    def worker(day,tail):
+        tail()
+        if day==1:
+            assert failed.wait(3)
+        elif day==2:
+            failed.set()
+            raise ValueError('source failure')
+        return day
+    results=list(pipeline.map([1,2,3,4,5],worker))
+    assert any(isinstance(row.error,ValueError) for row in results)
+    assert 4 not in pipeline.dispatched and 5 not in pipeline.dispatched
+
+
 def test_prefetch_keeps_date_order_and_only_one_future_day():
     calls=[];ready=threading.Event()
     def load(day):
