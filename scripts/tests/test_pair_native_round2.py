@@ -20,3 +20,19 @@ def test_measurement_sinks_preserve_production_pruning_audit_and_summary_options
     assert result[1].capture_exactness_evidence == source.capture_exactness_evidence
     assert result[1].enable_adaptive_response_prelookup == source.enable_adaptive_response_prelookup
     assert bound == [source._native_artifacts]
+
+
+def test_sse_calibration_measurement_constructs_independent_hash_and_histogram_state():
+    from algobench.formal_sse_calibration import kernel_config
+    from algobench.formal_pairing import CalibrationObservabilitySink
+    from run_open5m_kernel_calibration_szse_history import _StreamingCalibrationSummarySink
+    source = _StreamingCalibrationSummarySink('.',run_id='measurement',date='2026-06-30',code='603322',
+        config=kernel_config(method_version=3))
+    wrapped = CalibrationObservabilitySink(source,evidence_start_ns=10,evidence_end_exclusive_ns=30,candidate_window_ns=5)
+    result = fresh_sinks(dict(kwargs=dict(sinks=(wrapped,))))[0]
+    clone = result._downstream
+    assert clone is not source and clone._config is source._config
+    assert clone._hasher is not source._hasher and clone._histograms is not source._histograms
+    assert not clone._begun and not source._begun
+    assert result._evidence_start_ns == 10 and result._evidence_end_exclusive_ns == 30
+    assert result._candidate_window_ns == 5

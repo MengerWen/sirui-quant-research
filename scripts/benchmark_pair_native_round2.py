@@ -51,6 +51,19 @@ def dispatcher_clocks():
 
 def fresh_sinks(call):
     from algobench.formal_pair_stream import PairStreamSummarySink
+    from algobench.formal_pairing import CalibrationObservabilitySink
+    from run_open5m_kernel_calibration_szse_history import _StreamingCalibrationSummarySink
+    def calibration(source):
+        if isinstance(source,CalibrationObservabilitySink):
+            return CalibrationObservabilitySink(calibration(source._downstream),
+                evidence_start_ns=source._evidence_start_ns,
+                evidence_end_exclusive_ns=source._evidence_end_exclusive_ns,
+                candidate_window_ns=source._candidate_window_ns)
+        if isinstance(source,_StreamingCalibrationSummarySink):
+            return _StreamingCalibrationSummarySink('.',run_id='pair-component-profile',date=source._date,
+                code=source._code,config=source._config,compute_fingerprint=source._compute_fingerprint,
+                reduce_workers=source._reduce_workers,reduce_queue_depth=source._reduce_queue_depth)
+        raise TypeError('unregistered calibration sink in pair measurement')
     sinks = []
     for source in call['kwargs']['sinks']:
         if isinstance(source,PairReducerSink):
@@ -65,6 +78,8 @@ def fresh_sinks(call):
         elif isinstance(source,PairStreamSummarySink):
             sink = PairStreamSummarySink(compute_logical_fingerprint=source._compute_logical_fingerprint,
                 collect_replacement_order_ids=source._collect_replacement_order_ids)
+        elif getattr(source,'_pair_sink_kind',None) == 'calibration':
+            sink = calibration(source)
         else:
             sink = deepcopy(source)
         sinks.append(sink)
