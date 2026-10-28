@@ -1116,6 +1116,7 @@ static_assert(sizeof(BboWindowRow) == 24);
 struct BboGeometry {
     BboSpec p;
     std::int64_t old = -1, timestamp = 0, sequence = 0, generation = 0, left = 0, right = 0;
+    std::int64_t submit_end = 0, terminal_end = 0, horizon_begin = 0, action_end = 0;
     std::vector<BboWindowRow> window;
     std::int64_t positive[2] = {0, 0}, traversals = 0, hits = 0;
     double minimum[2] = {0, 0};
@@ -1131,13 +1132,19 @@ struct BboGeometry {
     void prepare(std::int64_t old_position, std::int64_t ts, std::int64_t seq, bool buy,
                  const std::function<void(std::int64_t)>& admit) {
         if (old == old_position && timestamp == ts && sequence == seq) { ++hits; return; }
+        if (old != old_position) {
+            submit_end = std::upper_bound(p.timestamps,p.timestamps+p.events,p.submit_timestamps[old_position])-p.timestamps;
+            terminal_end = std::upper_bound(p.timestamps,p.timestamps+p.events,p.terminal_timestamps[old_position])-p.timestamps;
+        }
+        if (!generation || timestamp != ts) {
+            const auto lower = static_cast<std::int64_t>(std::max(static_cast<__int128>(ts)-3110000000LL,
+                static_cast<__int128>(std::numeric_limits<std::int64_t>::min())));
+            horizon_begin = std::lower_bound(p.timestamps,p.timestamps+p.events,lower)-p.timestamps;
+            action_end = std::upper_bound(p.timestamps,p.timestamps+p.events,ts)-p.timestamps;
+        }
         old = old_position; timestamp = ts; sequence = seq; ++generation; ++traversals;
-        const auto lower = static_cast<std::int64_t>(std::max(static_cast<__int128>(ts)-3110000000LL,
-            static_cast<__int128>(std::numeric_limits<std::int64_t>::min())));
-        left = std::max(std::lower_bound(p.timestamps, p.timestamps+p.events, lower)-p.timestamps,
-            std::upper_bound(p.timestamps, p.timestamps+p.events, p.submit_timestamps[old])-p.timestamps);
-        right = std::max(left, std::min(std::upper_bound(p.timestamps, p.timestamps+p.events, ts)-p.timestamps,
-            std::upper_bound(p.timestamps, p.timestamps+p.events, p.terminal_timestamps[old])-p.timestamps));
+        left = std::max(horizon_begin,submit_end);
+        right = std::max(left,std::min(action_end,terminal_end));
         cached = static_cast<__int128>(right-left)*sizeof(BboWindowRow) <= p.cache_budget;
         window.clear();
         if (!cached) return;
