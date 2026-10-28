@@ -10,6 +10,18 @@ from algobench.sse_public_adapter import FACT_COLUMNS, public_order_facts, build
 from test_sse_reconstruction import residual, partial_level, event
 
 
+def test_public_integer_axis_positions_preserve_large_ids_duplicates_empty_and_missing():
+    from algobench.sse_public_adapter import _sequence_positions
+    axis=np.array([2**53+1,2**53+3,2**53+9],dtype=np.int64)
+    keys=axis[[2,0,2,1]]
+    expected=pd.Series(np.arange(len(axis)),index=axis).reindex(keys).to_numpy(np.int64)
+    np.testing.assert_array_equal(_sequence_positions(axis,keys),expected)
+    assert _sequence_positions(axis,np.array([],dtype=np.int64)).dtype==np.dtype('int64')
+    for missing in (axis[0]-1,axis[1]+1,axis[-1]+1):
+        with pytest.raises(ValueError,match='absent'):
+            _sequence_positions(axis,np.array([missing],dtype=np.int64))
+
+
 @pytest.mark.parametrize('source',[residual,partial_level])
 def test_certified_source_block_matches_generic_types_order_views_and_vendor_columns(source):
     from algobench.sse_public_adapter import _certified_source_block

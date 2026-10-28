@@ -110,6 +110,17 @@ def _certified_source_block(replay,window_spec):
     return CanonicalEventBlock(frame,context,evidence,future,window_spec)
 
 
+def _sequence_positions(axis,keys):
+    """在已验证的递增整数轴内对齐；重复键保持原查询顺序。"""
+    keys=np.asarray(keys,dtype=np.int64)
+    positions=np.searchsorted(axis,keys)
+    valid=positions<len(axis)
+    valid[valid]&=axis[positions[valid]]==keys[valid]
+    if not valid.all():
+        raise ValueError('public sequence endpoint is absent from its certified integer axis')
+    return positions
+
+
 def build_public_input(events, *, window_spec, channel_index, variant='px', top_n=5,
                        reconstruction=None, phase=None, accelerated=True, kernel_projection=False,
                        calibration_projection=False,reuse_certified_source=True):
@@ -204,9 +215,9 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         component_start=current
     native = block.frame
     native_sequences = native.seq.to_numpy(np.int64)
-    sequence = pd.Series(channel_index.map_sequence(native_sequences), index=native_sequences)
+    sequence = channel_index.map_sequence(native_sequences)
     mapped = native.copy()
-    mapped['seq'] = sequence.to_numpy(np.int64)
+    mapped['seq'] = sequence
     residual_ids = set()
     # 后态容器只替换公共盘口列，与 build_event_prestate 自身的后态持有一致。
     book_columns = ('best_bid_tick_pre', 'best_ask_tick_pre', 'best_bid_qty_pre', 'best_ask_qty_pre',
@@ -223,7 +234,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             not np.array_equal(native_sequences[source_positions],first_sequences)):
         raise ValueError('logical births require their original native source row')
     births = native.iloc[source_positions].reset_index(drop=True)
-    births['seq'] = sequence.reindex(first_sequences).to_numpy(np.int64)-1
+    births['seq'] = sequence[source_positions]-1
     births['etype'], births['ord_type'] = 'order', 'L'
     births['order_id'] = initial.order_id.to_numpy(np.int64)
     births['bid_id'], births['ask_id'] = 0, 0
@@ -284,12 +295,11 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         raise ValueError('public logical birth conflicts with channel clock')
     public_events['event_pos'] = np.arange(len(public_events), dtype=np.int64)
     public_events.loc[~public_events.etype.eq('order'), 'side'] = ''
-    positions = public_events.set_index('seq').event_pos
     keep_states = ~(pre.event_leg.eq('order') & pre.action_order_id.isin(residual_ids))
-    mapped_state_sequences = pre.loc[keep_states, 'seq'].map(sequence).to_numpy(np.int64)
+    mapped_state_sequences = sequence[_sequence_positions(native_sequences,pre.loc[keep_states,'seq'].to_numpy(np.int64))]
     state_order = np.argsort(np.concatenate((mapped_state_sequences, birth_pre.seq.to_numpy(np.int64))), kind='stable')
-    state_positions = positions.reindex(np.concatenate((mapped_state_sequences,
-        birth_pre.seq.to_numpy(np.int64)))[state_order]).to_numpy(np.int64)
+    state_positions = _sequence_positions(public_events.seq.to_numpy(np.int64),np.concatenate((mapped_state_sequences,
+        birth_pre.seq.to_numpy(np.int64)))[state_order])
     component('public_events')
 
     def project_states(frame, added):
@@ -336,7 +346,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     mapped_facts = facts.copy()
     # 公开匹配末端是最后一笔执行；原生 episode_closed_seq 是后继闭合凭证。
     endpoints=facts.last_initial_seq.where(facts.initial_quantity.gt(0),facts.native_add_seq).to_numpy(np.int64)
-    mapped_facts['initial_end_seq'] = sequence.reindex(endpoints).to_numpy(np.int64)
+    mapped_facts['initial_end_seq'] = sequence[_sequence_positions(native_sequences,endpoints)]
     lifecycle = clean_lifecycle(public_events, public_pre, window_spec,
         materialize_children=not (kernel_projection or calibration_projection))
     numeric_lifecycle=lifecycle is not None
