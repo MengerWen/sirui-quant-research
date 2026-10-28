@@ -19,24 +19,34 @@ from benchmark_sse_h2_h3_speed import OUTPUT,HOT,persist,same_bits
 from run_sse_public340_calibration import check_signed,signed,canonical
 
 
-def tree_comparison(left,right):
+def tree_comparison(left,right,*,strict_floats=False):
     """Use the shared column comparator for numeric leaves and exact typed structure."""
-    numeric=[{},{}]
-    def encode(value,columns,path='root'):
-        if type(value) is float:
-            if path.rsplit('.',1)[-1].endswith(('_count','_counts')):
-                return ['discrete_float',value]
-            columns.setdefault(path,[]).append(value)
-            return ['float',path]
-        if isinstance(value,dict):
-            return ['dict',[(key,encode(value[key],columns,path+'.'+key)) for key in sorted(value)]]
-        if isinstance(value,(tuple,list)):
-            return [type(value).__name__,[encode(item,columns,path+'[]') for item in value]]
-        return [type(value).__name__,value]
-    schemas=[encode(value,columns) for value,columns in zip((left,right),numeric)]
-    if canonical(schemas[0])!=canonical(schemas[1]):
+    numeric=[{},{}]; differences=[]; difference_count=0
+    def difference(path,reason,a,b):
+        nonlocal difference_count
+        difference_count+=1
+        if len(differences)<100:
+            differences.append(dict(path=path,reason=reason,left=a,right=b))
+    def visit(a,b,path='root',column='root'):
+        if type(a) is not type(b):
+            difference(path,'type',type(a).__name__,type(b).__name__);return
+        if type(a) is float and not strict_floats and not column.rsplit('.',1)[-1].endswith(('_count','_counts')):
+            numeric[0].setdefault(column,[]).append(a)
+            numeric[1].setdefault(column,[]).append(b);return
+        if isinstance(a,dict):
+            for key in sorted(set(a)|set(b)):
+                if key not in a or key not in b:
+                    difference(path+'.'+key,'key_presence',key in a,key in b)
+                else:visit(a[key],b[key],path+'.'+key,column+'.'+key)
+        elif isinstance(a,(tuple,list)):
+            if len(a)!=len(b):difference(path,'length',len(a),len(b))
+            for i,(x,y) in enumerate(zip(a,b)):visit(x,y,path+'['+str(i)+']',column+'[]')
+        elif not same_bits(a,b):difference(path,'discrete_value',a,b)
+    visit(left,right)
+    if difference_count:
         return dict(passed=False,status='defect',reason='typed_structure_or_discrete_value',
-            left=schemas[0],right=schemas[1])
+            difference_count=difference_count,diagnostics_complete=difference_count==len(differences),
+            differences=differences)
     reports={name:frame_tolerance_comparison(pd.DataFrame({name:a}),pd.DataFrame({name:numeric[1][name]}))
         for name,a in numeric[0].items()}
     return dict(passed=all(row['passed'] for row in reports.values()),columns=reports)
@@ -76,7 +86,8 @@ def run_comparison(baseline,candidate):
     def exact(label,a,b):
         totals['checks']+=1
         if same_bits(a,b):totals['bitwise_checks']+=1
-        else:failures.append(dict(label=label,reason='discrete_or_unaffected_path',left=a,right=b))
+        else:failures.append(dict(label=label,reason='discrete_or_unaffected_path',
+            result=tree_comparison(a,b,strict_floats=True)))
     fields=('code','status','reason','rows','input_identity','phase_present','events','orders','kernel',
         'censoring','special_positive_gap_edges')
     for phase in ('kernel','structural'):
@@ -194,6 +205,8 @@ def run_comparison(baseline,candidate):
         passed=not failures,totals=totals,max_relative_error=maximum,failures=failures,boundary_flips=[],
         support_identity_policy='input_identity_exact_float_support_hashes_diagnostic_values_compared',
         source_revisions=[row['revision'] for row in complete]))
+    if len(canonical(result))>8*1024**2:
+        raise ValueError('comparison diagnostics exceed the 8 MiB control publication budget')
     persist(candidate+'-native-comparison.json',result)
     return result
 
