@@ -10,6 +10,11 @@
   "formal_601_days_started": false,
   "entries": [
     {
+      "path": ".gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
       "path": "baseline-adapter-process-cpu.json",
       "bytes": 1083,
       "sha256": "957d6ca673db2f9b0a22f1a1f105058a56c718f9db0bb043226aefab7f227b7c"
