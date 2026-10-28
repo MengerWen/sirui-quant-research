@@ -14,13 +14,13 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "因子/algobench/src"))
 sys.path.insert(0, str(REPO / "lv2_snapshot_workspace/src"))
 
-from algobench.signal_horizon_study import analyze, check_k1, download
+from algobench.signal_horizon_study import analyze, check_k1, download, probe_minute_source
 from sirui_trading_window import is_trading_day
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("pilot", "download", "k1", "analyze"))
+    parser.add_argument("phase", choices=("pilot", "download", "k1", "probe", "analyze"))
     parser.add_argument("--signal", type=Path, required=True)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -40,6 +40,9 @@ def main(argv=None):
                           is_trading_day=is_trading_day, cache_files=tuple(args.reference_cache),
                           stock_batch_size=args.stock_batch_size)
         print(json.dumps({k: v for k, v in result.items() if k != "files"}, default=str), flush=True)
+    elif args.phase == "probe":
+        result = probe_minute_source(signal=args.signal, root=args.root, output=args.output, is_trading_day=is_trading_day)
+        print(json.dumps(result, default=str), flush=True)
     elif args.phase == "k1":
         result = check_k1(signal=args.signal, root=args.root, output=args.output)
         print(json.dumps(result), flush=True)

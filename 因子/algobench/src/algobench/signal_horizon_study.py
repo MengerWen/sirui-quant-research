@@ -11,8 +11,8 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from .anchors.rqdata_fetch import _load_rqdata_client, _sha256_file
-from .anchors.rqdata_minute_dataset import MinuteDataset, assert_download_window
+from .anchors.rqdata_fetch import MINUTE_FIELDS, _load_rqdata_client, _sha256_file, normalize_price_bars
+from .anchors.rqdata_minute_dataset import MinuteDataset, assert_download_window, quota_remaining, QuotaWait
 from .durable_control import durable_json
 from .formal_sse_calibration_records import cleaned
 from .signal_horizon import (EXIT_TIMES, GROUP_TIMES, audit_minute_bars, build_exit_prices,
@@ -70,6 +70,41 @@ def verify_dataset(root: Path) -> dict:
         if not path.is_file() or path.stat().st_size != item["bytes"] or _sha256_file(path) != item["sha256"]:
             raise ValueError(f"dataset content mismatch: {item['path']}")
     return manifest
+
+
+def probe_minute_source(*, signal: Path, root: Path, output: Path, is_trading_day) -> dict:
+    """独立单股请求，与原分片逐字段比较；只用于 K1 来源核对。"""
+    assert_download_window(datetime.now(ZoneInfo("Asia/Shanghai")), is_trading_day=is_trading_day)
+    panel = read_signal(signal)
+    day, code = sorted(panel["date"].unique())[0], sorted(panel["code"].unique())[0]
+    rq_code = code + ".XSHE"
+    client = _load_rqdata_client()
+    before = dict(client.user.get_quota())
+    if quota_remaining(before) < 65536:
+        raise QuotaWait("insufficient quota for one-stock minute source check")
+    stamp = datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()
+    raw = client.get_price([rq_code], day, day, frequency="1m", fields=list(MINUTE_FIELDS),
+                           adjust_type="none", skip_suspended=True)
+    after = dict(client.user.get_quota())
+    current = normalize_price_bars(raw, frequency="1m")
+    stored = pd.read_parquet(root / "stocks" / f"{day}.parquet")
+    stored = stored.loc[stored["rq_code"].eq(rq_code)].sort_values("timestamp")
+    current = current.sort_values("timestamp")
+    same_keys = current["timestamp"].tolist() == stored["timestamp"].tolist()
+    equal = {field: bool(same_keys and np.array_equal(current[field].to_numpy(), stored[field].to_numpy(), equal_nan=True))
+             for field in MINUTE_FIELDS}
+    audit, _ = audit_minute_bars(current, expected_codes=[code])
+    sample = current.loc[current["timestamp"].dt.strftime("%H:%M").eq("11:19")].copy()
+    sample["vwap"] = sample["total_turnover"] / sample["volume"]
+    sample["timestamp"] = sample["timestamp"].astype(str)
+    result = cleaned(dict(code=rq_code, date=day, started_at=stamp,
+        ended_at=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
+        parameters=dict(codes=[rq_code], frequency="1m", fields=list(MINUTE_FIELDS), adjust_type="none", skip_suspended=True),
+        before=before, after=after, quota_bytes_delta=int(after["bytes_used"]) - int(before["bytes_used"]),
+        same_keys=same_keys, equal_fields=equal, all_fields_equal=all(equal.values()),
+        fresh_response_audit=audit, sample=sample.to_dict("records")))
+    durable_json(output / "k1-source-probe.json", result)
+    return result
 
 
 def check_k1(*, signal: Path, root: Path, output: Path) -> dict:

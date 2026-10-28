@@ -105,6 +105,26 @@ def test_signal_sha_mismatch_is_not_accepted(tmp_path):
         study.read_signal(signal)
 
 
+def test_source_probe_preserves_supplier_range_anomaly_and_compares_all_fields(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    day = "2025-10-09"
+    raw = pd.DataFrame(dict(open=[10.], high=[10.], low=[10.], close=[10.], volume=[100.], total_turnover=[1010.]),
+                       index=pd.MultiIndex.from_tuples([("000001.XSHE", pd.Timestamp(day + " 11:19"))], names=["order_book_id", "datetime"]))
+    normalized = study.normalize_price_bars(raw, frequency="1m")
+    (tmp_path / "stocks").mkdir()
+    normalized.to_parquet(tmp_path / "stocks" / f"{day}.parquet", index=False)
+    monkeypatch.setattr(study, "read_signal", lambda _: pd.DataFrame(dict(date=[day], code=["000001"])))
+    client = SimpleNamespace(user=SimpleNamespace(get_quota=lambda: dict(bytes_used=0, bytes_limit=10**9)),
+                             get_price=lambda *args, **kwargs: raw.copy())
+    monkeypatch.setattr(study, "_load_rqdata_client", lambda: client)
+    result = study.probe_minute_source(signal=tmp_path / "signal", root=tmp_path, output=tmp_path,
+                                       is_trading_day=lambda _: False)
+    assert result["all_fields_equal"] and result["same_keys"]
+    assert result["fresh_response_audit"]["out_of_price_range_bars"] == 1
+    assert not result["fresh_response_audit"]["passed_units"]
+    assert result["sample"][0]["vwap"] == 10.1
+
+
 @pytest.mark.parametrize("field,bad", [("volume", np.nan), ("total_turnover", np.nan),
                                      ("volume", np.inf), ("total_turnover", np.inf)])
 def test_independent_check_requires_finite_entry_quantity_and_notional(field, bad):
