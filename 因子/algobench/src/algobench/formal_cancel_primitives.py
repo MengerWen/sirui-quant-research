@@ -29,7 +29,18 @@ def build_cancel_primitives(lifecycle: pd.DataFrame) -> CancelPrimitives:
     observed = np.isfinite(quantities) & (quantities > 0)
     columns = [name for name in ("submit_qty", "cancel_events", "trade_events", "submit_ts", "submit_seq", "cancelled_qty")
                if name in lifecycle.columns]
-    for position, row in enumerate(lifecycle.loc[:, columns].itertuples(index=False)):
+    rows, positions = lifecycle.loc[:, columns], range(count)
+    if (count >= 128 and all(name in lifecycle for name in ("cancel_events", "trade_events", "cancelled_qty"))
+            and isinstance(lifecycle.cancelled_qty.dtype, np.dtype)
+            and lifecycle.cancelled_qty.dtype.kind in "biuf"):
+        selected = np.fromiter((not (type(cancel) in (list, tuple) and not cancel
+            and type(trade) in (list, tuple)) for cancel, trade in zip(
+                lifecycle.cancel_events.to_numpy(), lifecycle.trade_events.to_numpy())), dtype=bool, count=count)
+        if np.count_nonzero(selected) < count * .75:
+            observed[~selected & (lifecycle.cancelled_qty.to_numpy() > 0)] = False
+            positions = np.flatnonzero(selected)
+            rows = rows.iloc[positions]
+    for position, row in zip(positions, rows.itertuples(index=False)):
         cancels = getattr(row, "cancel_events", None)
         trades = getattr(row, "trade_events", None)
         if not isinstance(cancels, (list, tuple)) or not isinstance(trades, (list, tuple)):
