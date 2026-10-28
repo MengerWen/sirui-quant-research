@@ -192,7 +192,9 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True), capture_post=not kernel_projection,
             projected_columns=columns,emitted_event_legs=emitted_legs)
     holder = pre.attrs.get('szse_post_state_frame')
-    native_post = holder.frame if holder is not None and not kernel_projection else pre.copy()
+    native_post = None
+    if not kernel_projection:
+        native_post = holder.frame if holder is not None else pre.copy()
     if calibration_projection and not numeric_prestate:
         native_post=native_post.loc[native_post.event_leg.isin(emitted_legs)].reset_index(drop=True)
         pre=pre.reset_index(drop=True)
@@ -274,12 +276,12 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         births = pd.DataFrame(columns=mapped.columns)
     if birth_pre.empty:
         birth_pre = pd.DataFrame(columns=pre.columns)
-    birth_post = birth_pre.copy()
+    birth_post = None if kernel_projection else birth_pre.copy()
     residual=initial.loc[initial.has_add]
     residual_ids=set(residual.order_id.to_numpy(np.int64))
     residual_post_sequences=dict(zip(residual.last_initial_seq.to_numpy(np.int64),
         residual.native_add_seq.to_numpy(np.int64)))
-    if residual_post_sequences:
+    if residual_post_sequences and not kernel_projection:
         order_positions = {int(s): i for i, (s, leg) in enumerate(zip(native_post.seq, native_post.event_leg)) if leg == 'order'}
         mapped_sources = projected_post.seq.map(residual_post_sequences)
         targets = mapped_sources.notna() & mapped_sources.isin(order_positions)
