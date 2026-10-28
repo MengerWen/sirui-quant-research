@@ -120,7 +120,7 @@ def bind_marketability(scales, *, source_sha256, marketability_method='public-en
 
 
 def _build(value, *, window_spec, quote, sinks, execution, structural=True, direct_pairs=True,
-           candidate_replay=None):
+           candidate_replay=None, liquidity_impacts=False):
     from .formal_artifact_graph import Artifact
     from .formal_engine import build_shared_artifacts, COUNT_PROXY_PAIR_BATCH_CONFIG
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
@@ -136,6 +136,10 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
         from .formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
         columns=PAIR_REDUCER_STREAM_COLUMNS
         required={Artifact.PRESTATE, Artifact.LIFECYCLE, Artifact.ORDER_PRESTATE, Artifact.PAIRS, Artifact.IMPACTS}
+        if liquidity_impacts:
+            if any(sink.plan.response_plan.outputs or sink.plan.transform_specs for sink in sinks):
+                raise ValueError('SSE liquidity projection requires direct BBO collectors')
+            required.remove(Artifact.IMPACTS)
     else:
         from run_open5m_kernel_calibration_szse_history import CALIBRATION_SUMMARY_STREAM_COLUMNS
         columns=CALIBRATION_SUMMARY_STREAM_COLUMNS
@@ -247,7 +251,7 @@ class _PublicDualVariantReducer(_PublicVariantReducer):
 
 def collect_structural(value, *, window_spec, quote, scales, f40_source_path=None, both_variants=True,
                        direct_pairs=True, share_window_features=True, telemetry_out=None,candidate_replay=None,
-                       method_version=1):
+                       method_version=1, liquidity_impacts=True):
     from .formal_real_data_calibration import _structural_pair_reducer_sink, _structural_pair_execution_plan
     from .formal_f40_stages import write_f40_source
     from .formal_calibration_lineage import observed_replay_lineage
@@ -273,7 +277,11 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
     mark=time.process_time()
     artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=sinks,
                        execution=_structural_pair_execution_plan(), direct_pairs=direct_pairs,
-                       candidate_replay=candidate_replay)
+                       candidate_replay=candidate_replay,liquidity_impacts=liquidity_impacts)
+    if liquidity_impacts:
+        from .formal_impacts import build_market_impacts
+        artifacts=replace(artifacts,market_impacts=build_market_impacts(artifacts.event_prestate,
+            liquidity_only=True,public_order_behavior=True))
     component_cpu=dict(artifacts=time.process_time()-mark)
     if telemetry_out is not None and candidate_replay is not None:
         telemetry_out['candidate_replay']=dict(used=candidate_replay.ready,

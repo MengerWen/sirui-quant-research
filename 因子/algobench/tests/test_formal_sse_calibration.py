@@ -226,7 +226,7 @@ def test_public_limit_candidates_positive_adverse_gap_is_in_bbo_observation_lane
 
 @pytest.mark.parametrize('projection',[False,True])
 @pytest.mark.parametrize('replacement_kind',['visible','mixed','pure'])
-def test_public_shared_windows_preserve_both_variant_supports_across_batches(monkeypatch,projection,replacement_kind):
+def test_public_shared_windows_preserve_both_variant_supports_across_batches(monkeypatch,tmp_path,projection,replacement_kind):
     pytest.importorskip('numba')
     import numpy as np
     from dataclasses import replace
@@ -252,9 +252,21 @@ def test_public_shared_windows_preserve_both_variant_supports_across_batches(mon
     scales = dict.fromkeys(OBSERVED_SCALES,1.)
     scales['theta_marketability_ticks'] = 7.
     diagnostics = [{},{}]
+    full_impact_calls=[]
+    original_impacts=formal_engine.build_market_impacts
+    def full_impacts(*args,**kwargs):
+        full_impact_calls.append(True)
+        return original_impacts(*args,**kwargs)
+    monkeypatch.setattr(formal_engine,'build_market_impacts',full_impacts)
     results = [collect_structural(value if shared else full,window_spec=replace(WINDOW,market='XSHG'),quote=quote,
-        scales=scales,share_window_features=shared,telemetry_out=diagnostic)
+        scales=scales,share_window_features=shared,telemetry_out=diagnostic,liquidity_impacts=shared,
+        f40_source_path=tmp_path/(str(shared)+'.parquet'))
         for shared,diagnostic in zip((False,True),diagnostics)]
+    assert len(full_impact_calls)==1
+    from algobench.formal_exactness import frame_exactness_identity
+    import pandas as pd
+    assert frame_exactness_identity(pd.read_parquet(tmp_path/'False.parquet'))==frame_exactness_identity(pd.read_parquet(tmp_path/'True.parquet'))
+    assert results[0][2]==results[1][2]
     if replacement_kind=='visible':
         assert all(run.eligible_observations>0 for run in results[0][3].values())
         assert diagnostics[1]['bbo_window_features']['shared_window_chunks']>0
