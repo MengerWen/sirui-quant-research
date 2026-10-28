@@ -1,0 +1,105 @@
+"""Profile bounded F40 stock tasks from retained signed calibration facts."""
+from __future__ import annotations
+import argparse
+from contextlib import ExitStack
+from dataclasses import asdict
+import json
+import os
+from pathlib import Path
+import pstats
+import re
+import subprocess
+import time
+import _bootstrap
+
+from algobench.artifact_io import ObjectPublication
+from algobench.formal_f40_stages import collect_f40_stage,local_f40_sources
+from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
+from algobench.formal_structural_calibration import StructuralCalibrationParameters
+from benchmark_sse_h2_h3_speed import OUTPUT,CONTROL,HOT,persist
+from run_sse_public340_calibration import check_signed,signed,Calibration,parse_args
+import run_sse_public340_calibration as job
+from run_sse_adapter_acceptance import scope_sample
+from calibrate_open5m_f40_stages import _matching_pool,_bounded_map
+
+NATIVE={}
+
+
+def profile_stock(task):
+    path,source,parameters=task
+    os.environ['SIRUI_F40_CURRENT_STOCK']=source['date']+'/'+source['code']
+    rows=[]
+    with pair_native_execution(PairNativeExecution(**NATIVE)):
+        for stage in ('cost','match'):
+            started=time.process_time()
+            result=job.profile_worker_call(stage,collect_f40_stage,(path,source,stage,parameters,1.))
+            rows.append(dict(stage=stage,cpu_seconds=time.process_time()-started,
+                eligible={name:run.eligible_observations for name,run in result[2].items()}))
+    return dict(date=source['date'],code=source['code'],stages=rows)
+
+
+def main():
+    global NATIVE
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source',required=True);parser.add_argument('--build',type=Path,required=True)
+    parser.add_argument('--label',default='sh6-f40-stock-profile-r01')
+    args=parser.parse_args();assert os.getuid()==1005
+    for name in (args.source,args.label):assert re.fullmatch('[a-z0-9-]{1,64}',name)
+    from cleanup_s3_retired_trials import client
+    pub=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie');objects=client('wenjie')
+    source_root=OUTPUT/args.source;complete=check_signed(pub.read_json(source_root/'COMPLETE.json'))
+    root=HOT/args.label;root.mkdir(exist_ok=False)
+    os.environ['SIRUI_F40_TEMP_ROOT']=str(root)
+    telemetry=root/'telemetry';telemetry.mkdir()
+    os.environ['SIRUI_F40_TELEMETRY_DIR']=str(telemetry)
+    revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    config=parse_args(['--output',str(OUTPUT/args.label),'--control',str(CONTROL/args.label),
+        '--hot',str(root),'--expected-revision',revision,'--timing-only',
+        '--overlap-days','3','--pair-native-build',str(args.build)])
+    calibration=Calibration(config)
+    NATIVE=calibration.native_options(f40=True)
+    native_identity=calibration.native_identity()
+    job.STATE=dict(function_profile_root=root/'profiles')
+    sampled=[];parameters={};prepared={}
+    with ExitStack() as stack:
+        for day in complete['dates']:
+            receipt=pub.read_json(source_root/'f40/f40_stages/match_1'/('date='+day)/'receipt.json')
+            parameters[day]=asdict(StructuralCalibrationParameters(**receipt['parameters']))
+            audit=root/(day+'-audit.jsonl')
+            pub.stage_verified(source_root/'f40/f40_stages/match_1'/('date='+day)/'stock_audit.jsonl',audit,
+                expected_sha256=receipt['audit_sha256'],maximum_bytes=64*1024**2)
+            sampled.extend(json.loads(line) for line in audit.read_text().splitlines())
+            prefix=(source_root/'f40/f40_episode_cache'/('date='+day)).relative_to('/home/wenjie/hdd-store').as_posix()+'/'
+            page=objects.page(prefix);assert page['complete']
+            paths=[Path('/home/wenjie/hdd-store')/row['key'] for row in page['rows'] if row['key'].endswith('/manifest.json')]
+            assert len(paths)==1
+            manifest=pub.read_json(paths[0])
+            folder=stack.enter_context(local_f40_sources(paths[0],manifest))
+            prepared[day]={row['code']:(str(folder/row['file']),row) for row in manifest['sources']}
+        sampled.sort(key=lambda row:(row['worker_wall_seconds'],row['date'],row['code']))
+        probabilities=(0.,.05,.1,.2,.3,.4,.5,.6,.7,.8,.85,.9,.95)
+        indices={int(round(p*(len(sampled)-1))) for p in probabilities}|set(range(len(sampled)-3,len(sampled)))
+        selected=[sampled[i] for i in sorted(indices)]
+        tasks=[(*prepared[row['date']][row['code']],parameters[row['date']]) for row in reversed(selected)]
+        before=scope_sample();start=time.monotonic()
+        with _matching_pool(16,process_context='fork') as pool:
+            results=list(_bounded_map(pool,tasks,profile_stock))
+        seconds=time.monotonic()-start;cpu=scope_sample()['cpu_seconds']-before['cpu_seconds']
+    profiles={}
+    for stage in ('cost','match'):
+        files=sorted((root/'profiles').glob(stage+'-*.pstats'))
+        stats=pstats.Stats(*map(str,files))
+        top=sorted(stats.stats.items(),key=lambda row:row[1][2],reverse=True)[:40]
+        profiles[stage]=dict(self_cpu_seconds=sum(row[2] for row in stats.stats.values()),
+            top40=[dict(file=key[0],line=key[1],function=key[2],calls=value[1],self_cpu=value[2],cumulative_cpu=value[3]) for key,value in top])
+    events=[json.loads(line) for p in telemetry.glob('*.jsonl') for line in p.read_text().splitlines()]
+    result=signed(dict(source=args.source,source_complete_sha256=complete['content_sha256'],
+        revision=revision,native_identity=native_identity,
+        selected=[{k:row[k] for k in ('date','code','worker_wall_seconds')} for row in selected],
+        seconds=seconds,cpu_seconds=cpu,profiles=profiles,matching_events=events,stocks=results,
+        purpose='bounded_component_attribution_not_a_full_period_speed_estimate'))
+    persist(args.label+'.json',result)
+    print(json.dumps(dict(stocks=len(selected),seconds=seconds,cpu_seconds=cpu,content_sha256=result['content_sha256'])),flush=True)
+
+
+if __name__=='__main__':main()
