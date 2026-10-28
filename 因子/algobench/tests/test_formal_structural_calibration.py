@@ -89,6 +89,28 @@ def test_f16_missing_prestate_is_unobservable_instead_of_raising() -> None:
     assert observable.tolist() == [False]
 
 
+@pytest.mark.parametrize('dtype',['int64','float64','Int64'])
+@pytest.mark.parametrize('large',[False,True])
+def test_f16_numeric_key_preparation_matches_scalar_lookup_with_missing_and_duplicates(dtype,large):
+    from algobench.formal_structural_calibration import build_f16_priority_primitives
+    offset=2**53+3 if large else 0
+    edges=pd.DataFrame(dict(cancel_order_id=[offset+1,offset+2,offset+1,offset+9],
+        cancel_seq=[10,20,10,30],replacement_order_id=[offset+3,offset+4,offset+3,offset+5],
+        directed_price_change_ticks=[0.,2.,-1.,0.]))
+    for name in ('cancel_order_id','cancel_seq','replacement_order_id'):
+        edges[name]=edges[name].astype(dtype)
+    if dtype=='Int64':edges.loc[3,'replacement_order_id']=pd.NA
+    cancel=pd.DataFrame(dict(action_order_id=[offset+1,offset+2,offset+1],seq=[10,20,10],
+        qty_ahead_pre=[120.,30.,100.]))
+    orders=pd.DataFrame(dict(action_order_id=[offset+3,offset+4,offset+3],qty_ahead_pre=[25.,pd.NA,90.]))
+    expected=build_f16_priority_primitives(edges.astype({name:object for name in
+        ('cancel_order_id','cancel_seq','replacement_order_id')}),cancel,orders)
+    actual=build_f16_priority_primitives(edges,cancel,orders)
+    for name in expected.__dataclass_fields__:
+        a,b=getattr(expected,name),getattr(actual,name)
+        assert a.dtype==b.dtype and a.tobytes()==b.tobytes()
+
+
 def test_f31_uses_only_causal_simple_path_bottlenecks() -> None:
     edges = pd.DataFrame(
         {

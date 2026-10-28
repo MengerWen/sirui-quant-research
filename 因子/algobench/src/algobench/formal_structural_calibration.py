@@ -177,19 +177,30 @@ def build_f16_priority_primitives(
     )
     old_raw: list[object] = []
     new_raw: list[object] = []
-    for row in edges.itertuples(index=False):
-        old_id = pd.to_numeric(row.cancel_order_id, errors="coerce")
-        old_seq = pd.to_numeric(row.cancel_seq, errors="coerce")
-        new_id = pd.to_numeric(row.replacement_order_id, errors="coerce")
-        old_key = (
-            (float(old_id), float(old_seq))
-            if pd.notna(old_id) and pd.notna(old_seq)
-            else None
-        )
-        old_raw.append(old_lookup.get(old_key, np.nan))
-        new_raw.append(
-            new_lookup.get(float(new_id), np.nan) if pd.notna(new_id) else np.nan
-        )
+    key_columns=("cancel_order_id","cancel_seq","replacement_order_id")
+    numeric_keys=all(edges[name].dtype.kind in 'iuf' for name in key_columns)
+    keys=[edges[name].to_numpy(dtype=float,na_value=np.nan) for name in key_columns] if numeric_keys else []
+    if numeric_keys and all(np.all(~np.isfinite(values) | (np.abs(values)<=2**53-1)) for values in keys):
+        old_ids,old_sequences,new_ids=keys
+        valid_old=~np.isnan(old_ids)&~np.isnan(old_sequences)
+        valid_new=~np.isnan(new_ids)
+        old_raw=[old_lookup.get((oid,seq),np.nan) if valid else np.nan
+            for oid,seq,valid in zip(old_ids,old_sequences,valid_old)]
+        new_raw=[new_lookup.get(oid,np.nan) if valid else np.nan for oid,valid in zip(new_ids,valid_new)]
+    else:
+        for row in edges.itertuples(index=False):
+            old_id = pd.to_numeric(row.cancel_order_id, errors="coerce")
+            old_seq = pd.to_numeric(row.cancel_seq, errors="coerce")
+            new_id = pd.to_numeric(row.replacement_order_id, errors="coerce")
+            old_key = (
+                (float(old_id), float(old_seq))
+                if pd.notna(old_id) and pd.notna(old_seq)
+                else None
+            )
+            old_raw.append(old_lookup.get(old_key, np.nan))
+            new_raw.append(
+                new_lookup.get(float(new_id), np.nan) if pd.notna(new_id) else np.nan
+            )
     old = pd.to_numeric(pd.Series(old_raw), errors="coerce").to_numpy(dtype=np.float64)
     new = pd.to_numeric(pd.Series(new_raw), errors="coerce").to_numpy(dtype=np.float64)
     directed = pd.to_numeric(edges["directed_price_change_ticks"], errors="coerce").to_numpy(
