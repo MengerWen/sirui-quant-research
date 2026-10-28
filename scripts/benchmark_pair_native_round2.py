@@ -114,7 +114,54 @@ def compare_contexts(before,after,active):
     return dict(passed=all(row['passed'] for row in values),tables=values,boundaries=boundaries)
 
 
-def evaluate_context(call,settings,args):
+def load_reusable_reference(args):
+    if args.market != 'szse' or args.code != '300059' or not args.profile_only or args.parallel_tail:
+        raise ValueError('saved Python reference requires the two profiled long-tail partition groups')
+    packed = args.reuse_reference.read_bytes()
+    raw = gzip.decompress(packed) if args.reuse_reference.suffix == '.gz' else packed
+    if len(raw) > 64*1024**2: raise ValueError('saved pair reference exceeds 64 MiB')
+    source = json.loads(raw)
+    if source.get('error') or any(source.get(k) != getattr(args,k) for k in ('market','date','code')):
+        raise ValueError('saved pair reference is incomplete or belongs to a different input')
+    if source['result']['runtime_sha256'] != hashlib.sha256(args.runtime.read_bytes()).hexdigest():
+        raise ValueError('saved pair runtime identity differs')
+    changed = subprocess.check_output(['git','-c','core.quotePath=false','diff','--name-only',source['revision'],'HEAD','--',
+        '因子/algobench/src/algobench','scripts/benchmark_pair_native_stock.py'],cwd=ROOT,text=True,
+        encoding='utf-8').splitlines()
+    native_modules = ('formal_pair_native','formal_bbo_native.py','formal_f40_native.py','formal_f42_native.py')
+    scientific_changes = [p for p in changed if p.endswith('.py') and
+        (p == 'scripts/benchmark_pair_native_stock.py' or
+            Path(p).parent.as_posix() == '因子/algobench/src/algobench' and
+            not Path(p).name.startswith(native_modules))]
+    if scientific_changes:
+        raise ValueError('saved Python scientific code differs: '+repr(scientific_changes))
+    diagnostic = source['result']['diagnostic']
+    from benchmark_pair_native_bbo_review import unclassified_bounded_comparisons
+    comparison = diagnostic['comparisons']['native-p16-profile']
+    boundaries = comparison.get('boundaries') or {}
+    if (any(value.get('defects') for value in boundaries.values()) or
+            boundaries.get('bbo',{}).get('source_cross_score_pending',0)):
+        raise ValueError('saved pair comparison has unresolved boundary evidence')
+    if unclassified_bounded_comparisons(dict(comparisons=comparison['tables'],boundaries=comparison.get('boundaries'))):
+        raise ValueError('saved pair comparison has unclassified differences')
+    return dict(source=source,diagnostic=diagnostic,
+        identity=dict(path=str(args.reuse_reference),sha256=hashlib.sha256(raw).hexdigest(),
+            packed_sha256=hashlib.sha256(packed).hexdigest(),revision=source['revision'],
+            python_scientific_code_unchanged=True))
+
+
+def check_reference_output(record,baseline):
+    names = [k for k in baseline['stats'] if not k.endswith('_seconds') and k not in
+        ('batch_count','max_raw_pair_count','max_output_batch_rows','arrow_bytes')]
+    counters = ('positive_response_candidates','penalty_rejected_candidates','matching_graph_edges','matched_edges')
+    def bbo_counts(run):
+        return {row['identity']:{k:row['telemetry'][k] for k in counters} for row in run['bbo']}
+    if (record['bits'] != baseline['bits'] or any(record['stats'][k] != baseline['stats'][k] for k in names)
+            or bbo_counts(record) != bbo_counts(baseline)):
+        raise ValueError('native output differs from saved reference; a new Python comparison is required')
+
+
+def evaluate_context(call,settings,args,reference=None):
     from algobench.formal_pair_stream import produce_pair_candidate_stream
     records,comparisons = [],{}
     before = None
@@ -123,8 +170,13 @@ def evaluate_context(call,settings,args):
         checkpoint.write_bytes(gzip.compress(json.dumps(dict(revision=args.expected_revision,code=args.code,
             date=args.date,input_identity=call.get('input_identity'),runs=records,comparisons=comparisons),
             ensure_ascii=False,default=json_value).encode()))
+    if reference is not None:
+        if call.get('input_identity') != reference['source']['result']['input_identity']:
+            raise ValueError('saved pair input identity differs')
+        records.append(dict(next(r for r in reference['diagnostic']['runs'] if r['mode'] == 'python'),
+            reused_reference=reference['identity']))
     modes = ([('python-cold',PairNativeExecution())] if args.code != '300059' else [])
-    modes.append(('python',PairNativeExecution()))
+    if reference is None: modes.append(('python',PairNativeExecution()))
     for partitions in (1,16):
         for profile in ((True,) if args.profile_only else (False,True)):
             modes.append((f'native-p{partitions}'+('-profile' if profile else ''),
@@ -168,7 +220,15 @@ def evaluate_context(call,settings,args):
         print(json.dumps(dict(phase='pair_complete',mode=name,iteration=iteration,code=args.code,cpu_seconds=timing['cpu_seconds'])),flush=True)
         if name == 'python': before = after
         elif name != 'python-cold' and (not active.profile_components or args.profile_only):
-            comparisons[name] = compare_contexts(before,after,active)
+            if reference is None:
+                comparisons[name] = compare_contexts(before,after,active)
+            else:
+                baseline = next(r for r in reference['diagnostic']['runs'] if r['mode'] == name)
+                check_reference_output(record,baseline)
+                inherited = reference['diagnostic']['comparisons'][name]
+                comparisons[name] = dict(passed=inherited['passed'],comparison='identical_native_reference_output',
+                    native_reference_byte_identity_passed=True,reference=reference['identity'],
+                    inherited_comparison=name,review_required=not inherited['passed'])
         save()
         del after,result,sinks,arguments
     # 插桩必须与同分区的原生基线逐位一致；分区数变化另走容差合同。
@@ -185,6 +245,7 @@ def run_stock(args):
     revision = subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     if revision != args.expected_revision: raise ValueError('round two revision differs')
     if args.output.exists() or args.hot.exists(): raise FileExistsError('round two paths must be new')
+    reference = load_reusable_reference(args) if args.reuse_reference is not None else None
     args.hot.mkdir(parents=True)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     ledger = ResourceLedger(str(args.hot/'ledger'),16,96*1024**3)
@@ -199,12 +260,15 @@ def run_stock(args):
         raise ValueError('round two requires sixteen cores and the 100 GiB guard')
     payload = dict(schema_version='pair-native-round2-profile-v1',revision=revision,date=args.date,code=args.code,
         market=args.market,resources=resources,raw_data_persisted=False,complete_day_receipt=False)
+    if reference is not None: payload['reused_python_reference'] = reference['identity']
     stock = SimpleNamespace(**vars(args),reference_only=False,bounded_python=True,profile_pair=False,counterfactual=False,
         object_clock_copy=True)
     try:
         with ledger.acquire(1,(48 if heavy else 28)*1024**3,label='pair-round2-parent'):
             if args.market == 'szse':
-                payload['result'] = run_szse(stock,settings,ledger,context_consumer=lambda call:evaluate_context(call,settings,args))
+                payload['result'] = run_szse(stock,settings,ledger,
+                    expected_inputs=None if reference is None else reference['source']['result']['input_identity'],
+                    context_consumer=lambda call:evaluate_context(call,settings,args,reference))
             else:
                 from benchmark_pair_native_sse_stock import run
                 payload['result'] = run(stock,settings,context_consumer=lambda call:evaluate_context(call,settings,args))
@@ -230,6 +294,7 @@ def main():
     parser.add_argument('--market',choices=('szse','sse'),required=True)
     parser.add_argument('--parallel-tail',action='store_true')
     parser.add_argument('--profile-only',action='store_true',help='长尾只跑两组分项计时，插桩开销沿用普通股对照')
+    parser.add_argument('--reuse-reference',type=Path,help='只对长尾复用源码与输入均未改变的 Python 对照')
     parser.add_argument('--repetitions',type=int,choices=range(1,7),default=1)
     parser.add_argument('--sse-stages',nargs='+',choices=('kernel','structural'),default=['kernel','structural'])
     args = parser.parse_args()
