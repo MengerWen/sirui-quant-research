@@ -23,6 +23,7 @@ from run_sse_adapter_acceptance import scope_sample
 from calibrate_open5m_f40_stages import _matching_pool,_bounded_map
 
 NATIVE={}
+PROFILE=True
 
 
 def profile_stock(task):
@@ -32,17 +33,22 @@ def profile_stock(task):
     with pair_native_execution(PairNativeExecution(**(NATIVE or {}))):
         for stage in ('cost','match'):
             started=time.process_time()
-            result=job.profile_worker_call(stage,collect_f40_stage,(path,source,stage,parameters,1.))
+            task=(path,source,stage,parameters,1.)
+            result=(job.profile_worker_call(stage,collect_f40_stage,task) if PROFILE else collect_f40_stage(task))
             rows.append(dict(stage=stage,cpu_seconds=time.process_time()-started,
-                eligible={name:run.eligible_observations for name,run in result[2].items()}))
+                eligible={name:run.eligible_observations for name,run in result[2].items()},
+                support_identity={name:job.support_identity(run) for name,run in result[2].items()},
+                science=result[3]))
     return dict(date=source['date'],code=source['code'],stages=rows)
 
 
 def main():
-    global NATIVE
+    global NATIVE,PROFILE
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source',required=True);parser.add_argument('--build',type=Path)
     parser.add_argument('--label',default='sh6-f40-stock-profile-r01')
+    parser.add_argument('--component-workers',type=int,choices=(1,2,4),default=1)
+    parser.add_argument('--unprofiled',action='store_true')
     args=parser.parse_args();assert os.getuid()==1005
     for name in (args.source,args.label):assert re.fullmatch('[a-z0-9-]{1,64}',name)
     from cleanup_s3_retired_trials import client
@@ -62,7 +68,8 @@ def main():
     calibration=Calibration(config)
     NATIVE=calibration.native_options(f40=True)
     native_identity=calibration.native_identity()
-    job.STATE=dict(function_profile_root=root/'profiles')
+    PROFILE=not args.unprofiled
+    job.STATE=dict(function_profile_root=root/'profiles') if PROFILE else {}
     sampled=[];parameters={};prepared={}
     with ExitStack() as stack:
         for day in complete['dates']:
@@ -85,11 +92,11 @@ def main():
         selected=[sampled[i] for i in sorted(indices)]
         tasks=[(*prepared[row['date']][row['code']],parameters[row['date']]) for row in reversed(selected)]
         before=scope_sample();start=time.monotonic()
-        with _matching_pool(16,process_context='fork') as pool:
+        with _matching_pool(16//args.component_workers,args.component_workers,process_context='fork') as pool:
             results=list(_bounded_map(pool,tasks,profile_stock))
         seconds=time.monotonic()-start;cpu=scope_sample()['cpu_seconds']-before['cpu_seconds']
     profiles={}
-    for stage in ('cost','match'):
+    for stage in ('cost','match') if PROFILE else ():
         files=sorted((root/'profiles').glob(stage+'-*.pstats'))
         stats=pstats.Stats(*map(str,files))
         top=sorted(stats.stats.items(),key=lambda row:row[1][2],reverse=True)[:40]
@@ -98,6 +105,7 @@ def main():
     events=[json.loads(line) for p in telemetry.glob('*.jsonl') for line in p.read_text().splitlines()]
     result=signed(dict(source=args.source,source_complete_sha256=complete['content_sha256'],
         revision=revision,native_identity=native_identity,
+        component_workers=args.component_workers,stock_workers=16//args.component_workers,profiled=PROFILE,
         selected=[{k:row[k] for k in ('date','code','worker_wall_seconds')} for row in selected],
         seconds=seconds,cpu_seconds=cpu,profiles=profiles,matching_events=events,stocks=results,
         purpose='bounded_component_attribution_not_a_full_period_speed_estimate'))
