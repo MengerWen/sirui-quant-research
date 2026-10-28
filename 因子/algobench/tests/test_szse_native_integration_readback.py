@@ -4,7 +4,7 @@ import sys
 import pyarrow as pa
 import pandas as pd
 
-from algobench.formal_derived_fragments import write_derived_fragment, RAW_BANK_AUDIT_SCHEMAS
+from algobench.formal_derived_fragments import write_derived_fragment, RAW_BANK_AUDIT_SCHEMAS, prepare_raw_bank_audit, write_raw_bank_audit_fragments
 
 sys.path.insert(0,str(Path(__file__).parents[3]/'scripts'))
 import benchmark_szse_native_integration as harness
@@ -31,3 +31,14 @@ def test_consensus_tie_is_reported_without_automatic_acceptance():
     left.loc[0,'runner_up'] = .2
     result = harness.counterfactual_audit_comparison('raw_consensus_orders',left,right)
     assert result['status'] == 'defect'
+
+
+def test_counterfactual_reuses_prepared_audits_and_keeps_readback_inventory(tmp_path):
+    tables = {kind:prepare_raw_bank_audit(kind,pa.Table.from_pylist([],schema=schema).to_pandas(),
+        date='2026-03-19',code='300164')[0] for kind,schema in RAW_BANK_AUDIT_SCHEMAS.items()}
+    reference = write_raw_bank_audit_fragments(tmp_path/'reference',run_id='prepared',date='2026-03-19',code='300164',
+        tables=tables,metadata={})
+    result = harness.compare_counterfactual_details([row.as_payload() for row in reference],tables,
+        root=tmp_path/'comparison',date='2026-03-19',code='300164')
+    assert len(result) == 4 and all(row['passed'] for row in result)
+    assert (tmp_path/'comparison/fragment-inventory.json').is_file()

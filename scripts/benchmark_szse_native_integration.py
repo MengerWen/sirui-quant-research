@@ -18,7 +18,7 @@ from algobench.formal_factor_performance_contract import business_code_identity
 from algobench.formal_factor_resources import observe_scope_resources
 from algobench.formal_model328_sources import resource_settings
 from algobench.formal_exactness import frame_input_identities
-from algobench.formal_derived_fragments import read_derived_fragment, prepare_raw_bank_audit
+from algobench.formal_derived_fragments import read_derived_fragment, write_raw_bank_audit_fragments
 from algobench.formal_tolerance import DecisionBoundary, frame_tolerance_comparison
 from snapshot.resource_ledger import ResourceLedger
 
@@ -81,6 +81,22 @@ def counterfactual_audit_comparison(kind, left, right):
     return dict(name=kind, **frame_tolerance_comparison(left,right,discrete_columns=discrete,boundaries=boundaries))
 
 
+def compare_counterfactual_details(reference, tables, *, root, date, code):
+    fragments = write_raw_bank_audit_fragments(root,run_id='counterfactual',date=date,code=code,
+        tables=tables,metadata=dict(role='counterfactual_pair_choices'))
+    (root/'fragment-inventory.json').write_text(json.dumps([fragment.as_payload() for fragment in fragments],
+        ensure_ascii=False,default=pair_benchmark.json_value)+'\n',encoding='utf-8')
+    current = {fragment.kind:fragment for fragment in fragments}
+    comparisons = []
+    for fragment in reference:
+        kind = fragment['kind']
+        if kind != 'order_audit_summary':
+            comparisons.append(counterfactual_audit_comparison(kind,
+                read_derived_fragment(fragment['path']).to_pandas(),
+                read_derived_fragment(current[kind].path).to_pandas()))
+    return comparisons
+
+
 def run(args, settings, ledger):
     from algobench.formal_cancel_source import CancellationConsumer
     from algobench.formal_depth_source import DepthConsumer
@@ -121,17 +137,11 @@ def run(args, settings, ledger):
             row,timing = counterfactual(*a,**kw)
         if len(captured) != 1:
             raise ValueError('counterfactual audit ownership differs')
-        for fragment in saved['python']['primary']['derived_fragments']:
-            kind = fragment['kind']
-            if kind == 'order_audit_summary':
-                continue
-            table = captured[0].get(kind)
-            if table is None:
-                raise ValueError('counterfactual omitted a scientific audit table')
-            prepared,_,_ = prepare_raw_bank_audit(kind,table,date=args.date,code=args.code)
-            left,right = read_derived_fragment(fragment['path']).to_pandas(),prepared.table.to_pandas()
-            counterfactual_details.append(counterfactual_audit_comparison(kind,left,right))
-        return assemble_row(row,saved['python']['auxiliary'],manifest),timing
+        complete = assemble_row(row,saved['python']['auxiliary'],manifest)
+        complete.to_parquet(args.hot/'counterfactual-formal-row.parquet',index=False)
+        counterfactual_details.extend(compare_counterfactual_details(saved['python']['primary']['derived_fragments'],
+            captured[0],root=args.hot/'counterfactual-derived',date=args.date,code=args.code))
+        return complete,timing
     def consumer(**kwargs):
         return CompleteStock(original_consumer(**kwargs))
     with patch.object(public_panel,'FormalPanelConsumer',consumer), patch.object(
