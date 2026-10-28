@@ -1,0 +1,46 @@
+Running as unit: guard-sse-r11-input-projection-test-r01-c858d713.scope; invocation ID: 2b462c1ea3e84849aded864e2b6a648e
+........................................................................ [ 66%]
+....................................                                     [100%]
+=============================== warnings summary ===============================
+tests/test_sse_public_adapter.py: 24 warnings
+  /home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+tests/test_sse_public_adapter.py: 24 warnings
+: 1 warning
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:295: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)
+
+tests/test_sse_public_adapter.py: 46 warnings
+: 1 warning
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:312: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
+
+tests/test_sse_public_adapter.py: 14 warnings
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_visible_input.py:117: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']
+
+tests/test_sse_public_adapter.py: 16 warnings
+: 1 warning
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:335: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_post=pd.concat([projected_post.loc[keep_states,list(quote_columns)],
+
+tests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-resting-False]
+tests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-resting-True]
+tests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-resting-False]
+tests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-resting-True]
+tests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-resting-False]
+tests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-resting-True]
+tests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-resting-False]
+tests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-resting-True]
+::test_native_candidate_gap_and_d9_monitor_use_public_v5_input
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:417: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    public_pre.loc[trade,'price_tick']=public_pre.loc[trade,'trade_price_tick']
+
+::test_two_inflight_days_deliver_canonical_receipts_with_a_shared_lifetime
+::test_two_inflight_days_deliver_canonical_receipts_with_a_shared_lifetime
+  /usr/lib/python3.14/multiprocessing/popen_fork.py:70: DeprecationWarning: This process (pid=2021344) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+108 passed, 2 deselected, 138 warnings in 17.72s

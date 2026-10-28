@@ -1,0 +1,24 @@
+Running as unit: guard-sse-r11-datetime-review-r01-b74e204e.scope; invocation ID: 9ac4f6326eb340cca938d2b2be9b72b8
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/benchmark_sse_h2_h3_speed.py", line 812, in <module>
+    main()
+    ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/benchmark_sse_h2_h3_speed.py", line 802, in main
+    compare(args)
+    ~~~~~~~^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/benchmark_sse_h2_h3_speed.py", line 305, in compare
+    completed=[check_signed(publication.read_json(root/'COMPLETE.json')) for root in roots]
+                            ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/object_reference_barrier.py", line 39, in synchronized
+    return function(*args, **kwargs)
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/artifact_io.py", line 219, in read_json
+    return self._native_reader().read_json(path, optional=optional, with_sha256=with_sha256)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/artifact_io.py", line 299, in read_json
+    identity = self.objects.head(self.key(path))
+  File "/home/wenjie/src/sirui-quant-research/scripts/cleanup_wangly_s3.py", line 171, in head
+    with self.request("HEAD", "/" + BUCKET + "/" + key) as response:
+         ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/cleanup_wangly_s3.py", line 119, in request
+    raise StorageError(error.code, code) from None
+cleanup_wangly_s3.StorageError: 对象请求失败：HTTP 404，HTTPError

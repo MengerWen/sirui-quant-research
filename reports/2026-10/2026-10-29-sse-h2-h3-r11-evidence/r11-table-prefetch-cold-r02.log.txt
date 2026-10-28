@@ -1,0 +1,18 @@
+Running as unit: guard-sse-r11-table-prefetch-cold-r02-5004f62e.scope; invocation ID: c930ff7204614acdac5d0a3094354157
+Traceback (most recent call last):
+  File "/tmp/wenjie-sse-r11-table-pages-20261029/scripts/benchmark_sse_h2_h3_speed.py", line 812, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/wenjie-sse-r11-table-pages-20261029/scripts/benchmark_sse_h2_h3_speed.py", line 798, in main
+    sql_grade(args)
+    ~~~~~~~~~^^^^^^
+  File "/tmp/wenjie-sse-r11-table-pages-20261029/scripts/benchmark_sse_h2_h3_speed.py", line 107, in sql_grade
+    admission=Calibration(capacity_args).capacity()
+  File "/tmp/wenjie-sse-r11-table-pages-20261029/scripts/run_sse_public340_calibration.py", line 937, in capacity
+    page=objects.page(discovery_prefix,token=token)
+  File "/tmp/wenjie-sse-r11-table-pages-20261029/scripts/cleanup_wangly_s3.py", line 147, in page
+    with self.request("GET", "/" + BUCKET, params=params) as response:
+         ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/wenjie-sse-r11-table-pages-20261029/scripts/cleanup_wangly_s3.py", line 121, in request
+    raise StorageError(0, type(error).__name__) from None
+cleanup_wangly_s3.StorageError: 对象请求失败：HTTP 0，TimeoutError

@@ -1,0 +1,22 @@
+Running as unit: guard-sse-r11-input-r01-2ae198bd.scope; invocation ID: 52a5d28cb4294880870078ab66e9cba2
+{"storage_read_retry": 1, "status": 0, "code": "TimeoutError"}
+{"storage_read_retry": 2, "status": 0, "code": "TimeoutError"}
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_calibration.py", line 1302, in <module>
+    main()
+    ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_calibration.py", line 1294, in main
+    campaign.run()
+    ~~~~~~~~~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_calibration.py", line 1102, in run
+    admission = self.capacity()
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_calibration.py", line 938, in capacity
+    page=storage_read(objects.page,discovery_prefix,token=token,limit=250)
+  File "/home/wenjie/src/sirui-quant-research/scripts/_storage_reads.py", line 11, in storage_read
+    return operation(*args, **kwargs)
+  File "/home/wenjie/src/sirui-quant-research/scripts/cleanup_wangly_s3.py", line 147, in page
+    with self.request("GET", "/" + BUCKET, params=params) as response:
+         ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/cleanup_wangly_s3.py", line 121, in request
+    raise StorageError(0, type(error).__name__) from None
+cleanup_wangly_s3.StorageError: 对象请求失败：HTTP 0，TimeoutError

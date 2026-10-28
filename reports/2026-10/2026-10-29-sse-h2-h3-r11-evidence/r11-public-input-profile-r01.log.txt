@@ -1,0 +1,15 @@
+Running as unit: guard-sse-r11-public-input-profile-r01-cf7bba6a.scope; invocation ID: b29ac12979ae44bbaa5bf9bcc9b84932
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/profile_sse_public_inputs.py", line 94, in <module>
+    if __name__=='__main__':main()
+                            ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/profile_sse_public_inputs.py", line 81, in main
+    source=reference.run(SimpleNamespace(date=args.date,code=code,hot=local,object_clock_copy=True),
+        PairNativeExecution(),context_consumer=lambda context:dict(pairing_skipped=True))
+  File "/home/wenjie/src/sirui-quant-research/scripts/benchmark_pair_native_sse_stock.py", line 57, in run
+    identity = publication.read_json(clock_path.with_suffix('.npz.json'))
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/object_reference_barrier.py", line 39, in synchronized
+    return function(*args, **kwargs)
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/artifact_io.py", line 240, in read_json
+    raise RuntimeError(f"object control-record readback failed: {path}")
+RuntimeError: object control-record readback failed: /home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/equity-2025-02-10-channel-4.npz.json

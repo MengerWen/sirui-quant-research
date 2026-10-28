@@ -1,0 +1,126 @@
+Running as unit: guard-sse-r11-datetime-r01-02dda7ae.scope; invocation ID: 15256608113846bfa76a5a42b1a7cbe7
+{"completed": 128, "total": 2264, "code": "600785", "status": "passed", "error": null}
+{"completed": 256, "total": 2264, "code": "600863", "status": "passed", "error": null}
+{"completed": 384, "total": 2264, "code": "603077", "status": "passed", "error": null}
+{"completed": 512, "total": 2264, "code": "603648", "status": "passed", "error": null}
+{"completed": 640, "total": 2264, "code": "600562", "status": "passed", "error": null}
+{"completed": 768, "total": 2264, "code": "688365", "status": "passed", "error": null}
+{"completed": 128, "total": 2277, "code": "600340", "status": "passed", "error": null}
+{"completed": 896, "total": 2264, "code": "600563", "status": "passed", "error": null}
+{"completed": 256, "total": 2277, "code": "605277", "status": "passed", "error": null}
+{"completed": 384, "total": 2277, "code": "601901", "status": "passed", "error": null}
+{"completed": 1024, "total": 2264, "code": "603013", "status": "passed", "error": null}
+{"completed": 128, "total": 2313, "code": "600021", "status": "passed", "error": null}
+{"completed": 512, "total": 2277, "code": "600307", "status": "passed", "error": null}
+{"completed": 1152, "total": 2264, "code": "688246", "status": "passed", "error": null}
+{"completed": 1280, "total": 2264, "code": "600814", "status": "passed", "error": null}
+{"completed": 640, "total": 2277, "code": "603078", "status": "passed", "error": null}
+{"completed": 256, "total": 2313, "code": "600719", "status": "passed", "error": null}
+{"completed": 768, "total": 2277, "code": "601222", "status": "passed", "error": null}
+{"completed": 1408, "total": 2264, "code": "600829", "status": "passed", "error": null}
+{"completed": 384, "total": 2313, "code": "600171", "status": "passed", "error": null}
+{"completed": 896, "total": 2277, "code": "688235", "status": "passed", "error": null}
+{"completed": 1536, "total": 2264, "code": "688575", "status": "passed", "error": null}
+{"completed": 512, "total": 2313, "code": "601777", "status": "passed", "error": null}
+{"completed": 1664, "total": 2264, "code": "688671", "status": "passed", "error": null}
+{"completed": 1024, "total": 2277, "code": "601666", "status": "passed", "error": null}
+{"completed": 1792, "total": 2264, "code": "688515", "status": "passed", "error": null}
+{"completed": 640, "total": 2313, "code": "688484", "status": "passed", "error": null}
+{"completed": 1920, "total": 2264, "code": "688659", "status": "passed", "error": null}
+{"completed": 768, "total": 2313, "code": "600791", "status": "passed", "error": null}
+{"completed": 1152, "total": 2277, "code": "605006", "status": "passed", "error": null}
+{"completed": 2048, "total": 2264, "code": "603926", "status": "passed", "error": null}
+{"completed": 896, "total": 2313, "code": "603087", "status": "passed", "error": null}
+{"completed": 2176, "total": 2264, "code": "688157", "status": "passed", "error": null}
+{"completed": 1280, "total": 2277, "code": "688293", "status": "passed", "error": null}
+{"completed": 1024, "total": 2313, "code": "603628", "status": "passed", "error": null}
+{"completed": 1408, "total": 2277, "code": "688300", "status": "passed", "error": null}
+{"completed": 1152, "total": 2313, "code": "600429", "status": "passed", "error": null}
+{"event": "day_computed", "phase": "kernel", "date": "2024-02-22", "seconds": 79.32244719937444, "stocks": 2264}
+{"completed": 1280, "total": 2313, "code": "601718", "status": "passed", "error": null}
+{"completed": 1536, "total": 2277, "code": "603848", "status": "passed", "error": null}
+{"completed": 1408, "total": 2313, "code": "688565", "status": "passed", "error": null}
+{"completed": 1664, "total": 2277, "code": "603505", "status": "passed", "error": null}
+{"completed": 1536, "total": 2313, "code": "603707", "status": "passed", "error": null}
+{"completed": 1792, "total": 2277, "code": "603209", "status": "passed", "error": null}
+{"completed": 1664, "total": 2313, "code": "688168", "status": "passed", "error": null}
+{"completed": 1920, "total": 2277, "code": "603966", "status": "passed", "error": null}
+{"completed": 1792, "total": 2313, "code": "605338", "status": "passed", "error": null}
+{"completed": 1920, "total": 2313, "code": "603517", "status": "passed", "error": null}
+{"completed": 2048, "total": 2277, "code": "688786", "status": "passed", "error": null}
+{"completed": 2048, "total": 2313, "code": "601512", "status": "passed", "error": null}
+{"completed": 2176, "total": 2277, "code": "605566", "status": "passed", "error": null}
+{"completed": 2176, "total": 2313, "code": "688345", "status": "passed", "error": null}
+{"completed": 2304, "total": 2313, "code": "600599", "status": "passed", "error": null}
+{"event": "day_computed", "phase": "kernel", "date": "2025-02-10", "seconds": 90.27758992277086, "stocks": 2277}
+{"event": "day_computed", "phase": "kernel", "date": "2026-06-10", "seconds": 90.65311989560723, "stocks": 2313}
+{"completed": 128, "total": 2264, "code": "601985", "status": "passed", "error": null}
+{"completed": 256, "total": 2264, "code": "600906", "status": "passed", "error": null}
+{"completed": 384, "total": 2264, "code": "603009", "status": "passed", "error": null}
+{"completed": 128, "total": 2277, "code": "603629", "status": "passed", "error": null}
+{"completed": 512, "total": 2264, "code": "688629", "status": "passed", "error": null}
+{"completed": 128, "total": 2313, "code": "600259", "status": "passed", "error": null}
+{"completed": 640, "total": 2264, "code": "603122", "status": "passed", "error": null}
+{"completed": 256, "total": 2277, "code": "600664", "status": "passed", "error": null}
+{"completed": 256, "total": 2313, "code": "601669", "status": "passed", "error": null}
+{"completed": 768, "total": 2264, "code": "605589", "status": "passed", "error": null}
+{"completed": 384, "total": 2313, "code": "600483", "status": "passed", "error": null}
+{"completed": 512, "total": 2313, "code": "603486", "status": "passed", "error": null}
+{"completed": 384, "total": 2277, "code": "605199", "status": "passed", "error": null}
+{"completed": 896, "total": 2264, "code": "600516", "status": "passed", "error": null}
+{"completed": 640, "total": 2313, "code": "601618", "status": "passed", "error": null}
+{"completed": 512, "total": 2277, "code": "600730", "status": "passed", "error": null}
+{"completed": 1024, "total": 2264, "code": "688578", "status": "passed", "error": null}
+{"completed": 768, "total": 2313, "code": "600540", "status": "passed", "error": null}
+{"completed": 640, "total": 2277, "code": "603703", "status": "passed", "error": null}
+{"completed": 1152, "total": 2264, "code": "603232", "status": "passed", "error": null}
+{"completed": 896, "total": 2313, "code": "600370", "status": "passed", "error": null}
+{"completed": 768, "total": 2277, "code": "688316", "status": "passed", "error": null}
+{"completed": 1024, "total": 2313, "code": "688299", "status": "passed", "error": null}
+{"completed": 1280, "total": 2264, "code": "600261", "status": "passed", "error": null}
+{"completed": 896, "total": 2277, "code": "688235", "status": "passed", "error": null}
+{"completed": 1152, "total": 2313, "code": "600332", "status": "passed", "error": null}
+{"completed": 1408, "total": 2264, "code": "600650", "status": "passed", "error": null}
+{"completed": 1280, "total": 2313, "code": "603589", "status": "passed", "error": null}
+{"completed": 1024, "total": 2277, "code": "600020", "status": "passed", "error": null}
+{"completed": 1536, "total": 2264, "code": "600833", "status": "passed", "error": null}
+{"completed": 1152, "total": 2277, "code": "600376", "status": "passed", "error": null}
+{"completed": 1664, "total": 2264, "code": "688548", "status": "passed", "error": null}
+{"completed": 1408, "total": 2313, "code": "603883", "status": "passed", "error": null}
+{"completed": 1280, "total": 2277, "code": "600790", "status": "passed", "error": null}
+{"completed": 1792, "total": 2264, "code": "688593", "status": "passed", "error": null}
+{"completed": 1536, "total": 2313, "code": "603880", "status": "passed", "error": null}
+{"completed": 1664, "total": 2313, "code": "605298", "status": "passed", "error": null}
+{"completed": 1408, "total": 2277, "code": "603718", "status": "passed", "error": null}
+{"completed": 1792, "total": 2313, "code": "600793", "status": "passed", "error": null}
+{"completed": 1920, "total": 2264, "code": "603991", "status": "passed", "error": null}
+{"completed": 1536, "total": 2277, "code": "603982", "status": "passed", "error": null}
+{"completed": 1920, "total": 2313, "code": "605368", "status": "passed", "error": null}
+{"completed": 2048, "total": 2264, "code": "688419", "status": "passed", "error": null}
+{"completed": 2176, "total": 2264, "code": "600387", "status": "passed", "error": null}
+{"completed": 2048, "total": 2313, "code": "603282", "status": "passed", "error": null}
+{"completed": 1664, "total": 2277, "code": "688233", "status": "passed", "error": null}
+{"completed": 2176, "total": 2313, "code": "688013", "status": "passed", "error": null}
+{"completed": 2304, "total": 2313, "code": "688121", "status": "excluded", "error": null}
+{"completed": 1792, "total": 2277, "code": "603048", "status": "passed", "error": null}
+{"completed": 1920, "total": 2277, "code": "600167", "status": "passed", "error": null}
+{"completed": 2048, "total": 2277, "code": "688319", "status": "passed", "error": null}
+{"completed": 2176, "total": 2277, "code": "688607", "status": "passed", "error": null}
+{"event": "day_computed", "phase": "structural", "date": "2024-02-22", "seconds": 121.05698575638235, "stocks": 2264}
+{"event": "day_computed", "phase": "structural", "date": "2026-06-10", "seconds": 126.55609315261245, "stocks": 2313}
+{"event": "day_computed", "phase": "structural", "date": "2025-02-10", "seconds": 126.84747506864369, "stocks": 2277}
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_calibration.py", line 1300, in <module>
+    main()
+    ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_calibration.py", line 1292, in main
+    campaign.run()
+    ~~~~~~~~~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_calibration.py", line 1190, in run
+    self.publish('final_capacity.json',self.capacity(completed=len(dates),
+                                       ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+        receipts=kernel_receipts+structural_receipts))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_calibration.py", line 981, in capacity
+    raise ValueError('SSE calibration capacity admission failed: '+str(result))
+ValueError: SSE calibration capacity admission failed: {'account': {'name': 'wenjie', 'size': 155080567160, 'objects': 215413, 'objectHistogram': {'BETWEEN_1024B_AND_1_MB': 113993, 'BETWEEN_1024_B_AND_64_KB': 84907, 'BETWEEN_10_MB_AND_64_MB': 3048, 'BETWEEN_128_MB_AND_512_MB': 74, 'BETWEEN_1_MB_AND_10_MB': 13363, 'BETWEEN_256_KB_AND_512_KB': 3928, 'BETWEEN_512_KB_AND_1_MB': 6194, 'BETWEEN_64_KB_AND_256_KB': 18964, 'BETWEEN_64_MB_AND_128_MB': 123, 'GREATER_THAN_512_MB': 7, 'LESS_THAN_1024_B': 84805}, 'objectsVersionsHistogram': {'BETWEEN_1000_AND_10000': 0, 'BETWEEN_100_AND_1000': 0, 'BETWEEN_10_AND_100': 0, 'BETWEEN_2_AND_10': 0, 'GREATER_THAN_10000': 0, 'SINGLE_VERSION': 0, 'UNVERSIONED': 215413}, 'details': {'versioning': False, 'versioningSuspended': False, 'locking': False, 'replication': False, 'tags': None, 'quota': {'quota': 644245094400, 'size': 0, 'rate': 0, 'requests': 0, 'quotatype': 'hard'}}, 'prefixUsage': {'.cache': 0, '.cache/': 0, '.venvs': 5702372844, '.venvs/': 0, 'bin': 66144008, 'bin/': 0, 'data/': 0, 'outputs': 148816932784, 'outputs/': 0, 'python-envs': 163568796, 'python-envs/': 0, 'scratch': 59134966, 'scratch/': 0, 'sirui-quant-research': 190880428, 'sirui-quant-research-a4f9d35': 32379764, 'sirui-quant-research-a4f9d35/': 0, 'sirui-quant-research-zero-pair': 29054485, 'sirui-quant-research-zero-pair/': 0, 'sirui-quant-research.git-s3fs-backup-20260716-152902': 20099085, 'sirui-quant-research.git-s3fs-backup-20260716-152902/': 0, 'sirui-quant-research/': 0, 'tmp/': 0}, 'created': '2026-07-13T07:29:58.833312257Z', 'access': {'read': True, 'write': True}}, 'known_write_bytes': 20266035119, 'objects': 2302, 'envelope_bytes': 20000000000, 'inventory_method': 'registered-object-head-v1', 'inventory_identity_sha256': '6f9ab5bc107ba87f38b1b485100708213a1af5019ed39a5e588c23dcad993a23', 'conservative_peak_bytes': 267346602279, 'hard_quota_bytes': 644245094400, 'system': {'raw': 'Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6216120  10000000 10000000          123038       0       0        \n', 'available_bytes': 3874693120}, 'control_bytes': 28502225, 'hot_bytes': 616678062, 'control_limit_bytes': 67108864, 'required_system_free_bytes': 3259832111, 'completed': 3}

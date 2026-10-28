@@ -95,7 +95,7 @@
       "sha256": "b82e82257492f075ff048e7759a2098bdcd0900dd6105b14ce4cfa88965ea036"
     },
     {
-      "path": "r11-datetime-r01.log",
+      "path": "r11-datetime-r01.log.txt",
       "bytes": 13097,
       "sha256": "b048b177e842abb159b5f1cb064ea86a4f4b3cbc2dbd890b83be7f4ca09a468c"
     },
@@ -105,7 +105,7 @@
       "sha256": "8c0958c90bc9f965414a7a757b5e1429d9b695393c25b4dfa3c8096318465c66"
     },
     {
-      "path": "r11-datetime-r02.log",
+      "path": "r11-datetime-r02.log.txt",
       "bytes": 1456,
       "sha256": "e0146bb66afba0300e62d820f48974026e3110b17119b5bfb0b4ba6717119a72"
     },
@@ -115,7 +115,7 @@
       "sha256": "0688a60bb48f97a53c7a5a59d03180560cbd2e204866848595a29bbb0c075c3d"
     },
     {
-      "path": "r11-datetime-r03.log",
+      "path": "r11-datetime-r03.log.txt",
       "bytes": 3191,
       "sha256": "8c751a0cb7a5f8e4a32629acc518dbee2e970d355cdaeda6bca500690ea50e2e"
     },
@@ -125,7 +125,7 @@
       "sha256": "78417118e38a14a332b823270a80a1023fecbf8fa8153c140a09a125093b853a"
     },
     {
-      "path": "r11-datetime-review-r01.log",
+      "path": "r11-datetime-review-r01.log.txt",
       "bytes": 1769,
       "sha256": "5a2582a73b8db4ae08cd22bce2783ca489138880454150001052e6d40a0f2b61"
     },
@@ -165,7 +165,7 @@
       "sha256": "01ef2373ee6532b7b5023d1de68d9e73ace188d1c7d4a6b053c78c06dd96f6cd"
     },
     {
-      "path": "r11-f40-cycles-test-r01.log",
+      "path": "r11-f40-cycles-test-r01.log.txt",
       "bytes": 2853,
       "sha256": "5bd85b30fa2cf33c9aaf5485920677beaf8f28a4f74b59edb0c8aa84d56682bf"
     },
@@ -185,7 +185,7 @@
       "sha256": "dfdc1ecac2b6e20156102f1221e2090960f31c4ab4950a8d627ef98597ca8509"
     },
     {
-      "path": "r11-input-projection-test-r01.log",
+      "path": "r11-input-projection-test-r01.log.txt",
       "bytes": 4826,
       "sha256": "d3a3523a2d49ab56792e505bc299e55da0e0fdebcc0c0740898d140ddc2d9982"
     },
@@ -195,7 +195,7 @@
       "sha256": "e6f39f7ba2f1e171648b1e9fd929153df15112f919ed13e2e615e3993ed8ffd1"
     },
     {
-      "path": "r11-input-r01.log",
+      "path": "r11-input-r01.log.txt",
       "bytes": 1463,
       "sha256": "61884ad2f2d80176bbd6c193a4d96c524319a5133779999db86298b38a17b3a4"
     },
@@ -205,7 +205,7 @@
       "sha256": "ac3d09f9cdf8e2e675a88a2ac9a3ed3653e7591e44f15869d34978268667e6a1"
     },
     {
-      "path": "r11-input-r02.log",
+      "path": "r11-input-r02.log.txt",
       "bytes": 1463,
       "sha256": "7e95b9b49251465bc93246c6373721bd2d29b691913f9d5ec44a125d76e0f3a2"
     },
@@ -275,7 +275,7 @@
       "sha256": "84086d000768d1174bb8a87b270f9cd526dbebdcb2d9476b96bc939f070c4201"
     },
     {
-      "path": "r11-public-input-profile-r01.log",
+      "path": "r11-public-input-profile-r01.log.txt",
       "bytes": 1321,
       "sha256": "cb0aba6cd201a5eaa0eae92b0271767ea93982cf2a82f118db8d9f64736d0aa7"
     },
@@ -285,7 +285,7 @@
       "sha256": "49358967bd70862764242da47ac6de125627b54379cabc37ea1b6a97ab77b2a6"
     },
     {
-      "path": "r11-public-input-profile-r02.log",
+      "path": "r11-public-input-profile-r02.log.txt",
       "bytes": 220,
       "sha256": "ac0e2aafc447ae7e17ec173593dca88542f63cfe2b6a377fa1e04cdce85a99ab"
     },
@@ -315,7 +315,7 @@
       "sha256": "b5da68789b5fa4a2dd62f3404a98b9bab50c4b03d3ac906ec636c3ec8aa7cca4"
     },
     {
-      "path": "r11-retirement-apply-r03.log",
+      "path": "r11-retirement-apply-r03.log.txt",
       "bytes": 6765,
       "sha256": "fb135dada6cacd05268c7fabdbda557e23e2f419c46ba5146e81c05c3863583d"
     },
@@ -325,7 +325,7 @@
       "sha256": "51f2bf8bed082c262c4994521f32049143cfa27d2180d3003c0f5970b16496ed"
     },
     {
-      "path": "r11-retirement-prepare-r03.log",
+      "path": "r11-retirement-prepare-r03.log.txt",
       "bytes": 238,
       "sha256": "3c3f8824ba5e9fde410efb36b8509909da8953bfb3cd617527e226f8b3935224"
     },
@@ -380,7 +380,7 @@
       "sha256": "c8989089da0c69f74fb2df54ad2c5b02d00ba3b13188e554a3ad699caf0a0aef"
     },
     {
-      "path": "r11-table-prefetch-cold-r01.log",
+      "path": "r11-table-prefetch-cold-r01.log.txt",
       "bytes": 3101,
       "sha256": "4bc3eb799f06e410ffbd90cf173cc7c71c1256d4bdc406235fe82e802d897a0b"
     },
@@ -390,7 +390,7 @@
       "sha256": "d8ae8333a3b167c60d8b0d337ced21c496599457c506f5418068eed7771d129b"
     },
     {
-      "path": "r11-table-prefetch-cold-r02.log",
+      "path": "r11-table-prefetch-cold-r02.log.txt",
       "bytes": 1222,
       "sha256": "93a068a91bf53b88b0e164a6fbff79a9b4255e0e424649e8931d3039396a492a"
     },
@@ -400,7 +400,7 @@
       "sha256": "ba9f1b1ca59328a1dafd9c01ccadcb20fb0e46566d54f45500477f086c9e73ea"
     },
     {
-      "path": "r11-table-prefetch-cold-r04.log",
+      "path": "r11-table-prefetch-cold-r04.log.txt",
       "bytes": 3227,
       "sha256": "b2a191702e263ef4461bccf55f3de202c159538804046075ee8a5f0737017b12"
     },
@@ -410,7 +410,7 @@
       "sha256": "08303e6ed3a639b2e3a8ef3139c9bb21473a6af61fdd9a221bc483836547e23a"
     },
     {
-      "path": "r11-table-prefetch-cold-r05.log",
+      "path": "r11-table-prefetch-cold-r05.log.txt",
       "bytes": 1511,
       "sha256": "6edabbeb92f71773869adfc77a0d64148c2d7b173e0d4cabcd41c78283813ff3"
     },
