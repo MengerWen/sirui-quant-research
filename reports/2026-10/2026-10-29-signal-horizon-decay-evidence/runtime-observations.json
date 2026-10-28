@@ -1,0 +1,39 @@
+{
+  "download": [
+    {
+      "pid": 1154692,
+      "nice": 0,
+      "threads": 1,
+      "ionice": "none: prio 0",
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-signal-horizon-download-r02-f68d9582.scope"
+    },
+    {
+      "pid": 1154698,
+      "nice": 19,
+      "threads": 4,
+      "ionice": "idle",
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-signal-horizon-download-r02-f68d9582.scope"
+    }
+  ],
+  "single_connection": {
+    "pid": 1154698,
+    "tcp_socket_states": [
+      "01"
+    ],
+    "established_tcp_connections": 1
+  },
+  "k1": {
+    "pid": 1243637,
+    "cpu_seconds": 137.05,
+    "elapsed_seconds": 140.25,
+    "nice": 19,
+    "ionice": "idle",
+    "VmRSS": "935856 kB",
+    "VmHWM": "1272588 kB"
+  },
+  "clock_comparison": {
+    "wenjie": "2026-10-29T01:39:00+08:00",
+    "local": "2026-10-29T01:38:06.0903408+08:00",
+    "approximate_server_lead_seconds": 54
+  }
+}

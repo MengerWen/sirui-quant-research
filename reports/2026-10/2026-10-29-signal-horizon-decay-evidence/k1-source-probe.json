@@ -1,0 +1,73 @@
+{
+  "code": "000001.XSHE",
+  "date": "2025-10-09",
+  "started_at": "2026-10-29T02:13:12.111136+08:00",
+  "ended_at": "2026-10-29T02:13:16.025810+08:00",
+  "parameters": {
+    "codes": [
+      "000001.XSHE"
+    ],
+    "frequency": "1m",
+    "fields": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "total_turnover"
+    ],
+    "adjust_type": "none",
+    "skip_suspended": true
+  },
+  "before": {
+    "bytes_used": 2003990854,
+    "bytes_limit": 10737418240.0,
+    "remaining_days": 8,
+    "license_type": "TRIAL"
+  },
+  "after": {
+    "bytes_used": 2006618609,
+    "bytes_limit": 10737418240.0,
+    "remaining_days": 8,
+    "license_type": "TRIAL"
+  },
+  "quota_bytes_delta": 2627755,
+  "same_keys": true,
+  "equal_fields": {
+    "open": true,
+    "high": true,
+    "low": true,
+    "close": true,
+    "volume": true,
+    "total_turnover": true
+  },
+  "all_fields_equal": true,
+  "fresh_response_audit": {
+    "rows": 240,
+    "expected_codes": 1,
+    "observed_codes": 1,
+    "zero_bar_codes": 0,
+    "incomplete_codes": 0,
+    "overfull_codes": 0,
+    "traded_bars": 239,
+    "out_of_price_range_bars": 2,
+    "off_grid_bars": 0,
+    "first_timestamp": "2025-10-09 09:31:00",
+    "last_timestamp": "2025-10-09 15:00:00",
+    "passed_units": false
+  },
+  "sample": [
+    {
+      "rq_code": "000001.XSHE",
+      "date": "2025-10-09",
+      "timestamp": "2025-10-09 11:19:00",
+      "open": 11.32,
+      "high": 11.33,
+      "low": 11.32,
+      "close": 11.32,
+      "volume": 605600.0,
+      "total_turnover": 6851415.0,
+      "vwap": 11.313432959048876
+    }
+  ]
+}

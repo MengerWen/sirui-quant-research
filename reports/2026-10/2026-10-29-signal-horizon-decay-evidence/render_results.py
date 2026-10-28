@@ -138,6 +138,8 @@ def render(root):
                   table(["市场状态", "缺失天数", "低 / 中 / 高天数"], [[STATES.get(x["state"], x["state"]), x["missing_days"], " / ".join(str(x["group_counts"].get(str(g), 0)) for g in (1, 2, 3))] for x in audit["state_coverage"]]), ""])
     group_missing = {label: sum(d["missing_groups"][label] for d in audit["days"]) for label in GROUPS}
     lines.extend([table(["个股分组", "缺失股票日"], [[GROUPS[k], v] for k, v in group_missing.items()]), ""])
+    if not analysis.get("opening_amount_available", True):
+        lines.extend(["C5 尚未测量：米筐首根分钟线包含开盘集合竞价，严格 09:30–09:35 的连续交易成交额无法单独取得。保留 PLAN 原定义；是否允许含集合竞价的近似值仍待用户决定。", ""])
     for name, frame in (("全期", summary), ("市场状态", states), ("个股分组", groups), ("时期", periods)):
         selected = frame.loc[frame.metric.eq("A") & frame["mean"].gt(30)].copy()
         selected["table"] = name

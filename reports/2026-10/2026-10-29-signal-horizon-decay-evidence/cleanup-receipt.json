@@ -1,0 +1,77 @@
+{
+  "schema": "signal-horizon-cleanup-v1",
+  "published_main_verified": "663568f9444e365a90205ee88f3d93174a98c27a",
+  "deletion_method": "rm -r --one-file-system -- exact task checkout",
+  "wenjie": {
+    "before": {
+      "user": "wenjie",
+      "root": "/tmp/wenjie-signal-horizon-20261029-r01",
+      "resolved": "/tmp/wenjie-signal-horizon-20261029-r01",
+      "uid": 1005,
+      "device": 37,
+      "files": 2532,
+      "bytes": 62246995,
+      "symlinks": [],
+      "tracked_modifications": false,
+      "running_references": false,
+      "untracked_files": [],
+      "head": "663568f9444e365a90205ee88f3d93174a98c27a",
+      "canonical_runtime_head": "779e60039bf37171812dd71f25eb4dd17cc708a9",
+      "transfer_library": "/home/wenjie/lib/sirui-result-transfer/releases/signal-horizon-c4b5f52f1e28",
+      "data_manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+      "data_bytes": 1533513218,
+      "data_sealed": false,
+      "analysis_bytes": 260776,
+      "k1_passed": false
+    },
+    "after": {
+      "user": "wenjie",
+      "checked_at": "2026-10-29T02:17:43.331555+08:00",
+      "temporary_checkout_absent": true,
+      "transfer_library_exists": true,
+      "data_retained": true,
+      "data_manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+      "data_bytes": 1533513218,
+      "data_file_count": 576,
+      "data_sealed": false,
+      "analysis_bytes": 260776,
+      "guard_files": 7,
+      "guard_bytes": 52464
+    }
+  },
+  "wangly": {
+    "before": {
+      "user": "wangly",
+      "root": "/tmp/wangly-signal-horizon-20261029-r01",
+      "resolved": "/tmp/wangly-signal-horizon-20261029-r01",
+      "uid": 1007,
+      "device": 36,
+      "files": 1385,
+      "bytes": 30759721,
+      "symlinks": [],
+      "tracked_modifications": false,
+      "running_references": false,
+      "untracked_files": [],
+      "head": "c4b5f52f1e282dbfcee4063efcc5a92397841c77",
+      "canonical_runtime_head": "02367bd8cd7f901f258dfbd2d6fe2b154d92202c",
+      "transfer_library": "/home/wangly/lib/sirui-result-transfer/releases/signal-horizon-c4b5f52f1e28",
+      "import_directory_exists": false
+    },
+    "after": {
+      "user": "wangly",
+      "checked_at": "2026-10-29T02:17:43.510830+08:00",
+      "temporary_checkout_absent": true,
+      "transfer_library_exists": true,
+      "import_directory_exists": false
+    }
+  },
+  "local_qa_cleanup": {
+    "relative_path": ".artifacts/signal-horizon-render-qa",
+    "files": 10,
+    "bytes": 395154,
+    "links": 0,
+    "process_references": 0,
+    "deleted_and_verified_absent": true,
+    "method": "PowerShell Remove-Item -LiteralPath -Recurse, without Force"
+  }
+}

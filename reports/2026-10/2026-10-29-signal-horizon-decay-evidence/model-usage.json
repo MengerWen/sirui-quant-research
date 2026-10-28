@@ -1,0 +1,16 @@
+{
+  "session_id": "01a1834d-d9d7-7043-a3d4-b60f2e8ae442",
+  "contexts": [
+    {
+      "timestamp": "2026-10-28T16:18:24.655Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "timestamp": "2026-10-28T17:24:49.403Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ],
+  "task_model_requests_in_code": false
+}

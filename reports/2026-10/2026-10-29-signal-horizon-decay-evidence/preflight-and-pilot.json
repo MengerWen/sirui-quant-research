@@ -49,5 +49,12 @@
     "session_id": 9719,
     "original_token_count": 0,
     "output": ""
+  },
+  "completion_evidence": {
+    "reference_cache_audit": "reference-cache-summary.json",
+    "signal_sha_verified_by": "wenjie_environment",
+    "dataset": "dataset-summary.json",
+    "quality": "k1.json",
+    "cleanup": "cleanup-receipt.json"
   }
 }

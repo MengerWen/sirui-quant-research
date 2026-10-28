@@ -1,0 +1,161 @@
+{
+  "root": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01",
+  "run_id": "rq1m-szse-signal-20261029-r01",
+  "manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+  "identity": {
+    "schema": "rqdata-minute-dataset-v1",
+    "signal_sha256": "5011c1cad00b4eeb3f5cfac5157d043ff444bc80c19d3fec66cf875f170961ab",
+    "codes_sha256": "613153cce9776841ab12d1d9ca9c240799c10bc4c0bbb8ab34fb487d9239d4e2",
+    "dates_sha256": "44533d0294b0178a9d33337a4045adcd6d4019fd99c6d76f5e6e88fbac6ece1e",
+    "rqdatac_version": "3.5.3.1",
+    "adjust_type": "none",
+    "run_id": "rq1m-szse-signal-20261029-r01",
+    "revision": "040725c758e58e3d3b8df5b890bce47527f344ba",
+    "complete": true,
+    "generated_at": "2026-10-29T01:59:02.884248+08:00",
+    "timestamp_note": "供应商原始时间戳；使用方式由 K2 对照与首日证据确定",
+    "retention_review": "2026-12-31"
+  },
+  "categories": {
+    "control": {
+      "files": 10,
+      "bytes": 8750297,
+      "rows": 0
+    },
+    "futures": {
+      "files": 176,
+      "bytes": 3340423,
+      "rows": 84480
+    },
+    "indices": {
+      "files": 176,
+      "bytes": 5423203,
+      "rows": 84480
+    },
+    "reference/circulating_market_cap": {
+      "files": 12,
+      "bytes": 4562169,
+      "rows": 570599
+    },
+    "reference/index_daily.parquet": {
+      "files": 1,
+      "bytes": 13651,
+      "rows": 198
+    },
+    "reference/price_reference": {
+      "files": 12,
+      "bytes": 8784485,
+      "rows": 570599
+    },
+    "reference/suspension_reference": {
+      "files": 12,
+      "bytes": 93227,
+      "rows": 574398
+    },
+    "stocks": {
+      "files": 176,
+      "bytes": 1502439956,
+      "rows": 121490880
+    }
+  },
+  "payload_file_count": 575,
+  "payload_bytes": 1533407411,
+  "manifest_bytes": 105807,
+  "request_count": 581,
+  "request_methods": {
+    "get_price": 552,
+    "get_trading_dates": 1,
+    "get_factor": 12,
+    "is_suspended": 12,
+    "futures.get_dominant": 2,
+    "instruments": 2
+  },
+  "quota_bytes_delta": 1999816259,
+  "first_quota": {
+    "bytes_used": 0,
+    "bytes_limit": 10737418240.0,
+    "remaining_days": 8,
+    "license_type": "TRIAL"
+  },
+  "last_quota": {
+    "bytes_used": 2003953861,
+    "bytes_limit": 10737418240.0,
+    "remaining_days": 8,
+    "license_type": "TRIAL"
+  },
+  "first_request": "2026-10-29T00:54:35.880583+08:00",
+  "last_request": "2026-10-29T01:58:40.871270+08:00",
+  "overlapping_requests": 0,
+  "forbidden_window_requests": 0,
+  "by_revision_and_method": {
+    "c4b5f52f1e282dbfcee4063efcc5a92397841c77/get_price": {
+      "calls": 12,
+      "rows": 687840,
+      "quota_bytes_delta": 10428296,
+      "wall_seconds": 8.966656001284719,
+      "cpu_seconds": 0.6649560980000002
+    },
+    "36a6765f48d5fbedca6e7b2ac3366b8b80906faa/get_price": {
+      "calls": 188,
+      "rows": 121373837,
+      "quota_bytes_delta": 1976694350,
+      "wall_seconds": 1679.4276444762945,
+      "cpu_seconds": 65.37796321100004
+    },
+    "36a6765f48d5fbedca6e7b2ac3366b8b80906faa/get_trading_dates": {
+      "calls": 1,
+      "rows": 198,
+      "quota_bytes_delta": 0,
+      "wall_seconds": 0.005867799744009972,
+      "cpu_seconds": 0.00019891799999527393
+    },
+    "36a6765f48d5fbedca6e7b2ac3366b8b80906faa/get_factor": {
+      "calls": 12,
+      "rows": 570599,
+      "quota_bytes_delta": 4997096,
+      "wall_seconds": 1.507586169987917,
+      "cpu_seconds": 0.14542220399997063
+    },
+    "36a6765f48d5fbedca6e7b2ac3366b8b80906faa/is_suspended": {
+      "calls": 12,
+      "rows": 2376,
+      "quota_bytes_delta": 10007,
+      "wall_seconds": 0.2658981680870056,
+      "cpu_seconds": 0.02069355900005121
+    },
+    "36a6765f48d5fbedca6e7b2ac3366b8b80906faa/futures.get_dominant": {
+      "calls": 2,
+      "rows": 352,
+      "quota_bytes_delta": 1888,
+      "wall_seconds": 0.03682005777955055,
+      "cpu_seconds": 0.00254276700002265
+    },
+    "36a6765f48d5fbedca6e7b2ac3366b8b80906faa/instruments": {
+      "calls": 1,
+      "rows": 20,
+      "quota_bytes_delta": 0,
+      "wall_seconds": 0.11271107941865921,
+      "cpu_seconds": 0.027479644999971242
+    },
+    "040725c758e58e3d3b8df5b890bce47527f344ba/instruments": {
+      "calls": 1,
+      "rows": 20,
+      "quota_bytes_delta": 2627755,
+      "wall_seconds": 1.9270449560135603,
+      "cpu_seconds": 0.38280304599999937
+    },
+    "040725c758e58e3d3b8df5b890bce47527f344ba/get_price": {
+      "calls": 352,
+      "rows": 168960,
+      "quota_bytes_delta": 5056867,
+      "wall_seconds": 13.026494892314076,
+      "cpu_seconds": 0.6051771899999956
+    }
+  },
+  "acceptance": {
+    "K1": "failed",
+    "sealed": false,
+    "transfer_attempted": false,
+    "real_return_analysis_executed": false
+  }
+}
