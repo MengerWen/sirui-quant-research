@@ -366,9 +366,14 @@ def compare(args):
 
 
 def steady_effective_cores(samples,times,*,inflight):
-    if len(samples)<2 or len(times)<3 or not all('compute_started_active_seconds' in row for row in times):
+    if len(samples)<2 or len(times)<3 or not all(
+            {'compute_started_active_seconds','ended_active_seconds'}<=row.keys() for row in times):
         raise ValueError('overlap projection requires sampled phase CPU and day boundaries')
-    boundaries=sorted(row['compute_started_active_seconds'] for row in times)[1:]
+    ordered=sorted(times,key=lambda row:row['compute_started_active_seconds'])
+    cycles=[dict(start_active_seconds=row['compute_started_active_seconds'],
+        end_active_seconds=max(row['ended_active_seconds'],following['compute_started_active_seconds']))
+        for row,following in zip(ordered[1:-1],ordered[2:])]
+    boundaries=sorted({value for row in cycles for value in row.values()})
     sampled_time=np.array([row['active_seconds'] for row in samples],float)
     sampled_cpu=np.array([row['cpu_seconds'] for row in samples],float)
     if (not np.isfinite(sampled_time).all() or not np.isfinite(sampled_cpu).all()
@@ -376,17 +381,25 @@ def steady_effective_cores(samples,times,*,inflight):
             or not all(np.isfinite(boundaries)) or np.any(np.diff(boundaries)<=0)
             or boundaries[0]<sampled_time[0] or boundaries[-1]>sampled_time[-1]):
         raise ValueError('day cycle boundaries require monotone samples covering every boundary')
-    cpu_at_boundary=np.interp(boundaries,sampled_time,sampled_cpu)
-    cycles=[dict(start_active_seconds=a,end_active_seconds=b,seconds=b-a,cpu_seconds=d-c,
-        effective_cores=min(16.,(d-c)/(b-a))) for a,b,c,d in
-        zip(boundaries,boundaries[1:],cpu_at_boundary,cpu_at_boundary[1:])]
-    seconds=boundaries[-1]-boundaries[0]
-    cpu=float(cpu_at_boundary[-1]-cpu_at_boundary[0])
+    for row in cycles:
+        a,b=row['start_active_seconds'],row['end_active_seconds']
+        if b<=a:raise ValueError('complete day cycle must end after its compute start')
+        row.update(seconds=b-a,cpu_seconds=float(np.interp(b,sampled_time,sampled_cpu)
+            -np.interp(a,sampled_time,sampled_cpu)))
+        row['effective_cores']=min(16.,row['cpu_seconds']/row['seconds'])
+    # 多日在途的完整周期会相交；按区间并集积分，交叠CPU只计一次。
+    intervals=[]
+    for row in cycles:
+        a,b=row['start_active_seconds'],row['end_active_seconds']
+        if intervals and a<=intervals[-1][1]:intervals[-1][1]=max(intervals[-1][1],b)
+        else:intervals.append([a,b])
+    seconds=sum(b-a for a,b in intervals)
+    cpu=sum(float(np.interp(b,sampled_time,sampled_cpu)-np.interp(a,sampled_time,sampled_cpu)) for a,b in intervals)
     if seconds<1 or cpu<=0:
         raise ValueError('complete day cycles have insufficient sampled evidence')
     return dict(seconds=seconds,cpu_seconds=cpu,effective_cores=min(16.,cpu/seconds),
-        boundary='complete_compute_start_cycles_after_initial_cycle_before_final_drain',
-        cycle_boundaries=boundaries,cycles=cycles,configured_inflight_days=inflight)
+        boundary='complete_interior_day_intervals_with_handoff_union',
+        cycle_boundaries=boundaries,cycle_intervals=intervals,cycles=cycles,configured_inflight_days=inflight)
 
 
 def proportional_backtest(proxies,observed):
@@ -399,14 +412,16 @@ def proportional_backtest(proxies,observed):
 def anchor_configuration(args, target, day, engineering, research_sha):
     options=['--output',str(OUTPUT/target),'--control',str(CONTROL/target),
         '--hot',str(HOT/target),'--expected-revision',args.expected_revision,'--timing-only','--dates',day,
-        '--engineering-kernel',str(engineering/'summary.json'),'--engineering-kernel-sha256',research_sha]
+        '--engineering-kernel',str(engineering/'summary.json'),'--engineering-kernel-sha256',research_sha,
+        '--overlap-days','3','--batch-input-identities','--sql-limit','3']
     if args.pair_native_build is not None:
-        options.extend(['--pair-native-build',str(args.pair_native_build),'--pair-native-threads',str(args.pair_native_threads),
-            '--overlap-days','3','--batch-input-identities','--sql-limit','3'])
+        options.extend(['--pair-native-build',str(args.pair_native_build),'--pair-native-threads',str(args.pair_native_threads)])
+    if getattr(args,'page_workload_model',None) is not None:
+        options.extend(['--page-workload-model',str(args.page_workload_model),
+            '--page-workload-target',str(args.page_workload_target)])
     settings=calibration_args(options)
-    if args.pair_native_build is not None:
-        from snapshot.resource_ledger import ResourceLedger
-        settings.resource_ledger=ResourceLedger(str(settings.hot/'anchor-resource-ledger'),16,64*1024**3)
+    from snapshot.resource_ledger import ResourceLedger
+    settings.resource_ledger=ResourceLedger(str(settings.hot/'anchor-resource-ledger'),16,64*1024**3)
     return settings
 
 
@@ -632,7 +647,12 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
     reserve=inventory_head_reserve if capacity.get('inventory_method')=='registered-object-head-v1' else inventory_page_reserve
     inventory=reserve(count,capacity['objects'],capacity['active_wall_seconds'],
         capacity.get('cpu_seconds',0.),len(result['dates']))
-    anchor=check_signed(publication.read_json(OUTPUT/'anchor-r01/ANCHOR.json'))
+    anchor_name=getattr(args,'anchor_candidate',None)
+    anchor=check_signed(publication.read_json(OUTPUT/(anchor_name or 'anchor-r01')/'ANCHOR.json'))
+    if anchor_name and (not anchor['passed'] or anchor['revision']!=result['revision']
+            or anchor['stocks']!=2296 or not anchor['all_physical_order_supports_compared']
+            or anchor['pair_native_execution'] is not None):
+        raise ValueError('final anchor must pass the complete Python checks at the measured revision')
     d8_checks=[next(row for row in anchor['heavy_checks'] if row['workers']==1),anchor['heavy_checks'][-1]]
     d8_wall=sum(row['timing']['wall_seconds'] for row in d8_checks)
     d8_cpu=sum(row['timing']['cpu_seconds'] for row in d8_checks)
@@ -651,7 +671,8 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
         startup_and_shutdown_seconds=fixed_wall,startup_and_shutdown_cpu_seconds=fixed_cpu,
         capacity_only_tail=probe,inventory_projection=inventory,
         d8_once=dict(wall_seconds=d8_wall,cpu_seconds=d8_cpu,reference_revision=anchor['revision'],
-            reference_sha256=anchor['content_sha256'],status='historical_timing_allowance_final_code_anchor_pending'),
+            reference_sha256=anchor['content_sha256'],status=('final_code_anchor_passed' if anchor_name else
+                'historical_timing_allowance_final_code_anchor_pending')),
         full_period_wall_seconds=estimate,full_period_wall_hours=estimate/3600,
         lower_bound_seconds=lower,total_forecast_cpu_seconds=total_cpu,all_measured_stage_cpu_in_lower_bound=True,
         gap_to_compute_lower_bound_seconds=estimate-lower,passed=estimate<=43200)
@@ -686,7 +707,7 @@ def project(args):
         cold_extract=sum(row['raw_rows'] for row in times)*ratio/cold_throughput
         phase_timing=publication.read_json(root/(phase+'_phase_timing.json'))
         parent_cpu=max(0.,phase_timing['cpu_seconds']-sum(row['day_cpu_seconds'] for row in times))*601/len(dates)
-        if version=='v2':
+        if version in {'v2','v3'}:
             cpu+=parent_cpu
         overlap=phase_timing['overlap_days']
         serial=sum(max(0,row['active_wall_seconds']-row['timing']['extraction']['elapsed_seconds']
@@ -729,9 +750,12 @@ def project(args):
         gap_to_compute_lower_bound_seconds=estimate-lower,
         sql_limit=sql_limit,cold_rows_per_second=cold_throughput,
         passed=estimate<=43200,second_pass_extraction_cache='repeat_read_measured_cold_throughput_applied_to_both_passes'))
-    if version=='v2':
+    if version in {'v2','v3'}:
         out=project_complete_boundary(args,publication,root,result,phases,workload,out)
-    persist(args.candidate+'-projection'+('-v2' if version=='v2' else '')+'.json',out)
+    if version=='v3':
+        out=signed({**{key:value for key,value in out.items() if key!='content_sha256'},
+            'schema_version':'sse-h2-h3-speed-projection-v3'})
+    persist(args.candidate+'-projection'+('-'+version if version!='v1' else '')+'.json',out)
     print(json.dumps(out),flush=True)
 
 
@@ -741,9 +765,10 @@ def main(argv=None):
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--grade',type=int,default=3)
     parser.add_argument('--sql-series')
-    parser.add_argument('--projection-version',choices=('v1','v2'),default='v1')
+    parser.add_argument('--projection-version',choices=('v1','v2','v3'),default='v1')
     parser.add_argument('--guard-manifest',type=Path)
     parser.add_argument('--capacity-probe',type=Path)
+    parser.add_argument('--anchor-candidate')
     parser.add_argument('--page-workload-model',type=Path)
     parser.add_argument('--page-workload-target',type=float,default=.8)
     parser.add_argument('--dates',nargs='+')

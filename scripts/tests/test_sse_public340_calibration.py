@@ -22,14 +22,13 @@ def test_anchor_uses_formal_native_budget_and_preserves_reference_configuration(
     settings=benchmark.anchor_configuration(args,'anchor','2026-06-30',tmp_path/'engineering','a'*64)
     assert settings.timing_only and settings.dates==['2026-06-30']
     assert settings.engineering_kernel_sha256=='a'*64
+    assert settings.overlap_days==3 and settings.batch_input_identities and settings.sql_limit==3
+    assert settings.resource_ledger.workers==16 and settings.resource_ledger.memory_bytes==64*1024**3
+    assert settings.resource_ledger.snapshot()['active_slots']==0
     if native:
-        assert settings.overlap_days==3 and settings.batch_input_identities and settings.sql_limit==3
         assert settings.pair_native_build==Path('BUILD.json') and settings.pair_native_threads==4
-        assert settings.resource_ledger.workers==16 and settings.resource_ledger.memory_bytes==64*1024**3
-        assert settings.resource_ledger.snapshot()['active_slots']==0
     else:
-        assert settings.overlap_days==1 and settings.pair_native_build is None
-        assert not hasattr(settings,'resource_ledger')
+        assert settings.pair_native_build is None
 
 
 def test_native_three_day_schedule_keeps_explicit_shared_configuration():
@@ -246,7 +245,7 @@ def test_speed_estimate_counts_complete_day_cycle_and_handoff_idle_time():
     samples=[dict(active_seconds=t,cpu_seconds=cpu) for t,cpu in
         [(0.,0.),(2.,32.),(4.,64.),(6.,68.),(8.,72.),(10.,104.),(12.,136.),(14.,168.)]]
     times=[dict(started_active_seconds=0.,ended_active_seconds=7.,compute_started_active_seconds=2.),
-        dict(started_active_seconds=1.,ended_active_seconds=12.,compute_started_active_seconds=4.5),
+        dict(started_active_seconds=1.,ended_active_seconds=9.,compute_started_active_seconds=4.5),
         dict(started_active_seconds=8.,ended_active_seconds=14.,compute_started_active_seconds=10.5)]
     measured=steady_effective_cores(samples,times,inflight=3)
     assert measured['seconds']==6. and measured['cpu_seconds']==47.
@@ -255,10 +254,21 @@ def test_speed_estimate_counts_complete_day_cycle_and_handoff_idle_time():
     assert proportional_backtest([1.,2.,3.],[3.,6.,9.])['maximum_absolute_relative_error']==0.
 
 
+def test_overlapping_cycle_contains_whole_interior_day_and_counts_cpu_once():
+    from benchmark_sse_h2_h3_speed import steady_effective_cores
+    samples=[dict(active_seconds=float(t),cpu_seconds=4.*t) for t in range(17)]
+    times=[dict(compute_started_active_seconds=a,ended_active_seconds=b)
+        for a,b in ((1.,4.),(2.,10.),(4.,12.),(8.,16.))]
+    measured=steady_effective_cores(samples,times,inflight=3)
+    assert measured['cycle_intervals']==[[2.,12.]]
+    assert measured['seconds']==10. and measured['cpu_seconds']==40.
+    assert len(measured['cycles'])==2 and measured['effective_cores']==4.
+
+
 def test_speed_estimate_rejects_unobserved_cycle_boundaries():
     from benchmark_sse_h2_h3_speed import steady_effective_cores
     samples=[dict(active_seconds=t,cpu_seconds=t*4) for t in (0.,2.,4.)]
-    times=[dict(compute_started_active_seconds=t) for t in (1.,3.,5.)]
+    times=[dict(compute_started_active_seconds=t,ended_active_seconds=t+2) for t in (1.,3.,5.)]
     with pytest.raises(ValueError,match='sample'):
         steady_effective_cores(samples,times,inflight=3)
 
