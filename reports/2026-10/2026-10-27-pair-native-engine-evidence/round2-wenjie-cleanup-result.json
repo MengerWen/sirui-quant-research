@@ -1,0 +1,60 @@
+{
+  "schema": "pair-native-round2-cleanup-result-v1",
+  "account": "wenjie",
+  "utc": "2026-10-28T19:58:35Z",
+  "root": "/tmp/wenjie-pair-engine-r2-20261028",
+  "root_absent": true,
+  "git_registration_absent": true,
+  "forced": false,
+  "deleted_untracked_files": 2038,
+  "deleted_inventory_files": 5322,
+  "deleted_logical_bytes": 224683709,
+  "deleted_allocated_bytes": 236253184,
+  "filesystem": "tmpfs",
+  "ext4_payload_bytes_freed": 0,
+  "s3_payload_bytes_freed": 0,
+  "retained_package": {
+    "schema": "pair-native-round2-retention-receipt-v1",
+    "account": "wenjie",
+    "utc": "2026-10-28T19:56:03Z",
+    "source_head": "0c3c48df58c1b4e8971f2be0dc76794dab284577",
+    "target": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/round2-retained-20261029/evidence.tar.gz",
+    "bytes": 1135461,
+    "sha256": "c0bb69cc3eebed0f30512352938e45142d82be7d9cf615bb900bef5f236b2b24",
+    "verified_members": 93,
+    "member_content_verified": true,
+    "quota_before": {
+      "used_bytes": 155080567160,
+      "quota": {
+        "quota": 644245094400,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "parameter_source": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/frozen-parameter-sources.json.gz",
+    "parameter_source_sha256": "a37471e3299de761a4a88441af4c3d9736c5d1b25a80d991722e92129d413380",
+    "review_by": "2026-11-28"
+  },
+  "archive_rechecked_after_deletion": true,
+  "member_content_rechecked_after_deletion": true,
+  "canonical_runtime_head_before": "90dbdac9f3db3db644ba32b2913408968c26cf61",
+  "canonical_runtime_head_after": "90dbdac9f3db3db644ba32b2913408968c26cf61",
+  "runtime_checkout_files_updated_by_this_task": false,
+  "frozen_r70_sha256_rechecked": "a37471e3299de761a4a88441af4c3d9736c5d1b25a80d991722e92129d413380",
+  "s3_account_summary_after": {
+    "used_bytes": 155080567160,
+    "quota": {
+      "quota": 644245094400,
+      "size": 0,
+      "rate": 0,
+      "requests": 0,
+      "quotatype": "hard"
+    }
+  },
+  "quota_note": "账户摘要可能延迟；不把其他任务变化或全桶差值归因于本轮。",
+  "closeout_stage_pending_removal": "/tmp/wenjie-pair-engine-r2-closeout-20261029",
+  "local_worktree_retained": "D:\\MG\\pair-native-engine-20261027",
+  "retention_review_by": "2026-11-28"
+}

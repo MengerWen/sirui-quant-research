@@ -1,0 +1,60 @@
+{
+  "schema": "pair-native-round2-cleanup-result-v1",
+  "account": "wangly",
+  "utc": "2026-10-28T19:58:35Z",
+  "root": "/tmp/wangly-pair-engine-r2-20261028",
+  "root_absent": true,
+  "git_registration_absent": true,
+  "forced": false,
+  "deleted_untracked_files": 2012,
+  "deleted_inventory_files": 5296,
+  "deleted_logical_bytes": 292747023,
+  "deleted_allocated_bytes": 304259072,
+  "filesystem": "tmpfs",
+  "ext4_payload_bytes_freed": 0,
+  "s3_payload_bytes_freed": 0,
+  "retained_package": {
+    "schema": "pair-native-round2-retention-receipt-v1",
+    "account": "wangly",
+    "utc": "2026-10-28T19:56:41Z",
+    "source_head": "0c3c48df58c1b4e8971f2be0dc76794dab284577",
+    "target": "/home/wangly/hdd-store/outputs/sirui/pair-native-engine-20261027/round2-retained-20261029/evidence.tar.gz",
+    "bytes": 10724672,
+    "sha256": "6e0519796853704cf1fa450885130add04153d0698c83c1f8761a3f45ea13bf5",
+    "verified_members": 76,
+    "member_content_verified": true,
+    "quota_before": {
+      "used_bytes": 277511904104,
+      "quota": {
+        "quota": 500000000000,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "parameter_source": "/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261027/retained-r70/frozen-parameter-sources.json.gz",
+    "parameter_source_sha256": "a37471e3299de761a4a88441af4c3d9736c5d1b25a80d991722e92129d413380",
+    "review_by": "2026-11-28"
+  },
+  "archive_rechecked_after_deletion": true,
+  "member_content_rechecked_after_deletion": true,
+  "canonical_runtime_head_before": "02feea21c6c67308e1de623ed5fea5ab34ee7301",
+  "canonical_runtime_head_after": "02feea21c6c67308e1de623ed5fea5ab34ee7301",
+  "runtime_checkout_files_updated_by_this_task": false,
+  "frozen_r70_sha256_rechecked": null,
+  "s3_account_summary_after": {
+    "used_bytes": 277511904104,
+    "quota": {
+      "quota": 500000000000,
+      "size": 0,
+      "rate": 0,
+      "requests": 0,
+      "quotatype": "hard"
+    }
+  },
+  "quota_note": "账户摘要可能延迟；不把其他任务变化或全桶差值归因于本轮。",
+  "closeout_stage_pending_removal": "/tmp/wangly-pair-engine-r2-closeout-20261029",
+  "local_worktree_retained": "D:\\MG\\pair-native-engine-20261027",
+  "retention_review_by": "2026-11-28"
+}
