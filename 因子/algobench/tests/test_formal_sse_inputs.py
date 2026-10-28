@@ -16,6 +16,18 @@ def test_batch_input_identity_matches_each_stock_with_duplicates_and_large_ids(m
     assert batch_stock_row_identities(frames,fields)==expected
 
 
+def test_batch_input_identity_preserves_boundary_groups_and_stock_order():
+    from algobench.formal_sse_inputs import batch_stock_row_identities
+    frames={}
+    for number in range(35):
+        frame=source().loc[:,['seq','code','quantity','price']]
+        code=str(600000+number);frame['code']=code+'.SH'
+        frames[code]=frame
+    fields=tuple(frame.columns)
+    expected={code:stock_row_identity(frame,fields,frame.dtypes.to_dict()) for code,frame in frames.items()}
+    assert batch_stock_row_identities(dict(reversed(list(frames.items()))),fields)==expected
+
+
 def test_context_plan_keeps_full_certified_ranges_and_exclusive_cutoff():
     plan=context_plan('2024-10-08')
     assert len(plan.codes)==8000

@@ -103,7 +103,20 @@ def stock_row_identity(frame, fields, dtypes):
 
 
 def batch_stock_row_identities(frames, fields):
-    """Hash identical source schemas once, retaining the per-stock v1 identity."""
+    """Share column hashes in bounded groups, retaining each stock's v1 identity."""
+    result={}
+    batch={}
+    rows=0
+    for code,frame in sorted(frames.items()):
+        if batch and (len(batch)>=32 or rows+len(frame)>131_072):
+            result.update(_batch_identity_group(batch,fields))
+            batch={};rows=0
+        batch[code]=frame;rows+=len(frame)
+    result.update(_batch_identity_group(batch,fields))
+    return result
+
+
+def _batch_identity_group(frames,fields):
     if not frames:
         return {}
     schemas={tuple((name,str(frame[name].dtype)) for name in fields) for frame in frames.values()}

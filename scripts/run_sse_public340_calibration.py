@@ -130,6 +130,13 @@ def ledger_channel_worker(channel):
         return profile_worker_call('clock',ORIGINAL_CHANNEL_WORKER,channel)
 
 
+def batch_identity_worker(table):
+    from algobench.formal_sse_inputs import batch_stock_row_identities
+    with resource_lease(STATE.get('resource_ledger'),1,4*1024**3):
+        identities=batch_stock_row_identities(STATE['identity_frames'][table],FIELDS[table])
+    return dict(code=table,status='completed',identities=identities,worker_pid=os.getpid())
+
+
 class StockExecutor:
     def __init__(self,pool,ledger):
         from snapshot.day_pipeline import SharedCompute
@@ -640,7 +647,7 @@ class Calibration:
         extraction = adapter.scope_sample()
         hot = self.a.hot / phase / day
         hot.mkdir(parents=True, exist_ok=True)
-        with resource_lease(resource_ledger,1,(8 if getattr(self.a,'batch_input_identities',False) else 2)*1024**3):
+        with resource_lease(resource_ledger,1,2*1024**3):
             pa.set_cpu_count(1)
             pa.set_io_thread_count(1)
             phases = read_day(self.pub, catalog['days'][day], scratch=hot)
@@ -664,13 +671,19 @@ class Calibration:
             del tables
             input_identities=None
             if getattr(self.a,'batch_input_identities',False):
-                from algobench.formal_sse_inputs import batch_stock_row_identities
                 mark=active_monotonic()
-                cpu_mark=time.process_time()
-                input_identities={name:batch_stock_row_identities({code:frame for code,frame in raw.table_frames[name].items()
-                    if code in statuses},FIELDS[name]) for name in FIELDS}
+                cpu_mark=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
+                STATE['identity_frames']={name:{code:frame for code,frame in raw.table_frames[name].items()
+                    if code in statuses} for name in FIELDS}
+                identity_rows,identity_timing=adapter.pool_run(batch_identity_worker,list(FIELDS),budget=600,max_workers=3)
+                if len(identity_rows)!=3 or any(row['status']!='completed' for row in identity_rows):
+                    raise ValueError('batch source identities incomplete')
+                input_identities={row['code']:row['identities'] for row in identity_rows}
+                STATE.pop('identity_frames')
                 clock_timing['batch_input_identity_seconds']=active_monotonic()-mark
-                clock_timing['batch_input_identity_cpu_seconds']=time.process_time()-cpu_mark
+                clock_timing['batch_input_identity_cpu_seconds']=(time.process_time()
+                    +sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-cpu_mark)
+                clock_timing['batch_input_identity_workers']=identity_timing
         STATE = dict(raw=raw, templates=templates, phases=statuses, clocks=clocks,
             day=day, phase=phase, scales=scales, config=self.config, hot=hot,
             resource_ledger=resource_ledger,pair_native_options=self.native_options(),
@@ -873,7 +886,7 @@ class Calibration:
         control_root=Path('/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.control
         hot_root=Path('/tmp/wenjie-sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.hot
         control_bytes, hot_bytes = local_bytes(control_root), local_bytes(hot_root)
-        envelope = 8_000_000_000 if self.a.timing_only else 325_000_000_000
+        envelope = 12_000_000_000 if self.a.timing_only else 325_000_000_000
         retained_root=MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027' if self.a.timing_only else self.a.output
         prefix = retained_root.relative_to(MOUNT).as_posix()+'/'
         known, count, token = 0, 0, None
