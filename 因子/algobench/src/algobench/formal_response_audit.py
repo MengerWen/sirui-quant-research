@@ -241,20 +241,38 @@ def _response_winner_summary(frame, theta_wall_seconds, theta_events, identity):
         theta_wall_seconds=float(theta_wall_seconds), theta_events=float(theta_events),
         tie_order=["score_desc", "event_seq_desc", "action_seq_asc", "action_order_id_asc"],
         identity=identity)
-    from .formal_raw_consensus_audit import value_summary
     summary_columns = ("wall_seconds", "event_distance", "pair_quality", "profile_strength", "score",
         "channel_chase", "channel_active", "channel_active_priority", "channel_retreat", "channel_shrink",
         "channel_queue", "channel_target_repair")
-    numeric = frame[["factor_id", "side_code", *summary_columns]]
-    summary["by_factor_side"] = [dict(factor_id=factor, side_code=int(side), order_count=len(rows),
-        **{name: value_summary(rows[name]) for name in summary_columns})
-        for (factor, side), rows in numeric.groupby(["factor_id", "side_code"], sort=True, observed=True)
-        if len(rows)]
+    summary["by_factor_side"] = _response_factor_side_summary(frame, summary_columns)
     replacement = frame.loc[frame.action_kind.eq("replace"), [
         "residual_log_quantity_distance", "symmetric_quantity_distance"]]
     summary["quantity_gate_unverifiable"] = int((~np.isfinite(replacement.to_numpy()).all(axis=1)).sum())
     verify_response_winners(frame, summary, verify_identity=False)
     return summary
+
+
+def _response_factor_side_summary(frame, columns):
+    from .formal_raw_consensus_audit import value_summary
+    view = pd.DataFrame(frame, copy=False) if frame.attrs else frame
+    if view.columns.is_unique and all(isinstance(view[name].dtype, np.dtype)
+            and view[name].dtype.kind in "biuf" for name in columns):
+        matrix = view[list(columns)].to_numpy(dtype=float, copy=False)
+        grouped = view.groupby(["factor_id", "side_code"], sort=True, observed=True)
+        indices = grouped.indices
+        result = []
+        for (factor, side), count in grouped.size().items():
+            if not count:
+                continue
+            rows = matrix[indices[(factor, side)]]
+            result.append(dict(factor_id=factor, side_code=int(side), order_count=len(rows),
+                **{name: value_summary(rows[:, column]) for column, name in enumerate(columns)}))
+        return result
+    numeric = frame[["factor_id", "side_code", *columns]]
+    return [dict(factor_id=factor, side_code=int(side), order_count=len(rows),
+        **{name: value_summary(rows[name]) for name in columns})
+        for (factor, side), rows in numeric.groupby(["factor_id", "side_code"], sort=True, observed=True)
+        if len(rows)]
 
 
 def verify_response_winners(frame, summary, *, verify_identity=True):
