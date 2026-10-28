@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .formal_text import normalized_text
+
 from dataclasses import dataclass
 import math
 from types import MappingProxyType
@@ -329,7 +331,7 @@ def build_algorithm_purpose_factors(
         shared_action_ts=shared_action_ts,
         use_shared=(shared_retreat > cancel) if retreat_scores is not None else None,
     )
-    sides = lifecycle_by_order["side"].astype("string").str.upper()
+    sides = normalized_text(lifecycle_by_order["side"].astype("string"))
     trigger_index = CausalTriggerIndex.from_market_impacts(market_impacts)
     liquidity_100 = trigger_index.strongest_before(
         submit_ts, sides, strength="liquidity_shock", max_latency_seconds=0.10

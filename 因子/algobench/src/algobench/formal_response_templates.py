@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .formal_text import normalized_text
+
 from dataclasses import dataclass
 import hashlib
 import json
@@ -548,7 +550,7 @@ def build_response_event_table(
     trend8 = _online_trend_state(microprice, spread, 8)
     trend32 = _online_trend_state(microprice, spread, 32)
     event_type = unique["etype"].astype(str).to_numpy()
-    order_type = unique["ord_type"].astype(str).str.upper().to_numpy()
+    order_type = normalized_text(unique["ord_type"].astype(str)).to_numpy()
     action_side = unique["action_side"].astype(str).to_numpy()
     price_tick = numeric("price_tick")
     quantity = numeric("qty")

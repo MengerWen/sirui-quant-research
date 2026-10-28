@@ -8,6 +8,8 @@ coverage/activity audit fields use a separate ``diag__`` namespace.
 
 from __future__ import annotations
 
+from .formal_text import normalized_text
+
 from copy import copy, deepcopy
 from dataclasses import asdict, dataclass, field, replace
 import hashlib
@@ -1533,10 +1535,10 @@ def _prepare_direct_pair_inputs(
             missing=np.nan,
         )
 
-    side_text = target["side"].astype(str).str.strip().str.upper().to_numpy()
+    side_text = normalized_text(target["side"].astype(str), strip=True).to_numpy()
     side_code = np.where(side_text == "B", 1, np.where(side_text == "S", -1, 0))
     ord_type_text = (
-        target["ord_type"].astype(str).str.strip().str.upper().to_numpy()
+        normalized_text(target["ord_type"].astype(str), strip=True).to_numpy()
     )
     ord_type_code = np.where(
         ord_type_text == "L",

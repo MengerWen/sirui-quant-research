@@ -270,8 +270,7 @@ def _hashable_series(series: pd.Series) -> pd.Series:
         isinstance(series.dtype, pd.StringDtype) and series.dtype.storage == "pyarrow")
     raw = None if native_strings else series.to_numpy(dtype=object, copy=False)
     if native_strings or (pd.api.types.infer_dtype(series, skipna=True) == "string"
-        and all(type(value) is str or value is None or value is pd.NA or
-            (type(value) is float and math.isnan(value)) for value in raw)):
+        and set(map(type, raw)).issubset((str, type(None), type(pd.NA), float))):
         codes, values = pd.factorize(series, sort=False)
         dictionary = [_canonical_cell(value) for value in values]
         # pandas groups all missing sentinels together; the v1 value identity

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .formal_text import normalized_text
+
 import math
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, replace
@@ -314,7 +316,7 @@ def score_near_touch_fleeting(
         return _v1_score_near_touch_fleeting(artifacts, params)
     lifecycle = artifacts.lifecycle
     sides = lifecycle["side"].astype(str).to_numpy()
-    kinds = lifecycle["ord_type"].astype(str).str.upper().to_numpy()
+    kinds = normalized_text(lifecycle["ord_type"].astype(str)).to_numpy()
     submit_prices = pd.to_numeric(
         lifecycle["submit_price_tick"],
         errors="coerce",
@@ -1895,10 +1897,10 @@ def score_iceberg_like_replenishment(
         old_sides = old["side"].astype(str).to_numpy()
         new_sides = new["side"].astype(str).to_numpy()
         old_kinds = (
-            old["ord_type"].astype(str).str.strip().str.upper().to_numpy()
+            normalized_text(old["ord_type"].astype(str), strip=True).to_numpy()
         )
         new_kinds = (
-            new["ord_type"].astype(str).str.strip().str.upper().to_numpy()
+            normalized_text(new["ord_type"].astype(str), strip=True).to_numpy()
         )
         old_trade_ts = to_datetime(
             old["last_trade_ts"],
@@ -3268,7 +3270,7 @@ def _marketability_by_order(
         ).to_numpy(dtype=np.int64)
         sides = lifecycle["side"].astype(str).to_numpy()
         kinds = (
-            lifecycle["ord_type"].astype(str).str.strip().str.upper().to_numpy()
+            normalized_text(lifecycle["ord_type"].astype(str), strip=True).to_numpy()
         )
         submit_prices = pd.to_numeric(
             lifecycle["submit_price_tick"], errors="coerce"
@@ -4886,7 +4888,7 @@ def _queue_order_actions(
         ]
         if order.empty:
             return {}
-        kinds = order["ord_type"].astype(str).str.upper().to_numpy()
+        kinds = normalized_text(order["ord_type"].astype(str)).to_numpy()
         limit_price = pd.to_numeric(
             order["price_tick"],
             errors="coerce",
@@ -7400,7 +7402,7 @@ def _v1_score_near_touch_fleeting(
 ) -> pd.Series:
     lifecycle = artifacts.lifecycle
     sides = lifecycle["side"].astype(str).to_numpy()
-    kinds = lifecycle["ord_type"].astype(str).str.upper().to_numpy()
+    kinds = normalized_text(lifecycle["ord_type"].astype(str)).to_numpy()
     submit_prices = pd.to_numeric(
         lifecycle["submit_price_tick"],
         errors="coerce",

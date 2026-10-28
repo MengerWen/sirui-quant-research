@@ -11,6 +11,21 @@ from algobench.formal_exactness import (
 )
 
 
+@pytest.mark.parametrize('subclass', [False, True])
+def test_string_dictionary_identity_preserves_scalar_types_and_missing_sentinels(subclass):
+    from algobench.formal_exactness import _hashable_series, _canonical_cell
+    from algobench.formal_numeric_hash import hash_array
+    class CustomText(str):
+        pass
+    values = ['B', 'S', '', None, np.nan, pd.NA, 'B']
+    if subclass:
+        values += [np.str_('B'), CustomText('B')]
+    series = pd.Series(values * 100, dtype=object)
+    expected = hash_array(series.map(_canonical_cell)._values)
+    actual = hash_array(_hashable_series(series)._values)
+    np.testing.assert_array_equal(actual, expected)
+
+
 @pytest.mark.parametrize("dictionary", [False, True])
 @pytest.mark.parametrize("large", [False, True])
 def test_native_arrow_strings_preserve_v1_values_nulls_chunks_and_row_projections(dictionary, large):

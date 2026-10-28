@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .formal_text import normalized_text
+
 import math
 from typing import Iterable
 
@@ -600,7 +602,7 @@ def _queue_dilution_arrays(frame: pd.DataFrame, *, public_order_behavior=False,
     valid = (
         frame["etype"].astype(str).to_numpy() == "order"
     ) & (
-        frame["ord_type"].astype(str).str.upper().to_numpy() == "L"
+        normalized_text(frame["ord_type"].astype(str)).to_numpy() == "L"
     ) & np.isin(
         side, ("B", "S")
     ) & np.isfinite(

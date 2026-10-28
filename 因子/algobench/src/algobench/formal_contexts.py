@@ -7,6 +7,8 @@ a slice scan and no artificial time bucket is created.
 
 from __future__ import annotations
 
+from .formal_text import normalized_text
+
 from dataclasses import dataclass
 import math
 from types import MappingProxyType
@@ -226,11 +228,11 @@ def build_order_context_matrix(
     coverage = np.zeros_like(values, dtype=bool)
     column = {name: position for position, name in enumerate(ORDER_CONTEXT_IDS)}
 
-    side_text = lifecycle["side"].astype("string").str.strip().str.upper()
+    side_text = normalized_text(lifecycle["side"].astype("string"), strip=True)
     side = np.where(side_text.eq("B"), 1.0, np.where(side_text.eq("S"), -1.0, 0.0))
     qty = _numeric(lifecycle["submit_qty"])
     price = _numeric(lifecycle["submit_price_tick"])
-    ord_type = lifecycle["ord_type"].astype("string").str.strip().str.upper().to_numpy()
+    ord_type = normalized_text(lifecycle["ord_type"].astype("string"), strip=True).to_numpy()
 
     spread_raw = _numeric_column(prestates, "spread_ticks_pre")
     spread_ticks = spread_raw / tick
@@ -860,7 +862,7 @@ def _event_trade_signs(frame: pd.DataFrame, *, trade_mask: np.ndarray | None = N
         next_direction = _numeric(frame["last_trade_direction_pre"])[1:]
         use = leg[:-1] & (result[:-1] == 0.0) & np.isfinite(next_direction)
         result[:-1][use] = np.sign(next_direction[use])
-    side = frame["action_side"].astype("string").str.strip().str.upper()
+    side = normalized_text(frame["action_side"].astype("string"), strip=True)
     fallback = np.where(side.eq("B"), 1.0, np.where(side.eq("S"), -1.0, 0.0))
     use = leg & (result == 0.0)
     result[use] = fallback[use]

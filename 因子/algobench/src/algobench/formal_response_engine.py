@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .formal_text import normalized_text
+
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 import heapq
@@ -7437,7 +7439,7 @@ class CausalTriggerIndex:
         strengths_by_side: dict[str, Mapping[str, np.ndarray]] = {}
         for side in ("B", "S"):
             selected = frame.loc[
-                frame["response_side"].astype("string").str.upper().eq(side)
+                normalized_text(frame["response_side"].astype("string")).eq(side)
             ].copy()
             selected["__shock_ns"] = to_datetime(
                 selected["shock_ts"], errors="raise"

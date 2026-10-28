@@ -1,4 +1,5 @@
 """完整响应动作的列式准备；数值核保留逐动作表达式和原因顺序。"""
+from .formal_text import normalized_text
 from functools import lru_cache
 import math
 from typing import Mapping
@@ -139,7 +140,7 @@ def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, 
         return None
     axis = pd.Index(ids)
     side = lifecycle.side.astype(str).to_numpy()
-    order_type = lifecycle.ord_type.astype(str).str.upper().to_numpy()
+    order_type = normalized_text(lifecycle.ord_type.astype(str)).to_numpy()
     submit = _integer_values(lifecycle, "submit_seq")
     terminal = _integer_values(lifecycle, "terminal_seq")
     prices = _numbers(lifecycle, "effective_price_tick_pre")

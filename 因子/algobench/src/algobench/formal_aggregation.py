@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .formal_text import normalized_text
+
 from dataclasses import dataclass
 from datetime import time
 import math
@@ -214,7 +216,7 @@ class AggregationContext:
         for column in required_quality_columns:
             lifecycle_quality &= _bool_array(lifecycle[column])
         if "side" in lifecycle.columns:
-            side = lifecycle["side"].astype("string").str.strip().str.upper()
+            side = normalized_text(lifecycle["side"].astype("string"), strip=True)
             buy_side = side.eq("B").fillna(False).to_numpy(dtype=bool)
             sell_side = side.eq("S").fillna(False).to_numpy(dtype=bool)
         else:
