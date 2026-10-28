@@ -568,7 +568,18 @@ class Calibration:
         if (dates != sorted(set(dates)) or not set(dates) <= set(all_dates)
                 or (not self.a.timing_only and dates != all_dates)):
             raise ValueError('formal calibration requires the complete calendar')
-        universe = load_formal_universe(cfg(), dates, exchanges=('XSHG',))
+        page_model=None
+        if getattr(self.a,'page_workload_model',None) is not None:
+            from algobench.anchors.sse_reference import load_reference,reference_root
+            from algobench.formal_sse_inputs import workload_page_hints
+            model=check_signed(self.pub.read_json(self.a.page_workload_model))
+            universe=load_reference(reference_root(cfg()),dates)
+            if universe.attrs['xshg_reference_identity']!=model['reference_identity']:
+                raise ValueError('page workload source differs from accepted L1 reference')
+            self.a.page_workloads={day:workload_page_hints(frame,model) for day,frame in universe.groupby('date')}
+            page_model=model['content_sha256']
+        else:
+            universe=load_formal_universe(cfg(),dates,exchanges=('XSHG',))
         members = {day: sorted(frame.code.astype(str)) for day, frame in universe.groupby('date')}
         if set(members) != set(dates):
             raise ValueError('SSE PIT universe missing')
@@ -586,6 +597,8 @@ class Calibration:
                 structural_reduction_workers=self.a.structural_reduction_workers,
                 daily_schedule=dict(overlap_days=self.a.overlap_days,raw_memory_budget_bytes=16*1024**3),
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
+        self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
+            dict(page_workload=dict(model_sha256=page_model,target=getattr(self.a,'page_workload_target',.8))))
         prior = self.pub.read_json(self.a.output/'run_identity.json', optional=True)
         self.fresh_day_checkpoints=False
         if prior is None:
@@ -649,7 +662,8 @@ class Calibration:
         cold = record_day_read(ledger,day)
         with resource_lease(resource_ledger,4):
             raw, telemetry = load_memory_day(day, maximum_bytes=16*1024**3//self.a.overlap_days if resource_ledger else 16*1024**3,
-                page_density_history_path=self.a.control/'paging-density.json')
+                page_density_history_path=self.a.control/'paging-density.json',
+                workload_by_code=getattr(self.a,'page_workloads',{}).get(day),workload_target=getattr(self.a,'page_workload_target',.8))
         telemetry['cache_state'] = 'first_recorded_task_read' if cold else 'previously_read_task_date'
         telemetry['cpu_seconds']=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-extraction_cpu
         extraction = adapter.scope_sample()
@@ -1224,6 +1238,8 @@ def parse_args(argv=None):
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)
     parser.add_argument('--batch-input-identities',action='store_true')
+    parser.add_argument('--page-workload-model',type=Path)
+    parser.add_argument('--page-workload-target',type=float,default=.8)
     parser.add_argument('--structural-reduction-workers',type=int,choices=(1,16),default=16)
     parser.add_argument('--structural-config', type=Path,
         default=REPO/'因子/algobench/configs/formal_real_data_calibration_sse_public_340_v1.yaml')

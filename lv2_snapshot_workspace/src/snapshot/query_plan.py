@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, field
+from bisect import bisect_right
+from itertools import accumulate
 import json
+import math
 from pathlib import Path
 from queue import Empty, Full, Queue
 import threading
@@ -67,6 +70,8 @@ class QueryPlan:
     adaptive_page_size: bool = False
     range_priority_codes: tuple[str, ...] = ()
     page_density_history_path: str | None = None
+    workload_by_code: Mapping[str, float] = field(default_factory=dict)
+    workload_target: float = 1.0
 
     def __post_init__(self) -> None:
         if not isinstance(self.adaptive_page_size, bool):
@@ -76,6 +81,13 @@ class QueryPlan:
         object.__setattr__(self, "date", validate_date(self.date))
         if self.codes is not None:
             object.__setattr__(self, "codes", validate_codes(self.codes))
+        if self.workload_by_code:
+            if (not self.adaptive_page_size or self.codes is None
+                    or not set(self.workload_by_code).issubset(self.codes)
+                    or not math.isfinite(self.workload_target) or self.workload_target<=0
+                    or any(not math.isfinite(value) or value<0 for value in self.workload_by_code.values())):
+                raise ValueError('page workload hints require finite nonnegative values within an adaptive code universe')
+            object.__setattr__(self,'workload_by_code',MappingProxyType(dict(self.workload_by_code)))
         priority = validate_codes(self.range_priority_codes) if self.range_priority_codes else ()
         if priority and (self.code_range_page_size is None or self.codes is None or not set(priority).issubset(self.codes)):
             raise ValueError("range priority requires bounded pages and codes in the explicit universe")
@@ -283,6 +295,8 @@ class QueryPlan:
         adaptive_page_size: bool = True,
         range_priority_codes: Sequence[str] = (),
         page_density_history_path: str | Path | None = None,
+        workload_by_code: Mapping[str,float] | None = None,
+        workload_target: float = 1.,
     ) -> "QueryPlan":
         """后续研究任务入口：仅取需要的表，单查询范围分页。"""
         return cls(
@@ -293,6 +307,7 @@ class QueryPlan:
             prestart_compute_pool=True, adaptive_page_size=adaptive_page_size,
             range_priority_codes=tuple(range_priority_codes),
             page_density_history_path=None if page_density_history_path is None else str(page_density_history_path),
+            workload_by_code=workload_by_code or {},workload_target=workload_target,
         )
 
     def code_range_blocks(self) -> tuple[tuple[str, ...], ...]:
@@ -965,6 +980,8 @@ def _iter_code_range_pages(
     stop = threading.Event()
     admission = threading.Semaphore(2)
     blocks = plan.code_range_blocks()
+    workloads=[list(accumulate((plan.workload_by_code.get(code,0.) for code in block),initial=0.))
+        for block in blocks] if plan.workload_by_code else None
     initial_widths = [int(plan.code_range_page_size or 80)] * len(blocks)
     seed_date = None
     history=None
@@ -1002,6 +1019,7 @@ def _iter_code_range_pages(
         pool = ThreadPoolExecutor(max_workers=limit, thread_name_prefix="doris-range-sql")
         inflight = []
         widths = list(initial_widths)
+        workload_scales=[1.]*len(blocks)
         densities=[[dict(codes=0,rows=0,bytes=0) for _ in tables] for _ in blocks]
         block_index, offset = 0, 0
         fixed = iter(pages)
@@ -1016,7 +1034,9 @@ def _iter_code_range_pages(
                 return None
             index = block_index
             block = blocks[index]
-            page = tuple(block[offset:offset + widths[index]])
+            stop=(max(offset+1,bisect_right(workloads[index],workloads[index][offset]+
+                plan.workload_target/workload_scales[index])-1) if workloads is not None else offset+widths[index])
+            page = tuple(block[offset:stop])
             offset += len(page)
             if offset >= len(block):
                 block_index += 1
@@ -1060,6 +1080,10 @@ def _iter_code_range_pages(
                         for key,value in item.items():
                             densities[index][table_index][key]+=value
                     widths[index]=density_width(len(blocks[index]),observations)
+                    predicted=sum(plan.workload_by_code.get(code,0.) for code in page)
+                    if workloads is not None and predicted>0:
+                        observed_load=max(max(item['rows']/800_000,item['bytes']/(48<<20)) for item in observations)
+                        workload_scales[index]=max(.05,.5*workload_scales[index]+.5*observed_load/predicted)
             if history is not None:
                 history.record(plan.date,densities)
             put(("done", None, None, None))

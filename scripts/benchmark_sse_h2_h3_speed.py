@@ -111,20 +111,80 @@ def sql_grade(args):
     budget.value['XSHG'].update(max_queries=500*len(selected),max_bytes=5_000_000_000*len(selected))
     budget.install('sse-h2-h3-cold-sql-grade')
     records=[]
+    model=None
+    if args.page_workload_model is not None:
+        from algobench.formal_sse_inputs import workload_page_hints
+        from run_sse_public340_calibration import check_signed
+        model=check_signed(ObjectPublication('/home/wenjie/hdd-store','quota/wenjie').read_json(args.page_workload_model))
+        reference=load_reference(reference_root(cfg()),selected)
+        if reference.attrs['xshg_reference_identity']!=model['reference_identity']:
+            raise ValueError('cold page model source identity differs')
     for day in selected:
         previous.append(day)
         durable_json(ledger,previous)
         before=scope_sample()
         raw,telemetry=load_memory_day(day,maximum_bytes=16*1024**3,
-            page_density_history_path=CONTROL/label/'paging-density.json')
+            page_density_history_path=CONTROL/label/'paging-density.json',
+            workload_by_code=None if model is None else workload_page_hints(reference.loc[reference.date.eq(day)],model),
+            workload_target=args.page_workload_target)
         after=scope_sample()
         rows=sum(item['retained_rows'] for item in telemetry['tables'])
         records.append(dict(date=day,rows=rows,seconds=telemetry['elapsed_seconds'],
             rows_per_second=rows/telemetry['elapsed_seconds'],cpu_seconds=after['cpu_seconds']-before['cpu_seconds'],
             telemetry=telemetry))
         del raw
-        persist(result_name,dict(revision=args.expected_revision,configuration=configured,records=records))
+        persist(result_name,dict(revision=args.expected_revision,configuration=configured,records=records,
+            page_workload_model=None if model is None else model['content_sha256'],page_workload_target=args.page_workload_target))
         print(json.dumps(records[-1]),flush=True)
+
+
+def paging_model(args):
+    from algobench.formal_sse_inputs import TABLES
+    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    root=OUTPUT/(args.baseline or 'r11-python-base-r01')
+    complete=publication.read_json(root/'COMPLETE.json')
+    reference=load_reference(reference_root(cfg()),complete['dates'])
+    proxy=reference.loc[:,['date','code','num_trades']].copy()
+    proxy['num_trades']=pd.to_numeric(proxy.num_trades,errors='raise')
+    if not np.isfinite(proxy.num_trades.to_numpy(float)).all() or proxy.num_trades.lt(0).any():
+        raise ValueError('page model requires finite full-day trade counts')
+    rows=[]
+    bytes_per_row={table:[] for table in TABLES}
+    for day in complete['dates']:
+        receipt=read_day_receipt(publication,root,'kernel',day)
+        for stock in publication.read_json(receipt['artifacts']['stocks']['path']):
+            rows.append(dict(date=day,code=stock['code'],**{table:stock.get('rows',{}).get(table,0) for table in TABLES}))
+        for table in receipt['timing']['extraction']['tables']:
+            if table['read_rows']>0:bytes_per_row[table['table']].append(table['bytes_read']/table['read_rows'])
+    samples=proxy.merge(pd.DataFrame(rows),on=['date','code'],validate='one_to_one')
+    grouped=samples.groupby('code',sort=True)[['num_trades',*TABLES]].sum()
+    ridge=max(1.,float(grouped.num_trades.median()))
+    tables={}
+    for table in TABLES:
+        ratio=float(samples[table].sum()/samples.num_trades.sum())
+        coefficients=(grouped[table]+ridge*ratio)/(grouped.num_trades+ridge)
+        tables[table]=dict(global_ratio=ratio,by_code={str(code):float(value) for code,value in coefficients.items()},
+            bytes_per_row=max(bytes_per_row[table]),floor_rows=50.)
+    workload=json.loads((CONTROL/'workload.json').read_text())
+    ledger=set(json.loads((CONTROL/'cold-read-ledger.json').read_text()))
+    ledger.update(workload['excluded_known_hot_dates'])
+    grade=publication.read_json(OUTPUT/'sql-grade-paging-v2-3.json')
+    by_day={row['date']:row for row in workload['days']}
+    eligible=[row for row in workload['days'] if row['date'] not in ledger]
+    pairs=[]
+    for incumbent in grade['records']:
+        target=by_day[incumbent['date']]
+        selected=min(eligible,key=lambda row:(abs(row['proxy']/target['proxy']-1),row['date']))
+        eligible.remove(selected)
+        pairs.append(dict(baseline_date=incumbent['date'],candidate_date=selected['date'],
+            relative_proxy_difference=float(selected['proxy']/target['proxy']-1)))
+    result=signed(dict(schema_version='sse-code-page-workload-v1',revision=args.expected_revision,
+        source_run=str(root),source_complete_sha256=complete['content_sha256'],
+        reference_identity=reference.attrs['xshg_reference_identity'],tables=tables,ridge_proxy=ridge,
+        cold_date_pairs=pairs,cold_dates=sorted(row['candidate_date'] for row in pairs),
+        training_stock_days=len(samples),raw_rows_persisted=False))
+    persist('r11-page-workload-model.json',result)
+    print(json.dumps({key:value for key,value in result.items() if key!='tables'}),flush=True)
 
 
 def same_bits(left,right):
@@ -677,13 +737,15 @@ def project(args):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode',choices=('inventory','sql-grade','compare','project','anchor','profile','gateway-szse'))
+    parser.add_argument('mode',choices=('inventory','sql-grade','paging-model','compare','project','anchor','profile','gateway-szse'))
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--grade',type=int,default=3)
     parser.add_argument('--sql-series')
     parser.add_argument('--projection-version',choices=('v1','v2'),default='v1')
     parser.add_argument('--guard-manifest',type=Path)
     parser.add_argument('--capacity-probe',type=Path)
+    parser.add_argument('--page-workload-model',type=Path)
+    parser.add_argument('--page-workload-target',type=float,default=.8)
     parser.add_argument('--dates',nargs='+')
     parser.add_argument('--baseline')
     parser.add_argument('--candidate')
@@ -704,6 +766,8 @@ def main(argv=None):
         inventory(args)
     elif args.mode=='sql-grade':
         sql_grade(args)
+    elif args.mode=='paging-model':
+        paging_model(args)
     elif args.mode=='compare':
         compare(args)
     elif args.mode=='gateway-szse':

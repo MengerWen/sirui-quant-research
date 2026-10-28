@@ -17,18 +17,21 @@ COMPONENTS = ((600000,605999), (688000,689999))
 FIELDS = {name:tuple(c for c in TABLE_COLUMNS[name] if c != 'received_time') for name in TABLES}
 
 
-def context_plan(day, *, page_density_history_path=None):
+def context_plan(day, *, page_density_history_path=None,workload_by_code=None,workload_target=.8):
     codes = tuple(f'{code:06}' for lower, upper in COMPONENTS for code in range(lower, upper+1))
     return QueryPlan.for_research(day, codes, tables=TABLES, columns_by_table=FIELDS,
-        data_time_upper_bound=day+' 09:35:00',page_density_history_path=page_density_history_path)
+        data_time_upper_bound=day+' 09:35:00',page_density_history_path=page_density_history_path,
+        workload_by_code=workload_by_code,workload_target=workload_target)
 
 
-def load_memory_day(day, *, maximum_bytes=None,page_density_history_path=None):
+def load_memory_day(day, *, maximum_bytes=None,page_density_history_path=None,workload_by_code=None,workload_target=.8):
     """Keep non-PIT context securities for the native channel sequence clock."""
     telemetry = []
     started = time.perf_counter()
-    plan=context_plan(day) if page_density_history_path is None else context_plan(day,
-        page_density_history_path=page_density_history_path)
+    options={}
+    if page_density_history_path is not None:options['page_density_history_path']=page_density_history_path
+    if workload_by_code is not None:options.update(workload_by_code=workload_by_code,workload_target=workload_target)
+    plan=context_plan(day,**options)
     raw = load_raw_day(plan, arrow_threads=4, telemetry_sink=telemetry.append)
     retained = raw.parent_retained_bytes()
     if maximum_bytes is not None and retained > maximum_bytes:
@@ -36,6 +39,24 @@ def load_memory_day(day, *, maximum_bytes=None,page_density_history_path=None):
     return raw, dict(date=day, elapsed_seconds=time.perf_counter()-started,
         tables=[asdict(row) for row in telemetry], raw_three_table_persisted=False,
         raw_retained_bytes=retained)
+
+
+def workload_page_hints(frame,model):
+    """只用已签收的L1代理与非原始行遥测估计完整代码范围的页负载。"""
+    proxy=pd.to_numeric(frame.num_trades,errors='raise').to_numpy(float)
+    if (model['schema_version']!='sse-code-page-workload-v1' or not np.isfinite(proxy).all()
+            or np.any(proxy<0) or frame.code.duplicated().any()):
+        raise ValueError('page workload requires unique certified codes and finite nonnegative proxies')
+    codes=frame.code.astype(str).tolist()
+    load=np.zeros(len(codes))
+    for table in TABLES:
+        spec=model['tables'][table]
+        ratios=np.array([spec['by_code'].get(code,spec['global_ratio']) for code in codes])
+        rows=spec['floor_rows']+ratios*proxy
+        load=np.maximum(load,rows/min(800_000,(48<<20)/spec['bytes_per_row']))
+    if not np.isfinite(load).all() or np.any(load<0):
+        raise ValueError('page workload model produced invalid load')
+    return dict(zip(codes,load))
 
 
 def iter_memory_days(days, *, prefetch=True, raw_memory_budget_bytes=16*1024**3):

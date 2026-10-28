@@ -909,6 +909,35 @@ def test_adaptive_page_shapes_preserve_szse_multiset_dtypes_and_group_order(monk
         pd.testing.assert_frame_equal(a.trade,b.trade,check_exact=True)
 
 
+def test_workload_pages_keep_heavy_stock_zero_weight_gaps_and_exact_stock_frames(monkeypatch):
+    import numpy as np
+    monkeypatch.setattr(query_plan_module,'account_sql_limit',lambda:1)
+    codes=tuple(f'{i:06d}' for i in range(1,7))
+    weights=dict(zip(codes,[1.2,.1,0.,.9,0.,.5]))
+    calls=[]
+    def load(spec,**kwargs):
+        calls.append(spec.codes)
+        load=sum(weights[code] for code in spec.codes)
+        kwargs['metrics'].read_rows=int(load*800_000)
+        kwargs['metrics'].bytes_read=int(load*(48<<20))
+        return {code:pd.DataFrame(dict(code=pd.Series([code]*2,dtype='string'),
+            seq=np.array([2**54+3,2**54+1],dtype='int64'))) for code in spec.codes}
+    monkeypatch.setattr(query_plan_module,'load_table_code_range',load)
+    plan=QueryPlan.for_research('2024-01-02',codes,tables=('trade',),workload_by_code=weights)
+    result=list(iter_raw_day_by_code(plan))
+    assert calls==[codes[:1],codes[1:5],codes[5:]]
+    assert [row.code for row in result]==list(codes)
+    assert all(row.trade.seq.tolist()==[2**54+3,2**54+1] for row in result)
+
+
+@pytest.mark.parametrize('weights,target',[({'000002':1.},1.),({'000001':-1.},1.),
+    ({'000001':float('nan')},1.),({'000001':1.},0.)])
+def test_workload_pages_reject_unknown_codes_or_nonfinite_and_negative_budgets(weights,target):
+    with pytest.raises(ValueError,match='workload'):
+        QueryPlan.for_research('2024-01-02',('000001',),tables=('trade',),
+            workload_by_code=weights,workload_target=target)
+
+
 def test_code_range_stream_failure_emits_no_partial_telemetry(monkeypatch) -> None:
     def failing(spec, **kwargs):
         if spec.code_range == ("000003", "000003"):

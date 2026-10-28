@@ -44,6 +44,20 @@ def test_context_plan_keeps_full_certified_ranges_and_exclusive_cutoff():
         assert 'received_time' not in spec.columns
 
 
+def test_page_workload_uses_per_stock_proxy_and_the_tighter_row_or_byte_budget():
+    from algobench.formal_sse_inputs import workload_page_hints
+    model=dict(schema_version='sse-code-page-workload-v1',tables={name:dict(global_ratio=2.,
+        by_code={'600000':4.},floor_rows=50.,bytes_per_row=128.) for name in FIELDS})
+    frame=pd.DataFrame(dict(code=['600000','600001'],num_trades=[100.,0.]))
+    weights=workload_page_hints(frame,model)
+    assert weights=={'600000':450./393216,'600001':50./393216}
+    plan=context_plan('2024-10-08',workload_by_code=weights)
+    assert dict(plan.workload_by_code)==weights and plan.workload_target==.8
+    frame.loc[0,'num_trades']=np.nan
+    with pytest.raises(ValueError,match='finite'):
+        workload_page_hints(frame,model)
+
+
 def source():
     return pd.DataFrame(dict(code=[b'600000.SH']*3,seq=[2**53+3,2**53+1,2**53+1],
         quantity=[2.,1.,1.],price=[1.01,float('nan'),float('nan')]))
