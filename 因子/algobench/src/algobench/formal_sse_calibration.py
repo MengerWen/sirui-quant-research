@@ -2,6 +2,7 @@
 from dataclasses import replace
 from pathlib import Path
 import math
+import time
 from functools import lru_cache
 
 import pandas as pd
@@ -269,16 +270,20 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
         else:
             sink = _PublicVariantReducer(sink.plan,variant='px',window_features=features)
             sinks = [sink,_PublicVariantReducer(sink.plan,variant='act',window_features=features)]
+    mark=time.process_time()
     artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=sinks,
                        execution=_structural_pair_execution_plan(), direct_pairs=direct_pairs,
                        candidate_replay=candidate_replay)
+    component_cpu=dict(artifacts=time.process_time()-mark)
     if telemetry_out is not None and candidate_replay is not None:
         telemetry_out['candidate_replay']=dict(used=candidate_replay.ready,
             retained_bytes=candidate_replay.byte_count,overflowed=candidate_replay.overflowed,
             rows=candidate_replay.stats.candidate_row_count)
+    mark=time.process_time()
     result = collect_structural_calibration_observations(value.events, artifacts,
         StockMetadata('XSHG', 'STAR' if quote.code.startswith('688') else 'Main', 'global'),
         parameters=parameters, staged_f40=True, active_groups=CORRECTED344_GROUPS)
+    component_cpu['structural_supports']=time.process_time()-mark
     if telemetry_out is not None and both_variants:
         telemetry_out.update(bbo_window_features=features.telemetry())
         if share_window_features:
@@ -290,8 +295,11 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
         if details['special_positive_gap_edges'] is None:
             raise ValueError('SSE special-gap audit does not cover the complete candidate stream')
     source = None
+    mark=time.process_time()
     if f40_source_path is not None:
         source = write_f40_source(Path(f40_source_path), artifacts, date=quote.date, code=quote.code)
+    component_cpu['f40_source']=time.process_time()-mark
+    mark=time.process_time()
     lineage = observed_replay_lineage(artifacts.event_prestate,
         replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True), is_sse=True)
     if method_version != 1:
@@ -299,6 +307,8 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
     close = getattr(artifacts.pair_candidates, 'close', None)
     if close:
         close(remove_owned_staging=True)
+    component_cpu['lineage_and_release']=time.process_time()-mark
+    mark=time.process_time()
     from .formal_calibration_quantiles import reduce_stock_day
     variant_supports = {value.options.response_variant: result.supports['lambda42.best_R']}
     if both_variants:
@@ -306,6 +316,9 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
         variant_supports['act'] = reduce_stock_day(np.concatenate([
             item.best_positive for item in act_results.values()]))
     if telemetry_out is not None:
+        component_cpu['variant_supports']=time.process_time()-mark
+        telemetry_out['component_cpu_seconds']=component_cpu
+        telemetry_out['artifact_wall_seconds']=dict(artifacts.phase_seconds)
         by_variant={value.options.response_variant:sink.result.bbo_results}
         if both_variants:
             by_variant['act']=act_results
