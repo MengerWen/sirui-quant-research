@@ -112,3 +112,5 @@ F51 轮 `29c5cc89` 已完成三日及回读：逐位与 E1 通过、零边界翻
 2026-10-29 的系统盘准入采用用户确定的 1 GiB 余量。函数级评核：`run_factor_computation_z3.checkpoint`、`_factor_speed_storage.benchmark_storage`、`T1StorageBudget.checkpoint`、生产与 T1 准入、沪市容量入口各自已有个人 quota、S3 峰值及控制/热空间检查，全部复用；只把个人余量统一为 `_system_storage_policy.SYSTEM_FREE_RESERVE_BYTES`，保留各自未写控制预算及安装峰值。`snapshot.storage_policy` 管理行情落盘边界，`_storage_reads` 管理只读重试，均不承载个人余量，不将配置混入这些接口。余量检查只做常数加法与比较，无逐行成本；既有预算测试及 Z3 精确边界测试验证 1 GiB 加未写控制预算的准入、低于边界和控制/热空间越界的拒绝。历史 3 GiB 准入失败记录保持原值；不需要迁移其他任务的旧摘要。后续在更新后的已发布 SHA 上联合验收响应摘要列数组和两项稀疏行候选，组件结果单列，整轮收益不分摊。
 
 系统余量改动本机定向回归 70 项通过、2 项依赖本机未安装的 Numba 而跳过；初次测试因默认 pytest 临时目录不可访问而未完成，使用本任务独立临时目录后通过。Z3 边界、公共容量、T1 和沪市最小容量检查均已覆盖，Linux 在实际运行环境补验。
+
+wangly 已同步 `396b5ed1`，实际 1 GiB 准入通过、Linux 联合回归 279 项通过，两只单股剖析成功完成。三日联合候选正在运行；四日志归档在 heavy_task 队列中，不再受旧 3 GiB 余量阻塞。未迁移其他任务摘要。

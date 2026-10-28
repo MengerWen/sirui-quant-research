@@ -1,0 +1,81 @@
+{
+  "event": "admission",
+  "storage": {
+    "account": {
+      "name": "wangly",
+      "size": 282615958931,
+      "objects": 279096,
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 115751,
+        "BETWEEN_1024_B_AND_64_KB": 82003,
+        "BETWEEN_10_MB_AND_64_MB": 5242,
+        "BETWEEN_128_MB_AND_512_MB": 130,
+        "BETWEEN_1_MB_AND_10_MB": 27064,
+        "BETWEEN_256_KB_AND_512_KB": 2670,
+        "BETWEEN_512_KB_AND_1_MB": 13391,
+        "BETWEEN_64_KB_AND_256_KB": 17687,
+        "BETWEEN_64_MB_AND_128_MB": 211,
+        "GREATER_THAN_512_MB": 3,
+        "LESS_THAN_1024_B": 130695
+      },
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 279096
+      },
+      "details": {
+        "versioning": false,
+        "versioningSuspended": false,
+        "locking": false,
+        "replication": false,
+        "tags": null,
+        "quota": {
+          "quota": 500000000000,
+          "size": 0,
+          "rate": 0,
+          "requests": 0,
+          "quotatype": "hard"
+        }
+      },
+      "prefixUsage": {
+        ".venvs": 5701454722,
+        ".venvs/": 0,
+        "_write_test": 0,
+        "build_snapshot_100ms.py": 16623,
+        "home": 0,
+        "home/": 0,
+        "outputs": 276896697173,
+        "outputs/": 0,
+        "read_day_parquet.py": 5896,
+        "scratch": 17784517,
+        "scratch/": 0
+      },
+      "created": "2026-07-13T10:39:32.326832512Z",
+      "access": {
+        "read": true,
+        "write": true
+      }
+    },
+    "reference": {
+      "path": "/home/wangly/src/sirui-quant-research/reports/2026-10/2026-10-26-factor-computation-evidence/z2-final-delivery-audit.json",
+      "sha256": "e6b88456f7e9b81bd9e0cce1c6cc7d611f621cb8977598a5ef064b9947e65fe1"
+    },
+    "conservative_bytes": 438388839695,
+    "quota_bytes": 500000000000,
+    "planned_peak_bytes": 487863676175,
+    "retained_envelope_bytes": 21474836480,
+    "control_bytes": 60088746,
+    "hot_bytes": 341832437,
+    "system_available_bytes": 2744094720,
+    "required_system_free_bytes": 1080761942,
+    "system_free_reserve_bytes": 1073741824
+  },
+  "schema_version": "szse-system-reserve-admission-v1",
+  "revision": "396b5ed1066c17ec90adf25a2967760245469e23",
+  "branch": "main",
+  "working_tree_clean": true
+}
