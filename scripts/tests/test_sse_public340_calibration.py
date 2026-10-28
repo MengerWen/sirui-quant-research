@@ -40,6 +40,15 @@ def test_native_three_day_schedule_keeps_explicit_shared_configuration():
         job.parse_args([*base,'--overlap-days','1'])
 
 
+def test_six_f40_dates_use_the_existing_shared_cpu_budget():
+    from calibrate_open5m_f40_stages import stage_workers
+    args=job.parse_args(['--output','output','--control','control','--hot','hot',
+        '--expected-revision','revision','--f40-day-concurrency','6','--f40-anchor-concurrency','6'])
+    assert args.f40_day_concurrency==args.f40_anchor_concurrency==6
+    assert stage_workers('anchor',16,6)==10
+    assert stage_workers('match_1',16,6)==16
+
+
 def test_native_calibration_binds_library_and_bounded_stock_execution(monkeypatch):
     import algobench.formal_pair_native as native
     campaign=object.__new__(job.Calibration)

@@ -50,6 +50,24 @@ def test_handoff_idle_inside_a_complete_cycle_reduces_effective_cores():
     assert result['forecast_wall_seconds']>492.
 
 
+def test_six_inflight_uses_six_complete_central_cycles_and_eighteen_cold_jobs():
+    probe,timing=evidence()
+    probe.update(day_concurrency=6,repetitions=6)
+    samples=[dict(active_seconds=float(t),cpu_seconds=8.*t) for t in range(43)]
+    jobs={str(i//3)+'/'+probe['dates'][i%3]:dict(compute_started_active_seconds=2.+2*i,
+        ended_active_seconds=6.+2*i) for i in range(18)}
+    for stage in probe['stages'].values():
+        stage.update(jobs=deepcopy(jobs),samples=deepcopy(samples),wall_seconds=42.,cpu_seconds=336.)
+    probe['checks']=[dict(stage=stage,job=job,passed=True) for stage in STAGES for job in jobs]
+    result=project_f40_cycles(probe,timing,full_days=30)
+    steady=result['stages']['match_1']['steady']
+    assert len(steady['cycles'])==6
+    assert steady['cycles'][0]['start_active_seconds']==14.
+    assert steady['cycles'][-1]['end_active_seconds']==28.
+    assert steady['configured_inflight_days']==6 and steady['effective_cores']==8.
+    assert result['stages']['match_1']['full_period_work_cpu_seconds']==640.
+
+
 @pytest.mark.parametrize('change',['cache','coverage','comparison','failed','native'])
 def test_projection_rejects_cache_bias_or_incomplete_scientific_evidence(change):
     probe,timing=evidence()

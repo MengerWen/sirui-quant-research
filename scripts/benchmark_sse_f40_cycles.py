@@ -1,4 +1,4 @@
-"""用三日派生事实的三个周期测量 F40 稳态交接与未命中缓存的完整开销。"""
+"""用三日派生事实的连续周期测量 F40 稳态交接与未命中缓存的完整开销。"""
 from __future__ import annotations
 
 import argparse
@@ -48,6 +48,7 @@ def main():
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--source',required=True)
     parser.add_argument('--label',required=True)
+    parser.add_argument('--day-concurrency',type=int,choices=(3,6),default=3)
     args=parser.parse_args()
     if any(not re.fullmatch('[a-z0-9-]{1,64}',value) for value in (args.source,args.label)):
         parser.error('source and label must be bounded task names')
@@ -81,10 +82,11 @@ def main():
             stage=specification['stage']
             expected={day:reference(pub,source_root,stage,day,local) for day in complete['dates']}
             parameters=StructuralCalibrationParameters(**specification['input_parameters'])
-            jobs=[(str(cycle)+'/'+day,(cycle,day,*sources[day])) for cycle in range(3) for day in complete['dates']]
+            concurrency=args.day_concurrency
+            jobs=[(str(cycle)+'/'+day,(cycle,day,*sources[day])) for cycle in range(concurrency) for day in complete['dates']]
             boundaries={};outputs={};startup={}
             before=sample()
-            with PhaseSampler() as sampler, _matching_pool(stage_workers(stage,16,3),1,
+            with PhaseSampler() as sampler, _matching_pool(stage_workers(stage,16,concurrency),1,
                     process_context='fork',startup_measurements=startup,resource_sample=scope_sample,
                     borrow_sides=stage=='match_1') as pool:
                 def run_job(key,inputs):
@@ -96,7 +98,7 @@ def main():
                         progress_path=CONTROL/args.label/'progress.json',input_cache=None)
                     boundaries[key]=dict(compute_started_active_seconds=start,ended_active_seconds=active_monotonic())
                     return combined,receipt
-                for key,value in _bounded_days(jobs,run_job,3):outputs[key]=value
+                for key,value in _bounded_days(jobs,run_job,concurrency):outputs[key]=value
             after=sample()
             samples=[before,*sampler.samples,after]
             measurements[stage]=dict(jobs=boundaries,samples=samples,startup=startup,
@@ -112,11 +114,11 @@ def main():
             capacity.publish('progress.json',dict(completed_stages=list(measurements)))
     result=dict(schema_version='sse-f40-complete-cycle-probe-v1',revision=args.expected_revision,
         source_root=str(source_root),source_revision=complete['revision'],source_complete_sha256=complete['content_sha256'],
-        source_stages_sha256=stages['content_sha256'],dates=complete['dates'],repetitions=3,
+        source_stages_sha256=stages['content_sha256'],dates=complete['dates'],repetitions=args.day_concurrency,
         resources=resources,input_cache_bytes=0,cache_policy='all_archive_misses_conservative_for_full_period',
-        pair_native_enabled=False,day_concurrency=3,component_workers=1,borrow_sides=True,
+        pair_native_enabled=False,day_concurrency=args.day_concurrency,component_workers=1,borrow_sides=True,
         raw_doris_queries=0,formal_601_days_started=False,stages=measurements,checks=checks,
-        passed=len(checks)==36 and all(row['passed'] for row in checks))
+        passed=len(checks)==12*args.day_concurrency and all(row['passed'] for row in checks))
     capacity.f40_inventory_pending=True
     capacity.capacity(completed=3)
     capacity.publish('result.json',signed(result))

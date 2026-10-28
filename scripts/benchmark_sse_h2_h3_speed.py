@@ -574,24 +574,26 @@ def project_followup(timings,sample_days,full_days=601):
 
 
 def project_f40_cycles(probe,source_timing,*,full_days=601):
-    if (probe['repetitions']!=3 or len(probe['dates'])!=3 or len(set(probe['dates']))!=3
+    concurrency=probe['day_concurrency']
+    repetitions=probe['repetitions']
+    if (concurrency not in (3,6) or repetitions!=concurrency or len(probe['dates'])!=3 or len(set(probe['dates']))!=3
             or probe['input_cache_bytes']!=0 or probe['pair_native_enabled']
-            or probe['day_concurrency']!=3 or probe['component_workers']!=1
+            or probe['component_workers']!=1
             or not probe['borrow_sides'] or not probe['passed']
-            or len(probe['checks'])!=36 or not all(row['passed'] for row in probe['checks'])):
+            or len(probe['checks'])!=12*repetitions or not all(row['passed'] for row in probe['checks'])):
         raise ValueError('F40 projection requires complete cold-cache Python cycle evidence')
     expected_checks={(stage,str(cycle)+'/'+day) for stage in ('episode','anchor','cost','match_1')
-        for cycle in range(3) for day in probe['dates']}
+        for cycle in range(repetitions) for day in probe['dates']}
     if {(row['stage'],row['job']) for row in probe['checks']}!=expected_checks:
         raise ValueError('F40 cycle scientific comparison coverage differs')
     stages={}
     for stage in ('episode','anchor','cost','match_1'):
         measured=probe['stages'][stage]
         jobs=measured['jobs']
-        if set(jobs)!={str(cycle)+'/'+day for cycle in range(3) for day in probe['dates']}:
+        if set(jobs)!={str(cycle)+'/'+day for cycle in range(repetitions) for day in probe['dates']}:
             raise ValueError('F40 cycle coverage differs')
         ordered=sorted(jobs.values(),key=lambda row:row['compute_started_active_seconds'])
-        steady=steady_effective_cores(measured['samples'],ordered[2:7],inflight=3)
+        steady=steady_effective_cores(measured['samples'],ordered[concurrency-1:2*concurrency+1],inflight=concurrency)
         times=np.array([row['active_seconds'] for row in measured['samples']],float)
         cpus=np.array([row['cpu_seconds'] for row in measured['samples']],float)
         start=min(row['compute_started_active_seconds'] for row in ordered)
@@ -613,7 +615,7 @@ def project_f40_cycles(probe,source_timing,*,full_days=601):
             -np.interp(source_start,[r['active_seconds'] for r in source_samples],[r['cpu_seconds'] for r in source_samples]))
         reduction_wall=max(0.,original['wall_seconds']-(source_end-source_start)-source_startup)
         reduction_cpu=max(0.,original['cpu_seconds']-source_cpu-source_startup_cpu)
-        work_cpu=max(cpu*full_days/9,source_cpu*full_days/3)
+        work_cpu=max(cpu*full_days/(3*repetitions),source_cpu*full_days/3)
         edge=max(0.,end-start-cpu/steady['effective_cores'])
         edge+=max(row['ended_active_seconds']-row['compute_started_active_seconds'] for row in ordered)
         stages[stage]=dict(steady=steady,cold_cycle_cpu_seconds=cpu,full_period_work_cpu_seconds=work_cpu,
@@ -680,9 +682,13 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
         if args.f40_cycle_probe is None or args.f40_cycle_guard is None:
             raise ValueError('v4 requires an actual F40 cycle probe and its guard')
         probe=check_signed(publication.read_json(args.f40_cycle_probe))
+        schedule=check_signed(publication.read_json(root/'run_identity.json'))['f40_date_schedule']
         cycle_guard,cycle_guard_sha=publication.read_json(args.f40_cycle_guard,with_sha256=True)
         command=cycle_guard['business_command_timing']['command']
+        configured_cycles=int(command[command.index('--day-concurrency')+1]) if '--day-concurrency' in command else 3
         if (probe['revision']!=result['revision'] or probe['source_root']!=str(root)
+                or configured_cycles!=probe['day_concurrency']
+                or schedule['days']!=probe['day_concurrency'] or schedule['anchor_days']!=probe['day_concurrency']
                 or probe['source_complete_sha256']!=result['content_sha256']
                 or cycle_guard['exit_code']!=0 or cycle_guard['git_revision']!=result['revision']
                 or cycle_guard['cpu_quota']!='1600%' or cycle_guard['memory_max']!='100G'
@@ -693,7 +699,8 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
         followup['f40']=project_f40_cycles(probe,timings['f40'])
         cycle_proof=dict(path=str(args.f40_cycle_probe),content_sha256=probe['content_sha256'],
             guard_path=str(args.f40_cycle_guard),guard_sha256=cycle_guard_sha,
-            cache_policy=probe['cache_policy'],distinct_dates=3,repetitions=3)
+            cache_policy=probe['cache_policy'],distinct_dates=3,repetitions=probe['repetitions'],
+            day_concurrency=probe['day_concurrency'])
     phase_timings=[publication.read_json(root/(phase+'_phase_timing.json')) for phase in phases]
     fixed_wall=max(0.,guard['business_command_timing']['active_wall_seconds']
         -sum(t['active_wall_seconds'] for t in phase_timings)-sum(t['seconds'] for t in timings.values()))
