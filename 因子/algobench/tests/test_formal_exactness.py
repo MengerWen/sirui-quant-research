@@ -39,6 +39,66 @@ def test_value_identities_preserve_the_source_and_ignore_unrelated_metadata():
     assert frame.attrs == metadata
 
 
+@pytest.mark.parametrize('dtype', ['int64', 'float64'])
+@pytest.mark.parametrize('width', [0, 1, 5, 20])
+def test_plain_numeric_sequences_use_the_same_v1_cell_hashes(dtype, width):
+    from algobench import formal_exactness as exactness
+    rng = np.random.default_rng(19)
+    values = rng.integers(-7, 8, size=(257, width)).astype(dtype)
+    if width:
+        if dtype == 'float64':
+            values[:7, 0] = [0., -0., np.inf, -np.inf, np.nan, np.nextafter(0., 1.),
+                np.array([0x7ff8000000000001], dtype=np.uint64).view(np.float64)[0]]
+        else:
+            values[:2, 0] = [np.iinfo(np.int64).min, np.iinfo(np.int64).max]
+    lengths = rng.integers(0, width+1, size=len(values))
+    lengths[:7] = width
+    cells = [row[:count].tolist() for row, count in zip(values, lengths)]
+    cells[::2] = list(map(tuple, cells[::2]))
+    series = pd.Series(cells, dtype=object)
+    actual = exactness._plain_numeric_sequence_column_hashes(series)
+    expected = exactness.hash_array(series.map(exactness._canonical_cell)._values)
+    np.testing.assert_array_equal(actual, expected)
+    assert not actual.flags.writeable
+
+
+@pytest.mark.parametrize('dtype', ['int64', 'float64'])
+def test_plain_numeric_sequence_identities_keep_block_boundaries_and_row_projections(monkeypatch, dtype):
+    from algobench import formal_exactness as exactness
+    size = exactness._OBJECT_HASH_BLOCK_ROWS + 7
+    cells = [np.arange(position % 6, dtype=dtype).tolist() for position in range(size)]
+    frame = pd.DataFrame({'evidence': cells, 'number': np.arange(size)})
+    positions = np.arange(1, size, 13, dtype=np.int64)
+    projections = {'full': tuple(frame.columns), 'selected': ('evidence',)}
+    actual = exactness.frame_exactness_identities(frame, projections, row_positions={'selected': positions})
+    with monkeypatch.context() as patch:
+        patch.setattr(exactness, '_plain_numeric_sequence_column_hashes', lambda series: None)
+        patch.setattr(exactness, '_hashable_series', lambda series:
+            series.map(exactness._canonical_cell) if series.dtype == object else series)
+        expected = exactness.frame_exactness_identities(frame, projections, row_positions={'selected': positions})
+    assert actual == expected
+    frame.evidence.iloc[1].append(7 if dtype == 'int64' else -0.)
+    assert exactness.frame_exactness_identity(frame) != actual['full']
+
+
+def test_nonuniform_numeric_sequence_contracts_keep_the_generic_v1_normalization(monkeypatch):
+    from algobench import formal_exactness as exactness
+    class Sequence(list):
+        pass
+    populations = [
+        [[1], [2.]], [[1, 2.]], [[np.int64(1)]], [[True]], [['1']], [[2**80]],
+        [list(range(21))], [Sequence([1, 2])], [[1], None], [[1], pd.NA], [[1], np.nan]]
+    for cells in populations:
+        series = pd.Series(cells*3, dtype=object)
+        assert exactness._plain_numeric_sequence_column_hashes(series) is None
+        frame = pd.DataFrame({'evidence': series})
+        actual = exactness.frame_exactness_identity(frame)
+        with monkeypatch.context() as patch:
+            patch.setattr(exactness, '_plain_numeric_sequence_column_hashes', lambda series: None)
+            patch.setattr(exactness, '_hashable_series', lambda series: series.map(exactness._canonical_cell))
+            assert exactness.frame_exactness_identity(frame) == actual
+
+
 @pytest.mark.parametrize("dictionary", [False, True])
 @pytest.mark.parametrize("large", [False, True])
 def test_native_arrow_strings_preserve_v1_values_nulls_chunks_and_row_projections(dictionary, large):

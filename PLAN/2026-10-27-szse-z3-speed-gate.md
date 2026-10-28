@@ -4,7 +4,7 @@
 
 **执行依据：** 总计划 `2026-10-26-factor-computation.md`、其交接第 5 节，以及本轮用户指令。科学方法、不变量和停止条件沿用总计划。主会话配置与实际 turn_context 已核对为 gpt-6.1-sol / xhigh；不调用子代理或辅助模型。
 
-**扩展范围：** 按 `2026-10-27-factor-speedup.md` 完成深市 SZ1–SZ7，结构评分/聚合用其第 2 节标准，其余仍逐位一致。引擎 E5 后做 SZ8、SZ9，最终 SHA 重签 Z3 B/C/D 并测最终速度门。32 小时单独达标不停止；本线完成而 E5 未交付时，按第 8.3 条先测中间速度门、汇报并等待。
+**扩展范围：** 按 `2026-10-27-factor-speedup.md` 第 11 节推进深市提速，结构评分/聚合沿用第 2 节标准，其余仍逐位一致。原生默认关闭，SZ8 接入保留、边界不签收，不等待 E5。最终 SHA 重签 Z3 B/C/D 后测最终速度门，外推不超过 32 小时即停止汇报。
 
 ## 2026-10-28 执行修订
 
@@ -15,6 +15,8 @@
 调用链提取复用 `summarize_szse_day_profile.summarize_profiles` 已签收的 31 份文件清单、字节数与 SHA，使用标准 `pstats.Stats.add` 的相同合并规则；逐项输出 11.1 指定函数及其全部调用者的 primitive/total calls、self/cumulative CPU。现有摘要只列前 50 函数，没有完整 caller 边，故增加独立只读分析入口，不重跑全日剖析。所有 CPU 秒均标注为插桩诊断，不能代替未插桩性能结果。预计新增报告/调用边不足 2 MiB，沿用控制 64 MiB 和既有持久包络；保留到最终 Z4 配置确定，2026-11-09 复查。
 
 ## 顺序与验收
+
+数值短序列身份候选复用 `numeric_sequence_column_hashes` 和 `formal_numeric_cell_hash.numeric_sequence_hashes` 的已验收 v1 编码，不另写哈希算法。当前单股 pstats 的 `_hashable_numeric_sequences` 两次共 0.0492/2.0865 插桩墙钟秒，仍在逐列表检查 Python 元素并 struct.pack；已有原生前缀入口能处理同一 int64/float64 序列，但通用对象列没有接入。扩展只接受普通 list/tuple、整列相同的 Python int 或 float 元素、每行至多 20 个值；按原 32,768 行块展平、构造有界列数组，立即送入同一原生编码。混合元素、子类、布尔、缺失单元格和 int64 溢出继续原规范化入口，输出协议仍为 v1。最大瞬时数组按 32 MiB/worker 估计，不落原始行、不留跨股缓存。先对照逐单元格规范 JSON 的哈希、缺失与行投影，组件计时后再决定三日验证。
 
 同股计划复用候选：`current-stock-profile-000001-r02` 的 `ReplayPlan.from_events` 两次分别由 `build_event_prestate`（0.1278 插桩墙钟秒）和 `formal_engine.build_impacts`（0.1183 秒）调用。后者只经 `formal_impacts.queue_evidence` 消费 `initial_quantity` 与 `has_visible_add`，不读取回放状态机。现有 `SharedDepthReplay` 的计划绑定完整原事件身份，消费一次后释放；不能把它用作跨调用的通用缓存。拟用 `build_event_prestate` 验证后的一次性回调把本股已验证计划交回同一个 artifact builder，仅供 observable/cutoff 版本的市场冲击使用；不把计划塞进 pandas attrs，不共享到下一股或下一次引擎调用。可见投影会删即时撤余、截短申报量，所以先按 retained order 行对照两列队列证据，覆盖成交完结、即时残余、末尾截断、多档及大整数身份；本机 16 组已逐位通过。复用还要求 09:35 截止和投影来源绑定一致；存在初始成交、残量且初始片段止于投影末尾序号时，队列是否公开仍由原建计划入口决定。完整市场冲击测试覆盖末尾部分成交和投影移除闭合见证，其他类别保持原建计划路径；三日审计继续验收。
 

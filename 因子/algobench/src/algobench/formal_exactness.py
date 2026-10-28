@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from functools import lru_cache
+from itertools import chain
 import json
 import math
 import struct
@@ -104,6 +105,8 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
             if hashes is None:
                 block = series.iloc[start:start+block_rows]
                 hashes = _int64_array_column_hashes(block) if object_values else None
+                if hashes is None and object_values:
+                    hashes = _plain_numeric_sequence_column_hashes(block)
                 if hashes is None:
                     normalized = _hashable_series(block)
                     hashes = hash_array(normalized._values)
@@ -331,6 +334,36 @@ def _int64_array_column_hashes(series):
     offsets = np.r_[np.int64(0), np.cumsum(lengths)]
     values = np.concatenate(arrays)
     return int64_ragged_array_hashes(values, offsets, np.arange(len(arrays), dtype=np.int64))
+
+
+def _plain_numeric_sequence_column_hashes(series):
+    if (not len(series) or len(series) > _OBJECT_HASH_BLOCK_ROWS
+            or type(series.iloc[0]) not in (list, tuple)):
+        return None
+    raw = series.to_numpy(dtype=object, copy=False)
+    if not set(map(type, raw)).issubset((list, tuple)):
+        return None
+    lengths = np.fromiter(map(len, raw), dtype=np.int64, count=len(raw))
+    width = int(lengths.max())
+    if width > 20:
+        return None
+    item_types = set(map(type, chain.from_iterable(raw)))
+    if not item_types.issubset((int,)) and not item_types.issubset((float,)):
+        return None
+    dtype = np.float64 if item_types == {float} else np.int64
+    try:
+        flat = np.fromiter(chain.from_iterable(raw), dtype=dtype, count=int(lengths.sum()))
+    except (OverflowError, TypeError, ValueError):
+        return None
+    if np.all(lengths == width):
+        values = flat.reshape(len(raw), width)
+    else:
+        values = np.zeros((len(raw), width), dtype=dtype)
+        rows = np.repeat(np.arange(len(raw), dtype=np.intp), lengths)
+        columns = np.arange(len(flat), dtype=np.intp) - np.repeat(np.r_[0, lengths.cumsum()[:-1]], lengths)
+        values[rows, columns] = flat
+        del rows, columns, flat
+    return numeric_sequence_column_hashes(values, lengths)
 
 
 def _hashable_numeric_sequences(raw, series):
