@@ -123,10 +123,12 @@ def sql_grade(args):
         previous.append(day)
         durable_json(ledger,previous)
         before=scope_sample()
+        hints={} if model is None else ({'workload_by_table':{table:workload_page_hints(
+            reference.loc[reference.date.eq(day)],model,table=table) for table in ('order','trade','cancel')}}
+            if getattr(args,'page_workload_per_table',False) else {'workload_by_code':workload_page_hints(reference.loc[reference.date.eq(day)],model)})
         raw,telemetry=load_memory_day(day,maximum_bytes=16*1024**3,
             page_density_history_path=CONTROL/label/'paging-density.json',
-            workload_by_code=None if model is None else workload_page_hints(reference.loc[reference.date.eq(day)],model),
-            workload_target=args.page_workload_target)
+            workload_target=args.page_workload_target,**hints)
         after=scope_sample()
         rows=sum(item['retained_rows'] for item in telemetry['tables'])
         records.append(dict(date=day,rows=rows,seconds=telemetry['elapsed_seconds'],
@@ -134,7 +136,8 @@ def sql_grade(args):
             telemetry=telemetry))
         del raw
         persist(result_name,dict(revision=args.expected_revision,configuration=configured,records=records,
-            page_workload_model=None if model is None else model['content_sha256'],page_workload_target=args.page_workload_target))
+            page_workload_model=None if model is None else model['content_sha256'],page_workload_target=args.page_workload_target,
+            page_workload_per_table=getattr(args,'page_workload_per_table',False)))
         print(json.dumps(records[-1]),flush=True)
 
 
@@ -419,6 +422,7 @@ def anchor_configuration(args, target, day, engineering, research_sha):
     if getattr(args,'page_workload_model',None) is not None:
         options.extend(['--page-workload-model',str(args.page_workload_model),
             '--page-workload-target',str(args.page_workload_target)])
+        if getattr(args,'page_workload_per_table',False):options.append('--page-workload-per-table')
     settings=calibration_args(options)
     from snapshot.resource_ledger import ResourceLedger
     settings.resource_ledger=ResourceLedger(str(settings.hot/'anchor-resource-ledger'),16,64*1024**3)
@@ -771,6 +775,7 @@ def main(argv=None):
     parser.add_argument('--anchor-candidate')
     parser.add_argument('--page-workload-model',type=Path)
     parser.add_argument('--page-workload-target',type=float,default=.8)
+    parser.add_argument('--page-workload-per-table',action='store_true')
     parser.add_argument('--dates',nargs='+')
     parser.add_argument('--baseline')
     parser.add_argument('--candidate')

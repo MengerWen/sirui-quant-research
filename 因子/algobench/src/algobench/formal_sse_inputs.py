@@ -17,20 +17,21 @@ COMPONENTS = ((600000,605999), (688000,689999))
 FIELDS = {name:tuple(c for c in TABLE_COLUMNS[name] if c != 'received_time') for name in TABLES}
 
 
-def context_plan(day, *, page_density_history_path=None,workload_by_code=None,workload_target=.8):
+def context_plan(day, *, page_density_history_path=None,workload_by_code=None,workload_target=.8,workload_by_table=None):
     codes = tuple(f'{code:06}' for lower, upper in COMPONENTS for code in range(lower, upper+1))
     return QueryPlan.for_research(day, codes, tables=TABLES, columns_by_table=FIELDS,
         data_time_upper_bound=day+' 09:35:00',page_density_history_path=page_density_history_path,
-        workload_by_code=workload_by_code,workload_target=workload_target)
+        workload_by_code=workload_by_code,workload_target=workload_target,workload_by_table=workload_by_table)
 
 
-def load_memory_day(day, *, maximum_bytes=None,page_density_history_path=None,workload_by_code=None,workload_target=.8):
+def load_memory_day(day, *, maximum_bytes=None,page_density_history_path=None,workload_by_code=None,workload_target=.8,workload_by_table=None):
     """Keep non-PIT context securities for the native channel sequence clock."""
     telemetry = []
     started = time.perf_counter()
     options={}
     if page_density_history_path is not None:options['page_density_history_path']=page_density_history_path
     if workload_by_code is not None:options.update(workload_by_code=workload_by_code,workload_target=workload_target)
+    if workload_by_table is not None:options.update(workload_by_table=workload_by_table,workload_target=workload_target)
     plan=context_plan(day,**options)
     raw = load_raw_day(plan, arrow_threads=4, telemetry_sink=telemetry.append)
     retained = raw.parent_retained_bytes()
@@ -41,7 +42,7 @@ def load_memory_day(day, *, maximum_bytes=None,page_density_history_path=None,wo
         raw_retained_bytes=retained)
 
 
-def workload_page_hints(frame,model):
+def workload_page_hints(frame,model,*,table=None):
     """只用已签收的L1代理与非原始行遥测估计完整代码范围的页负载。"""
     proxy=pd.to_numeric(frame.num_trades,errors='raise').to_numpy(float)
     if (model['schema_version']!='sse-code-page-workload-v1' or not np.isfinite(proxy).all()
@@ -49,8 +50,9 @@ def workload_page_hints(frame,model):
         raise ValueError('page workload requires unique certified codes and finite nonnegative proxies')
     codes=frame.code.astype(str).tolist()
     load=np.zeros(len(codes))
-    for table in TABLES:
-        spec=model['tables'][table]
+    if table is not None and table not in TABLES:raise ValueError('unknown page workload table')
+    for table_name in TABLES if table is None else (table,):
+        spec=model['tables'][table_name]
         ratios=np.array([spec['by_code'].get(code,spec['global_ratio']) for code in codes])
         rows=spec['floor_rows']+ratios*proxy
         load=np.maximum(load,rows/min(800_000,(48<<20)/spec['bytes_per_row']))

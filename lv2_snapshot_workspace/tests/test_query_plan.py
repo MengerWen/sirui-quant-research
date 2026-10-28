@@ -1015,3 +1015,43 @@ def test_parallel_range_pages_preserve_stock_order_and_two_page_bound(monkeypatc
     assert [row.code for row in rows] == codes
     assert all(len(row.order) == len(row.trade) == len(row.cancel) == 1 for row in rows)
     assert maximum == limit
+
+
+@pytest.mark.parametrize('fail',[False,True])
+def test_independent_table_pages_keep_complete_stock_rows_and_publish_only_complete_telemetry(monkeypatch,fail):
+    codes=tuple(f'{n:06}' for n in range(1,7))
+    calls=[]
+    def load(spec,**kwargs):
+        if fail and spec.table=='cancel':raise RuntimeError('table failed')
+        calls.append((spec.table,spec.codes))
+        kwargs['metrics'].read_rows=kwargs['metrics'].retained_rows=len(spec.codes)*2
+        kwargs['metrics'].query_count=1
+        return {code:pd.DataFrame(dict(code=[code,code],seq=[2**54+3,2**54+1])) for code in spec.codes}
+    monkeypatch.setattr(query_plan_module,'load_table_code_range',load)
+    weights={table:{code:weight for code in codes} for table,weight in
+        (('order',.6),('trade',.1),('cancel',.2))}
+    plan=QueryPlan.for_research('2024-01-02',codes,tables=('order','trade','cancel'),
+        columns_by_table={table:('code','seq') for table in ('order','trade','cancel')},workload_by_table=weights)
+    weights['order'][codes[0]]=10.
+    assert plan.workload_by_table['order'][codes[0]]==.6
+    telemetry=[]
+    if fail:
+        with pytest.raises(RuntimeError,match='table failed'):load_raw_day(plan,telemetry_sink=telemetry.append)
+        assert telemetry==[]
+        return
+    raw=load_raw_day(plan,telemetry_sink=telemetry.append)
+    assert raw.codes==codes and [row.table for row in telemetry]==['order','trade','cancel']
+    assert raw.parent_retained_bytes()==raw.debug_recompute_parent_retained_bytes()
+    for table in plan.tables:
+        covered=[code for name,page in calls if name==table for code in page]
+        assert covered==list(codes)
+        for code in codes:assert raw.table_frames[table][code].seq.tolist()==[2**54+3,2**54+1]
+    assert sum(name=='order' for name,_ in calls)>sum(name=='trade' for name,_ in calls)
+    with pytest.raises(ValueError,match='in-memory'):list(iter_raw_day_by_code(plan))
+
+
+@pytest.mark.parametrize('weights',[{'other':{'000001':1.}}, {'trade':{'000002':1.}},
+    {'trade':{'000001':float('inf')}}, {'trade':{'000001':-1.}}])
+def test_table_workload_hints_reject_unselected_tables_and_invalid_code_weights(weights):
+    with pytest.raises(ValueError,match='workload'):
+        QueryPlan.for_research('2024-01-02',('000001',),tables=('trade',),workload_by_table=weights)
