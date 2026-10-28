@@ -18,7 +18,7 @@ import time
 from types import SimpleNamespace
 
 import _bootstrap
-from benchmark_pair_native_stock import measured, json_value, compare_streams, stream_bit_identity, run_szse
+from benchmark_pair_native_stock import measured, json_value, compare_streams, stream_bit_identity, frame_bit_identity, run_szse
 from algobench.formal_pair_native import PairNativeExecution, pair_native_execution, current_native_library
 from algobench.formal_pair_reducers import PairReducerSink, PairReductionResult
 from snapshot.resource_ledger import ResourceLedger
@@ -222,7 +222,13 @@ def evaluate_context(call,settings,args,reference=None):
             after['act_bbo_results'] = sinks[-1].act_bbo_results
             record['bbo_act'] = [dict(identity=repr(identity),telemetry=dict(bbo.telemetry))
                 for identity,bbo in sinks[-1].act_bbo_results.items()]
+            for identity,bbo in sinks[-1].act_bbo_results.items():
+                record['bits']['act/bbo_matches/'+repr(identity)] = frame_bit_identity(bbo.matches)
+                record['bits']['act/bbo_support/'+repr(identity)] = hashlib.sha256(bbo.best_positive.tobytes()).hexdigest()
         records.append(record)
+        if name.startswith('native'):
+            comparisons[name] = dict(passed=False,comparison='pending',iteration=iteration)
+        save()
         print(json.dumps(dict(phase='pair_complete',mode=name,iteration=iteration,code=args.code,cpu_seconds=timing['cpu_seconds'])),flush=True)
         if name == 'python': before = after
         elif name != 'python-cold' and (not active.profile_components or args.profile_only):
@@ -242,9 +248,11 @@ def evaluate_context(call,settings,args,reference=None):
     for partitions in (1,16):
         a,b = f'native-p{partitions}',f'native-p{partitions}-profile'
         if args.profile_only: continue
-        selected = [next(r for r in records if r['mode'] == key) for key in (a,b)]
-        if all('bits' in r for r in selected):
-            comparisons[b] = dict(passed=selected[0]['bits'] == selected[1]['bits'],comparison='same_partition_output_bytes')
+        selected = [{r['iteration']:r for r in records if r['mode'] == key} for key in (a,b)]
+        if selected[0].keys() == selected[1].keys() and all('bits' in r for group in selected for r in group.values()):
+            comparisons[b] = dict(passed=all(selected[0][i]['bits'] == selected[1][i]['bits'] for i in selected[0]),
+                comparison='same_partition_output_bytes',iterations=sorted(selected[0]))
+    save()
     return dict(runs=records,comparisons=comparisons)
 
 

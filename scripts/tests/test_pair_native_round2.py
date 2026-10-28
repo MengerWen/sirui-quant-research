@@ -71,6 +71,18 @@ def test_partition_budget_failure_preserves_reference_and_measures_other_partiti
     saved = json.loads(gzip.decompress((tmp_path/'pair-progress-1.json.gz').read_bytes()))
     assert saved['input_identity'] == {'verified':True}
     assert saved['runs'][0]['mode'] == 'python' and len(saved['runs']) == 3
+    import pytest
+    def fail_comparison(*args):
+        raise ValueError('comparison failed')
+    monkeypatch.setattr(measurement,'compare_contexts',fail_comparison)
+    args.hot = tmp_path/'comparison-failure'
+    args.hot.mkdir()
+    with pytest.raises(ValueError,match='comparison failed'):
+        measurement.evaluate_context(dict(lifecycle=None,prestate=None,kwargs={},input_identity={'verified':True}),
+            PairNativeExecution(enabled=True,build_manifest=str(tmp_path/'BUILD.json')),args)
+    saved = json.loads(gzip.decompress((args.hot/'pair-progress-1.json.gz').read_bytes()))
+    assert saved['runs'][-1]['mode'] == 'native-p16-profile' and saved['runs'][-1]['bits'] == 'same'
+    assert saved['comparisons']['native-p16-profile']['comparison'] == 'pending'
 
 
 def test_saved_native_reference_requires_scientific_counts_bbo_counts_and_output_bytes():
