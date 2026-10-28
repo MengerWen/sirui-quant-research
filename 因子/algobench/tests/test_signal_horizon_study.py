@@ -1,0 +1,93 @@
+import hashlib
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from algobench import signal_horizon_study as study
+from algobench.signal_horizon import EXIT_TIMES
+
+
+def test_complete_synthetic_study_includes_all_states_groups_and_independent_check(tmp_path, monkeypatch):
+    root, output = tmp_path / "dataset", tmp_path / "analysis"
+    root.mkdir()
+    dates = ["2025-10-09", "2025-10-10", "2025-10-13"]
+    codes = [f"{i:06}" for i in range(1, 11)] + [f"300{i:03}" for i in range(1, 11)]
+    panel = pd.DataFrame([dict(date=day, code=code, score=float(i), rank_base=True, entry_valid=True,
+                               no_long=False, no_short=False, raw_return=(i - 9.5) * .0001)
+                           for day in dates for i, code in enumerate(codes)])
+    monkeypatch.setattr(study, "read_signal", lambda path: panel.copy())
+
+    def minute_bars(day, identities, market=False):
+        ends = pd.date_range(day + " 09:31", periods=120, freq="min").append(pd.date_range(day + " 13:01", periods=120, freq="min"))
+        pieces = []
+        for i, code in enumerate(identities):
+            price = 10 + i + (np.arange(240) - 5) * (i - 9.5) * .0001
+            if market:
+                price = np.full(240, 6000. + i * 100)
+            pieces.append(pd.DataFrame(dict(rq_code=code, timestamp=ends, date=day,
+                                            open=price, high=price + .01, low=price - .01, close=price,
+                                            volume=100., total_turnover=price * 100)))
+        return pd.concat(pieces, ignore_index=True)
+
+    for day in dates:
+        for group, identities in (("stocks", [c + ".XSHE" for c in codes]),
+                                  ("indices", ["000905.XSHG", "000852.XSHG"]),
+                                  ("futures", ["IC2510", "IM2510"])):
+            (root / group).mkdir(exist_ok=True)
+            frame = minute_bars(day, identities, group != "stocks")
+            if group == "futures":
+                for column in ("open", "high", "low", "close"):
+                    frame[column] += 25
+                frame["total_turnover"] = frame["close"] * frame["volume"]
+            frame.to_parquet(root / group / f"{day}.parquet", index=False)
+    (root / "codes.json").write_text(json.dumps([c + ".XSHE" for c in codes]))
+    calendar = pd.bdate_range("2025-09-01", "2025-10-13").strftime("%Y-%m-%d").tolist()
+    (root / "reference_calendar.json").write_text(json.dumps(calendar))
+    reference = pd.DataFrame([dict(rq_code=code + ".XSHE", date=day, open=10. + i, close=10.01 + i,
+                                   prev_close=10. + i, total_turnover=1e8 + i * 1e6 + n * 100)
+                               for i, code in enumerate(codes) for n, day in enumerate(calendar)])
+    cap = reference[["rq_code", "date"]].copy()
+    cap["circulating_market_cap"] = np.arange(len(cap), dtype=float) + 1e9
+    for name, frame in (("price_reference", reference), ("circulating_market_cap", cap)):
+        folder = root / "reference" / name
+        folder.mkdir(parents=True)
+        frame.to_parquet(folder / "000.parquet", index=False)
+    folder = root / "reference/suspension_reference"
+    folder.mkdir()
+    reference[["rq_code", "date"]].assign(is_suspended=False).to_parquet(folder / "000.parquet", index=False)
+    pd.DataFrame(dict(date=calendar, rq_code="000852.XSHG", open=6000., close=np.arange(len(calendar)) + 6000.,
+                       prev_close=6000., total_turnover=1e10)).to_parquet(root / "reference/index_daily.parquet", index=False)
+    (root / "dominant_contracts.json").write_text(json.dumps({symbol: {d: symbol + "2510" for d in dates} for symbol in ("IC", "IM")}))
+    (root / "contract_information.json").write_text(json.dumps({s + "2510": dict(last_trading_date="2025-10-17") for s in ("IC", "IM")}))
+    inventory = [dict(path=p.relative_to(root).as_posix(), bytes=p.stat().st_size,
+                       sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in root.rglob("*") if p.is_file()]
+    (root / "manifest.json").write_text(json.dumps(dict(complete=True, files=inventory)))
+    k1 = study.check_k1(signal=tmp_path / "signal", root=root, output=output)
+    assert k1["passed"] and k1["rows"] == 3 * 20 * 240
+    result = study.analyze(signal=tmp_path / "signal", root=root, output=output, revision="a" * 40)
+    assert result["K3_passed"] and result["days"] == 3
+    summary = pd.read_csv(output / "summary.csv")
+    assert set(summary.exit) == set(EXIT_TIMES)
+    states = pd.read_csv(output / "market_states.csv")
+    assert set(states.state) == {"M1", "M2", "M3_IC", "M3_IM", "M4", "M5", "M6", "M7"}
+    values = pd.read_csv(output / "state_values.csv").set_index("date")
+    assert values.loc[dates[0], "M3_IC"] == pytest.approx((6025 / 6000 - 1) * 365 / 8)
+    assert values.loc[dates[0], "M3_IM"] == pytest.approx((6125 / 6100 - 1) * 365 / 8)
+    assert values.loc[dates[0], "M5"] == 0
+    groups = pd.read_csv(output / "stock_groups.csv")
+    assert set(groups.grouping) == {"C1", "C2", "C3", "C4", "C5"}
+    assert json.loads((output / "k3.json").read_text())["passed"]
+    assert set(pd.read_csv(output / "k2-daily.csv").columns) >= {"end_A", "start_A", "A"}
+    assert len(list((output / "exit_prices").glob("*.parquet"))) == 3
+    (root / "stocks" / (dates[0] + ".parquet")).write_bytes(b"bad")
+    with pytest.raises(ValueError, match="content mismatch"):
+        study.verify_dataset(root)
+
+
+def test_signal_sha_mismatch_is_not_accepted(tmp_path):
+    signal = tmp_path / "signal.parquet"
+    signal.write_bytes(b"not the registered prediction")
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        study.read_signal(signal)
