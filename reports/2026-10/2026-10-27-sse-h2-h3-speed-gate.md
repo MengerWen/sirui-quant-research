@@ -794,3 +794,7 @@ SH7 锚点统一使用 Python 正式的批量身份、SQL 3 路和 16 CPU/64 GiB
 ### H2 公开状态的消费边界
 
 函数级评核：`build_public_input` 的逻辑入场前态从原生成交腿按 `(seq, action_order_id)` 取得；取得 `birth_pre` 后，H2 的消费者为 order/cancel 配对前态、独立入场支持和 `clean_lifecycle` 的提交前态。原入口在最终返回前删除成交腿，因此这些行此前经过的公开 seq/event_pos 投影、拼接及 nullable 列转换没有后续消费者。候选把同一过滤移到逻辑入场前态取得之后，继续复用 `project_states`、既有生命周期构建和全部科学校验。H3 保持完整成交前态，数值内核及原生回放接口均不修改。等价按完整 public input 帧、五核及独立订单支持核对，再用三日完整门确认。
+
+### F40 派生表编码的有界候选
+
+`write_f40_source` 与 `_prepare_f40_source` 已用同一 Arrow/Parquet 入口保存派生订单、成交或 episode 表，当前对全部列启用字典编码。候选只比较全部字典、仅字符串列字典和无字典三种编码；复用 `_load_sources`、`local_f40_sources` 的完整身份及 SHA 回读，在已验收日期中按派生行数选六股，每档三次交错计时，不新增科学计算或 Doris 查询。每次回读比较完整 schema、metadata、值、缺失掩码及有效浮点位。读写 CPU 与体积一起判断是否值得进入正式调用；未测量前不改变正式编码。
