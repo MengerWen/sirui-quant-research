@@ -151,6 +151,35 @@
       },
       "manifest_sha256": "cd8910192758aa1fa0242a6ca4e5b4334f76ec2da3c757e301834bae2cea6a14",
       "historical_manifest_sha256": "edb6246655412f5c744d53aca8cd0df3489a8bcd984b7c17f827806e32d0298c"
+    },
+    {
+      "code": "300059",
+      "mode": "native-p16-profile",
+      "manifest": "round2-review-300059-native-p16-r11/manifest.json",
+      "historical_manifest": "review-300059-r60/manifest.json",
+      "review_required": true,
+      "input_identity_identical_r53": true,
+      "native_pair_output_bytes_identical_r53": true,
+      "counts": {
+        "response": {
+          "current": 11325,
+          "already_listed": 11325,
+          "newly_listed": 0,
+          "historical_only": 0,
+          "table_equal": true,
+          "shared_columns_equal": true
+        },
+        "bbo": {
+          "current": 3449,
+          "already_listed": 3449,
+          "newly_listed": 0,
+          "historical_only": 0,
+          "table_equal": true,
+          "shared_columns_equal": true
+        }
+      },
+      "manifest_sha256": "0082813d6d07bafd8a94a9269dc1174737c356e4addfc31f346218ab56406a5d",
+      "historical_manifest_sha256": "0c0ae0b7d36f6f5016335a8ba74e5b232468d92c3bf38b472aed65739a0cec97"
     }
   ],
   "notes": [
