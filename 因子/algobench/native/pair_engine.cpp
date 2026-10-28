@@ -5,6 +5,8 @@
 #include <unordered_map>
 #include <cmath>
 #include <cstdint>
+#include <chrono>
+#include <ctime>
 #include <exception>
 #include <functional>
 #include <limits>
@@ -1264,6 +1266,7 @@ struct BboState {
 };
 
 struct NativePairPlan {
+    bool profile_components = false;
     NativeLocalPlan local;
     std::vector<GroupState> groups;
     std::vector<BurstState> bursts;
@@ -1432,8 +1435,7 @@ struct NativePairPlan {
             }
         }
     }
-    void consume(const CandidateRow& row) {
-        local.consume(row);
+    void consume_structural(const CandidateRow& row) {
         const auto& stock = local.cursor.p;
         const auto old = stock.integer[4][row.cancel];
         const std::int64_t iv[5] = {stock.integer[0][old], stock.integer[5][row.cancel],
@@ -1463,10 +1465,17 @@ struct NativePairPlan {
             score.score = transform_score(p, row, score.score, stock);
             update_local_winner(transformed_winners[i*stock.cancels+row.cancel], row, score, stock);
         }
-        consume_responses(row);
-        for (auto& state : bbos) state->consume(row, local.components[state->p.signature], stock);
         for (std::size_t s = 0; s < local.signatures.size(); ++s)
             if (local.signatures[s].sequence == 0 || local.signatures[s].sequence == sequence) ++source_rows[s];
+    }
+    void consume_bbo(const CandidateRow& row) {
+        for (auto& state : bbos) state->consume(row, local.components[state->p.signature], local.cursor.p);
+    }
+    void consume(const CandidateRow& row) {
+        local.consume(row);
+        consume_structural(row);
+        consume_responses(row);
+        consume_bbo(row);
     }
 };
 }
@@ -1591,6 +1600,10 @@ struct PairPartition {
     std::vector<std::uint64_t> hashes;
     std::int64_t counts[15]{}, emitted = 0, start, budget, last_scanned = 0, last_emitted = 0;
     bool streamed = false;
+    double component_cpu[5]{}, component_wall[5]{};
+    std::vector<CandidateRow> profile_rows;
+    std::vector<ScoreComponents> profile_scores;
+    std::int64_t profile_batches = 0;
     PairPartition(NativePairPlan& source, std::int64_t begin, std::int64_t end, bool fingerprint,
                   std::int64_t state_budget) : cursor(source.local.cursor.p), start(begin), budget(state_budget) {
         if (begin < 0 || end < begin || end > cursor.p.cancels) throw std::invalid_argument("native partition outside cancel axis");
@@ -1600,6 +1613,14 @@ struct PairPartition {
         plan = std::make_unique<NativePairPlan>(cursor,source.local.signatures.size(),source.local.signatures.data(),
             source.local.signature_display.data(),source.local.order_display,source.groups.size(),groups.data(),
             bursts.size(),bursts.data(),source.transforms.size(),source.transforms.data(),budget);
+        plan->profile_components = source.profile_components;
+        if (plan->profile_components) {
+            const auto bytes = 1024*(sizeof(CandidateRow)+plan->local.signatures.size()*sizeof(ScoreComponents));
+            if (static_cast<__int128>(retained())+bytes > budget)
+                throw std::length_error("native component profile batch exceeds state budget");
+            profile_rows.reserve(1024);
+            profile_scores.resize(1024*plan->local.signatures.size());
+        }
         if (!source.responses.empty()) {
             const ResponsePlanConfig config{static_cast<std::int64_t>(source.response_profiles.size()),
                 static_cast<std::int64_t>(source.responses.size()),source.response_profiles.data(),source.responses.data()};
@@ -1639,13 +1660,66 @@ struct PairPartition {
         };
         cursor.cancel = begin; cursor.stop = end;
     }
-    std::int64_t retained() const { return plan->retained()+(audit ? audit->retained() : 0)+hashes.capacity()*8; }
+    std::int64_t retained() const { return plan->retained()+(audit ? audit->retained() : 0)+hashes.capacity()*8
+        +profile_rows.capacity()*sizeof(CandidateRow)+profile_scores.capacity()*sizeof(ScoreComponents); }
+    static double thread_cpu() {
+#ifdef _WIN32
+        return static_cast<double>(std::clock())/CLOCKS_PER_SEC;
+#else
+        timespec value{};
+        if (clock_gettime(CLOCK_THREAD_CPUTIME_ID,&value)) throw std::runtime_error("thread CPU clock unavailable");
+        return static_cast<double>(value.tv_sec)+value.tv_nsec*1e-9;
+#endif
+    }
+    template<class Function> void measure(std::int64_t stage, Function function) {
+        const auto wall = std::chrono::steady_clock::now();
+        const auto cpu = thread_cpu();
+        function();
+        component_cpu[stage] += thread_cpu()-cpu;
+        component_wall[stage] += std::chrono::duration<double>(std::chrono::steady_clock::now()-wall).count();
+    }
+    void advance_profiled(std::int64_t bound, std::int64_t* current) {
+        const auto signatures = plan->local.signatures.size();
+        std::int64_t scanned = 0;
+        last_emitted = 0;
+        while (cursor.cancel < cursor.stop && scanned < bound) {
+            profile_rows.clear();
+            std::int64_t batch_counts[15]{};
+            if (!hashes.empty()) audit->hashes = hashes.data()+emitted+last_emitted;
+            measure(0,[&] {
+                cursor.advance(std::min<std::int64_t>(1024,bound-scanned),batch_counts,
+                    [&](const CandidateRow& row,std::int64_t) { profile_rows.push_back(row); });
+            });
+            measure(1,[&] {
+                for (std::size_t i = 0; i < profile_rows.size(); ++i) {
+                    plan->local.consume(profile_rows[i]);
+                    if (signatures) std::copy_n(plan->local.components.data(),signatures,profile_scores.data()+i*signatures);
+                }
+            });
+            const auto stage_rows = [&](auto consume) {
+                for (std::size_t i = 0; i < profile_rows.size(); ++i) {
+                    if (signatures) std::copy_n(profile_scores.data()+i*signatures,signatures,plan->local.components.data());
+                    consume(profile_rows[i]);
+                }
+            };
+            measure(2,[&] { stage_rows([&](const CandidateRow& row) { plan->consume_structural(row); }); });
+            measure(3,[&] { stage_rows([&](const CandidateRow& row) { plan->consume_responses(row); }); });
+            measure(4,[&] { stage_rows([&](const CandidateRow& row) { plan->consume_bbo(row); }); });
+            for (std::int64_t i = 0; i < 15; ++i) current[i] += batch_counts[i];
+            scanned += batch_counts[14];
+            last_emitted += profile_rows.size();
+            ++profile_batches;
+            if (cursor.pause_after_row && cursor.pause_after_row()) break;
+        }
+    }
     void advance(std::int64_t bound) {
         std::int64_t current[15]{};
         if (!hashes.empty()) audit->hashes = hashes.data()+emitted;
-        const auto emitted_rows = cursor.advance(bound,current,[&](const CandidateRow& row,std::int64_t) {
-            plan->consume(row);
-        });
+        std::int64_t emitted_rows;
+        if (plan->profile_components) {
+            advance_profiled(bound,current);
+            emitted_rows = last_emitted;
+        } else emitted_rows = cursor.advance(bound,current,[&](const CandidateRow& row,std::int64_t) { plan->consume(row); });
         emitted += emitted_rows;
         last_scanned = current[14]; last_emitted = emitted_rows;
         for (std::int64_t i = 0; i < 15; ++i) counts[i] += current[i];
@@ -1692,6 +1766,17 @@ int pair_partition_create(void* root, std::int64_t begin, std::int64_t end, std:
     return checked([&] { *output = new PairPartition(*static_cast<NativePairPlan*>(root),begin,end,fingerprint != 0,budget); });
 }
 int pair_partition_run(void* handle) noexcept { return checked([&] { static_cast<PairPartition*>(handle)->run(); }); }
+int pair_plan_profile(void* handle, std::int64_t enabled) noexcept {
+    return checked([&] { static_cast<NativePairPlan*>(handle)->profile_components = enabled != 0; });
+}
+int pair_partition_profile(void* handle, double* output, std::int64_t* batches) noexcept {
+    return checked([&] {
+        const auto& part = *static_cast<PairPartition*>(handle);
+        std::copy_n(part.component_cpu,5,output);
+        std::copy_n(part.component_wall,5,output+5);
+        *batches = part.profile_batches;
+    });
+}
 int pair_partition_stream(void* root, void* handle, std::int64_t graph_limit) noexcept {
     return checked([&] {
         auto& target = *static_cast<NativePairPlan*>(root); auto& part = *static_cast<PairPartition*>(handle);

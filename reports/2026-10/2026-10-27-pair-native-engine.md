@@ -293,3 +293,21 @@ python scripts/build_pair_native.py --output-root "/tmp/$(id -un)-pair-native-$(
 开关继续默认关闭。P75 深市配对 CPU 增加约 15%–46%，沪市 H3 增加约 25%–36%；300059 配对 CPU 降低约 9.05%，001391 没有同版本全股 Python CPU 参照。当前不能据此宣称两市场总 CPU 或速度门已达标。边界翻转交用户审阅；市场线按上述接入约束完成全 344 列、各级归约和最终速度门。
 
 本机提交及 GitHub 推送逐项完成；两台服务器仅同步并运行过本线临时检出，现已清理。公司存储保留源均已回读核对。本机 `D:\MG\pair-native-engine-20261027` 因执行策略拦截而保留，属于明确的未清理项。本任务没有启动全日、正式 601 日运行或测速运行。
+
+## 第二轮：生产条件下的 CPU 诊断与优化
+
+本轮按 PLAN 11.1、11.2、11.5 执行。原生开关继续关闭，不修改市场线文件，不签收任何已有或新增边界翻转。起点 `8f5e7e844f534ad465f9482d27a9942bdb9de6b7`；本机继续使用 `D:\MG\pair-native-engine-20261027`。实际会话记录及配置均为 `gpt-6.1-sol / xhigh`。原会话接口三次因单轮过大无法返回，已改读对应原始 JSONL 的末次交付，并回到本报告和原始凭证核对事实。
+
+### 测量入口与复用评核
+
+开发前已阅读 `CandidateCursor::advance`、`NativeLocalPlan::consume`、`NativePairPlan::consume/consume_responses`、`PairPartition::advance`，以及 `run_native_partitions` 的普通与图续接调用链；复核第一轮 P75、300059 的 CPU、分区和 BBO 收尾记录及固定分区/图续接测试。现有 Python 边界时钟不能分开 C++ visitor 内部阶段，故扩展该公共内核，默认不启用插桩。
+
+诊断模式按最多 1,024 个原始位置一批，沿用原枚举、门槛、审计、打分、结构归约、响应与 BBO 函数，分别累计线程 CPU 和墙钟；保留候选顺序，不逐候选读时钟。批次候选与分数缓冲受分区状态预算约束。单分区/16 分区为显式诊断参数，默认分区策略暂不改变。普通与图续接路径均导出阶段和驱动归并计时。插桩额外遍历和分数复制计入诊断成本；另跑无插桩基线，并要求同分区输出字节一致，不能将插桩 CPU 当作生产 CPU。
+
+`benchmark_pair_native_round2.py` 复用 `run_szse` 的正式消费者上下文、`benchmark_pair_native_sse_stock.run` 的 H2/H3 输入、`compare_streams`、`response_boundaries`、`bbo_boundaries` 及同一容差比较器。重新创建 sink，复用只读输入，不复制枚举或科学算法。Python 派发和收尾在 dispatcher 批次边界测 CPU；响应去重、剪枝沿用 `ResponseBatchEvaluator.telemetry()`。比较原文保留逐例翻转，不将 `review_required` 当作通过。
+
+基线条件为容量 16 的进程池、每股原生线程数 1，比较逻辑分区 1/16；小范围测量时实际在途股票数单列，不能据进程池容量声称占满 16 核，也不能据串行分区对照推断内存带宽争用。长尾股另测股内并行。深市四股按本次请求使用 2026-03-19，沪市使用 2026-06-30；中位/P90 先从已有逐股工作量记录选取，不为选股查询全日 Doris。
+
+两账户 `perf stat -e task-clock -- true` 均报无可用事件，`perf_event_paranoid=4`；不改权限。S3FS 目录读取报 `Permission denied`，同账户已配置的 MinIO 入口可读原保留凭证，后续逐份核对参数与依赖文件。当前 ext4 已用 wenjie 6,164,712 KiB、wangly 6,567,324 KiB，各自 10,000,000 KiB 配额；`/tmp` 为 tmpfs，代码、构建和有界派生材料预算各 1 GiB，完整输入与候选图只驻 RAM，scope 100 GiB、账户 16 核。拟用 `/tmp/wenjie-pair-engine-r2-20261028` 和 `/tmp/wangly-pair-engine-r2-20261028` 的 detached 稀疏检出，重任务沿用 `heavy_task` 排队；不会更新市场线运行检出。最终派生凭证每账户上限 64 MiB，读取方为本轮诊断和边界审阅，验收持久回读后清理临时检出，最晚复查 2026-11-28。
+
+Windows 初步检查为四项上下文、资源账本和构建合同测试通过、退出码 0，另完成相关 Python 语法检查。Linux 编译、插桩确定性、真实单股测量、比较器与边界清单尚待执行；当前没有第二轮性能结论。源码提交、GitHub 推送及服务器运行状态在后续凭证中逐项登记。

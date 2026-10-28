@@ -83,7 +83,7 @@ def _reduction_result(sink, plan, cursor, row_factory, counts, elapsed, positive
     details = sink.telemetry_details()
     details['native_pair_engine'].update(fused_stock=True, candidate_numeric_output_arrays=0,
         retained_bytes=plan.retained_bytes(), response_queries=list(map(int, response_counts)),
-        component_clock_collected=False,finalization=stages)
+        component_clock_collected=current_pair_native_execution().profile_components,finalization=stages)
     mark('telemetry')
     bbo_results = plan.bbo_results() if sink.plan.bbo_specs else ()
     mark('bbo_results')

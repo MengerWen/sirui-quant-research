@@ -41,8 +41,14 @@ class PairNativeExecution:
     finalization_state_bytes: int = 0
     root_state_bytes: int = 0
     partition_graph_bytes: int = 0
+    logical_partitions: int = 0
+    profile_components: bool = False
 
     def __post_init__(self):
+        if type(self.logical_partitions) is not int or self.logical_partitions not in (0, 1, 16):
+            raise ValueError('native logical partitions must be automatic, one or sixteen')
+        if type(self.profile_components) is not bool:
+            raise ValueError('native component profiling requires a boolean switch')
         if type(self.fused_stock) is not bool or type(self.enabled) is not bool or type(self.threads) is not int or not 1 <= self.threads <= 16:
             raise ValueError('native pair execution requires a boolean switch and one to sixteen threads')
         if (type(self.minimum_parallel_rows) is not int or self.minimum_parallel_rows < 1
@@ -223,6 +229,8 @@ class NativePairLibrary:
         self.library.pair_partition_hashes.restype = _P
         self.library.pair_partition_destroy.argtypes = [_P]
         self.library.pair_partition_destroy.restype = None
+        self.library.pair_partition_profile.argtypes = [_P, _P, _P]
+        self.library.pair_plan_profile.argtypes = [_P, _I]
 
         self.library.pair_plan_group_count.argtypes = [_P, _I, _I]
         self.library.pair_plan_group_count.restype = _I

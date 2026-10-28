@@ -96,7 +96,8 @@ def test_native_default_is_off_and_context_restores_after_exception():
             assert current_pair_native_execution() is settings
             raise RuntimeError('test')
     assert not current_pair_native_execution().enabled
-    for kwargs in (dict(enabled=True), dict(threads=17), dict(threads=True), dict(maximum_workspace_bytes=0)):
+    for kwargs in (dict(enabled=True), dict(threads=17), dict(threads=True), dict(maximum_workspace_bytes=0),
+            dict(logical_partitions=2),dict(logical_partitions=True),dict(profile_components=1)):
         with pytest.raises(ValueError):
             PairNativeExecution(**kwargs)
 
@@ -1907,10 +1908,11 @@ def test_native_stock_fixed_partitions_preserve_groups_bursts_and_thread_bits(na
     expected = reference_pair_stock(fixture, config, os, cs, signatures, displayed, groups, bursts)
     first = None
     ledger = ResourceLedger(str(tmp_path/'ledger'),16,16*1024**3)
-    for threads,partition_bytes in ((1,0),(4,0),(8,0),(16,0),(16,2*1024**3)):
+    for threads,partition_bytes,profile in ((1,0,False),(4,0,False),(8,0,False),(16,0,False),
+            (16,2*1024**3,False),(1,0,True),(16,0,True)):
         with ledger.acquire(1, 2*1024**3, label='stock-parent'):
             with pair_native_execution(replace(native_settings, threads=threads, ledger=ledger, minimum_parallel_rows=1,
-                    partition_state_bytes=partition_bytes)):
+                    partition_state_bytes=partition_bytes,profile_components=profile)):
                 cursor = NativeCandidateCursor(orders,cancels,csr,order_segments=os,cancel_segments=cs,
                     cancel_spreads=spread,tick_projection=projection,config=config)
                 audit = NativeCandidateAudit(cursor, {'raw_units_per_tick':quote.raw_units_per_tick})
@@ -1921,6 +1923,10 @@ def test_native_stock_fixed_partitions_preserve_groups_bursts_and_thread_bits(na
                 actual = native_local_frames(fixture,signatures,indices,values), plan.group_views(), plan.burst_evidence()
                 assert telemetry['actual_workers'] == (3 if partition_bytes else threads)
                 assert telemetry['logical_partitions'] == 16
+                if profile:
+                    assert all(p['components']['batch_count'] > 0 for p in telemetry['partitions'])
+                    assert all(v['cpu_seconds'] >= 0 for p in telemetry['partitions']
+                        for v in p['components']['stages'].values())
                 np.testing.assert_array_equal(counts[:14],expected[2][:14])
                 for a,b in zip(expected[0],actual[0]): assert frame_tolerance_comparison(a,b)['passed']
                 for spec in groups:
@@ -1965,9 +1971,11 @@ def test_streamed_bbo_partitions_preserve_sources_hashes_groups_and_thread_bits(
         quantity_gate_fraction=config.quantity_gate_fraction,ordinary_price_hard_gate=False,quote_rule_sha256=quote.source_sha256)
     ledger = ResourceLedger(str(tmp_path/'ledger'),16,16*1024**3)
     first = None
-    for threads,graph_limit in ((1,0),(1,4096),(4,4096),(16,4096)):
+    for threads,graph_limit,profile in ((1,0,False),(1,4096,False),(4,4096,False),(16,4096,False),
+            (1,0,True),(1,4096,True),(16,4096,True)):
         with ledger.acquire(1,2*1024**3,label='stock-parent'),pair_native_execution(replace(native_settings,
-                threads=threads,ledger=ledger,minimum_parallel_rows=1,partition_graph_bytes=graph_limit)):
+                threads=threads,ledger=ledger,minimum_parallel_rows=1,partition_graph_bytes=graph_limit,
+                profile_components=profile)):
             cursor = NativeCandidateCursor(orders,cancels,csr,order_segments=os,cancel_segments=cs,
                 cancel_spreads=spread,tick_projection=projection,config=config)
             audit = NativeCandidateAudit(cursor,metadata,fingerprint=True)

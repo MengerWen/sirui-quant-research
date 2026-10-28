@@ -17,7 +17,7 @@ from snapshot.resource_ledger import ResourceLedger
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(args,settings):
+def run(args,settings,*,context_consumer=None):
     from algobench.artifact_io import ObjectPublication
     from algobench.formal_sse_calibration import collect_kernels,collect_structural,kernel_config
     from algobench.formal_sse_inputs import FIELDS
@@ -65,6 +65,30 @@ def run(args,settings):
         value,input_timing = measured(lambda:adapter.build_public_input(events,window_spec=SPEC,channel_index=clock,
             phase=phase,kernel_projection=stage == 'kernel',calibration_projection=stage == 'structural'))
         public,diagnostics = value
+        if context_consumer is not None:
+            import algobench.formal_engine as engine
+            original = engine.produce_pair_candidate_stream
+            calls = []
+            class ContextReady(BaseException):
+                pass
+            def capture(lifecycle,prestate,**kwargs):
+                calls.append(dict(lifecycle=lifecycle,prestate=prestate,kwargs=kwargs))
+                raise ContextReady()
+            engine.produce_pair_candidate_stream = capture
+            try:
+                with pair_native_execution(settings):
+                    try:
+                        if stage == 'kernel':
+                            collect_kernels(public,window_spec=SPEC,quote=quote,config=config)
+                        else:
+                            collect_structural(public,window_spec=SPEC,quote=quote,scales=scales,method_version=3)
+                    except ContextReady:
+                        pass
+            finally:
+                engine.produce_pair_candidate_stream = original
+            if len(calls) != 1: raise ValueError('SSE diagnostic requires one prepared pair context')
+            results[stage] = context_consumer(calls[0])
+            continue
         outputs,rows = {},{}
         for mode in ('python','native'):
             print(json.dumps(dict(phase=stage,mode=mode,date=args.date,code=args.code)),flush=True)
