@@ -141,14 +141,18 @@ def _independent_check(panel: pd.DataFrame, bars: pd.DataFrame) -> dict:
         day = timestamps.iloc[0].normalize()
         p0 = block.loc[timestamps.eq(day + pd.Timedelta(hours=9, minutes=36))]
         p1 = block.loc[timestamps.eq(day + pd.Timedelta(hours=10, minutes=6))]
-        if p0.empty or p0["volume"].iloc[0] <= 0 or p0["total_turnover"].iloc[0] <= 0:
+        if p0.empty or not (np.isfinite(p0["volume"].iloc[0]) and p0["volume"].iloc[0] > 0 and
+                           np.isfinite(p0["total_turnover"].iloc[0]) and p0["total_turnover"].iloc[0] > 0):
             continue
         entry = float(p0["total_turnover"].iloc[0] / p0["volume"].iloc[0])
-        if not p1.empty and p1["volume"].iloc[0] > 0 and p1["total_turnover"].iloc[0] > 0:
+        if not p1.empty and (np.isfinite(p1["volume"].iloc[0]) and p1["volume"].iloc[0] > 0 and
+                            np.isfinite(p1["total_turnover"].iloc[0]) and p1["total_turnover"].iloc[0] > 0):
             exit_price = float(p1["total_turnover"].iloc[0] / p1["volume"].iloc[0])
         else:
             previous = block.loc[timestamps.lt(day + pd.Timedelta(hours=10, minutes=6)) &
-                                 block["volume"].gt(0) & block["total_turnover"].gt(0)]
+                                 np.isfinite(block["volume"]) & block["volume"].gt(0) &
+                                 np.isfinite(block["total_turnover"]) & block["total_turnover"].gt(0) &
+                                 np.isfinite(block["close"]) & block["close"].gt(0)]
             exit_price = float(previous["close"].iloc[-1])
         price[rq_code.split(".")[0]] = exit_price / entry - 1
     rows = []

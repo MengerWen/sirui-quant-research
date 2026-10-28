@@ -91,3 +91,23 @@ def test_signal_sha_mismatch_is_not_accepted(tmp_path):
     signal.write_bytes(b"not the registered prediction")
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         study.read_signal(signal)
+
+
+@pytest.mark.parametrize("field,bad", [("volume", np.nan), ("total_turnover", np.nan),
+                                     ("volume", np.inf), ("total_turnover", np.inf)])
+def test_independent_check_requires_finite_entry_quantity_and_notional(field, bad):
+    from algobench.signal_horizon import build_exit_prices, evaluate_day
+    codes = ["000001", "000002", "000003"]
+    scores = pd.DataFrame(dict(code=codes, date="2025-10-09", score=[1., 2., 3.],
+                               rank_base=True, entry_valid=True, no_long=False, no_short=False))
+    frame = pd.DataFrame([dict(rq_code=code + ".XSHE", timestamp=pd.Timestamp("2025-10-09 " + clock),
+                               volume=100., total_turnover=price * 100, open=price, high=price,
+                               low=price, close=price)
+                           for i, code in enumerate(codes) for clock, price in (("09:36", 10.), ("10:06", 10.1 + i * .01))])
+    frame.loc[0, field] = bad
+    prices = build_exit_prices(frame)
+    vector, diagnostic, _ = evaluate_day(scores, prices, quantiles=(.2,), exits=("10:05",))
+    independent = study._independent_check(scores, frame)
+    assert diagnostic["missing_entry"] == 1
+    for key in ("L", "S", "A"):
+        assert independent[key] == pytest.approx(vector[key].iloc[0], rel=1e-12)
