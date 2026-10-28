@@ -327,6 +327,35 @@ def test_registered_capacity_inventory_rejects_foreign_namespace():
         job.reconcile_capacity_inventory(object(),root,[],{str(job.MOUNT/'outputs/sirui/other/value.json'):7})
 
 
+@pytest.mark.parametrize('transient',[False,True])
+def test_capacity_directory_discovery_covers_nested_prefixes_and_resumes_failed_children(tmp_path,transient):
+    from cleanup_wangly_s3 import StorageError
+    prefix='outputs/sirui/sse-h2-h3-speed-20261027/'
+    calls={}
+    class Objects:
+        def page(self,current,*,token=None,delimiter=None,limit=1000):
+            assert token is None and delimiter=='/' and limit==100
+            calls[current]=calls.get(current,0)+1
+            if transient and current==prefix+'a/' and calls[current]==1:
+                raise StorageError(0,'TimeoutError')
+            children=[prefix+'a/',prefix+'b/'] if current==prefix else [prefix+'a/nested/'] if current==prefix+'a/' else []
+            names=['control.json'] if current==prefix else ['value.npz'] if current.endswith(('nested/','b/')) else []
+            return dict(rows=[dict(key=current+name,bytes=7,etag='etag',modified='date') for name in names],
+                children=children,complete=True,next_token=None)
+    rows=job.discover_calibration_artifacts(Objects(),prefix,tmp_path)
+    assert [row['key'] for row in rows]==[prefix+'a/nested/value.npz',prefix+'b/value.npz',prefix+'control.json']
+    assert calls[prefix]==1 and calls[prefix+'a/']==(2 if transient else 1)
+    assert not list(tmp_path.iterdir())
+
+
+def test_capacity_directory_discovery_rejects_a_partial_permission_failure(tmp_path):
+    from cleanup_wangly_s3 import StorageError
+    class Objects:
+        def page(self,*args,**kwargs):raise StorageError(403,'AccessDenied')
+    with pytest.raises(ValueError,match='inventory incomplete'):
+        job.discover_calibration_artifacts(Objects(),'outputs/sirui/sse-h2-h3-speed-20261027/',tmp_path)
+
+
 def test_checkpoint_compatibility_preserves_every_consumed_scorer_body():
     source='def score_response_template():\n return 1\ndef score_aggressive_burst():\n return 2\n'
     template=source.replace('return 1','return 3')

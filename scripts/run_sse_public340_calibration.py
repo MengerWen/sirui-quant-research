@@ -907,7 +907,6 @@ class Calibration:
         started=active_monotonic()
         cpu_started=time.process_time()
         from cleanup_s3_retired_trials import client
-        from _storage_reads import storage_read
         from release_factor_computation_h0 import quota
         from _open5m_t1_storage import local_bytes
         objects = client('wenjie')
@@ -933,17 +932,8 @@ class Calibration:
                 registered.setdefault(str(sidecar/'receipt.json'),None)
         discovery_prefix=prefix if self.capacity_objects is None else current_prefix if self.f40_inventory_pending else None
         if discovery_prefix is not None:
-            token=None
-            for _ in range(1000):
-                page=storage_read(objects.page,discovery_prefix,token=token,limit=100)
-                for row in page['rows']:
-                    if not row['key'].endswith('/'):
-                        registered.setdefault(str(MOUNT/row['key']),row['bytes'])
-                if page['complete']:
-                    break
-                token=page['next_token']
-            else:
-                raise ValueError('bounded calibration inventory did not terminate')
+            for row in discover_calibration_artifacts(objects,discovery_prefix,self.a.hot):
+                registered.setdefault(str(MOUNT/row['key']),row['bytes'])
         inventory=reconcile_capacity_inventory(objects,retained_root,self.capacity_objects or [],registered,
             changed=set(self.capacity_registered))
         self.capacity_objects=inventory
@@ -1227,6 +1217,29 @@ def reconcile_capacity_inventory(objects,root,prior,registered,*,changed=()):
         if path in previous and path not in changed and row!=previous[path]:
             raise ValueError('registered calibration object identity changed: '+row['key'])
     return actual
+
+
+def discover_calibration_artifacts(objects,prefix,hot):
+    from concurrent.futures import ThreadPoolExecutor
+    from cleanup_wangly_s3 import tree_inventory
+    with tempfile.TemporaryDirectory(prefix='capacity-discovery-',dir=hot) as directory:
+        out=Path(directory)
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            for _ in range(3):
+                summary=tree_inventory(objects,prefix,out,max_pages=10_000,seconds=180,
+                    page_size=100,page_executor=executor)
+                if summary['complete'] or not summary.get('blocked'):
+                    break
+        if not summary['complete']:
+            raise ValueError('bounded calibration directory inventory incomplete: '+str({key:summary.get(key)
+                for key in ('pages','objects','pending','blocked','error')}))
+        rows=[]
+        for page in sorted(out.glob('page-*.json')):
+            rows.extend(json.loads(page.read_text(encoding='utf-8'))['rows'])
+        keys=[row['key'] for row in rows]
+        if len(rows)>100_000 or len(rows)!=summary['objects'] or len(keys)!=len(set(keys)):
+            raise ValueError('calibration directory inventory coverage differs')
+        return sorted(rows,key=lambda row:row['key'])
 
 
 def parse_args(argv=None):
