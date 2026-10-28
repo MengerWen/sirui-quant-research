@@ -1331,12 +1331,15 @@ def test_fused_bbo_repeated_order_cancellations_preserve_cache_disabled_bits(nat
             bundle = NativeBboBundle(cursor,specs.signatures,specs.bbo_specs,collectors,window_cache_bytes=cache)
             plan = NativePairReducerPlan(cursor,specs.signatures,bbos=bundle)
             plan.native.check(plan.native.library.pair_plan_profile(plan._handle,int(profile)))
-            while not cursor.finished: counts,_ = plan.advance(127)
+            accepted_pairs = 0
+            while not cursor.finished:
+                counts,_ = plan.advance(127)
+                accepted_pairs += int(counts[13])
             result = plan.bbo_results()[0]
             if profile:
                 work = result.telemetry['native_fused']['work_counters']
                 assert result.telemetry['native_fused']['work_counters_collected']
-                assert work['requested_candidate_rows'] == counts[13]
+                assert work['requested_candidate_rows'] == accepted_pairs
                 if result.telemetry['positive_response_candidates']:
                     assert work['cached_window_entries_visited']+work['uncached_window_entries_visited'] > 0
             current = result.best_positive.tobytes(),result.telemetry['positive_response_candidates']
