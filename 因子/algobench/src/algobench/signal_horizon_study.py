@@ -33,7 +33,7 @@ def read_signal(path: Path, *, expected_sha: str = SIGNAL_SHA) -> pd.DataFrame:
 
 
 def download(*, signal: Path, root: Path, revision: str, phase: str,
-             is_trading_day, cache_files: tuple[Path, ...] = ()) -> dict:
+             is_trading_day, cache_files: tuple[Path, ...] = (), stock_batch_size: int = 256) -> dict:
     panel = read_signal(signal)
 
     def window():
@@ -42,6 +42,9 @@ def download(*, signal: Path, root: Path, revision: str, phase: str,
     client = _load_rqdata_client()
     dataset = MinuteDataset(root, client=client, panel=panel, signal_sha256=SIGNAL_SHA,
                             revision=revision, window_check=window)
+    if not 1 <= stock_batch_size <= 4096:
+        raise ValueError("stock_batch_size must be between 1 and 4096")
+    dataset.stock_batch_size = stock_batch_size
     try:
         if phase == "pilot":
             sample = dataset.stock_day(dataset.dates[0])

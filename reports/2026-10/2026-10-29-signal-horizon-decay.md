@@ -29,8 +29,14 @@
 | `scripts/result_transfer_contract.py::publish/verify/_scan_tree/_parallel_hashes` | 全文件和目录集合、字节、SHA、producer/host/revision/run-id；拒绝链接、特殊文件、写入中变化；已有篡改、缺失、多余文件及 provenance 测试 | 方向本身无关，直接复用；部署时带上 `formal_artifact_retirement` 和 `durable_control` 的实际依赖，不依赖服务器运行检出版本 |
 | `scripts/transfer_wangly_result.py::transfer/_verification_arguments/_start_server/_download_to_target`、`start_wangly_result_server.sh`、`serve_wangly_result.py::serve` | 一次性 token、SPKI pin、内网单条 tar 流、已验证目标重新全量验证、失败关闭 | 账户、内网 IP、producer/host 写死为 wangly → wenjie。扩展方向参数并保留默认调用；反向传输查实际来源 hostname。接收端合同走独立 lib 部署，wangly 只做接收与合同核验 |
 | `scripts/run_guarded.py`、`scripts/server-env.sh` | 现有 scope 内存控制、早盘冻结、CPU/IO 和退出凭证；锁文件对应默认环境 | 直接复用。任务限定单进程、8 GiB、nice 19、ionice c3；所有米筐网络调用另查交易日 08:50–15:00 禁下载窗口 |
+| `scripts/run_wenjie_with_rqdata.py::main` | 现有本机授权通过 SSH stdin 送至远端进程，既有代码隐藏供应商原始诊断，不落凭据文件 | 原入口固定使用运行检出及另一任务的临时目录，不能用于本任务。扩展显式 checkout、字节码和 guard 路径参数，保留默认调用；测试验证凭据不进命令参数或回执，且本任务路径与既有任务分开 |
+| `formal_sse_calibration_records.py::cleaned`、`durable_control.py::durable_json` | numpy 标量转换、非有限浮点转 JSON null，控制文件 fsync 后逐字节回读 | 直接复用；三日合成完整流程覆盖常数序列产生的缺失 t 值及全部结果提交 |
 
 本机基线：`scripts/run_windows_pytest.py` 执行 `test_rqdata_fetch.py` 和 `test_result_transfer_contract.py`，37 通过、2 因 Windows 无符号链接权限跳过，pytest 3.59 秒，入口端到端 5.58 秒。证据：同名 `-evidence/reuse-baseline-r01.log` 及 JSON。该结果只证明既有合成回归，不代表分钟线实测性能。
+
+本机实现验收：五个测试文件共 77 通过、2 跳过，pytest 8.34 秒，入口端到端 10.55 秒；授权入口另有 2 项测试通过。三日完整合成流程包含全部出场时点、集中度、状态与个股分组，并通过独立 K3 逐股对照；真实数据 K1–K4 仍须分别执行。取数、评估、传输分别提交为 `0ca6d5011bb479eb4858a1fbce6cdd2f6ce83aeb`、`f1295e6cf4f7c58e3fafaf20556dcb5e55e082ca`、`c4b5f52f1e282dbfcee4063efcc5a92397841c77`，均已推送。
+
+米筐字段核对依据：[通用行情接口](https://www.ricequant.com/doc/rqdata/python/generic-api)、[主力合约接口](https://www.ricequant.com/doc/rqdata/python/futures-mod)、[流通 A 股市值因子定义](https://www.ricequant.com/doc/rqdata/cli/manual)、[第一根分钟线包含开盘集合竞价的说明](https://rqdatad-us2.ricequant.com/doc/quant/pt)。首日观测和 K2 另行记录。
 
 ## 实现与资源安排
 
@@ -52,11 +58,27 @@
 
 两账户的系统盘、S3 当次占用、热暂存和提速线待写入预算待服务器预检登记；历史清单不作当前容量事实。不扫描整个 S3 桶、不改提速线输出或队列。
 
+2026-10-29 00:44–00:49 北京时间的只读预检：wenjie 系统盘占用 6,184,668 KiB / 10,000,000 KiB，余量 3,906,899,968 字节；wangly 为 6,585,684 KiB / 10,000,000 KiB，余量 3,496,259,584 字节。`/tmp` 为 tmpfs，共享可用量分别为 394,568,581,120 和 186,632,802,304 字节；`quota` 无法读取该 tmpfs 设备配额，另核对账户 memory.max 均为 137,438,953,472 字节，memory.current 分别约 16.3 GB、44.0 GB。两端临时检出约 30.6 MB，属主正确、detached HEAD、工作区清洁，SHA 均为 `c4b5f52f1e282dbfcee4063efcc5a92397841c77`。
+
+S3 自有账户摘要：wenjie 155,080,567,160 字节、硬配额 644,245,094,400 字节；wangly 277,511,904,104 字节、硬配额 500,000,000,000 字节。摘要没有覆盖水位，不等同于实时占用。并行任务预算引用当前 PLAN：wenjie H2/H3/H5 分别 5/320/60 GB，待验收 8 GB、故障余量 64 GB；wangly Z3 采用其已登记的保守基数 438,388,839,695 字节，加 20 GiB 包络、8 GB 待验收和 20 GB 故障余量，已登记峰值 487,863,676,175 字节。本任务首日按有界试取安排，完整数据的新增及迁移峰值须在首日实测后再核对。未读取或修改提速线输出与队列。
+
+授权入口现场：wenjie 非交互 SSH 未设置 `RQDATAC_CONF/RQDATAC2_CONF`，无参初始化返回 `ValueError: username/password/addr or uri expected`；这次没有取得额度或行情。当前本机运行环境已有 `RQDATAC_CONF`，后续使用既有 stdin 授权入口，仅在目标进程内存设置，未复制到服务器文件或 wangly。解释器为 `/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python`，`rqdatac==3.5.3.1`；wenjie 信号原件完整 SHA 与登记值一致，无需上传副本。
+
+首日已完成：2025-10-09，687,840 行、8,323,868 字节，SHA `263646ad18e6ba3a2d031c7a1652b37b19619acc5d06e8b157c309913c3f010a`；12 次行情调用，额度净增 10,428,296 字节，结束时已用 12,725,785 / 10,737,418,240 字节。数据阶段墙钟 46.803 秒、CPU 3.388 秒；完整 guard 61.696 秒、CPU 6.562 秒，平均有效核 0.106、峰值内存 838,909,952 字节，无冻结、无 OOM，退出码 0。首尾时间戳为 09:31、15:00；按供应商结束时间标记解释，09:36 对应 `[09:35,09:36)`，首根含开盘集合竞价的语义另有官方说明支持。全期 K2 仍保留两种对齐对照。
+
+按首日外推，176 天股票分片约 1,465,000,768 字节、额度约 1,835,380,096 字节；仅作当前预算估计，不作全期实测。完整数据含日线、指数、期货、清单预留 8 GiB，另留 50 MiB 单日提交峰值；wenjie 再给引擎线预留 8 GiB 的执行余量，不把它称为引擎线实测包络。连同上述并行任务和故障余量，wenjie 保守峰值为 629,312,865,144 字节，低于 644,245,094,400；wangly 为 496,506,039,567 字节，低于 500,000,000,000。实际新增须按阶段复核。取数是单连接串行网络阶段，首日 256 股一批的内存远低于 8 GiB；后续可将日内请求批扩大至 2,901 股，复用原分片与身份合同，减少往返，不改数值定义。此执行参数已有合成分批测试。
+
+缓存检查见 `-evidence/reference-cache-summary.json`：provider-neutral 日线及复权价格来自 DorisL1；旧米筐日线只到 2023-12-29，且没有所需开盘价、昨收字段，没有可直接复用的本次米筐参考数据。不查询 Doris，按所需字段、范围下载日线与流通市值。
+
+wangly 接收能力已部署至 `/home/wangly/lib/sirui-result-transfer/releases/signal-horizon-c4b5f52f1e28`，共 49,721 字节，`current` 指向此版本。源码来自已发布 commit，代码逐文件比较一致，合同 `--help` 与 shell 语法检查通过；此步骤只部署代码，没有接收分钟线或运行研究计算。
+
+wenjie 业务运行（北京时间）：初始化检查为 2026-10-29 00:49:59–00:50:08；首日试取为 00:54:22–00:55:24。原始 guard 身份与资源摘要见 `-evidence/preflight-and-pilot.json`。
+
 ## 检查与运行状态
 
 | 项目 | 当前状态 |
 |---|---|
-| 取数一天试取、额度、时间戳含义 | 待执行 |
+| 取数一天试取、额度、时间戳含义 | 首日已完成，详见上文；全期取数待继续 |
 | K1 分钟完整性与单位 | 待执行 |
 | K2 两种对齐与 L2 标签差异 | 待执行；差异仅报告 |
 | K3 三天独立逐股重算 | 待执行 |

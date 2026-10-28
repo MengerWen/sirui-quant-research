@@ -49,6 +49,7 @@ class MinuteDataset:
                  revision: str, window_check: Callable[[], None], version: str | None = None):
         self.root, self.client, self.window_check = Path(root), client, window_check
         self.revision = revision
+        self.stock_batch_size = 256
         self.codes = sorted({to_rq_code(x) for x in panel["code"]})
         self.dates = sorted(pd.to_datetime(panel["date"]).dt.strftime("%Y-%m-%d").unique())
         self.version = version or importlib.metadata.version("rqdatac")
@@ -115,7 +116,7 @@ class MinuteDataset:
     def stock_day(self, day: str) -> dict:
         started, cpu = time.perf_counter(), time.process_time()
         record = fetch_minute_prices(self._price_client(), manifest=self.batches, root=self.root / "stocks",
-                                     codes=self.codes, trade_date=day)
+                                     codes=self.codes, trade_date=day, batch_size=self.stock_batch_size)
         check = pd.read_parquet(record.path)
         if len(check) != record.rows or _sha256_file(record.path) != record.content_sha256:
             raise ValueError("minute shard durable reread differs")

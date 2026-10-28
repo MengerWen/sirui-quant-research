@@ -26,6 +26,7 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--reference-cache", type=Path, action="append", default=[])
+    parser.add_argument("--stock-batch-size", type=int, default=256)
     args = parser.parse_args(argv)
     actual_revision = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip()
     if args.revision != actual_revision:
@@ -34,7 +35,8 @@ def main(argv=None):
     pa.set_io_thread_count(1)
     if args.phase in {"pilot", "download"}:
         result = download(signal=args.signal, root=args.root, revision=args.revision, phase=args.phase,
-                          is_trading_day=is_trading_day, cache_files=tuple(args.reference_cache))
+                          is_trading_day=is_trading_day, cache_files=tuple(args.reference_cache),
+                          stock_batch_size=args.stock_batch_size)
         print(json.dumps({k: v for k, v in result.items() if k != "files"}, default=str), flush=True)
     elif args.phase == "k1":
         result = check_k1(signal=args.signal, root=args.root, output=args.output)

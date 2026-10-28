@@ -1,0 +1,25 @@
+{
+  "started_at": "2026-10-28T16:40:57.810105+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "因子/algobench/tests/test_signal_horizon.py",
+    "因子/algobench/tests/test_signal_horizon_study.py",
+    "因子/algobench/tests/test_rqdata_minute_dataset.py",
+    "因子/algobench/tests/test_rqdata_fetch.py",
+    "因子/algobench/tests/test_result_transfer_contract.py",
+    "-q",
+    "--tb=short"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 300.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 43080,
+  "exit_code": 0,
+  "wall_seconds": 10.546999999998661
+}

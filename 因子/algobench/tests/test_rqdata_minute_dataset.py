@@ -120,6 +120,16 @@ def test_strict_cache_requires_matching_record_and_content(tmp_path):
         manifest.run(**kwargs)
 
 
+def test_stock_day_respects_configured_request_size(tmp_path):
+    client = PriceClient()
+    dataset = MinuteDataset(tmp_path, client=client,
+        panel=pd.DataFrame(dict(code=["000001", "000002", "000003"], date=["2025-10-09"] * 3)),
+        signal_sha256="a" * 64, revision="b" * 40, window_check=lambda: None, version="3.5.3.1")
+    dataset.stock_batch_size = 2
+    assert dataset.stock_day("2025-10-09")["rows"] == 3
+    assert [len(call["codes"]) for call in client.calls] == [2, 1]
+
+
 def test_partial_reference_cache_fetches_only_missing_stock_dates(tmp_path):
     class ReferenceClient(PriceClient):
         def get_trading_dates(self, start, end):

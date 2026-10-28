@@ -1,0 +1,28 @@
+{
+  "account": "wenjie",
+  "required_window": ["2025-09-01", "2026-06-30"],
+  "reusable_required_dataset": false,
+  "caches": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/batch_manifest.jsonl",
+      "sha256": "9465161720f685647f3d4982bd168d10c9c840081c8ed1792e80e2a9a4463fe2",
+      "dataset": "daily_price", "batches": 79, "provider": "DorisL1",
+      "date_min": "2020-01-02", "date_max": "2026-07-10",
+      "reason": "来源为 DorisL1，缺少 open、prev_close 和流通市值；不作为米筐参考复用"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/rqdata/batch_manifest.jsonl",
+      "sha256": "27725ff1751a2fd0b322f1dc5dce5876227c892ff8f603e2dbf31834ed425ca6",
+      "dataset": "daily_price", "batches": 941, "provider": "RQData",
+      "date_max": "2023-12-29",
+      "reason": "未覆盖所需日期，且 schema 缺少 open、prev_close 和流通市值"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/attention/prices/adjusted_price_manifest.jsonl",
+      "sha256": "63f0b7a3e7d961e3f9fde2316b39a6fd826ec6b7e57da54d772be7ff1e854c60",
+      "dataset": "daily_price_adjusted", "batches": 79, "provider": "DorisL1",
+      "date_min": "2020-01-02", "date_max": "2026-07-09",
+      "reason": "来源及复权口径不符，仅有 open_adj、close_adj 与停牌标记"
+    }
+  ]
+}

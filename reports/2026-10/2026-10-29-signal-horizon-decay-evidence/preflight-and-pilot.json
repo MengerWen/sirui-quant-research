@@ -1,0 +1,53 @@
+{
+  "schema": "signal-horizon-runtime-preflight-v1",
+  "target_revision": "c4b5f52f1e282dbfcee4063efcc5a92397841c77",
+  "wenjie_preflight": {
+    "chunk_id": "cd1216",
+    "wall_time_seconds": 1.9304923,
+    "exit_code": 1,
+    "original_token_count": 473,
+    "output": "{\"account\": \"wenjie\", \"s3\": {\"name\": \"wenjie\", \"size\": 155080567160, \"objects\": 215413, \"objectHistogram\": {\"BETWEEN_1024B_AND_1_MB\": 113993, \"BETWEEN_1024_B_AND_64_KB\": 84907, \"BETWEEN_10_MB_AND_64_MB\": 3048, \"BETWEEN_128_MB_AND_512_MB\": 74, \"BETWEEN_1_MB_AND_10_MB\": 13363, \"BETWEEN_256_KB_AND_512_KB\": 3928, \"BETWEEN_512_KB_AND_1_MB\": 6194, \"BETWEEN_64_KB_AND_256_KB\": 18964, \"BETWEEN_64_MB_AND_128_MB\": 123, \"GREATER_THAN_512_MB\": 7, \"LESS_THAN_1024_B\": 84805}, \"objectsVersionsHistogram\": {\"BETWEEN_1000_AND_10000\": 0, \"BETWEEN_100_AND_1000\": 0, \"BETWEEN_10_AND_100\": 0, \"BETWEEN_2_AND_10\": 0, \"GREATER_THAN_10000\": 0, \"SINGLE_VERSION\": 0, \"UNVERSIONED\": 215413}, \"details\": {\"versioning\": false, \"versioningSuspended\": false, \"locking\": false, \"replication\": false, \"tags\": null, \"quota\": {\"quota\": 644245094400, \"size\": 0, \"rate\": 0, \"requests\": 0, \"quotatype\": \"hard\"}}, \"prefixUsage\": {\".cache\": 0, \".cache/\": 0, \".venvs\": 5702372844, \".venvs/\": 0, \"bin\": 66144008, \"bin/\": 0, \"data/\": 0, \"outputs\": 148816932784, \"outputs/\": 0, \"python-envs\": 163568796, \"python-envs/\": 0, \"scratch\": 59134966, \"scratch/\": 0, \"sirui-quant-research\": 190880428, \"sirui-quant-research-a4f9d35\": 32379764, \"sirui-quant-research-a4f9d35/\": 0, \"sirui-quant-research-zero-pair\": 29054485, \"sirui-quant-research-zero-pair/\": 0, \"sirui-quant-research.git-s3fs-backup-20260716-152902\": 20099085, \"sirui-quant-research.git-s3fs-backup-20260716-152902/\": 0, \"sirui-quant-research/\": 0, \"tmp/\": 0}, \"created\": \"2026-07-13T07:29:58.833312257Z\", \"access\": {\"read\": true, \"write\": true}}}\n{\"memory.current\": \"16283729920\", \"memory.max\": \"137438953472\"}\ninterpreter=/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python\nrqdatac=3.5.3.1\nsha256sum: /home/wenjie/hdd-store/outputs/sirui/ml-single-fit-causal/ml-causal-328-20260921-r03-test/output/test_predictions.parquet\r: No such file or directory\n"
+  },
+  "wenjie_environment": {
+    "chunk_id": "d02c02",
+    "wall_time_seconds": 1.6897251,
+    "exit_code": 0,
+    "original_token_count": 97,
+    "output": "wenjie directory 37 /tmp/wenjie-signal-horizon-20261029-r01\nc4b5f52f1e282dbfcee4063efcc5a92397841c77\ninterpreter=/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python\nrqdatac=3.5.3.1\n5011c1cad00b4eeb3f5cfac5157d043ff444bc80c19d3fec66cf875f170961ab  /home/wenjie/hdd-store/outputs/sirui/ml-single-fit-causal/ml-causal-328-20260921-r03-test/output/test_predictions.parquet\n"
+  },
+  "wangly_preflight": {
+    "chunk_id": "76c38c",
+    "wall_time_seconds": 1.6124434,
+    "exit_code": 0,
+    "original_token_count": 82,
+    "output": "wangly directory 36 /tmp/wangly-signal-horizon-20261029-r01\nc4b5f52f1e282dbfcee4063efcc5a92397841c77\n{\"account\": \"wangly\", \"s3_size\": 277511904104, \"s3_objects\": 276676, \"quota\": {\"quota\": 500000000000, \"size\": 0, \"rate\": 0, \"requests\": 0, \"quotatype\": \"hard\"}}\n{\"memory.current\": \"43980967936\", \"memory.max\": \"137438953472\"}\n"
+  },
+  "wangly_transfer_deployment": {
+    "chunk_id": "50fd28",
+    "wall_time_seconds": 1.4193799999999999,
+    "exit_code": 0,
+    "original_token_count": 140,
+    "output": "/home/wangly/lib/sirui-result-transfer/9d6ed5e1d2691724520620cca6d4147c01fee2db\nreleases/signal-horizon-c4b5f52f1e28\n49721\t/home/wangly/lib/sirui-result-transfer/releases/signal-horizon-c4b5f52f1e28\nc3a66649881877e53dcc5a0ad6f822316d2ac493c51e35e8ba5cd76fef01afb6  /home/wangly/lib/sirui-result-transfer/releases/signal-horizon-c4b5f52f1e28/scripts/result_transfer_contract.py\na4dba36a52e7981b1effffb7c0f8c8b7db76a6bc119e6c2528b3e70e297f222c  /home/wangly/lib/sirui-result-transfer/releases/signal-horizon-c4b5f52f1e28/scripts/start_wangly_result_server.sh\n"
+  },
+  "pilot_progress": {
+    "chunk_id": "864eac",
+    "wall_time_seconds": 1.0711647,
+    "exit_code": 0,
+    "original_token_count": 132,
+    "output": "{\"calls\": 12, \"last_status\": \"complete\", \"last_rows\": 17760, \"last_quota\": {\"bytes_used\": 12725785, \"bytes_limit\": 10737418240.0, \"remaining_days\": 8, \"license_type\": \"TRIAL\"}, \"bytes_delta\": 10428296}\n{\n  \"date\": \"2025-10-09\",\n  \"rows\": 687840,\n  \"bytes\": 8323868,\n  \"sha256\": \"263646ad18e6ba3a2d031c7a1652b37b19619acc5d06e8b157c309913c3f010a\",\n  \"status\": \"fetched\",\n  \"wall_seconds\": 46.803190438076854,\n  \"cpu_seconds\": 3.387584485,\n  \"first_timestamp\": \"2025-10-09 09:31:00\",\n  \"last_timestamp\": \"2025-10-09 15:00:00\"\n}\n"
+  },
+  "pilot_guards": {
+    "chunk_id": "8cf905",
+    "wall_time_seconds": 6.1962683,
+    "exit_code": 0,
+    "original_token_count": 924,
+    "output": "{\"pilot-r02-guard.json\": {\"manifest_path\": \"/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-horizon-pilot-r02_20261028T165422Z_36725f3c6f86473698a75770e9b91a68.json\", \"start_ts\": \"2026-10-28T16:54:22.682160Z\", \"end_ts\": \"2026-10-28T16:55:24.774572Z\", \"exit_code\": 0, \"sentinel_exit_code\": 0, \"git_revision\": \"c4b5f52f1e282dbfcee4063efcc5a92397841c77\", \"memory_max\": \"8G\", \"memory_high\": \"7G\", \"cpu_quota\": \"100%\", \"scope_unit\": \"guard-signal-horizon-pilot-r02-7cbf784b.scope\", \"scope_memory_peak_bytes\": 838909952, \"resource_usage\": {\"average_effective_cores\": 0.10635376330142819, \"cpu_system_seconds\": 2.175986, \"cpu_throttled_seconds\": 0.00175, \"cpu_usage_seconds\": 6.561567, \"cpu_user_seconds\": 4.38558, \"io_read_bytes\": 5193728, \"io_read_operations\": 5274, \"io_write_bytes\": 16862874, \"io_write_operations\": 3993, \"memory_current_end_bytes\": 58355712, \"memory_peak_bytes\": 838909952, \"swap_peak_bytes\": 0, \"wall_seconds\": 61.695672972127795}, \"scope_empty_after_cleanup\": null, \"trading_window\": {\"active_wall_seconds\": 61.695672972127795, \"backup\": {\"attempts\": [], \"check_failures\": 0, \"checkpoints\": {\"missing_requested\": \"2026-10-29T08:57:00+08:00\", \"missing_started\": \"2026-10-29T08:52:00+08:00\", \"thaw\": \"2026-10-29T09:36:00+08:00\"}, \"errors\": [], \"last_check_error\": null, \"retry_seconds\": 30}, \"freeze_intervals\": [], \"frozen_seconds\": 0, \"helper_event_log\": \"/tmp/wenjie-signal-horizon-20261029-r01/guard/trading-events/guard-signal-horizon-pilot-r02-7cbf784b.scope.jsonl\", \"helper_events\": [], \"helper_python\": \"/usr/bin/python3.14\", \"policy\": \"freeze\", \"start_wait_seconds\": 0.00018600000000000002, \"test_override\": null, \"test_pause_grace_seconds\": null, \"test_skipped_timers\": []}}, \"pilot-guard.json\": {\"manifest_path\": \"/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-horizon-pilot-r01_20261028T164959Z_9bfd5d3c869b44f1ab6ecb4629f4eb38.json\", \"start_ts\": \"2026-10-28T16:49:59.489626Z\", \"end_ts\": \"2026-10-28T16:50:08.048390Z\", \"exit_code\": 1, \"sentinel_exit_code\": 1, \"git_revision\": \"c4b5f52f1e282dbfcee4063efcc5a92397841c77\", \"memory_max\": \"8G\", \"memory_high\": \"7G\", \"cpu_quota\": \"100%\", \"scope_unit\": \"guard-signal-horizon-pilot-r01-52657942.scope\", \"scope_memory_peak_bytes\": 416673792, \"resource_usage\": {\"average_effective_cores\": 0.5793516574942009, \"cpu_system_seconds\": 2.388066, \"cpu_throttled_seconds\": 0.000513, \"cpu_usage_seconds\": 3.553928, \"cpu_user_seconds\": 1.165861, \"io_read_bytes\": 98304, \"io_read_operations\": 5142, \"io_write_bytes\": 843, \"io_write_operations\": 46, \"memory_current_end_bytes\": 24854528, \"memory_peak_bytes\": 416673792, \"swap_peak_bytes\": 0, \"wall_seconds\": 6.134319206699729}, \"scope_empty_after_cleanup\": null, \"trading_window\": {\"active_wall_seconds\": 6.134319206699729, \"backup\": {\"attempts\": [], \"check_failures\": 0, \"checkpoints\": {\"missing_requested\": \"2026-10-29T08:57:00+08:00\", \"missing_started\": \"2026-10-29T08:52:00+08:00\", \"thaw\": \"2026-10-29T09:36:00+08:00\"}, \"errors\": [], \"last_check_error\": null, \"retry_seconds\": 30}, \"freeze_intervals\": [], \"frozen_seconds\": 0, \"helper_event_log\": \"/run/user/1005/sirui-trading-events/guard-signal-horizon-pilot-r01-52657942.scope.jsonl\", \"helper_events\": [], \"helper_python\": \"/usr/bin/python3.14\", \"policy\": \"freeze\", \"start_wait_seconds\": 0.00022399999999999997, \"test_override\": null, \"test_pause_grace_seconds\": null, \"test_skipped_timers\": []}}}\n404297 /home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/batch_manifest.jsonl\n583064 /home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/rqdata/batch_manifest.jsonl\n196078 /home/wenjie/hdd-store/outputs/sirui/algobench/attention/prices/adjusted_price_manifest.jsonl\n"
+  },
+  "reference_cache_audit": {
+    "chunk_id": "9eee42",
+    "wall_time_seconds": 10.0123998,
+    "session_id": 9719,
+    "original_token_count": 0,
+    "output": ""
+  }
+}
