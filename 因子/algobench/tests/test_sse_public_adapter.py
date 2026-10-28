@@ -10,6 +10,39 @@ from algobench.sse_public_adapter import FACT_COLUMNS, public_order_facts, build
 from test_sse_reconstruction import residual, partial_level, event
 
 
+@pytest.mark.parametrize('source',[residual,partial_level])
+def test_certified_source_block_matches_generic_types_order_views_and_vendor_columns(source):
+    from algobench.sse_public_adapter import _certified_source_block
+    from algobench.event_windows import canonicalize_event_block
+    replay=reconstruct_sse_orders(source(),window_spec=WINDOW)
+    before=replay.events.copy(deep=True)
+    block=_certified_source_block(replay,WINDOW)
+    assert block is not None
+    expected=canonicalize_event_block(replay.events,window_spec=WINDOW)
+    pd.testing.assert_frame_equal(block.frame,expected.frame,check_exact=True)
+    pd.testing.assert_frame_equal(before,replay.events,check_exact=True)
+    for name in ('context_positions','evidence_positions','future_positions'):
+        np.testing.assert_array_equal(getattr(block,name),getattr(expected,name))
+    replay.events['ord_type']=replay.events.ord_type.astype('string')
+    assert _certified_source_block(replay,WINDOW) is None
+
+
+@pytest.mark.parametrize('projection',[{},dict(kernel_projection=True),dict(calibration_projection=True)])
+def test_certified_source_reuse_keeps_public_input_and_post_state_exact(projection):
+    from test_sse_order_flow import tables,book
+    raw=tables(book()+[(6,'09:30:00',10,'B',400,10.)],[(5,'09:30:00',10,2,'B',600,10.)],[])
+    reference,_=adapt_tables(raw,reuse_certified_source=False,**projection)
+    actual,diagnostic=adapt_tables(raw,**projection)
+    assert diagnostic['phases']['prestate']['certified_source_reused']
+    for field in ('events','lifecycle','event_prestate'):
+        a,b=(getattr(value,field).copy() for value in (reference,actual))
+        a.attrs={};b.attrs={}
+        pd.testing.assert_frame_equal(a,b,check_exact=True)
+    if not projection.get('kernel_projection'):
+        pd.testing.assert_frame_equal(reference.event_prestate.attrs['szse_post_state_frame'].frame,
+            actual.event_prestate.attrs['szse_post_state_frame'].frame,check_exact=True)
+
+
 @pytest.mark.parametrize('values',[[1,2],[pd.NA,1],[pd.NA,pd.NA],
     [2**53+17,2**63-1],[2**63-1,pd.NA]])
 def test_projected_integer_arrays_keep_the_original_list_inference(values):

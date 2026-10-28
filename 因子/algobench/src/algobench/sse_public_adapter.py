@@ -80,9 +80,39 @@ def _numeric_public_order_facts(replay,*,include_source_endpoints):
     return frame.set_index('order_id',drop=False)
 
 
+def _certified_source_block(replay,window_spec):
+    """Reuse normalization proven by the SSE source replay and checked value domains."""
+    from .event_windows import CanonicalEventBlock,_window_position_arrays
+    from lowlat.events import normalize_code,classify_phase,_normalize_vendor_side_columns
+    source=replay.events
+    integers=('channel_no','seq','qty','price_tick','order_id','bid_id','ask_id')
+    if source.empty or any(source[name].dtype!=np.dtype('int64') for name in integers):return None
+    if not pd.api.types.is_datetime64_any_dtype(source.ts.dtype):return None
+    if any(source[name].dtype!=object for name in ('code','side','ord_type')):return None
+    codes=source.code.unique()
+    if len(codes)!=1 or type(codes[0]) is not str or normalize_code(codes[0])!=codes[0]:return None
+    for name in ('side','ord_type'):
+        if any(type(value) is not str or value!=value.upper() or name=='ord_type' and len(value)>1
+                for value in source[name].unique()):return None
+    if not source.etype.isin(('order','trade','cancel')).all():return None
+    sequence=source.seq.to_numpy(copy=False)
+    if np.any(sequence<=0) or np.any(sequence[1:]<=sequence[:-1]):return None
+    if not source.channel_no.eq(replay.channel_no).all():return None
+    frame=source.copy(deep=False).reset_index(drop=True)
+    frame['etype']=frame.etype.astype(str)
+    _normalize_vendor_side_columns(frame)
+    if 'phase' not in frame:frame['phase']=classify_phase(frame.ts)
+    frame['event_pos']=np.arange(len(frame),dtype=np.int64)
+    context,evidence,future=_window_position_arrays(frame,timestamp_column='ts',window_spec=window_spec)
+    frame['formal_view']='future_forbidden'
+    frame.loc[context,'formal_view']='context'
+    frame.loc[evidence,'formal_view']='evidence'
+    return CanonicalEventBlock(frame,context,evidence,future,window_spec)
+
+
 def build_public_input(events, *, window_spec, channel_index, variant='px', top_n=5,
                        reconstruction=None, phase=None, accelerated=True, kernel_projection=False,
-                       calibration_projection=False):
+                       calibration_projection=False,reuse_certified_source=True):
     """复用原生盘口前后态；逻辑入场仅供公共整数账本和因子层消费。"""
     from types import SimpleNamespace
     from .event_windows import canonicalize_event_block, split_event_windows,attach_numeric_events
@@ -119,7 +149,9 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     facts = public_order_facts(replay,include_source_endpoints=True)
     finish('facts', start)
     start = begin()
-    block = attach_numeric_events(canonicalize_event_block(replay.events, window_spec=window_spec))
+    block=_certified_source_block(replay,window_spec) if reuse_certified_source else None
+    reused_source=block is not None
+    block = attach_numeric_events(block if reused_source else canonicalize_event_block(replay.events, window_spec=window_spec))
     windows = split_event_windows(block)
     columns = None
     if kernel_projection:
@@ -160,6 +192,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     if calibration_projection:
         native_post=native_post.loc[:,[*quote_columns,'seq','event_leg']]
     finish('prestate', start)
+    phases['prestate']['certified_source_reused']=reused_source
     start = begin()
     component_start=begin()
     construction_components={}
