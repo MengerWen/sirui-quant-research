@@ -17,7 +17,7 @@ from algobench.formal_factor_native_execution import native_factor_settings, nat
 from algobench.formal_factor_performance_contract import business_code_identity
 from algobench.formal_factor_resources import observe_scope_resources
 from algobench.formal_model328_sources import resource_settings
-from algobench.formal_exactness import frame_input_identities
+from algobench.formal_exactness import frame_input_identities, table_exactness_identities, identities_sha256
 from algobench.formal_derived_fragments import read_derived_fragment, write_raw_bank_audit_fragments
 from algobench.formal_tolerance import DecisionBoundary, frame_tolerance_comparison
 from snapshot.resource_ledger import ResourceLedger
@@ -53,6 +53,12 @@ def compare_details(left, right):
                     if (detail['row_count'] != receipt['row_count']
                             or detail['logical_fingerprint'] != receipt['logical_fingerprint']):
                         raise ValueError('native sample details differ from in-memory verification')
+                    actual = read_derived_fragment(detail['path'])
+                    _,identities = table_exactness_identities(actual,{'persisted':tuple(actual.column_names)},
+                        arrow_int64_lists=name == 'response_template_winners',arrow_strings=True)
+                    if (actual.num_rows != receipt['row_count']
+                            or identities_sha256(identities['persisted']) != receipt['logical_fingerprint']):
+                        raise ValueError('persisted native audit values differ from the complete memory summary')
             result.append(dict(name=kind, left=json.loads(x.iloc[0]['verification_json']),
                 right=json.loads(y.iloc[0]['verification_json']), sample_readback_passed=True))
             continue
