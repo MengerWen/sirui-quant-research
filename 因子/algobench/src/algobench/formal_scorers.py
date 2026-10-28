@@ -6446,7 +6446,8 @@ def _unified_response_scores_for_edges(
             c_price=float(params.c_price),
             c_quantity_reduction=float(params.c_quantity_reduction),
             c_queue_improvement=float(params.c_queue_improvement),
-            theta_marketability_ticks=float(params.theta_marketability_ticks),
+            theta_marketability_ticks=(None if params.theta_marketability_ticks is None
+                else float(params.theta_marketability_ticks)),
         ),
         tuple(ResponseRuleSpec(*rule) for rule in _unified_response_rules()),
     )
