@@ -1,0 +1,99 @@
+from dataclasses import replace
+import math
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from algobench.formal_engine import ScoreParameters
+from algobench.formal_response_engine import IntColumnarLookup, PairStockContext, build_pair_stock_context
+from algobench import formal_scorers as scorers
+
+
+def inputs():
+    random = np.random.default_rng(7893)
+    count = 512
+    day = pd.Timestamp('2024-01-02').value
+    start = day + 34_200_000_000_000
+    first = start + random.integers(-1_000_000_000, 3_601_000_000_000, count, dtype=np.int64)
+    last = first + random.integers(-2_000_000_000, 2_000_000_000, count, dtype=np.int64)
+    first[::131], last[::127] = pd.NaT.value, pd.NaT.value
+    ids = np.arange(count, dtype=np.int64) + 2**54
+    sequences = ids.copy()
+    lifecycle = pd.DataFrame({'order_id': ids, 'submit_ts': pd.to_datetime(first), 'submit_seq': sequences})
+    requested = ids.copy()
+    requested[1] = 2**54 + 9999
+    edges = pd.DataFrame({'cancel_order_id': requested, 'cancel_ts': pd.to_datetime(last),
+        'cancel_seq': sequences + random.integers(-10, 11, count, dtype=np.int64)})
+    lookup = IntColumnarLookup.from_frame(lifecycle, key_column='order_id')
+    context = PairStockContext(code='000001', date='2024-01-02', lifecycle=lookup,
+        order_prestate=None, cancel_prestate=None, response=None)
+    artifacts = SimpleNamespace(code='000001', date='2024-01-02', pair_stock_context=context)
+    return artifacts, edges
+
+
+@pytest.mark.parametrize('power', [1., 1.3, 2.7])
+def test_batch_urgency_matches_scalar_bits_with_missing_and_large_integer_coordinates(power):
+    artifacts, edges = inputs()
+    params = ScoreParameters(theta_wall_seconds=20., theta_events=100., theta_qty=1., theta_price=1., p=power)
+    expected = []
+    for edge in edges.itertuples(index=False):
+        old = artifacts.pair_stock_context.lifecycle.get(edge.cancel_order_id)
+        expected.append(math.nan if old is None else scorers._hybrid_kernel(
+            old.submit_ts, edge.cancel_ts, old.submit_seq, edge.cancel_seq, params))
+    actual = scorers._active_revision_urgencies(artifacts, params, edges)
+    assert actual is not None
+    np.testing.assert_array_equal(actual.view(np.uint64), np.asarray(expected).view(np.uint64))
+    assert np.count_nonzero(actual > 0) > 450
+
+
+@pytest.mark.parametrize('change', ['small', 'unbound', 'floating_sequence', 'nullable_sequence',
+    'timezone', 'other_day', 'negative_sequence'])
+def test_unproven_urgency_inputs_use_the_scalar_path(change):
+    artifacts, edges = inputs()
+    params = ScoreParameters(theta_wall_seconds=20., theta_events=100., theta_qty=1., theta_price=1.)
+    if change == 'small':
+        edges = edges.iloc[:127]
+    elif change == 'unbound':
+        artifacts.pair_stock_context = replace(artifacts.pair_stock_context, date='2024-01-03')
+    elif change == 'floating_sequence':
+        edges['cancel_seq'] = edges.cancel_seq.astype(float)
+    elif change == 'nullable_sequence':
+        edges['cancel_seq'] = edges.cancel_seq.astype('Int64')
+        edges.loc[2, 'cancel_seq'] = pd.NA
+    elif change == 'timezone':
+        edges['cancel_ts'] = edges.cancel_ts.dt.tz_localize('Asia/Shanghai')
+    elif change == 'other_day':
+        edges.loc[2, 'cancel_ts'] += pd.Timedelta(days=1)
+    elif change == 'negative_sequence':
+        edges.loc[2, 'cancel_seq'] = -1
+    assert scorers._active_revision_urgencies(artifacts, params, edges) is None
+
+
+def test_native_pair_execution_keeps_the_scalar_urgency_path(monkeypatch):
+    from algobench import formal_pair_native
+    artifacts, edges = inputs()
+    monkeypatch.setattr(formal_pair_native, 'current_pair_native_execution', lambda: SimpleNamespace(enabled=True))
+    params = ScoreParameters(theta_wall_seconds=20., theta_events=100., theta_qty=1., theta_price=1.)
+    assert scorers._active_revision_urgencies(artifacts, params, edges) is None
+
+
+def test_active_revision_output_keeps_all_five_rings_when_urgencies_are_batched(monkeypatch):
+    from test_formal_response_scorers import _artifacts, _params
+    artifacts = _artifacts(new_price=101, shock_column='own_bbo_aggressive_strength', replacement_ahead=0.)
+    impacts = artifacts.market_impacts.loc[artifacts.market_impacts.index.repeat(2)].reset_index(drop=True)
+    impacts.loc[1, 'response_side'] = 'S'
+    artifacts = replace(artifacts, market_impacts=impacts)
+    artifacts = replace(artifacts, pair_stock_context=build_pair_stock_context(artifacts))
+    params = replace(_params('active_revision_cycle'), theta_marketability_ticks=1.)
+    edges = pd.concat([scorers._collect_local_best_pair_edges(artifacts, params, include_price=True)] * 128,
+        ignore_index=True)
+    monkeypatch.setattr(scorers, '_collect_local_best_pair_edges', lambda *args, **kwargs: edges.copy())
+    monkeypatch.setattr(scorers, '_unified_response_scores_for_edges', lambda *args, **kwargs: np.full(len(edges), .75))
+    assert scorers._active_revision_urgencies(artifacts, params, edges) is not None
+    actual = scorers.score_active_revision_cycle(artifacts, params)
+    monkeypatch.setattr(scorers, '_active_revision_urgencies', lambda *args: None)
+    expected = scorers.score_active_revision_cycle(artifacts, params)
+    pd.testing.assert_series_equal(actual.scores, expected.scores, check_exact=True)
+    pd.testing.assert_series_equal(actual.horizon_anchors, expected.horizon_anchors, check_exact=True)

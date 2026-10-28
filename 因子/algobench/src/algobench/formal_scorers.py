@@ -1640,6 +1640,7 @@ def score_active_revision_cycle(
         edges,
         cache_variant="standard_local_best",
     )
+    urgencies = _active_revision_urgencies(artifacts, params, edges)
     scores: list[float] = []
     for edge_position, edge in enumerate(edges.itertuples(index=False)):
         old = lifecycle.get(int(edge.cancel_order_id))
@@ -1668,9 +1669,8 @@ def score_active_revision_cycle(
             ]
         )
         cancel_fraction = _fraction(getattr(old, "cancel_ratio", math.nan))
-        urgency = _hybrid_kernel(
-            old.submit_ts, edge.cancel_ts, old.submit_seq, edge.cancel_seq, params
-        )
+        urgency = (float(urgencies[edge_position]) if urgencies is not None else _hybrid_kernel(
+            old.submit_ts, edge.cancel_ts, old.submit_seq, edge.cancel_seq, params))
         cancel_evidence = _geometric_mean([cancel_fraction, urgency])
         queue = _queue_improvement(
             _optional_non_negative(cancel.get("qty_ahead_pre")),
@@ -7080,6 +7080,59 @@ def _hybrid_kernel(
         theta_events=params.theta_events,
         p=params.p,
     ).hybrid
+
+
+def _active_revision_urgencies(
+    artifacts: SharedArtifacts, params: ScoreParameters, edges: pd.DataFrame,
+) -> np.ndarray | None:
+    """Batch scalar urgencies on a bound stock-day axis."""
+    context = artifacts.pair_stock_context
+    if len(edges) < 128 or not isinstance(context, PairStockContext):
+        return None
+    if context.date != str(artifacts.date) or context.code != str(artifacts.code).zfill(6):
+        return None
+    from .formal_pair_native import current_pair_native_execution
+    if current_pair_native_execution().enabled:
+        return None
+    lookup = context.lifecycle
+    submitted = lookup.columns.get('submit_ts')
+    sequences = lookup.columns.get('submit_seq')
+    if submitted is None or sequences is None or submitted.dtype.kind != 'M' or sequences.dtype.kind != 'i':
+        return None
+    if (not all(isinstance(edges[name].dtype, np.dtype) for name in ('cancel_order_id', 'cancel_seq', 'cancel_ts'))
+            or edges.cancel_order_id.dtype.kind != 'i' or edges.cancel_seq.dtype.kind != 'i'
+            or edges.cancel_ts.dtype.kind != 'M'):
+        return None
+    positions = lookup.positions(edges.cancel_order_id.to_numpy())
+    found = positions >= 0
+    starts = np.full(len(edges), pd.NaT.value, dtype=np.int64)
+    first_seq = np.zeros(len(edges), dtype=np.int64)
+    starts[found] = submitted[positions[found]].astype('datetime64[ns]').view(np.int64)
+    first_seq[found] = sequences[positions[found]]
+    ends = edges.cancel_ts.to_numpy(dtype='datetime64[ns]').view(np.int64)
+    last_seq = edges.cancel_seq.to_numpy(dtype=np.int64, copy=False)
+    if np.any(first_seq < 0) or np.any(last_seq < 0):
+        return None
+    valid_start, valid_end = starts != pd.NaT.value, ends != pd.NaT.value
+    day_ns = pd.Timestamp(artifacts.date).normalize().value
+    day_width = 86_400_000_000_000
+    if (np.any(starts[valid_start] // day_width != day_ns // day_width)
+            or np.any(ends[valid_end] // day_width != day_ns // day_width)):
+        return None
+    # The scalar urgency uses the primitive's default segment boundary.
+    window = default_factor_window_spec()
+    def boundary(wall):
+        return day_ns + ((wall.hour * 3600 + wall.minute * 60 + wall.second) * 1_000_000_000
+            + wall.microsecond * 1000)
+    valid = found & valid_start & valid_end
+    result = np.full(len(edges), np.nan)
+    result[valid] = _response_time_kernel_hybrid_exact_array(
+        shock_timestamps_ns=starts[valid], action_timestamps_ns=ends[valid],
+        shock_sequences=first_seq[valid], action_sequences=last_seq[valid],
+        theta_wall_seconds=params.theta_wall_seconds, theta_events=params.theta_events, p=params.p,
+        boundary_start_ts_ns=boundary(window.evidence_start),
+        boundary_end_ts_ns=boundary(window.evidence_end_exclusive))
+    return result
 
 
 def _execution_speed(row: object, params: ScoreParameters) -> float:
