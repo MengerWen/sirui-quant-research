@@ -14,6 +14,7 @@ for name in ('scripts', '因子/algobench/src', 'lv2_snapshot_workspace/src'):
     sys.path.insert(0, str(ROOT / name))
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
+from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
 
 TASK = 'szse-z3-speed-20261027'
 HOME = Path('/home/wangly')
@@ -41,13 +42,15 @@ def checkpoint():
         raise ValueError('bounded task system quota unavailable')
     available = (int(row[3]) - int(row[1])) * 1024
     control, hot = local_bytes(CONTROL), local_bytes(HOT)
-    if (peak > quota or available < 3 * 1024**3 + max(0, 64 * 1024**2 - control)
+    required = SYSTEM_FREE_RESERVE_BYTES + max(0, 64 * 1024**2 - control)
+    if (peak > quota or available < required
             or control > 64 * 1024**2 or hot > 8 * 1024**3):
         raise ValueError('bounded task storage admission failed')
     return dict(account=account, reference=dict(path=str(evidence), sha256=sha256_file(evidence)),
         conservative_bytes=used, quota_bytes=quota, planned_peak_bytes=peak,
         retained_envelope_bytes=ENVELOPE, control_bytes=control, hot_bytes=hot,
-        system_available_bytes=available)
+        system_available_bytes=available, required_system_free_bytes=required,
+        system_free_reserve_bytes=SYSTEM_FREE_RESERVE_BYTES)
 
 
 def command(body, *, label):

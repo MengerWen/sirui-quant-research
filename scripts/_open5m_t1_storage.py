@@ -226,7 +226,8 @@ class T1StorageBudget:
             raise ValueError('T1 system-disk quota is unavailable')
         available = (int(quota_row[3]) - int(quota_row[1])) * 1024
         control, hot = local_bytes(self.control), local_bytes(self.scratch)
-        if available < 3 * 1024**3 or control > CONTROL or hot > HOT:
+        from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
+        if available < SYSTEM_FREE_RESERVE_BYTES or control > CONTROL or hot > HOT:
             raise ValueError('T1 system, control or hot-storage budget exceeded')
         local_seconds = time.perf_counter() - mark
         mark = time.perf_counter()

@@ -102,6 +102,7 @@ def require_empty_bank(objects, root):
 
 def local_storage_checkpoint(args):
     from _open5m_t1_storage import local_bytes
+    from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
     name = args.output_root.parent.name
     expected_control = Path('/home/wangly/.local/state/sirui') / name
     expected_hot = Path('/tmp/wangly-' + name)
@@ -114,7 +115,7 @@ def local_storage_checkpoint(args):
         raise ValueError('production system-disk quota is unavailable')
     available = (int(row[3]) - int(row[1])) * 1024
     control, hot = local_bytes(args.state_root), local_bytes(args.hot_root)
-    if available < 3 * 1024**3 or control > CONTROL_BUDGET or hot > HOT_BUDGET:
+    if available < SYSTEM_FREE_RESERVE_BYTES or control > CONTROL_BUDGET or hot > HOT_BUDGET:
         raise ValueError('production system, control or hot-storage budget exceeded')
     return dict(system_available_bytes=available, control_bytes=control, hot_bytes=hot)
 

@@ -193,6 +193,7 @@ def validate_reference(root, f40_root, day):
 
 def wangly_storage_admission(output_root):
     from cleanup_wangly_s3 import Objects
+    from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
     from algobench.formal_factor_resources import observe_scope_resources
     if os.name != "posix" or Path.home() != Path("/home/wangly"):
         raise ValueError("Z1 real-data checks require the wangly guard")
@@ -206,7 +207,7 @@ def wangly_storage_admission(output_root):
         raise ValueError("Z1 storage admission failed")
     quota_text = subprocess.check_output(["quota", "-w"], text=True, stderr=subprocess.PIPE)
     quota_row = next((line.split() for line in quota_text.splitlines() if re.match(r"\s*/dev/", line)), None)
-    if quota_row is None or (int(quota_row[3]) - int(quota_row[1])) * 1024 < 3 * 1024**3 + 50 * 1024**2:
+    if quota_row is None or (int(quota_row[3]) - int(quota_row[1])) * 1024 < SYSTEM_FREE_RESERVE_BYTES + 50 * 1024**2:
         raise ValueError("Z1 system-disk admission failed")
     runner.atomic_write_json(output_root / "storage_admission.json", dict(
         account=account, conservative_bytes=conservative_bytes, stage_envelope_bytes=20_000_000_000,

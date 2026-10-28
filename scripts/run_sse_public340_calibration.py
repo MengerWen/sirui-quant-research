@@ -872,11 +872,12 @@ class Calibration:
     def incremental_capacity(self, receipts):
         from release_factor_computation_h0 import quota
         from _open5m_t1_storage import local_bytes
+        from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
         system=quota()
         hot_root=Path('/tmp/wenjie-sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.hot
         control_root=Path('/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.control
         hot,control=local_bytes(hot_root),local_bytes(control_root)
-        if system['available_bytes']<3*1024**3 or hot>16*1024**3 or control>64*1024**2:
+        if system['available_bytes']<SYSTEM_FREE_RESERVE_BYTES or hot>16*1024**3 or control>64*1024**2:
             raise ValueError('SSE daily system/control/hot storage boundary failed')
         result=dict(system=system,hot_bytes=hot,control_bytes=control)
         for phase,limit in (('kernel',5_000_000_000),('structural',320_000_000_000)):
@@ -903,6 +904,7 @@ class Calibration:
         from cleanup_s3_retired_trials import client
         from release_factor_computation_h0 import quota
         from _open5m_t1_storage import local_bytes
+        from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
         objects = client('wenjie')
         account = objects.account()
         system = quota()
@@ -953,7 +955,7 @@ class Calibration:
             raise ValueError('frozen H1 projection exceeded its kernel sub-budget')
         control_limit = 64*1024**2 if self.a.timing_only else 300*1024**2
         future_control_budget=control_limit if self.a.timing_only else 900*1024**2
-        required = 3*1024**3 + max(0, future_control_budget-control_bytes)
+        required = SYSTEM_FREE_RESERVE_BYTES + max(0, future_control_budget-control_bytes)
         peak = account['size']+known+envelope+8_000_000_000+64_000_000_000
         result = dict(account=account, known_write_bytes=known, objects=count, envelope_bytes=envelope,
             inventory_method='registered-object-head-v1',inventory_identity_sha256=content_hash(inventory),

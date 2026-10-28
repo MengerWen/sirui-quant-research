@@ -102,6 +102,7 @@ def execution_variants(resources):
 
 def storage_checkpoint(matrix):
     from cleanup_wangly_s3 import Objects
+    from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
     from _storage_reads import storage_read
     from _open5m_t1_storage import local_bytes, T1RetainedInventory
     output, control, hot = (Path(matrix[name]) for name in ('output_root', 'state_root', 'hot_root'))
@@ -116,7 +117,7 @@ def storage_checkpoint(matrix):
         raise ValueError('matrix system-disk quota is unavailable')
     free = (int(row[3])-int(row[1]))*1024
     control_size, hot_size = local_bytes(control), local_bytes(hot)
-    if free < 3*1024**3 or control_size > 64*1024**2 or hot_size > 8*1024**3:
+    if free < SYSTEM_FREE_RESERVE_BYTES or control_size > 64*1024**2 or hot_size > 8*1024**3:
         raise ValueError('matrix system/control/hot budget exceeded')
     objects = Objects(timeout=20)
     prefix = output.relative_to(Path.home()/'hdd-store').as_posix()+'/'

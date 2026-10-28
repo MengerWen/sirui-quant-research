@@ -5,6 +5,7 @@ from _open5m_t1_storage import local_bytes
 from cleanup_s3_retired_trials import client
 from inspect_factor_computation_sse_inputs import storage_inventory
 from _storage_reads import storage_read
+from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
 
 CONTROL = Path('/home/wenjie/.local/state/sirui/factor-speed-20261026')
 PREFIX = 'outputs/sirui/factor-speed-20261026/'
@@ -33,7 +34,7 @@ def benchmark_storage(hot):
         tokens.add(token)
     else:raise ValueError('benchmark inventory exceeds bounded pages')
     control=local_bytes(CONTROL)
-    required=3*1024**3+max(0,CONTROL_LIMIT-control)
+    required=SYSTEM_FREE_RESERVE_BYTES+max(0,CONTROL_LIMIT-control)
     peak=base['conservative_peak_bytes']+total
     return dict(schema_version='factor-speed-storage-v1',source_inventory=base,
         persistent_bytes=total,persistent_limit_bytes=PERSISTENT_LIMIT,

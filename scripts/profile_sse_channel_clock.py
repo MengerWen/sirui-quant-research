@@ -27,6 +27,7 @@ from algobench.sse_channel_sequence import build_channel_index,EQUITY_CLOCK
 from benchmark_sse_h2_h3_speed import OUTPUT,CONTROL,persist
 from profile_sse_public_inputs import profile_call
 from run_sse_public340_calibration import check_signed,signed,record_day_read
+from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
 
 
 def reference_builder(revision):
@@ -82,7 +83,7 @@ def main():
     from _open5m_t1_storage import local_bytes
     account=client('wenjie').account();system=quota()
     control_bytes=local_bytes(CONTROL)
-    required=3*1024**3+max(0,64*1024**2-control_bytes)
+    required=SYSTEM_FREE_RESERVE_BYTES+max(0,64*1024**2-control_bytes)
     peak=account['size']+capacity['conservative_peak_bytes']-capacity['account']['size']
     if (capacity['known_write_bytes']+1024**2>capacity['envelope_bytes']
             or peak>min(644_245_094_400,account['details']['quota']['quota'])

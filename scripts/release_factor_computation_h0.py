@@ -14,11 +14,12 @@ from prepare_factor_computation_h0 import (
     canonical, ObjectPublication, durable_json, observe_scope_resources,
 )
 from cleanup_wenjie_ide_storage import snapshot, remove_target
+from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
 
 CONTROL = Path('/home/wenjie/.local/state/sirui/factor-computation-h0-20261026')
 OUTPUT = Path('/home/wenjie/hdd-store/outputs/sirui/system-disk-archive/2026-10-26/h0-ide-rollback-r01')
 MANIFEST_SHA = '4758dd0af4b2737995875b0e5560b2adb1366004fe432720f9ae1f952b80fd0d'
-REQUIRED_FREE = 3 * 1024**3 + 900 * 1024**2
+REQUIRED_FREE = SYSTEM_FREE_RESERVE_BYTES + 900 * 1024**2
 HOT = Path('/tmp/wenjie-factor-computation-h0-20261026')
 
 
