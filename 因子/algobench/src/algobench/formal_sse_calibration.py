@@ -2,6 +2,7 @@
 from dataclasses import replace
 from pathlib import Path
 import math
+from functools import lru_cache
 
 import pandas as pd
 import numpy as np
@@ -85,6 +86,12 @@ def kernel_config(*, marketability_method='public-entry-v1', method_version=1):
     elif method_version != 1:
         raise ValueError('SSE scope v3 requires independent public entry kernels')
     return load_full_period_calibration_config(REPO/'因子/algobench/configs'/files[marketability_method])
+
+
+@lru_cache(maxsize=4)
+def scope_content_sha256(*,method_version=1,historical=False):
+    """Reuse the validated immutable scope digest within one calibration process."""
+    return scope_manifest(method_version=method_version,historical=historical)['content_sha256']
 
 
 def bind_marketability(scales, *, source_sha256, marketability_method='public-entry-v1', method_version=1):
@@ -288,7 +295,7 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
     lineage = observed_replay_lineage(artifacts.event_prestate,
         replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True), is_sse=True)
     if method_version != 1:
-        lineage['feature_scope_sha256'] = scope_manifest(method_version=method_version)['content_sha256']
+        lineage['feature_scope_sha256'] = scope_content_sha256(method_version=method_version)
     close = getattr(artifacts.pair_candidates, 'close', None)
     if close:
         close(remove_owned_staging=True)

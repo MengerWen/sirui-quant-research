@@ -10,6 +10,25 @@ from algobench.formal_sse_calibration import (
 )
 
 
+def test_scope_digest_reuses_validation_and_preserves_version_gate(monkeypatch):
+    import algobench.formal_sse_calibration as source
+    original=source.scope_manifest
+    calls=[]
+    def validated(**kwargs):
+        calls.append(kwargs)
+        return original(**kwargs)
+    source.scope_content_sha256.cache_clear()
+    monkeypatch.setattr(source,'scope_manifest',validated)
+    try:
+        for _ in range(4):
+            assert source.scope_content_sha256(method_version=3)==original(method_version=3)['content_sha256']
+        assert len(calls)==1
+        with pytest.raises(ValueError,match='已否决'):
+            source.scope_content_sha256(method_version=2)
+    finally:
+        source.scope_content_sha256.cache_clear()
+
+
 def test_sse_scope_has_340_sources_518_identities_and_eight_groups():
     scope = scope_manifest()
     assert len(scope['columns']) == 340
