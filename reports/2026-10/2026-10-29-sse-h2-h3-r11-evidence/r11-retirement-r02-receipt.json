@@ -1,0 +1,107 @@
+{
+  "plan_sha256": "639c18b945f3bd46049beec6eb012cde7b37c71bbcd67d0d72a0a0a07cf372a2",
+  "started_utc": "2026-10-28T18:57:16.078814+00:00",
+  "removed": [
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+      "bytes": 62817063,
+      "sha256": "9dc3bc7086c3e3da0ceb1f4b5c10b05bf477500a6c323812c65bd1f6a7967272",
+      "retained_source": null,
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/COMPLETE.json"
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+      "bytes": 94082366,
+      "sha256": "c81a4f29ebd29367c80d262032e11d852fe8b1c732b971b03f08640ba5d62ce2",
+      "retained_source": null,
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/COMPLETE.json"
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+      "bytes": 131551496,
+      "sha256": "52ea5d4a7b675b9b3419ccde2b39fc4085d896116571854d4ef971535ef0bd4d",
+      "retained_source": null,
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/COMPLETE.json"
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+      "bytes": 62758655,
+      "sha256": "892aeea51cd7cdfe836dd16e6b28b33c123c830f0ee3b471c8f85fb3f57b1a45",
+      "retained_source": null,
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/COMPLETE.json"
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+      "bytes": 94073490,
+      "sha256": "fa87cb226a924fcd5ee29a40f0a3c44380fc60623d7aa3e9a28da4aed40f8983",
+      "retained_source": null,
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/COMPLETE.json"
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+      "bytes": 131588158,
+      "sha256": "54de8d9d78d80a7ee15234fd49d4643953bdcc030cf267c5a1a30d188725a8da",
+      "retained_source": null,
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/COMPLETE.json"
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+      "bytes": 62706948,
+      "sha256": "db1e69d4f6ddb015e90ecccae75eed9bcc8256415cdfdd409bfb7aadeeb0257d",
+      "retained_source": null,
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/COMPLETE.json"
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+      "bytes": 94065427,
+      "sha256": "af45fe177d3a757541bd976d9a3392d870936b174bfc2a857c2972828ca18986",
+      "retained_source": null,
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/COMPLETE.json"
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+      "bytes": 131552136,
+      "sha256": "48f9f85c6bdf3126d5ef2cfdde3a6607f78d808346946b7b0767e72253e0c158",
+      "retained_source": null,
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/COMPLETE.json"
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+      "bytes": 62755275,
+      "sha256": "b05ec40c6f849d9231eb22092e989a7325a1b04a93c72b292c8d4550bf0994db",
+      "retained_source": null,
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+      "bytes": 93866013,
+      "sha256": "b92addbdc2da49a5af49e1993dda5765858c5f44207146a5f5ad050b4dcf38df",
+      "retained_source": null,
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+      "bytes": 131302102,
+      "sha256": "e24eb768db490eac9e7935a3a03ac2f95fd991b1eeb6c4d98989aa89e30fafd0",
+      "retained_source": null,
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+    }
+  ],
+  "prepared": null,
+  "complete": true,
+  "removed_bytes": 1153119129,
+  "completed_utc": "2026-10-28T18:57:21.518922+00:00",
+  "retained_verified_utc": "2026-10-28T18:57:21.700550+00:00"
+}

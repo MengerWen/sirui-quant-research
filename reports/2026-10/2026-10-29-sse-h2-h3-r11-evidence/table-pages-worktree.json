@@ -1,0 +1,12 @@
+{
+  "root": "/tmp/wenjie-sse-r11-table-pages-20261029",
+  "revision": "999ebe0092978c03c474d1bbc33e0351322b6512",
+  "detached": true,
+  "purpose": "isolate table-page cold checks from queued 779e6003 complete timing",
+  "module_paths": [
+    "/tmp/wenjie-sse-r11-table-pages-20261029/\u56e0\u5b50/algobench/src/algobench/formal_sse_inputs.py",
+    "/tmp/wenjie-sse-r11-table-pages-20261029/lv2_snapshot_workspace/src/snapshot/query_plan.py"
+  ],
+  "hot_budget_bytes": 17179869184,
+  "cleanup": "remove this task checkout after evidence is retained"
+}

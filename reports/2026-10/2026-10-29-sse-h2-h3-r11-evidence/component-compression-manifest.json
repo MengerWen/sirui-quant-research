@@ -1,0 +1,26 @@
+[
+  {
+    "original_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\reports\\2026-10\\2026-10-29-sse-h2-h3-r11-evidence\\r11-f40-component--r01.json",
+    "compressed_file": "r11-f40-component--r01.json.gz",
+    "raw_bytes": 3615781,
+    "compressed_bytes": 146661,
+    "raw_sha256": "e9bb2587527063e405bb621597a11688f3125589dad31d410ea1be1c72409d91",
+    "compressed_sha256": "638afda974d988cc4e5e00a501e1af33bceb42226e4b49c448ae82cc5ff3564c"
+  },
+  {
+    "original_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\reports\\2026-10\\2026-10-29-sse-h2-h3-r11-evidence\\r11-f40-component-2-r01.json",
+    "compressed_file": "r11-f40-component-2-r01.json.gz",
+    "raw_bytes": 3615844,
+    "compressed_bytes": 146687,
+    "raw_sha256": "20d49a3074430b279063e3d3312157e5d0f5fc1138b7b5b65b708ad323ff4ee1",
+    "compressed_sha256": "1069fe636b5a79b8adf7a775a8edef4b03c42fd747417af45a652134faed9d0a"
+  },
+  {
+    "original_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\reports\\2026-10\\2026-10-29-sse-h2-h3-r11-evidence\\r11-f40-component-4-r01.json",
+    "compressed_file": "r11-f40-component-4-r01.json.gz",
+    "raw_bytes": 3615880,
+    "compressed_bytes": 146769,
+    "raw_sha256": "33e64ab6a13045eb98acfd53a1a252d5878254c4ebbfa3447af92aa614dd8b65",
+    "compressed_sha256": "2fa50a28feca2daa602a5d45c89c871b3dac452cd930fc554e5758f1193d5015"
+  }
+]

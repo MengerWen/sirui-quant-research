@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "stocks": 16,
+  "checks": [
+    "eligible",
+    "support_identity",
+    "all_scientific_counts",
+    "matching_sha256"
+  ],
+  "sources": [
+    {
+      "file": "r11-side-serial-r01.json.gz",
+      "raw_sha256": "ce086a3d648247c954e516f5b3402177e692fb182cc12c851a37368b78eeceeb",
+      "content_sha256": "f1ecad3e522463f570edfa4b09aa3dc3b36e4c3d24d991a4986f0ac7f2359e14"
+    },
+    {
+      "file": "r11-side-borrow-r01.json.gz",
+      "raw_sha256": "5d7520644ecb7d067037c7d2b0b1fb694feff9d0ad3d77d67849ae9b9e8581b7",
+      "content_sha256": "0b7ea730e9cc671afe48d272d4bf23100b97794d69eea82946eca31802ac0397"
+    }
+  ],
+  "wall_seconds": [
+    31.110076824203134,
+    26.058759685605764
+  ],
+  "cpu_seconds": [
+    63.786483,
+    61.317391999999984
+  ]
+}

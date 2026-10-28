@@ -1,0 +1,816 @@
+{
+  "schema": "wangly-s3-cleanup-v1",
+  "bucket": "wenjie",
+  "allowed_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/"
+  ],
+  "cleanup_batch": "primary",
+  "protected_prefixes": [],
+  "entries": [
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62817063,
+        "etag": "\"6bc72e21ce6dac544f6d0b05baaffc99-4\"",
+        "modified": "Wed, 28 Oct 2026 16:18:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "9dc3bc7086c3e3da0ceb1f4b5c10b05bf477500a6c323812c65bd1f6a7967272",
+      "classification": "obsolete",
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/COMPLETE.json",
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 94082366,
+        "etag": "\"a2ff832f741549ad36116d0f322780dc-6\"",
+        "modified": "Wed, 28 Oct 2026 16:18:37 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c81a4f29ebd29367c80d262032e11d852fe8b1c732b971b03f08640ba5d62ce2",
+      "classification": "obsolete",
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/COMPLETE.json",
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131551496,
+        "etag": "\"9bf1cf1c4dfd1fbe5d381a9d8534a689-8\"",
+        "modified": "Wed, 28 Oct 2026 16:18:35 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "52ea5d4a7b675b9b3419ccde2b39fc4085d896116571854d4ef971535ef0bd4d",
+      "classification": "obsolete",
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/COMPLETE.json",
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62758655,
+        "etag": "\"489fadbec92f52e3171180bd0462c124-4\"",
+        "modified": "Wed, 28 Oct 2026 17:16:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "892aeea51cd7cdfe836dd16e6b28b33c123c830f0ee3b471c8f85fb3f57b1a45",
+      "classification": "obsolete",
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/COMPLETE.json",
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 94073490,
+        "etag": "\"1a451a658b19dd346068695bc8d610ab-6\"",
+        "modified": "Wed, 28 Oct 2026 17:16:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "fa87cb226a924fcd5ee29a40f0a3c44380fc60623d7aa3e9a28da4aed40f8983",
+      "classification": "obsolete",
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/COMPLETE.json",
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131588158,
+        "etag": "\"1cc7445447b57dc129c2400b3e6d19da-8\"",
+        "modified": "Wed, 28 Oct 2026 17:16:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "54de8d9d78d80a7ee15234fd49d4643953bdcc030cf267c5a1a30d188725a8da",
+      "classification": "obsolete",
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/COMPLETE.json",
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62706948,
+        "etag": "\"61de11796bfa5f82e98675d4860c6efd-4\"",
+        "modified": "Wed, 28 Oct 2026 17:38:29 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "db1e69d4f6ddb015e90ecccae75eed9bcc8256415cdfdd409bfb7aadeeb0257d",
+      "classification": "obsolete",
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/COMPLETE.json",
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 94065427,
+        "etag": "\"44724ad551efdb25d830bd035339fffc-6\"",
+        "modified": "Wed, 28 Oct 2026 17:38:29 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "af45fe177d3a757541bd976d9a3392d870936b174bfc2a857c2972828ca18986",
+      "classification": "obsolete",
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/COMPLETE.json",
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131552136,
+        "etag": "\"a6ebbab9d4378bda8c6f6ae97e268bca-8\"",
+        "modified": "Wed, 28 Oct 2026 17:38:29 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "48f9f85c6bdf3126d5ef2cfdde3a6607f78d808346946b7b0767e72253e0c158",
+      "classification": "obsolete",
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/COMPLETE.json",
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62755275,
+        "etag": "\"e217cace3de99d5110ac482894353f5d-4\"",
+        "modified": "Wed, 28 Oct 2026 17:57:37 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b05ec40c6f849d9231eb22092e989a7325a1b04a93c72b292c8d4550bf0994db",
+      "classification": "obsolete",
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json",
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 93866013,
+        "etag": "\"416e00c0976bccfab8aa3a3a907e4aeb-6\"",
+        "modified": "Wed, 28 Oct 2026 17:57:37 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b92addbdc2da49a5af49e1993dda5765858c5f44207146a5f5ad050b4dcf38df",
+      "classification": "obsolete",
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json",
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131302102,
+        "etag": "\"fd0831a607744cf0fab2ba4bcb53d7d5-8\"",
+        "modified": "Wed, 28 Oct 2026 17:57:37 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e24eb768db490eac9e7935a3a03ac2f95fd991b1eeb6c4d98989aa89e30fafd0",
+      "classification": "obsolete",
+      "reason": "完整三日比较和外推已保存，不再重跑此版准备输出",
+      "proof": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json",
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    }
+  ],
+  "retained": [
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/COMPLETE.json",
+        "bytes": 998,
+        "etag": "\"07925aa6fe0ac80663c3d5b4265101b1\"",
+        "modified": "Wed, 28 Oct 2026 16:19:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "50c85d6a7e2943d6e94b478acd7b9baf4c7901f5ba116754005ac97ad854121a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/runtime_parameters.json",
+        "bytes": 868625,
+        "etag": "\"db0f005176949d4020dc5e3282de3672\"",
+        "modified": "Wed, 28 Oct 2026 16:19:39 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "8e7d42eefe40a4e2b910f5094770c355b0fed11d9f566049ab5e721164809531"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/COMPLETE.json",
+        "bytes": 987,
+        "etag": "\"71ef953eab10c89ed99b66e1e608d2cd\"",
+        "modified": "Wed, 28 Oct 2026 17:17:25 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "5efef7066985a8a8069530deea6ca38cc561235846136cb4c4600f36a2dbd884"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/runtime_parameters.json",
+        "bytes": 868605,
+        "etag": "\"5cbb2c9dd4eb959ff8184fee4c415ad7\"",
+        "modified": "Wed, 28 Oct 2026 17:17:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "13a7e1349ea11d555eb36da66d852968c2feaa0a1ca3c1c4318039ee40f8cffc"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/COMPLETE.json",
+        "bytes": 988,
+        "etag": "\"d4f654a0d08b210e19725c0cd75c4253\"",
+        "modified": "Wed, 28 Oct 2026 17:39:28 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b82917fd4443ad2e14cd76c4267a4d104c826ad6695b95ab4068aac862a2490c"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/runtime_parameters.json",
+        "bytes": 868605,
+        "etag": "\"54f5a2f3a849ae0a94dedb2a96e76c3b\"",
+        "modified": "Wed, 28 Oct 2026 17:39:25 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "5c8bcaf0005b9ea32ca80d1fc09a20e0e9940e0796fb3cb7e133238281f77ffb"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json",
+        "bytes": 994,
+        "etag": "\"a3a8186833e0eea087f1b9466bf0e659\"",
+        "modified": "Wed, 28 Oct 2026 17:58:33 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "76d075715d868807798c3769ec53a956030aaac7c6858a31cfb3769e40bb04c4"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/runtime_parameters.json",
+        "bytes": 868605,
+        "etag": "\"8f37023d1661466edee677d1a9b8b8be\"",
+        "modified": "Wed, 28 Oct 2026 17:58:29 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ee1d34a84e644d87e70c58caaf31bb69d270c9ad0201e67e335fd5c49e51eb53"
+    }
+  ],
+  "created_utc": "2026-10-28T18:56:32.777113+00:00",
+  "lifecycle": "本轮已完成三日试跑的可再生准备载荷退役；保留事实、支持量、冻结参数、完整运行与验收证据。",
+  "execution_revision": "50bc05fa020b8e3aabe7c6b076c10533e39b2326",
+  "max_delete_bytes": 1153119129
+}

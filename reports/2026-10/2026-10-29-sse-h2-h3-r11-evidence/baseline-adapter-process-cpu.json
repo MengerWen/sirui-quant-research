@@ -1,0 +1,26 @@
+{
+  "kernel": {
+    "reconstruction": 66.0677648710001,
+    "facts": 9.795389412999953,
+    "prestate": 118.65938178199976,
+    "input_construction": 347.1779739819999,
+    "input_construction.source_and_births": 56.52264374499999,
+    "input_construction.public_events": 70.61292796699965,
+    "input_construction.public_states": 31.53880169400011,
+    "input_construction.lifecycle": 100.78854843499995,
+    "input_construction.public_fields": 59.99946857999997,
+    "input_construction.qualification": 27.68602619699997
+  },
+  "structural": {
+    "reconstruction": 63.43293828500016,
+    "facts": 9.529020504000133,
+    "prestate": 140.9288522949999,
+    "input_construction": 342.23734406099993,
+    "input_construction.source_and_births": 39.84189762399989,
+    "input_construction.public_events": 57.28821827599998,
+    "input_construction.public_states": 37.32741872700021,
+    "input_construction.lifecycle": 96.29173446799942,
+    "input_construction.public_fields": 84.09675302699992,
+    "input_construction.qualification": 27.36099959799993
+  }
+}

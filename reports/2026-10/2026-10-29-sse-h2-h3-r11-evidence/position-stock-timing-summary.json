@@ -1,0 +1,34 @@
+{
+  "r11-f16-r01": {
+    "kernel": {
+      "cpu_seconds": 876.5537430449999,
+      "normalize_seconds": 74.84817072749138,
+      "public_input_seconds": 535.6078974027187,
+      "structural_collect_seconds": 0,
+      "d9_seconds": 0
+    },
+    "structural": {
+      "cpu_seconds": 1539.517397174995,
+      "normalize_seconds": 73.11768390610814,
+      "public_input_seconds": 568.9877018872648,
+      "structural_collect_seconds": 785.1482014711946,
+      "d9_seconds": 84.06816676259041
+    }
+  },
+  "r11-position-r01": {
+    "kernel": {
+      "cpu_seconds": 841.9487803810022,
+      "normalize_seconds": 71.55922413058579,
+      "public_input_seconds": 511.7926418725401,
+      "structural_collect_seconds": 0,
+      "d9_seconds": 0
+    },
+    "structural": {
+      "cpu_seconds": 1496.8835514279976,
+      "normalize_seconds": 71.64909738861024,
+      "public_input_seconds": 554.3074549436569,
+      "structural_collect_seconds": 764.857582449913,
+      "d9_seconds": 78.4289416950196
+    }
+  }
+}

@@ -1,0 +1,2173 @@
+{
+  "schema": "wangly-s3-cleanup-v1",
+  "bucket": "wenjie",
+  "allowed_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/"
+  ],
+  "cleanup_batch": "primary",
+  "protected_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/f40/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/f40/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/f40/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/f40/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/f40/"
+  ],
+  "entries": [
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+        "bytes": 84167363,
+        "etag": "\"0bdb812612258ff01e785647473af80c\"",
+        "modified": "Wed, 28 Oct 2026 16:28:54 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c318071aa889b9875d87555a16dd8efb98b596b035ab15023de3d16d8a2b51be",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01-comparison.json",
+          "bytes": 2293,
+          "etag": "\"22532ceede72c6165ad43740f101cd85\"",
+          "modified": "Wed, 28 Oct 2026 16:34:20 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/daily_supports/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+        "bytes": 129298709,
+        "etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+        "modified": "Wed, 28 Oct 2026 16:29:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "936320be446de8f57c65d4f0a48c2998bb3f7dfd114bd9167ae10556a4853417",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01-comparison.json",
+          "bytes": 2293,
+          "etag": "\"22532ceede72c6165ad43740f101cd85\"",
+          "modified": "Wed, 28 Oct 2026 16:34:20 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/daily_supports/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+        "bytes": 180078711,
+        "etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+        "modified": "Wed, 28 Oct 2026 16:29:10 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3323db4dcbea98ec6c9624545743d694d8c6579850888a586535607fdf618bfc",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01-comparison.json",
+          "bytes": 2293,
+          "etag": "\"22532ceede72c6165ad43740f101cd85\"",
+          "modified": "Wed, 28 Oct 2026 16:34:20 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/daily_supports/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/structural/2024-02-22/day_pack.arrow",
+        "bytes": 47447250,
+        "etag": "\"da0443126139b955825b60424ce4eaf3\"",
+        "modified": "Wed, 28 Oct 2026 16:28:51 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "20db0b542d36c56eef560fb918555e3b2263eac630b238e2de8e80d0e62a27c3",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01-comparison.json",
+          "bytes": 2293,
+          "etag": "\"22532ceede72c6165ad43740f101cd85\"",
+          "modified": "Wed, 28 Oct 2026 16:34:20 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/structural/2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/structural/2025-02-10/day_pack.arrow",
+        "bytes": 65958154,
+        "etag": "\"9bf988abe40b13c14de66e21c1fede98\"",
+        "modified": "Wed, 28 Oct 2026 16:28:59 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e8109ea69c5ffce90d8651a25a18e1d44b473aa557d9e95303822f19e54f3a3d",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01-comparison.json",
+          "bytes": 2293,
+          "etag": "\"22532ceede72c6165ad43740f101cd85\"",
+          "modified": "Wed, 28 Oct 2026 16:34:20 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/structural/2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/structural/2026-06-10/day_pack.arrow",
+        "bytes": 95095482,
+        "etag": "\"d3591ba9cf96cf8f8090bee6108c6ed9\"",
+        "modified": "Wed, 28 Oct 2026 16:29:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "25de5a694e9b168eedae316e6721f4d6fd97b288ff4ec74ce39d97553ba1626e",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01-comparison.json",
+          "bytes": 2293,
+          "etag": "\"22532ceede72c6165ad43740f101cd85\"",
+          "modified": "Wed, 28 Oct 2026 16:34:20 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/structural/2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+        "bytes": 84167363,
+        "etag": "\"0bdb812612258ff01e785647473af80c\"",
+        "modified": "Wed, 28 Oct 2026 16:51:38 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c318071aa889b9875d87555a16dd8efb98b596b035ab15023de3d16d8a2b51be",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01-comparison.json",
+          "bytes": 2298,
+          "etag": "\"db4dfa2a41957300a7039fc5d3463055\"",
+          "modified": "Wed, 28 Oct 2026 16:55:31 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/daily_supports/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+        "bytes": 129298709,
+        "etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+        "modified": "Wed, 28 Oct 2026 16:51:40 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "936320be446de8f57c65d4f0a48c2998bb3f7dfd114bd9167ae10556a4853417",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01-comparison.json",
+          "bytes": 2298,
+          "etag": "\"db4dfa2a41957300a7039fc5d3463055\"",
+          "modified": "Wed, 28 Oct 2026 16:55:31 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/daily_supports/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+        "bytes": 180078711,
+        "etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+        "modified": "Wed, 28 Oct 2026 16:51:50 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3323db4dcbea98ec6c9624545743d694d8c6579850888a586535607fdf618bfc",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01-comparison.json",
+          "bytes": 2298,
+          "etag": "\"db4dfa2a41957300a7039fc5d3463055\"",
+          "modified": "Wed, 28 Oct 2026 16:55:31 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/daily_supports/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/structural/2024-02-22/day_pack.arrow",
+        "bytes": 47447250,
+        "etag": "\"8d3ace0a4e71d477fcbb6c5db1ed5657\"",
+        "modified": "Wed, 28 Oct 2026 16:51:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c34e8d87bfd4211aec529a88cb12af101a42fe341e3b710de7c3559a02d3db1c",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01-comparison.json",
+          "bytes": 2298,
+          "etag": "\"db4dfa2a41957300a7039fc5d3463055\"",
+          "modified": "Wed, 28 Oct 2026 16:55:31 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/structural/2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/structural/2025-02-10/day_pack.arrow",
+        "bytes": 65958154,
+        "etag": "\"1783ff6304aef790c1aa6dc8f93f9fbe\"",
+        "modified": "Wed, 28 Oct 2026 16:51:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0c428814c6c27caa896346abfa94ebe07f53f5a6aa375de6588aa01cdcbfa34a",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01-comparison.json",
+          "bytes": 2298,
+          "etag": "\"db4dfa2a41957300a7039fc5d3463055\"",
+          "modified": "Wed, 28 Oct 2026 16:55:31 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/structural/2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/structural/2026-06-10/day_pack.arrow",
+        "bytes": 95095482,
+        "etag": "\"5800b88e55ec494123b0be4c25990724\"",
+        "modified": "Wed, 28 Oct 2026 16:51:43 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "5be837395218b96a4a84e05d6437e280b3d7dbe2cd75de076a661bf788575073",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01-comparison.json",
+          "bytes": 2298,
+          "etag": "\"db4dfa2a41957300a7039fc5d3463055\"",
+          "modified": "Wed, 28 Oct 2026 16:55:31 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/structural/2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+        "bytes": 84167363,
+        "etag": "\"0bdb812612258ff01e785647473af80c\"",
+        "modified": "Wed, 28 Oct 2026 17:06:26 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c318071aa889b9875d87555a16dd8efb98b596b035ab15023de3d16d8a2b51be",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01-comparison.json",
+          "bytes": 2296,
+          "etag": "\"ada1e2c0bd3020f6c31e1ac404234d8b\"",
+          "modified": "Wed, 28 Oct 2026 17:10:17 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/daily_supports/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+        "bytes": 129298709,
+        "etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+        "modified": "Wed, 28 Oct 2026 17:06:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "936320be446de8f57c65d4f0a48c2998bb3f7dfd114bd9167ae10556a4853417",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01-comparison.json",
+          "bytes": 2296,
+          "etag": "\"ada1e2c0bd3020f6c31e1ac404234d8b\"",
+          "modified": "Wed, 28 Oct 2026 17:10:17 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/daily_supports/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+        "bytes": 180078711,
+        "etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+        "modified": "Wed, 28 Oct 2026 17:06:29 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3323db4dcbea98ec6c9624545743d694d8c6579850888a586535607fdf618bfc",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01-comparison.json",
+          "bytes": 2296,
+          "etag": "\"ada1e2c0bd3020f6c31e1ac404234d8b\"",
+          "modified": "Wed, 28 Oct 2026 17:10:17 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/daily_supports/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/structural/2024-02-22/day_pack.arrow",
+        "bytes": 47447250,
+        "etag": "\"e3b1d29296ba161743fd0abcfececcef\"",
+        "modified": "Wed, 28 Oct 2026 17:06:20 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "5cb25af40d1d1fdcfb6b3cdb5a5ee057252fdca9edeababf91229fee6b0acd67",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01-comparison.json",
+          "bytes": 2296,
+          "etag": "\"ada1e2c0bd3020f6c31e1ac404234d8b\"",
+          "modified": "Wed, 28 Oct 2026 17:10:17 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/structural/2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/structural/2025-02-10/day_pack.arrow",
+        "bytes": 65958154,
+        "etag": "\"c10c24af1b45884fc5f7e3b20a22b6cf\"",
+        "modified": "Wed, 28 Oct 2026 17:06:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ede55be6743e383934ff14caf59aa2e438912d2bc6b131c0308073694ce7152b",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01-comparison.json",
+          "bytes": 2296,
+          "etag": "\"ada1e2c0bd3020f6c31e1ac404234d8b\"",
+          "modified": "Wed, 28 Oct 2026 17:10:17 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/structural/2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/structural/2026-06-10/day_pack.arrow",
+        "bytes": 95095482,
+        "etag": "\"b7875e0dd59ba9caa6abaff9e691caf5\"",
+        "modified": "Wed, 28 Oct 2026 17:06:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "050f56d124d75dadfec356fd5c7ff1c8ddf4b661ac77a228b3b1ebd46751361f",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01-comparison.json",
+          "bytes": 2296,
+          "etag": "\"ada1e2c0bd3020f6c31e1ac404234d8b\"",
+          "modified": "Wed, 28 Oct 2026 17:10:17 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/structural/2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+        "bytes": 84167363,
+        "etag": "\"0bdb812612258ff01e785647473af80c\"",
+        "modified": "Wed, 28 Oct 2026 17:15:49 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c318071aa889b9875d87555a16dd8efb98b596b035ab15023de3d16d8a2b51be",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01-comparison.json",
+          "bytes": 2294,
+          "etag": "\"d31e7b1c557318ba5761c5629f552955\"",
+          "modified": "Wed, 28 Oct 2026 17:18:58 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/daily_supports/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+        "bytes": 129298709,
+        "etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+        "modified": "Wed, 28 Oct 2026 17:16:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "936320be446de8f57c65d4f0a48c2998bb3f7dfd114bd9167ae10556a4853417",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01-comparison.json",
+          "bytes": 2294,
+          "etag": "\"d31e7b1c557318ba5761c5629f552955\"",
+          "modified": "Wed, 28 Oct 2026 17:18:58 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/daily_supports/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+        "bytes": 180078711,
+        "etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+        "modified": "Wed, 28 Oct 2026 17:16:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3323db4dcbea98ec6c9624545743d694d8c6579850888a586535607fdf618bfc",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01-comparison.json",
+          "bytes": 2294,
+          "etag": "\"d31e7b1c557318ba5761c5629f552955\"",
+          "modified": "Wed, 28 Oct 2026 17:18:58 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/daily_supports/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/structural/2024-02-22/day_pack.arrow",
+        "bytes": 47447250,
+        "etag": "\"f32742080f610c3a16d0a6683ffa718a\"",
+        "modified": "Wed, 28 Oct 2026 17:15:47 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1b112fa10a05cc5841652e55aa455555921a4390d51afda355c85189642f90be",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01-comparison.json",
+          "bytes": 2294,
+          "etag": "\"d31e7b1c557318ba5761c5629f552955\"",
+          "modified": "Wed, 28 Oct 2026 17:18:58 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/structural/2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/structural/2025-02-10/day_pack.arrow",
+        "bytes": 65958154,
+        "etag": "\"7dd25085c8f0ac575bd11221ccddc258\"",
+        "modified": "Wed, 28 Oct 2026 17:16:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "109c1256a11ad8fe3becd65215705208b4e500eceb3b69cd950466eba8dab5ec",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01-comparison.json",
+          "bytes": 2294,
+          "etag": "\"d31e7b1c557318ba5761c5629f552955\"",
+          "modified": "Wed, 28 Oct 2026 17:18:58 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/structural/2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/structural/2026-06-10/day_pack.arrow",
+        "bytes": 95095482,
+        "etag": "\"35d60d3515ce69c8ed82ce23dc6bb5f6\"",
+        "modified": "Wed, 28 Oct 2026 17:16:07 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "702944b9b05159d8b62145815e388a1fbbb1d6a425adaab8f1ab1736b488a269",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01-comparison.json",
+          "bytes": 2294,
+          "etag": "\"d31e7b1c557318ba5761c5629f552955\"",
+          "modified": "Wed, 28 Oct 2026 17:18:58 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/structural/2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+        "bytes": 84167363,
+        "etag": "\"0bdb812612258ff01e785647473af80c\"",
+        "modified": "Wed, 28 Oct 2026 17:37:57 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c318071aa889b9875d87555a16dd8efb98b596b035ab15023de3d16d8a2b51be",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02-comparison.json",
+          "bytes": 2294,
+          "etag": "\"947b3c13c641cc64ccb26b18a3a0e33a\"",
+          "modified": "Wed, 28 Oct 2026 17:42:57 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/daily_supports/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+        "bytes": 129298709,
+        "etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+        "modified": "Wed, 28 Oct 2026 17:38:08 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "936320be446de8f57c65d4f0a48c2998bb3f7dfd114bd9167ae10556a4853417",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02-comparison.json",
+          "bytes": 2294,
+          "etag": "\"947b3c13c641cc64ccb26b18a3a0e33a\"",
+          "modified": "Wed, 28 Oct 2026 17:42:57 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/daily_supports/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+        "bytes": 180078711,
+        "etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+        "modified": "Wed, 28 Oct 2026 17:38:08 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3323db4dcbea98ec6c9624545743d694d8c6579850888a586535607fdf618bfc",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02-comparison.json",
+          "bytes": 2294,
+          "etag": "\"947b3c13c641cc64ccb26b18a3a0e33a\"",
+          "modified": "Wed, 28 Oct 2026 17:42:57 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/daily_supports/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/structural/2024-02-22/day_pack.arrow",
+        "bytes": 47447250,
+        "etag": "\"e3ec6b3bce8272ee2a791b4f2f4cf957\"",
+        "modified": "Wed, 28 Oct 2026 17:37:56 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "867125136c9c74ef4a03ca8dba6b8b846f0b76795e6c3e1ce44826a044125e3a",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02-comparison.json",
+          "bytes": 2294,
+          "etag": "\"947b3c13c641cc64ccb26b18a3a0e33a\"",
+          "modified": "Wed, 28 Oct 2026 17:42:57 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/structural/2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/structural/2025-02-10/day_pack.arrow",
+        "bytes": 65958154,
+        "etag": "\"d41f36efc51878f12db67093e7eaa56c\"",
+        "modified": "Wed, 28 Oct 2026 17:38:04 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "4ee3a2f98cbbf4630c66fc5a812f4c2d8471b19566d8214150b9e3c265d5c3db",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02-comparison.json",
+          "bytes": 2294,
+          "etag": "\"947b3c13c641cc64ccb26b18a3a0e33a\"",
+          "modified": "Wed, 28 Oct 2026 17:42:57 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/structural/2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/structural/2026-06-10/day_pack.arrow",
+        "bytes": 95095482,
+        "etag": "\"fde83e6e645a103f0b4909838d422cc7\"",
+        "modified": "Wed, 28 Oct 2026 17:38:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "4507dff92da6e72afa08ce7f02c490ac4dc52803af0a2045335439a940892a53",
+      "classification": "obsolete",
+      "reason": "本版18项逐位检查通过；后续回归使用保留的Python参照，不再复跑此版中间载荷",
+      "proof": {
+        "comparison": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02-comparison.json",
+          "bytes": 2294,
+          "etag": "\"947b3c13c641cc64ccb26b18a3a0e33a\"",
+          "modified": "Wed, 28 Oct 2026 17:42:57 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "reference": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "retained_latest": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/structural/2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    }
+  ],
+  "retained": [
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01-comparison.json",
+        "bytes": 2293,
+        "etag": "\"22532ceede72c6165ad43740f101cd85\"",
+        "modified": "Wed, 28 Oct 2026 16:34:20 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a52ef603f9136cd216a9ef69b50265dc544939191779f3e62cb20e4278946270"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/COMPLETE.json",
+        "bytes": 993,
+        "etag": "\"c2dd99d8bba445bb61fd5942429f7d94\"",
+        "modified": "Wed, 28 Oct 2026 16:30:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e088385623aef45d91f688a05e944276a66a52b0bfeaf272028fa0bfa9de1762"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/FROZEN_KERNEL_SCALE_BUNDLE.json",
+        "bytes": 3573,
+        "etag": "\"28fe852db30c81a73fb37c1515314b3f\"",
+        "modified": "Wed, 28 Oct 2026 16:26:54 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "101bf339d9a704f0b3a3a6c9e52ebe8890543fcde21cef4b93a068965ac9eb12"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/runtime_parameters.json",
+        "bytes": 868601,
+        "etag": "\"5753c36ab33cfe24d7272af4b13a200c\"",
+        "modified": "Wed, 28 Oct 2026 16:30:33 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "f57859c0108614df24498f0a8cb476e1f02b1744acce314e7277856c35716faa"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01-comparison.json",
+        "bytes": 2298,
+        "etag": "\"db4dfa2a41957300a7039fc5d3463055\"",
+        "modified": "Wed, 28 Oct 2026 16:55:31 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "928d549f61d7857ac545116856df0c3f95bf0568ecbf17d74a4c1a14f0d615ce"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/COMPLETE.json",
+        "bytes": 992,
+        "etag": "\"ad5107ec943e62c78786bd19597ac7bb\"",
+        "modified": "Wed, 28 Oct 2026 16:53:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ce3ddb61a0a2437d2f2133f2a1915013ea41fedd28d7f56aad92b14791b73799"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/FROZEN_KERNEL_SCALE_BUNDLE.json",
+        "bytes": 3573,
+        "etag": "\"27fe700eb9326648b32f333220883905\"",
+        "modified": "Wed, 28 Oct 2026 16:49:29 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "38f8e8eba05936fc84daccd1ab9b608a451d96cd0c3aa1b0dc6c0665c5ad0ed1"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/runtime_parameters.json",
+        "bytes": 868621,
+        "etag": "\"d177f47e96d9df40eb822eff23f0ec86\"",
+        "modified": "Wed, 28 Oct 2026 16:53:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "35aa0bc33e511ed3ddcac5632e2ee0bc8dab20112fad89456151b6f901393c00"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01-comparison.json",
+        "bytes": 2296,
+        "etag": "\"ada1e2c0bd3020f6c31e1ac404234d8b\"",
+        "modified": "Wed, 28 Oct 2026 17:10:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "8adbfc69c27bf6c12542c50d034efb6270d9fe3212c2d1f1a249f2b03434b49b"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/COMPLETE.json",
+        "bytes": 989,
+        "etag": "\"acd04dbe82d972d8c7716c782897d7f4\"",
+        "modified": "Wed, 28 Oct 2026 17:08:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6f0d28b16024c495b19d5b8347a6bfa860d2fcb152fcbc3b5ad660e3e5ad3de9"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/FROZEN_KERNEL_SCALE_BUNDLE.json",
+        "bytes": 3573,
+        "etag": "\"eaa970530eca6391c10c379913d28ed2\"",
+        "modified": "Wed, 28 Oct 2026 17:04:08 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7df568e14940369bb07bebbe98af0f712c304245bf94ae9a9f5f939323663e4a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/runtime_parameters.json",
+        "bytes": 868613,
+        "etag": "\"93acb31905aba039c02ee9c0f6e41e68\"",
+        "modified": "Wed, 28 Oct 2026 17:08:13 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "33b5780aefce3cd92870fe2a46ce31ab14a105c8112a3ff330fb92d816bd9882"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01-comparison.json",
+        "bytes": 2294,
+        "etag": "\"d31e7b1c557318ba5761c5629f552955\"",
+        "modified": "Wed, 28 Oct 2026 17:18:58 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "20af89d73d89ba1bc2c538af515a96bb37bb18c7636328ea53c1432b0028014e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/COMPLETE.json",
+        "bytes": 987,
+        "etag": "\"71ef953eab10c89ed99b66e1e608d2cd\"",
+        "modified": "Wed, 28 Oct 2026 17:17:25 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "5efef7066985a8a8069530deea6ca38cc561235846136cb4c4600f36a2dbd884"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/FROZEN_KERNEL_SCALE_BUNDLE.json",
+        "bytes": 3573,
+        "etag": "\"b35af8e1d53d6d8cd5acce8de7a3d0cd\"",
+        "modified": "Wed, 28 Oct 2026 17:14:02 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "f8e0f6fef243af1326d51864cbac0835a7099e4815ccf2d0192024201dc3e1ff"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-page-r01/runtime_parameters.json",
+        "bytes": 868605,
+        "etag": "\"5cbb2c9dd4eb959ff8184fee4c415ad7\"",
+        "modified": "Wed, 28 Oct 2026 17:17:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "13a7e1349ea11d555eb36da66d852968c2feaa0a1ca3c1c4318039ee40f8cffc"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02-comparison.json",
+        "bytes": 2294,
+        "etag": "\"947b3c13c641cc64ccb26b18a3a0e33a\"",
+        "modified": "Wed, 28 Oct 2026 17:42:57 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c87d5b90376aba2f5ddb2aef45a3174b080bc845a443b7ccc86bf44c2a64654f"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/COMPLETE.json",
+        "bytes": 988,
+        "etag": "\"d4f654a0d08b210e19725c0cd75c4253\"",
+        "modified": "Wed, 28 Oct 2026 17:39:28 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b82917fd4443ad2e14cd76c4267a4d104c826ad6695b95ab4068aac862a2490c"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/FROZEN_KERNEL_SCALE_BUNDLE.json",
+        "bytes": 3573,
+        "etag": "\"dc2f53de89803a5e0b3d6614ba19def3\"",
+        "modified": "Wed, 28 Oct 2026 17:36:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3d1b351868ea98698b5c8e3e9f69479a27ed6c16dc9900e46812ed737967f761"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-thin-r02/runtime_parameters.json",
+        "bytes": 868605,
+        "etag": "\"54f5a2f3a849ae0a94dedb2a96e76c3b\"",
+        "modified": "Wed, 28 Oct 2026 17:39:25 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "5c8bcaf0005b9ea32ca80d1fc09a20e0e9940e0796fb3cb7e133238281f77ffb"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+        "bytes": 84167363,
+        "etag": "\"0bdb812612258ff01e785647473af80c\"",
+        "modified": "Wed, 28 Oct 2026 16:05:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c318071aa889b9875d87555a16dd8efb98b596b035ab15023de3d16d8a2b51be"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+        "bytes": 129298709,
+        "etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+        "modified": "Wed, 28 Oct 2026 16:05:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "936320be446de8f57c65d4f0a48c2998bb3f7dfd114bd9167ae10556a4853417"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+        "bytes": 180078711,
+        "etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+        "modified": "Wed, 28 Oct 2026 16:05:27 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3323db4dcbea98ec6c9624545743d694d8c6579850888a586535607fdf618bfc"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+        "bytes": 84167363,
+        "etag": "\"0bdb812612258ff01e785647473af80c\"",
+        "modified": "Wed, 28 Oct 2026 17:57:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c318071aa889b9875d87555a16dd8efb98b596b035ab15023de3d16d8a2b51be"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+        "bytes": 129298709,
+        "etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+        "modified": "Wed, 28 Oct 2026 17:57:13 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "936320be446de8f57c65d4f0a48c2998bb3f7dfd114bd9167ae10556a4853417"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+        "bytes": 180078711,
+        "etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+        "modified": "Wed, 28 Oct 2026 17:57:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3323db4dcbea98ec6c9624545743d694d8c6579850888a586535607fdf618bfc"
+    }
+  ],
+  "created_utc": "2026-10-28T19:07:36.794198+00:00",
+  "lifecycle": "完成逐位比较的中间版派生事实与结构日包退役；保留 Python 参照、当前借核版、冻结参数、各阶段支持与科学计数。",
+  "execution_revision": "50bc05fa020b8e3aabe7c6b076c10533e39b2326",
+  "max_delete_bytes": 3010228345
+}

@@ -1,0 +1,167 @@
+{
+  "plan_sha256": "99d587d96cc3476975f149dab402a8cd72f053b4e901ebb6c7e79e4788ab8f3e",
+  "started_utc": "2026-10-28T17:27:05.678887+00:00",
+  "removed": [
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+      "bytes": 62756217,
+      "sha256": "16a086400af93fc5e6613587f3b2e25d1b153b2af685abee6fe8f0c2e5430129",
+      "retained_source": null,
+      "reason": "Completed bounded comparison; prepared episodes are rebuildable from retained compact facts",
+      "proof": {
+        "complete_sha256": "0b4b67663eba5b270bb3f49c1666530a360472322981313207d55a6757575098",
+        "comparison_sha256": "c76af53775f9c1f3f20d41e98335c0c9f30a4479351f9b13d4ecb8626e99e5e4",
+        "prepared_archive_sha256": "16a086400af93fc5e6613587f3b2e25d1b153b2af685abee6fe8f0c2e5430129",
+        "retained_compact_facts": true
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+      "bytes": 94046553,
+      "sha256": "7c25de593cee1fcad7cca6f7af27f06f7ebb9e5a80f4ef48cf06780843a9f994",
+      "retained_source": null,
+      "reason": "Completed bounded comparison; prepared episodes are rebuildable from retained compact facts",
+      "proof": {
+        "complete_sha256": "0b4b67663eba5b270bb3f49c1666530a360472322981313207d55a6757575098",
+        "comparison_sha256": "c76af53775f9c1f3f20d41e98335c0c9f30a4479351f9b13d4ecb8626e99e5e4",
+        "prepared_archive_sha256": "7c25de593cee1fcad7cca6f7af27f06f7ebb9e5a80f4ef48cf06780843a9f994",
+        "retained_compact_facts": true
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+      "bytes": 131402424,
+      "sha256": "edbb4a4ddfbcefe437ba1bdd44c2f644c3ae571a48a0bbd66edb6c3c8b082562",
+      "retained_source": null,
+      "reason": "Completed bounded comparison; prepared episodes are rebuildable from retained compact facts",
+      "proof": {
+        "complete_sha256": "0b4b67663eba5b270bb3f49c1666530a360472322981313207d55a6757575098",
+        "comparison_sha256": "c76af53775f9c1f3f20d41e98335c0c9f30a4479351f9b13d4ecb8626e99e5e4",
+        "prepared_archive_sha256": "edbb4a4ddfbcefe437ba1bdd44c2f644c3ae571a48a0bbd66edb6c3c8b082562",
+        "retained_compact_facts": true
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+      "bytes": 62730987,
+      "sha256": "8827238304fc20fa25a14d403110af012e0e6b4d579922d0ba3790dd11229682",
+      "retained_source": null,
+      "reason": "Completed bounded comparison; prepared episodes are rebuildable from retained compact facts",
+      "proof": {
+        "complete_sha256": "5fa09a8eb9f75dbc5042f2d0f56d7adbdff0100e37ea255a123e941db90a5c6f",
+        "comparison_sha256": "36a7417f9a1e23e5bde57703ba9e70cd38aa99427649d369b499dfc80eab616a",
+        "prepared_archive_sha256": "8827238304fc20fa25a14d403110af012e0e6b4d579922d0ba3790dd11229682",
+        "retained_compact_facts": true
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+      "bytes": 94219623,
+      "sha256": "97534bf3ab5e0794786eaf575aae1974f45666a3be2b272da2505348acfab85d",
+      "retained_source": null,
+      "reason": "Completed bounded comparison; prepared episodes are rebuildable from retained compact facts",
+      "proof": {
+        "complete_sha256": "5fa09a8eb9f75dbc5042f2d0f56d7adbdff0100e37ea255a123e941db90a5c6f",
+        "comparison_sha256": "36a7417f9a1e23e5bde57703ba9e70cd38aa99427649d369b499dfc80eab616a",
+        "prepared_archive_sha256": "97534bf3ab5e0794786eaf575aae1974f45666a3be2b272da2505348acfab85d",
+        "retained_compact_facts": true
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+      "bytes": 131678456,
+      "sha256": "34c55494dc12b4eb8c8e8262a223f40f502ee39a7014e08269a67cbdc7990979",
+      "retained_source": null,
+      "reason": "Completed bounded comparison; prepared episodes are rebuildable from retained compact facts",
+      "proof": {
+        "complete_sha256": "5fa09a8eb9f75dbc5042f2d0f56d7adbdff0100e37ea255a123e941db90a5c6f",
+        "comparison_sha256": "36a7417f9a1e23e5bde57703ba9e70cd38aa99427649d369b499dfc80eab616a",
+        "prepared_archive_sha256": "34c55494dc12b4eb8c8e8262a223f40f502ee39a7014e08269a67cbdc7990979",
+        "retained_compact_facts": true
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+      "bytes": 62727435,
+      "sha256": "599a7104a6de444f5edabad8a7746042e7ed3723bb4055ca85802da90e80dc7f",
+      "retained_source": null,
+      "reason": "Completed bounded comparison; prepared episodes are rebuildable from retained compact facts",
+      "proof": {
+        "complete_sha256": "fea4860bff12536a2cb8341948f80a3072567d06210822d90ec6f8e3b579045f",
+        "comparison_sha256": "ca21267b595b43b08de2e866f20851972486fb5c9016af5cbc06c35ba4437617",
+        "prepared_archive_sha256": "599a7104a6de444f5edabad8a7746042e7ed3723bb4055ca85802da90e80dc7f",
+        "retained_compact_facts": true
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+      "bytes": 94207126,
+      "sha256": "1be34e02cb7dfa465ab2e0a547ac0210cb180eab0bd933e0e1eaab5925a2962c",
+      "retained_source": null,
+      "reason": "Completed bounded comparison; prepared episodes are rebuildable from retained compact facts",
+      "proof": {
+        "complete_sha256": "fea4860bff12536a2cb8341948f80a3072567d06210822d90ec6f8e3b579045f",
+        "comparison_sha256": "ca21267b595b43b08de2e866f20851972486fb5c9016af5cbc06c35ba4437617",
+        "prepared_archive_sha256": "1be34e02cb7dfa465ab2e0a547ac0210cb180eab0bd933e0e1eaab5925a2962c",
+        "retained_compact_facts": true
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-position-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+      "bytes": 131509223,
+      "sha256": "c0ea6d44bb04e285bdfcac4bb8575bc598b0daefb907377153582a6dd90291ea",
+      "retained_source": null,
+      "reason": "Completed bounded comparison; prepared episodes are rebuildable from retained compact facts",
+      "proof": {
+        "complete_sha256": "fea4860bff12536a2cb8341948f80a3072567d06210822d90ec6f8e3b579045f",
+        "comparison_sha256": "ca21267b595b43b08de2e866f20851972486fb5c9016af5cbc06c35ba4437617",
+        "prepared_archive_sha256": "c0ea6d44bb04e285bdfcac4bb8575bc598b0daefb907377153582a6dd90291ea",
+        "retained_compact_facts": true
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+      "bytes": 62718161,
+      "sha256": "539c783a47fbfff423754aa5810cae7c8efef42c3bc7b1230cc786611cb99a1a",
+      "retained_source": null,
+      "reason": "Completed bounded comparison; prepared episodes are rebuildable from retained compact facts",
+      "proof": {
+        "complete_sha256": "d3686e1d680061daf3546f41aef8544ac7fe2d81357c408ee6049aefa63b07ae",
+        "comparison_sha256": "cf3ce57c86ea9918e00f5576c54c0828b8f69d55078f1e4bd811c1cae594549c",
+        "prepared_archive_sha256": "539c783a47fbfff423754aa5810cae7c8efef42c3bc7b1230cc786611cb99a1a",
+        "retained_compact_facts": true
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+      "bytes": 94140248,
+      "sha256": "124eaba1f6250fa91e7796286bd12ff48010d3c4734f8c85664a0d514780f5c0",
+      "retained_source": null,
+      "reason": "Completed bounded comparison; prepared episodes are rebuildable from retained compact facts",
+      "proof": {
+        "complete_sha256": "d3686e1d680061daf3546f41aef8544ac7fe2d81357c408ee6049aefa63b07ae",
+        "comparison_sha256": "cf3ce57c86ea9918e00f5576c54c0828b8f69d55078f1e4bd811c1cae594549c",
+        "prepared_archive_sha256": "124eaba1f6250fa91e7796286bd12ff48010d3c4734f8c85664a0d514780f5c0",
+        "retained_compact_facts": true
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+      "bytes": 131710374,
+      "sha256": "9dff14728b1deea68f7278812a1982a4a7ef309f9873afa95a8d2bb54ccd88db",
+      "retained_source": null,
+      "reason": "Completed bounded comparison; prepared episodes are rebuildable from retained compact facts",
+      "proof": {
+        "complete_sha256": "d3686e1d680061daf3546f41aef8544ac7fe2d81357c408ee6049aefa63b07ae",
+        "comparison_sha256": "cf3ce57c86ea9918e00f5576c54c0828b8f69d55078f1e4bd811c1cae594549c",
+        "prepared_archive_sha256": "9dff14728b1deea68f7278812a1982a4a7ef309f9873afa95a8d2bb54ccd88db",
+        "retained_compact_facts": true
+      }
+    }
+  ],
+  "prepared": null,
+  "complete": true,
+  "removed_bytes": 1153846827,
+  "completed_utc": "2026-10-28T17:27:16.450772+00:00",
+  "retained_verified_utc": "2026-10-28T17:27:18.098258+00:00"
+}

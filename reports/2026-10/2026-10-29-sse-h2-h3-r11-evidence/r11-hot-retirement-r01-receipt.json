@@ -1,0 +1,12 @@
+{
+  "plan_sha256": "9b71b5696d91e31d76e335d0ff9803bab78ddb874919e62a79cfd15e12235f40",
+  "complete": true,
+  "files": 18,
+  "removed_bytes": 441985470,
+  "retained_sources": [
+    "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl"
+  ],
+  "content_sha256": "eeff003e747319b14da7bf2d7b745c1ba04edfcd150052beb2e5b8e2f8f0b815"
+}

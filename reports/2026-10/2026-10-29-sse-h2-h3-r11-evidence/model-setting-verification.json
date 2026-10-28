@@ -1,0 +1,11 @@
+{
+  "source": "rollout-2026-10-28T23-50-01-01a18334-3e29-7713-b50f-09788916ab6e.jsonl",
+  "current": {
+    "timestamp": "2026-10-28T16:53:51.516Z",
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh",
+    "turn_id": "01a18336-6753-7c82-af0a-921bec4d3fbc"
+  },
+  "controlled_auxiliary_codex_calls": 0,
+  "translation_calls": 0
+}
