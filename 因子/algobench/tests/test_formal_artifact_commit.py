@@ -63,7 +63,7 @@ def test_native_controls_preserve_reader_contract_and_serializable_publication_s
 def test_native_controls_reject_foreign_namespace_before_client_access(tmp_path):
     from algobench.prescreen_runtime import ObjectPublication
     publisher = ObjectPublication(str(tmp_path), "company/bucket", native_control_reads=True)
-    with pytest.raises(ValueError, match="canonical wangly"):
+    with pytest.raises(ValueError, match="canonical server"):
         publisher.read_json(tmp_path / "record.json")
     with pytest.raises(ValueError, match="boolean"):
         ObjectPublication(str(tmp_path), "company/bucket", native_control_reads="true")
@@ -71,7 +71,8 @@ def test_native_controls_reject_foreign_namespace_before_client_access(tmp_path)
 
 @pytest.mark.parametrize('suffix,content_type', [('.json', 'application/json'),
     ('.jsonl', 'application/x-ndjson'), ('.log', 'text/plain')])
-def test_native_control_publication_preserves_bytes_and_owned_object_metadata(tmp_path, monkeypatch, suffix, content_type):
+@pytest.mark.parametrize('bucket',['wenjie','wangly'])
+def test_native_control_publication_preserves_bytes_and_owned_object_metadata(tmp_path, monkeypatch, suffix, content_type,bucket):
     import io
     import stat
     from contextlib import contextmanager
@@ -86,7 +87,7 @@ def test_native_control_publication_preserves_bytes_and_owned_object_metadata(tm
             calls.append((method, path, kwargs))
             yield io.BytesIO(b"")
 
-    publication = module.ObjectPublication(str(tmp_path), "sirui-wangly/wangly", native_control_reads=True)
+    publication = module.ObjectPublication(str(tmp_path), "alias/"+bucket, native_control_reads=True)
     reader = module._ObjectControlReader(publication, Objects())
     monkeypatch.setattr(module.ObjectPublication, "_native_reader", lambda self: reader)
     monkeypatch.setattr(module.subprocess, 'run', lambda *a, **k: pytest.fail('有界控制文件复用原生PUT'))
@@ -95,7 +96,7 @@ def test_native_control_publication_preserves_bytes_and_owned_object_metadata(tm
     target = tmp_path / ('outputs/sirui/day/receipt'+suffix)
     publication.upload(source, target)
     method, path, kwargs = calls.pop()
-    assert (method, path, kwargs["data"]) == ("PUT", '/wangly/outputs/sirui/day/receipt'+suffix, source.read_bytes())
+    assert (method, path, kwargs["data"]) == ("PUT", '/'+bucket+'/outputs/sirui/day/receipt'+suffix, source.read_bytes())
     assert kwargs["headers"] == {"Content-Type": content_type, "x-amz-meta-uid": "123",
         "x-amz-meta-gid": "456", "x-amz-meta-mode": str(stat.S_IFREG | 0o600)}
     source.write_bytes(b"x" * (4 * 1024**2 + 1))
@@ -121,7 +122,7 @@ def test_native_control_reader_uses_publication_mapping_for_all_bound_inputs(tmp
         def hash(self, identity):
             return "sha:" + identity["key"]
     monkeypatch.setitem(sys.modules, "cleanup_precheck_prediction_exports", SimpleNamespace(
-        read_document=lambda objects, identity: ({"key": identity["key"]}, "digest")))
+        read_document=lambda objects, identity,**kwargs: ({"key": identity["key"]}, "digest")))
     monkeypatch.setitem(sys.modules, "cleanup_wangly_s3", SimpleNamespace(StorageError=StorageError))
     publication = ObjectPublication(str(tmp_path), "sirui-wangly/wangly")
     reader = _ObjectControlReader(publication, Objects())

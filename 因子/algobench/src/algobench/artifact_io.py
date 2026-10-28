@@ -84,7 +84,7 @@ class ObjectPublication:
         if os.name == "posix" and value.startswith("/home/wangly/hdd-store/"):
             return cls("/home/wangly/hdd-store", "sirui-wangly/wangly", native_control_reads=True)
         if os.name == "posix" and value.startswith("/home/wenjie/hdd-store/"):
-            return cls("/home/wenjie/hdd-store", "quota/wenjie")
+            return cls("/home/wenjie/hdd-store", "quota/wenjie", native_control_reads=True)
         return None
 
     def __post_init__(self):
@@ -98,11 +98,17 @@ class ObjectPublication:
 
     @lru_cache(maxsize=8)
     def _native_reader(self):
-        if (os.name != "posix" or self.mount_root != "/home/wangly/hdd-store"
-                or self.prefix != "sirui-wangly/wangly"):
-            raise ValueError("native object reads require the canonical wangly mount and bucket")
-        from cleanup_precheck_prediction_exports import VersioningObjects
-        return _ObjectControlReader(self, VersioningObjects())
+        if os.name != "posix":
+            raise ValueError("native object reads require a canonical server mount and bucket")
+        if (self.mount_root,self.prefix)==("/home/wangly/hdd-store","sirui-wangly/wangly"):
+            from cleanup_precheck_prediction_exports import VersioningObjects
+            objects=VersioningObjects()
+        elif (self.mount_root,self.prefix)==("/home/wenjie/hdd-store","quota/wenjie"):
+            from cleanup_s3_retired_trials import client
+            objects=client('wenjie')
+        else:
+            raise ValueError("native object reads require a canonical server mount and bucket")
+        return _ObjectControlReader(self,objects)
 
     def target(self, path):
         # 这里的路径标识对象键；命名空间校验不读取挂载缓存中的目录或符号链接。
@@ -176,7 +182,7 @@ class ObjectPublication:
                 if not 0 <= size <= maximum_bytes:
                     raise ValueError('object staging exceeds its component byte limit')
                 with destination.open('xb') as output:
-                    actual = (_parallel_object_sha256(reader.objects, identity, output=output)
+                    actual = (_parallel_object_sha256(reader.objects, identity, output=output,bucket=reader.bucket)
                         if size else reader.objects.hash(identity))
                 if actual != expected_sha256:
                     raise ValueError('staged object differs from its accepted content hash')
@@ -208,7 +214,7 @@ class ObjectPublication:
     def read_json(self, path, *, optional=False, with_sha256=False):
         """Read small control records directly, independent of mount caching."""
         compressed=Path(path).suffix=='.gz'
-        if self.native_control_reads and not compressed:
+        if self.native_control_reads:
             return self._native_reader().read_json(path, optional=optional, with_sha256=with_sha256)
         result = subprocess.run([self.executable, "cat", self.target(path)], stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL)
@@ -255,6 +261,7 @@ class _ObjectControlReader:
     """按发布器的桶映射读取，清理器的删除命名空间仍由清理器负责。"""
     def __init__(self, publication, objects):
         self.publication, self.objects = publication, objects
+        self.bucket=publication.prefix.split('/')[1]
         self._verified_documents = OrderedDict()
         self._documents_lock = Lock()
 
@@ -271,7 +278,7 @@ class _ObjectControlReader:
             data = handle.read(4 * 1024**2 + 1)
         if len(data) > 4 * 1024**2:
             raise ValueError("native control publication exceeds four MiB")
-        with self.objects.request("PUT", "/wangly/" + key, data=data,
+        with self.objects.request("PUT", "/"+self.bucket+"/" + key, data=data,
                 headers={"Content-Type": content_types[suffix], "x-amz-meta-uid": str(os.getuid()),
                     "x-amz-meta-gid": str(os.getgid()), "x-amz-meta-mode": str(stat.S_IFREG | 0o600)}) as response:
             response.read()
@@ -282,7 +289,7 @@ class _ObjectControlReader:
             return self._verified_document(identity, refresh=True)[1]
         if identity['bytes'] < 64 * 1024**2:
             return self.objects.hash(identity)
-        return _parallel_object_sha256(self.objects, identity)
+        return _parallel_object_sha256(self.objects, identity,bucket=self.bucket)
 
     def read_json(self, path, *, optional=False, with_sha256=False):
         from cleanup_precheck_prediction_exports import read_document
@@ -297,7 +304,8 @@ class _ObjectControlReader:
             document, digest = self._verified_document(identity)
             document = deepcopy(document)
         else:
-            document, digest = read_document(self.objects, identity)
+            document, digest = read_document(self.objects, identity,bucket=self.bucket,
+                compressed=Path(path).suffix=='.gz')
         return (document, digest) if with_sha256 else document
 
     def _verified_document(self, identity, *, refresh=False):
@@ -309,7 +317,8 @@ class _ObjectControlReader:
                 if key in self._verified_documents:
                     self._verified_documents.move_to_end(key)
                     return self._verified_documents[key]
-        value = read_document(self.objects, identity)
+        value = read_document(self.objects, identity,bucket=self.bucket,
+            compressed=Path(identity['key']).suffix=='.gz')
         if identity['bytes'] <= 256 * 1024:
             with self._documents_lock:
                 self._verified_documents[key] = value
@@ -319,9 +328,9 @@ class _ObjectControlReader:
         return value
 
 
-def _parallel_object_sha256(objects, identity, *, range_bytes=8 * 1024**2, workers=8, output=None):
+def _parallel_object_sha256(objects, identity, *, range_bytes=8 * 1024**2, workers=8, output=None,bucket='wangly'):
     """有界读取全部连续字节区间，依原顺序归约同一个完整SHA-256。"""
-    if range_bytes <= 0 or not 1 <= workers <= 16 or identity['bytes'] <= 0:
+    if range_bytes <= 0 or not 1 <= workers <= 16 or identity['bytes'] <= 0 or bucket not in {'wenjie','wangly'}:
         raise ValueError('object range hash requires positive bounded reads and workers')
     if objects.head(identity['key']) != identity:
         raise ValueError('object identity changed before complete range readback')
@@ -329,7 +338,7 @@ def _parallel_object_sha256(objects, identity, *, range_bytes=8 * 1024**2, worke
     def read(start):
         stop = min(total, start + range_bytes)
         headers = {'If-Match':identity['etag'], 'Range':f'bytes={start}-{stop-1}'}
-        with objects.request('GET', '/wangly/' + identity['key'], headers=headers) as response:
+        with objects.request('GET', '/'+bucket+'/' + identity['key'], headers=headers) as response:
             if (response.status != 206
                     or response.headers.get('Content-Range') != f'bytes {start}-{stop-1}/{total}'):
                 raise ValueError('complete object readback range differs from requested bytes')

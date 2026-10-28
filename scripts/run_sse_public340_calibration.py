@@ -496,7 +496,7 @@ def check_day_determinism(codes,baseline,resource_ledger=None):
 class Calibration:
     def __init__(self, args):
         self.a = args
-        self.pub = ObjectPublication(str(MOUNT), 'quota/wenjie')
+        self.pub = ObjectPublication(str(MOUNT), 'quota/wenjie',native_control_reads=True)
         self.a.control.mkdir(parents=True, exist_ok=True)
         self.a.hot.mkdir(parents=True, exist_ok=True)
         self.timings = []

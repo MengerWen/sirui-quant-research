@@ -15,9 +15,17 @@ def test_gzip_json_keeps_numbers_and_hashes_stored_bytes(tmp_path,monkeypatch,na
     from types import SimpleNamespace
     value={'id':2**54+1,'value':-0.,'missing':None,'text':'沪市'}
     encoded=gzip.compress(json.dumps(value,ensure_ascii=False).encode(),mtime=0)
-    publication=ObjectPublication(str(tmp_path),'company/bucket',native_control_reads=native)
+    from algobench.artifact_io import _ObjectControlReader
+    publication=ObjectPublication(str(tmp_path),'quota/wenjie',native_control_reads=native)
+    class Objects:
+        def head(self,key):return dict(key=key,bytes=len(encoded),etag='fixed')
+        def request(self,method,path,*,headers):
+            assert (method,path,headers)==('GET','/wenjie/day.json.gz',{'If-Match':'fixed'})
+            return io.BytesIO(encoded)
+    reader=_ObjectControlReader(publication,Objects())
+    monkeypatch.setattr(ObjectPublication,'_native_reader',lambda self:reader)
     def run(command,**kwargs):
-        assert command[-1]=='company/bucket/day.json.gz'
+        assert command[-1]=='quota/wenjie/day.json.gz'
         return SimpleNamespace(returncode=0,stdout=encoded)
     monkeypatch.setattr(subprocess,'run',run)
     observed,digest=publication.read_json(tmp_path/'day.json.gz',with_sha256=True)
@@ -25,7 +33,8 @@ def test_gzip_json_keeps_numbers_and_hashes_stored_bytes(tmp_path,monkeypatch,na
     assert digest==hashlib.sha256(encoded).hexdigest()
 
 
-def test_verified_control_reads_check_remote_identity_and_keep_return_values_independent(tmp_path):
+@pytest.mark.parametrize('bucket',['wenjie','wangly'])
+def test_verified_control_reads_check_remote_identity_and_keep_return_values_independent(tmp_path,bucket):
     import json
     from algobench.artifact_io import _ObjectControlReader
     class Objects:
@@ -34,11 +43,11 @@ def test_verified_control_reads_check_remote_identity_and_keep_return_values_ind
         def head(self, key):
             return dict(key=key, bytes=len(self.data), etag=hashlib.sha256(self.data).hexdigest())
         def request(self, method, path, *, headers):
-            assert method == 'GET' and headers['If-Match'] == self.head(path.split('/wangly/')[1])['etag']
+            assert method == 'GET' and headers['If-Match'] == self.head(path.split('/'+bucket+'/')[1])['etag']
             self.reads += 1
             return io.BytesIO(self.data)
     objects = Objects()
-    publication = ObjectPublication(str(tmp_path), 'sirui-wangly/wangly')
+    publication = ObjectPublication(str(tmp_path), 'alias/'+bucket)
     reader = _ObjectControlReader(publication, objects)
     path = tmp_path/'owned/control.json'
     digest = reader.readback_sha256(path)
@@ -80,7 +89,8 @@ def test_native_metadata_reads_size_and_direct_json_records_without_mount_probes
 
 
 @pytest.mark.parametrize('fault', [None, 'range', 'short', 'long', 'status', 'identity'])
-def test_parallel_readback_hashes_every_byte_in_order_and_rejects_transport_changes(fault):
+@pytest.mark.parametrize('bucket',['wenjie','wangly'])
+def test_parallel_readback_hashes_every_byte_in_order_and_rejects_transport_changes(fault,bucket):
     from algobench.artifact_io import _parallel_object_sha256
     import threading
     data = bytes(range(253)) * 31
@@ -100,16 +110,16 @@ def test_parallel_readback_hashes_every_byte_in_order_and_rejects_transport_chan
             assert key == identity['key']
             return {**identity, 'etag':'changed'} if fault == 'identity' and requests else dict(identity)
         def request(self, method, path, *, headers):
-            assert method == 'GET' and path == '/wangly/' + identity['key']
+            assert method == 'GET' and path == '/'+bucket+'/' + identity['key']
             assert headers['If-Match'] == identity['etag']
             start, end = map(int, headers['Range'].removeprefix('bytes=').split('-'))
             with lock:requests.append((start, end+1))
             return Response(start, end+1)
     if fault:
         with pytest.raises(ValueError, match='range|identity'):
-            _parallel_object_sha256(Objects(), identity, range_bytes=317, workers=4)
+            _parallel_object_sha256(Objects(), identity, range_bytes=317, workers=4,bucket=bucket)
     else:
-        assert _parallel_object_sha256(Objects(), identity, range_bytes=317, workers=4) == hashlib.sha256(data).hexdigest()
+        assert _parallel_object_sha256(Objects(), identity, range_bytes=317, workers=4,bucket=bucket) == hashlib.sha256(data).hexdigest()
         assert sorted(requests) == [(start, min(start+317,len(data))) for start in range(0,len(data),317)]
 
 

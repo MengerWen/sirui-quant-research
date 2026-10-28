@@ -30,7 +30,7 @@ HOT=Path('/tmp/wenjie-sse-h2-h3-speed-20261027')
 def persist(name, value):
     local=CONTROL/name
     durable_json(local,value)
-    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie',native_control_reads=True)
     publication.upload(local,OUTPUT/name)
     if publication.readback_sha256(OUTPUT/name)!=sha(local):
         raise ValueError('speed evidence readback differs')
@@ -64,7 +64,7 @@ def select_workload(frame, excluded, *, strata=3):
 
 
 def inventory(args):
-    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie',native_control_reads=True)
     catalog=publication.read_json('/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261026/phases/catalog.json')
     dates=sorted(catalog['days'])
     frame=load_reference(reference_root(cfg()),dates)
@@ -115,7 +115,7 @@ def sql_grade(args):
     if args.page_workload_model is not None:
         from algobench.formal_sse_inputs import workload_page_hints
         from run_sse_public340_calibration import check_signed
-        model=check_signed(ObjectPublication('/home/wenjie/hdd-store','quota/wenjie').read_json(args.page_workload_model))
+        model=check_signed(ObjectPublication('/home/wenjie/hdd-store','quota/wenjie',native_control_reads=True).read_json(args.page_workload_model))
         reference=load_reference(reference_root(cfg()),selected)
         if reference.attrs['xshg_reference_identity']!=model['reference_identity']:
             raise ValueError('cold page model source identity differs')
@@ -140,7 +140,7 @@ def sql_grade(args):
 
 def paging_model(args):
     from algobench.formal_sse_inputs import TABLES
-    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie',native_control_reads=True)
     root=OUTPUT/(args.baseline or 'r11-python-base-r01')
     complete=publication.read_json(root/'COMPLETE.json')
     reference=load_reference(reference_root(cfg()),complete['dates'])
@@ -297,7 +297,7 @@ def compare_daily_outputs(publication,roots,dates):
 
 def compare(args):
     from run_sse_public340_calibration import check_signed
-    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie',native_control_reads=True)
     roots=[OUTPUT/args.baseline,OUTPUT/args.candidate]
     completed=[check_signed(publication.read_json(root/'COMPLETE.json')) for root in roots]
     dates=completed[0]['dates']
@@ -422,7 +422,7 @@ def anchor(args):
     from algobench.formal_lifecycle_accel import prepare_lifecycle_kernel
     from algobench.formal_real_data_calibration import _prepare_structural_numeric_kernels
     prepare_event_prestate_kernel();prepare_lifecycle_kernel();_prepare_structural_numeric_kernels()
-    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie',native_control_reads=True)
     reference=Path('/home/wenjie/hdd-store/outputs/sirui/sse-public-v5-calibration-pilot-20261024/p75-r01')
     original,original_sha=publication.read_json(reference/'summary.json',with_sha256=True)
     if original_sha!='00eabff0733c5279e143bcdb45894ee0ef31a21bc381f794dbaa29529347b41c':
@@ -659,7 +659,7 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
 
 
 def project(args):
-    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie')
+    publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie',native_control_reads=True)
     workload=json.loads((CONTROL/'workload.json').read_text())
     result=publication.read_json(OUTPUT/args.candidate/'COMPLETE.json')
     proxies={row['date']:float(row['proxy']) for row in workload['days']}

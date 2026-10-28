@@ -12,7 +12,7 @@ pytestmark=pytest.mark.skipif(os.name!='posix',reason='canonical company mounts 
 def test_account_mapping_keeps_existing_wangly_native_reader():
     sse=ObjectPublication.for_path('/home/wenjie/hdd-store/outputs/owned/data.json')
     szse=ObjectPublication.for_path('/home/wangly/hdd-store/outputs/owned/data.json')
-    assert sse.prefix=='quota/wenjie' and not sse.native_control_reads
+    assert sse.prefix=='quota/wenjie' and sse.native_control_reads
     assert szse.prefix=='sirui-wangly/wangly' and szse.native_control_reads
     assert ObjectPublication.for_path('/home/wenjie/hdd-store-other/data') is None
 

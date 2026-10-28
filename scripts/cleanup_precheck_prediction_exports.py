@@ -64,13 +64,20 @@ def csv_fingerprint(parquet_path):
                 columns=parquet.schema_arrow.names)
 
 
-def read_document(objects, identity):
-    with objects.request("GET", "/wangly/" + identity["key"],
+def read_document(objects, identity, *, bucket='wangly',compressed=False):
+    if bucket not in {'wenjie','wangly'}:
+        raise ValueError('control document bucket is not registered')
+    with objects.request("GET", "/"+bucket+"/" + identity["key"],
                          headers={"If-Match": identity["etag"]}) as response:
         raw = response.read(identity["bytes"] + 1)
     if len(raw) != identity["bytes"] or objects.head(identity["key"]) != identity:
         raise ValueError("文档回读期间身份改变")
-    return json.loads(raw), hashlib.sha256(raw).hexdigest()
+    if compressed:
+        import gzip
+        document=gzip.decompress(raw)
+    else:
+        document=raw
+    return json.loads(document), hashlib.sha256(raw).hexdigest()
 
 
 def prove(objects, *, work_root=None):
