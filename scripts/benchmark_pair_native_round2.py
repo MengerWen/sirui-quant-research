@@ -58,10 +58,13 @@ def fresh_sinks(call):
                 from algobench.formal_bbo_matching import BboWindowFeatureCache
                 sink = type(source)(source.plan,window_features=BboWindowFeatureCache(maximum_bytes=64*1024**2))
             else:
-                sink = PairReducerSink(source.plan,response_execution_mode='optimized',capture_exactness_evidence=True)
+                sink = PairReducerSink(source.plan,response_execution_mode=source.response_execution_mode,
+                    capture_exactness_evidence=source.capture_exactness_evidence,
+                    enable_adaptive_response_prelookup=source.enable_adaptive_response_prelookup)
             sink.bind_context(source._native_artifacts)
         elif isinstance(source,PairStreamSummarySink):
-            sink = PairStreamSummarySink(compute_logical_fingerprint=source._compute_logical_fingerprint)
+            sink = PairStreamSummarySink(compute_logical_fingerprint=source._compute_logical_fingerprint,
+                collect_replacement_order_ids=source._collect_replacement_order_ids)
         else:
             sink = deepcopy(source)
         sinks.append(sink)
@@ -101,9 +104,10 @@ def evaluate_context(call,settings,args):
     records,comparisons = [],{}
     before = None
     checkpoint = args.hot/f'pair-progress-{len(list(args.hot.glob("pair-progress-*.json.gz")))+1}.json.gz'
-    modes = [('python',PairNativeExecution())]
+    modes = ([('python-cold',PairNativeExecution())] if args.code != '300059' else [])
+    modes.append(('python',PairNativeExecution()))
     for partitions in (1,16):
-        for profile in (False,True):
+        for profile in ((True,) if args.profile_only else (False,True)):
             modes.append((f'native-p{partitions}'+('-profile' if profile else ''),
                 replace(settings,threads=1,logical_partitions=partitions,profile_components=profile)))
     if args.parallel_tail:
@@ -124,13 +128,15 @@ def evaluate_context(call,settings,args):
         records.append(record)
         print(json.dumps(dict(phase='pair_complete',mode=name,code=args.code,cpu_seconds=timing['cpu_seconds'])),flush=True)
         if name == 'python': before = after
-        elif not active.profile_components: comparisons[name] = compare_contexts(before,after,active)
+        elif name != 'python-cold' and (not active.profile_components or args.profile_only):
+            comparisons[name] = compare_contexts(before,after,active)
         checkpoint.write_bytes(gzip.compress(json.dumps(dict(revision=args.expected_revision,code=args.code,
             date=args.date,runs=records,comparisons=comparisons),ensure_ascii=False,default=json_value).encode()))
         del after,result,sinks,arguments
     # 插桩必须与同分区的原生基线逐位一致；分区数变化另走容差合同。
     for partitions in (1,16):
         a,b = f'native-p{partitions}',f'native-p{partitions}-profile'
+        if args.profile_only: continue
         comparisons[b] = dict(passed=records[[r['mode'] for r in records].index(a)]['bits'] ==
             records[[r['mode'] for r in records].index(b)]['bits'],comparison='same_partition_output_bytes')
     return dict(runs=records,comparisons=comparisons)
@@ -184,6 +190,7 @@ def main():
         parser.add_argument('--'+key,required=True)
     parser.add_argument('--market',choices=('szse','sse'),required=True)
     parser.add_argument('--parallel-tail',action='store_true')
+    parser.add_argument('--profile-only',action='store_true',help='长尾只跑两组分项计时，插桩开销沿用普通股对照')
     args = parser.parse_args()
     for name in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','NUMBA_NUM_THREADS'):
         os.environ[name] = '1'

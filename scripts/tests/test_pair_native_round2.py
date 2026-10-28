@@ -1,0 +1,22 @@
+from types import SimpleNamespace
+
+from benchmark_pair_native_round2 import fresh_sinks
+from algobench.formal_pair_reducers import PairReducerSink,PairReductionPlan
+from algobench.formal_pair_stream import PairStreamSummarySink
+
+
+def test_measurement_sinks_preserve_production_pruning_audit_and_summary_options(monkeypatch):
+    source = PairReducerSink(PairReductionPlan(()),response_execution_mode='optimized',
+        capture_exactness_evidence=False,enable_adaptive_response_prelookup=True)
+    source._native_artifacts = object()
+    bound = []
+    monkeypatch.setattr(PairReducerSink,'bind_context',lambda self,value:bound.append(value))
+    summary = PairStreamSummarySink(compute_logical_fingerprint=False,collect_replacement_order_ids=False)
+    result = fresh_sinks(dict(kwargs=dict(sinks=(summary,source))))
+    assert result[0] is not summary and result[1] is not source
+    assert not result[0]._compute_logical_fingerprint
+    assert not result[0]._collect_replacement_order_ids
+    assert result[1].response_execution_mode == source.response_execution_mode
+    assert result[1].capture_exactness_evidence == source.capture_exactness_evidence
+    assert result[1].enable_adaptive_response_prelookup == source.enable_adaptive_response_prelookup
+    assert bound == [source._native_artifacts]
