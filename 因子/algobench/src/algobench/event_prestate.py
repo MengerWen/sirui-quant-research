@@ -493,6 +493,7 @@ def build_event_prestate(
     projected_columns: Sequence[str] | None = None,
     emitted_event_legs: Sequence[str] | None = None,
     _column_hashes: dict | None = None,
+    _replay_plan_consumer=None,
     _replay_book: object | None = None,
     _capture_post: bool = False,
     replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
@@ -594,6 +595,8 @@ def build_event_prestate(
             terminal_closure=replay_options.terminal_closure)
     from .replay_options import validate_replay_plan
     validate_replay_plan(replay_options, replay_plan, events=events)
+    if replay_plan is not None and _replay_plan_consumer is not None:
+        _replay_plan_consumer(replay_plan)
     day_text = day.date().isoformat()
     _validate_views(events, day, windows.window_spec)
     if events.duplicated(["channel_no", "seq"]).any():

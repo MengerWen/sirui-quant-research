@@ -41,6 +41,7 @@ def build_formal_event_replay(
     emitted_event_legs: Sequence[str] | None = None,
     _column_hashes: dict | None = None,
     _lifecycle_column_hashes: dict | None = None,
+    _replay_plan_consumer=None,
     replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
     replay_plan: object | None = None,
     capture_post: bool = False,
@@ -48,6 +49,8 @@ def build_formal_event_replay(
     """Build both schemas, optionally comparing fused output to legacy."""
 
     replay_kwargs = dict(replay_options=replay_options, replay_plan=replay_plan, capture_post=capture_post)
+    if _replay_plan_consumer is not None:
+        replay_kwargs['_replay_plan_consumer'] = _replay_plan_consumer
     selected = str(mode)
     if selected not in EVENT_REPLAY_MODES:
         raise ValueError(

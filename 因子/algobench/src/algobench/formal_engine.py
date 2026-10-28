@@ -3252,6 +3252,13 @@ class _SharedArtifactBuild:
         )
         if Artifact.LIFECYCLE not in self.selected:
             raise ValueError("shared artifacts require lifecycle identity")
+        self.market_impact_replay_plan = None
+        if Artifact.IMPACTS in self.selected:
+            def retain_queue_plan(plan):
+                from snapshot.replay.visible import OBSERVABLE_IMMEDIATE_RESIDUAL
+                if plan.diagnostics.get('cancel_classification') == OBSERVABLE_IMMEDIATE_RESIDUAL:
+                    self.market_impact_replay_plan = plan
+            self.replay_kwargs['_replay_plan_consumer'] = retain_queue_plan
 
         self.identity: dict[str, str] = {}
         self.replay_result: FormalEventReplayResult | None = None
@@ -3560,6 +3567,8 @@ class _SharedArtifactBuild:
             if not options:
                 from .szse_replay import ReplayPlan
                 plan = self.replay_plan
+                if plan is None:
+                    plan = self.market_impact_replay_plan
                 if plan is None:
                     plan = ReplayPlan.from_events(self.canonical_events.frame)
                 options['replay_plan'] = plan
