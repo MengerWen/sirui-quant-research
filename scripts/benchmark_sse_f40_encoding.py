@@ -9,8 +9,6 @@ import subprocess
 import time
 
 import _bootstrap
-import numpy as np
-import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 from algobench.artifact_io import ObjectPublication
@@ -30,15 +28,8 @@ def encode(table,dictionary):
     decoded=pq.ParquetFile(pa.BufferReader(raw)).read()
     cost=dict(write_cpu_seconds=written,read_cpu_seconds=time.process_time()-cpu-written,
         wall_seconds=time.perf_counter()-mark,bytes=len(raw))
-    if not table.schema.equals(decoded.schema,check_metadata=True):
-        raise ValueError('F40 encoding changed its schema or metadata')
-    pd.testing.assert_frame_equal(table.to_pandas(),decoded.to_pandas(),check_exact=True)
-    for name in table.column_names:
-        before,after=table[name].combine_chunks(),decoded[name].combine_chunks()
-        if pa.types.is_floating(before.type):
-            valid=np.asarray(before.is_valid())
-            if before.to_numpy(zero_copy_only=False)[valid].tobytes()!=after.to_numpy(zero_copy_only=False)[valid].tobytes():
-                raise ValueError('F40 encoding changed floating bits: '+name)
+    from sse_f40_exactness import assert_table_bits
+    assert_table_bits(table,decoded)
     return cost
 
 

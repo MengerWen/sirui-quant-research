@@ -283,15 +283,10 @@ def compare_daily_outputs(publication,roots,dates,*,phases=('kernel','structural
                         raise ValueError('persisted support bits differ: '+str(key))
             if phase=='structural':
                 sources=[publication.read_json(row['artifacts']['f40_sources']['path']) for row in receipts]
-                if not same_bits(sources[0]['sources'],sources[1]['sources']):
-                    raise ValueError('F40 fact identities differ: '+day)
-                for row in receipts:
-                    ref=row['artifacts']['f40_archive']
-                    if publication.readback_sha256(ref['path'])!=ref['sha256']:
-                        raise ValueError('F40 fact archive readback differs')
-                if sources[0]['archive']['sha256']!=sources[1]['archive']['sha256']:
-                    raise ValueError('F40 fact archive bytes differ')
-            checks.append(dict(phase=phase,date=day,persisted_support_arrays=len(arrays[0]),passed=True))
+                from sse_f40_exactness import compare_fact_sources
+                fact_proof=compare_fact_sources(publication,receipts,sources,HOT)
+            checks.append(dict(phase=phase,date=day,persisted_support_arrays=len(arrays[0]),passed=True,
+                **(dict(f40_facts=fact_proof) if phase=='structural' else {})))
     return checks
 
 
@@ -304,6 +299,9 @@ def compare(args):
     if completed[1]['dates']!=dates:
         raise ValueError('comparison dates differ')
     checks=compare_daily_outputs(publication,roots,dates)
+    from calibrate_open5m_f40_stages import _load_sources
+    from sse_f40_exactness import validate_stage_binding
+    sources_by_root=[_load_sources(root,dates,complete['revision']) for root,complete in zip(roots,completed)]
     runtime=[publication.read_json(root/'runtime_parameters.json') for root in roots]
     if not same_bits(completed[0]['acceptance'],completed[1]['acceptance']):
         raise ValueError('runtime resolver acceptance coverage differs')
@@ -335,7 +333,8 @@ def compare(args):
         for day in dates:
             paths=[root/'f40/f40_stages'/stage/('date='+day) for root in roots]
             records=[publication.read_json(path/'receipt.json') for path in paths]
-            for field in ('schema_version','stage','facts_sha256','parameters','identity_sha256','eligible','counts','completed_stocks'):
+            for record,sources in zip(records,sources_by_root):validate_stage_binding(record,sources[day][1])
+            for field in ('schema_version','stage','parameters','eligible','counts','completed_stocks'):
                 if not same_bits(records[0][field],records[1][field]):
                     raise ValueError('F40 stage scientific receipt differs: '+stage+'/'+day+'/'+field)
             with tempfile.TemporaryDirectory(prefix='f40-bit-compare-',dir=HOT) as temporary:

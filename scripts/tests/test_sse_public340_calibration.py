@@ -475,7 +475,7 @@ def test_raw_memory_leases_release_unused_capacity_and_retain_live_inputs(failed
                 with job.raw_day_lease(budget,stop,4):raise RuntimeError('load failed')
     assert budget.used.value==0 and budget.peak.value==7
     stop.set()
-    with pytest.raises(RuntimeError,match='D7'): 
+    with pytest.raises(RuntimeError,match='D7'):
         with job.raw_day_lease(budget,stop,4):pass
     assert budget.used.value==0
 
