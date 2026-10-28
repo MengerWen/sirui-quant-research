@@ -9,7 +9,7 @@ from algobench.formal_text import normalized_text
 
 @pytest.mark.parametrize('dtype', [object, 'string[python]', 'string[pyarrow]'])
 @pytest.mark.parametrize('strip', [False, True])
-@pytest.mark.parametrize('size', [0, 17, 257, 10000])
+@pytest.mark.parametrize('size', [0, 17, 4095, 4096, 10000])
 def test_dictionary_conversion_matches_pandas_values_dtype_and_axis(dtype, strip, size):
     values = np.asarray([' B ', 's', 'l', 'ß', 'ı', 'ﬁ', ' 中文\n', '', 'nan', None, np.nan, pd.NA], dtype=object)
     series = pd.Series(values[np.arange(size) % len(values)], dtype=dtype,

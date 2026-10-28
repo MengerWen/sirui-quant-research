@@ -9,8 +9,9 @@ def normalized_text(series: pd.Series, *, strip: bool = False) -> pd.Series:
     def transform(values):
         return (values.str.strip() if strip else values).str.upper()
 
-    if (len(series) < 256
+    if (len(series) < 4096
             or not (series.dtype == object or isinstance(series.dtype, pd.StringDtype))
+            or isinstance(series.dtype, pd.StringDtype) and series.dtype.storage == 'pyarrow'
             or series.dtype == object and series.hasnans):
         return transform(series)
     codes, unique = pd.factorize(series, sort=False)

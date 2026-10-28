@@ -26,6 +26,19 @@ def test_string_dictionary_identity_preserves_scalar_types_and_missing_sentinels
     np.testing.assert_array_equal(actual, expected)
 
 
+def test_value_identities_preserve_the_source_and_ignore_unrelated_metadata():
+    from algobench.formal_exactness import frame_input_identities
+    frame = pd.DataFrame(dict(side=['B', None, 'S'], quantity=[0., -0., np.nan]))
+    values_only = frame.copy()
+    metadata = {'projection': {'quantities': {1: 100, 2: 0}}, 'version': 'v1'}
+    frame.attrs = metadata
+    before = frame.copy(deep=True)
+    assert frame_exactness_identity(frame) == frame_exactness_identity(values_only)
+    assert frame_input_identities(frame) == frame_input_identities(values_only)
+    pd.testing.assert_frame_equal(frame, before, check_exact=True)
+    assert frame.attrs == metadata
+
+
 @pytest.mark.parametrize("dictionary", [False, True])
 @pytest.mark.parametrize("large", [False, True])
 def test_native_arrow_strings_preserve_v1_values_nulls_chunks_and_row_projections(dictionary, large):

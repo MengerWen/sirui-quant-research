@@ -32,6 +32,8 @@ def frame_input_identities(frame: pd.DataFrame) -> dict[str, dict]:
     """Retain ordered diagnostics and a dtype-preserving raw-row multiset identity."""
     if not isinstance(frame, pd.DataFrame) or not frame.columns.is_unique:
         raise ValueError('input identities require a dataframe with unique columns')
+    if frame.attrs:
+        frame = pd.DataFrame(frame, copy=False)
     hashes = {column: hash_array(_hashable_series(frame[column])._values).astype('<u8', copy=False)
         for column in frame.columns}
     ordered = frame_exactness_identities(frame, {'frame': tuple(frame.columns)}, _column_hashes=hashes)['frame']
@@ -55,6 +57,9 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
     """Compute ordered column projections in one bounded v1 normalization pass."""
     if not isinstance(frame, pd.DataFrame) or not frame.columns.is_unique:
         raise ValueError("exactness projections require a dataframe with unique columns")
+    # 身份只读取列值；内部视图不传播可能很大的回放属性，源表保持原样。
+    if frame.attrs:
+        frame = pd.DataFrame(frame, copy=False)
     states = {}
     positions_by_name = {} if row_positions is None else dict(row_positions)
     if positions_by_name.keys() - projections.keys():
