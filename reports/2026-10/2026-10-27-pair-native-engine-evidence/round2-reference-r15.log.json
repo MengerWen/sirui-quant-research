@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-10-28T18:18:15.024524+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\pair-native-engine-20261027\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_pair_native_round2.py",
+    "--basetemp",
+    ".artifacts/pytest-round2-r15",
+    "-q",
+    "--tb=short"
+  ],
+  "cwd": "D:\\MG\\pair-native-engine-20261027",
+  "timeout_seconds": 120.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 31648,
+  "exit_code": 0,
+  "wall_seconds": 4.75
+}

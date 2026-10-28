@@ -102,10 +102,18 @@ def test_saved_python_reference_rejects_changed_scientific_source(monkeypatch,tm
     runtime.write_bytes(b'{}')
     reference = tmp_path/'reference.json.gz'
     reference.write_bytes(gzip.compress(json.dumps(dict(market='szse',code='300059',date='2024-10-10',
-        revision='base',result=dict(runtime_sha256=hashlib.sha256(b'{}').hexdigest()))).encode()))
+        revision='base',result=dict(runtime_sha256=hashlib.sha256(b'{}').hexdigest(),input_identity={'order':'same'},
+            diagnostic=dict(runs=[dict(mode='python')],comparisons={
+                'native-p16-profile':dict(passed=True,tables=[],boundaries=None)})))).encode()))
     monkeypatch.setattr(measurement.subprocess,'check_output',
         lambda *args,**kwargs:'因子/algobench/src/algobench/formal_pair_stream.py\n')
     args = SimpleNamespace(market='szse',code='300059',date='2024-10-10',profile_only=True,parallel_tail=False,
         reuse_reference=reference,runtime=runtime)
     with pytest.raises(ValueError,match='scientific code differs'):
         measurement.load_reusable_reference(args)
+    monkeypatch.setattr(measurement.subprocess,'check_output',lambda *args,**kwargs:'')
+    args.parallel_tail = True
+    result = measurement.load_reusable_reference(args)
+    assert result['source']['result']['input_identity'] == {'order':'same'}
+    assert result['diagnostic']['comparisons'] == {'native-p16-profile':{'passed':True}}
+    assert result['identity']['python_scientific_code_unchanged']
