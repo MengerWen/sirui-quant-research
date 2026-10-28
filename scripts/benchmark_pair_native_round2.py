@@ -8,6 +8,7 @@ from copy import deepcopy
 from dataclasses import asdict, replace
 import gzip
 import hashlib
+import io
 import json
 import os
 import multiprocessing
@@ -115,11 +116,13 @@ def compare_contexts(before,after,active):
 
 
 def load_reusable_reference(args):
-    if args.market != 'szse' or args.code != '300059' or not args.profile_only or args.parallel_tail:
+    if args.market != 'szse' or args.code != '300059' or not args.profile_only:
         raise ValueError('saved Python reference requires the two profiled long-tail partition groups')
     packed = args.reuse_reference.read_bytes()
-    raw = gzip.decompress(packed) if args.reuse_reference.suffix == '.gz' else packed
-    if len(raw) > 64*1024**2: raise ValueError('saved pair reference exceeds 64 MiB')
+    if len(packed) > 64*1024**2: raise ValueError('packed pair reference exceeds 64 MiB')
+    raw = (gzip.GzipFile(fileobj=io.BytesIO(packed)).read(256*1024**2+1)
+        if args.reuse_reference.suffix == '.gz' else packed)
+    if len(raw) > 256*1024**2: raise ValueError('saved pair reference exceeds 256 MiB')
     source = json.loads(raw)
     if source.get('error') or any(source.get(k) != getattr(args,k) for k in ('market','date','code')):
         raise ValueError('saved pair reference is incomplete or belongs to a different input')
@@ -144,7 +147,10 @@ def load_reusable_reference(args):
         raise ValueError('saved pair comparison has unresolved boundary evidence')
     if unclassified_bounded_comparisons(dict(comparisons=comparison['tables'],boundaries=comparison.get('boundaries'))):
         raise ValueError('saved pair comparison has unclassified differences')
-    return dict(source=source,diagnostic=diagnostic,
+    compact = dict(source,result={k:source['result'][k] for k in ('input_identity','runtime_sha256')})
+    saved = dict(runs=diagnostic['runs'],comparisons={k:dict(passed=v['passed'])
+        for k,v in diagnostic['comparisons'].items()})
+    return dict(source=compact,diagnostic=saved,
         identity=dict(path=str(args.reuse_reference),sha256=hashlib.sha256(raw).hexdigest(),
             packed_sha256=hashlib.sha256(packed).hexdigest(),revision=source['revision'],
             python_scientific_code_unchanged=True))
@@ -223,12 +229,13 @@ def evaluate_context(call,settings,args,reference=None):
             if reference is None:
                 comparisons[name] = compare_contexts(before,after,active)
             else:
-                baseline = next(r for r in reference['diagnostic']['runs'] if r['mode'] == name)
+                baseline_name = 'native-p16-profile' if name == 'native-p16-t16' else name
+                baseline = next(r for r in reference['diagnostic']['runs'] if r['mode'] == baseline_name)
                 check_reference_output(record,baseline)
-                inherited = reference['diagnostic']['comparisons'][name]
+                inherited = reference['diagnostic']['comparisons'][baseline_name]
                 comparisons[name] = dict(passed=inherited['passed'],comparison='identical_native_reference_output',
                     native_reference_byte_identity_passed=True,reference=reference['identity'],
-                    inherited_comparison=name,review_required=not inherited['passed'])
+                    inherited_comparison=baseline_name,review_required=not inherited['passed'])
         save()
         del after,result,sinks,arguments
     # 插桩必须与同分区的原生基线逐位一致；分区数变化另走容差合同。
