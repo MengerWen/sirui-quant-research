@@ -1,7 +1,6 @@
 """F40 编码无关的科学位比较及文件来源绑定。"""
 from contextlib import ExitStack
 import hashlib
-import json
 import os
 from pathlib import Path
 import tempfile
@@ -41,8 +40,12 @@ def compare_fact_sources(publication,receipts,sources,hot):
     try:
         with tempfile.TemporaryDirectory(prefix='f40-fact-bits-',dir=hot) as temporary,ExitStack() as stack:
             os.environ['SIRUI_F40_TEMP_ROOT']=temporary
-            folders=[stack.enter_context(local_f40_sources(Path(receipt['artifacts']['f40_sources']['path']),source))
-                for receipt,source in zip(receipts,sources)]
+            folders=[]
+            for receipt,source in zip(receipts,sources):
+                manifest=Path(receipt['artifacts']['f40_archive']['path']).parent/'f40_sources.json'
+                if not same_bits(publication.read_json(manifest),source):
+                    raise ValueError('F40 archive manifest differs from its bound control copy')
+                folders.append(stack.enter_context(local_f40_sources(manifest,source)))
             for left,right in zip(sources[0]['sources'],sources[1]['sources']):
                 assert_table_bits(pq.ParquetFile(folders[0]/left['file']).read(use_threads=False),
                     pq.ParquetFile(folders[1]/right['file']).read(use_threads=False))

@@ -33,3 +33,33 @@ def test_stage_receipt_requires_its_own_complete_source_binding():
     validate_stage_binding(receipt,source)
     with pytest.raises(ValueError):validate_stage_binding(receipt,{**source,'sources':[]})
     with pytest.raises(ValueError):validate_stage_binding({**receipt,'identity_sha256':'changed'},source)
+
+
+def test_fact_comparison_resolves_archives_from_their_durable_receipts(tmp_path,monkeypatch):
+    from contextlib import contextmanager
+    import pyarrow.parquet as pq
+    import algobench.formal_f40_stages as f40
+    from sse_f40_exactness import compare_fact_sources
+    receipts=[];sources=[];folders={};seen=[]
+    table=pa.table(dict(kind=['order','trade'],value=[-0.,1.])).replace_schema_metadata({b'f40_source':b'same'})
+    for side,dictionary in [('left',True),('right',False)]:
+        root=tmp_path/side;root.mkdir()
+        path=root/'stock.parquet';pq.write_table(table,path,use_dictionary=dictionary)
+        archive=root/'durable/archive.tar.zst';manifest=archive.parent/'f40_sources.json'
+        control=root/'control/f40_sources.json'
+        receipts.append(dict(artifacts=dict(f40_sources=dict(path=str(control),sha256='control'),
+            f40_archive=dict(path=str(archive),sha256=side))))
+        sources.append(dict(sources=[dict(file='stock.parquet',code='600000',bytes=path.stat().st_size,sha256=side)],archive=dict(sha256=side)))
+        folders[manifest]=root
+    @contextmanager
+    def local(path,source):
+        seen.append(path)
+        yield folders[path]
+    class Publication:
+        def readback_sha256(self,path):
+            return 'control' if 'control' in str(path) else ('left' if 'left' in str(path) else 'right')
+        def read_json(self,path):return sources[0 if 'left' in str(path) else 1]
+    monkeypatch.setattr(f40,'local_f40_sources',local)
+    proof=compare_fact_sources(Publication(),receipts,sources,tmp_path)
+    assert proof==dict(method='decoded_arrow_scientific_bits',stocks=1)
+    assert set(seen)==set(folders)
