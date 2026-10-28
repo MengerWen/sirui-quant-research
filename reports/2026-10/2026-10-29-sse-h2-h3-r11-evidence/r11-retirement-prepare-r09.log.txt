@@ -1,0 +1,2 @@
+Running as unit: guard-sse-r11-retirement-prepare-r09-8452f6f5.scope; invocation ID: 7d7746c6a9db4a619088208f2412ff19
+{"plan_sha256": "6008389ea98d30bd44889045d5c150fd579bf7daf6316284c63c5ad440307df9", "objects": 27, "bytes": 1832179641}

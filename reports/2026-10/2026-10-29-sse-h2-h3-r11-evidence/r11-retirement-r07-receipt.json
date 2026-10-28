@@ -1,0 +1,155 @@
+{
+  "plan_sha256": "cd5b21bc0bb7f1b49f8d69fa6d10ca42c65a693192a7dc71775fcda310aea03a",
+  "started_utc": "2026-10-28T22:04:02.848529+00:00",
+  "removed": [
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 84167363,
+      "sha256": "c318071aa889b9875d87555a16dd8efb98b596b035ab15023de3d16d8a2b51be",
+      "retained_source": null,
+      "reason": "Completed intermediate run replaced by verified current Python run; no remaining consumer of its intermediate payload",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 129298709,
+      "sha256": "936320be446de8f57c65d4f0a48c2998bb3f7dfd114bd9167ae10556a4853417",
+      "retained_source": null,
+      "reason": "Completed intermediate run replaced by verified current Python run; no remaining consumer of its intermediate payload",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 180078711,
+      "sha256": "3323db4dcbea98ec6c9624545743d694d8c6579850888a586535607fdf618bfc",
+      "retained_source": null,
+      "reason": "Completed intermediate run replaced by verified current Python run; no remaining consumer of its intermediate payload",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+      "bytes": 62674344,
+      "sha256": "676be4a42b35d8f6f7938b90b7ca4f53260996912857785d9e79eb7fe1bcc039",
+      "retained_source": null,
+      "reason": "Completed intermediate run replaced by verified current Python run; no remaining consumer of its intermediate payload",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+      "bytes": 94021586,
+      "sha256": "5bd87118834664c96500a285a5f7ec3ebbc43f2e1191799cb33d68776030631e",
+      "retained_source": null,
+      "reason": "Completed intermediate run replaced by verified current Python run; no remaining consumer of its intermediate payload",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+      "bytes": 131268110,
+      "sha256": "b265cfa348fdda685ced800859ec06e6e388eaebf2f82502e62d9bdbaa451214",
+      "retained_source": null,
+      "reason": "Completed intermediate run replaced by verified current Python run; no remaining consumer of its intermediate payload",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "0645daa7a50ad0a09697e7639ef5f46f73435343bb3f79605a8a2b87fb22c530",
+      "retained_source": null,
+      "reason": "Completed intermediate run replaced by verified current Python run; no remaining consumer of its intermediate payload",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "302067b846a1489bbe9c4ea88959fdd6f2f3d88a339f762e9cc47090c7997c24",
+      "retained_source": null,
+      "reason": "Completed intermediate run replaced by verified current Python run; no remaining consumer of its intermediate payload",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "431878eadb6f590b811cb3d1050d97959b9bfb6b50b75ed82dc128fc5a8b3a60",
+      "retained_source": null,
+      "reason": "Completed intermediate run replaced by verified current Python run; no remaining consumer of its intermediate payload",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "a7e6cb7ad8ae8f0610959fd9184c97ba59dc595154f197761aaa44b522e71fdc",
+      "retained_source": null,
+      "reason": "Completed intermediate run replaced by verified current Python run; no remaining consumer of its intermediate payload",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "52403114b77660f02142a71b9f8b6814c90cf505b9841e201283b2cf4f2cef3a",
+      "retained_source": null,
+      "reason": "Completed intermediate run replaced by verified current Python run; no remaining consumer of its intermediate payload",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "d6e3714d3ed5c5c77657ae2e16408e24ade43517177df69c4dd0f5c4e90ded9d",
+      "retained_source": null,
+      "reason": "Completed intermediate run replaced by verified current Python run; no remaining consumer of its intermediate payload",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    }
+  ],
+  "prepared": null,
+  "complete": true,
+  "removed_bytes": 898690587,
+  "completed_utc": "2026-10-28T22:04:17.320792+00:00",
+  "retained_verified_utc": "2026-10-28T22:04:17.881634+00:00"
+}

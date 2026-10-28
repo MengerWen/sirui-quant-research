@@ -1,0 +1,1074 @@
+{
+  "path": "/tmp/wenjie-sse-r11-table-pages-20261029",
+  "head": "90dbdac9f3db3db644ba32b2913408968c26cf61",
+  "branch": "",
+  "tracked_recovery": "GitHub main contains the entire detached commit; working files match it",
+  "ignored": [
+    {
+      "path": "lv2_snapshot_workspace/.pytest_cache/.gitignore",
+      "bytes": 37,
+      "sha256": "3ed731b65d06150c138e2dadb0be0697550888a6b47eb8c45ecc9adba8b8e9bd"
+    },
+    {
+      "path": "lv2_snapshot_workspace/.pytest_cache/CACHEDIR.TAG",
+      "bytes": 191,
+      "sha256": "37dc88ef9a0abeddbe81053a6dd8fdfb13afb613045ea1eb4a5c815a74a3bde4"
+    },
+    {
+      "path": "lv2_snapshot_workspace/.pytest_cache/README.md",
+      "bytes": 302,
+      "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad"
+    },
+    {
+      "path": "lv2_snapshot_workspace/.pytest_cache/v/cache/nodeids",
+      "bytes": 12379,
+      "sha256": "b2d8c9aa3d53bd5d769983ae720cc66931bc9a87a552c1f3a67b73c9ed5c6e31"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/__pycache__/sirui_trading_window.cpython-314.pyc",
+      "bytes": 9979,
+      "sha256": "01789ff3256e339a5cc1105f79ccef7306cccf821a642e8896d30cd018f18bc3"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/sirui_jsonl/__pycache__/__init__.cpython-314.pyc",
+      "bytes": 4125,
+      "sha256": "dc7d4e9c8e92db9de99aff49174929e3b639174d37324daa2ce2ebfc44f97f9b"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/__init__.cpython-314.pyc",
+      "bytes": 405,
+      "sha256": "75805734bc1c6fc44ace44f4863168ee06542cc98dd5a81b24fb5474e2df0bf8"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/account_sql.cpython-314.pyc",
+      "bytes": 8004,
+      "sha256": "d5b7885f75175ed67c3deb0eda610080c3b4264892cd3ccbf435d39b6eec0d5d"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/auction.cpython-314.pyc",
+      "bytes": 5168,
+      "sha256": "bc16f623150dd713691d4b13a32b49d4d9b9736c5614570eff66e72020710ab0"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/bounded_page_io.cpython-314.pyc",
+      "bytes": 18021,
+      "sha256": "c3f236c7822d37b93a9b1122f8ac2e0015e59cc00ca84c54148b4909dde274d1"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/events.cpython-314.pyc",
+      "bytes": 8460,
+      "sha256": "f384d6f789c6ff446ae385f0cebb07d696f83f7f12dbec88e8a282ce6313b08e"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/external_snapshot.cpython-314.pyc",
+      "bytes": 8077,
+      "sha256": "184383bcc9a7c11362153f056c6074430767b6915c79aabf27b77cb8934eaafc"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/io.cpython-314.pyc",
+      "bytes": 55971,
+      "sha256": "82dc64851e6af4a56ff6273523b91d987487320e2e9fd4923b50b57c7a7c5ecf"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/order_semantics.cpython-314.pyc",
+      "bytes": 3130,
+      "sha256": "56e5ec891227c3e511a48888c8a353ced438894870805e72735d771f531ce437"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/orderbook.cpython-314.pyc",
+      "bytes": 9267,
+      "sha256": "732d5f844b1d83369250be09f2de8c929ed5ebbb580ae7ed482a88662abf2ead"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/page_density.cpython-314.pyc",
+      "bytes": 6186,
+      "sha256": "2e59d79543a59fce474daa8e2617418f0d5da4a2b89aeef2d8dc07b672f9ffdc"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/page_processing.cpython-314.pyc",
+      "bytes": 8679,
+      "sha256": "449534430554481b1116225826022d6ddbc4eba3a47a6024fd4a46bcd77d582a"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/paths.cpython-314.pyc",
+      "bytes": 2497,
+      "sha256": "433a0797469d3c24f994f1b7b59c182554079b7772137cfa5a602253a5b47f03"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/query_plan.cpython-314.pyc",
+      "bytes": 81671,
+      "sha256": "0eac5a9a2d4f3b36ab6f2cb539046d3d752f9ccdc2ba715af504652f4d86455e"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/sessions.cpython-314.pyc",
+      "bytes": 6432,
+      "sha256": "5c05a6c999bce6898c8c11fa30daa75b87b1337f2d26f460f5e0e4e9c40aad6a"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/snapshot.cpython-314.pyc",
+      "bytes": 31735,
+      "sha256": "3f764025365ffef066cc0857c9e1751ca04037563d24fae5c36937746c2aaab3"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/sse_orderbook.cpython-314.pyc",
+      "bytes": 16884,
+      "sha256": "de6e34ba5e3590d229544e17b3ca507dac80732f6b52ffad5b1c83d152c42a6c"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/__pycache__/storage_policy.cpython-314.pyc",
+      "bytes": 3373,
+      "sha256": "fb87bf61f6dba05d2eb953c0051bbfbb04d118daa4e68da361551bf39257b1f2"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/__pycache__/__init__.cpython-314.pyc",
+      "bytes": 272,
+      "sha256": "38eab1579d721240d44d8e4bc0751a4b6a59d87ff8ec59c0ce284ad9826bcc1c"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/__pycache__/options.cpython-314.pyc",
+      "bytes": 23909,
+      "sha256": "5e2ad6477d5f9a7560e91d67991741773b4154b7de00b147bbaefd4b148449ec"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/__pycache__/szse.cpython-314.pyc",
+      "bytes": 55767,
+      "sha256": "7ad742beefc034e866065cdaf9b0620f3c2d84e7a897611d95589e856b1406a6"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/replay/__pycache__/visible.cpython-314.pyc",
+      "bytes": 43199,
+      "sha256": "2e508a53bd34839f57f7e2f2596255355e75f52160f325ea9263ce1e9cd43517"
+    },
+    {
+      "path": "lv2_snapshot_workspace/tests/__pycache__/conftest.cpython-314-pytest-9.1.1.pyc",
+      "bytes": 1076,
+      "sha256": "82a45c1942804cc6d0f7ee75026171a96c0d36e4e0e5620bb2f876979d847bef"
+    },
+    {
+      "path": "lv2_snapshot_workspace/tests/__pycache__/test_query_plan.cpython-314-pytest-9.1.1.pyc",
+      "bytes": 164343,
+      "sha256": "2eebc0ac64486585e7e3f3b776eaca297ac00daaa03fdb0cacc3299898f10afc"
+    },
+    {
+      "path": "scripts/__pycache__/_bootstrap.cpython-314.pyc",
+      "bytes": 979,
+      "sha256": "80249babf7cf82187593904a862eb1ce2124061f59c0c6d3c30d03f2155caeea"
+    },
+    {
+      "path": "scripts/__pycache__/_open5m_t1_storage.cpython-314.pyc",
+      "bytes": 22715,
+      "sha256": "f4b0c9332fb519d725afb7bbb7f3384f5a846c0599ef165cdf61c5bd3b26ed5e"
+    },
+    {
+      "path": "scripts/__pycache__/_storage_reads.cpython-314.pyc",
+      "bytes": 1255,
+      "sha256": "996e28a59bc49497acb7e82eb10319b0714e342f78e079eb2f4ee19f42892b1e"
+    },
+    {
+      "path": "scripts/__pycache__/_trading_window.cpython-314.pyc",
+      "bytes": 13798,
+      "sha256": "62ffbd61662ff7d054d87cdaca0845557ab1a11a51c6d9a67f723971aa77db8d"
+    },
+    {
+      "path": "scripts/__pycache__/audit_sse_native_certification_inputs.cpython-314.pyc",
+      "bytes": 39653,
+      "sha256": "d63d5d9cae6dce01466cf89ce9fff5516875c2500eaf8e0fceae37233d4c7338"
+    },
+    {
+      "path": "scripts/__pycache__/build_open5m_selected_date_calibration_result.cpython-314.pyc",
+      "bytes": 73577,
+      "sha256": "178e7f356e190ac7ac7807c52441a00e6c144c8eadf2fdcbc2e5e0d4aade0037"
+    },
+    {
+      "path": "scripts/__pycache__/cache_structural_calibration_runtime.cpython-314.pyc",
+      "bytes": 11405,
+      "sha256": "030c717abe39b0c4b7783fdc0e6db4cd4876b9dc18c1a5d75e2297d11bb5b85b"
+    },
+    {
+      "path": "scripts/__pycache__/calibrate_kernel_scales.cpython-314.pyc",
+      "bytes": 100708,
+      "sha256": "d20df6c07f35be2764ecd2db5187700d570622fc8cc05630a42dce539ea6bb27"
+    },
+    {
+      "path": "scripts/__pycache__/certify_native_replay_foundation.cpython-314.pyc",
+      "bytes": 41313,
+      "sha256": "d9f0c24346b0a1c2d21ed87f42c860bf90466a37805348ed9b8626d929da5633"
+    },
+    {
+      "path": "scripts/__pycache__/certify_sse_native_replay_r2.cpython-314.pyc",
+      "bytes": 73534,
+      "sha256": "81d9dbbd2ec9b64aa23578f03adbf917d04c1e9139a0bdc11cb6439b5cb10afc"
+    },
+    {
+      "path": "scripts/__pycache__/cleanup_calibration_storage.cpython-314.pyc",
+      "bytes": 31928,
+      "sha256": "4f5f0d3d08d4e06aaa4410e26abc0ab5599bab33c846c67aa846bc7dce9e0b3f"
+    },
+    {
+      "path": "scripts/__pycache__/cleanup_precheck_prediction_exports.cpython-314.pyc",
+      "bytes": 16477,
+      "sha256": "32736d18a0925af9218f43de0bbf7d7afe468cab2fa8a6bb3c65254cc12c0a2e"
+    },
+    {
+      "path": "scripts/__pycache__/cleanup_s3_retired_trials.cpython-314.pyc",
+      "bytes": 19369,
+      "sha256": "96bc79be9ddb55981046fb33fc80b8956aff565c054b79d41c61b7662e062406"
+    },
+    {
+      "path": "scripts/__pycache__/cleanup_wangly_s3.cpython-314.pyc",
+      "bytes": 56812,
+      "sha256": "5304da7154d1619365f1efefe89cb636e564209f04d9b5c3d69c45257db92384"
+    },
+    {
+      "path": "scripts/__pycache__/cleanup_wenjie_ide_storage.cpython-314.pyc",
+      "bytes": 25433,
+      "sha256": "79e1faecfcc97e4b059c8b3fbd2c6ffa20f6bcdcfb02839bc2bddab344cdb48b"
+    },
+    {
+      "path": "scripts/__pycache__/diagnose_szse_snapshots.cpython-314.pyc",
+      "bytes": 50967,
+      "sha256": "41c4b504a2c6ef7d1a116a918f375c6b2559645e8a9765fba923e5e364f68645"
+    },
+    {
+      "path": "scripts/__pycache__/factor_computation_sse_phases.cpython-314.pyc",
+      "bytes": 21261,
+      "sha256": "9884fca4f4260d6fc7553ece2882bff464155cfc19840ead8f991e4035fbbb1d"
+    },
+    {
+      "path": "scripts/__pycache__/fetch_sse_certification_r2_snapshots.cpython-314.pyc",
+      "bytes": 13533,
+      "sha256": "545a4d6439d2e2c7536a82474a13e9e9d1af4279cb069ac3fcfd3afcfa29a27a"
+    },
+    {
+      "path": "scripts/__pycache__/inspect_factor_computation_sse_inputs.cpython-314.pyc",
+      "bytes": 19552,
+      "sha256": "7fd57f0b8af54d481945666e31f56064047bbc79a6d3c501fbcf0f316934ff0a"
+    },
+    {
+      "path": "scripts/__pycache__/prepare_factor_computation_h0.cpython-314.pyc",
+      "bytes": 19338,
+      "sha256": "405b3a361acdb722183656c6b9411cada8beca7c973c5c77e8163c1890a23f3c"
+    },
+    {
+      "path": "scripts/__pycache__/release_factor_computation_h0.cpython-314.pyc",
+      "bytes": 17356,
+      "sha256": "3c45f208b95d403ddaeda26fbe7f851145cf55e57d04c40a94784acf0bd779d7"
+    },
+    {
+      "path": "scripts/__pycache__/run_open5m_real_data_calibration.cpython-314.pyc",
+      "bytes": 102519,
+      "sha256": "532de3b4e379f765e1908dc44683c2b1b48b89cc235e272279883fda5e21029a"
+    },
+    {
+      "path": "scripts/__pycache__/run_sse_adapter_acceptance.cpython-314.pyc",
+      "bytes": 88104,
+      "sha256": "e2c8296dd532c3626704c091f7ad4e460eafd37e02140fa188ee7bfbe7d2f61b"
+    },
+    {
+      "path": "scripts/__pycache__/run_sse_public340_calibration.cpython-314.pyc",
+      "bytes": 125499,
+      "sha256": "90ed39b5e08ff51657f1d9363097a234841821e2f43718da6d4755b19180ab51"
+    },
+    {
+      "path": "scripts/__pycache__/run_sse_visible_substitution.cpython-314.pyc",
+      "bytes": 20177,
+      "sha256": "f5adca8da1f8f7edef88c0829d2092dc5496e901aff57a15e13d324e5312a393"
+    },
+    {
+      "path": "scripts/__pycache__/run_sse_visible_v3_acceptance.cpython-314.pyc",
+      "bytes": 53862,
+      "sha256": "6da74f1980443275598f2c3307f181c7803d05b4c104f7e04675f9d5d87c5fa1"
+    },
+    {
+      "path": "scripts/__pycache__/sse_certification_r2_external.cpython-314.pyc",
+      "bytes": 24083,
+      "sha256": "6f42bcd066a53eb196b9f3e3c09c0db013c5606d83be9b5d46097da5d065eeca"
+    },
+    {
+      "path": "scripts/__pycache__/sse_certification_r2_independent.cpython-314.pyc",
+      "bytes": 33736,
+      "sha256": "528459bddeda03f779eb24fdd674854f0d2a2fd9bc9afdb7c3c54f91512d89b2"
+    },
+    {
+      "path": "scripts/__pycache__/szse_quiet_snapshots.cpython-314.pyc",
+      "bytes": 9056,
+      "sha256": "5cbff3c2f5b25de64525a8a06b9e349327a7265afde5cdedadcfb14e399f5ade"
+    },
+    {
+      "path": "scripts/__pycache__/verify_sse_production_efficiency.cpython-314.pyc",
+      "bytes": 41415,
+      "sha256": "fc84f3634a527b78e9ab4616853c243e9fedd60e5da3b310985e1b31e09756f6"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/__init__.cpython-314.pyc",
+      "bytes": 271,
+      "sha256": "551ce2139d840c47adba4f575748a2359f7e0574849c110e8fda024eafcb1d55"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/algorithm_purpose_factors.cpython-314.pyc",
+      "bytes": 52299,
+      "sha256": "cad76a8d8d605542f60459e20a22da7d929a43b2fd7f21c248670041ac4b1a60"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/artifact_io.cpython-314.pyc",
+      "bytes": 33750,
+      "sha256": "0e282c21f56fb1521e32547c8dc1f923309c2c7c5a3a2eec85b1705fc69be885"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/cancel_phase_factors.cpython-314.pyc",
+      "bytes": 32582,
+      "sha256": "31c4e6a1380cdc6f7cc0d7fb17e8ecf85c618be0deeb7b3249d51439e65b5141"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/cancel_phase_panel.cpython-314.pyc",
+      "bytes": 14091,
+      "sha256": "8d272849c8685f90b7ab20eca98d6cd1bca1fe795667e0432de81dc1dd6017b5"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/cancel_phase_registry.cpython-314.pyc",
+      "bytes": 12173,
+      "sha256": "cf8df39f306eac892b4faba233407dc2283defc267cf5f7bb8dd411d4cdfd617"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/config.cpython-314.pyc",
+      "bytes": 7505,
+      "sha256": "2d94d02cfcdb773c19244023e46ff90c9592fa1a95adbc7ebc298154025f71c8"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/data.cpython-314.pyc",
+      "bytes": 22336,
+      "sha256": "b56cc2ac0c1854e072d9ebe425eeff78b21439e8f0a71f476a3acbe881af20fd"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/depth_match_factors.cpython-314.pyc",
+      "bytes": 14678,
+      "sha256": "d926de5f636634874b17309db6f657021ccac1c814b5302a6b4eb1bacb548188"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/depth_match_panel.cpython-314.pyc",
+      "bytes": 30229,
+      "sha256": "6dc2843542abc029e66c6cf155ed941f95d2150405d3359aed1efbe78a604313"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/depth_match_registry.cpython-314.pyc",
+      "bytes": 7620,
+      "sha256": "a1f478108e1bac7518c77ab5603db65d9f2522ee6e5a00187ac1c69550e3f973"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/durable_control.cpython-314.pyc",
+      "bytes": 2331,
+      "sha256": "8404211d662555243b9b40a462a34161d7d6778617728ed4129fa2bf5187447f"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/event_prestate.cpython-314.pyc",
+      "bytes": 83552,
+      "sha256": "018afe7b8b0741f58d121b6bdcb8b0a059a0ddab87a90a92eb1a847ab37de988"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/event_prestate_accel._compiled_replay_impl-1219.py314.1.nbc",
+      "bytes": 975500,
+      "sha256": "28bea32f5153c11a7cb3b53fb678f8c4161e23ddb2fb8fc9f107de891f05e73a"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/event_prestate_accel._compiled_replay_impl-1219.py314.nbi",
+      "bytes": 1955,
+      "sha256": "03f3789d57cbc27414bb095564124b9aeff0829db0fee95764810a016cb7de01"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/event_prestate_accel.cpython-314.pyc",
+      "bytes": 115137,
+      "sha256": "ceab0c710a32f4d565718070b8013b4c3ed90ca22445608abfdab1179b7e7bde"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/event_windows.cpython-314.pyc",
+      "bytes": 19261,
+      "sha256": "721e7a35901518d9350ab0634639ed3c321f673b7385985a68556e2ed2a32777"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/exchange_observability.cpython-314.pyc",
+      "bytes": 4136,
+      "sha256": "d7b00d49bd3b766d41c712955d84a5f8455cf6885888eff6cf4ba6eb41286771"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_aggregation.cpython-314.pyc",
+      "bytes": 43802,
+      "sha256": "0d2937c62bd2026773fb8f81d73a7a725492a609f7dd4d7f4ad84aeb7c042a62"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_artifact_commit.cpython-314.pyc",
+      "bytes": 26698,
+      "sha256": "48fe37102caabe78336b0c8d863a5af33a97f10618c1870b669a357da09f5c22"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_artifact_graph.cpython-314.pyc",
+      "bytes": 837,
+      "sha256": "5b8328b46faf3150ef048777323a5269209ad94b57ebfe332b9468c0b8d2bdde"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_calibration_quantiles.cpython-314.pyc",
+      "bytes": 36676,
+      "sha256": "16e05f93c8cf3ba0a7aba592ee83e4c010c336dca4dead2cd7dc4ac8e2672212"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_calibration_scope.cpython-314.pyc",
+      "bytes": 4522,
+      "sha256": "048f16d0bb60e93be66baa178167e3a996ff5d698c5e566210805d89b8b0bf58"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_calibration_statistics.cpython-314.pyc",
+      "bytes": 70500,
+      "sha256": "154b0da6e964fbf7902ba8169ce641832c024feabc9727c93ed498e0e51b2fc1"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_calibration_sufficient.cpython-314.pyc",
+      "bytes": 44539,
+      "sha256": "8e6ad1bcd00e99ac140f9d176bbbb370bb09bc8d9e2460f84835c02afd1a82d3"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_candidate_gate_calibration.cpython-314.pyc",
+      "bytes": 109871,
+      "sha256": "c1870da3982411bb145eb1d5532c89b1078a732179aa571861978bb42477ddcb"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_candidate_gates.cpython-314.pyc",
+      "bytes": 17219,
+      "sha256": "c094673f0107ced672870955f5e7f38bfd3df85ab151984704702dc838ac3236"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_chains.cpython-314.pyc",
+      "bytes": 63755,
+      "sha256": "406da9d8d8fcce1a9567c68a360f934aab81a367d88aff199736323ed115bcf7"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_consensus.cpython-314.pyc",
+      "bytes": 37327,
+      "sha256": "220532e2492ccefda2f09a330386f850ca44b76027d4ca61ffe7ca3097dac352"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_contexts.cpython-314.pyc",
+      "bytes": 78391,
+      "sha256": "70b815d7ade8749dc953e945cf921551026c198a21e5c0dbcae051dab26942b9"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_datetime.cpython-314.pyc",
+      "bytes": 703,
+      "sha256": "d7465d8c1dcab5a311c9606de58f942c4eeda71efffa846c354c320afdae4cca"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_day_buckets.cpython-314.pyc",
+      "bytes": 41065,
+      "sha256": "d86277c3e71a758b13aa558157aa4909ea61c1427b4e6bb5659acd733c0f2e80"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_derived_fragments.cpython-314.pyc",
+      "bytes": 41741,
+      "sha256": "9bd043926bee236c7e603e14da0e812dec7e939c8979c05a46540f64b7ff85f6"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_engine.cpython-314.pyc",
+      "bytes": 283721,
+      "sha256": "fb76bd85ebc2d4ac85eaf8b56a289fefbe0bf63a40377b3ea58581400f15ccf5"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_evaluation_specs.cpython-314.pyc",
+      "bytes": 841,
+      "sha256": "e11287ec2728bdede593f0f811950ad7bce808bc8d0699eee7c1453098233f15"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_event_replay.cpython-314.pyc",
+      "bytes": 10374,
+      "sha256": "7516faef1d65483952be8b61928113caef7979ef22596029b464a248d73742a4"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_exactness.cpython-314.pyc",
+      "bytes": 45562,
+      "sha256": "3d5b33872b71cda32bb85c4323b6de3494042fcea75ae30ca476c54cf285c594"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_f40_execution.cpython-314.pyc",
+      "bytes": 8411,
+      "sha256": "49c0e629bf7ee491520533f6f9deaae745d3b4be3ae1d532bfa3db9055213112"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_factor_input.cpython-314.pyc",
+      "bytes": 13280,
+      "sha256": "d7c3e99286c6e4b4d49404139ffb72683fff777a0adf5ff00915150c7bd9e6da"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_factor_resources.cpython-314.pyc",
+      "bytes": 15613,
+      "sha256": "f36b22954f6a9f7207c22f894079c8efcdaeb1278f93b65f22c84c2a732e5aa1"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_feature_scope.cpython-314.pyc",
+      "bytes": 10118,
+      "sha256": "f6ad76de6d0c863c891b8871243b58ba7c8c1a6587e06aec173c249a2ff1f077"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_fixed_candidate_policy.cpython-314.pyc",
+      "bytes": 7887,
+      "sha256": "a04669c8c814951dfe566ae8849591a19e5b3627a07dbf74575a700de93cdb5e"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_impacts.cpython-314.pyc",
+      "bytes": 51247,
+      "sha256": "5de447e3380b5ebe1971bc1b5121122c30a35efceddae70fd76eb7f2e098b3f2"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_lifecycle.cpython-314.pyc",
+      "bytes": 60142,
+      "sha256": "34e336bac5998c75fcf47e8b929a568a13c4c1d4c4bdf93d7bf5ff67ef04e32c"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_lifecycle_accel._replay-34.py314.1.nbc",
+      "bytes": 186687,
+      "sha256": "d9904371e52013894b9b9b494708a93d7ae998c024d017fc3d7ef1770af9b995"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_lifecycle_accel._replay-34.py314.nbi",
+      "bytes": 1657,
+      "sha256": "0d2c9f341a54f8fca85876e4fb1b1e1401165d9aab2bcd874ebeb950c5a52ea5"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_lifecycle_accel.cpython-314.pyc",
+      "bytes": 27618,
+      "sha256": "e3beff38c4a1956387aa0f3c5b7ea2adb080c2cf56af2b627e0ceee3d087fe29"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_model328_manifest.cpython-314.pyc",
+      "bytes": 12351,
+      "sha256": "8f0825c24c27cfd22a9bab620aae534f863f552cdb5994854d3f8766f61c70e9"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_naming.cpython-314.pyc",
+      "bytes": 6079,
+      "sha256": "f912c7706315a3d0c8f41b5e971cd9b45e3593be0fda2f2e5d8bdc1af1773198"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_numeric_cell_hash.cpython-314.pyc",
+      "bytes": 14915,
+      "sha256": "9f8e5cd955a833d2216d2b4a66a61f948ca9221fb1527657a487d4e81cc12660"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_numeric_hash._hash_numeric-30.py314.1.nbc",
+      "bytes": 33380,
+      "sha256": "1a2f7519f2ceef5e90837a3238588496a1a2dbc5d80623744397a6566e2d4cb6"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_numeric_hash._hash_numeric-30.py314.nbi",
+      "bytes": 1543,
+      "sha256": "c50816b9d5d7059a6efcd3aaef94c498991e85dead896fde052c999e1b8453c1"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_numeric_hash._mix-20.py314.1.nbc",
+      "bytes": 14715,
+      "sha256": "b2d0ed54058574331b25a994e4ad93b7102e83ff777756a5faca6f6981b78c8b"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_numeric_hash._mix-20.py314.nbi",
+      "bytes": 1419,
+      "sha256": "c3f47ad189962599b2ad54b5c2f558e7f200b367053f6696930b4ba51dd84e57"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_numeric_hash.cpython-314.pyc",
+      "bytes": 8434,
+      "sha256": "885de4adae70a2c6d135eba4dc39fd93d04d6152dd810a787583ff5378363184"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_object_inventory.cpython-314.pyc",
+      "bytes": 5048,
+      "sha256": "fd0fa34ad6ce2575ee354b045e45a4309f767f0011ceaffdeb2f1e2930e34427"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_open5m_observation.cpython-314.pyc",
+      "bytes": 12434,
+      "sha256": "41fbb2fd2990977b375b7ebdf9f2cdb948e29279552770c021caccb8031b299e"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_order_audit_storage.cpython-314.pyc",
+      "bytes": 19190,
+      "sha256": "2e69b05557faa74043ca2b9a05cd37ea11386c3a26d7a060d1918deacb6b8306"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_pair_batch_execution.cpython-314.pyc",
+      "bytes": 3202,
+      "sha256": "f8a05674d6d94fbeefe9d6edf31d4365cdb3626b541a42eef9e2cc896c6bec89"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_pair_counts.cpython-314.pyc",
+      "bytes": 9902,
+      "sha256": "46b8ba69967b3dceb18a77b49b60ad5a5832c6f10316c56b93b4b08a364b699c"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_pair_execution.cpython-314.pyc",
+      "bytes": 4795,
+      "sha256": "a678a5a0ff7d0f4aeaa8a035525fcee2640022c943cf7df77506979e3f063260"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_pair_native.cpython-314.pyc",
+      "bytes": 79644,
+      "sha256": "ede0de40ed618721e5968d1db871572d85d0540ce9428fbf43c9ec8013c97003"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_pair_observability.cpython-314.pyc",
+      "bytes": 4634,
+      "sha256": "91dee3c5d55395b4b7f6d55eee6cee621fe0af47d279e075c9181b6be7754a8f"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_pair_reducers.cpython-314.pyc",
+      "bytes": 167724,
+      "sha256": "4102401108308e7251b5bacd51c3928c4ef0f897a41579e27003894c76ed6e9a"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_pair_shard_execution.cpython-314.pyc",
+      "bytes": 4750,
+      "sha256": "f22e4911f263823d7e7b050a636e2ad4d8cdf3b17cb8e752d512c78ab52a87fd"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_pair_stream.cpython-314.pyc",
+      "bytes": 67676,
+      "sha256": "fb9a77892abec390d71925133ae876db8afd68e62174c6869cccb48aaeb8d5b2"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_pairing.cpython-314.pyc",
+      "bytes": 254774,
+      "sha256": "faf96bd623c7744c6b5132b92a34f775b65e291cfcb0dbe46f9dd8261de2a48f"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_panel.cpython-314.pyc",
+      "bytes": 820,
+      "sha256": "cd32d3bca43214d8051766ee6b4111b13f047136ec09e69f6057246931831ad8"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_preregister_loader.cpython-314.pyc",
+      "bytes": 845,
+      "sha256": "21eb7e55d871706d83fdd815301a48475260ca41ef6385be6351225bf0ecc900"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_price_tick_telemetry.cpython-314.pyc",
+      "bytes": 12075,
+      "sha256": "ff65613872a14b1cd46899ae9eb5a9688880a5ec89e480e5b9b0f7a9120dcf23"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_price_units.cpython-314.pyc",
+      "bytes": 32922,
+      "sha256": "d428692cad573479f4acdc6503639d9db17fff2aed1fbafa6405ecc4a479d17c"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_primitives.cpython-314.pyc",
+      "bytes": 33452,
+      "sha256": "617420492c80742f923457dc00f5c42467c836cd5074012291485a39ac3765ff"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_production_audit.cpython-314.pyc",
+      "bytes": 19550,
+      "sha256": "a4978acc5c0d9e9b3d1783c51c4689459d4a6b45916a28339c2c59b6dc1f3f8a"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_proxy_bank.cpython-314.pyc",
+      "bytes": 62587,
+      "sha256": "3219355c28aaddf88312f9697423288cc6226680fbf0c1e5f340ab104f6fb8a3"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_public_marketability_calibration.cpython-314.pyc",
+      "bytes": 13866,
+      "sha256": "61c5e06a847d0bacdd289af9224eef31c2d732117b5748365521694cbf4f14ad"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_real_data_calibration.cpython-314.pyc",
+      "bytes": 63582,
+      "sha256": "83fa9aafe4cfc0ede13011768c576d0197cb014e7cfe460457522a046c61684d"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_reference.cpython-314.pyc",
+      "bytes": 832,
+      "sha256": "2bca5176e796765fc73815099896cf90f09c98e15b84482d278bbb2092b30d14"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_response_audit.cpython-314.pyc",
+      "bytes": 32871,
+      "sha256": "49652551c95adcb3b626f4e162b1b760d97f2a09e1650990921c83554fd1e286"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_response_engine.cpython-314.pyc",
+      "bytes": 328263,
+      "sha256": "b30372816df32814cb88e18e2e4d3c9c470754ee1ebc30aeb0ac8513346f0d49"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_response_templates.cpython-314.pyc",
+      "bytes": 151273,
+      "sha256": "d029b68e17637e807ff648349409d1d24c9691766d89a21d18ec9e235617d5b5"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_scorers.cpython-314.pyc",
+      "bytes": 360554,
+      "sha256": "37a011c6dca079efcd747db151d05834d644d5a0e9b7061e0967825700051c1d"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_scoring_workspace.cpython-314.pyc",
+      "bytes": 36595,
+      "sha256": "45b37142ab3c813c57dcfca972e3410162a8de83156233152cdf0d924a42ef01"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_sse_calibration.cpython-314.pyc",
+      "bytes": 26081,
+      "sha256": "e9ed525a8f96d71e2cb1c31243392bf386ea0c9cea3890cc06b27546c0ba54a4"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_sse_calibration_records.cpython-314.pyc",
+      "bytes": 2907,
+      "sha256": "064d3ed291a918a307c1219dc5870702e9f32fde74e8ab3a49782bfdd131e60e"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_sse_inputs.cpython-314.pyc",
+      "bytes": 15987,
+      "sha256": "2d562d32382fbb7944e0567399e1abf2e1fdd1e7cae4f646e898ee5259339a66"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_structural_calibration.cpython-314.pyc",
+      "bytes": 118437,
+      "sha256": "20e2f71eb45db4ebed732e7f4c7536b9cdb9a505d29ad53fa5c9faa2b9c26c61"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_text.cpython-314.pyc",
+      "bytes": 2335,
+      "sha256": "a3445cb031f3cd4f56ede95165832f2e6b0668f00ee855f675f5d684481f55d4"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/formal_worker_memory.cpython-314.pyc",
+      "bytes": 11035,
+      "sha256": "2d303b45eafbeec73a68d55765b459e652b3ea3e9ae7283bd04efa4d35977ad0"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/historical_baselines.cpython-314.pyc",
+      "bytes": 168710,
+      "sha256": "b77f8db5c2a394423afa45a1bf2d1e53b46616f69a4536e18e2eefb95b1b03ca"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/liquidity_groups.cpython-314.pyc",
+      "bytes": 20836,
+      "sha256": "1201b2f858097a5163a686c1d2f01ebed002ac6b7630a6e196e7371e6fc0297e"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/object_reference_barrier.cpython-314.pyc",
+      "bytes": 3282,
+      "sha256": "ad172554c7d522b521b409a849937930617c23f18b9775f52a80d3633d6de43f"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/paths.cpython-314.pyc",
+      "bytes": 35798,
+      "sha256": "10b0dd34d5f63491df675d3d43fb4420e5893e58c531818a634396e81a712cc1"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/replay_options.cpython-314.pyc",
+      "bytes": 485,
+      "sha256": "b05d2b419d9fc5f0c0426fe9f90eb8673b0f31b5989b1248a4b00ed951fc5beb"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/report.cpython-314.pyc",
+      "bytes": 2207,
+      "sha256": "257459bd16083a0b3f687afd0b0ce0a969c949b5463ed581e471a3e4d31e2d62"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/sse_channel_sequence.cpython-314.pyc",
+      "bytes": 28902,
+      "sha256": "e54fe2166382479aeb6ba4b734ea8feede32e6e1f933545d8a69e43c4875ec47"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/sse_order_flow.cpython-314.pyc",
+      "bytes": 21820,
+      "sha256": "223ad93f4cf148c51a71d34f7ac59c43673544c36a05621f2b35367fdf960caa"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/sse_original_order_rules.cpython-314.pyc",
+      "bytes": 18376,
+      "sha256": "0284e557690d281325beb83cf459873741f578a4acff22687434ea759cee9342"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/sse_phase.cpython-314.pyc",
+      "bytes": 5514,
+      "sha256": "ba41b77e0bc1227b3034e391fe0dc2d7f51c51473a6c0331a52ccb047febea81"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/sse_public_adapter.cpython-314.pyc",
+      "bytes": 42700,
+      "sha256": "500326d5140ce7c22015fff0ef19226d1d5c73d23e0b5a987094a61ffa814838"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/sse_reconstruction.cpython-314.pyc",
+      "bytes": 47640,
+      "sha256": "bb48709a71e9eae3b0e19e321492c3a3986231cb04627f764ac99e2f0fc967dc"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/sse_truth_mask.cpython-314.pyc",
+      "bytes": 11225,
+      "sha256": "e2d0ac0237c2f199021822791e26c8655e32994b000a0fe13b0b628a7c0ef9c3"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/sse_visible_input.cpython-314.pyc",
+      "bytes": 28040,
+      "sha256": "67bc996307662200eff54de925e0153190158afc8ab12f7ddfa1465f4360db10"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/sse_visible_v3.cpython-314.pyc",
+      "bytes": 52465,
+      "sha256": "c3dc39bd78bb9435ba743ff3b54d14780e435bd8d8c269678be8cd43b45d5a83"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/sse_visible_v3_parameters.cpython-314.pyc",
+      "bytes": 2718,
+      "sha256": "beb1fe1f38dd71729d0bb89c00dd1e8c5358757bdd7908b23fe399face77d246"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/szse_replay.cpython-314.pyc",
+      "bytes": 10558,
+      "sha256": "8d5c123978b23d28a2950cad058ffcb90b58dc7adff77cbf14ea2db144f65f69"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/universe.cpython-314.pyc",
+      "bytes": 28708,
+      "sha256": "8ea297d924ccf943266c7289866e99e8d416f202c2b50a6c3a394f6c5e428ebd"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/visible_factor_contract.cpython-314.pyc",
+      "bytes": 10202,
+      "sha256": "8675f6bf200b1804cb0711743783f92cbf2c2f1e170f8a770b14e0e7261dfc64"
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/visible_order_flow.cpython-314.pyc",
+      "bytes": 489,
+      "sha256": "3ca6b0e0e10260b7ce66d241ddf00261cd348ee0f3071c8504635309cea1afb0"
+    },
+    {
+      "path": "因子/algobench/src/algobench/anchors/__pycache__/__init__.cpython-314.pyc",
+      "bytes": 476,
+      "sha256": "06ecbbf5fcd51e90a0c096607f2b976d9c66305aa18de7013b3f6f86cb4f8de5"
+    },
+    {
+      "path": "因子/algobench/src/algobench/anchors/__pycache__/build.cpython-314.pyc",
+      "bytes": 68279,
+      "sha256": "dd1bb5a832d2f8745abb4e189ba178c3c2dbf11edd6a2622f8bc1a43d37f263d"
+    },
+    {
+      "path": "因子/algobench/src/algobench/anchors/__pycache__/l1_io.cpython-314.pyc",
+      "bytes": 21535,
+      "sha256": "f5a3224ee26941498f7bf1e5c513fa90fa4e7bbf849150ca7969641f14a69d92"
+    },
+    {
+      "path": "因子/algobench/src/algobench/anchors/__pycache__/seats.cpython-314.pyc",
+      "bytes": 24149,
+      "sha256": "01d815367151de7f0ea056b5dd992c177daaa39ec08a9a66b5393b0e65671140"
+    },
+    {
+      "path": "因子/algobench/src/algobench/anchors/__pycache__/sse_reference.cpython-314.pyc",
+      "bytes": 18300,
+      "sha256": "2f8809c1f147c356394ee12899f650ea364047dcb1c8c577bc1ecec33fb9744e"
+    },
+    {
+      "path": "因子/algobench/src/algobench/audits/__pycache__/__init__.cpython-314.pyc",
+      "bytes": 282,
+      "sha256": "937ed0dffa5e58872e524bdb8adfa5ac410cf43c17943978e8e68527a5278c71"
+    },
+    {
+      "path": "因子/algobench/src/algobench/audits/__pycache__/comparison.cpython-314.pyc",
+      "bytes": 3667,
+      "sha256": "b1c0e45c7bc787606f2c628c327e58dd31c3ced495480353d0db61a604f0535a"
+    },
+    {
+      "path": "因子/algobench/src/algobench/audits/__pycache__/server_inputs.cpython-314.pyc",
+      "bytes": 21203,
+      "sha256": "0343c1bf988e47ea3be05388f54b8dc973b83b5005fcc00a13419ab99e7e9427"
+    },
+    {
+      "path": "因子/algobench/src/algobench/audits/__pycache__/visibility_reuse.cpython-314.pyc",
+      "bytes": 18521,
+      "sha256": "908ee3835adf7489712445bdc4d6fdf1dee3158ab43464eaedc609b1b6f3b0c2"
+    },
+    {
+      "path": "因子/algobench/src/algobench/audits/__pycache__/visible_factors.cpython-314.pyc",
+      "bytes": 31427,
+      "sha256": "687d8383443d3c784884217ea729a5ab2c0495b7a7de94a481780154de01b52e"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal/__pycache__/__init__.cpython-314.pyc",
+      "bytes": 815,
+      "sha256": "e8f510fff57237c06ae37da21c67915bcf61e9ea38943e577ffcb7647b8a3dd3"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal/__pycache__/artifacts.cpython-314.pyc",
+      "bytes": 6884,
+      "sha256": "01daced2ffb91be4bbcac3ca4a68de2d5755206407951b47fd1efa93d081bf67"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal/__pycache__/evaluation.cpython-314.pyc",
+      "bytes": 28630,
+      "sha256": "813ebcb942c2e49c1991e444535a328113cf65f8b5ccfdd24206bba1913ddd0e"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal/__pycache__/label_specs.cpython-314.pyc",
+      "bytes": 28588,
+      "sha256": "da168379875795df07fbb99dddf692e2dafd435b3afa9c5fb37fa04ab661bba4"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal/__pycache__/panel.cpython-314.pyc",
+      "bytes": 360959,
+      "sha256": "e3c05405924605bd58c85008ebf891558ef154fb6ba8b524cbf74220eab5c254"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal/__pycache__/preregister.cpython-314.pyc",
+      "bytes": 64911,
+      "sha256": "02f14d8833152454e01e31cbaae169d52ee6a010a8f3ca5adb5fbac0542ad51f"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal/__pycache__/reference.cpython-314.pyc",
+      "bytes": 26146,
+      "sha256": "33e0bb436f9a386cf41a9ae511cb9d08a5c4bcac67cc137c7475a770b8a94fc9"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal/__pycache__/run_spec.cpython-314.pyc",
+      "bytes": 13635,
+      "sha256": "33575aeabb49e868cd3686dc8e837831dcb74ff8c2f105c1e3ee52f8dfa8d33d"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/__pycache__/__init__.cpython-314.pyc",
+      "bytes": 1193,
+      "sha256": "df2ef08eae7fc3401de185efe047addc7dcdc57a2aa6e9aaa96cda3ee8ad37c8"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/__pycache__/artifacts.cpython-314.pyc",
+      "bytes": 20193,
+      "sha256": "2937584401221111e40292e7ee6cd73ff35fb6abfdbb1de3e4a32573566976cd"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/__pycache__/contracts.cpython-314.pyc",
+      "bytes": 64096,
+      "sha256": "5b82affb823d9c1ed4508d4130de8c5dd9c224521e640c996f4b4a113233dcc0"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/__pycache__/deterministic_reducer.cpython-314.pyc",
+      "bytes": 13017,
+      "sha256": "cf7bd78d050d56c9dece9139c3e7167bcf73c26a863d286ca16402a6c17733f1"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/__pycache__/execution_contracts.cpython-314.pyc",
+      "bytes": 31025,
+      "sha256": "60b3e493e2a87be5759e667a741d577ed421f12841e7bc4d026f5a837f418555"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/__pycache__/family_execution.cpython-314.pyc",
+      "bytes": 27804,
+      "sha256": "68e696e0148ee6122d66908a122fb7c1e4e4e190c91b152ea7acb26ea3f5326e"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/__pycache__/orchestration.cpython-314.pyc",
+      "bytes": 45381,
+      "sha256": "b1a78e77037bbd6597096f14c344da70578f447f363bfe8e37f9a454a4814bb0"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/__pycache__/registry.cpython-314.pyc",
+      "bytes": 8908,
+      "sha256": "9c37a55c4c91eb8fc0f2382160a6d6ae6e203b75edb9f6f2df868bc615112cb1"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/__pycache__/resource_scheduler.cpython-314.pyc",
+      "bytes": 51385,
+      "sha256": "d7664c328ad78ee00e229f0ea525bea0919e90168bfa83d4eacb56731ca6b830"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/__pycache__/runtime_resources.cpython-314.pyc",
+      "bytes": 8128,
+      "sha256": "4dc0b6fc8a27f534a305fa1bd9ee9b5f6c0950213d8aefaf442ab2b0e71ae51b"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/__pycache__/stage_runtime.cpython-314.pyc",
+      "bytes": 32397,
+      "sha256": "7784472c6ed6e85301dfbc74b1482c495e0cd2732a99478c0aceb2df72538c11"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/__pycache__/task_graph.cpython-314.pyc",
+      "bytes": 11124,
+      "sha256": "b3c6b876a7133b54360ca0b5b1f24e67cc5f34a9307491ecb158bf0e2b67785d"
+    },
+    {
+      "path": "因子/algobench/tests/__pycache__/conftest.cpython-314-pytest-9.1.1.pyc",
+      "bytes": 2414,
+      "sha256": "a45df34bd76303152ce5b6c96ae214a4c9defb7b44c1b3d98ce86c3bf38129ed"
+    },
+    {
+      "path": "因子/algobench/tests/__pycache__/test_sse_channel_sequence.cpython-314-pytest-9.1.1.pyc",
+      "bytes": 48924,
+      "sha256": "1da52bcc91d1581a1563f2b5f4a1f2784231dd4e76372ba9d386a33edbc39add"
+    },
+    {
+      "path": "因子/algobench/tests/__pycache__/test_sse_order_flow.cpython-314-pytest-9.1.1.pyc",
+      "bytes": 34878,
+      "sha256": "6bbb217f33a1933222faed5a12d49dc2113f637ca0d529d97c7057d644738432"
+    },
+    {
+      "path": "因子/algobench/tests/__pycache__/test_sse_public_adapter.cpython-314-pytest-9.1.1.pyc",
+      "bytes": 70055,
+      "sha256": "acca49a3cce9260a9d337fd437b80203fbf44afc0e9e378dfb1310b20b9ab76e"
+    },
+    {
+      "path": "因子/algobench/tests/__pycache__/test_sse_reconstruction.cpython-314-pytest-9.1.1.pyc",
+      "bytes": 98935,
+      "sha256": "740ad7a6c27d9db96dc084184fb93377689379a64eb5fffabd31fee47ec9e43f"
+    },
+    {
+      "path": "因子/lowlat/src/lowlat/__pycache__/__init__.cpython-314.pyc",
+      "bytes": 1184,
+      "sha256": "b9cc3948e973655b54383deb6c4278fefc5166ad917740891cdef46f44ff7d0e"
+    },
+    {
+      "path": "因子/lowlat/src/lowlat/__pycache__/aggregate.cpython-314.pyc",
+      "bytes": 34584,
+      "sha256": "db6a57a7f06576d01befdfba47b657ddcaf786a1e2aa2db7f7262584d6544e32"
+    },
+    {
+      "path": "因子/lowlat/src/lowlat/__pycache__/batch.cpython-314.pyc",
+      "bytes": 19492,
+      "sha256": "1a6ac1d4b31cb02da9bb3cfda39a777414106faa89d5cb74dc0d53c5fd47d3fe"
+    },
+    {
+      "path": "因子/lowlat/src/lowlat/__pycache__/book_replay.cpython-314.pyc",
+      "bytes": 2587,
+      "sha256": "3d776c04a07554b0b0f6a61744760520d45643ecec1b815e6f1eb0246cf23258"
+    },
+    {
+      "path": "因子/lowlat/src/lowlat/__pycache__/events.cpython-314.pyc",
+      "bytes": 19478,
+      "sha256": "d9bd0e565fad9016ca1d4c1521aefbb9b06029c872b6af81027e79d8fc9276d9"
+    },
+    {
+      "path": "因子/lowlat/src/lowlat/__pycache__/hazard.cpython-314.pyc",
+      "bytes": 10135,
+      "sha256": "65a81b4b35dad314d89a98f0c773a949b69d5a014c00e2f09f16111110735951"
+    },
+    {
+      "path": "因子/lowlat/src/lowlat/__pycache__/lifecycle.cpython-314.pyc",
+      "bytes": 9166,
+      "sha256": "1294dc27052294bba73da102d26dc5deff181c2492d1f6ff9bc0750cd3d9de73"
+    },
+    {
+      "path": "因子/lowlat/src/lowlat/__pycache__/paths.cpython-314.pyc",
+      "bytes": 2787,
+      "sha256": "0acfdad45aac68802c60deba3059010d22ccf64c66f21fa1d573a2758e99a7b3"
+    },
+    {
+      "path": "因子/lowlat/src/lowlat/__pycache__/periodicity.cpython-314.pyc",
+      "bytes": 11131,
+      "sha256": "49a0a57bfc8793650eceb312bb2cb8d5941debed63b39cbe2d76dc5afb37bc52"
+    },
+    {
+      "path": "因子/lowlat/src/lowlat/__pycache__/runs.cpython-314.pyc",
+      "bytes": 24446,
+      "sha256": "f0a86070a2784fc73e75268bceefd5c9da08e9a6868ede54f99bf24956f8f25d"
+    },
+    {
+      "path": "因子/lowlat/src/lowlat/__pycache__/runs_metric.cpython-314.pyc",
+      "bytes": 7776,
+      "sha256": "8e0206dfe49cff7d72dc4fa5b99e5ea47fbe9757cff60605b9886ec098ea0b1c"
+    }
+  ],
+  "disposition": "Completed independent-table cold candidate; all results and guards are outside the worktree and retained"
+}

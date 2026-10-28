@@ -1,0 +1,10 @@
+{
+  "path": "/tmp/wenjie-sse-r11-table-pages-20261029",
+  "plan_sha256": "554557215a270075e4283948140edcfd51b3df7c277403709110c8f177683636",
+  "removed": true,
+  "primary_head": "f9d6439882c677b12261fbea07facb3814f0fea5",
+  "primary_clean": true,
+  "ignored_expired_files": 213,
+  "ignored_bytes": 8574346,
+  "filesystem": "tmpfs; this removal does not release ext4 quota"
+}

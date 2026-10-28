@@ -1,0 +1,40 @@
+{
+  "revision": "f9d6439882c677b12261fbea07facb3814f0fea5",
+  "run": "r11-day-dispatch-r01",
+  "records": [
+    {
+      "cycle": 0,
+      "identity_sha256": "179414512dbe2488104faa474dafc8eca7286116bc8e76b9eca1ec9c1cca7047",
+      "previously_present": false,
+      "published": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-day-dispatch-r01/cycle-0/run_identity.json",
+        "sha256": "312c7402534526c7720dbabf9fc089e90b6a0ba7050860aebc23eae28750c0e4",
+        "bytes": 51497
+      }
+    },
+    {
+      "cycle": 1,
+      "identity_sha256": "179414512dbe2488104faa474dafc8eca7286116bc8e76b9eca1ec9c1cca7047",
+      "previously_present": false,
+      "published": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-day-dispatch-r01/cycle-1/run_identity.json",
+        "sha256": "312c7402534526c7720dbabf9fc089e90b6a0ba7050860aebc23eae28750c0e4",
+        "bytes": 51497
+      }
+    },
+    {
+      "cycle": 2,
+      "identity_sha256": "179414512dbe2488104faa474dafc8eca7286116bc8e76b9eca1ec9c1cca7047",
+      "previously_present": false,
+      "published": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-day-dispatch-r01/cycle-2/run_identity.json",
+        "sha256": "312c7402534526c7720dbabf9fc089e90b6a0ba7050860aebc23eae28750c0e4",
+        "bytes": 51497
+      }
+    }
+  ],
+  "reason": "Publish the canonical per-cycle daily control codec identity for the existing comparison reader",
+  "scientific_payloads_changed": false,
+  "day_receipts_changed": false,
+  "content_sha256": "441636d9693e042edd3c773a9bf387b6fe1095e1b3607a8ff3d13faf83e9ae11"
+}

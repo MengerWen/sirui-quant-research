@@ -1,0 +1,44 @@
+Running as unit: guard-sse-r11-dispatch-test-r01-dee88dd4.scope; invocation ID: 1ab550c8a85b4370baa2762760ea435c
+........................................................................ [ 82%]
+...............                                                          [100%]
+=============================== warnings summary ===============================
+::test_two_inflight_days_deliver_canonical_receipts_with_a_shared_lifetime
+::test_two_inflight_days_deliver_canonical_receipts_with_a_shared_lifetime
+  /usr/lib/python3.14/multiprocessing/popen_fork.py:70: DeprecationWarning: This process (pid=3503461) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+: 1 warning
+tests/test_formal_sse_calibration.py: 9 warnings
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:295: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)
+
+: 1 warning
+tests/test_formal_sse_calibration.py: 13 warnings
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:312: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
+
+::test_native_candidate_gap_and_d9_monitor_use_public_v5_input
+tests/test_formal_sse_calibration.py::test_current_run_candidates_preserve_fresh_kernels_and_supports[1]
+tests/test_formal_sse_calibration.py::test_current_run_candidates_preserve_fresh_kernels_and_supports[1048576]
+tests/test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[visible-True]
+tests/test_formal_sse_calibration.py::test_nonmarketability_structural_supports_are_exact_with_a_distinct_sixth_kernel
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:335: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_post=pd.concat([projected_post.loc[keep_states,list(quote_columns)],
+
+::test_native_candidate_gap_and_d9_monitor_use_public_v5_input
+tests/test_formal_sse_calibration.py::test_current_run_candidates_preserve_fresh_kernels_and_supports[1]
+tests/test_formal_sse_calibration.py::test_current_run_candidates_preserve_fresh_kernels_and_supports[1048576]
+tests/test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[visible-True]
+tests/test_formal_sse_calibration.py::test_nonmarketability_structural_supports_are_exact_with_a_distinct_sixth_kernel
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:417: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    public_pre.loc[trade,'price_tick']=public_pre.loc[trade,'trade_price_tick']
+
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+tests/test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[visible-False]
+tests/test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[visible-False]
+tests/test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[visible-True]
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_visible_input.py:117: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+87 passed, 40 warnings in 4.16s
