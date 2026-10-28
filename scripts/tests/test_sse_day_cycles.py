@@ -68,6 +68,20 @@ def test_cycle_worker_preserves_formal_collection_and_restores_context(monkeypat
         (settings.output,settings.control,settings.hot))
 
 
+def test_cycle_root_publishes_the_canonical_identity_for_daily_receipt_readers(monkeypatch):
+    settings=SimpleNamespace(output=Path('/output'),control=Path('/control'),hot=Path('/hot'))
+    identity=dict(daily_control_codec='gzip-v1',content_sha256='source-identity')
+    written=[]
+    class Campaign:
+        def __init__(self,args):self.a=args
+        def publish(self,path,value):written.append((self.a.output/path,value))
+    monkeypatch.setattr(probe.job,'Calibration',Campaign)
+    child=probe.cycle_campaign(settings,identity,2)
+    assert written==[(settings.output/'cycle-2/run_identity.json',identity)]
+    assert child.identity is identity and child.a.control==settings.control/'cycle-2'
+    assert settings.hot==Path('/hot')
+
+
 @pytest.mark.parametrize('change',[None,'comparison','revision','native','guard','source'])
 def test_projection_binds_actual_day_cycle_guard_and_all_scientific_checks(change):
     dates=['2024-02-22','2025-02-10','2026-06-10']

@@ -37,6 +37,16 @@ def scope_sample():
     return dict(active_seconds=row['wall'],cpu_seconds=row['cpu_seconds'],memory_bytes=row['memory_bytes'])
 
 
+def cycle_campaign(settings,identity,cycle):
+    child_settings=copy(settings)
+    for field in ('output','control','hot'):
+        setattr(child_settings,field,getattr(settings,field)/('cycle-'+str(cycle)))
+    child=job.Calibration(child_settings)
+    child.identity=identity
+    child.publish('run_identity.json',identity)
+    return child
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--expected-revision',required=True)
@@ -68,6 +78,7 @@ def main():
         raise ValueError('day cycle source must use the formal three-day Python schedule')
     settings=copy(settings)
     settings.output,settings.control,settings.hot=OUTPUT/args.label,CONTROL/args.label,HOT/args.label
+    if settings.hot.exists():raise FileExistsError('day cycle timing requires a fresh label: '+args.label)
     campaign=job.Calibration(settings)
     dates,members,catalog=campaign.references()
     original_identity=job.check_signed(pub.read_json(source/'run_identity.json'))
@@ -99,13 +110,7 @@ def main():
         ledger=str(settings.hot/'resource-ledgers'/phase)
         pipeline=DayPipeline(max_days=3)
         boundaries={};receipts=[];controls=[]
-        children=[]
-        for cycle in range(3):
-            child_settings=copy(settings)
-            for field in ('output','control','hot'):
-                setattr(child_settings,field,getattr(settings,field)/('cycle-'+str(cycle)))
-            child=job.Calibration(child_settings);child.identity=campaign.identity
-            children.append(child)
+        children=[cycle_campaign(settings,campaign.identity,cycle) for cycle in range(3)]
         before=scope_sample()
         with job.PhaseSampler() as sampler, ProcessPoolExecutor(max_workers=3,mp_context=context,
                 initializer=job.initialize_day_process,
