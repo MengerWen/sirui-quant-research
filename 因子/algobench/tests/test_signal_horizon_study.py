@@ -37,6 +37,9 @@ def test_complete_synthetic_study_includes_all_states_groups_and_independent_che
                                   ("futures", ["IC2510", "IM2510"])):
             (root / group).mkdir(exist_ok=True)
             frame = minute_bars(day, identities, group != "stocks")
+            if group == "indices":
+                frame["volume"] = 0.
+                frame["total_turnover"] = 0.
             if group == "futures":
                 for column in ("open", "high", "low", "close"):
                     frame[column] += 25
@@ -111,3 +114,15 @@ def test_independent_check_requires_finite_entry_quantity_and_notional(field, ba
     assert diagnostic["missing_entry"] == 1
     for key in ("L", "S", "A"):
         assert independent[key] == pytest.approx(vector[key].iloc[0], rel=1e-12)
+
+
+def test_unavailable_market_quotes_mark_dependent_states_missing(tmp_path):
+    for name in ("indices", "futures"):
+        (tmp_path / name).mkdir()
+        pd.DataFrame(columns=["rq_code", "timestamp", "open", "close", "volume", "total_turnover"]).to_parquet(
+            tmp_path / name / "2025-10-09.parquet", index=False)
+    dominant = {symbol: {"2025-10-09": symbol + "2510"} for symbol in ("IC", "IM")}
+    contracts = {symbol + "2510": dict(last_trading_date="2025-10-17") for symbol in ("IC", "IM")}
+    result = study._market_state(tmp_path, "2025-10-09", dominant, contracts)
+    assert set(result) == {"M3_IC", "M3_IM", "M5"}
+    assert all(np.isnan(value) for value in result.values())

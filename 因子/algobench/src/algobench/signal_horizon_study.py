@@ -16,7 +16,7 @@ from .anchors.rqdata_minute_dataset import MinuteDataset, assert_download_window
 from .durable_control import durable_json
 from .formal_sse_calibration_records import cleaned
 from .signal_horizon import (EXIT_TIMES, GROUP_TIMES, audit_minute_bars, build_exit_prices,
-                             eligible_panel, evaluate_day, grouped_day, opening_stock_features,
+                             eligible_panel, evaluate_day, grouped_day, opening_market_quotes, opening_stock_features,
                              prior_market_turnover_ratio, stock_daily_features, summarize_daily, terciles)
 
 SIGNAL_SHA = "5011c1cad00b4eeb3f5cfac5157d043ff444bc80c19d3fec66cf875f170961ab"
@@ -88,6 +88,8 @@ def check_k1(*, signal: Path, root: Path, output: Path) -> dict:
                               on="code", how="left", validate="one_to_one")
         record["declared_suspended_codes"] = int(suspension.loc[suspension["date"].eq(day), "is_suspended"].fillna(False).sum())
         subset = eligible_panel(panel.loc[panel["date"].eq(day)])
+        observed = bars.assign(code=bars["rq_code"].str.split(".").str[0]).groupby("code").size()
+        record["eligible_full_bar_coverage"] = float(observed.reindex(subset["code"], fill_value=0).eq(240).mean())
         prices = build_exit_prices(bars, codes=subset["code"], exits=("09:45",))
         record["eligible_entry_coverage"] = float(prices["entry_price"].gt(0).mean())
         summary.append(dict(date=day, **record))
@@ -96,7 +98,7 @@ def check_k1(*, signal: Path, root: Path, output: Path) -> dict:
     pd.DataFrame(summary).to_csv(output / "k1-daily.csv", index=False)
     pd.concat(anomalies, ignore_index=True).to_parquet(output / "k1-stock-anomalies.parquet", index=False, compression="zstd")
     result = dict(passed=all(x["passed_units"] and x["off_grid_bars"] == 0 and x["overfull_codes"] == 0 and
-                             x["eligible_entry_coverage"] >= .95 for x in summary),
+                             x["eligible_entry_coverage"] >= .95 and x["eligible_full_bar_coverage"] >= .95 for x in summary),
                   days=len(summary), rows=sum(x["rows"] for x in summary),
                   out_of_price_range_bars=sum(x["out_of_price_range_bars"] for x in summary),
                   min_eligible_entry_coverage=min(x["eligible_entry_coverage"] for x in summary),
@@ -106,8 +108,10 @@ def check_k1(*, signal: Path, root: Path, output: Path) -> dict:
 
 
 def _market_state(root: Path, day: str, dominant: dict, contracts: dict) -> dict:
-    indices = opening_stock_features(pd.read_parquet(root / "indices" / f"{day}.parquet"), alignment="end").set_index("code")
-    futures = opening_stock_features(pd.read_parquet(root / "futures" / f"{day}.parquet"), alignment="end").set_index("code")
+    indices = opening_market_quotes(pd.read_parquet(root / "indices" / f"{day}.parquet")).set_index("code")
+    futures = opening_market_quotes(pd.read_parquet(root / "futures" / f"{day}.parquet")).set_index("code")
+    indices = indices.reindex(["000905", "000852"])
+    futures = futures.reindex([dominant[symbol][day] for symbol in ("IC", "IM")])
     values = {}
     for symbol, index in (("IC", "000905"), ("IM", "000852")):
         contract = dominant[symbol][day]

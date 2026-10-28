@@ -233,6 +233,20 @@ def prior_market_turnover_ratio(turnover: pd.DataFrame, *, trade_date: str, code
     return float(totals.iloc[-1] / denominator) if denominator > 0 else math.nan
 
 
+def opening_market_quotes(bars: pd.DataFrame) -> pd.DataFrame:
+    """指数是报价序列；开收盘报价的可用性不依赖成交量额。"""
+    if bars.empty:
+        return pd.DataFrame(columns=["code", "opening_first", "opening_last"])
+    work = minute_frame(bars, alignment="end")
+    minute = work["minute_start"].dt.hour * 60 + work["minute_start"].dt.minute
+    opening = work.loc[minute.ge(570) & minute.lt(575)]
+    first = opening.groupby("code", sort=False).head(1).set_index("code")["open"].rename("opening_first")
+    last = opening.loc[np.isfinite(opening["close"]) & opening["close"].gt(0)].groupby(
+        "code", sort=False).tail(1).set_index("code")["close"].rename("opening_last")
+    first = first.where(np.isfinite(first) & first.gt(0))
+    return pd.concat([first, last], axis=1).reset_index()
+
+
 def grouped_day(panel: pd.DataFrame, prices: pd.DataFrame, features: pd.DataFrame, *,
                 quantiles: Sequence[float] = (.1, .2)) -> tuple[pd.DataFrame, dict, dict]:
     _, diagnostics, priced = evaluate_day(panel, prices)
