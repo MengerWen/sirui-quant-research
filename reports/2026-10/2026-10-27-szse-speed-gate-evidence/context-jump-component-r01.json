@@ -1,0 +1,1 @@
+{"cases": 16, "timings": [{"function": "reference", "cpu_per_call": 0.0302734375}, {"function": "candidate", "cpu_per_call": 0.0048828125}, {"function": "reference", "cpu_per_call": 0.029296875}, {"function": "candidate", "cpu_per_call": 0.0048828125}], "formal_code_changed": false}
