@@ -1,0 +1,40 @@
+{
+  "source": "sh6-batch-r02",
+  "candidate": "sh6-f40-schedule-r02",
+  "revision": "ea569179214d7783d0f02a39cb7fa92e796c24b0",
+  "source_complete_sha256": "3bff35a8bb820ea31550a1b67ec4620a26b3d74d1840e1cc34554ae2d171b566",
+  "seconds": 63.144867934286594,
+  "cpu_seconds": 638.2941460000001,
+  "forecast_seconds": 12650.021876168748,
+  "stages": {
+    "episode": {
+      "startup_wall_seconds": 0.039804043248295784,
+      "startup_cpu_seconds": 0.062159000000000075,
+      "wall_seconds": 5.123297641053796,
+      "cpu_seconds": 43.187188
+    },
+    "anchor": {
+      "startup_wall_seconds": 0.04928554967045784,
+      "startup_cpu_seconds": 0.06987699999999819,
+      "wall_seconds": 13.033662693575025,
+      "cpu_seconds": 118.57668899999999
+    },
+    "cost": {
+      "startup_wall_seconds": 0.09670162387192249,
+      "startup_cpu_seconds": 0.12421599999998989,
+      "wall_seconds": 12.561047652736306,
+      "cpu_seconds": 109.46221799999998
+    },
+    "match_1": {
+      "startup_wall_seconds": 0.15049180202186108,
+      "startup_cpu_seconds": 0.17752699999999777,
+      "wall_seconds": 30.36382027901709,
+      "cpu_seconds": 366.12475200000006
+    }
+  },
+  "day_concurrency": 3,
+  "anchor_concurrency": 3,
+  "checks": 12,
+  "bitwise_passed": true,
+  "content_sha256": "7881a2070434a9f4781b5ac0ed1e07bba412644d9054e616c19726631fbb5ac5"
+}

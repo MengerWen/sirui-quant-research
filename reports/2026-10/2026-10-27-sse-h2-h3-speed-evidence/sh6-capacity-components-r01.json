@@ -1,0 +1,74 @@
+{
+  "timings": [
+    {
+      "name": "account_with_prefix_usage",
+      "seconds": 0.049676110967993736,
+      "cpu_seconds": 0.005577525999999944
+    },
+    {
+      "name": "account_without_prefix_usage",
+      "seconds": 0.0011379476636648178,
+      "cpu_seconds": 0.0006591329999999784
+    },
+    {
+      "name": "system_quota",
+      "seconds": 0.0025371015071868896,
+      "cpu_seconds": 0.0008576009999999856
+    },
+    {
+      "name": "hot_local_bytes",
+      "seconds": 0.006065825000405312,
+      "cpu_seconds": 0.00606688199999994
+    },
+    {
+      "name": "control_local_bytes",
+      "seconds": 0.03409760817885399,
+      "cpu_seconds": 0.007446093999999959
+    },
+    {
+      "name": "object_inventory_first_page",
+      "seconds": 19.636066222563386,
+      "cpu_seconds": 0.0074551480000000225
+    },
+    {
+      "name": "object_inventory_second_page",
+      "seconds": 5.822479220107198,
+      "cpu_seconds": 0.0032872579999999596
+    },
+    {
+      "name": "h1_frozen_complete",
+      "seconds": 0.020740656182169914,
+      "cpu_seconds": 0.000667083999999929
+    }
+  ],
+  "account_size": [
+    155080453315,
+    155080453315
+  ],
+  "account_details_equal": true,
+  "fields": [
+    [
+      "access",
+      "created",
+      "details",
+      "name",
+      "objectHistogram",
+      "objects",
+      "objectsVersionsHistogram",
+      "prefixUsage",
+      "size"
+    ],
+    [
+      "access",
+      "created",
+      "details",
+      "name",
+      "objectHistogram",
+      "objects",
+      "objectsVersionsHistogram",
+      "prefixUsage",
+      "size"
+    ]
+  ],
+  "content_sha256": "62bd5efcc28ccf52ebf5de0da3d27ce531fc0fda4de118b2e35b950cb25a7675"
+}

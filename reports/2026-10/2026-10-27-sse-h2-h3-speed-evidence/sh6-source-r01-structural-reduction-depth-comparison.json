@@ -1,0 +1,72 @@
+{
+  "source": "sh6-source-r01",
+  "source_complete_sha256": "172e13011318d5017a11a8ebd428ddee112400395ef54cb8636bcd260eff1b6f",
+  "revision": "d29fe8d66fa24eb71f024e71f9f9c94655c0be2d",
+  "serial": {
+    "seconds": 17.724951593205333,
+    "cpu_seconds": 16.7373
+  },
+  "parallel": {
+    "seconds": 8.827625581994653,
+    "cpu_seconds": 19.59549
+  },
+  "resource_timing": {
+    "workers": 10,
+    "memory_budget_bytes": 77309411328,
+    "supports": {
+      "__depth__": {
+        "admitted_bytes": 1551844736,
+        "cpu_seconds": 6.895010171,
+        "wall_seconds": 7.684504568576813
+      },
+      "lambda42.best_R": {
+        "admitted_bytes": 727127360,
+        "cpu_seconds": 1.407543595,
+        "wall_seconds": 2.829958990216255
+      },
+      "lambda42_px": {
+        "admitted_bytes": 727127360,
+        "cpu_seconds": 1.248642526,
+        "wall_seconds": 2.9675208628177643
+      },
+      "lambda42_act": {
+        "admitted_bytes": 727122992,
+        "cpu_seconds": 1.239989781,
+        "wall_seconds": 2.885836174711585
+      },
+      "f85.two_sided_best_depth": {
+        "admitted_bytes": 653092928,
+        "cpu_seconds": 0.8070291359999999,
+        "wall_seconds": 2.5338770672678947
+      },
+      "lambda_RV.v32": {
+        "admitted_bytes": 644062112,
+        "cpu_seconds": 0.755191498,
+        "wall_seconds": 2.4596302695572376
+      },
+      "p03.depletion": {
+        "admitted_bytes": 616282256,
+        "cpu_seconds": 0.6323785649999999,
+        "wall_seconds": 2.3385508935898542
+      },
+      "f31.bottleneck_quality": {
+        "admitted_bytes": 611813792,
+        "cpu_seconds": 0.6021270519999999,
+        "wall_seconds": 2.2576404456049204
+      },
+      "f16.queue_improvement_ratio": {
+        "admitted_bytes": 611148704,
+        "cpu_seconds": 0.585537376,
+        "wall_seconds": 2.055728841573
+      },
+      "f16.price_priority_ticks": {
+        "admitted_bytes": 610371440,
+        "cpu_seconds": 0.585537407,
+        "wall_seconds": 2.2574190106242895
+      }
+    }
+  },
+  "with_depth": true,
+  "bitwise_passed": true,
+  "content_sha256": "cd8ff5301513f4d755f7f5bb6ec21e0a00eb629ceaf8f571088543a78c80cee3"
+}

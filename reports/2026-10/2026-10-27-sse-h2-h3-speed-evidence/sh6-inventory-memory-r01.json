@@ -1,0 +1,18 @@
+{
+  "flat": {
+    "seconds": 17.66148768365383,
+    "cpu_seconds": 0.015414181999999998,
+    "pages": 2,
+    "objects": 1397
+  },
+  "memory_tree": {
+    "seconds": 27.173492586240172,
+    "cpu_seconds": 0.565198596,
+    "pages": 561,
+    "objects": 1397
+  },
+  "inventory_sha256": "16bad88c302a609683812e7ca3935fcb4815a6a6593057b37597a095339163ee",
+  "exact_identity_passed": true,
+  "purpose": "isolate_full_inventory_without_per_directory_disk_journals_no_payload_reads",
+  "content_sha256": "17236a625d4abc18aee61c4443d5a696dcf41a02db889b6ff746d720bb0abc65"
+}

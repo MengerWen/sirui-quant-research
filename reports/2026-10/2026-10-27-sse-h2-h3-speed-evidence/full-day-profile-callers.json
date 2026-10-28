@@ -1,0 +1,584 @@
+{
+  "source_archive_sha256": "949ee10d5fcbf242aa8b92e24d2ff2161c00438f689bc034d8e47ab6ea1ab6ed",
+  "purpose": "reuse_existing_profile_no_new_full_day_profile",
+  "phases": {
+    "kernel": {
+      "deepcopy": [
+        {
+          "function": [
+            "/usr/lib/python3.14/copy.py",
+            110,
+            "deepcopy"
+          ],
+          "self_cpu": 6.010359735000001,
+          "cumulative_cpu": 13.963513289,
+          "callers": [
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                6258,
+                "__finalize__"
+              ],
+              "stats": [
+                329425,
+                329425,
+                0.7138088650000001,
+                13.963513289
+              ]
+            },
+            {
+              "function": [
+                "/usr/lib/python3.14/copy.py",
+                198,
+                "_deepcopy_dict"
+              ],
+              "stats": [
+                17025222,
+                11422884,
+                5.296550870000001,
+                8.353576334000001
+              ]
+            }
+          ]
+        }
+      ],
+      "__finalize__": [
+        {
+          "function": [
+            "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+            6258,
+            "__finalize__"
+          ],
+          "self_cpu": 10.106195464000002,
+          "cumulative_cpu": 30.621267882999998,
+          "callers": [
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/frame.py",
+                4619,
+                "_box_col_values"
+              ],
+              "stats": [
+                971009,
+                971009,
+                3.182623853,
+                11.52139025
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/series.py",
+                6222,
+                "_construct_result"
+              ],
+              "stats": [
+                368384,
+                368384,
+                1.5149755830000002,
+                4.390284333
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                4049,
+                "take"
+              ],
+              "stats": [
+                129607,
+                129607,
+                0.6036308670000001,
+                3.1847829059999997
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                6485,
+                "astype"
+              ],
+              "stats": [
+                202429,
+                202429,
+                0.8419120230000001,
+                2.054876588
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                8720,
+                "isna"
+              ],
+              "stats": [
+                281930,
+                281930,
+                1.1182220690000002,
+                1.8609560820000002
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                6684,
+                "copy"
+              ],
+              "stats": [
+                136488,
+                136488,
+                0.5541635890000001,
+                1.5449540010000002
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                7164,
+                "fillna"
+              ],
+              "stats": [
+                59104,
+                59104,
+                0.24819689,
+                0.8966118200000001
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/series.py",
+                4639,
+                "map"
+              ],
+              "stats": [
+                53350,
+                53350,
+                0.27987583900000007,
+                0.8456800590000002
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/series.py",
+                5505,
+                "isin"
+              ],
+              "stats": [
+                27272,
+                27272,
+                0.13190757500000003,
+                0.7455312399999999
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/series.py",
+                1228,
+                "_get_rows_with_mask"
+              ],
+              "stats": [
+                43187,
+                43187,
+                0.18176589400000004,
+                0.6056816200000001
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/series.py",
+                1099,
+                "_slice"
+              ],
+              "stats": [
+                86461,
+                86461,
+                0.330157626,
+                0.524672273
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                1568,
+                "__invert__"
+              ],
+              "stats": [
+                31252,
+                31252,
+                0.128665258,
+                0.40254870099999995
+              ]
+            }
+          ]
+        }
+      ],
+      "scope_manifest": [],
+      "canonicalize_event_block": [
+        {
+          "function": [
+            "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/event_windows.py",
+            162,
+            "canonicalize_event_block"
+          ],
+          "self_cpu": 0.15553118400000002,
+          "cumulative_cpu": 78.773831125,
+          "callers": [
+            {
+              "function": [
+                "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py",
+                83,
+                "build_public_input"
+              ],
+              "stats": [
+                2273,
+                2273,
+                0.082622777,
+                43.611211119000004
+              ]
+            },
+            {
+              "function": [
+                "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+                3210,
+                "_prepare_events"
+              ],
+              "stats": [
+                2273,
+                2273,
+                0.072908407,
+                35.162620006
+              ]
+            }
+          ]
+        }
+      ],
+      "build_public_input": [
+        {
+          "function": [
+            "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py",
+            83,
+            "build_public_input"
+          ],
+          "self_cpu": 5.493937402999999,
+          "cumulative_cpu": 422.1425063019999,
+          "callers": [
+            {
+              "function": [
+                "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_calibration.py",
+                338,
+                "stock_worker"
+              ],
+              "stats": [
+                2273,
+                2273,
+                5.493937402999999,
+                422.1425063019999
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "structural": {
+      "deepcopy": [
+        {
+          "function": [
+            "/usr/lib/python3.14/copy.py",
+            110,
+            "deepcopy"
+          ],
+          "self_cpu": 21.098853561,
+          "cumulative_cpu": 47.59563373500001,
+          "callers": [
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                6258,
+                "__finalize__"
+              ],
+              "stats": [
+                1161161,
+                1161161,
+                2.3078002760000005,
+                47.59563373500001
+              ]
+            },
+            {
+              "function": [
+                "/usr/lib/python3.14/copy.py",
+                198,
+                "_deepcopy_dict"
+              ],
+              "stats": [
+                56216722,
+                38586064,
+                18.791053285000004,
+                29.246802215000002
+              ]
+            }
+          ]
+        }
+      ],
+      "__finalize__": [
+        {
+          "function": [
+            "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+            6258,
+            "__finalize__"
+          ],
+          "self_cpu": 16.299422917,
+          "cumulative_cpu": 75.84409733500001,
+          "callers": [
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/frame.py",
+                4619,
+                "_box_col_values"
+              ],
+              "stats": [
+                2068213,
+                2068213,
+                7.171166899999999,
+                45.025960123000004
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/series.py",
+                6222,
+                "_construct_result"
+              ],
+              "stats": [
+                361565,
+                361565,
+                1.5186467059999997,
+                4.847640329000001
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                6485,
+                "astype"
+              ],
+              "stats": [
+                275165,
+                275165,
+                1.185835082,
+                4.111090178
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                6684,
+                "copy"
+              ],
+              "stats": [
+                275034,
+                275034,
+                1.0923668110000002,
+                4.086424975000001
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                4049,
+                "take"
+              ],
+              "stats": [
+                172785,
+                172785,
+                0.788819862,
+                3.8974044670000003
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                8720,
+                "isna"
+              ],
+              "stats": [
+                297869,
+                297869,
+                1.202270231,
+                1.8788071540000004
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                5685,
+                "_reindex_with_indexers"
+              ],
+              "stats": [
+                59088,
+                59088,
+                0.31661623899999997,
+                1.424896252
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/frame.py",
+                6850,
+                "duplicated"
+              ],
+              "stats": [
+                29571,
+                29571,
+                0.12481233000000003,
+                1.1852259129999998
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                7164,
+                "fillna"
+              ],
+              "stats": [
+                75015,
+                75015,
+                0.306224786,
+                1.067521946
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/generic.py",
+                4383,
+                "_slice"
+              ],
+              "stats": [
+                36392,
+                36392,
+                0.140671873,
+                0.925416206
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/series.py",
+                4639,
+                "map"
+              ],
+              "stats": [
+                57913,
+                57913,
+                0.305002736,
+                0.9206896530000002
+              ]
+            },
+            {
+              "function": [
+                "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/accessor.py",
+                258,
+                "_wrap_result"
+              ],
+              "stats": [
+                61449,
+                61449,
+                0.28636706300000003,
+                0.78913781
+              ]
+            }
+          ]
+        }
+      ],
+      "scope_manifest": [
+        {
+          "function": [
+            "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sse_calibration.py",
+            42,
+            "scope_manifest"
+          ],
+          "self_cpu": 0.06602733200000001,
+          "cumulative_cpu": 32.853670149,
+          "callers": [
+            {
+              "function": [
+                "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sse_calibration.py",
+                240,
+                "collect_structural"
+              ],
+              "stats": [
+                2273,
+                2273,
+                0.06602733200000001,
+                32.853670149
+              ]
+            }
+          ]
+        }
+      ],
+      "canonicalize_event_block": [
+        {
+          "function": [
+            "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/event_windows.py",
+            162,
+            "canonicalize_event_block"
+          ],
+          "self_cpu": 0.16711228900000002,
+          "cumulative_cpu": 77.798031989,
+          "callers": [
+            {
+              "function": [
+                "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py",
+                83,
+                "build_public_input"
+              ],
+              "stats": [
+                2273,
+                2273,
+                0.092040544,
+                42.660450193
+              ]
+            },
+            {
+              "function": [
+                "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py",
+                3210,
+                "_prepare_events"
+              ],
+              "stats": [
+                2273,
+                2273,
+                0.07507174500000001,
+                35.137581796
+              ]
+            }
+          ]
+        }
+      ],
+      "build_public_input": [
+        {
+          "function": [
+            "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py",
+            83,
+            "build_public_input"
+          ],
+          "self_cpu": 5.628539344000002,
+          "cumulative_cpu": 447.8277132380001,
+          "callers": [
+            {
+              "function": [
+                "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_calibration.py",
+                338,
+                "stock_worker"
+              ],
+              "stats": [
+                2273,
+                2273,
+                5.628539344000002,
+                447.8277132380001
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "content_sha256": "206e26d49d6908a589ef83f70c126fe36a855e7c9cffaab8f21c2b771b8bf0e9"
+}

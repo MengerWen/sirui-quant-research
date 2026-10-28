@@ -1,0 +1,115 @@
+{
+  "passed": true,
+  "baseline": "sh6-cache-r01",
+  "candidate": "sh6-overlap3-r02",
+  "checks": [
+    {
+      "phase": "kernel",
+      "date": "2024-02-22",
+      "persisted_support_arrays": 2264,
+      "passed": true
+    },
+    {
+      "phase": "kernel",
+      "date": "2025-02-10",
+      "persisted_support_arrays": 2274,
+      "passed": true
+    },
+    {
+      "phase": "kernel",
+      "date": "2026-06-10",
+      "persisted_support_arrays": 2311,
+      "passed": true
+    },
+    {
+      "phase": "structural",
+      "date": "2024-02-22",
+      "persisted_support_arrays": 20376,
+      "passed": true
+    },
+    {
+      "phase": "structural",
+      "date": "2025-02-10",
+      "persisted_support_arrays": 20466,
+      "passed": true
+    },
+    {
+      "phase": "structural",
+      "date": "2026-06-10",
+      "persisted_support_arrays": 20799,
+      "passed": true
+    },
+    {
+      "phase": "f40_episode",
+      "date": "2024-02-22",
+      "passed": true
+    },
+    {
+      "phase": "f40_episode",
+      "date": "2025-02-10",
+      "passed": true
+    },
+    {
+      "phase": "f40_episode",
+      "date": "2026-06-10",
+      "passed": true
+    },
+    {
+      "phase": "f40_anchor",
+      "date": "2024-02-22",
+      "passed": true
+    },
+    {
+      "phase": "f40_anchor",
+      "date": "2025-02-10",
+      "passed": true
+    },
+    {
+      "phase": "f40_anchor",
+      "date": "2026-06-10",
+      "passed": true
+    },
+    {
+      "phase": "f40_cost",
+      "date": "2024-02-22",
+      "passed": true
+    },
+    {
+      "phase": "f40_cost",
+      "date": "2025-02-10",
+      "passed": true
+    },
+    {
+      "phase": "f40_cost",
+      "date": "2026-06-10",
+      "passed": true
+    },
+    {
+      "phase": "f40_match_1",
+      "date": "2024-02-22",
+      "passed": true
+    },
+    {
+      "phase": "f40_match_1",
+      "date": "2025-02-10",
+      "passed": true
+    },
+    {
+      "phase": "f40_match_1",
+      "date": "2026-06-10",
+      "passed": true
+    }
+  ],
+  "covered": [
+    "stock_values_weights",
+    "input_multiset",
+    "support_identity",
+    "f40_facts",
+    "date_and_period_reductions",
+    "six_kernels",
+    "eight_groups",
+    "runtime_values",
+    "scientific_counts"
+  ],
+  "content_sha256": "a59d2a377fae40e77ada74e022da856c5cdc075333650222696dc45242448655"
+}

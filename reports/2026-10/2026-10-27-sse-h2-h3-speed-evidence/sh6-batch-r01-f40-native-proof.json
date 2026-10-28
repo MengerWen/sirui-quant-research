@@ -1,0 +1,51 @@
+{
+  "schema_version": "sse-native-f40-selected-edge-proof-v1",
+  "baseline": "codec-r02",
+  "candidate": "sh6-batch-r01",
+  "complete_sha256": [
+    "c8cbfbfe85b702057c4d73797b6d1cb42795f8c497b337259f33e887a769c37f",
+    "5092957f78ad8b1920e1001e8322e1c1b9591f15cb067cea81c8ea3565619543"
+  ],
+  "days": [
+    {
+      "date": "2024-02-22",
+      "stocks": 2263,
+      "selected_edges": 1185693,
+      "cost_day_reduction_exact": [
+        true,
+        true
+      ],
+      "passed": true,
+      "max_relative_error": 5.025553492014753e-16,
+      "failures": []
+    },
+    {
+      "date": "2025-02-10",
+      "stocks": 2273,
+      "selected_edges": 2012263,
+      "cost_day_reduction_exact": [
+        true,
+        true
+      ],
+      "passed": true,
+      "max_relative_error": 3.113311941250327e-16,
+      "failures": []
+    },
+    {
+      "date": "2026-06-10",
+      "stocks": 2310,
+      "selected_edges": 2797466,
+      "cost_day_reduction_exact": [
+        true,
+        true
+      ],
+      "passed": true,
+      "max_relative_error": 4.3282911658357564e-16,
+      "failures": []
+    }
+  ],
+  "passed": true,
+  "max_relative_error": 5.025553492014753e-16,
+  "revision": "ec76791addb7fe535ca91c9248f8a3ebf6d733bf",
+  "content_sha256": "0366a8d0a7c6f819135aba3d04af8c1be018fc7d56dfadcab53de597e103053a"
+}

@@ -1,0 +1,223 @@
+{
+  "argv": [
+    "python",
+    "-"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 60.54938426055014,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "python",
+      "-"
+    ],
+    "end_epoch": 1793152504.5386486,
+    "exit_code": 0,
+    "raw_wall_seconds": 60.54937192983925,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1793152443.9892747
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-28T01:55:04.690164Z",
+  "exit_code": 0,
+  "git_revision": "493dcc2005de155f77c7dba7d3d3270f89a453ba",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "sse-sh6-stock-budget-r01",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 23010648,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 23010648,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 10723692544
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=1.43 avg60=0.76 avg300=0.21 total=20733761121\nfull avg10=1.43 avg60=0.76 avg300=0.21 total=20545809958",
+    "start": "some avg10=0.00 avg60=0.01 avg300=0.00 total=20733233898\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=20545283606"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 1.2350678658653975,
+    "cpu_system_seconds": 11.583235,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 74.841652,
+    "cpu_user_seconds": 63.258417,
+    "io_read_bytes": 38158336,
+    "io_read_operations": 26446,
+    "io_write_bytes": 1335296,
+    "io_write_operations": 12372,
+    "memory_current_end_bytes": 48930816,
+    "memory_peak_bytes": 2163449856,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 60.597197990864515
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 2163449856,
+  "scope_unit": "guard-sse-sh6-stock-budget-r01-e6202038.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-28T01:54:03.894671Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 60.597197990864515,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-28T08:57:00+08:00",
+        "missing_started": "2026-10-28T08:52:00+08:00",
+        "thaw": "2026-10-28T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime/trading-events/guard-sse-sh6-stock-budget-r01-e6202038.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000281,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 74361583,
+      "marks": 1,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 74390434
+    },
+    "enabled": true,
+    "idle_seconds": 0.6067216601222754,
+    "last_progress_source": "cgroup_cpu_usage",
+    "last_progress_ts": "2026-10-28T01:55:04.068194Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

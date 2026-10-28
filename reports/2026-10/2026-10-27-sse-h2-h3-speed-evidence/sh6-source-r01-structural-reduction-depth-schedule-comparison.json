@@ -1,0 +1,73 @@
+{
+  "source": "sh6-source-r01",
+  "source_complete_sha256": "172e13011318d5017a11a8ebd428ddee112400395ef54cb8636bcd260eff1b6f",
+  "revision": "e92208c44c7480aed318a631fd059be7e12c4803",
+  "baseline": {
+    "seconds": 10.844918336719275,
+    "cpu_seconds": 21.370604999999998
+  },
+  "baseline_mode": "nine_support_pool_then_main_depth",
+  "parallel": {
+    "seconds": 5.374044610187411,
+    "cpu_seconds": 17.017813999999998
+  },
+  "resource_timing": {
+    "workers": 10,
+    "memory_budget_bytes": 77309411328,
+    "supports": {
+      "__depth__": {
+        "admitted_bytes": 1551844736,
+        "cpu_seconds": 3.901673308,
+        "wall_seconds": 4.7143866289407015
+      },
+      "lambda42.best_R": {
+        "admitted_bytes": 727127360,
+        "cpu_seconds": 1.3606870720000002,
+        "wall_seconds": 2.394745636731386
+      },
+      "lambda42_px": {
+        "admitted_bytes": 727127360,
+        "cpu_seconds": 1.392876193,
+        "wall_seconds": 2.6114254649728537
+      },
+      "lambda42_act": {
+        "admitted_bytes": 727122992,
+        "cpu_seconds": 1.2446216,
+        "wall_seconds": 3.102466071024537
+      },
+      "f85.two_sided_best_depth": {
+        "admitted_bytes": 653092928,
+        "cpu_seconds": 0.873934501,
+        "wall_seconds": 2.726315712556243
+      },
+      "lambda_RV.v32": {
+        "admitted_bytes": 644062112,
+        "cpu_seconds": 0.7849733280000001,
+        "wall_seconds": 2.4982290100306273
+      },
+      "p03.depletion": {
+        "admitted_bytes": 616282256,
+        "cpu_seconds": 0.682101974,
+        "wall_seconds": 2.5729338712990284
+      },
+      "f31.bottleneck_quality": {
+        "admitted_bytes": 611813792,
+        "cpu_seconds": 0.650911823,
+        "wall_seconds": 2.5310507472604513
+      },
+      "f16.queue_improvement_ratio": {
+        "admitted_bytes": 611148704,
+        "cpu_seconds": 0.627983778,
+        "wall_seconds": 2.50989474914968
+      },
+      "f16.price_priority_ticks": {
+        "admitted_bytes": 610371440,
+        "cpu_seconds": 0.618081472,
+        "wall_seconds": 2.491238970309496
+      }
+    }
+  },
+  "with_depth": true,
+  "bitwise_passed": true,
+  "content_sha256": "a9ed2dc50a9ddf53e3a9aabaac89789e6199561b228162e886979fc8ac986a3f"
+}

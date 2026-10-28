@@ -1,0 +1,178 @@
+{
+  "schema_version": "sse-bounded-episode-payload-release-v1",
+  "account": "wenjie",
+  "uid": 1005,
+  "task_root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027",
+  "runs": [
+    {
+      "run": "sh6-source-r01",
+      "status": "complete",
+      "proof_sha256": "172e13011318d5017a11a8ebd428ddee112400395ef54cb8636bcd260eff1b6f",
+      "source_root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01"
+    }
+  ],
+  "targets": [
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+      "head": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+        "bytes": 62760972,
+        "etag": "\"dbe98d60c9eec08e703eeb9c6466f991-4\"",
+        "modified": "Wed, 28 Oct 2026 03:46:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ee97240a5ee304fd282a0e355ad39b9b8be167ac481a9f3e44ec9e55032c5338",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/manifest.json",
+      "manifest_sha256": "5ed55149280fb89ead273f54e8d7fdf5ec0b81756b7add850d86c82706e756c3",
+      "source_manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2024-02-22/f40_sources.json",
+      "source_manifest_sha256": "d8b766be6295e4c0e3ace4ee1a6a47752f4828aebdf1487e9783b1c8a42d788c"
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+      "head": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+        "bytes": 94048508,
+        "etag": "\"2c2af0a3a2fa7d448a570ca0745a7b06-6\"",
+        "modified": "Wed, 28 Oct 2026 03:46:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "599194486db6dcffdfcaf07dc008341c4e172b562dd080cf442c33a3d128f444",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/manifest.json",
+      "manifest_sha256": "2e16d6011d4910c76d29790f3148af106d93d9ee7e7e6160bf0ddf56a4b6e986",
+      "source_manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2025-02-10/f40_sources.json",
+      "source_manifest_sha256": "be0ffa29cf1f417ba5f2d100e9219ec3ca123f789b811aa58b09536952d52c92"
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+      "head": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+        "bytes": 131404066,
+        "etag": "\"7754a743b2e7a29fb58ad880f8843e00-8\"",
+        "modified": "Wed, 28 Oct 2026 03:46:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7e29fc3f01722c069531412e186f7ac5af5327a7d750774462a3e432233aaf16",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/manifest.json",
+      "manifest_sha256": "f2852ef3eea6169c598c7d964a13761aa2931746e0c93ce64e7a4a7dc15a3f9d",
+      "source_manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2026-06-10/f40_sources.json",
+      "source_manifest_sha256": "99a3765ccb04a90f8ac5f92c07c6cb94d764b96218db416fbd8b71a949469bf6"
+    }
+  ],
+  "retained": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/manifest.json",
+      "sha256": "5ed55149280fb89ead273f54e8d7fdf5ec0b81756b7add850d86c82706e756c3",
+      "head": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/manifest.json",
+        "bytes": 896044,
+        "etag": "\"8203e56c8e82ec5ba1ee56600146102b\"",
+        "modified": "Wed, 28 Oct 2026 03:46:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2024-02-22/f40_sources.json",
+      "sha256": "d8b766be6295e4c0e3ace4ee1a6a47752f4828aebdf1487e9783b1c8a42d788c",
+      "head": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2024-02-22/f40_sources.json",
+        "bytes": 776270,
+        "etag": "\"4597b849b1fc168f2de3257dde19044b\"",
+        "modified": "Wed, 28 Oct 2026 03:45:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "sha256": "c318071aa889b9875d87555a16dd8efb98b596b035ab15023de3d16d8a2b51be",
+      "head": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+        "bytes": 84167363,
+        "etag": "\"0bdb812612258ff01e785647473af80c\"",
+        "modified": "Wed, 28 Oct 2026 03:45:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/manifest.json",
+      "sha256": "2e16d6011d4910c76d29790f3148af106d93d9ee7e7e6160bf0ddf56a4b6e986",
+      "head": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/manifest.json",
+        "bytes": 900788,
+        "etag": "\"5a79ce83df57b819e1d5d5829ff7888b\"",
+        "modified": "Wed, 28 Oct 2026 03:46:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2025-02-10/f40_sources.json",
+      "sha256": "be0ffa29cf1f417ba5f2d100e9219ec3ca123f789b811aa58b09536952d52c92",
+      "head": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2025-02-10/f40_sources.json",
+        "bytes": 780650,
+        "etag": "\"1eaeb3dcd77dea3b7365c16baacb8f2d\"",
+        "modified": "Wed, 28 Oct 2026 03:45:38 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "sha256": "936320be446de8f57c65d4f0a48c2998bb3f7dfd114bd9167ae10556a4853417",
+      "head": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+        "bytes": 129298709,
+        "etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+        "modified": "Wed, 28 Oct 2026 03:45:37 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/manifest.json",
+      "sha256": "f2852ef3eea6169c598c7d964a13761aa2931746e0c93ce64e7a4a7dc15a3f9d",
+      "head": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/manifest.json",
+        "bytes": 916135,
+        "etag": "\"accbd304207b5c2212e1a54d4522f120\"",
+        "modified": "Wed, 28 Oct 2026 03:46:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2026-06-10/f40_sources.json",
+      "sha256": "99a3765ccb04a90f8ac5f92c07c6cb94d764b96218db416fbd8b71a949469bf6",
+      "head": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2026-06-10/f40_sources.json",
+        "bytes": 793985,
+        "etag": "\"837b9391738dd4dd6ed9998e6da56321\"",
+        "modified": "Wed, 28 Oct 2026 03:45:49 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "sha256": "3323db4dcbea98ec6c9624545743d694d8c6579850888a586535607fdf618bfc",
+      "head": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/sh6-source-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+        "bytes": 180078711,
+        "etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+        "modified": "Wed, 28 Oct 2026 03:45:47 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    }
+  ],
+  "release_bytes": 288213546,
+  "raw_rows_or_scientific_results_removed": false,
+  "rebuild": "retained_f40_fact_archive_and_frozen_episode_parameters",
+  "content_sha256": "56f97bba770ab6a6aef3f73e943b0f42759dc617c21eb20ccbed993371fc2260"
+}

@@ -1,0 +1,16 @@
+{
+  "flat": {
+    "seconds": 23.177176093682647,
+    "pages": 2,
+    "objects": 1396
+  },
+  "tree": {
+    "seconds": 31.960162989795208,
+    "pages": 561,
+    "objects": 1396
+  },
+  "inventory_sha256": "8c388844a2f2223af4f25e7203216200a6a8c784fd55ba37a366ba474703861b",
+  "exact_identity_passed": true,
+  "source": "same_immutable_bounded_trial_prefix_no_payload_reads",
+  "content_sha256": "0d4fb219e567b15f16937de3166f07a26db7b0fc788ede1dab068fa08bce3633"
+}

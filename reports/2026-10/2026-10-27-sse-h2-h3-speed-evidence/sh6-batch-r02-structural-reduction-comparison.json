@@ -1,0 +1,66 @@
+{
+  "source": "sh6-batch-r02",
+  "source_complete_sha256": "3bff35a8bb820ea31550a1b67ec4620a26b3d74d1840e1cc34554ae2d171b566",
+  "revision": "e13986875db333ddcd1eb2c54d536ef6c96ace6e",
+  "serial": {
+    "seconds": 9.309134110808372,
+    "cpu_seconds": 10.532881
+  },
+  "parallel": {
+    "seconds": 3.2702576760202646,
+    "cpu_seconds": 11.918640000000002
+  },
+  "resource_timing": {
+    "workers": 9,
+    "memory_budget_bytes": 77309411328,
+    "supports": {
+      "lambda42.best_R": {
+        "admitted_bytes": 727127360,
+        "cpu_seconds": 1.224156937,
+        "wall_seconds": 2.5981038585305214
+      },
+      "lambda42_px": {
+        "admitted_bytes": 727127360,
+        "cpu_seconds": 1.200356836,
+        "wall_seconds": 2.611154790967703
+      },
+      "lambda42_act": {
+        "admitted_bytes": 727122992,
+        "cpu_seconds": 1.238642124,
+        "wall_seconds": 2.763927284628153
+      },
+      "f85.two_sided_best_depth": {
+        "admitted_bytes": 653092928,
+        "cpu_seconds": 0.8846354160000001,
+        "wall_seconds": 2.246531829237938
+      },
+      "lambda_RV.v32": {
+        "admitted_bytes": 644062112,
+        "cpu_seconds": 0.750860886,
+        "wall_seconds": 1.7132898718118668
+      },
+      "p03.depletion": {
+        "admitted_bytes": 616282256,
+        "cpu_seconds": 0.61474688,
+        "wall_seconds": 1.9239094946533442
+      },
+      "f31.bottleneck_quality": {
+        "admitted_bytes": 611813792,
+        "cpu_seconds": 0.5800993710000001,
+        "wall_seconds": 2.0093042105436325
+      },
+      "f16.queue_improvement_ratio": {
+        "admitted_bytes": 611148704,
+        "cpu_seconds": 0.586849826,
+        "wall_seconds": 2.013720367103815
+      },
+      "f16.price_priority_ticks": {
+        "admitted_bytes": 610371440,
+        "cpu_seconds": 0.5559485609999999,
+        "wall_seconds": 1.9966918881982565
+      }
+    }
+  },
+  "bitwise_passed": true,
+  "content_sha256": "332a8b7df59930f648ef62f90ea407213195d293f1182112240f733cc0c1990a"
+}

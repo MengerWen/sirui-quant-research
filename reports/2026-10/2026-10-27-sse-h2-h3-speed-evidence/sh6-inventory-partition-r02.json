@@ -1,0 +1,17 @@
+{
+  "partitioned": {
+    "seconds": 32.96661429665983,
+    "pages": 24,
+    "children": 23,
+    "objects": 1398
+  },
+  "memory_tree": {
+    "seconds": 38.65899430401623,
+    "pages": 561,
+    "objects": 1398
+  },
+  "inventory_sha256": "087a793d9ea0b2ffab1af572cf33a42190ded45da5c2377ebd81b0cb03a82ec7",
+  "exact_identity_passed": true,
+  "scope": "same_complete_trial_prefix_four_shared_IO_requests_no_payload_reads",
+  "content_sha256": "3b6eb6b51a019a95e18d2fed269dc4eb80747926eafdd6005f5b01daf1fc90e5"
+}

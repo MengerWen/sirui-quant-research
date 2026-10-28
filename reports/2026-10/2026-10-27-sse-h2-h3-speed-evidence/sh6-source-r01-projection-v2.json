@@ -1,0 +1,148 @@
+{
+  "schema_version": "sse-h2-h3-speed-projection-v2",
+  "attempt": "sh6-source-r01",
+  "method": "complete_guard_boundary_with_all_post_CPU_and_runtime_date_scaling",
+  "proxy_scale": 194.46184781037388,
+  "phases": {
+    "kernel": {
+      "cpu_seconds": 210475.19361284695,
+      "compute_lower_bound_seconds": 13154.699600802935,
+      "parent_control_cpu_seconds": 528.1612602936308,
+      "measured_extraction_wall_seconds": 12347.56621943997,
+      "cold_extraction_wall_seconds": 15407.625589006202,
+      "measured_wall_extrapolation_seconds": 15771.410505307149,
+      "overlap_days": 3,
+      "steady": {
+        "seconds": 49.59059725701809,
+        "cpu_seconds": 763.079145,
+        "effective_cores": 15.3875772264874,
+        "boundary": "after_first_compute_start_and_all_day_slots_occupied"
+      },
+      "cpu_proxy_backtest": {
+        "pearson": 0.9960021221999352,
+        "leave_one_out_relative_errors": [
+          -0.1661121163482372,
+          0.025713157892376826,
+          0.11752675364272869
+        ],
+        "maximum_absolute_relative_error": 0.1661121163482372
+      },
+      "serial_residual_seconds": 6480.50350598055,
+      "per_date_control_seconds": 327.24984956967336,
+      "fill_and_drain_seconds": 36.53506673127413,
+      "longest_observed_stock_seconds": 6.1925673726946115,
+      "dates": [
+        "2024-02-22",
+        "2025-02-10",
+        "2026-06-10"
+      ]
+    },
+    "structural": {
+      "cpu_seconds": 331790.8249730095,
+      "compute_lower_bound_seconds": 20736.926560813095,
+      "parent_control_cpu_seconds": 546.9285616846959,
+      "measured_extraction_wall_seconds": 10314.765098400887,
+      "cold_extraction_wall_seconds": 15407.625589006202,
+      "measured_wall_extrapolation_seconds": 21631.401063871006,
+      "overlap_days": 3,
+      "steady": {
+        "seconds": 88.43500089086592,
+        "cpu_seconds": 1381.5400639999998,
+        "effective_cores": 15.622095890572815,
+        "boundary": "after_first_compute_start_and_all_day_slots_occupied"
+      },
+      "cpu_proxy_backtest": {
+        "pearson": 0.9913797069841209,
+        "leave_one_out_relative_errors": [
+          -0.12808115380378304,
+          0.06557516650711603,
+          0.045168995943229096
+        ],
+        "maximum_absolute_relative_error": 0.12808115380378304
+      },
+      "serial_residual_seconds": 9772.763738631462,
+      "per_date_control_seconds": 343.44170486616594,
+      "fill_and_drain_seconds": 49.39909813553095,
+      "longest_observed_stock_seconds": 20.132988641038537,
+      "dates": [
+        "2024-02-22",
+        "2025-02-10",
+        "2026-06-10"
+      ]
+    }
+  },
+  "followup_measured_seconds": 72.15114778093994,
+  "followup_extrapolated_seconds": 14373.843127019083,
+  "fixed_seconds": 107.83113629929721,
+  "full_period_wall_seconds": 51884.48583249654,
+  "full_period_wall_hours": 14.412357175693483,
+  "lower_bound_seconds": 41700.45214101186,
+  "f40_cpu_in_lower_bound": true,
+  "gap_to_compute_lower_bound_seconds": 10184.033691484678,
+  "sql_limit": 3,
+  "cold_rows_per_second": 472075.2803531881,
+  "passed": false,
+  "second_pass_extraction_cache": "repeat_read_measured_cold_throughput_applied_to_both_passes",
+  "run_revision": "f27e5ca4ade00f6978e5b7bd2e2ab5e6147a9a4f",
+  "guard_manifest": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-sh6-source-gate-r01_20261028T034158Z_ad14d86ffeae42c299c3d7f1ad769bfc.json",
+    "sha256": "5d649649a2a2872b61bbbfe8706cc95e106af199aaad15ae5070602637586fef"
+  },
+  "guard_business_active_seconds": 307.7945090942085,
+  "global_steps": {
+    "kernel_freeze": {
+      "measured_wall_seconds": 0.5845652781426907,
+      "measured_cpu_seconds": 0.40751700000009805,
+      "fixed_startup_seconds": 0,
+      "fixed_startup_cpu_seconds": 0,
+      "forecast_wall_seconds": 117.10791072125237,
+      "forecast_cpu_seconds": 81.63923900001964
+    },
+    "structural_freeze": {
+      "measured_wall_seconds": 7.781111856922507,
+      "measured_cpu_seconds": 17.39830099999972,
+      "fixed_startup_seconds": 0,
+      "fixed_startup_cpu_seconds": 0,
+      "forecast_wall_seconds": 1558.816075336809,
+      "forecast_cpu_seconds": 3485.4596336666104
+    },
+    "f40": {
+      "measured_wall_seconds": 63.19408447295427,
+      "measured_cpu_seconds": 605.157557,
+      "fixed_startup_seconds": 0.4035291559994221,
+      "fixed_startup_cpu_seconds": 0.4816129999999248,
+      "forecast_wall_seconds": 12579.444777652621,
+      "forecast_cpu_seconds": 121137.22906100002
+    },
+    "runtime_build_and_resolve": {
+      "measured_wall_seconds": 0.5913861729204655,
+      "measured_cpu_seconds": 0.2945209999998042,
+      "fixed_startup_seconds": 0,
+      "fixed_startup_cpu_seconds": 0,
+      "forecast_wall_seconds": 118.47436330839992,
+      "forecast_cpu_seconds": 59.00237366662744
+    }
+  },
+  "startup_and_shutdown_seconds": 7.364505665376782,
+  "startup_and_shutdown_cpu_seconds": 3.078707000000577,
+  "capacity_only_tail": null,
+  "inventory_projection": {
+    "projected_objects": 19633,
+    "measured_inventory_pages": 2,
+    "projected_inventory_pages": 20,
+    "required_peak_page_units": 600,
+    "included_conservative_page_units": 805.3333333333334,
+    "extra_wall_seconds": 0.0,
+    "extra_cpu_seconds": 0.0
+  },
+  "d8_once": {
+    "wall_seconds": 100.46663063392043,
+    "cpu_seconds": 174.80665599999998,
+    "reference_revision": "c108f4cc112c8e00eceda270996ff3d28c295ff0",
+    "reference_sha256": "0d4e18892ccad6586d422afcbce52d730a3677fda9424e4205c9f47028b6d2e3",
+    "status": "historical_timing_allowance_final_code_anchor_pending"
+  },
+  "total_forecast_cpu_seconds": 667207.2342561898,
+  "all_measured_stage_cpu_in_lower_bound": true,
+  "content_sha256": "5045fa48b3435c16013e60dc670fcd56bcc0051a0caeeefa54fc5e9700264b71"
+}

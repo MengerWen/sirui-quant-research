@@ -1,0 +1,13 @@
+{
+  "path": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sh6-batch-r01-native-comparison.json.new",
+  "bytes": 3940548608,
+  "mtime_ns": 1793154153168377048,
+  "uid": 1005,
+  "device": 2178,
+  "sha256": "7039928cf692d0cb35ba5853b0078e3565595c2a96aa2610fb880a220cec997d",
+  "header": "{\n  \"schema_version\": \"sse-native-calibration-comparison-v1\",\n  \"baseline\": \"codec-r02\",\n  \"candidate\": \"sh6-batch-r01\",\n  \"passed\": false,\n  \"totals\": {\n    \"checks\": 137187,\n    \"bitwise_checks\": 118016,\n    \"tolerance_checks\": 19171,\n    \"stock_supports\": 19149,\n    \"derived_day_supports\": 12\n  },\n  \"max_relative_error\": 7.787116407412242e-16,\n  \"failures\": [\n    {\n      \"label\": \"structural/parameter_groups\",\n      \"result\": {\n        \"passed\": false,\n        \"status\": \"defect\",\n        \"reason\": \"typed_structure_or_discrete_value\",\n        \"left\": [\n          \"dict\",\n          [\n            [\n              \"f16_priority_scales\",\n              [\n                \"dict\",\n                [\n                  [\n                    \"calibrated_exchanges\",\n                    [\n                      \"list\",\n                      [\n                        [\n                          \"str\",\n                          \"XSHG\"\n                        ]\n                      ]\n                    ]\n                  ],\n                  [\n                    \"fallback_counts\",\n                    [\n                      \"dict\",\n                      []\n                    ]\n                  ],\n                  [\n                    \"group_id\",\n                    [\n                      \"str\",\n                      \"f16_priority_scales\"\n                    ]\n                  ],\n                  [\n                    \"method_id\",\n                    [\n                      \"str\",\n                      \"positive_weighted_median_div_ln2_v1\"\n                    ]\n                  ],\n                  [\n                    \"sample_quality\",\n                    [\n                      \"dict\",\n                      [\n                        [\n                          \"f16.price_pr",
+  "reason": "incomplete_atomic_comparison_publication",
+  "recovery": "rebuild_comparison_from_retained_signed_codec_r02_and_sh6_batch_r01",
+  "numerical_outputs_removed": false,
+  "content_sha256": "edc4a86d3d5b8de9786a63fe8f12c6bbff21ea7b3ea3e47a4bb72689ccc1c86c"
+}

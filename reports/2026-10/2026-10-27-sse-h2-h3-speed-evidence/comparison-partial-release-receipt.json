@@ -1,0 +1,11 @@
+{
+  "plan": "edc4a86d3d5b8de9786a63fe8f12c6bbff21ea7b3ea3e47a4bb72689ccc1c86c",
+  "removed_bytes": 3940548608,
+  "absent": true,
+  "retained_complete": {
+    "codec-r02": "c8cbfbfe85b702057c4d73797b6d1cb42795f8c497b337259f33e887a769c37f",
+    "sh6-batch-r01": "5092957f78ad8b1920e1001e8322e1c1b9591f15cb067cea81c8ea3565619543"
+  },
+  "quota_stdout": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6150292  10000000 10000000          121005       0       0        \n",
+  "content_sha256": "0e84cccd9dcc6005be998a78b18d800615a28a3cda1d2290039259ecad0c2946"
+}

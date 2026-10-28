@@ -1,0 +1,1742 @@
+{
+  "source": "sh6-source-r01",
+  "source_complete_sha256": "172e13011318d5017a11a8ebd428ddee112400395ef54cb8636bcd260eff1b6f",
+  "revision": "1f3cb64945937b0e23d635a57f1a00c7649a6bc5",
+  "native_identity": {
+    "library": {
+      "schema_version": "formal-pair-native-build-v1",
+      "abi": 1,
+      "source_sha256": "da8b2478e5c79a967df811fe0f7e406c312bf42948439dd8fa6bba488aed0eb5",
+      "library_sha256": "37067d1d46a98b1bdf692cf3ab829ae0544b4cd1a41adae0b97e2e38a143bbb4",
+      "build_manifest_sha256": "582e8b513adabd1cefe6dff1cea59d40fd2de679b9a78d593725b7cce95b1fad",
+      "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "flags": [
+        "-O3",
+        "-std=c++20",
+        "-fPIC",
+        "-shared",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-march=x86-64",
+        "-mtune=generic",
+        "-pthread"
+      ],
+      "third_party_notices": {
+        "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+      }
+    },
+    "stock_execution": {
+      "enabled": true,
+      "fused_stock": true,
+      "build_manifest": "/tmp/wenjie-sse-h2-h3-speed-20261027/native-build-d0908cbc/BUILD.json",
+      "threads": 4,
+      "maximum_workspace_bytes": 268435456,
+      "maximum_state_bytes": 2147483648,
+      "root_state_bytes": 536870912,
+      "partition_state_bytes": 67108864,
+      "finalization_state_bytes": 536870912
+    },
+    "f40_execution": {
+      "enabled": true,
+      "fused_stock": true,
+      "build_manifest": "/tmp/wenjie-sse-h2-h3-speed-20261027/native-build-d0908cbc/BUILD.json",
+      "threads": 1,
+      "maximum_workspace_bytes": 1073741824,
+      "maximum_state_bytes": 2147483648,
+      "root_state_bytes": 536870912,
+      "partition_state_bytes": 67108864,
+      "finalization_state_bytes": 536870912
+    },
+    "parent_stock_reservation_bytes": 4294967296,
+    "reservation_contract": "parent_covers_input_root_all_partition_states_workspace_and_finalization"
+  },
+  "selected": [
+    {
+      "date": "2026-06-10",
+      "code": "600421",
+      "worker_wall_seconds": 0.004957119002938271
+    },
+    {
+      "date": "2026-06-10",
+      "code": "688805",
+      "worker_wall_seconds": 0.016979100182652473
+    },
+    {
+      "date": "2025-02-10",
+      "code": "600455",
+      "worker_wall_seconds": 0.017780549824237823
+    },
+    {
+      "date": "2025-02-10",
+      "code": "603222",
+      "worker_wall_seconds": 0.01876603066921234
+    },
+    {
+      "date": "2024-02-22",
+      "code": "603822",
+      "worker_wall_seconds": 0.019637294113636017
+    },
+    {
+      "date": "2025-02-10",
+      "code": "603199",
+      "worker_wall_seconds": 0.020558513700962067
+    },
+    {
+      "date": "2024-02-22",
+      "code": "600483",
+      "worker_wall_seconds": 0.02185085602104664
+    },
+    {
+      "date": "2024-02-22",
+      "code": "600929",
+      "worker_wall_seconds": 0.023483596742153168
+    },
+    {
+      "date": "2026-06-10",
+      "code": "600292",
+      "worker_wall_seconds": 0.02630666270852089
+    },
+    {
+      "date": "2026-06-10",
+      "code": "603955",
+      "worker_wall_seconds": 0.03181677684187889
+    },
+    {
+      "date": "2024-02-22",
+      "code": "603198",
+      "worker_wall_seconds": 0.03855863958597183
+    },
+    {
+      "date": "2026-06-10",
+      "code": "600843",
+      "worker_wall_seconds": 0.05160355195403099
+    },
+    {
+      "date": "2026-06-10",
+      "code": "603179",
+      "worker_wall_seconds": 0.09289185702800751
+    },
+    {
+      "date": "2025-02-10",
+      "code": "600120",
+      "worker_wall_seconds": 13.523422721773386
+    },
+    {
+      "date": "2026-06-10",
+      "code": "600522",
+      "worker_wall_seconds": 15.988399099558592
+    },
+    {
+      "date": "2025-02-10",
+      "code": "600839",
+      "worker_wall_seconds": 27.920012582093477
+    }
+  ],
+  "seconds": 43.292370580136776,
+  "cpu_seconds": 102.17462400000001,
+  "profiles": {
+    "cost": {
+      "self_cpu_seconds": 11.475611778000001,
+      "top40": [
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_f40_candidates.py",
+          "line": 119,
+          "function": "native_candidate_blocks",
+          "calls": 4104,
+          "self_cpu": 4.970156178000001,
+          "cumulative_cpu": 5.036848669000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pyarrow/parquet/core.py",
+          "line": 599,
+          "function": "read",
+          "calls": 16,
+          "self_cpu": 0.8863625450000001,
+          "cumulative_cpu": 0.8863688350000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pyarrow/compute.py",
+          "line": 256,
+          "function": "wrapper",
+          "calls": 32,
+          "self_cpu": 0.412800175,
+          "cumulative_cpu": 0.41327328
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/llvmlite/binding/ffi.py",
+          "line": 210,
+          "function": "__call__",
+          "calls": 6825,
+          "self_cpu": 0.222959793,
+          "cumulative_cpu": 0.321913241
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method marshal.loads>",
+          "calls": 1007,
+          "self_cpu": 0.191453363,
+          "cumulative_cpu": 0.191453363
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 46,
+          "function": "_str_map",
+          "calls": 32,
+          "self_cpu": 0.1800246,
+          "cumulative_cpu": 0.676366911
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/utils.py",
+          "line": 475,
+          "function": "stream_list",
+          "calls": 252255,
+          "self_cpu": 0.16322884099999999,
+          "cumulative_cpu": 0.37500046100000006
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 488,
+          "function": "<lambda>",
+          "calls": 445177,
+          "self_cpu": 0.159891585,
+          "cumulative_cpu": 0.238743419
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 439,
+          "function": "<lambda>",
+          "calls": 445177,
+          "self_cpu": 0.15645272000000002,
+          "cumulative_cpu": 0.24212926700000004
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/typing/templates.py",
+          "line": 1322,
+          "function": "new_registrations",
+          "calls": 316950,
+          "self_cpu": 0.12676437400000004,
+          "cumulative_cpu": 0.6007107690000002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/typing/context.py",
+          "line": 495,
+          "function": "install_registry",
+          "calls": 33885,
+          "self_cpu": 0.125104648,
+          "cumulative_cpu": 1.54841407
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/utils.py",
+          "line": 484,
+          "function": "sublist_iterator",
+          "calls": 252255,
+          "self_cpu": 0.112634794,
+          "cumulative_cpu": 0.162159108
+        },
+        {
+          "file": "<frozen importlib._bootstrap>",
+          "line": 1409,
+          "function": "_handle_fromlist",
+          "calls": 78824,
+          "self_cpu": 0.11043561700000003,
+          "cumulative_cpu": 1.3189319110000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.next>",
+          "calls": 279225,
+          "self_cpu": 0.105676395,
+          "cumulative_cpu": 0.488699208
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.getattr>",
+          "calls": 331884,
+          "self_cpu": 0.104080177,
+          "cumulative_cpu": 0.10438555899999999
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method __new__ of type object at 0xa99760>",
+          "calls": 30266,
+          "self_cpu": 0.09808024200000001,
+          "cumulative_cpu": 0.10877041600000001
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_structural_calibration.py",
+          "line": 729,
+          "function": "build_f40_candidates",
+          "calls": 16,
+          "self_cpu": 0.094716242,
+          "cumulative_cpu": 9.910099498000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 390033,
+          "self_cpu": 0.08844099300000001,
+          "cumulative_cpu": 0.152288418
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'upper' of 'str' objects>",
+          "calls": 445327,
+          "self_cpu": 0.08574113300000001,
+          "cumulative_cpu": 0.08574113300000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'strip' of 'str' objects>",
+          "calls": 445912,
+          "self_cpu": 0.07906349500000001,
+          "cumulative_cpu": 0.07906349500000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.len>",
+          "calls": 350579,
+          "self_cpu": 0.074372306,
+          "cumulative_cpu": 0.07732338800000002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/base.py",
+          "line": 352,
+          "function": "install_registry",
+          "calls": 30120,
+          "self_cpu": 0.058789848000000006,
+          "cumulative_cpu": 0.514220364
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.iter>",
+          "calls": 256425,
+          "self_cpu": 0.05139471300000001,
+          "cumulative_cpu": 0.05139471300000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.hasattr>",
+          "calls": 217002,
+          "self_cpu": 0.050366190000000005,
+          "cumulative_cpu": 0.17086788099999997
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method _abc._abc_subclasscheck>",
+          "calls": 32317,
+          "self_cpu": 0.048599592999999996,
+          "cumulative_cpu": 0.053499189
+        },
+        {
+          "file": "/usr/lib/python3.14/importlib/metadata/__init__.py",
+          "line": 334,
+          "function": "__new__",
+          "calls": 1710,
+          "self_cpu": 0.045194461000000005,
+          "cumulative_cpu": 0.08679575400000002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/types/functions.py",
+          "line": 248,
+          "function": "__init__",
+          "calls": 21660,
+          "self_cpu": 0.04501756900000001,
+          "cumulative_cpu": 0.066727702
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/cpu.py",
+          "line": 97,
+          "function": "load_additional_registries",
+          "calls": 3765,
+          "self_cpu": 0.04339860400000001,
+          "cumulative_cpu": 2.099135108
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/typing/templates.py",
+          "line": 887,
+          "function": "make_overload_template",
+          "calls": 13890,
+          "self_cpu": 0.04316582,
+          "cumulative_cpu": 0.15833462600000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 122452,
+          "self_cpu": 0.041153356,
+          "cumulative_cpu": 0.09144316599999999
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/types/abstract.py",
+          "line": 61,
+          "function": "__call__",
+          "calls": 25980,
+          "self_cpu": 0.037512567999999996,
+          "cumulative_cpu": 0.22929928500000002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/target_extension.py",
+          "line": 53,
+          "function": "get_local_target",
+          "calls": 37635,
+          "self_cpu": 0.036820698,
+          "cumulative_cpu": 0.08831465299999999
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/algorithms.py",
+          "line": 548,
+          "function": "factorize_array",
+          "calls": 140,
+          "self_cpu": 0.036752523,
+          "cumulative_cpu": 0.04530885200000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'copy' of 'numpy.ndarray' objects>",
+          "calls": 987,
+          "self_cpu": 0.035123190000000006,
+          "cumulative_cpu": 0.035123190000000006
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/extending.py",
+          "line": 137,
+          "function": "decorate",
+          "calls": 13890,
+          "self_cpu": 0.03210423600000001,
+          "cumulative_cpu": 0.337377925
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'append' of 'list' objects>",
+          "calls": 131754,
+          "self_cpu": 0.031155250000000002,
+          "cumulative_cpu": 0.031155250000000002
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_pair_native.py",
+          "line": 292,
+          "function": "_pointer",
+          "calls": 20700,
+          "self_cpu": 0.027154397000000004,
+          "cumulative_cpu": 0.03982957
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/base.py",
+          "line": 368,
+          "function": "insert_func_defn",
+          "calls": 30120,
+          "self_cpu": 0.025714840000000003,
+          "cumulative_cpu": 0.12540731400000002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/types/abstract.py",
+          "line": 49,
+          "function": "_intern",
+          "calls": 26100,
+          "self_cpu": 0.025540445000000005,
+          "cumulative_cpu": 0.10996759099999998
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/typing/templates.py",
+          "line": 1166,
+          "function": "make_overload_attribute_template",
+          "calls": 3210,
+          "self_cpu": 0.025073797000000002,
+          "cumulative_cpu": 0.040691367
+        }
+      ]
+    },
+    "match": {
+      "self_cpu_seconds": 89.24132101100001,
+      "top40": [
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_f40_candidates.py",
+          "line": 119,
+          "function": "native_candidate_blocks",
+          "calls": 6965,
+          "self_cpu": 19.357161695000002,
+          "cumulative_cpu": 19.585274449
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_pair_native.py",
+          "line": 489,
+          "function": "sparse_assignment",
+          "calls": 24,
+          "self_cpu": 15.014203087000002,
+          "cumulative_cpu": 20.292029543
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_f40_streaming.py",
+          "line": 415,
+          "function": "fill",
+          "calls": 4067,
+          "self_cpu": 10.845143171000002,
+          "cumulative_cpu": 13.030337607000002
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_structural_calibration.py",
+          "line": 729,
+          "function": "build_f40_candidates",
+          "calls": 34,
+          "self_cpu": 10.017150904000001,
+          "cumulative_cpu": 47.865523964000005
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_f40_streaming.py",
+          "line": 292,
+          "function": "_solve_component",
+          "calls": 114,
+          "self_cpu": 8.859649923000001,
+          "cumulative_cpu": 35.152514919000005
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sparse_assignment.py",
+          "line": 158,
+          "function": "rectangular_sparse_assignment",
+          "calls": 24,
+          "self_cpu": 5.885225554000001,
+          "cumulative_cpu": 26.239565398
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method numpy.ascontiguousarray>",
+          "calls": 467,
+          "self_cpu": 5.274236158999999,
+          "cumulative_cpu": 5.274236158999999
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 3962,
+          "function": "_get_indexer",
+          "calls": 14153,
+          "self_cpu": 3.5385366279999997,
+          "cumulative_cpu": 3.637492516
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_f40_streaming.py",
+          "line": 365,
+          "function": "count",
+          "calls": 4072,
+          "self_cpu": 0.9354552410000002,
+          "cumulative_cpu": 1.5615356020000002
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_f40_stages.py",
+          "line": 829,
+          "function": "f40_path_components",
+          "calls": 16,
+          "self_cpu": 0.6755651830000001,
+          "cumulative_cpu": 2.3534051320000002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pyarrow/parquet/core.py",
+          "line": 599,
+          "function": "read",
+          "calls": 16,
+          "self_cpu": 0.6394845590000001,
+          "cumulative_cpu": 0.639491129
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pyarrow/compute.py",
+          "line": 256,
+          "function": "wrapper",
+          "calls": 32,
+          "self_cpu": 0.463638581,
+          "cumulative_cpu": 0.46382409700000005
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_f40_streaming.py",
+          "line": 43,
+          "function": "_encode",
+          "calls": 3591,
+          "self_cpu": 0.290014223,
+          "cumulative_cpu": 2.753755961
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 46,
+          "function": "_str_map",
+          "calls": 68,
+          "self_cpu": 0.269184552,
+          "cumulative_cpu": 1.021903044
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 875568,
+          "self_cpu": 0.263100953,
+          "cumulative_cpu": 0.48116144199999994
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'astype' of 'numpy.ndarray' objects>",
+          "calls": 22847,
+          "self_cpu": 0.262938052,
+          "cumulative_cpu": 0.262938052
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 488,
+          "function": "<lambda>",
+          "calls": 694684,
+          "self_cpu": 0.238039207,
+          "cumulative_cpu": 0.3560701720000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+          "line": 439,
+          "function": "<lambda>",
+          "calls": 694684,
+          "self_cpu": 0.237505323,
+          "cumulative_cpu": 0.37673322600000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.len>",
+          "calls": 961873,
+          "self_cpu": 0.22508753799999998,
+          "cumulative_cpu": 0.25193707
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/lib/_arraysetops_impl.py",
+          "line": 350,
+          "function": "_unique1d",
+          "calls": 91677,
+          "self_cpu": 0.21331841200000004,
+          "cumulative_cpu": 0.49364669000000017
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_f40_stages.py",
+          "line": 837,
+          "function": "find",
+          "calls": 445548,
+          "self_cpu": 0.18931759,
+          "cumulative_cpu": 0.29371968700000006
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/_methods.py",
+          "line": 115,
+          "function": "_mean",
+          "calls": 78263,
+          "self_cpu": 0.17892582,
+          "cumulative_cpu": 0.418414746
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method scipy.sparse._sparsetools.csr_sample_values>",
+          "calls": 114,
+          "self_cpu": 0.15277029599999997,
+          "cumulative_cpu": 0.15277029599999997
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'upper' of 'str' objects>",
+          "calls": 694740,
+          "self_cpu": 0.13925903199999998,
+          "cumulative_cpu": 0.13925903199999998
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'setdefault' of 'dict' objects>",
+          "calls": 594110,
+          "self_cpu": 0.138222056,
+          "cumulative_cpu": 0.138222056
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+          "calls": 103813,
+          "self_cpu": 0.13261833300000003,
+          "cumulative_cpu": 0.13261833300000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'strip' of 'str' objects>",
+          "calls": 694733,
+          "self_cpu": 0.11804562600000001,
+          "cumulative_cpu": 0.11804562600000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 475,
+          "function": "__new__",
+          "calls": 15312,
+          "self_cpu": 0.10176796900000001,
+          "cumulative_cpu": 0.643631963
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method scipy.sparse._sparsetools.csr_has_canonical_format>",
+          "calls": 47,
+          "self_cpu": 0.10003248400000002,
+          "cumulative_cpu": 0.10003248400000002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/lib/_arraysetops_impl.py",
+          "line": 145,
+          "function": "unique",
+          "calls": 91677,
+          "self_cpu": 0.09704656,
+          "cumulative_cpu": 0.66333096
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method numpy.empty>",
+          "calls": 32402,
+          "self_cpu": 0.094660225,
+          "cumulative_cpu": 0.094660225
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/construction.py",
+          "line": 517,
+          "function": "sanitize_array",
+          "calls": 17643,
+          "self_cpu": 0.09196827900000001,
+          "cumulative_cpu": 0.251073744
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/algorithms.py",
+          "line": 548,
+          "function": "factorize_array",
+          "calls": 606,
+          "self_cpu": 0.08154586400000001,
+          "cumulative_cpu": 0.107190188
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/llvmlite/binding/ffi.py",
+          "line": 210,
+          "function": "__call__",
+          "calls": 9157,
+          "self_cpu": 0.08146231200000001,
+          "cumulative_cpu": 0.202305514
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.getattr>",
+          "calls": 358460,
+          "self_cpu": 0.08049195799999999,
+          "cumulative_cpu": 0.08146395500000002
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/dtypes/generic.py",
+          "line": 42,
+          "function": "_instancecheck",
+          "calls": 161918,
+          "self_cpu": 0.075114318,
+          "cumulative_cpu": 0.181921115
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/numeric.py",
+          "line": 2535,
+          "function": "array_equal",
+          "calls": 7230,
+          "self_cpu": 0.072890331,
+          "cumulative_cpu": 0.09889983499999999
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/dtypes/generic.py",
+          "line": 37,
+          "function": "_check",
+          "calls": 161918,
+          "self_cpu": 0.072654942,
+          "cumulative_cpu": 0.106024331
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/_methods.py",
+          "line": 73,
+          "function": "_count_reduce_items",
+          "calls": 78263,
+          "self_cpu": 0.07256386000000001,
+          "cumulative_cpu": 0.09084550300000001
+        },
+        {
+          "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+          "line": 3827,
+          "function": "get_indexer",
+          "calls": 14189,
+          "self_cpu": 0.070382762,
+          "cumulative_cpu": 4.773392235
+        }
+      ]
+    }
+  },
+  "matching_events": [
+    {
+      "count_seconds": 3.9916707519441843,
+      "edges": 30689182,
+      "left_nodes": 22134,
+      "peak_rss_bytes": 1382711296,
+      "phase": "counted",
+      "pid": 589305,
+      "right_nodes": 58640,
+      "stock": "2025-02-10/600839",
+      "time": 1793160553.5305912
+    },
+    {
+      "edges": 30689182,
+      "lock_wait_seconds": 0.0003819689154624939,
+      "peak_rss_bytes": 1382711296,
+      "phase": "lock_acquired",
+      "pid": 589305,
+      "stock": "2025-02-10/600839",
+      "time": 1793160553.5313845
+    },
+    {
+      "csr_bytes": 368358716,
+      "edges": 30689182,
+      "graph_build_seconds": 0.6723741386085749,
+      "peak_rss_bytes": 1750958080,
+      "phase": "csr_ready",
+      "pid": 589305,
+      "stock": "2025-02-10/600839",
+      "time": 1793160554.2037838
+    },
+    {
+      "component_edges": [
+        30689182
+      ],
+      "components": 1,
+      "edges": 30689182,
+      "largest_component": 0,
+      "largest_component_edges": 30689182,
+      "largest_component_left_nodes": 22132,
+      "largest_component_right_nodes": 54103,
+      "peak_rss_bytes": 1750958080,
+      "phase": "components_ready",
+      "pid": 589305,
+      "stock": "2025-02-10/600839",
+      "time": 1793160554.2045496
+    },
+    {
+      "dense": false,
+      "edges": 30689182,
+      "left_nodes": 22132,
+      "objective_build_seconds": 1.2493949569761753,
+      "peak_rss_bytes": 2640011264,
+      "phase": "component_solver",
+      "pid": 589305,
+      "right_nodes": 54103,
+      "solver_seconds": 3.996283883228898,
+      "stock": "2025-02-10/600839",
+      "time": 1793160559.4506629
+    },
+    {
+      "component": 0,
+      "component_build_seconds": 3.5161152482032776e-05,
+      "edges": 30689182,
+      "left_nodes": 22132,
+      "objective_and_solve_seconds": 5.252452341839671,
+      "peak_rss_bytes": 2640011264,
+      "phase": "component_complete",
+      "pid": 589305,
+      "right_nodes": 54103,
+      "stock": "2025-02-10/600839",
+      "time": 1793160559.4573925
+    },
+    {
+      "component_setup_and_solve_wall_seconds": 5.2676565777510405,
+      "components": 1,
+      "edges": 30689182,
+      "matches": 22095,
+      "peak_rss_bytes": 2640011264,
+      "phase": "solved",
+      "pid": 589305,
+      "stock": "2025-02-10/600839",
+      "time": 1793160559.4714317
+    },
+    {
+      "count_seconds": 6.528279883787036,
+      "edges": 53154316,
+      "left_nodes": 31352,
+      "peak_rss_bytes": 2640011264,
+      "phase": "counted",
+      "pid": 589305,
+      "right_nodes": 86006,
+      "stock": "2025-02-10/600839",
+      "time": 1793160566.0179605
+    },
+    {
+      "edges": 53154316,
+      "lock_wait_seconds": 0.0004903916269540787,
+      "peak_rss_bytes": 2640011264,
+      "phase": "lock_acquired",
+      "pid": 589305,
+      "stock": "2025-02-10/600839",
+      "time": 1793160566.0188289
+    },
+    {
+      "csr_bytes": 637977196,
+      "edges": 53154316,
+      "graph_build_seconds": 9.919104795902967,
+      "peak_rss_bytes": 2640011264,
+      "phase": "csr_ready",
+      "pid": 589305,
+      "stock": "2025-02-10/600839",
+      "time": 1793160575.9379902
+    },
+    {
+      "component_edges": [
+        53154315,
+        1
+      ],
+      "components": 2,
+      "edges": 53154316,
+      "largest_component": 0,
+      "largest_component_edges": 53154315,
+      "largest_component_left_nodes": 31349,
+      "largest_component_right_nodes": 84040,
+      "peak_rss_bytes": 2640011264,
+      "phase": "components_ready",
+      "pid": 589305,
+      "stock": "2025-02-10/600839",
+      "time": 1793160575.9390802
+    },
+    {
+      "dense": false,
+      "edges": 53154315,
+      "left_nodes": 31349,
+      "objective_build_seconds": 1.5984311252832413,
+      "peak_rss_bytes": 3503366144,
+      "phase": "component_solver",
+      "pid": 589305,
+      "right_nodes": 84040,
+      "solver_seconds": 10.589590037241578,
+      "stock": "2025-02-10/600839",
+      "time": 1793160588.127731
+    },
+    {
+      "component": 0,
+      "component_build_seconds": 0.00016237422823905945,
+      "edges": 53154315,
+      "left_nodes": 31349,
+      "objective_and_solve_seconds": 12.190270096063614,
+      "peak_rss_bytes": 3503366144,
+      "phase": "component_complete",
+      "pid": 589305,
+      "right_nodes": 84040,
+      "stock": "2025-02-10/600839",
+      "time": 1793160588.1298456
+    },
+    {
+      "component": 25253,
+      "component_build_seconds": 0.000286957249045372,
+      "edges": 1,
+      "left_nodes": 1,
+      "objective_and_solve_seconds": 0.0002304762601852417,
+      "peak_rss_bytes": 3503366144,
+      "phase": "component_complete",
+      "pid": 589305,
+      "right_nodes": 1,
+      "stock": "2025-02-10/600839",
+      "time": 1793160588.1533742
+    },
+    {
+      "component_setup_and_solve_wall_seconds": 12.216135358437896,
+      "components": 2,
+      "edges": 53154316,
+      "matches": 30736,
+      "peak_rss_bytes": 3503366144,
+      "phase": "solved",
+      "pid": 589305,
+      "stock": "2025-02-10/600839",
+      "time": 1793160588.154079
+    },
+    {
+      "count_seconds": 4.716496190056205,
+      "edges": 41462823,
+      "left_nodes": 37885,
+      "peak_rss_bytes": 1444274176,
+      "phase": "counted",
+      "pid": 589307,
+      "right_nodes": 85110,
+      "stock": "2026-06-10/600522",
+      "time": 1793160553.4491663
+    },
+    {
+      "edges": 41462823,
+      "lock_wait_seconds": 0.0002471264451742172,
+      "peak_rss_bytes": 1444274176,
+      "phase": "lock_acquired",
+      "pid": 589307,
+      "stock": "2026-06-10/600522",
+      "time": 1793160553.4497793
+    },
+    {
+      "csr_bytes": 497705388,
+      "edges": 41462823,
+      "graph_build_seconds": 7.644958194345236,
+      "peak_rss_bytes": 1941430272,
+      "phase": "csr_ready",
+      "pid": 589307,
+      "stock": "2026-06-10/600522",
+      "time": 1793160561.0947907
+    },
+    {
+      "component_edges": [
+        41462813,
+        2,
+        5,
+        3
+      ],
+      "components": 4,
+      "edges": 41462823,
+      "largest_component": 0,
+      "largest_component_edges": 41462813,
+      "largest_component_left_nodes": 37873,
+      "largest_component_right_nodes": 74109,
+      "peak_rss_bytes": 1941430272,
+      "phase": "components_ready",
+      "pid": 589307,
+      "stock": "2026-06-10/600522",
+      "time": 1793160561.095675
+    },
+    {
+      "dense": false,
+      "edges": 41462813,
+      "left_nodes": 37873,
+      "objective_build_seconds": 1.743315501138568,
+      "peak_rss_bytes": 3100893184,
+      "phase": "component_solver",
+      "pid": 589307,
+      "right_nodes": 74109,
+      "solver_seconds": 7.123225502669811,
+      "stock": "2026-06-10/600522",
+      "time": 1793160569.962856
+    },
+    {
+      "component": 0,
+      "component_build_seconds": 0.0001813843846321106,
+      "edges": 41462813,
+      "left_nodes": 37873,
+      "objective_and_solve_seconds": 8.885273972526193,
+      "peak_rss_bytes": 3100893184,
+      "phase": "component_complete",
+      "pid": 589307,
+      "right_nodes": 74109,
+      "stock": "2026-06-10/600522",
+      "time": 1793160569.981438
+    },
+    {
+      "component": 13275,
+      "component_build_seconds": 0.000378267839550972,
+      "edges": 2,
+      "left_nodes": 1,
+      "objective_and_solve_seconds": 0.00021540746092796326,
+      "peak_rss_bytes": 3100893184,
+      "phase": "component_complete",
+      "pid": 589307,
+      "right_nodes": 2,
+      "stock": "2026-06-10/600522",
+      "time": 1793160570.060779
+    },
+    {
+      "component": 24568,
+      "component_build_seconds": 9.077228605747223e-05,
+      "edges": 5,
+      "left_nodes": 2,
+      "objective_and_solve_seconds": 6.689131259918213e-05,
+      "peak_rss_bytes": 3100893184,
+      "phase": "component_complete",
+      "pid": 589307,
+      "right_nodes": 4,
+      "stock": "2026-06-10/600522",
+      "time": 1793160570.061389
+    },
+    {
+      "component": 27598,
+      "component_build_seconds": 5.996972322463989e-05,
+      "edges": 3,
+      "left_nodes": 1,
+      "objective_and_solve_seconds": 2.458132803440094e-05,
+      "peak_rss_bytes": 3100893184,
+      "phase": "component_complete",
+      "pid": 589307,
+      "right_nodes": 3,
+      "stock": "2026-06-10/600522",
+      "time": 1793160570.06169
+    },
+    {
+      "component_setup_and_solve_wall_seconds": 8.967457557097077,
+      "components": 4,
+      "edges": 41462823,
+      "matches": 32305,
+      "peak_rss_bytes": 3100893184,
+      "phase": "solved",
+      "pid": 589307,
+      "stock": "2026-06-10/600522",
+      "time": 1793160570.0622015
+    },
+    {
+      "count_seconds": 1.2603266295045614,
+      "edges": 11074167,
+      "left_nodes": 13446,
+      "peak_rss_bytes": 3100893184,
+      "phase": "counted",
+      "pid": 589307,
+      "right_nodes": 56863,
+      "stock": "2026-06-10/600522",
+      "time": 1793160571.3690584
+    },
+    {
+      "edges": 11074167,
+      "lock_wait_seconds": 0.000369146466255188,
+      "peak_rss_bytes": 3100893184,
+      "phase": "lock_acquired",
+      "pid": 589307,
+      "stock": "2026-06-10/600522",
+      "time": 1793160571.3697958
+    },
+    {
+      "csr_bytes": 132943788,
+      "edges": 11074167,
+      "graph_build_seconds": 0.10011750273406506,
+      "peak_rss_bytes": 3100893184,
+      "phase": "csr_ready",
+      "pid": 589307,
+      "stock": "2026-06-10/600522",
+      "time": 1793160571.4699378
+    },
+    {
+      "component_edges": [
+        11074163,
+        2,
+        2
+      ],
+      "components": 3,
+      "edges": 11074167,
+      "largest_component": 0,
+      "largest_component_edges": 11074163,
+      "largest_component_left_nodes": 13443,
+      "largest_component_right_nodes": 50968,
+      "peak_rss_bytes": 3100893184,
+      "phase": "components_ready",
+      "pid": 589307,
+      "stock": "2026-06-10/600522",
+      "time": 1793160571.4705582
+    },
+    {
+      "dense": false,
+      "edges": 11074163,
+      "left_nodes": 13443,
+      "objective_build_seconds": 0.0862031988799572,
+      "peak_rss_bytes": 3100893184,
+      "phase": "component_solver",
+      "pid": 589307,
+      "right_nodes": 50968,
+      "solver_seconds": 0.2790048774331808,
+      "stock": "2026-06-10/600522",
+      "time": 1793160571.83621
+    },
+    {
+      "component": 0,
+      "component_build_seconds": 0.00014825351536273956,
+      "edges": 11074163,
+      "left_nodes": 13443,
+      "objective_and_solve_seconds": 0.36547171138226986,
+      "peak_rss_bytes": 3100893184,
+      "phase": "component_complete",
+      "pid": 589307,
+      "right_nodes": 50968,
+      "stock": "2026-06-10/600522",
+      "time": 1793160571.8364463
+    },
+    {
+      "component": 1964,
+      "component_build_seconds": 0.00017573311924934387,
+      "edges": 2,
+      "left_nodes": 1,
+      "objective_and_solve_seconds": 0.0001036524772644043,
+      "peak_rss_bytes": 3100893184,
+      "phase": "component_complete",
+      "pid": 589307,
+      "right_nodes": 2,
+      "stock": "2026-06-10/600522",
+      "time": 1793160571.8422668
+    },
+    {
+      "component": 10698,
+      "component_build_seconds": 6.782263517379761e-05,
+      "edges": 2,
+      "left_nodes": 1,
+      "objective_and_solve_seconds": 3.244169056415558e-05,
+      "peak_rss_bytes": 3100893184,
+      "phase": "component_complete",
+      "pid": 589307,
+      "right_nodes": 2,
+      "stock": "2026-06-10/600522",
+      "time": 1793160571.8427129
+    },
+    {
+      "component_setup_and_solve_wall_seconds": 0.3730294331908226,
+      "components": 3,
+      "edges": 11074167,
+      "matches": 13161,
+      "peak_rss_bytes": 3100893184,
+      "phase": "solved",
+      "pid": 589307,
+      "stock": "2026-06-10/600522",
+      "time": 1793160571.842944
+    },
+    {
+      "count_seconds": 1.8857483100146055,
+      "edges": 13048751,
+      "left_nodes": 16978,
+      "peak_rss_bytes": 1080602624,
+      "phase": "counted",
+      "pid": 589310,
+      "right_nodes": 49149,
+      "stock": "2025-02-10/600120",
+      "time": 1793160550.679212
+    },
+    {
+      "edges": 13048751,
+      "lock_wait_seconds": 0.00021809525787830353,
+      "peak_rss_bytes": 1080602624,
+      "phase": "lock_acquired",
+      "pid": 589310,
+      "stock": "2025-02-10/600120",
+      "time": 1793160550.6797621
+    },
+    {
+      "csr_bytes": 156652916,
+      "edges": 13048751,
+      "graph_build_seconds": 0.2692735828459263,
+      "peak_rss_bytes": 1237790720,
+      "phase": "csr_ready",
+      "pid": 589310,
+      "stock": "2025-02-10/600120",
+      "time": 1793160550.949061
+    },
+    {
+      "component_edges": [
+        13048736,
+        1,
+        6,
+        8
+      ],
+      "components": 4,
+      "edges": 13048751,
+      "largest_component": 0,
+      "largest_component_edges": 13048736,
+      "largest_component_left_nodes": 16970,
+      "largest_component_right_nodes": 47840,
+      "peak_rss_bytes": 1237790720,
+      "phase": "components_ready",
+      "pid": 589310,
+      "stock": "2025-02-10/600120",
+      "time": 1793160550.9497151
+    },
+    {
+      "dense": false,
+      "edges": 13048736,
+      "left_nodes": 16970,
+      "objective_build_seconds": 0.40213926136493683,
+      "peak_rss_bytes": 1611198464,
+      "phase": "component_solver",
+      "pid": 589310,
+      "right_nodes": 47840,
+      "solver_seconds": 1.34093614295125,
+      "stock": "2025-02-10/600120",
+      "time": 1793160552.6933157
+    },
+    {
+      "component": 0,
+      "component_build_seconds": 0.00017096474766731262,
+      "edges": 13048736,
+      "left_nodes": 16970,
+      "objective_and_solve_seconds": 1.7445958219468594,
+      "peak_rss_bytes": 1611198464,
+      "phase": "component_complete",
+      "pid": 589310,
+      "right_nodes": 47840,
+      "stock": "2025-02-10/600120",
+      "time": 1793160552.6947877
+    },
+    {
+      "component": 5562,
+      "component_build_seconds": 0.00020241551101207733,
+      "edges": 1,
+      "left_nodes": 1,
+      "objective_and_solve_seconds": 0.00012479349970817566,
+      "peak_rss_bytes": 1611198464,
+      "phase": "component_complete",
+      "pid": 589310,
+      "right_nodes": 1,
+      "stock": "2025-02-10/600120",
+      "time": 1793160552.7048619
+    },
+    {
+      "component": 6125,
+      "component_build_seconds": 6.88508152961731e-05,
+      "edges": 6,
+      "left_nodes": 2,
+      "objective_and_solve_seconds": 3.805197775363922e-05,
+      "peak_rss_bytes": 1611198464,
+      "phase": "component_complete",
+      "pid": 589310,
+      "right_nodes": 3,
+      "stock": "2025-02-10/600120",
+      "time": 1793160552.7053037
+    },
+    {
+      "component": 7098,
+      "component_build_seconds": 5.8749690651893616e-05,
+      "edges": 8,
+      "left_nodes": 2,
+      "objective_and_solve_seconds": 2.9262155294418335e-05,
+      "peak_rss_bytes": 1611198464,
+      "phase": "component_complete",
+      "pid": 589310,
+      "right_nodes": 4,
+      "stock": "2025-02-10/600120",
+      "time": 1793160552.705562
+    },
+    {
+      "component_setup_and_solve_wall_seconds": 1.7567403428256512,
+      "components": 4,
+      "edges": 13048751,
+      "matches": 16756,
+      "peak_rss_bytes": 1611198464,
+      "phase": "solved",
+      "pid": 589310,
+      "stock": "2025-02-10/600120",
+      "time": 1793160552.7057765
+    },
+    {
+      "count_seconds": 4.636758275330067,
+      "edges": 33595737,
+      "left_nodes": 24486,
+      "peak_rss_bytes": 1611198464,
+      "phase": "counted",
+      "pid": 589310,
+      "right_nodes": 78391,
+      "stock": "2025-02-10/600120",
+      "time": 1793160557.357715
+    },
+    {
+      "edges": 33595737,
+      "lock_wait_seconds": 0.0004369709640741348,
+      "peak_rss_bytes": 1611198464,
+      "phase": "lock_acquired",
+      "pid": 589310,
+      "stock": "2025-02-10/600120",
+      "time": 1793160557.3584592
+    },
+    {
+      "csr_bytes": 403246784,
+      "edges": 33595737,
+      "graph_build_seconds": 6.954859921708703,
+      "peak_rss_bytes": 1845649408,
+      "phase": "csr_ready",
+      "pid": 589310,
+      "stock": "2025-02-10/600120",
+      "time": 1793160564.313365
+    },
+    {
+      "component_edges": [
+        33595737
+      ],
+      "components": 1,
+      "edges": 33595737,
+      "largest_component": 0,
+      "largest_component_edges": 33595737,
+      "largest_component_left_nodes": 24484,
+      "largest_component_right_nodes": 76879,
+      "peak_rss_bytes": 1845649408,
+      "phase": "components_ready",
+      "pid": 589310,
+      "stock": "2025-02-10/600120",
+      "time": 1793160564.3144126
+    },
+    {
+      "dense": false,
+      "edges": 33595737,
+      "left_nodes": 24484,
+      "objective_build_seconds": 3.7567274533212185,
+      "peak_rss_bytes": 2787676160,
+      "phase": "component_solver",
+      "pid": 589310,
+      "right_nodes": 76879,
+      "solver_seconds": 2.928064266219735,
+      "stock": "2025-02-10/600120",
+      "time": 1793160570.9995587
+    },
+    {
+      "component": 0,
+      "component_build_seconds": 3.897026181221008e-05,
+      "edges": 33595737,
+      "left_nodes": 24484,
+      "objective_and_solve_seconds": 6.688705705106258,
+      "peak_rss_bytes": 2787676160,
+      "phase": "component_complete",
+      "pid": 589310,
+      "right_nodes": 76879,
+      "stock": "2025-02-10/600120",
+      "time": 1793160571.0034254
+    },
+    {
+      "component_setup_and_solve_wall_seconds": 6.7205227073282,
+      "components": 1,
+      "edges": 33595737,
+      "matches": 24422,
+      "peak_rss_bytes": 2787676160,
+      "phase": "solved",
+      "pid": 589310,
+      "stock": "2025-02-10/600120",
+      "time": 1793160571.0338612
+    }
+  ],
+  "stocks": [
+    {
+      "date": "2026-06-10",
+      "code": "600421",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 0.06320416599999999,
+          "eligible": {
+            "lambda40": 0
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 0.266168314,
+          "eligible": {
+            "theta40_L": 0
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-06-10",
+      "code": "603955",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 0.29393798,
+          "eligible": {
+            "lambda40": 152
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 0.08950847500000003,
+          "eligible": {
+            "theta40_L": 91
+          }
+        }
+      ]
+    },
+    {
+      "date": "2025-02-10",
+      "code": "600455",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 0.291017594,
+          "eligible": {
+            "lambda40": 349
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 0.093735823,
+          "eligible": {
+            "theta40_L": 181
+          }
+        }
+      ]
+    },
+    {
+      "date": "2025-02-10",
+      "code": "603222",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 0.29268265200000004,
+          "eligible": {
+            "lambda40": 291
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 0.09369585400000002,
+          "eligible": {
+            "theta40_L": 165
+          }
+        }
+      ]
+    },
+    {
+      "date": "2024-02-22",
+      "code": "603822",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 0.29881166400000003,
+          "eligible": {
+            "lambda40": 160
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 0.08933643699999999,
+          "eligible": {
+            "theta40_L": 109
+          }
+        }
+      ]
+    },
+    {
+      "date": "2024-02-22",
+      "code": "600929",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 0.295152141,
+          "eligible": {
+            "lambda40": 397
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 0.09499792200000001,
+          "eligible": {
+            "theta40_L": 216
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-06-10",
+      "code": "688805",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 0.323263674,
+          "eligible": {
+            "lambda40": 94
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 0.069537937,
+          "eligible": {
+            "theta40_L": 46
+          }
+        }
+      ]
+    },
+    {
+      "date": "2024-02-22",
+      "code": "600483",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 0.29674883599999996,
+          "eligible": {
+            "lambda40": 617
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 0.101918905,
+          "eligible": {
+            "theta40_L": 380
+          }
+        }
+      ]
+    },
+    {
+      "date": "2024-02-22",
+      "code": "603198",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 0.315311014,
+          "eligible": {
+            "lambda40": 1345
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 0.12731174899999997,
+          "eligible": {
+            "theta40_L": 794
+          }
+        }
+      ]
+    },
+    {
+      "date": "2025-02-10",
+      "code": "603199",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 0.29321940500000004,
+          "eligible": {
+            "lambda40": 259
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 0.168358183,
+          "eligible": {
+            "theta40_L": 135
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-06-10",
+      "code": "600843",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 0.319018033,
+          "eligible": {
+            "lambda40": 1798
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 0.150177538,
+          "eligible": {
+            "theta40_L": 1061
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-06-10",
+      "code": "600292",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 0.33268759400000003,
+          "eligible": {
+            "lambda40": 854
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 0.13820098399999997,
+          "eligible": {
+            "theta40_L": 549
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-06-10",
+      "code": "603179",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 0.48018540800000004,
+          "eligible": {
+            "lambda40": 3347
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 0.247982362,
+          "eligible": {
+            "theta40_L": 2014
+          }
+        }
+      ]
+    },
+    {
+      "date": "2025-02-10",
+      "code": "600120",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 2.221948318,
+          "eligible": {
+            "lambda40": 41463
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 23.563377833999997,
+          "eligible": {
+            "theta40_L": 23293
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-06-10",
+      "code": "600522",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 2.225428956,
+          "eligible": {
+            "lambda40": 51330
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 24.344567632,
+          "eligible": {
+            "theta40_L": 23286
+          }
+        }
+      ]
+    },
+    {
+      "date": "2025-02-10",
+      "code": "600839",
+      "stages": [
+        {
+          "stage": "cost",
+          "cpu_seconds": 3.306344966,
+          "eligible": {
+            "lambda40": 53485
+          }
+        },
+        {
+          "stage": "match",
+          "cpu_seconds": 39.753062267000004,
+          "eligible": {
+            "theta40_L": 25943
+          }
+        }
+      ]
+    }
+  ],
+  "purpose": "bounded_component_attribution_not_a_full_period_speed_estimate",
+  "content_sha256": "1eaf65723ad95838c9b9c7e776f8826ed0e96c98c8956104ead92909b5342ccf"
+}

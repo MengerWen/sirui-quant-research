@@ -1,0 +1,667 @@
+[
+  {
+    "name": "sh6-batch-r01-projection-v2.json",
+    "sha256": "9b374fe2d7d2e47d5651e349f42477c85b1d3fb35e0f7c7039e8871de6e8b3db",
+    "bytes": 5807
+  },
+  {
+    "name": "sh6-batch-r02-projection-v2.json",
+    "sha256": "c814f410e49edb3cef0f6f8d077282481cfb551a3d6362f34c2d81152696c6c9",
+    "bytes": 5820
+  },
+  {
+    "name": "sh6-cache-r01-projection-v2.json",
+    "sha256": "048ed3062e71a9bf75de6220203291601c94b2341d5c781d659d81dbdd40bb45",
+    "bytes": 5792
+  },
+  {
+    "name": "sh6-overlap3-r02-projection-v2.json",
+    "sha256": "89ae4971725302f457bc981bec3a49661bc091e4ab3e24e636b7bebde90a32bb",
+    "bytes": 5786
+  },
+  {
+    "name": "sh6-batch-r01-f40-native-proof.json",
+    "sha256": "5c8ccd284ac78ee4c7cc6a2cdfa1988ed00a6b5dc20793031e5addb9aa7ceb03",
+    "bytes": 1308
+  },
+  {
+    "name": "sh6-batch-r02-daily-bit-comparison.json",
+    "sha256": "8f5a22d18dd5845fa50a18c41be464d0319c3a3c6f22ab49b9dfd31b2e480274",
+    "bytes": 967
+  },
+  {
+    "name": "sh6-cache-r01-comparison.json",
+    "sha256": "b1e1a10273f0bc197fce1cf8dd40fad72ff662f23ae3a3910e0d517143c82ba7",
+    "bytes": 2289
+  },
+  {
+    "name": "sh6-overlap3-r02-comparison.json",
+    "sha256": "8c1c3b1374a1332a5b5e3d36f7bbbc41b92d4bca35895950a7f5e83ecaefc26e",
+    "bytes": 2292
+  },
+  {
+    "name": "sh6-batch-r02-structural-reduction-comparison.json",
+    "sha256": "110a77e8c0ca172057301635b5a9c0c24fba91d2a210f986c0b892332eeeb8ce",
+    "bytes": 1995
+  },
+  {
+    "name": "sh6-f40-schedule-r02-timing.json",
+    "sha256": "faa157286efed67a20d8b585ee45eb6b0b9456c2f05507b79e6fb3ccb584f2ed",
+    "bytes": 1350
+  },
+  {
+    "name": "sh6-stock-budget-r01.json",
+    "sha256": "330cba1c0ffa734c0ce72c34efa8cec17f64b0ab95acbe0ffe61be7c0680ce06",
+    "bytes": 175116
+  },
+  {
+    "name": "sh6-cache-release-plan.json",
+    "sha256": "b5e003ac7d5914b0a9f9acff114f8f0396906acb3272e9ac5af5e55295fb5329",
+    "bytes": 60316
+  },
+  {
+    "name": "sh6-cache-release-receipt.json",
+    "sha256": "473f9d167452b1918c189bcaa1bf33f52d804762faaf31ce5a31e2a3fe961913",
+    "bytes": 3688
+  },
+  {
+    "name": "comparison-partial-release-plan.json",
+    "sha256": "8204192bfd68eb82d63df5c5e0ae29f0347a28cf56f6ea1200e1caab1d8baa4f",
+    "bytes": 2518
+  },
+  {
+    "name": "comparison-partial-release-receipt.json",
+    "sha256": "af9df9bf9355b13ac370a769fbb28c742e6a4f462cf5497fba1bcde9b964431c",
+    "bytes": 650
+  },
+  {
+    "name": "full-day-profile-callers.json",
+    "sha256": "011ce988eba68a2a9eb83853037f2d9e117ceb941c7765f9c5fe79d886741031",
+    "bytes": 17511
+  },
+  {
+    "name": "sh6-batch-r01-native-comparison.json",
+    "sha256": "ac8855c5f801b3ca641ea9d8de97c1de1a046f523194a6ceec9e57874d2be91c",
+    "bytes": 1214627
+  },
+  {
+    "name": "sh6-source-r01-projection-v2.json",
+    "sha256": "185913a0df65b7282a8f48de382d4c8439496dd6b8d9218035f80e13d1c97046",
+    "bytes": 5789
+  },
+  {
+    "name": "sh6-source-r01-comparison.json",
+    "sha256": "162328a6ac1a6b73899db745a75035b1ce74610187136a3d0b7d4d223c4a6798",
+    "bytes": 2293
+  },
+  {
+    "name": "sh6-source-r01-structural-reduction-depth-comparison.json",
+    "sha256": "49c7e473409e914864dc3009ca23d534dd4aa3aa67a3ad1380fd5ef4d80c2ada",
+    "bytes": 2152
+  },
+  {
+    "name": "sh6-source-r01-structural-reduction-depth-schedule-comparison.json",
+    "sha256": "0c2956b877590919d500a2c5e349c11688566d3a6fc068beed34665df69f7ed2",
+    "bytes": 2223
+  },
+  {
+    "name": "sh6-f40-stock-profile-r01.json",
+    "sha256": "03e921061c5d99514ef7d9460945a00975ba0171d0aa6fe806a90b1f9c85568c",
+    "bytes": 51862
+  },
+  {
+    "name": "sh6-source-cache-release-plan.json",
+    "sha256": "a76fa54514f260c8091957e1d7ad8111b0e534684c12a47b4f46b245766468cf",
+    "bytes": 9969
+  },
+  {
+    "name": "sh6-source-cache-release-receipt.json",
+    "sha256": "493980bc8d8b2494063300af479ac952793642a25497a94d2d6a74d2902fce5a",
+    "bytes": 437
+  },
+  {
+    "name": "sh6-final-interim-r01-projection-v2.json",
+    "sha256": "bd95501bbe8374efa792f942abf50b9e579fb6753275f4e46719986e689009bb",
+    "bytes": 5796
+  },
+  {
+    "name": "sh6-final-interim-r01-comparison.json",
+    "sha256": "7a263fa88fbf06094f1e6da9b27372caecd7e6065641b7d9f18b3ee2b40223b7",
+    "bytes": 2298
+  },
+  {
+    "name": "sh6-capacity-components-r01.json",
+    "sha256": "6eab498d5835e51ec954af573a0f16cdc49b5cf4831e28d36857d074f79ed127",
+    "bytes": 1662
+  },
+  {
+    "name": "sh6-inventory-shape-r01.json",
+    "sha256": "c6f866b3b4920fca1211b4a179f9dbf1023ffb341a684d3991adba5b4633b52e",
+    "bytes": 460
+  },
+  {
+    "name": "sh6-inventory-memory-r01.json",
+    "sha256": "8373bb918ed397dd8bd068574245305e884fd403dc32d867c5983666a95dc2ae",
+    "bytes": 563
+  },
+  {
+    "name": "sh6-inventory-partition-r02.json",
+    "sha256": "198a08b00797f25610d8f9a9ad5dda95d2d5a7272d01efe170c8c4625f6eedf3",
+    "bytes": 507
+  },
+  {
+    "name": "sh6-final-cache-release-plan.json",
+    "sha256": "42fefe861fe89233699b3847f743028be5ea2cb842f558d8a38e5ce10c917ab6",
+    "bytes": 10193
+  },
+  {
+    "name": "sh6-final-cache-release-receipt.json",
+    "sha256": "27b01235bae6d18631c301906f5d55d1b886ad56afba9f664433111c25556ab7",
+    "bytes": 4284
+  },
+  {
+    "name": "sh6-guard-timing-summary.json",
+    "sha256": "4152532a66dcd1df0c2e05f6a35244cea44b519568fc9882f26ab407f65b354b",
+    "bytes": 62877
+  },
+  {
+    "name": "guard-sse-cache-release-verification-r01_20261027T072004Z_b89e1662b1964a48a9f5dfd9181192bd.json",
+    "sha256": "48e6bccdd141b585fc5326e0ef700989da412e5dd9df0b43388ff61f79363aee",
+    "bytes": 5973
+  },
+  {
+    "name": "guard-sse-codec-acceptance-r01_20261027T080837Z_c5bf8261c90645a09083f2968d8ec041.json",
+    "sha256": "1dc313eb479459ffdc6745ac162e5906af93e1b43a8106e44e8b40bf34848bbb",
+    "bytes": 5951
+  },
+  {
+    "name": "guard-sse-codec-cache-release-r01_20261027T081028Z_325a6c09ef52442a90cd1d6a4f8de987.json",
+    "sha256": "af04215fa97bd57a5b0fc56f7180b712be943f864aa0d9d3dd2ab682dccf68f1",
+    "bytes": 5953
+  },
+  {
+    "name": "guard-sse-codec-gate-r01_20261027T074643Z_585e25396c9a4375b8baf210db6e8759.json",
+    "sha256": "cae93f56d6266ded87bcd3ae472be71d94b967bbb3b1321c0e37ba017aeea54e",
+    "bytes": 7585
+  },
+  {
+    "name": "guard-sse-codec-gate-r02_20261027T080054Z_c7cce05f8cd848d1841f35832b5a73e5.json",
+    "sha256": "c64fb2b45e74567cfbf0a0b7f9c7b2bfdd43a4f9018351c9fce570e591e4fe92",
+    "bytes": 7609
+  },
+  {
+    "name": "guard-sse-codec-retention-plan-r01_20261027T080948Z_962990be6d3e42aaa8020c8340b4c6ab.json",
+    "sha256": "51f53b08550849bd1462f6f0eb6eb85d5dc9328f7883e59fc13a0a368e1b75cf",
+    "bytes": 5972
+  },
+  {
+    "name": "guard-sse-codec-retention-plan-r02_20261027T081014Z_61b36b45acf14ead946765c2bf6dda67.json",
+    "sha256": "5363575a32b09d40fa3714cc042541c301e3f77ac135a35a6804b927d60c41e0",
+    "bytes": 5954
+  },
+  {
+    "name": "guard-sse-codec-retention-verify-r01_20261027T081102Z_d6260b60a0aa4a8aa20c45585dd32354.json",
+    "sha256": "31fc9738dc441a22f52949a04394c11f4f4190e717ef2ed7c0fc33c915fdee3c",
+    "bytes": 5981
+  },
+  {
+    "name": "guard-sse-codec-retention-verify-r02_20261027T081153Z_5d36d358d6d34bb0a4c7f47b874f4030.json",
+    "sha256": "af1d3cebc733135e21a0c40d56fdcabad36f347d23b366c9a5616fef05c23e6c",
+    "bytes": 5958
+  },
+  {
+    "name": "guard-sse-comparison-partial-plan-r01_20261028T022557Z_bd95c7cfe3ee4d5792fef6f1c25a2213.json",
+    "sha256": "b15ef1f09bfba83c2c6e7246b4bcbd39bd188abb275f261542d0a84884abe2dd",
+    "bytes": 5984
+  },
+  {
+    "name": "guard-sse-complete-boundary-analysis-r01_20261027T070908Z_8998f51c88a54454a5d380ee13d4e795.json",
+    "sha256": "06435578ac250e555fac5982fdf71000eab4830c9f951678fff2df19423880c2",
+    "bytes": 5974
+  },
+  {
+    "name": "guard-sse-completed-cache-release-r01_20261027T071827Z_a27d74625ea6426dae6542f3d2ee8b34.json",
+    "sha256": "c2262dd8ee912cdacc4b2878733e55006bfbaaf80c15b373d49c16636c8422cb",
+    "bytes": 5953
+  },
+  {
+    "name": "guard-sse-doris-profile-metadata-r01_20261027T063400Z_23e4719c60b94fe59a9b11f57b6bf44c.json",
+    "sha256": "e5e91f1faee70875779bb5f5d79b1955be79095a3971feb9c27f412de7b14b9e",
+    "bytes": 6500
+  },
+  {
+    "name": "guard-sse-doris-profile-metadata-r02_20261027T064944Z_eccd882538934b1b8f5829249d5afefc.json",
+    "sha256": "f6286715b373cf7d213e98a4a99b65f2927da1b5fe0f159b201a43b016431cc1",
+    "bytes": 6494
+  },
+  {
+    "name": "guard-sse-doris-profile-r01_20261027T062906Z_4e94274b622d4afcbfa01839834bd811.json",
+    "sha256": "a76754751af0f8ab80fefa439331c859b7fdeb513fd253bcfddcc91f28d2c62f",
+    "bytes": 6440
+  },
+  {
+    "name": "guard-sse-evidence-retention-plan-r01_20261027T071730Z_df26054ea1304aacb56dd16e48faba19.json",
+    "sha256": "6a101cc57d57909218c5d0e7779848808ecade1ac894dac4286b7d17b1d59170",
+    "bytes": 5977
+  },
+  {
+    "name": "guard-sse-h2-h3-anchor-r01_20261027T044312Z_879609fc1796456eb26a934f86bdf106.json",
+    "sha256": "dc70dd0bc793ab5aa18d4994257d67155e2f6edb13157a6bede200ec4c08818d",
+    "bytes": 6311
+  },
+  {
+    "name": "guard-sse-h2-h3-anchor-r02_20261027T044618Z_70d5ad5d866540f8a6c0ed37d07c05cc.json",
+    "sha256": "e15d440e0d14515e8cdb29ebddab253ffb3d560a502ab5c2a1c20ac7a5cdfbbe",
+    "bytes": 6292
+  },
+  {
+    "name": "guard-sse-h2-h3-baseline-r01_20261027T034407Z_5ab52544373d4438bfe5ad8f7d2310b9.json",
+    "sha256": "d991fd37c5aadf25d5661399bfca15021bff39565cdc35154b76adb5d8dce2ec",
+    "bytes": 7444
+  },
+  {
+    "name": "guard-sse-h2-h3-baseline-r02_20261027T040232Z_0de9f0f3a2494ab2a9cbdefcc59ffeca.json",
+    "sha256": "bd0c899276afde1313382409d0fa936c6e13ec52f2883f5f07928c83c3e1c4d5",
+    "bytes": 7406
+  },
+  {
+    "name": "guard-sse-h2-h3-baseline-r03_20261027T042613Z_a2abde0cacee4458a9d395c8f634c770.json",
+    "sha256": "c251ba3a33f75f272c9639435400a82532490ddd14b6abc55d32731d596893ab",
+    "bytes": 7444
+  },
+  {
+    "name": "guard-sse-h2-h3-cold-sql3-r01_20261027T035530Z_75ab6ccf0a7245569324a0e65f8dd093.json",
+    "sha256": "009632efaff0a56ed25c415bd8474e35921170cd571a760fb7407f5424844de2",
+    "bytes": 6275
+  },
+  {
+    "name": "guard-sse-h2-h3-cold-sql4-r01_20261027T035822Z_cbfd19c8ad63447b96ee6d9cc6e4786f.json",
+    "sha256": "2aeceee3439d38001354c31079a812cacd6ee50d07fbac84514027128722f658",
+    "bytes": 6422
+  },
+  {
+    "name": "guard-sse-h2-h3-cpu-fork-compare-r01_20261027T052722Z_5a6cc084824646afb4d961c5d66162a9.json",
+    "sha256": "a8b1b36c1b0f6ec4d1cbe86dd4d13ff5984b6b0b15627cb9b84f7a8389e144c9",
+    "bytes": 6380
+  },
+  {
+    "name": "guard-sse-h2-h3-cpu-fork-r01_20261027T051829Z_7c7677be09324b77b9683fa07a9d16df.json",
+    "sha256": "0310599c65e236ed32510f1e52b1b1db5dde70d9e46eaaa45a9b5075f7d12cfe",
+    "bytes": 7532
+  },
+  {
+    "name": "guard-sse-h2-h3-cpu-fork-r02_20261027T051927Z_f4670fbdc4f04f7e845cd463d785534b.json",
+    "sha256": "033985351708fad85c26a53cb5e4909585ecc2d7856f6bfd0c59fbebd7797238",
+    "bytes": 7561
+  },
+  {
+    "name": "guard-sse-h2-h3-f40-fork-unit-r01_20261027T051726Z_032d23c6e7b9462b95aa95e025949bf4.json",
+    "sha256": "1d892cc098ffd816b45bf171ce3929f41bdf466ec8a80a06264c8e3d13786d59",
+    "bytes": 6526
+  },
+  {
+    "name": "guard-sse-h2-h3-linux-r01_20261027T033941Z_c11c58c4a2b347619950ebeac071234d.json",
+    "sha256": "46a3076077c371edaf7bd7c2993436849e2fb60bd34dbf645e8383c344522a46",
+    "bytes": 6657
+  },
+  {
+    "name": "guard-sse-h2-h3-native-io-r03_20261027T042513Z_c389f2bdb7cc4424869f9e4537e26d4c.json",
+    "sha256": "c44a0cae040ba3fe2014926c09271ecb797b2445ae37379e933d78c85c7edd36",
+    "bytes": 6667
+  },
+  {
+    "name": "guard-sse-h2-h3-native-io-r04_20261027T042531Z_35246341948e4e268ec39bd517d87488.json",
+    "sha256": "7c60b04937c80538448ddf2b459ed60fe858a3553d72ed28b80ef868b695d8d1",
+    "bytes": 6681
+  },
+  {
+    "name": "guard-sse-h2-h3-native-tiny-r01_20261027T034251Z_150e67833b524dfe9e3356b6bc6a5659.json",
+    "sha256": "c20875ef3a600860beca1c9316dbae995b56e009b94b7523f9705e4790387179",
+    "bytes": 6450
+  },
+  {
+    "name": "guard-sse-h2-h3-native-tiny-r02_20261027T034405Z_21957c7b7a5e4dcda9e34341b43e5d85.json",
+    "sha256": "96b0c6ef3cf667aee521c77ead1b4d6e2ec3e6029fb4aa23a010a6a89f63911f",
+    "bytes": 6426
+  },
+  {
+    "name": "guard-sse-h2-h3-overlap-compare-r01_20261027T045907Z_caf919a0b80f446695e97eb811731cef.json",
+    "sha256": "93a057cebdafad6f6e59ae566911c690850638d60eb2b87c4fe8c8c8458a6dc9",
+    "bytes": 6385
+  },
+  {
+    "name": "guard-sse-h2-h3-overlap-r01_20261027T045008Z_d1ff0847a82748759adaa3a442ec2ab8.json",
+    "sha256": "c8e348e8bfc4225d214d92f755bd84f34843eea186a78c6de8a5ff0dc8b588ab",
+    "bytes": 7550
+  },
+  {
+    "name": "guard-sse-h2-h3-profile-b1024-r01_20261027T051150Z_6f2b49f1cbae45c8aed8b29622c94c06.json",
+    "sha256": "740fc512e728d45e83d414afaa5a4e42ca2550331108c22b6260ac6f53011994",
+    "bytes": 6400
+  },
+  {
+    "name": "guard-sse-h2-h3-profile-b65536-r01_20261027T050926Z_566b340ecc5846238e57cc86adb96301.json",
+    "sha256": "fb7735fd6b4690d617976651707cf78d7a905fc772e9b45a07346e94eb07f2ed",
+    "bytes": 6413
+  },
+  {
+    "name": "guard-sse-h2-h3-profile-b8192-r01_20261027T051044Z_ca77bea2fa7b426cbc6f5be815911964.json",
+    "sha256": "000c570e1369695f7fbd6967b5749702ed05c925e9944dbe8c7d34a7a9f1e004",
+    "bytes": 6408
+  },
+  {
+    "name": "guard-sse-h2-h3-profile-r01_20261027T045933Z_153a727373964ca69d7f5acb0a5157fc.json",
+    "sha256": "33896e970250b806078851d03a0d2b25aa2b29e0942357e0f0a736cf4377e212",
+    "bytes": 6289
+  },
+  {
+    "name": "guard-sse-h2-h3-profile-r02_20261027T050114Z_aae4fa7f69ee42acb756afb28db8e0a9.json",
+    "sha256": "1778c30285296ad7afd89ea9f51c3faa9f226838ed37ee8555be66b3e0ccd2a9",
+    "bytes": 6304
+  },
+  {
+    "name": "guard-sse-h2-h3-projection-unit-r03_20261027T044307Z_80b75cb7471c4027b53d6ead9036d2e1.json",
+    "sha256": "45770d89bb3e55c10a4d122f62af1b74ec984c0d564bacb4ae2c385bc01e9018",
+    "bytes": 6344
+  },
+  {
+    "name": "guard-sse-h2-h3-workload-r01_20261027T034001Z_9fc305c60f1846e2b2eac8e3b03f3922.json",
+    "sha256": "df38378c80d23699da2d3ad74ae27fe01877ac689ee6e59b19cf07afc6f3134a",
+    "bytes": 6217
+  },
+  {
+    "name": "guard-sse-h2-h3-workload-r02_20261027T034028Z_5afec2cafbea43a28c7379494e9303b2.json",
+    "sha256": "fb47e33ba87abf2d820c149c733e6c275d86bcca416b844f1a2b81c757228f65",
+    "bytes": 6235
+  },
+  {
+    "name": "guard-sse-h2-h3-workload-r03_20261027T034302Z_3836b1c6afd54da09bbb14ef51459805.json",
+    "sha256": "c7cbe0b88bdd80ce1721a3e1e1c5e2298a31f1334bac9981c118770e9ebb51fc",
+    "bytes": 6212
+  },
+  {
+    "name": "guard-sse-normalize-compare-r01_20261027T065850Z_546db7158ef3457cb444e4d25fb0b93e.json",
+    "sha256": "b0b5122b40debc1a4b986da9699dbaebcf0576c03354b3d2603a03717501e319",
+    "bytes": 6379
+  },
+  {
+    "name": "guard-sse-normalize-gate-r01_20261027T064945Z_1c9bf976ae134a8daaffbcd3039dab97.json",
+    "sha256": "dad5da3f80cf81e2ab63b69fc5494f2a1cfd00880747b7d1a836bec75173d17e",
+    "bytes": 7644
+  },
+  {
+    "name": "guard-sse-normalize-minimal-r01_20261027T064942Z_aa0c1a256f4f4a57b5b348d081c475b3.json",
+    "sha256": "d92e64db2bbcd690f78659c4a337c9218ddafb7039df6248e2f15aa0227ad572",
+    "bytes": 6499
+  },
+  {
+    "name": "guard-sse-paging-v2-compare-r01_20261027T064738Z_fc22474e639545d4812bdc3de57e1110.json",
+    "sha256": "7b904cb2ca31212f0c1287d65249479d251ef91a98919e9b3343c58ffcd9fee4",
+    "bytes": 6376
+  },
+  {
+    "name": "guard-sse-paging-v2-gate-r01_20261027T063754Z_b604dc22976c4cc2a788e7fe40223975.json",
+    "sha256": "9fca215fc52ffdab14b927a7ff08a4c61a3fb7e70853dc3127226c6b7580156c",
+    "bytes": 7568
+  },
+  {
+    "name": "guard-sse-paging-v2-sql3-r02_20261027T062253Z_5a85c795748f4866ad7b8d49400773d4.json",
+    "sha256": "560c0d1bfa6521366dd5503744bc7e40ef3423f8a6417a5b64470832a0f2dcd9",
+    "bytes": 6491
+  },
+  {
+    "name": "guard-sse-paging-v2-sql4-r01_20261027T063402Z_c5886ef0fb06414d9f0b2667d1d77865.json",
+    "sha256": "cd1f247a27f9e49d9b9d495344788cec645811f4bb0f23545d2e00d4dc8f186c",
+    "bytes": 6497
+  },
+  {
+    "name": "guard-sse-profile-hot-release-r01_20261027T072039Z_d990b8bef8ac4a5e85d548d8c37fb9ef.json",
+    "sha256": "53dd427b3f2e83dd3bcc3cd11596584d3b03a84f0294b0a78f2d2f000de39ffa",
+    "bytes": 5949
+  },
+  {
+    "name": "guard-sse-sh6-analysis-r03_20261028T024445Z_805a21631cd145a68cad31a58de38862.json",
+    "sha256": "7a6e37070bde0a5afc8a39c64eccde060b69da92ba3079ed8e563761a693ca1d",
+    "bytes": 5965
+  },
+  {
+    "name": "guard-sse-sh6-batch-analysis-r01_20261028T022045Z_c633d5f861a54dadb5a3d7b4a8ef02e9.json",
+    "sha256": "cf0a895e81c89936b929f0f1794213aef903ad177caeb3f44116480a793c95a0",
+    "bytes": 6001
+  },
+  {
+    "name": "guard-sse-sh6-batch-gate-r01_20261028T021034Z_7a46e9938d354e15bc5462d1f9c2bd40.json",
+    "sha256": "fa6163c86886f44095ad003d121f82f536bdccfc0bf26aef3c1191df952a3e78",
+    "bytes": 7999
+  },
+  {
+    "name": "guard-sse-sh6-batch-gate-r02_20261028T023439Z_192ce26803f64fd1b34ae026ea24fed5.json",
+    "sha256": "d6924c64a14cc070a1733a58bfcc8cb462daa4053df08d5684d9a4e028c3664f",
+    "bytes": 8001
+  },
+  {
+    "name": "guard-sse-sh6-build-r01_20261028T015157Z_61ef0be4663940b6abc9afe1cfba7144.json",
+    "sha256": "b0512df8259f8be3ec78658fb9fb86c5c528651a3e5b0f1098a7ae5726ed9c39",
+    "bytes": 5929
+  },
+  {
+    "name": "guard-sse-sh6-cache-analysis-r01_20261028T031605Z_159bdcba3152430eb3759e2e339cfe80.json",
+    "sha256": "47fbb0da1822d11d68798def07984391ba17322012c002b21a8d673512f5df96",
+    "bytes": 5958
+  },
+  {
+    "name": "guard-sse-sh6-cache-gate-r01_20261028T030800Z_c06ea03b17bb423cbeeb42b28f342419.json",
+    "sha256": "1caa20897da5353c7001b2026e620e42bb5a8a03dc7e15326b4925804ed75395",
+    "bytes": 8087
+  },
+  {
+    "name": "guard-sse-sh6-cache-release-delete-r01_20261028T033958Z_5d91b8b1c19c43cb87d8cda7f695dda2.json",
+    "sha256": "3da0b34e18d78960919c923dd86a47851014330d41312845493a9bf90e21bd71",
+    "bytes": 5965
+  },
+  {
+    "name": "guard-sse-sh6-cache-release-plan-r01_20261028T033402Z_e4e8d5ad057049d387173b84068bf3b0.json",
+    "sha256": "21294ffbc0e492b4b1fba4d5e68ac7e80a7c07ae4445dba45c76d20b0e55e3b3",
+    "bytes": 5977
+  },
+  {
+    "name": "guard-sse-sh6-cache-release-plan-r02_20261028T033509Z_9e6cc4172d1c4ba0a800d97c893b7ea6.json",
+    "sha256": "297e3f0ea255cc00d313629b2aae74aef0943f6f8373d6d760f0e9b0767a237b",
+    "bytes": 5968
+  },
+  {
+    "name": "guard-sse-sh6-cache-release-verify-r01_20261028T034057Z_d934721a83524e0c830db3139bf1acf4.json",
+    "sha256": "abd27ab53388e5264abbc800f13cfa1de32bf2a9d7b6653a4fc8cd397dd2b5e3",
+    "bytes": 5971
+  },
+  {
+    "name": "guard-sse-sh6-capacity-components-r01_20261028T043158Z_0ceccb6ccb3c4a449c3281c867aaa45a.json",
+    "sha256": "59fd55efa6070e6e14bc71ee9e8779735b8d3fc33eb52968958853fcc8f71f74",
+    "bytes": 5978
+  },
+  {
+    "name": "guard-sse-sh6-compare-r02_20261028T023239Z_07364f9c4c144af8b60f1c21cc527979.json",
+    "sha256": "0875ee84972772ababc8a48bbf533d88c13dce3e99c8a52baa9921c7866b4fb6",
+    "bytes": 6196
+  },
+  {
+    "name": "guard-sse-sh6-depth-reduction-r01_20261028T035753Z_76e075f208cd44849f1103f89e252a9c.json",
+    "sha256": "1fbcb457b27f59dfccb8e68f126c8c13cdc448c185886a216ad17800e7e2750e",
+    "bytes": 6173
+  },
+  {
+    "name": "guard-sse-sh6-depth-schedule-r02_20261028T041434Z_ccfb0fd964e64a6d99e79be85af013fb.json",
+    "sha256": "c92bc770dd442c4a391dc54bfb7b559e487fab123e589f71f3d16f62e5c30fc6",
+    "bytes": 6173
+  },
+  {
+    "name": "guard-sse-sh6-f40-proof-r01_20261028T024149Z_70e03ab2eae244229fa1b4653031c1fd.json",
+    "sha256": "4cf377438e72d42ba699e2259a428f0ca40b7a06be69c9ef377a747ab361081f",
+    "bytes": 6377
+  },
+  {
+    "name": "guard-sse-sh6-f40-schedule-r01_20261028T024752Z_2c9684c83017433d980b1ab205a81a1b.json",
+    "sha256": "e0258841f407582d3aff78d3d3e6b5b26e292b28de84dfc24a9728772fa63c35",
+    "bytes": 6545
+  },
+  {
+    "name": "guard-sse-sh6-f40-schedule-r02_20261028T025030Z_37fb0e0c40bc4d5082104e58e8e8ff3f.json",
+    "sha256": "ec77ac0baa996bda592d989249029b8714540bfa89e65cc731888515b0049acc",
+    "bytes": 5972
+  },
+  {
+    "name": "guard-sse-sh6-f40-stock-profile-r01_20261028T040859Z_07ca28c857a14b5eaf3cc535656cb682.json",
+    "sha256": "777513a4e4be8860152d9a3cdca41c1fbc898d2c55f31059938040248dbd8cd1",
+    "bytes": 6303
+  },
+  {
+    "name": "guard-sse-sh6-final-cache-release-delete-r01_20261028T044840Z_0540f0956056487eb246c92207babca4.json",
+    "sha256": "be87e52d1662ce1dd2bea6e5ad5ed86e764b8a1b3cea6a9bded11c7fe54b0749",
+    "bytes": 5993
+  },
+  {
+    "name": "guard-sse-sh6-final-cache-release-plan-r02_20261028T044755Z_3d253dff2ccf417187c72e0a703ce59f.json",
+    "sha256": "69c1fb0602dae181916ce7d87569860976b71b09f4a8fe5b5d77c46467a54f17",
+    "bytes": 5983
+  },
+  {
+    "name": "guard-sse-sh6-final-cache-release-verify-r01_20261028T045032Z_0453a47acd8e437ebe7717d81af4772c.json",
+    "sha256": "43d4bc0ca1fcde6e73867a03793f174d2b4900e5aa398696ded188e827616125",
+    "bytes": 6000
+  },
+  {
+    "name": "guard-sse-sh6-final-cache-release-verify-r02_20261028T045048Z_8c2a724891e84d27b0fb23de4c6a805a.json",
+    "sha256": "9cc8cce613caf6b0cc37816b52e5ba41d4b533410fe7185899c177e9477a20f9",
+    "bytes": 5988
+  },
+  {
+    "name": "guard-sse-sh6-final-interim-analysis-r01_20261028T042817Z_fac74c8a9b484b5ca32b4aadfa215f37.json",
+    "sha256": "368ffe54b39da32f27e06b75792002543bb583fcd366c18318e194d9c9fc35d7",
+    "bytes": 5999
+  },
+  {
+    "name": "guard-sse-sh6-final-interim-gate-r01_20261028T042105Z_4d2ee619184042c498d16db2802a49c2.json",
+    "sha256": "0abac39354a5caf6d1abe1c60d351b60a519a47109773454a6dc9ee62d1cc218",
+    "bytes": 8093
+  },
+  {
+    "name": "guard-sse-sh6-inventory-memory-r01_20261028T043809Z_6a4629a9ab3c440080b46cba3d761c77.json",
+    "sha256": "dd1f555cb67fb01e3881a11e5278c5ed93a3c03252009fbd1103f52c8380136f",
+    "bytes": 5949
+  },
+  {
+    "name": "guard-sse-sh6-inventory-partition-r01_20261028T044131Z_95835bf930c04872a45c65200d494271.json",
+    "sha256": "d81fca3166de71df914016712f3b65e516bb87e268a07b4c57671dacd1189b14",
+    "bytes": 5985
+  },
+  {
+    "name": "guard-sse-sh6-inventory-partition-r02_20261028T044327Z_8115bd83609141d082084cc6d28c1021.json",
+    "sha256": "2081f716d48b5ffecceac29dd5cfb0a24552c74a0fff2d1cf60db70bfb7d3ff1",
+    "bytes": 5970
+  },
+  {
+    "name": "guard-sse-sh6-inventory-shape-r01_20261028T043452Z_0b3df6cda2214cc99be922bee9de2739.json",
+    "sha256": "176e4017fdb6a9ba46b7b46b6d86d1811ff308e03bc728bd3374cd8bdbc18761",
+    "bytes": 5956
+  },
+  {
+    "name": "guard-sse-sh6-native-gate-r01_20261028T015514Z_a7dbc6f18c9b44cfafd584601f26bdef.json",
+    "sha256": "ee4ac4fd2ba4cd7ae95e5e840b11f9355a24db91ad3d5fad31de7a5a689b5f0d",
+    "bytes": 7954
+  },
+  {
+    "name": "guard-sse-sh6-overlap3-analysis-r02_20261028T032714Z_d676da6b88a14a1d8c4cdeddc01bd0bc.json",
+    "sha256": "a53ea8926f4219727b726a944f5da340da10df8fa73aef1365e36c786e6da98b",
+    "bytes": 5983
+  },
+  {
+    "name": "guard-sse-sh6-overlap3-gate-r01_20261028T031714Z_5f26f49a81cd4299ba80d1c2b864bb19.json",
+    "sha256": "d36a5b5c8a97fa2398436d34ec07c60715cb77779d7794e57433e72d42792617",
+    "bytes": 8089
+  },
+  {
+    "name": "guard-sse-sh6-overlap3-gate-r02_20261028T031935Z_6bd1d6b32a8540968cb06302664e4b26.json",
+    "sha256": "6f6665c4dc139c93fa689ac712141bf08c6384f0bcc35ffa071a263bd82f0d86",
+    "bytes": 8114
+  },
+  {
+    "name": "guard-sse-sh6-reduction-r01_20261028T025848Z_b5303f40f1fd47c284964757978192a1.json",
+    "sha256": "f03d045fe766cff5962a992bb4a64cd50ef85b42dcc80fe5068a81e17d910adc",
+    "bytes": 6116
+  },
+  {
+    "name": "guard-sse-sh6-source-analysis-r01_20261028T034923Z_541bd14e4723411e9a620b82ae4dfc92.json",
+    "sha256": "e76203057f2ebb67d377fb04bc17d4c701e40fd55e59a2c10bb3b19d55275f05",
+    "bytes": 5964
+  },
+  {
+    "name": "guard-sse-sh6-source-cache-release-delete-r01_20261028T041912Z_bcfaf2abab0a4371933d1d4630ff9e74.json",
+    "sha256": "adca7963a8899979043b2cd93458c022d78dc870cc4300e2af7a12992eca18e1",
+    "bytes": 5980
+  },
+  {
+    "name": "guard-sse-sh6-source-cache-release-plan-r02_20261028T041848Z_533635a4571d40d18f33dc15e4589b72.json",
+    "sha256": "bec20f9141761218ca8b85dc5bb7c06944daf2e0500c41e9022f2160be8d2067",
+    "bytes": 5981
+  },
+  {
+    "name": "guard-sse-sh6-source-cache-release-verify-r01_20261028T041956Z_991559b0244d41c1b7f798c9c87ebd6a.json",
+    "sha256": "ba9581a152798a19084e71367cccaaf3a06c0e5a0b76a799ce9e8317577b9224",
+    "bytes": 6005
+  },
+  {
+    "name": "guard-sse-sh6-source-cache-release-verify-r02_20261028T042016Z_76b4201c3c8642a79ac9aea8e1044c58.json",
+    "sha256": "c6a2615d52d76e69a4e5a6ad53e9b6c3658d12c4bcfc40c4ecd62abfdde99325",
+    "bytes": 5991
+  },
+  {
+    "name": "guard-sse-sh6-source-gate-r01_20261028T034158Z_ad14d86ffeae42c299c3d7f1ad769bfc.json",
+    "sha256": "5d649649a2a2872b61bbbfe8706cc95e106af199aaad15ae5070602637586fef",
+    "bytes": 8092
+  },
+  {
+    "name": "guard-sse-sh6-stock-budget-r01_20261028T015403Z_4365f6dd799540fbad8155872bfac313.json",
+    "sha256": "b473ffcbaaf1ec5ce7b529ce86c5620b7c747d2e0a2edccfc3bbc512aa2f6737",
+    "bytes": 5973
+  },
+  {
+    "name": "guard-sse-sh6-time-ledger-r01_20261028T045139Z_41be1c008c4a479288eb8e765bb26d2d.json",
+    "sha256": "f290189033ac67dd67dddbf616a8925308eaf223ccdd9c22a11e0f2f11d9cec5",
+    "bytes": 5936
+  },
+  {
+    "name": "guard-sse-whole-day-profile-analysis-r01_20261027T061139Z_e9aa8162d1b143b7aacbe431a3504045.json",
+    "sha256": "aef9971508b013a5e5d03226f4315b3dbcbe330091b36c267e036782efd19ece",
+    "bytes": 6357
+  },
+  {
+    "name": "guard-sse-whole-day-profile-analysis-r02_20261027T061427Z_6f62f037ecbd43d9842e21dba1446a10.json",
+    "sha256": "4e7f1e957f5272adeb8ccf1ae31abffea8f6b69ac55d63e74393ab4c9fde32d2",
+    "bytes": 6356
+  },
+  {
+    "name": "guard-sse-whole-day-profile-r01_20261027T055745Z_9f010b91268e42a79c1089ddfc0d849d.json",
+    "sha256": "7f2b330d13eb91b6deda4ae0b5ef853851b1affc4dc4f0b15b86c14a95226130",
+    "bytes": 8326
+  },
+  {
+    "name": "guard-sse-whole-day-profile-r02_20261027T060633Z_68ce4451166e495aa9ccdfc1681cd4ad.json",
+    "sha256": "170c2e508619d911f34b2e6042eec8b1ab75f3b5a28e3a9daeda4dc0176fe372",
+    "bytes": 7603
+  },
+  {
+    "name": "sh6-final-interim-r01-complete.json",
+    "sha256": "78dc68ce1695e41bccd98a9ffe4ff22213f6c116461da4ec75c49101429dc959",
+    "bytes": 996
+  },
+  {
+    "name": "sh6-final-interim-r01-capacity.json",
+    "sha256": "14465b871f9bf9bcc9a83ec3359a1cd78e2b84528b508ae40846f5948a5db5b8",
+    "bytes": 3120
+  },
+  {
+    "name": "sh6-guard-timing-complete.json",
+    "bytes": 64755,
+    "sha256": "6666e54904d43f2d987af03ed5a537ecff1508eb922b1b5a098da5f7fa3a1aad"
+  }
+]

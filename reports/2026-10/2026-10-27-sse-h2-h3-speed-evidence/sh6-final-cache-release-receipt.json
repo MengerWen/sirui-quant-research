@@ -1,0 +1,129 @@
+{
+  "plan_sha256": "a14070f8024018c9bf1e29f5c12d63d6fa39066e636bd7cb2e9e89be5c003f29",
+  "account": "wenjie",
+  "account_snapshot": {
+    "name": "wenjie",
+    "size": 155080450724,
+    "objects": 215394,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 113974,
+      "BETWEEN_1024_B_AND_64_KB": 84888,
+      "BETWEEN_10_MB_AND_64_MB": 3048,
+      "BETWEEN_128_MB_AND_512_MB": 74,
+      "BETWEEN_1_MB_AND_10_MB": 13363,
+      "BETWEEN_256_KB_AND_512_KB": 3928,
+      "BETWEEN_512_KB_AND_1_MB": 6194,
+      "BETWEEN_64_KB_AND_256_KB": 18964,
+      "BETWEEN_64_MB_AND_128_MB": 123,
+      "GREATER_THAN_512_MB": 7,
+      "LESS_THAN_1024_B": 84805
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 215394
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 644245094400,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".cache": 0,
+      ".cache/": 0,
+      ".venvs": 5702372844,
+      ".venvs/": 0,
+      "bin": 66144008,
+      "bin/": 0,
+      "data/": 0,
+      "outputs": 148816816348,
+      "outputs/": 0,
+      "python-envs": 163568796,
+      "python-envs/": 0,
+      "scratch": 59134966,
+      "scratch/": 0,
+      "sirui-quant-research": 190880428,
+      "sirui-quant-research-a4f9d35": 32379764,
+      "sirui-quant-research-a4f9d35/": 0,
+      "sirui-quant-research-zero-pair": 29054485,
+      "sirui-quant-research-zero-pair/": 0,
+      "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+      "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+      "sirui-quant-research/": 0,
+      "tmp/": 0
+    },
+    "created": "2026-07-13T07:29:58.833312257Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  },
+  "deleted_objects": 3,
+  "released_bytes": 288745490,
+  "retained_objects": 9,
+  "all_retained_sha256_verified": true,
+  "baseline_full_inventory_bytes": 11858048061,
+  "subsequent_named_writes": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-final-interim-r01/final_capacity.json",
+      "bytes": 3120
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-final-interim-r01/COMPLETE.json",
+      "bytes": 996
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-final-interim-r01-comparison.json",
+      "bytes": 2298
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-final-interim-r01-projection-v2.json",
+      "bytes": 5796
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-capacity-components-r01.json",
+      "bytes": 1662
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-inventory-shape-r01.json",
+      "bytes": 460
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-inventory-memory-r01.json",
+      "bytes": 563
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-inventory-partition-r02.json",
+      "bytes": 507
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/sh6-final-cache-release-plan.json",
+      "bytes": 10193
+    }
+  ],
+  "known_retained_bytes": 11569328166,
+  "final_evidence_additional_reserve_bytes": 1048576,
+  "inventory_method": "signed_last_full_inventory_plus_named_writes_minus_verified_deletes",
+  "conservative_peak_bytes": 250650827466,
+  "hard_quota_bytes": 644245094400,
+  "system": {
+    "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6161588  10000000 10000000          121570       0       0        \n",
+    "available_bytes": 3930533888
+  },
+  "control_bytes": 7533780,
+  "hot_bytes": 154301485,
+  "content_sha256": "f20e2234188b53000b1b5478cd873580f7d339ab9ef8df108cc2f611d42034d6"
+}

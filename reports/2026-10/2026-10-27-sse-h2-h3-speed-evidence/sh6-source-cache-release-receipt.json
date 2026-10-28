@@ -1,0 +1,12 @@
+{
+  "plan_sha256": "56f97bba770ab6a6aef3f73e943b0f42759dc617c21eb20ccbed993371fc2260",
+  "account": "wenjie",
+  "deleted_objects": 3,
+  "released_bytes": 288213546,
+  "retained_objects": 9,
+  "all_retained_sha256_verified": true,
+  "known_retained_bytes": 10765218905,
+  "conservative_peak_bytes": 249845669721,
+  "hard_quota_bytes": 644245094400,
+  "content_sha256": "ca2935d8a96446eb4e0af425477498b6edd08ad68fe2ca5e1142c561e5bcceaf"
+}
