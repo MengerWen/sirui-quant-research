@@ -442,6 +442,62 @@ def test_single_day_stream_prioritizes_heavy_items_within_lookahead(lookahead, a
     assert calls == ["000002", "000003", "000001"]
 
 
+@pytest.mark.parametrize('early', [False, True])
+def test_next_day_notification_can_precede_the_current_stock_backlog(early):
+    from snapshot.day_pipeline import SharedCompute
+    extracted, started, release, notified = (threading.Event() for _ in range(4))
+    completed, notifications = [], []
+    codes = ('000001', '000002', '000003')
+
+    def streaming_loader(plan, **_kwargs):
+        for code in codes:
+            frame = pd.DataFrame({'code': [code], 'seq': [1]})
+            yield RawCodeFrames(date=plan.date, code=code, order=frame, trade=frame, cancel=frame)
+        extracted.set()
+
+    def consume(item):
+        started.set()
+        assert release.wait(3)
+        completed.append(item.code)
+        return ConsumerOutput()
+
+    settings = SchedulerSettings(ResourceQuota(4, 64), extract_workers=1, compute_workers=1,
+        compute_queue_depth=1, parser_threads_per_stream=1, streaming_dispatch_after_extraction=True,
+        streaming_next_day_after_extraction=early)
+    with ThreadPoolExecutor(max_workers=1) as workers, ThreadPoolExecutor(max_workers=1) as driver:
+        shared = SharedCompute(workers, workers=1, memory_bytes=1_000_000)
+
+        def notify(day):
+            assert extracted.is_set() and shared.external_slots == 0
+            notifications.append((day, tuple(completed)))
+            notified.set()
+
+        scheduler = DailyScheduler(settings, loader=query_plan_module.load_raw_day,
+            streaming_loader=streaming_loader, compute_executor_factory=shared.borrow,
+            shared_compute=shared, streaming_tail=notify, stop_on_failed_streaming_date=True)
+        scheduler.register('stock', consume)
+        future = driver.submit(scheduler.run, [QueryPlan.create('2024-01-02', codes, table_parallelism=3)])
+        try:
+            assert started.wait(3), future.result(timeout=0) if future.done() else 'stock worker did not start'
+            if early:
+                assert notified.wait(3)
+                assert not completed and not future.done()
+            else:
+                assert not notified.is_set()
+        finally:
+            release.set()
+        result = future.result(timeout=3)
+        assert len(notifications) == 1 and sorted(completed) == list(codes)
+        assert all(row.status == 'done' for row in result.tasks)
+        assert shared.snapshot()['active_tasks'] == 0
+        assert shared.snapshot()['reserved_bytes'] == 0
+
+
+def test_next_day_extraction_setting_requires_a_boolean():
+    with pytest.raises(ValueError, match='streaming_next_day_after_extraction must be boolean'):
+        SchedulerSettings(ResourceQuota(16, 64), streaming_next_day_after_extraction=1)
+
+
 @pytest.mark.parametrize("observe", [False, True])
 def test_multi_day_stream_reuses_compute_pool_and_commits_each_day(observe) -> None:
     stream_calls: list[str] = []

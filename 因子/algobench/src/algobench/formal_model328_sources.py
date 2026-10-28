@@ -66,6 +66,8 @@ def resource_settings(resources):
     unified = resources.get('shared_compute_budget', False)
     if type(unified) is not bool:
         raise ValueError('model328 shared compute budget setting must be boolean')
+    if settings.streaming_next_day_after_extraction and not unified:
+        raise ValueError('early next-day extraction requires the shared compute budget')
     if (not unified and settings.compute_workers + settings.parser_threads_per_stream + pair_workers - 1 > settings.quota.cpu_cores
             or settings.streaming_compute_workers_after_extraction + pair_workers - 1 > settings.quota.cpu_cores):
         raise ValueError("pair batch CPU allocation exceeds the sixteen-core source budget")
@@ -274,6 +276,8 @@ class ModelSources:
             argv.extend(["--" + argument, str(scheduler[key])])
         if scheduler.get("streaming_compute_workers_after_extraction"):
             argv.extend(["--compute-workers-after-extraction", str(scheduler["streaming_compute_workers_after_extraction"])])
+        if scheduler.get("streaming_next_day_after_extraction", False):
+            argv.append("--streaming-next-day-after-extraction")
         for option in ("compress_day_manifests", "release_worker_memory"):
             if self.resources[option]: argv.append("--" + option.replace("_", "-"))
         if self.resources.get("worker_reclaim_threshold_mib", 0):

@@ -16,6 +16,8 @@
 
 ## 顺序与验收
 
+日间取数候选复用 `DailyScheduler._consume_code_stream` 的现有 tail 回调、`CanonicalFactorPipeline` 的有界准入和规范签收、`SharedCompute.extraction` 的统一 CPU 预留，以及账户共享 SQL 网关。现有 tail 要等 buffered 为空且 pending 少于计算核数，r09 交接区段因取数出现约 200 秒低利用率；现有 `prefetch_days` 面向调用方自有加载器，不能直接接管正式四来源的日状态、字节准入和失败收据。因此仅扩展调度设置：可在本日取数完成、首批股票提交后发出同一回调，让下一日取数提前，默认保持原时点。保留两日在途和四个未签收日上界，原始行仍只在内存，不新增 SQL 形状、并发额度或持久输入。先用阻塞工作者的小测试确认提前准入、单次回调、默认行为及失败传播，再在同三日重测完整周期、来源 CPU、峰值和逐位结果；不据局部时间估算全期收益。
+
 2026-10-29 的单股剖析将回放计划定位为后续候选：正式 matrix 消费者中两次 `ReplayPlan.from_tables` 占约 0.205/2.023 插桩墙钟秒，namedtuple 构造 60,333 次、时间迭代 105,416 次。候选复用 `szse_initial_processing`、`szse_visible_tables` 和全部原诊断，只把内部订单/分类映射的行对象改为按需物化；热路径的 `validate_replay_plan`、`observable_projection`、`_prepare_episodes`、`queue_evidence` 直接读取同一已生成列。旧按订单读取、迭代、items/values/get 仍通过唯一行物化入口取得原 pandas namedtuple，不另写分类、撮合或回放算法。整批 ndarray/时间列只驻内存，映射持有自有列快照，不把原始行或可还原输入落盘。
 
 技能清单已按全局、项目和插件位置核对；本次采用 architecture-designer 的成本/失败评核、codebase-design 的单一 interface 与真实调用点差分原则。视觉、文档排版和原型技能的输出流程不适用于这项内存数据表示调整。保留现行领域名词和 CONTEXT/decisions 布局；这是可回退的实现选择，不改变领域模型。先与强制物化的原记录路径比较全部计划字段、校验、投影、片段端点、价格与队列证据，再做当前三日及最终 B/C/D。若没有实测收益，保留原记录实现。

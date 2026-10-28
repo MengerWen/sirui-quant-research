@@ -224,6 +224,7 @@ def test_cli_overrides_do_not_inherit_calibration_worker_environment(tmp_path, m
     assert values["parser_threads_per_stream"] == 4
     assert values["materialized_day_limit"] == 1
     assert values["worker_internal_threads"] == 1
+    assert values["streaming_next_day_after_extraction"] is False
     assert values["quota"] == {"cpu_cores": 16, "memory_gib": 120}
 
 
@@ -265,7 +266,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
          "--profile-stock", "002808", "--date", DAY1, "--f40-candidate-spool",
          "--range-priority-code", "000001", "--pair-batch-workers", "3",
          "--compute-workers-after-extraction", "4",
-         "--streaming-dispatch-after-extraction",
+         "--streaming-dispatch-after-extraction", "--streaming-next-day-after-extraction",
          "--feature-manifest", str(ROOT / "因子/algobench/configs/szse_model328_feature_manifest_v1.json"),
          "--local-spool-root", str(tmp_path / "bulk")])
     cfg = load_config(BASE)
@@ -320,6 +321,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     assert seen["settings"]["streaming_memory_bytes_per_input_row"] == 45000
     assert seen["settings"]["derived_publication_workers"] == 8
     assert seen["settings"]["streaming_dispatch_after_extraction"] is True
+    assert seen["settings"]["streaming_next_day_after_extraction"] is True
     assert seen["settings"] == asdict(resolve_scheduler_settings(cfg, args))
     consumer = seen["consumer"]
     assert consumer.cfg is cfg

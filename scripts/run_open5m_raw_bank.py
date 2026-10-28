@@ -469,6 +469,8 @@ def main(argv=None, *, scheduler_factory=None, day_finalizer=None, day_manifest_
     parser.add_argument("--materialized-day-limit", type=positive_int, default=1)
     parser.add_argument("--streaming-dispatch-after-extraction", action="store_true",
         help="Prioritize stocks by complete input row counts after the three projected streams finish")
+    parser.add_argument("--streaming-next-day-after-extraction", action="store_true",
+        help="本日取数结束并提交首批股票后，通知有界日流水线准入下一日")
     parser.add_argument("--publication-workers", type=positive_int,
         help="Daily bucket publication threads, bounded by the CPU quota; default min(4, compute workers)")
     parser.add_argument("--derived-bucket-count", type=positive_int, default=64,

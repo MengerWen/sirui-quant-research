@@ -134,6 +134,7 @@ class SchedulerSettings:
     estimated_day_gib: float = 12.5
     streaming_priority_lookahead: int = 1
     streaming_dispatch_after_extraction: bool = False
+    streaming_next_day_after_extraction: bool = False
     streaming_memory_budget_bytes: int = 0
     streaming_memory_bytes_per_input_row: int = 0
     derived_publication_workers: int | None = None
@@ -225,6 +226,8 @@ class SchedulerSettings:
         )
         if type(self.streaming_dispatch_after_extraction) is not bool:
             raise ValueError("streaming_dispatch_after_extraction must be boolean")
+        if type(self.streaming_next_day_after_extraction) is not bool:
+            raise ValueError("streaming_next_day_after_extraction must be boolean")
         # Concurrency is an operator-approved setting; retain the hard check
         # that even one complete trading day fits inside the memory envelope.
         if float(self.estimated_day_gib) > self.quota.memory_gib * 0.8:
@@ -281,6 +284,7 @@ class SchedulerSettings:
         pure_extract: bool = False,
         streaming_priority_lookahead: int = 1,
         streaming_dispatch_after_extraction: bool = False,
+        streaming_next_day_after_extraction: bool = False,
         streaming_compute_workers_after_extraction: int | None = None,
         streaming_memory_budget_bytes: int = 0,
         streaming_memory_bytes_per_input_row: int = 0,
@@ -302,6 +306,7 @@ class SchedulerSettings:
             pure_extract=pure_extract,
             streaming_priority_lookahead=streaming_priority_lookahead,
             streaming_dispatch_after_extraction=streaming_dispatch_after_extraction,
+            streaming_next_day_after_extraction=streaming_next_day_after_extraction,
             streaming_compute_workers_after_extraction=streaming_compute_workers_after_extraction,
             streaming_memory_budget_bytes=streaming_memory_budget_bytes,
             streaming_memory_bytes_per_input_row=streaming_memory_bytes_per_input_row,
@@ -456,6 +461,7 @@ class SchedulerRun:
                 self.settings.streaming_priority_lookahead
             ),
             "streaming_dispatch_after_extraction": self.settings.streaming_dispatch_after_extraction,
+            "streaming_next_day_after_extraction": self.settings.streaming_next_day_after_extraction,
             "max_materialized_days_observed": (
                 self.max_materialized_days_observed
             ),
@@ -1802,7 +1808,8 @@ class DailyScheduler:
             while buffered or pending:
                 harvest_ready()
                 fill_pending()
-                if (not buffered and len(pending) < self.settings.streaming_compute_workers_after_extraction
+                if ((self.settings.streaming_next_day_after_extraction
+                        or not buffered and len(pending) < self.settings.streaming_compute_workers_after_extraction)
                         and not tail_signalled and on_tail is not None):
                     on_tail()
                     tail_signalled = True
