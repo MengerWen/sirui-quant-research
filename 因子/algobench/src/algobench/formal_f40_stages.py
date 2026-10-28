@@ -40,6 +40,7 @@ SOURCE_SCHEMA = "open5m-f40-compact-facts-v1"
 STAGE_SCHEMA = "open5m-f40-staged-single-match-v2"
 ORDER_COLUMNS = ("order_id", "ord_type", "side", "submit_price_tick", "submit_qty", "submit_ts", "submit_seq")
 PREPARED_SCHEMA = "open5m-f40-frozen-episodes-v1"
+_SIDE_PARALLEL_MIN_PAIRS=4_000_000
 
 
 class ValidatedF40SourceCache:
@@ -744,6 +745,32 @@ def candidate_degree_summary(left_degrees, right_degrees):
 
 def _match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
     """同侧候选构成独立二分图，逐侧完成精确匹配后只合并已选边。"""
+    from .formal_f40_execution import current_f40_execution,f40_execution
+    settings=current_f40_execution()
+    if (settings.matching_max_side_workers==2 and settings.matching_component_workers==1
+            and settings.matching_compute_ledger is not None and len(episodes)*len(orders)>=_SIDE_PARALLEL_MIN_PAIRS):
+        groups=list(_f40_side_groups(episodes,orders))
+        if len(groups)==2 and all(len(left)>0 and len(right)>0 for left,right in groups):
+            lease=settings.matching_compute_ledger.acquire(1,label='f40-independent-side')
+            if lease is not None:
+                from contextvars import copy_context
+                def side(group):
+                    with f40_execution(replace(settings,matching_max_side_workers=1)):
+                        return _match_f40_sources(*group,parameters,raw_units_per_tick=raw_units_per_tick)
+                try:
+                    with ThreadPoolExecutor(max_workers=2) as pool:
+                        futures=[pool.submit(copy_context().run,side,group) for group in groups]
+                        results=[future.result() for future in futures]
+                finally:
+                    lease.release()
+                counts={key:sum(row[1][key] for row in results) for key in ('candidates','retained_candidates')}
+                for key in ('positive_candidate_degree_by_side','positive_candidate_margin_by_side'):
+                    counts[key]=[value for _,row in results for value in row[key]]
+                parts=[row[0] for row in results if len(row[0])]
+                if not parts:return results[0][0],counts
+                matches=pd.concat(parts,ignore_index=True).sort_values(
+                    ['episode_end_seq','replacement_submit_seq','replacement_order_id'],kind='stable').reset_index(drop=True)
+                return matches,counts
     parts = []
     counts = {"candidates": 0, "retained_candidates": 0}
     degree_records = []

@@ -20,10 +20,12 @@ from benchmark_sse_h2_h3_speed import OUTPUT,CONTROL,HOT,persist
 from run_sse_public340_calibration import check_signed,signed,Calibration,parse_args
 import run_sse_public340_calibration as job
 from run_sse_adapter_acceptance import scope_sample
-from calibrate_open5m_f40_stages import _matching_pool,_bounded_map
+from calibrate_open5m_f40_stages import _matching_pool,_bounded_map,_collect_f40_stage_with_resources
 
 NATIVE={}
 PROFILE=True
+BORROW_SIDES=False
+STAGES=('cost','match')
 
 
 def profile_stock(task):
@@ -31,10 +33,11 @@ def profile_stock(task):
     os.environ['SIRUI_F40_CURRENT_STOCK']=source['date']+'/'+source['code']
     rows=[]
     with pair_native_execution(PairNativeExecution(**(NATIVE or {}))):
-        for stage in ('cost','match'):
+        for stage in STAGES:
             started=time.process_time()
             task=(path,source,stage,parameters,1.)
-            result=(job.profile_worker_call(stage,collect_f40_stage,task) if PROFILE else collect_f40_stage(task))
+            worker=_collect_f40_stage_with_resources if BORROW_SIDES else collect_f40_stage
+            result=(job.profile_worker_call(stage,worker,task) if PROFILE else worker(task))
             rows.append(dict(stage=stage,cpu_seconds=time.process_time()-started,
                 eligible={name:run.eligible_observations for name,run in result[2].items()},
                 support_identity={name:job.support_identity(run) for name,run in result[2].items()},
@@ -43,13 +46,19 @@ def profile_stock(task):
 
 
 def main():
-    global NATIVE,PROFILE
+    global NATIVE,PROFILE,BORROW_SIDES,STAGES
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source',required=True);parser.add_argument('--build',type=Path)
     parser.add_argument('--label',default='sh6-f40-stock-profile-r01')
     parser.add_argument('--component-workers',type=int,choices=(1,2,4),default=1)
     parser.add_argument('--unprofiled',action='store_true')
+    parser.add_argument('--borrow-sides',action='store_true')
+    parser.add_argument('--stages',nargs='+',choices=('cost','match'),default=['cost','match'])
     args=parser.parse_args();assert os.getuid()==1005
+    if args.borrow_sides and (not args.unprofiled or args.component_workers!=1):
+        parser.error('side borrowing uses unprofiled, single-threaded component solvers')
+    BORROW_SIDES=args.borrow_sides
+    STAGES=tuple(args.stages)
     for name in (args.source,args.label):assert re.fullmatch('[a-z0-9-]{1,64}',name)
     from cleanup_s3_retired_trials import client
     pub=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie');objects=client('wenjie')
@@ -92,11 +101,11 @@ def main():
         selected=[sampled[i] for i in sorted(indices)]
         tasks=[(*prepared[row['date']][row['code']],parameters[row['date']]) for row in reversed(selected)]
         before=scope_sample();start=time.monotonic()
-        with _matching_pool(16//args.component_workers,args.component_workers,process_context='fork') as pool:
+        with _matching_pool(16//args.component_workers,args.component_workers,process_context='fork',borrow_sides=BORROW_SIDES) as pool:
             results=list(_bounded_map(pool,tasks,profile_stock))
         seconds=time.monotonic()-start;cpu=scope_sample()['cpu_seconds']-before['cpu_seconds']
     profiles={}
-    for stage in ('cost','match') if PROFILE else ():
+    for stage in STAGES if PROFILE else ():
         files=sorted((root/'profiles').glob(stage+'-*.pstats'))
         stats=pstats.Stats(*map(str,files))
         top=sorted(stats.stats.items(),key=lambda row:row[1][2],reverse=True)[:40]
@@ -105,7 +114,7 @@ def main():
     events=[json.loads(line) for p in telemetry.glob('*.jsonl') for line in p.read_text().splitlines()]
     result=signed(dict(source=args.source,source_complete_sha256=complete['content_sha256'],
         revision=revision,native_identity=native_identity,
-        component_workers=args.component_workers,stock_workers=16//args.component_workers,profiled=PROFILE,
+        component_workers=args.component_workers,stock_workers=16//args.component_workers,profiled=PROFILE,borrow_sides=BORROW_SIDES,
         selected=[{k:row[k] for k in ('date','code','worker_wall_seconds')} for row in selected],
         seconds=seconds,cpu_seconds=cpu,profiles=profiles,matching_events=events,stocks=results,
         purpose='bounded_component_attribution_not_a_full_period_speed_estimate'))

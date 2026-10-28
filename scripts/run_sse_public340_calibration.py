@@ -593,7 +593,7 @@ class Calibration:
             coordinator_scientific_sha256=coordinator_scientific_sha()))
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
             dict(pair_native_execution=self.native_identity(),
-                f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency),
+                f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency,borrow_sides=getattr(self.a,'f40_borrow_sides',False)),
                 structural_reduction_workers=self.a.structural_reduction_workers,
                 daily_schedule=dict(overlap_days=self.a.overlap_days,raw_memory_budget_bytes=16*1024**3),
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
@@ -1165,7 +1165,7 @@ class Calibration:
                 dates=dates,revision=self.a.expected_revision,
                 progress_path=self.a.control/'f40-progress.json',
                 dates_sha256=hashlib.sha256(('\n'.join(dates)+'\n').encode()).hexdigest(),
-                workers=16,day_concurrency=self.a.f40_day_concurrency,component_workers=1,
+                workers=16,day_concurrency=self.a.f40_day_concurrency,component_workers=1,borrow_sides=getattr(self.a,'f40_borrow_sides',False),
                 stage_day_concurrency=dict(anchor=self.a.f40_anchor_concurrency),
                 process_context='fork',stage_measurements=stage_measurements,resource_sample=adapter.scope_sample,
                 initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3)
@@ -1231,6 +1231,7 @@ def parse_args(argv=None):
     parser.add_argument('--engineering-kernel-sha256')
     parser.add_argument('--workers', type=int, choices=(1,4,8,16), default=16)
     parser.add_argument('--day-timeout-seconds', type=int, default=1800)
+    parser.add_argument('--f40-borrow-sides',action='store_true')
     parser.add_argument('--f40-day-concurrency', type=int, choices=(1,2,3), default=1)
     parser.add_argument('--f40-anchor-concurrency', type=int, choices=(1,2,3), default=1)
     parser.add_argument('--overlap-days',type=int,choices=(1,2,3),default=1)
@@ -1244,6 +1245,8 @@ def parse_args(argv=None):
     parser.add_argument('--structural-config', type=Path,
         default=REPO/'因子/algobench/configs/formal_real_data_calibration_sse_public_340_v1.yaml')
     args=parser.parse_args(argv)
+    if args.f40_borrow_sides and args.pair_native_build is not None:
+        parser.error('F40 side borrowing requires the Python pairing path')
     if args.f40_anchor_concurrency>args.f40_day_concurrency:
         parser.error('F40 anchor concurrency must fit the date budget')
     if args.pair_native_build is not None and args.overlap_days<2:

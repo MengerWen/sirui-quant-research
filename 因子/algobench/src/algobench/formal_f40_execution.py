@@ -24,6 +24,8 @@ class F40Execution:
     cache_entries: dict[str, str] = field(default_factory=dict)
     matching_memo: object | None = None
     matching_memory_bytes: int = 0
+    matching_compute_ledger: object | None = None
+    matching_max_side_workers: int = 1
 
 
 _ACTIVE = ContextVar("f40_execution", default=None)
@@ -38,6 +40,8 @@ def current_f40_execution():
     )
     if settings.matching_component_workers < 1:
         raise ValueError("F40 component workers must be positive")
+    if type(settings.matching_max_side_workers) is not int or settings.matching_max_side_workers not in (1,2):
+        raise ValueError('F40 independent sides require one or two workers')
     if type(settings.candidate_memory_bytes) is not int or not 0 <= settings.candidate_memory_bytes <= 1024**3:
         raise ValueError("F40 candidate memory budget must be an integer within one GiB")
     if (type(settings.matching_memory_bytes) is not int or

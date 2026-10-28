@@ -56,12 +56,16 @@ def _canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
 
 
-def _initialize_f40_worker(matching_lock, component_workers=1, matching_memory_bytes=F40_GRAPH_MEMORY_BYTES, candidate_memory_bytes=F40_CANDIDATE_CACHE_BYTES):
+def _initialize_f40_worker(matching_lock, component_workers=1, matching_memory_bytes=F40_GRAPH_MEMORY_BYTES, candidate_memory_bytes=F40_CANDIDATE_CACHE_BYTES,compute_ledger_path=None):
     # forkserver 可跨阶段存活；worker 必须使用当前阶段的锁路径。
     os.environ["SIRUI_F40_MATCH_LOCK"] = matching_lock
     os.environ["SIRUI_F40_COMPONENT_WORKERS"] = str(component_workers)
     os.environ["SIRUI_F40_MATCH_MEMORY_BYTES"] = str(matching_memory_bytes)
     os.environ["SIRUI_F40_CANDIDATE_MEMORY_BYTES"] = str(candidate_memory_bytes)
+    if compute_ledger_path is None:
+        os.environ.pop('SIRUI_F40_COMPUTE_LEDGER',None)
+    else:
+        os.environ['SIRUI_F40_COMPUTE_LEDGER']=compute_ledger_path
     import pyarrow as pa
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
@@ -72,16 +76,26 @@ def _f40_worker_ready():
 
 
 @contextmanager
-def _matching_pool(workers, component_workers=1, *, process_context=None, startup_measurements=None, resource_sample=None):
+def _matching_pool(workers, component_workers=1, *, process_context=None, startup_measurements=None, resource_sample=None,borrow_sides=False):
     with tempfile.TemporaryDirectory(prefix="sirui-f40-memory-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
         previous = os.environ.get("SIRUI_F40_MATCH_LOCK")
         os.environ["SIRUI_F40_MATCH_LOCK"] = str(Path(local) / "matching.lock")
         try:
+            if borrow_sides and component_workers!=1:
+                raise ValueError('side borrowing requires single-threaded component solvers')
+            if borrow_sides:
+                from snapshot.resource_ledger import ResourceLedger
+                ledger=ResourceLedger(str(Path(local)/'compute-ledger'),16,64*1024**3)
+                initializer_args=(os.environ['SIRUI_F40_MATCH_LOCK'],component_workers,
+                    F40_GRAPH_MEMORY_BYTES,F40_CANDIDATE_CACHE_BYTES,ledger.path)
+            else:
+                ledger=None
+                initializer_args=(os.environ['SIRUI_F40_MATCH_LOCK'],component_workers)
             started=time.perf_counter()
             cpu=resource_sample()['cpu_seconds'] if resource_sample is not None else None
             options={} if process_context is None else {'mp_context':multiprocessing.get_context(process_context)}
             with ProcessPoolExecutor(max_workers=workers, initializer=_initialize_f40_worker,
-                    initargs=(os.environ["SIRUI_F40_MATCH_LOCK"], component_workers),**options) as pool:
+                    initargs=initializer_args,**options) as pool:
                 if process_context is not None:
                     ready=[pool.submit(_f40_worker_ready) for _ in range(workers)]
                     for future in ready:
@@ -90,6 +104,10 @@ def _matching_pool(workers, component_workers=1, *, process_context=None, startu
                     startup_measurements.update(startup_wall_seconds=time.perf_counter()-started,
                         startup_cpu_seconds=resource_sample()['cpu_seconds']-cpu if cpu is not None else None)
                 yield pool
+            if ledger is not None and startup_measurements is not None:
+                startup_measurements['compute_ledger']=ledger.snapshot()
+                if startup_measurements['compute_ledger']['active_slots']:
+                    raise ValueError('F40 workers left active CPU reservations after shutdown')
         finally:
             if previous is None:
                 os.environ.pop("SIRUI_F40_MATCH_LOCK", None)
@@ -100,7 +118,20 @@ def _matching_pool(workers, component_workers=1, *, process_context=None, startu
 def _collect_f40_stage_with_resources(task):
     started = time.perf_counter()
     os.environ["SIRUI_F40_CURRENT_STOCK"] = f"{task[1]['date']}/{task[1]['code']}"
-    return _stage_worker_resources(collect_f40_stage(task), started)
+    ledger_path=os.environ.get('SIRUI_F40_COMPUTE_LEDGER')
+    if ledger_path is None:
+        return _stage_worker_resources(collect_f40_stage(task),started)
+    from dataclasses import replace
+    from snapshot.resource_ledger import ResourceLedger
+    from algobench.formal_f40_execution import current_f40_execution,f40_execution
+    ledger=ResourceLedger(ledger_path,16,64*1024**3)
+    lease=None
+    while lease is None:
+        lease=ledger.acquire(1,label='f40-stock')
+        if lease is None:time.sleep(.005)
+    with lease,f40_execution(replace(current_f40_execution(),matching_compute_ledger=ledger,matching_max_side_workers=2)):
+        result=collect_f40_stage(task)
+    return _stage_worker_resources(result,started)
 
 
 def _prepare_f40_anchor_with_resources(task):
@@ -443,7 +474,7 @@ def stage_workers(stage, workers, date_concurrency=1):
     return min(workers,16-date_concurrency) if stage == 'anchor' else workers
 
 
-def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None, process_context=None, stage_measurements=None, resource_sample=None):
+def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None, process_context=None, stage_measurements=None, resource_sample=None, borrow_sides=False):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
     if component_workers < 1 or workers * component_workers > 16:
@@ -481,7 +512,7 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         # 阶段结束即关闭worker，归约前释放其堆与数值库临时内存。
         pool_options=({} if process_context is None and stage_measurements is None else dict(
             process_context=process_context,startup_measurements=measurement,resource_sample=resource_sample))
-        with _matching_pool(stage_workers(stage, workers,min(date_resources[stage],len(dates))), component_workers,**pool_options) as pool:
+        with _matching_pool(stage_workers(stage, workers,min(date_resources[stage],len(dates))), component_workers,**pool_options,borrow_sides=borrow_sides and stage=='match_1') as pool:
             def run_day(day, inputs):
                 path, source = inputs
                 return _day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
