@@ -1166,7 +1166,7 @@ class Calibration:
         stage_measurements={}
         from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
         native=self.native_options(f40=True)
-        with pair_native_execution(PairNativeExecution(**native) if native else PairNativeExecution()):
+        with PhaseSampler() as f40_sampler, pair_native_execution(PairNativeExecution(**native) if native else PairNativeExecution()):
             stages = calibrate_f40_stages(output_root=self.a.output/'f40',source_root=self.a.output,
                 dates=dates,revision=self.a.expected_revision,
                 progress_path=self.a.control/'f40-progress.json',
@@ -1176,7 +1176,8 @@ class Calibration:
                 process_context='fork',stage_measurements=stage_measurements,resource_sample=adapter.scope_sample,
                 initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3)
         self.publish('f40_timing.json',dict(seconds=active_monotonic()-stage_start,
-            cpu_seconds=adapter.scope_sample()['cpu_seconds']-stage_cpu,stages=stage_measurements))
+            cpu_seconds=adapter.scope_sample()['cpu_seconds']-stage_cpu,stages=stage_measurements,
+            scope_samples=f40_sampler.samples))
         self.f40_inventory_pending=True
         structural,structural_reference = self.freeze_structural(dates,structural_receipts,kernel_reference,stages,members,values)
         from algobench.formal_sse_runtime import build_sse_runtime,verify_sse_resolvers

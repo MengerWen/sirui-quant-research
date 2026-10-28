@@ -514,9 +514,14 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
             process_context=process_context,startup_measurements=measurement,resource_sample=resource_sample))
         with _matching_pool(stage_workers(stage, workers,min(date_resources[stage],len(dates))), component_workers,**pool_options,borrow_sides=borrow_sides and stage=='match_1') as pool:
             def run_day(day, inputs):
+                from sirui_trading_window import active_monotonic
                 path, source = inputs
-                return _day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
+                started=active_monotonic()
+                result=_day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
                     parameters=parameters, theta_length=theta_length, pool=pool, progress_path=progress, reuse_roots=immutable_roots, input_cache=input_cache)
+                measurement.setdefault('days',{})[day]=dict(compute_started_active_seconds=started,
+                    ended_active_seconds=active_monotonic())
+                return result
             for day, (combined, receipt) in _bounded_days(manifests.items(), run_day, min(date_resources[stage], len(dates))):
                 for name, run in combined.items():
                     by_name.setdefault(name, {})[day] = run
