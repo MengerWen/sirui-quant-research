@@ -27,6 +27,8 @@ def main(argv=None):
     parser.add_argument("--revision", required=True)
     parser.add_argument("--reference-cache", type=Path, action="append", default=[])
     parser.add_argument("--stock-batch-size", type=int, default=256)
+    parser.add_argument("--opening-amount-unavailable", action="store_true",
+                        help="首根集合竞价额无法拆出时，将严格连续交易开盘成交额记为缺失")
     args = parser.parse_args(argv)
     actual_revision = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip()
     if args.revision != actual_revision:
@@ -43,7 +45,8 @@ def main(argv=None):
         print(json.dumps(result), flush=True)
         return 0 if result["passed"] else 2
     else:
-        result = analyze(signal=args.signal, root=args.root, output=args.output, revision=args.revision)
+        result = analyze(signal=args.signal, root=args.root, output=args.output, revision=args.revision,
+                         opening_amount_available=not args.opening_amount_unavailable)
         print(json.dumps(result, default=str), flush=True)
         return 0 if result["K3_passed"] else 2
     return 0

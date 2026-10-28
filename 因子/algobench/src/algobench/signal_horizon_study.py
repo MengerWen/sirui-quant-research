@@ -172,7 +172,8 @@ def _independent_check(panel: pd.DataFrame, bars: pd.DataFrame) -> dict:
     return dict(L=l, S=s, A=(l + s) / 2)
 
 
-def analyze(*, signal: Path, root: Path, output: Path, revision: str) -> dict:
+def analyze(*, signal: Path, root: Path, output: Path, revision: str,
+            opening_amount_available: bool = True) -> dict:
     started, cpu = time.perf_counter(), time.process_time()
     started_at = datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()
     if not json.loads((output / "k1.json").read_text())["passed"]:
@@ -208,6 +209,8 @@ def analyze(*, signal: Path, root: Path, output: Path, revision: str) -> dict:
         measured, diagnostic, priced = evaluate_day(scores, prices)
         daily.append(measured)
         opening = opening_stock_features(bars, alignment="end")
+        if not opening_amount_available:
+            opening["opening_turnover"] = np.nan
         feature = feature_days[day].merge(opening, on="code", how="left", validate="one_to_one")
         grouped, state, group_diagnostic = grouped_day(scores, prices, feature)
         state["M7"] = prior_market_turnover_ratio(turnover, trade_date=day, codes=priced["code"])
@@ -286,6 +289,7 @@ def analyze(*, signal: Path, root: Path, output: Path, revision: str) -> dict:
                   started_at=started_at, ended_at=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
                   wall_seconds=time.perf_counter() - started, cpu_seconds=time.process_time() - cpu,
                   phase_seconds=phase_seconds,
+                  opening_amount_available=opening_amount_available,
                   K3_passed=all(row["passed"] for row in k3),
                   peaks=[row for row in summary.loc[summary["metric"].eq("A") & summary["q"].isin((.05, .1, .2))]
                          .sort_values("mean", ascending=False).groupby("q").head(1).to_dict("records")])

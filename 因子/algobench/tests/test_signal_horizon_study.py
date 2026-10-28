@@ -9,7 +9,8 @@ from algobench import signal_horizon_study as study
 from algobench.signal_horizon import EXIT_TIMES
 
 
-def test_complete_synthetic_study_includes_all_states_groups_and_independent_check(tmp_path, monkeypatch):
+@pytest.mark.parametrize("opening_amount_available", [True, False])
+def test_complete_synthetic_study_includes_all_states_groups_and_independent_check(tmp_path, monkeypatch, opening_amount_available):
     root, output = tmp_path / "dataset", tmp_path / "analysis"
     root.mkdir()
     dates = ["2025-10-09", "2025-10-10", "2025-10-13"]
@@ -69,7 +70,8 @@ def test_complete_synthetic_study_includes_all_states_groups_and_independent_che
     (root / "manifest.json").write_text(json.dumps(dict(complete=True, files=inventory)))
     k1 = study.check_k1(signal=tmp_path / "signal", root=root, output=output)
     assert k1["passed"] and k1["rows"] == 3 * 20 * 240
-    result = study.analyze(signal=tmp_path / "signal", root=root, output=output, revision="a" * 40)
+    result = study.analyze(signal=tmp_path / "signal", root=root, output=output, revision="a" * 40,
+                           opening_amount_available=opening_amount_available)
     assert result["K3_passed"] and result["days"] == 3
     summary = pd.read_csv(output / "summary.csv")
     assert set(summary.exit) == set(EXIT_TIMES)
@@ -80,7 +82,9 @@ def test_complete_synthetic_study_includes_all_states_groups_and_independent_che
     assert values.loc[dates[0], "M3_IM"] == pytest.approx((6125 / 6100 - 1) * 365 / 8)
     assert values.loc[dates[0], "M5"] == 0
     groups = pd.read_csv(output / "stock_groups.csv")
-    assert set(groups.grouping) == {"C1", "C2", "C3", "C4", "C5"}
+    assert set(groups.grouping) == {"C1", "C2", "C3", "C4"} | ({"C5"} if opening_amount_available else set())
+    diagnostics = json.loads((output / "diagnostics.json").read_text())
+    assert all(d["missing_groups"]["C5"] == (0 if opening_amount_available else 20) for d in diagnostics["days"])
     assert json.loads((output / "k3.json").read_text())["passed"]
     assert set(pd.read_csv(output / "k2-daily.csv").columns) >= {"end_A", "start_A", "A"}
     assert len(list((output / "exit_prices").glob("*.parquet"))) == 3
