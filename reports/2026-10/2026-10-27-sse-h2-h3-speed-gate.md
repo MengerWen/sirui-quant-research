@@ -707,4 +707,4 @@ SH7 锚点统一使用 Python 正式的批量身份、SQL 3 路和 16 CPU/64 GiB
 
 ### 公开输入单股剖析入口的复用
 
-复用 `benchmark_pair_native_sse_stock.run` 的单股 QueryPlan、原始行内存读取、H1 阶段与既有 Q_equity 认证载荷，以及其准备上下文回调。调用使用关闭状态的 `PairNativeExecution`，在配对入口前返回；对原 `build_public_input` 单独采集 cProfile 的调用者、调用次数及分项 CPU。预热沿用正式数值核准备入口。股票为已登记的 2025-02-10 的 600839、603322，原始三表仅在内存，持久记录只含调用统计、输入计数、时钟身份和查询遥测。结果明确排除出速度外推，用来选择剩余输入准备候选。
+复用 `benchmark_pair_native_sse_stock.run` 的单股 QueryPlan、原始行内存读取、H1 阶段与既有 Q_equity 认证载荷，以及其准备上下文回调。调用使用关闭状态的 `PairNativeExecution`，在配对入口前返回；对原 `build_public_input` 单独采集 cProfile 的调用者、调用次数及分项 CPU。预热沿用正式数值核准备入口。默认诊断日期为已有认证时钟且已登记的 2026-06-30，股票为 600839、603322，原始三表仅在内存，持久记录只含调用统计、输入计数、时钟身份和查询遥测。结果明确排除出速度外推，用来选择剩余输入准备候选。

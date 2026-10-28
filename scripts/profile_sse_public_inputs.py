@@ -41,7 +41,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--label',required=True)
-    parser.add_argument('--date',default='2025-02-10')
+    parser.add_argument('--date',default='2026-06-30')
     parser.add_argument('--codes',nargs='+',default=['600839','603322'])
     args=parser.parse_args()
     if not re.fullmatch('[a-z0-9-]{1,64}',args.label) or not 1<=len(args.codes)<=2:
