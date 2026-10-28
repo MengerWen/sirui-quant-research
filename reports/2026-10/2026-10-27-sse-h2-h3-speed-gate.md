@@ -690,3 +690,7 @@ SH7 锚点统一使用 Python 正式的批量身份、SQL 3 路和 16 CPU/64 GiB
 本候选复用 `_f40_side_groups` 已有的独立买卖侧、同一个求解入口和 `snapshot.resource_ledger.ResourceLedger`。继续保持 16 个股票进程；每股先取得一个核名额，只有两个非空侧、工作量达到调度门槛且能立即取得额外名额时，才用两个线程处理独立侧。否则继续原串行路径，分量线程仍为 1；两侧结果按原顺序合并并稳定排序。上下文显式传入线程，额外名额在异常时也释放。只用于 Python F40 的匹配阶段，其他阶段资源配置不变。37 项本机资源及协调检查通过，真实 Numba 两侧匹配由服务器补验；组件结果不能替代三日完整门。
 
 本轮缓存清理仅处理 Python 参照、f16、位置对齐、对象回读四轮已完成的 12 个 `episodes.tar`，完整 SHA、当前身份、路径归属及进程引用预检通过。删除收据 `outputs/sirui/storage-cleanup/2026-10-29-sse-h2-h3-r11/wenjie/receipt.json` 核对全部目标不存在、保留事实与凭证完整，释放 1,153,846,827 字节。inventory 轮剖析来源仍保留。
+
+### 公开输入与 Q_equity 的重复转换
+
+`build_public_input` 原剖析直接子调用中的日期转换累计 10.683 个剖析 CPU 秒；Q_equity 也对已由 Arrow 解析的时间列再次调用 pandas 默认日期缓存扫描。本候选统一复用已验收的 `formal_datetime.to_datetime`：仅对 datetime dtype 关闭无用解析缓存，其他类型仍走同一 pandas 转换。频道 side 的大写复用 `formal_text.normalized_text` 的唯一值转换。交付校验继续核对数量、时点、闭合状态和显示资格，事实对齐只投影该入口实际消费的五列。91 项现有公开输入、时钟、交付合同检查通过；三日 CPU 和外推仍需实测。

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from .formal_datetime import to_datetime
 import time
 
 from .sse_reconstruction import SSEReconstruction
@@ -241,7 +242,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     births['side'] = initial.side.to_numpy()
     births['qty'] = initial.quantity.to_numpy(np.int64)
     births['price_tick'] = np.where(initial.has_add,initial.display_price,initial.initial_deepest_price).astype(np.int64)
-    births['ts'] = pd.to_datetime(initial.first_native_ts.to_numpy())
+    births['ts'] = to_datetime(initial.first_native_ts.to_numpy())
     if calibration_projection:
         trade_positions=np.flatnonzero(pre.event_leg.isin(('trade_bid','trade_ask')).to_numpy())
         pre_sequences=pre.seq.to_numpy(np.int64)[trade_positions]
@@ -378,7 +379,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             lifecycle[name] = aligned_prices
         lifecycle['amount_reference_reason_pre'] = 'submit_price'
         lifecycle['submit_qty']=aligned.quantity.to_numpy(np.int64)
-        lifecycle['submit_ts']=pd.to_datetime(aligned.first_time.to_numpy())
+        lifecycle['submit_ts']=to_datetime(aligned.first_time.to_numpy())
         lifecycle['fill_ratio'] = lifecycle.traded_qty/lifecycle.submit_qty
         lifecycle['cancel_ratio'] = lifecycle.cancelled_qty/lifecycle.submit_qty
         if kernel_projection:
@@ -394,7 +395,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             trade=public_pre.event_leg.isin(('trade_bid','trade_ask')).to_numpy()
             initial_qty=mapped_facts.initial_quantity.to_numpy(np.int64)[locations]
             fact_quantity=mapped_facts.quantity.to_numpy(np.int64)
-            fact_time=pd.to_datetime(mapped_facts.first_time).to_numpy()
+            fact_time=to_datetime(mapped_facts.first_time).to_numpy()
             public_pre['visible_has_add']=mapped_facts.has_add.to_numpy(bool)[locations]
             public_pre['visible_initial_quantity']=initial_qty
             public_pre['visible_side_sign']=np.where(mapped_facts.side.to_numpy()[locations]=='B',1.,-1.)

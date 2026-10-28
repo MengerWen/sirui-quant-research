@@ -9,6 +9,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from .formal_datetime import to_datetime
+from .formal_text import normalized_text
 
 CLOCK = "sse-reconstructed-seq-v1"
 EQUITY_CLOCK = "sse-reconstructed-seq-equity-v1"
@@ -57,7 +59,7 @@ def validate_equity_table_identity(frames, *, day, cutoff):
             continue
         if not frame.channel_no.eq(identity["channel_no"]).all():
             raise ValueError("formal SSE rows differ from the channel identity")
-        timestamps = pd.to_datetime(frame.data_time, errors="raise")
+        timestamps = to_datetime(frame.data_time, errors="raise")
         if isinstance(timestamps.dtype, pd.DatetimeTZDtype):
             timestamps = timestamps.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
         if (timestamps.isna().any() or not timestamps.dt.normalize().eq(pd.Timestamp(day)).all()
@@ -202,7 +204,7 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
         f = source.loc[source.channel_no.eq(channel_no), list(required) +
                        (["data_time"] if name == "cancel" and "data_time" in source else [])].copy()
         if "data_time" in f:
-            ts = pd.to_datetime(f.data_time, errors="raise")
+            ts = to_datetime(f.data_time, errors="raise")
             if isinstance(ts.dtype, pd.DatetimeTZDtype):
                 ts = ts.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
             if ts.isna().any() or (ts.dt.normalize() != end.normalize()).any():
@@ -221,7 +223,7 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
                     raise ValueError(f"invalid integer {n}")
                 f[n] = a.astype(np.int64)
         if "side" in f:
-            f["side"] = f.side.fillna("").astype(str).str.upper()
+            f["side"] = normalized_text(f.side.fillna("").astype(str))
         if not f.seq.is_unique:
             f=f.drop_duplicates()
         f = f.sort_values("seq", kind="stable").reset_index(drop=True)

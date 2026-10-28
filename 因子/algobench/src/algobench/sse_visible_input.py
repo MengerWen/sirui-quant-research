@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from .formal_datetime import to_datetime
 
 from .formal_factor_input import FactorInput, FactorInputOptions
 
@@ -82,7 +83,7 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
         if name in lifecycle:
             lifecycle[name] = lifecycle.order_id.map(prices).to_numpy(float)
     lifecycle['submit_qty'] = aligned.quantity.to_numpy(np.int64)
-    lifecycle['submit_ts'] = pd.to_datetime(aligned.first_time.to_numpy())
+    lifecycle['submit_ts'] = to_datetime(aligned.first_time.to_numpy())
     lifecycle['fill_ratio'] = lifecycle.traded_qty/lifecycle.submit_qty
     lifecycle['cancel_ratio'] = lifecycle.cancelled_qty/lifecycle.submit_qty
 
@@ -109,7 +110,7 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
             selected = known & (~prestate.event_leg.astype(str).str.startswith('trade') if name == 'price_tick' else True)
             prestate.loc[selected,name] = prestate.loc[selected,'action_order_id'].map(prices).to_numpy(float)
     prestate.loc[known & order,'qty'] = prestate.loc[known & order,'action_order_id'].map(facts.quantity).to_numpy()
-    prestate.loc[known & order,'ts'] = pd.to_datetime(prestate.loc[known & order,'action_order_id'].map(facts.first_time)).to_numpy()
+    prestate.loc[known & order,'ts'] = to_datetime(prestate.loc[known & order,'action_order_id'].map(facts.first_time)).to_numpy()
     prestate.loc[known & order & prestate.visible_initial_quantity.gt(0),'qty_ahead_pre'] = 0.
     trade = prestate.event_leg.astype(str).str.startswith('trade')
     if 'trade_price_tick' in prestate:
@@ -121,7 +122,7 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
     canonical['price_tick'] = canonical.price_tick.astype(float)
     canonical.loc[selected,'price_tick'] = canonical.loc[selected,'order_id'].map(prices).to_numpy(float)
     canonical.loc[selected,'qty'] = canonical.loc[selected,'order_id'].map(facts.quantity).to_numpy()
-    canonical.loc[selected,'ts'] = pd.to_datetime(canonical.loc[selected,'order_id'].map(facts.first_time)).to_numpy()
+    canonical.loc[selected,'ts'] = to_datetime(canonical.loc[selected,'order_id'].map(facts.first_time)).to_numpy()
     removed = set(facts.removed_cancel_seq.dropna().astype(int))
     removed.update(facts.attrs.get('removed_cancel_sequences', ()))
     canonical = select(canonical, (~canonical.etype.eq('order') | canonical.order_id.isin(ids))
@@ -158,7 +159,7 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
         if 'amount_reference_reason_pre' in post:
             post.loc[known_post & order_post, 'amount_reference_reason_pre'] = 'submit_price'
         post.loc[known_post & order_post,'qty'] = post.loc[known_post & order_post,'action_order_id'].map(facts.quantity).to_numpy()
-        post.loc[known_post & order_post,'ts'] = pd.to_datetime(post.loc[known_post & order_post,'action_order_id'].map(facts.first_time)).to_numpy()
+        post.loc[known_post & order_post,'ts'] = to_datetime(post.loc[known_post & order_post,'action_order_id'].map(facts.first_time)).to_numpy()
         post = select(post, (~order_post | known_post)
             & ~(post.event_leg.eq('cancel') & post.seq.isin(removed)))
         if 'price_level_qty_pre' in post:
@@ -201,7 +202,7 @@ def summarize_public_input(value, facts, *, clock=None):
         raise ValueError('input handoff requires the public behavior contract')
     if facts.index.has_duplicates or not life.order_id.isin(facts.index).all():
         raise ValueError('input handoff order identities differ from public facts')
-    aligned = facts.reindex(life.order_id)
+    aligned = facts.loc[:,['quantity','first_time','complete','has_add','initial_quantity']].reindex(life.order_id)
     quantity_columns = ('submit_qty', 'traded_qty', 'cancelled_qty', 'live_qty')
     quantities = {}
     for name in quantity_columns:
@@ -214,8 +215,8 @@ def summarize_public_input(value, facts, *, clock=None):
     accounted = quantities['traded_qty'] + quantities['cancelled_qty'] + quantities['live_qty']
     if not np.array_equal(quantities['submit_qty'], accounted):
         raise ValueError('input handoff lifecycle quantity conservation failed')
-    if not np.array_equal(pd.to_datetime(life.submit_ts).to_numpy('datetime64[ns]'),
-                          pd.to_datetime(aligned.first_time).to_numpy('datetime64[ns]')):
+    if not np.array_equal(to_datetime(life.submit_ts).to_numpy('datetime64[ns]'),
+                          to_datetime(aligned.first_time).to_numpy('datetime64[ns]')):
         raise ValueError('input handoff time differs from the first public message')
     complete = aligned.complete.fillna(False).to_numpy(bool)
     if not complete.all():
