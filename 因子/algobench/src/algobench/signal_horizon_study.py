@@ -17,7 +17,7 @@ from .durable_control import durable_json
 from .formal_sse_calibration_records import cleaned
 from .signal_horizon import (EXIT_TIMES, GROUP_TIMES, audit_minute_bars, build_exit_prices,
                              eligible_panel, evaluate_day, grouped_day, opening_stock_features,
-                             stock_daily_features, summarize_daily, terciles)
+                             prior_market_turnover_ratio, stock_daily_features, summarize_daily, terciles)
 
 SIGNAL_SHA = "5011c1cad00b4eeb3f5cfac5157d043ff444bc80c19d3fec66cf875f170961ab"
 
@@ -180,6 +180,8 @@ def analyze(*, signal: Path, root: Path, output: Path, revision: str) -> dict:
     calendar = json.loads((root / "reference_calendar.json").read_text())
     features = stock_daily_features(reference, caps, calendar)
     feature_days = {day: part for day, part in features.groupby("date", sort=False)}
+    turnover = reference.assign(code=reference["rq_code"].str.split(".").str[0]).pivot(
+        index="date", columns="code", values="total_turnover").reindex(calendar)
     index = pd.read_parquet(root / "reference/index_daily.parquet").sort_values("date")
     index["M2"] = (index["close"] / index["prev_close"] - 1).shift(1).rolling(20, min_periods=20).std(ddof=1)
     m2 = index.set_index("date")["M2"]
@@ -199,6 +201,7 @@ def analyze(*, signal: Path, root: Path, output: Path, revision: str) -> dict:
         opening = opening_stock_features(bars, alignment="end")
         feature = feature_days[day].merge(opening, on="code", how="left", validate="one_to_one")
         grouped, state, group_diagnostic = grouped_day(scores, prices, feature)
+        state["M7"] = prior_market_turnover_ratio(turnover, trade_date=day, codes=priced["code"])
         groups.append(grouped)
         states.append(dict(date=day, M2=float(m2.loc[day]), **state, **_market_state(root, day, dominant, contracts)))
         diagnostics.append(dict(date=day, **{**diagnostic, **group_diagnostic},

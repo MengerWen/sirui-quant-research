@@ -221,6 +221,18 @@ def opening_stock_features(bars: pd.DataFrame, *, alignment: str) -> pd.DataFram
     return pd.concat([amounts, last, first], axis=1).reset_index()
 
 
+def prior_market_turnover_ratio(turnover: pd.DataFrame, *, trade_date: str, codes: Sequence[str]) -> float:
+    """固定当日股票池，先逐日合计，再取前一日与更早二十日的比值。"""
+    history = turnover.loc[turnover.index < trade_date, list(codes)].tail(21)
+    if len(history) != 21:
+        return math.nan
+    totals = history.sum(axis=1, min_count=1)
+    if totals.isna().any():
+        return math.nan
+    denominator = float(totals.iloc[:-1].mean())
+    return float(totals.iloc[-1] / denominator) if denominator > 0 else math.nan
+
+
 def grouped_day(panel: pd.DataFrame, prices: pd.DataFrame, features: pd.DataFrame, *,
                 quantiles: Sequence[float] = (.1, .2)) -> tuple[pd.DataFrame, dict, dict]:
     _, diagnostics, priced = evaluate_day(panel, prices)
@@ -241,6 +253,5 @@ def grouped_day(panel: pd.DataFrame, prices: pd.DataFrame, features: pd.DataFram
                     rows.append(dict(date=work["date"].iloc[0], exit=clock, minutes=holding_minutes(clock),
                                      grouping=label, group=str(group), **tail_metrics(part, quantile=q, baseline=market)))
     state = {"M1": float((work["opening_last"] / work["prev_close"] - 1).mean()),
-             "M4": float(work["score"].std(ddof=1)), "M6": float(work["previous_return"].mean()),
-             "M7": float(work["previous_turnover"].sum(min_count=1) / work["previous_adv20"].sum(min_count=1))}
+             "M4": float(work["score"].std(ddof=1)), "M6": float(work["previous_return"].mean())}
     return pd.DataFrame(rows), state, {**diagnostics, "missing_groups": missing}

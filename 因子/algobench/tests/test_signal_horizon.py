@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from algobench.signal_horizon import (audit_minute_bars, build_exit_prices, eligible_panel, evaluate_day,
-                                     holding_minutes, stock_daily_features, tail_metrics, terciles)
+                                     holding_minutes, prior_market_turnover_ratio, stock_daily_features, tail_metrics, terciles)
 from algobench.anchors.rqdata_minute_dataset import (DownloadWindowClosed, assert_download_window,
                                                    quota_remaining)
 
@@ -135,6 +135,15 @@ def test_daily_features_shift_on_exchange_calendar_not_next_observation():
     assert result.previous_turnover == 22
     assert result.adv20 == pytest.approx(np.mean(np.arange(3., 23.)))
     assert result.previous_adv20 == pytest.approx(np.mean(np.arange(2., 22.)))
+
+
+def test_market_turnover_aggregates_daily_pool_before_rolling_with_new_listings():
+    dates = pd.bdate_range("2025-09-01", periods=23).strftime("%Y-%m-%d")
+    turnover = pd.DataFrame({"000001": 100., "300001": np.nan}, index=dates)
+    turnover.loc[dates[-3:], "300001"] = 1000.
+    assert prior_market_turnover_ratio(turnover, trade_date=dates[-1], codes=["000001", "300001"]) == pytest.approx(1100 / 150)
+    assert prior_market_turnover_ratio(turnover, trade_date=dates[-1], codes=["000001"]) == 1
+    assert np.isnan(prior_market_turnover_ratio(turnover, trade_date=dates[5], codes=["000001"]))
 
 
 @pytest.mark.parametrize("clock,minutes", [("09:40", 5), ("10:05", 30), ("10:35", 60),
