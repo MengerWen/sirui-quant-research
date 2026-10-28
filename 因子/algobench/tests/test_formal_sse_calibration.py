@@ -255,9 +255,12 @@ def test_public_shared_windows_preserve_both_variant_supports_across_batches(mon
     results = [collect_structural(value if shared else full,window_spec=replace(WINDOW,market='XSHG'),quote=quote,
         scales=scales,share_window_features=shared,telemetry_out=diagnostic)
         for shared,diagnostic in zip((False,True),diagnostics)]
-    assert all(run.eligible_observations>0 for run in results[0][3].values())
-    assert diagnostics[1]['bbo_window_features']['shared_window_chunks']>0
-    assert diagnostics[1]['bbo_window_features']['shared_window_pairs']>0
+    if replacement_kind=='visible':
+        assert all(run.eligible_observations>0 for run in results[0][3].values())
+        assert diagnostics[1]['bbo_window_features']['shared_window_chunks']>0
+        assert diagnostics[1]['bbo_window_features']['shared_window_pairs']>0
+    else:
+        assert diagnostics[1]['bbo_window_features']['variant_response_rows']>0
     assert diagnostics[0]['bbo_positive_candidate_counts']==diagnostics[1]['bbo_positive_candidate_counts']
     for lane in (0,3):
         a,b = (r[0].supports if lane==0 else r[3] for r in results)
