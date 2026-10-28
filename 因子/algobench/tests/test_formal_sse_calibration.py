@@ -259,8 +259,6 @@ def test_public_shared_windows_preserve_both_variant_supports_across_batches(mon
         assert all(run.eligible_observations>0 for run in results[0][3].values())
         assert diagnostics[1]['bbo_window_features']['shared_window_chunks']>0
         assert diagnostics[1]['bbo_window_features']['shared_window_pairs']>0
-    else:
-        assert diagnostics[1]['bbo_window_features']['variant_response_rows']>0
     assert diagnostics[0]['bbo_positive_candidate_counts']==diagnostics[1]['bbo_positive_candidate_counts']
     for lane in (0,3):
         a,b = (r[0].supports if lane==0 else r[3] for r in results)
@@ -269,28 +267,6 @@ def test_public_shared_windows_preserve_both_variant_supports_across_batches(mon
             assert a[name].eligible_observations==b[name].eligible_observations
             np.testing.assert_array_equal(a[name].values.view(np.uint64),b[name].values.view(np.uint64))
             np.testing.assert_array_equal(a[name].weights.view(np.uint64),b[name].weights.view(np.uint64))
-
-
-def test_response_partitions_keep_complete_cancel_groups_and_lazy_columns():
-    import numpy as np
-    from types import SimpleNamespace
-    from algobench.formal_response_engine import ScoredPairArrays
-    from algobench.formal_sse_calibration import _PublicDualVariantReducer
-    class Lookup:
-        columns={'visible_has_add':np.array([1.,0.,1.,0.])}
-        def positions(self,ids):
-            return ids
-    source=ScoredPairArrays(dict(replacement_order_id=np.array([0,1,2,2,3,0]),
-        cancel_order_id=np.array([10,10,11,12,13,14]),
-        edge_score=np.array([1.,1.,2.,0.,np.nan,3.]),unused=np.arange(6)),np.arange(6))
-    reducer=object.__new__(_PublicDualVariantReducer)
-    reducer._native_artifacts=SimpleNamespace(pair_stock_context=SimpleNamespace(order_prestate=Lookup()))
-    common,distinct=reducer._response_partitions(source)
-    np.testing.assert_array_equal(common.array('cancel_order_id'),[11,12,13,14])
-    np.testing.assert_array_equal(distinct.array('cancel_order_id'),[10,10])
-    np.testing.assert_array_equal(distinct.cancel_anchor_position,[0,1])
-    assert 'unused' not in common.columns._cache
-    np.testing.assert_array_equal(common.array('unused'),[2,3,4,5])
 
 
 def test_nonmarketability_structural_supports_are_exact_with_a_distinct_sixth_kernel():

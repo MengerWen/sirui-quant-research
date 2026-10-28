@@ -1,0 +1,214 @@
+Running as unit: guard-sse-r11-common-response-test-r01-fe950549.scope; invocation ID: e269782770d64e798c77e0e9904fa6e6
+.................FFFF................................................... [ 62%]
+............................................                             [100%]
+=================================== FAILURES ===================================
+_ test_public_shared_windows_preserve_both_variant_supports_across_batches[mixed-False] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7676da25b490>
+projection = False, replacement_kind = 'mixed'
+
+    @pytest.mark.parametrize('projection',[False,True])
+    @pytest.mark.parametrize('replacement_kind',['visible','mixed','pure'])
+    def test_public_shared_windows_preserve_both_variant_supports_across_batches(monkeypatch,projection,replacement_kind):
+        pytest.importorskip('numba')
+        import numpy as np
+        from dataclasses import replace
+        from test_sse_order_flow import tables, book
+        from test_sse_public_adapter import adapt_tables, WINDOW
+        from algobench.formal_sse_calibration import collect_structural
+        from algobench.formal_price_units import resolve_quote_tick_metadata
+        from algobench import formal_engine
+        monkeypatch.setattr(formal_engine, 'COUNT_PROXY_PAIR_BATCH_CONFIG',
+            replace(formal_engine.COUNT_PROXY_PAIR_BATCH_CONFIG,cancel_batch_size=1,max_pairs_per_batch=2))
+        initial = book()
+        initial[0] = (1,'09:29:58',1,'B',500,9.96)
+        additions=[(4,'09:30:00',10,'B',100,9.97),
+            (5,'09:30:00.2',20,'B',100,9.98),(7,'09:30:01',11,'B',100,9.99),
+            (10,'09:30:02',12,'B',100,9.99)]
+        pure_ids=set() if replacement_kind=='visible' else {20} if replacement_kind=='mixed' else {20,11,12}
+        trades=[(s,t,oid,2,'B',q,10.) for s,t,oid,side,q,p in additions if oid in pure_ids]
+        raw = tables(initial+[row for row in additions if row[2] not in pure_ids],trades,
+            [(6,'09:30:00.5',10,'B',50),(9,'09:30:01.5',10,'B',50)])
+        value, _ = adapt_tables(raw,calibration_projection=projection)
+        full, _ = adapt_tables(raw)
+        quote = resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
+        scales = dict.fromkeys(OBSERVED_SCALES,1.)
+        scales['theta_marketability_ticks'] = 7.
+        diagnostics = [{},{}]
+        results = [collect_structural(value if shared else full,window_spec=replace(WINDOW,market='XSHG'),quote=quote,
+            scales=scales,share_window_features=shared,telemetry_out=diagnostic)
+            for shared,diagnostic in zip((False,True),diagnostics)]
+>       assert all(run.eligible_observations>0 for run in results[0][3].values())
+E       assert False
+E        +  where False = all(<generator object test_public_shared_windows_preserve_both_variant_supports_across_batches.<locals>.<genexpr> at 0x7676da21f5e0>)
+
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_formal_sse_calibration.py:258: AssertionError
+_ test_public_shared_windows_preserve_both_variant_supports_across_batches[mixed-True] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7676da026530>
+projection = True, replacement_kind = 'mixed'
+
+    @pytest.mark.parametrize('projection',[False,True])
+    @pytest.mark.parametrize('replacement_kind',['visible','mixed','pure'])
+    def test_public_shared_windows_preserve_both_variant_supports_across_batches(monkeypatch,projection,replacement_kind):
+        pytest.importorskip('numba')
+        import numpy as np
+        from dataclasses import replace
+        from test_sse_order_flow import tables, book
+        from test_sse_public_adapter import adapt_tables, WINDOW
+        from algobench.formal_sse_calibration import collect_structural
+        from algobench.formal_price_units import resolve_quote_tick_metadata
+        from algobench import formal_engine
+        monkeypatch.setattr(formal_engine, 'COUNT_PROXY_PAIR_BATCH_CONFIG',
+            replace(formal_engine.COUNT_PROXY_PAIR_BATCH_CONFIG,cancel_batch_size=1,max_pairs_per_batch=2))
+        initial = book()
+        initial[0] = (1,'09:29:58',1,'B',500,9.96)
+        additions=[(4,'09:30:00',10,'B',100,9.97),
+            (5,'09:30:00.2',20,'B',100,9.98),(7,'09:30:01',11,'B',100,9.99),
+            (10,'09:30:02',12,'B',100,9.99)]
+        pure_ids=set() if replacement_kind=='visible' else {20} if replacement_kind=='mixed' else {20,11,12}
+        trades=[(s,t,oid,2,'B',q,10.) for s,t,oid,side,q,p in additions if oid in pure_ids]
+        raw = tables(initial+[row for row in additions if row[2] not in pure_ids],trades,
+            [(6,'09:30:00.5',10,'B',50),(9,'09:30:01.5',10,'B',50)])
+        value, _ = adapt_tables(raw,calibration_projection=projection)
+        full, _ = adapt_tables(raw)
+        quote = resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
+        scales = dict.fromkeys(OBSERVED_SCALES,1.)
+        scales['theta_marketability_ticks'] = 7.
+        diagnostics = [{},{}]
+        results = [collect_structural(value if shared else full,window_spec=replace(WINDOW,market='XSHG'),quote=quote,
+            scales=scales,share_window_features=shared,telemetry_out=diagnostic)
+            for shared,diagnostic in zip((False,True),diagnostics)]
+>       assert all(run.eligible_observations>0 for run in results[0][3].values())
+E       assert False
+E        +  where False = all(<generator object test_public_shared_windows_preserve_both_variant_supports_across_batches.<locals>.<genexpr> at 0x7676da3b1f20>)
+
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_formal_sse_calibration.py:258: AssertionError
+_ test_public_shared_windows_preserve_both_variant_supports_across_batches[pure-False] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7676da024910>
+projection = False, replacement_kind = 'pure'
+
+    @pytest.mark.parametrize('projection',[False,True])
+    @pytest.mark.parametrize('replacement_kind',['visible','mixed','pure'])
+    def test_public_shared_windows_preserve_both_variant_supports_across_batches(monkeypatch,projection,replacement_kind):
+        pytest.importorskip('numba')
+        import numpy as np
+        from dataclasses import replace
+        from test_sse_order_flow import tables, book
+        from test_sse_public_adapter import adapt_tables, WINDOW
+        from algobench.formal_sse_calibration import collect_structural
+        from algobench.formal_price_units import resolve_quote_tick_metadata
+        from algobench import formal_engine
+        monkeypatch.setattr(formal_engine, 'COUNT_PROXY_PAIR_BATCH_CONFIG',
+            replace(formal_engine.COUNT_PROXY_PAIR_BATCH_CONFIG,cancel_batch_size=1,max_pairs_per_batch=2))
+        initial = book()
+        initial[0] = (1,'09:29:58',1,'B',500,9.96)
+        additions=[(4,'09:30:00',10,'B',100,9.97),
+            (5,'09:30:00.2',20,'B',100,9.98),(7,'09:30:01',11,'B',100,9.99),
+            (10,'09:30:02',12,'B',100,9.99)]
+        pure_ids=set() if replacement_kind=='visible' else {20} if replacement_kind=='mixed' else {20,11,12}
+        trades=[(s,t,oid,2,'B',q,10.) for s,t,oid,side,q,p in additions if oid in pure_ids]
+        raw = tables(initial+[row for row in additions if row[2] not in pure_ids],trades,
+            [(6,'09:30:00.5',10,'B',50),(9,'09:30:01.5',10,'B',50)])
+        value, _ = adapt_tables(raw,calibration_projection=projection)
+        full, _ = adapt_tables(raw)
+        quote = resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
+        scales = dict.fromkeys(OBSERVED_SCALES,1.)
+        scales['theta_marketability_ticks'] = 7.
+        diagnostics = [{},{}]
+        results = [collect_structural(value if shared else full,window_spec=replace(WINDOW,market='XSHG'),quote=quote,
+            scales=scales,share_window_features=shared,telemetry_out=diagnostic)
+            for shared,diagnostic in zip((False,True),diagnostics)]
+>       assert all(run.eligible_observations>0 for run in results[0][3].values())
+E       assert False
+E        +  where False = all(<generator object test_public_shared_windows_preserve_both_variant_supports_across_batches.<locals>.<genexpr> at 0x7676ef4fa9b0>)
+
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_formal_sse_calibration.py:258: AssertionError
+_ test_public_shared_windows_preserve_both_variant_supports_across_batches[pure-True] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7676da3a48c0>
+projection = True, replacement_kind = 'pure'
+
+    @pytest.mark.parametrize('projection',[False,True])
+    @pytest.mark.parametrize('replacement_kind',['visible','mixed','pure'])
+    def test_public_shared_windows_preserve_both_variant_supports_across_batches(monkeypatch,projection,replacement_kind):
+        pytest.importorskip('numba')
+        import numpy as np
+        from dataclasses import replace
+        from test_sse_order_flow import tables, book
+        from test_sse_public_adapter import adapt_tables, WINDOW
+        from algobench.formal_sse_calibration import collect_structural
+        from algobench.formal_price_units import resolve_quote_tick_metadata
+        from algobench import formal_engine
+        monkeypatch.setattr(formal_engine, 'COUNT_PROXY_PAIR_BATCH_CONFIG',
+            replace(formal_engine.COUNT_PROXY_PAIR_BATCH_CONFIG,cancel_batch_size=1,max_pairs_per_batch=2))
+        initial = book()
+        initial[0] = (1,'09:29:58',1,'B',500,9.96)
+        additions=[(4,'09:30:00',10,'B',100,9.97),
+            (5,'09:30:00.2',20,'B',100,9.98),(7,'09:30:01',11,'B',100,9.99),
+            (10,'09:30:02',12,'B',100,9.99)]
+        pure_ids=set() if replacement_kind=='visible' else {20} if replacement_kind=='mixed' else {20,11,12}
+        trades=[(s,t,oid,2,'B',q,10.) for s,t,oid,side,q,p in additions if oid in pure_ids]
+        raw = tables(initial+[row for row in additions if row[2] not in pure_ids],trades,
+            [(6,'09:30:00.5',10,'B',50),(9,'09:30:01.5',10,'B',50)])
+        value, _ = adapt_tables(raw,calibration_projection=projection)
+        full, _ = adapt_tables(raw)
+        quote = resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
+        scales = dict.fromkeys(OBSERVED_SCALES,1.)
+        scales['theta_marketability_ticks'] = 7.
+        diagnostics = [{},{}]
+        results = [collect_structural(value if shared else full,window_spec=replace(WINDOW,market='XSHG'),quote=quote,
+            scales=scales,share_window_features=shared,telemetry_out=diagnostic)
+            for shared,diagnostic in zip((False,True),diagnostics)]
+>       assert all(run.eligible_observations>0 for run in results[0][3].values())
+E       assert False
+E        +  where False = all(<generator object test_public_shared_windows_preserve_both_variant_supports_across_batches.<locals>.<genexpr> at 0x7676da1813c0>)
+
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_formal_sse_calibration.py:258: AssertionError
+=============================== warnings summary ===============================
+tests/test_formal_sse_calibration.py: 9 warnings
+tests/test_sse_public_adapter.py: 24 warnings
+: 1 warning
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:295: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)
+
+tests/test_formal_sse_calibration.py: 13 warnings
+tests/test_sse_public_adapter.py: 46 warnings
+: 1 warning
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:312: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
+
+tests/test_formal_sse_calibration.py: 4 warnings
+tests/test_sse_public_adapter.py: 14 warnings
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_visible_input.py:117: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']
+
+tests/test_formal_sse_calibration.py: 4 warnings
+tests/test_sse_public_adapter.py: 16 warnings
+: 1 warning
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:335: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_post=pd.concat([projected_post.loc[keep_states,list(quote_columns)],
+
+tests/test_formal_sse_calibration.py: 4 warnings
+tests/test_sse_public_adapter.py: 8 warnings
+: 1 warning
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:417: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    public_pre.loc[trade,'price_tick']=public_pre.loc[trade,'trade_price_tick']
+
+tests/test_sse_public_adapter.py: 24 warnings
+  /home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+::test_two_inflight_days_deliver_canonical_receipts_with_a_shared_lifetime
+::test_two_inflight_days_deliver_canonical_receipts_with_a_shared_lifetime
+  /usr/lib/python3.14/multiprocessing/popen_fork.py:70: DeprecationWarning: This process (pid=3106731) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED 因子/algobench/tests/test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[mixed-False]
+FAILED 因子/algobench/tests/test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[mixed-True]
+FAILED 因子/algobench/tests/test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[pure-False]
+FAILED 因子/algobench/tests/test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[pure-True]
+4 failed, 112 passed, 172 warnings in 9.04s

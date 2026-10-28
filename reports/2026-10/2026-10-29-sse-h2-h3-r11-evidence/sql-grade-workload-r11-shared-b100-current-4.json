@@ -1,0 +1,468 @@
+{
+  "revision": "90dbdac9f3db3db644ba32b2913408968c26cf61",
+  "configuration": {
+    "schema": "sirui-account-sql-v1",
+    "uid": 1005,
+    "limit": 4,
+    "previous_limit": 3,
+    "configured_at_unix": 1793218595.5101163
+  },
+  "records": [
+    {
+      "date": "2024-03-29",
+      "rows": 7688873,
+      "seconds": 24.47525386698544,
+      "rows_per_second": 314148.8558928284,
+      "cpu_seconds": 18.937831,
+      "telemetry": {
+        "date": "2024-03-29",
+        "elapsed_seconds": 24.47525386698544,
+        "tables": [
+          {
+            "date": "2024-03-29",
+            "table": "order",
+            "code_count": 2266,
+            "rows": 4147758,
+            "bytes_read": 261601768,
+            "first_row_seconds": 5.931260768324137,
+            "elapsed_seconds": 29.644172441214323,
+            "peak_rss_bytes": 1411293184,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2024-03-29 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2024-03-29 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "255dd8be4c8f488a07e6375e635df479b64e624a7fd69386935ed80fc0e254a8",
+            "query_pushdown_fallback": false,
+            "read_rows": 4147758,
+            "retained_rows": 4147758,
+            "discarded_rows": 0,
+            "table_parallelism": 1,
+            "query_count": 6,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 26.138899512588978,
+            "sql_lock_wait_seconds": 0.20995241403579712,
+            "trading_window_wait_seconds": 0.0006905365735292435,
+            "sql_first_byte_seconds": 11.9946972951293,
+            "transfer_after_first_byte_seconds": 13.803117126226425,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 0.41659228317439556,
+            "grouping_seconds": 2.806275149807334,
+            "max_completed_query_rows": 825479,
+            "max_completed_query_bytes": 52130643,
+            "initial_page_widths": [
+              80,
+              80
+            ],
+            "density_seed_date": null
+          },
+          {
+            "date": "2024-03-29",
+            "table": "trade",
+            "code_count": 2265,
+            "rows": 2560605,
+            "bytes_read": 174683383,
+            "first_row_seconds": 6.7275256142020226,
+            "elapsed_seconds": 21.5416441783309,
+            "peak_rss_bytes": 1411293184,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2024-03-29 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2024-03-29 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "255dd8be4c8f488a07e6375e635df479b64e624a7fd69386935ed80fc0e254a8",
+            "query_pushdown_fallback": false,
+            "read_rows": 2560605,
+            "retained_rows": 2560605,
+            "discarded_rows": 0,
+            "table_parallelism": 1,
+            "query_count": 6,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 18.04786989837885,
+            "sql_lock_wait_seconds": 0.14797166921198368,
+            "trading_window_wait_seconds": 0.00024165771901607513,
+            "sql_first_byte_seconds": 6.848778363317251,
+            "transfer_after_first_byte_seconds": 10.83978696539998,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 0.24272237718105316,
+            "grouping_seconds": 3.0196320693939924,
+            "max_completed_query_rows": 530620,
+            "max_completed_query_bytes": 36248261,
+            "initial_page_widths": [
+              80,
+              80
+            ],
+            "density_seed_date": null
+          },
+          {
+            "date": "2024-03-29",
+            "table": "cancel",
+            "code_count": 2266,
+            "rows": 980510,
+            "bytes_read": 52686257,
+            "first_row_seconds": 5.414197206497192,
+            "elapsed_seconds": 16.002282541245222,
+            "peak_rss_bytes": 1411293184,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2024-03-29 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2024-03-29 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "255dd8be4c8f488a07e6375e635df479b64e624a7fd69386935ed80fc0e254a8",
+            "query_pushdown_fallback": false,
+            "read_rows": 980510,
+            "retained_rows": 980510,
+            "discarded_rows": 0,
+            "table_parallelism": 1,
+            "query_count": 6,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 12.072970736771822,
+            "sql_lock_wait_seconds": 0.20312671549618244,
+            "trading_window_wait_seconds": 0.0002868287265300751,
+            "sql_first_byte_seconds": 5.510250147432089,
+            "transfer_after_first_byte_seconds": 6.132702110335231,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 0.13808326609432697,
+            "grouping_seconds": 3.5520910806953907,
+            "max_completed_query_rows": 191480,
+            "max_completed_query_bytes": 10279653,
+            "initial_page_widths": [
+              80,
+              80
+            ],
+            "density_seed_date": null
+          }
+        ],
+        "raw_three_table_persisted": false,
+        "raw_retained_bytes": 1366567941,
+        "extra_page_buffer_reserve_bytes": 0
+      }
+    },
+    {
+      "date": "2024-11-20",
+      "rows": 10688320,
+      "seconds": 24.713032100349665,
+      "rows_per_second": 432497.31383017026,
+      "cpu_seconds": 20.276528,
+      "telemetry": {
+        "date": "2024-11-20",
+        "elapsed_seconds": 24.713032100349665,
+        "tables": [
+          {
+            "date": "2024-11-20",
+            "table": "order",
+            "code_count": 2264,
+            "rows": 5853527,
+            "bytes_read": 372087218,
+            "first_row_seconds": 5.41546281427145,
+            "elapsed_seconds": 27.766087368130684,
+            "peak_rss_bytes": 1750241280,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2024-11-20 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2024-11-20 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "fb6dbb34a4f5dde9eebdb82d300e7752ccd86385a82d12674ebbdb5b3568b394",
+            "query_pushdown_fallback": false,
+            "read_rows": 5853527,
+            "retained_rows": 5853527,
+            "discarded_rows": 0,
+            "table_parallelism": 1,
+            "query_count": 8,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 25.00425892882049,
+            "sql_lock_wait_seconds": 0.25789025612175465,
+            "trading_window_wait_seconds": 0.0003942493349313736,
+            "sql_first_byte_seconds": 10.116729537025094,
+            "transfer_after_first_byte_seconds": 14.472410494461656,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 0.4132052883505821,
+            "grouping_seconds": 1.943846918642521,
+            "max_completed_query_rows": 839988,
+            "max_completed_query_bytes": 53252920,
+            "initial_page_widths": [
+              1282,
+              2000
+            ],
+            "density_seed_date": "2024-03-29"
+          },
+          {
+            "date": "2024-11-20",
+            "table": "trade",
+            "code_count": 2264,
+            "rows": 3516947,
+            "bytes_read": 243215197,
+            "first_row_seconds": 6.121658543124795,
+            "elapsed_seconds": 21.71066365391016,
+            "peak_rss_bytes": 1750241280,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2024-11-20 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2024-11-20 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "fb6dbb34a4f5dde9eebdb82d300e7752ccd86385a82d12674ebbdb5b3568b394",
+            "query_pushdown_fallback": false,
+            "read_rows": 3516947,
+            "retained_rows": 3516947,
+            "discarded_rows": 0,
+            "table_parallelism": 1,
+            "query_count": 8,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 18.97124175913632,
+            "sql_lock_wait_seconds": 0.1389070823788643,
+            "trading_window_wait_seconds": 0.0003173965960741043,
+            "sql_first_byte_seconds": 6.277008656412363,
+            "transfer_after_first_byte_seconds": 12.178879618644714,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 0.33268291130661964,
+            "grouping_seconds": 2.142318192869425,
+            "max_completed_query_rows": 529206,
+            "max_completed_query_bytes": 36671662,
+            "initial_page_widths": [
+              1282,
+              2000
+            ],
+            "density_seed_date": "2024-03-29"
+          },
+          {
+            "date": "2024-11-20",
+            "table": "cancel",
+            "code_count": 2264,
+            "rows": 1317846,
+            "bytes_read": 71553558,
+            "first_row_seconds": 5.1168468073010445,
+            "elapsed_seconds": 15.307954765856266,
+            "peak_rss_bytes": 1750241280,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2024-11-20 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2024-11-20 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "fb6dbb34a4f5dde9eebdb82d300e7752ccd86385a82d12674ebbdb5b3568b394",
+            "query_pushdown_fallback": false,
+            "read_rows": 1317846,
+            "retained_rows": 1317846,
+            "discarded_rows": 0,
+            "table_parallelism": 1,
+            "query_count": 8,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 11.546023646369576,
+            "sql_lock_wait_seconds": 0.24816571362316608,
+            "trading_window_wait_seconds": 0.0003445874899625778,
+            "sql_first_byte_seconds": 5.2154725175350904,
+            "transfer_after_first_byte_seconds": 5.848638765513897,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 0.20374314673244953,
+            "grouping_seconds": 3.2660373263061047,
+            "max_completed_query_rows": 215390,
+            "max_completed_query_bytes": 11693034,
+            "initial_page_widths": [
+              1282,
+              2000
+            ],
+            "density_seed_date": "2024-03-29"
+          }
+        ],
+        "raw_three_table_persisted": false,
+        "raw_retained_bytes": 1903725382,
+        "extra_page_buffer_reserve_bytes": 0
+      }
+    },
+    {
+      "date": "2025-08-29",
+      "rows": 17199829,
+      "seconds": 26.432048216462135,
+      "rows_per_second": 650718.7357992098,
+      "cpu_seconds": 26.343311000000007,
+      "telemetry": {
+        "date": "2025-08-29",
+        "elapsed_seconds": 26.432048216462135,
+        "tables": [
+          {
+            "date": "2025-08-29",
+            "table": "order",
+            "code_count": 2275,
+            "rows": 8871927,
+            "bytes_read": 569305431,
+            "first_row_seconds": 3.850909173488617,
+            "elapsed_seconds": 28.17896282672882,
+            "peak_rss_bytes": 2314268672,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2025-08-29 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2025-08-29 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "28036d93f3f887045f37fb70e43e4ab453034b04b5c57c02bd3d9efa17915e81",
+            "query_pushdown_fallback": false,
+            "read_rows": 8871927,
+            "retained_rows": 8871927,
+            "discarded_rows": 0,
+            "table_parallelism": 1,
+            "query_count": 12,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 23.62852358445525,
+            "sql_lock_wait_seconds": 0.38872984051704407,
+            "trading_window_wait_seconds": 0.0005540158599615097,
+            "sql_first_byte_seconds": 7.935759875923395,
+            "transfer_after_first_byte_seconds": 14.983289586380124,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 0.8508564624935389,
+            "grouping_seconds": 3.149919915944338,
+            "max_completed_query_rows": 841532,
+            "max_completed_query_bytes": 54106924,
+            "initial_page_widths": [
+              913,
+              2000
+            ],
+            "density_seed_date": "2024-11-20"
+          },
+          {
+            "date": "2025-08-29",
+            "table": "trade",
+            "code_count": 2275,
+            "rows": 6067425,
+            "bytes_read": 425175451,
+            "first_row_seconds": 2.772078463807702,
+            "elapsed_seconds": 20.83884922415018,
+            "peak_rss_bytes": 2314268672,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2025-08-29 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2025-08-29 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "28036d93f3f887045f37fb70e43e4ab453034b04b5c57c02bd3d9efa17915e81",
+            "query_pushdown_fallback": false,
+            "read_rows": 6067425,
+            "retained_rows": 6067425,
+            "discarded_rows": 0,
+            "table_parallelism": 1,
+            "query_count": 12,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 16.64543608389795,
+            "sql_lock_wait_seconds": 0.2956947349011898,
+            "trading_window_wait_seconds": 0.0005925148725509644,
+            "sql_first_byte_seconds": 2.9555170591920614,
+            "transfer_after_first_byte_seconds": 12.986255083233118,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 0.3660442382097244,
+            "grouping_seconds": 3.4039740953594446,
+            "max_completed_query_rows": 595629,
+            "max_completed_query_bytes": 41803025,
+            "initial_page_widths": [
+              913,
+              2000
+            ],
+            "density_seed_date": "2024-11-20"
+          },
+          {
+            "date": "2025-08-29",
+            "table": "cancel",
+            "code_count": 2275,
+            "rows": 2260477,
+            "bytes_read": 123966441,
+            "first_row_seconds": 3.4419607371091843,
+            "elapsed_seconds": 15.836755782365799,
+            "peak_rss_bytes": 2280382464,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2025-08-29 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2025-08-29 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "28036d93f3f887045f37fb70e43e4ab453034b04b5c57c02bd3d9efa17915e81",
+            "query_pushdown_fallback": false,
+            "read_rows": 2260477,
+            "retained_rows": 2260477,
+            "discarded_rows": 0,
+            "table_parallelism": 1,
+            "query_count": 12,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 12.901667091995478,
+            "sql_lock_wait_seconds": 0.3079689275473356,
+            "trading_window_wait_seconds": 0.0005195215344429016,
+            "sql_first_byte_seconds": 3.6079947631806135,
+            "transfer_after_first_byte_seconds": 8.522689679637551,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 0.17842162400484085,
+            "grouping_seconds": 2.3827907890081406,
+            "max_completed_query_rows": 289679,
+            "max_completed_query_bytes": 15880718,
+            "initial_page_widths": [
+              913,
+              2000
+            ],
+            "density_seed_date": "2024-11-20"
+          }
+        ],
+        "raw_three_table_persisted": false,
+        "raw_retained_bytes": 3037727355,
+        "extra_page_buffer_reserve_bytes": 0
+      }
+    }
+  ],
+  "page_workload_model": "19e2d6d3519ebaa9699dbe6b3368b00a770ffb3ff8ee0807b3decf2ca4f48846",
+  "page_workload_target": 1.0,
+  "page_workload_per_table": false
+}

@@ -1,6 +1,6 @@
 {
   "schema_version": "sse-r11-local-evidence-index-v1",
-  "created_utc": "2026-10-28T19:47:53.544308+00:00",
+  "created_utc": "2026-10-28T21:16:01.942193+00:00",
   "scope": [
     "Python参照与已完成候选的逐位门和外推",
     "组件剖析与冷SQL",
@@ -23,6 +23,11 @@
       "path": "capacity-tree-unit-r01.log.json",
       "bytes": 290,
       "sha256": "cb018aa8c36d0a138493002a645e0dcbdc1837cf260e069432674c01865b3a70"
+    },
+    {
+      "path": "cold-read-ledger-current.json",
+      "bytes": 563,
+      "sha256": "422264b4fd2f70ad63c1ff64fd955325f92d6fefa460772d77a3f584c71a6c4c"
     },
     {
       "path": "component-compression-manifest.json",
@@ -83,6 +88,56 @@
       "path": "public-input-profile-r02.json",
       "bytes": 2019682,
       "sha256": "bb4331a8491e75b0c17c219263de6739d0063c40fc90d7e7581544eb91752a2f"
+    },
+    {
+      "path": "r11-collector-profile-r01-guard.json",
+      "bytes": 6490,
+      "sha256": "af3d5a05c8ae00f792ece924eab13a56efae9e6666fa17570ec49f24a0dfc3b4"
+    },
+    {
+      "path": "r11-collector-profile-r01.json",
+      "bytes": 749141,
+      "sha256": "4c32a5d155bc9593362a369a02efa36f999b14d05447dc246b8d1bd870776d1d"
+    },
+    {
+      "path": "r11-collector-profile-r01.log.txt",
+      "bytes": 217,
+      "sha256": "c152816d4fdbc1ae61518c1bf9f9ebcd22570d01a956677b43735d1c5f09613d"
+    },
+    {
+      "path": "r11-collector-profile-r02-guard.json",
+      "bytes": 6427,
+      "sha256": "ba05d589562e2bd13eaa37c112e98086b043715ce83af28f8fb0f3d3a1dde676"
+    },
+    {
+      "path": "r11-collector-profile-r02.json",
+      "bytes": 867861,
+      "sha256": "f445af4d89a9808009665445180438f8009cc7762dece87bfe22f4bd9aa3c0fc"
+    },
+    {
+      "path": "r11-collector-profile-r02.log.txt",
+      "bytes": 217,
+      "sha256": "13dc95480a46c09bbd2fa41dcbf21415d8e84abe69678cb67946b72b58257635"
+    },
+    {
+      "path": "r11-common-response-test-r01-guard.json",
+      "bytes": 6529,
+      "sha256": "b466089c44354af34e1dbd4a490cfb09cd2fccd2b0b91cfa703fb274477a669e"
+    },
+    {
+      "path": "r11-common-response-test-r01.log.txt",
+      "bytes": 15438,
+      "sha256": "6fcdd0967fb4bf67dd9585c58f6aef9ca4bdc1d73f563f04082b12d135ab78ef"
+    },
+    {
+      "path": "r11-common-response-test-r02-guard.json",
+      "bytes": 6527,
+      "sha256": "15a978af8e2d06325306c89f0d60d788989d169a30a46e745bbe2f2de1b8dbd2"
+    },
+    {
+      "path": "r11-common-response-test-r02.log.txt",
+      "bytes": 4090,
+      "sha256": "8aa3bb80a47b01fa41d865a4bd8414c8b33694e47619925d1ee9efb33f8c479f"
     },
     {
       "path": "r11-datetime-r01-f40-timing.json",
@@ -160,6 +215,31 @@
       "sha256": "2fa50a28feca2daa602a5d45c89c871b3dac452cd930fc554e5758f1193d5015"
     },
     {
+      "path": "r11-f40-cycles-r02--result.json",
+      "bytes": 112848,
+      "sha256": "e67c6ac1daee7ea9aaab65fcfc6eb68cb8fe7df2b70da4dcd167ca26a078b8d2"
+    },
+    {
+      "path": "r11-f40-cycles-r02-guard.json",
+      "bytes": 6361,
+      "sha256": "225b39f3ad8971a03a4fb41159634a9bf9e4af34f73b08063858bdfe4f2137a9"
+    },
+    {
+      "path": "r11-f40-cycles-r02.log.txt",
+      "bytes": 342276,
+      "sha256": "9fd1ae4868f636710e1a292e9346495b45d0e24042f7c92f6de7cfccd2be4722"
+    },
+    {
+      "path": "r11-f40-cycles-review-r02-guard.json",
+      "bytes": 7024,
+      "sha256": "9aba2da64566abd226b73b2e82d9eb46e9928f39fd0b9d0158ef8cda0c0505b6"
+    },
+    {
+      "path": "r11-f40-cycles-review-r02.log.txt",
+      "bytes": 12301,
+      "sha256": "c0d33f2234c7a55dd97f661207ee9133936e79a7dea4c776c29eb09cf4b47d76"
+    },
+    {
       "path": "r11-f40-cycles-test-r01-guard.json",
       "bytes": 6496,
       "sha256": "01ef2373ee6532b7b5023d1de68d9e73ace188d1c7d4a6b053c78c06dd96f6cd"
@@ -208,6 +288,56 @@
       "path": "r11-input-r02.log.txt",
       "bytes": 1463,
       "sha256": "7e95b9b49251465bc93246c6373721bd2d29b691913f9d5ec44a125d76e0f3a2"
+    },
+    {
+      "path": "r11-input-r03--COMPLETE.json",
+      "bytes": 987,
+      "sha256": "57d98949cc3e0722bb16d78bf63949d8519d02561fbe1162dd5477617f5dc0c8"
+    },
+    {
+      "path": "r11-input-r03--f40_timing.json",
+      "bytes": 35763,
+      "sha256": "d775e190d19d9e9fcbe53d574f3e7f11adff438a4be3a91b7e78e2495d7bf518"
+    },
+    {
+      "path": "r11-input-r03-attribution.json",
+      "bytes": 1818,
+      "sha256": "8b3deee30530f6dce93cedc42d5305a31b14809d0691b94510b0c6fffad85d85"
+    },
+    {
+      "path": "r11-input-r03-comparison.json",
+      "bytes": 2295,
+      "sha256": "d2a8b87c114805919894d11baae731bb5b8b9346966c6958f14875cbfa77ca81"
+    },
+    {
+      "path": "r11-input-r03-guard.json",
+      "bytes": 8239,
+      "sha256": "800815382f8ad7978d22fd0cbaf468ef860a90a43a8c201a2efc795041907ad3"
+    },
+    {
+      "path": "r11-input-r03-projection-v3.json",
+      "bytes": 6950,
+      "sha256": "7672baf76068a881040b51254a48979830cc06e8d5a476c3b03987865431ac22"
+    },
+    {
+      "path": "r11-input-r03-projection-v4.json",
+      "bytes": 16430,
+      "sha256": "c7807a03a6cde491ca7c78eb928865af929e927113ec9227f27b60e3dcc49f8d"
+    },
+    {
+      "path": "r11-input-r03.log.txt",
+      "bytes": 325815,
+      "sha256": "3e1ffb17159ca5e5aa6b754d7cd94dc84a721a594ea6524cb0bbf906058db923"
+    },
+    {
+      "path": "r11-input-review-r03-guard.json",
+      "bytes": 6941,
+      "sha256": "1737065949813532babf0f755523dfe10e4a2f115168f89e57cd4dc6e10c0b16"
+    },
+    {
+      "path": "r11-input-review-r03.log.txt",
+      "bytes": 7541,
+      "sha256": "be17e5cd202495a6a36a7e3c51f76d8820e885269bc703478a80f78540a6c6ed"
     },
     {
       "path": "r11-inventory-r01-comparison.json",
@@ -415,6 +545,16 @@
       "sha256": "6edabbeb92f71773869adfc77a0d64148c2d7b173e0d4cabcd41c78283813ff3"
     },
     {
+      "path": "r11-table-prefetch-cold-r06-guard.json",
+      "bytes": 6970,
+      "sha256": "72c0753bf4f9bfd6b7b0ba8ddeeef2a3887d39288de3c36d75161ad2ba37445e"
+    },
+    {
+      "path": "r11-table-prefetch-cold-r06.log.txt",
+      "bytes": 327588,
+      "sha256": "91fe7a1a3ea44d7b55013595bf74ac767e731508a279f0987408d96bf56df350"
+    },
+    {
       "path": "r11-thin-r02-comparison.json",
       "bytes": 2294,
       "sha256": "c87d5b90376aba2f5ddb2aef45a3174b080bc845a443b7ccc86bf44c2a64654f"
@@ -455,9 +595,24 @@
       "sha256": "bc27a8949bbde6c5a7cb163667fb09a2e7db7c1b0ebd3d1c2fc2dc36d38f5d72"
     },
     {
+      "path": "sql-grade-workload-r11-shared-b100-current-3.json",
+      "bytes": 18161,
+      "sha256": "096d43afea99bb3c796711bc33caabdb43d12b0feacd7b0c62e0fd7403999a42"
+    },
+    {
+      "path": "sql-grade-workload-r11-shared-b100-current-4.json",
+      "bytes": 18145,
+      "sha256": "39a32fc0bfe9ae0146baad1b881b28b6a28f6e8f4405ed43150b1d8c54887b79"
+    },
+    {
       "path": "sql-grade-workload-r11-table-3.json",
       "bytes": 17574,
       "sha256": "fbd1549797a81374d3a46508c7470d33492831c6a1b21f029897441d0bf8dcc4"
+    },
+    {
+      "path": "sql-grade-workload-r11-table-prefetch-3.json",
+      "bytes": 17761,
+      "sha256": "ea01a142e9daed1277adaa2f67da8b686f025092fcf7efcb411e980c4f7dc49e"
     },
     {
       "path": "sse-cache-r11-r01.log.json",

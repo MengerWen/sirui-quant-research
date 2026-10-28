@@ -1,0 +1,40 @@
+{
+  "source_root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03",
+  "source_revision": "90dbdac9f3db3db644ba32b2913408968c26cf61",
+  "metrics": {
+    "kernel": {
+      "stock_cpu": 847.9925380499978,
+      "reconstruction": 66.27628255099995,
+      "facts": 9.999496178000033,
+      "prestate": 121.81794668500014,
+      "input_construction": 284.91771759400086,
+      "input_construction.source_and_births": 56.324441363000105,
+      "input_construction.public_events": 27.987137683999983,
+      "input_construction.public_states": 29.27655868799989,
+      "input_construction.lifecycle": 99.66890157200008,
+      "input_construction.public_fields": 58.9024245740001,
+      "input_construction.qualification": 12.723906630999952
+    },
+    "structural": {
+      "stock_cpu": 1501.838325081998,
+      "reconstruction": 64.4858830319995,
+      "facts": 9.845077643000089,
+      "prestate": 144.48069558600022,
+      "input_construction": 310.72460524700125,
+      "input_construction.source_and_births": 37.107537266999756,
+      "input_construction.public_events": 51.12066041899984,
+      "input_construction.public_states": 38.40002721400013,
+      "input_construction.lifecycle": 98.18401891899981,
+      "input_construction.public_fields": 72.65476053499994,
+      "input_construction.qualification": 13.22889874900011,
+      "collector_wall.edge_reduction": 0.30580342933535576,
+      "collector_wall.f16": 18.082334553822875,
+      "collector_wall.f42": 0.050592128187417984,
+      "collector_wall.p03": 40.111081356182694,
+      "collector_wall.f31": 6.366126662120223,
+      "collector_wall.support_reduction": 9.60884341597557,
+      "collector_wall.total": 102.11526971496642
+    }
+  },
+  "content_sha256": "f26b478c24feac0dc3530f0464edd2826eb615830d113b0f99f76dfd44103759"
+}
