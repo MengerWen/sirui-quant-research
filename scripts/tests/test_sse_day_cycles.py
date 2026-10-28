@@ -115,3 +115,4 @@ def test_projection_binds_actual_day_cycle_guard_and_all_scientific_checks(chang
         steady,proof=verified_day_cycles(args,Publication(),Path('/out/source'),result)
         assert all(row['effective_cores']==8. for row in steady.values())
         assert proof['guard_sha256']=='guard-sha'
+        assert proof['repetitions']==proof['day_concurrency']==concurrency

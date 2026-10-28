@@ -825,7 +825,7 @@ def verified_day_cycles(args,publication,root,result):
         if set(measured['jobs'])!=keys:raise ValueError('day cycle job coverage differs')
         steady[phase]=complete_dispatch_cycles(measured['samples'],list(measured['jobs'].values()),inflight=concurrency)
     return steady,dict(path=str(args.day_cycle_probe),content_sha256=probe['content_sha256'],
-        guard_path=str(args.day_cycle_guard),guard_sha256=guard_sha,repetitions=3,
+        guard_path=str(args.day_cycle_guard),guard_sha256=guard_sha,repetitions=repetitions,day_concurrency=concurrency,
         boundary='complete_middle_dispatch_to_next_dispatch_cycles')
 
 
