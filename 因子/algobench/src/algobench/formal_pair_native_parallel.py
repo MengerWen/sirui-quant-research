@@ -10,6 +10,8 @@ import numpy as np
 from .formal_pair_native import _P, _pointer, _thread_slots, current_pair_native_execution, submit_pair_task
 from .formal_pair_native_stock import COUNT_NAMES
 
+_CONTINUATION_SCAN_POSITIONS = 1_000_000
+
 
 def _component_profile(native, handle):
     if not current_pair_native_execution().profile_components:
@@ -40,8 +42,9 @@ def _run_streamed_partitions(plan,audit,summaries,cuts,estimated,worker_budget,m
     def advance(handle):
         wall,cpu = time.perf_counter(),time.thread_time()
         info = np.empty(5,np.int64)
-        native.check(native.library.pair_partition_advance(handle,1_000_000,_pointer(info)))
-        return info,time.thread_time()-cpu,time.perf_counter()-wall
+        native.check(native.library.pair_partition_advance(handle,_CONTINUATION_SCAN_POSITIONS,_pointer(info)))
+        flush = bool(info[0]) or bool(native.library.pair_partition_flush_required(handle))
+        return info,time.thread_time()-cpu,time.perf_counter()-wall,flush
     with _thread_slots(replace(settings,threads=memory_limited_workers),estimated,worker_budget) as workers:
         with (ThreadPoolExecutor(max_workers=workers) if workers > 1 else nullcontext(None)) as pool:
             try:
@@ -63,16 +66,17 @@ def _run_streamed_partitions(plan,audit,summaries,cuts,estimated,worker_budget,m
                         following,errors = [],[]
                         for number,index in enumerate(active):
                             try:
-                                info,cpu,wall = pending[number].result() if pool else advance(owners[index])
+                                info,cpu,wall,flush = pending[number].result() if pool else advance(owners[index])
                                 timings[index]['cpu_seconds'] += cpu;timings[index]['wall_seconds'] += wall
                                 scan_calls += 1
                                 peak = max(peak,int(info[1]))
                                 maximum_scanned = max(maximum_scanned,int(info[3]))
                                 maximum_emitted = max(maximum_emitted,int(info[4]))
-                                started = time.thread_time()
-                                native.check(native.library.pair_partition_flush_bbo(plan._handle,owners[index]))
-                                driver_cpu += time.thread_time()-started
-                                flush_calls += 1
+                                if flush:
+                                    started = time.thread_time()
+                                    native.check(native.library.pair_partition_flush_bbo(plan._handle,owners[index]))
+                                    driver_cpu += time.thread_time()-started
+                                    flush_calls += 1
                                 if not info[0]: following.append(index)
                             except BaseException as error: errors.append(error)
                         if errors: raise errors[0]
