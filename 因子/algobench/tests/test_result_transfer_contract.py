@@ -148,6 +148,80 @@ def test_transfer_accepts_nested_ascii_run_path() -> None:
     )
 
 
+def test_default_transfer_direction_keeps_existing_paths_and_provenance():
+    route = transfer.transfer_route()
+    assert route.source_alias == "sirui-server-wangly"
+    assert route.target_alias == "sirui-server-wenjie"
+    assert route.source_root == transfer.SOURCE_ROOT
+    assert route.target_root == transfer.TARGET_ROOT
+    args = transfer._verification_arguments(route.target_contract, route.target_root / "sample/run", "run", "a" * 40,
+                                              write_marker=True)
+    assert args[args.index("--expected-producer") + 1] == "wangly"
+    assert args[args.index("--expected-host") + 1] == "dataserver-2"
+    assert transfer._parser().parse_args(["sample/run"]).direction == "wangly-to-wenjie"
+
+
+def test_reverse_transfer_uses_wangly_library_and_actual_wenjie_hostname():
+    route = transfer.transfer_route("wenjie-to-wangly", producer_host="actual-wenjie-host")
+    assert route.source_alias == "sirui-server-wenjie"
+    assert route.target_alias == "sirui-server-wangly"
+    assert str(route.target_root) == "/home/wangly/hdd-store/outputs/sirui/imported/wenjie"
+    assert str(route.target_contract).startswith("/home/wangly/lib/sirui-result-transfer/")
+    assert route.source_ip == "192.168.209.21"
+    args = transfer._verification_arguments(route.target_contract, route.target_root / "rqdata-1m/run", "run", "a" * 40,
+                                              write_marker=False, route=route)
+    assert args[args.index("--expected-producer") + 1] == "wenjie"
+    assert args[args.index("--expected-host") + 1] == "actual-wenjie-host"
+    with pytest.raises(transfer.TransferError, match="actual source hostname"):
+        transfer.transfer_route("wenjie-to-wangly")
+
+
+def test_contract_direction_rejects_conflicting_producer(tmp_path, capsys):
+    assert contract.main(["publish", "--run-root", str(tmp_path), "--producer", "wangly", "--producer-host", "host",
+                          "--git-revision", "a" * 40, "--direction", "wenjie-to-wangly"]) == 1
+    assert "conflicts" in capsys.readouterr().err
+    assert not (tmp_path / "_SUCCESS").exists()
+
+
+def test_transfer_requires_identical_source_and_target_contracts():
+    source = dict(manifest_sha256="a" * 64, file_count=2, directory_count=1, total_bytes=100,
+                  run_id="run", producer="wenjie", producer_host="host", git_revision="b" * 40)
+    transfer._assert_matching_contracts(source, source.copy())
+    with pytest.raises(transfer.TransferError, match="manifest_sha256"):
+        transfer._assert_matching_contracts(source, {**source, "manifest_sha256": "c" * 64})
+
+
+@pytest.mark.parametrize("direction", ["wangly-to-wenjie", "wenjie-to-wangly"])
+def test_transfer_routes_single_stream_and_verifies_each_end(monkeypatch, direction):
+    from types import SimpleNamespace
+    host = "dataserver-2" if direction == "wangly-to-wenjie" else "actual-wenjie-host"
+    route = transfer.transfer_route(direction, producer_host=host)
+    result = dict(manifest_sha256="a" * 64, file_count=2, directory_count=1, total_bytes=100,
+                  run_id="run", producer=route.producer, producer_host=host, git_revision="b" * 40)
+    remote_calls, stream_calls = [], []
+
+    def remote(alias, arguments):
+        remote_calls.append((alias, arguments))
+        return SimpleNamespace(stdout=json.dumps(result))
+
+    server = SimpleNamespace(returncode=0, communicate=lambda timeout: (json.dumps(dict(stream_bytes=1024)), ""),
+                             kill=lambda: None)
+    monkeypatch.setattr(transfer, "_run_remote", remote)
+    monkeypatch.setattr(transfer, "_target_state", lambda target, **kwargs: "absent")
+    monkeypatch.setattr(transfer, "_start_server", lambda source, token, **kwargs: (server, dict(port=1234, spki_pin="pin")))
+    def download(target, **kwargs):
+        stream_calls.append((target, kwargs))
+        return 1.0
+    monkeypatch.setattr(transfer, "_download_to_target", download)
+    received = transfer.transfer("rqdata-1m/run", expected_revision="b" * 40, direction=direction, producer_host=host)
+    assert received["status"] == "transferred_and_verified"
+    assert [alias for alias, _ in remote_calls] == [route.source_alias, route.target_alias]
+    assert "--write-marker" not in remote_calls[0][1]
+    assert "--write-marker" in remote_calls[1][1]
+    assert len(stream_calls) == 1
+    assert stream_calls[0][1]["route"] == route
+
+
 @pytest.mark.parametrize('workers',[1,4])
 def test_bounded_hashing_matches_exact_inventory(tmp_path,workers):
     source=tmp_path/'source';source.mkdir()

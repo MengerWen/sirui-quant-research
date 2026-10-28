@@ -412,6 +412,7 @@ def _parser() -> argparse.ArgumentParser:
     publish_parser.add_argument("--producer-host", required=True)
     publish_parser.add_argument("--git-revision", required=True)
     publish_parser.add_argument("--run-id")
+    publish_parser.add_argument("--direction", choices=("wangly-to-wenjie", "wenjie-to-wangly"))
 
     verify_parser = subparsers.add_parser("verify", help="verify a transferred run")
     verify_parser.add_argument("--run-root", required=True, type=Path)
@@ -420,12 +421,20 @@ def _parser() -> argparse.ArgumentParser:
     verify_parser.add_argument("--expected-revision")
     verify_parser.add_argument("--expected-run-id")
     verify_parser.add_argument("--write-marker", action="store_true")
+    verify_parser.add_argument("--direction", choices=("wangly-to-wenjie", "wenjie-to-wangly"))
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.direction:
+            producer = args.direction.split("-to-")[0]
+            supplied = args.producer if args.command == "publish" else args.expected_producer
+            if supplied is not None and supplied != producer:
+                raise ContractError("direction conflicts with producer")
+            if args.command == "verify":
+                args.expected_producer = producer
         if args.command == "publish":
             result = publish(
                 args.run_root,

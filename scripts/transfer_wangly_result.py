@@ -15,7 +15,7 @@ import subprocess
 import sys
 import threading
 import time
-from typing import IO, Sequence
+from typing import IO, Sequence, NamedTuple
 
 
 SOURCE_ALIAS = "sirui-server-wangly"
@@ -31,6 +31,35 @@ PIN_PATTERN = re.compile(r"^sha256//[A-Za-z0-9+/]{43}=$")
 
 class TransferError(RuntimeError):
     """Raised when no verified target copy can be established."""
+
+
+class TransferRoute(NamedTuple):
+    direction: str
+    producer: str
+    source_alias: str
+    target_alias: str
+    source_root: PurePosixPath
+    target_root: PurePosixPath
+    source_scripts: PurePosixPath
+    target_contract: PurePosixPath
+    source_ip: str
+    producer_host: str
+
+
+def transfer_route(direction: str = "wangly-to-wenjie", *, producer_host: str | None = None) -> TransferRoute:
+    if direction == "wangly-to-wenjie":
+        return TransferRoute(direction, "wangly", SOURCE_ALIAS, TARGET_ALIAS, SOURCE_ROOT, TARGET_ROOT,
+                             SOURCE_SCRIPTS, TARGET_CONTRACT, "192.168.209.22", producer_host or "dataserver-2")
+    if direction != "wenjie-to-wangly":
+        raise TransferError("unknown transfer direction")
+    if not producer_host or any(c.isspace() for c in producer_host):
+        raise TransferError("reverse transfer requires the actual source hostname")
+    return TransferRoute(direction, "wenjie", "sirui-server-wenjie", "sirui-server-wangly",
+                         PurePosixPath("/home/wenjie/hdd-store/outputs/sirui/published"),
+                         PurePosixPath("/home/wangly/hdd-store/outputs/sirui/imported/wenjie"),
+                         PurePosixPath("/home/wenjie/lib/sirui-result-transfer/current/scripts"),
+                         PurePosixPath("/home/wangly/lib/sirui-result-transfer/current/scripts/result_transfer_contract.py"),
+                         "192.168.209.21", producer_host)
 
 
 def _validate_relative_run(raw_value: str) -> PurePosixPath:
@@ -81,10 +110,12 @@ def _verification_arguments(
     expected_revision: str | None,
     *,
     write_marker: bool,
+    route: TransferRoute | None = None,
 ) -> list[str]:
+    route = route or transfer_route()
     arguments = [
         "python3", str(contract), "verify", "--run-root", str(run_root),
-        "--expected-producer", "wangly", "--expected-host", "dataserver-2",
+        "--expected-producer", route.producer, "--expected-host", route.producer_host,
         "--expected-run-id", run_id,
     ]
     if expected_revision:
@@ -94,7 +125,8 @@ def _verification_arguments(
     return arguments
 
 
-def _target_state(target: PurePosixPath) -> str:
+def _target_state(target: PurePosixPath, *, route: TransferRoute | None = None) -> str:
+    route = route or transfer_route()
     command = (
         f"if test -f {shlex.quote(str(target / '_IMPORT_VERIFIED'))}; then "
         "printf verified; "
@@ -102,7 +134,7 @@ def _target_state(target: PurePosixPath) -> str:
         "else printf absent; fi"
     )
     result = subprocess.run(
-        [*_ssh_base(TARGET_ALIAS), command],
+        [*_ssh_base(route.target_alias), command],
         check=False,
         text=True,
         encoding="utf-8",
@@ -127,12 +159,21 @@ def _readline_with_timeout(stream: IO[str], timeout: float) -> str:
         raise TransferError("timed out waiting for the internal HTTPS server") from exc
 
 
-def _start_server(source: PurePosixPath, token: str) -> tuple[subprocess.Popen[str], dict[str, object]]:
+def _assert_matching_contracts(source: dict, target: dict) -> None:
+    for key in ("manifest_sha256", "file_count", "directory_count", "total_bytes", "run_id",
+                "producer", "producer_host", "git_revision"):
+        if key not in source or source[key] != target.get(key):
+            raise TransferError(f"source and target contract differ: {key}")
+
+
+def _start_server(source: PurePosixPath, token: str, *, route: TransferRoute | None = None) -> tuple[subprocess.Popen[str], dict[str, object]]:
+    route = route or transfer_route()
     command = _remote_command(
-        [str(SOURCE_SCRIPTS / "start_wangly_result_server.sh"), str(source), token]
+        [str(route.source_scripts / "start_wangly_result_server.sh"), str(source), token,
+         "--direction", route.direction]
     )
     process = subprocess.Popen(
-        [*_ssh_base(SOURCE_ALIAS), command],
+        [*_ssh_base(route.source_alias), command],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -166,8 +207,10 @@ def _download_to_target(
     port: int,
     pin: str,
     token: str,
+    route: TransferRoute | None = None,
 ) -> float:
-    url = f"https://192.168.209.22:{port}/result.tar"
+    route = route or transfer_route()
+    url = f"https://{route.source_ip}:{port}/result.tar"
     command = (
         "set -euo pipefail; "
         f"mkdir -p -- {shlex.quote(str(target))}; "
@@ -181,7 +224,7 @@ def _download_to_target(
     )
     started = time.monotonic()
     result = subprocess.run(
-        [*_ssh_base(TARGET_ALIAS), command],
+        [*_ssh_base(route.target_alias), command],
         check=False,
         text=True,
         encoding="utf-8",
@@ -200,31 +243,37 @@ def transfer(
     *,
     expected_revision: str | None = None,
     restart_partial: bool = False,
+    direction: str = "wangly-to-wenjie",
+    producer_host: str | None = None,
 ) -> dict[str, object]:
+    if direction == "wenjie-to-wangly" and producer_host is None:
+        producer_host = _run_remote("sirui-server-wenjie", ["hostname"]).stdout.strip()
+    route = transfer_route(direction, producer_host=producer_host)
     relative = _validate_relative_run(relative_run)
-    source = SOURCE_ROOT / relative
-    target = TARGET_ROOT / relative
+    source = route.source_root / relative
+    target = route.target_root / relative
     run_id = relative.name
-    source_contract = SOURCE_SCRIPTS / "result_transfer_contract.py"
+    source_contract = route.source_scripts / "result_transfer_contract.py"
 
     source_result = json.loads(
         _run_remote(
-            SOURCE_ALIAS,
+            route.source_alias,
             _verification_arguments(
-                source_contract, source, run_id, expected_revision, write_marker=False
+                source_contract, source, run_id, expected_revision, write_marker=False, route=route
             ),
         ).stdout
     )
-    state = _target_state(target)
+    state = _target_state(target, route=route)
     if state == "verified":
         target_result = json.loads(
             _run_remote(
-                TARGET_ALIAS,
+                route.target_alias,
                 _verification_arguments(
-                    TARGET_CONTRACT, target, run_id, expected_revision, write_marker=False
+                    route.target_contract, target, run_id, expected_revision, write_marker=False, route=route
                 ),
             ).stdout
         )
+        _assert_matching_contracts(source_result, target_result)
         return {
             "status": "already_verified", "relative_run": relative.as_posix(),
             "source": source_result, "target": target_result,
@@ -235,16 +284,17 @@ def transfer(
                 "an unverified target directory already exists; inspect it or rerun with "
                 "--restart-partial to replace only this exact import directory"
             )
-        _run_remote(TARGET_ALIAS, ["rm", "-rf", "--", str(target)])
+        _run_remote(route.target_alias, ["rm", "-rf", "--", str(target)])
 
     token = secrets.token_urlsafe(32)
-    server_process, ready = _start_server(source, token)
+    server_process, ready = _start_server(source, token, route=route)
     try:
         transfer_seconds = _download_to_target(
             target,
             port=int(ready["port"]),
             pin=str(ready["spki_pin"]),
             token=token,
+            route=route,
         )
         try:
             server_stdout, server_stderr = server_process.communicate(timeout=30)
@@ -262,12 +312,13 @@ def transfer(
 
     target_result = json.loads(
         _run_remote(
-            TARGET_ALIAS,
+            route.target_alias,
             _verification_arguments(
-                TARGET_CONTRACT, target, run_id, expected_revision, write_marker=True
+                route.target_contract, target, run_id, expected_revision, write_marker=True, route=route
             ),
         ).stdout
     )
+    _assert_matching_contracts(source_result, target_result)
     stream_bytes = int(server_result["stream_bytes"])
     return {
         "status": "transferred_and_verified",
@@ -288,6 +339,8 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("relative_run")
     parser.add_argument("expected_git_revision", nargs="?")
+    parser.add_argument("--direction", choices=("wangly-to-wenjie", "wenjie-to-wangly"), default="wangly-to-wenjie")
+    parser.add_argument("--producer-host")
     parser.add_argument(
         "--restart-partial", action="store_true",
         help="remove and retransmit only the exact unverified target directory",
@@ -302,6 +355,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.relative_run,
             expected_revision=args.expected_git_revision,
             restart_partial=args.restart_partial,
+            direction=args.direction,
+            producer_host=args.producer_host,
         )
     except (TransferError, json.JSONDecodeError, KeyError, ValueError) as exc:
         print(f"result transfer failed: {exc}", file=sys.stderr)
