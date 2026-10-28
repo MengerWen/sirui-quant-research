@@ -10,7 +10,6 @@ from unittest.mock import patch
 
 import _bootstrap
 import pandas as pd
-import pyarrow.parquet as pq
 
 import benchmark_pair_native_stock as pair_benchmark
 from algobench.formal_factor_native_execution import native_factor_settings, native_factor_identity
@@ -18,6 +17,7 @@ from algobench.formal_factor_performance_contract import business_code_identity
 from algobench.formal_factor_resources import observe_scope_resources
 from algobench.formal_model328_sources import resource_settings
 from algobench.formal_exactness import frame_input_identities
+from algobench.formal_derived_fragments import read_derived_fragment
 from algobench.formal_tolerance import frame_tolerance_comparison
 from snapshot.resource_ledger import ResourceLedger
 
@@ -41,7 +41,7 @@ def compare_details(left, right):
     if a.keys() != b.keys():
         raise ValueError('native derived fragment inventory differs')
     for kind in a:
-        x,y = pq.read_table(a[kind]['path']).to_pandas(),pq.read_table(b[kind]['path']).to_pandas()
+        x,y = read_derived_fragment(a[kind]['path']).to_pandas(),read_derived_fragment(b[kind]['path']).to_pandas()
         if kind == 'order_audit_summary':
             for table,fragment in ((x,a[kind]),(y,b[kind])):
                 summary = json.loads(table.iloc[0]['verification_json'])
@@ -105,9 +105,11 @@ def run(args, settings, ledger):
             x,y = pd.DataFrame([a[source]]),pd.DataFrame([b[source]])
             pd.testing.assert_frame_equal(x,y,check_exact=True)
             auxiliary.append(dict(name=name+'/'+source,passed=True,rows=len(x),columns=len(x.columns)))
-    result.update(full_344_columns=True, input_multisets=saved['python']['input_multisets'],
-        auxiliary_comparisons=auxiliary, derived_comparisons=compare_details(
-            saved['python']['primary'],saved['native']['primary']))
+    result.update(full_344_columns=True, input_multisets=saved['python']['input_multisets'], auxiliary_comparisons=auxiliary)
+    checkpoint = dict(result=result, fragments={mode:value['primary']['derived_fragments'] for mode,value in saved.items()})
+    (args.hot/'integration-comparison-checkpoint.json').write_text(json.dumps(
+        checkpoint,ensure_ascii=False,default=pair_benchmark.json_value)+'\n',encoding='utf-8')
+    result['derived_comparisons'] = compare_details(saved['python']['primary'],saved['native']['primary'])
     return result
 
 
