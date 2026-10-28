@@ -186,7 +186,7 @@ def load_identity(args):
         scientific_identity=dict(runtime_content_sha256=preflight["runtime_content_sha256"],
             feature_manifest_sha256=manifest["content_sha256"], replay_parameter_binding=preflight["replay_parameter_binding"]),
         input_preflight_content_sha256=preflight["content_sha256"],
-        business_code=business_code_identity(ROOT), performance_policy="record_only")
+        business_code=business_code_identity(ROOT, resources), performance_policy="record_only")
     if "scope_runtime_mode" in preflight:
         identity["scope_runtime_mode"] = mode
     return manifest, identity

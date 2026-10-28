@@ -13,11 +13,15 @@ from .formal_factor_run_schedule import SOURCES
 from .ml.artifacts import sha256_file
 
 
-def business_code_identity(root):
+def business_code_identity(root, resources=None):
     paths = subprocess.check_output(["git", "ls-files", "-z", "--", "*.py", "*.sh"], cwd=root).decode().split("\0")
     files = [{"path": name, "sha256": sha256_file(Path(root) / name)} for name in paths if name and
              not any(part in {"tests", "reports", ".artifacts"} for part in Path(name).parts)]
-    return dict(files=files, sha256=content_hash(files))
+    from .formal_factor_native_execution import native_factor_identity
+    native = native_factor_identity(resources or {})
+    if native is None:
+        return dict(files=files, sha256=content_hash(files))
+    return dict(files=files, native_pair_engine=native, sha256=content_hash(dict(files=files, native_pair_engine=native)))
 
 
 def guard_business_acceptance(guard, identity):

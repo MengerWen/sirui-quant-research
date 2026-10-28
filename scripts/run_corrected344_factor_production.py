@@ -182,7 +182,7 @@ def current_selection(args,seed,*,expected_business_code=None):
     if sample_path is None or not isinstance(expected,str) or not re.fullmatch(r'[0-9a-f]{64}',expected):
         raise ValueError('v3 production requires the exact Z3-D sample and SHA')
     sample,digest=object_publication_settings(args).read_json(sample_path,with_sha256=True)
-    code=business_code_identity(ROOT) if expected_business_code is None else expected_business_code
+    code=business_code_identity(ROOT,json.loads(args.resource_config.read_text())) if expected_business_code is None else expected_business_code
     manifest=load_corrected344_manifest(CURRENT_METHOD_SCOPE)
     science=dict(runtime_content_sha256=seed['runtime_content_sha256'],
         feature_manifest_sha256=manifest['content_sha256'],replay_parameter_binding=seed['replay_parameter_binding'])
@@ -494,7 +494,7 @@ def run(args):
         stock_keys_sha256=preflight["stock_keys_sha256"], input_preflight_content_sha256=preflight["content_sha256"],
         scientific_identity=dict(runtime_content_sha256=preflight["runtime_content_sha256"],
             feature_manifest_sha256=manifest["content_sha256"], replay_parameter_binding=preflight["replay_parameter_binding"]),
-        business_code=business_code_identity(ROOT), selected_trial=preflight["selected_version"]["complete_process_sample"])
+        business_code=business_code_identity(ROOT,resources), selected_trial=preflight["selected_version"]["complete_process_sample"])
     if current:
         identity['overlap_days'] = getattr(args, 'overlap_days', 1)
     publisher = object_publication_settings(args)

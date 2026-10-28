@@ -163,7 +163,7 @@ def run(a):
         model_columns=[r['model_column'] for r in manifest['features']], resource_configs=resources,
         stock_keys_sha256=preflight['stock_keys_sha256'], scientific_identity=dict(
             runtime_content_sha256=preflight['runtime_content_sha256'], feature_manifest_sha256=manifest['content_sha256'],
-            replay_parameter_binding=binding), business_code=business_code_identity(ROOT),
+            replay_parameter_binding=binding), business_code=business_code_identity(ROOT, resources),
         selected_trial=selection['complete_process_sample'], overlap_days=d['overlap_days'],
         input_preflight_content_sha256=preflight['content_sha256'])
     store = ReceiptStore(work.output_root, work.hot_root, identity, manifest, publisher=object_publication_settings(work))

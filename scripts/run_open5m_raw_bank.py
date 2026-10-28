@@ -299,6 +299,11 @@ def run(args):
     effective = startup_record(cfg, args, runtime, registry, registry_path, specs, specs_path)
     from algobench.formal_pair_shard_execution import current_pair_shard_execution
     effective['production_pair_sharding'] = current_pair_shard_execution().metadata()
+    from algobench.formal_factor_native_execution import native_pair_metadata
+    from algobench.formal_pair_native import current_pair_native_execution
+    native_identity = native_pair_metadata(current_pair_native_execution())
+    if native_identity is not None:
+        effective['native_pair_engine'] = native_identity
     args.output_root.mkdir(parents=True, exist_ok=True)
     if args.preflight_only:
         write_control_json(args, args.output_root / "startup_preflight.json", effective)
@@ -313,6 +318,7 @@ def run(args):
         "range_priority_codes": effective.get("range_priority_codes", []),
         "pair_batch_workers": getattr(args, "pair_batch_workers", 1),
         "production_pair_sharding": effective['production_pair_sharding'],
+        **({'native_pair_engine':native_identity} if native_identity is not None else {}),
         "persist_f40_matching_cache": getattr(args, "persist_f40_matching_cache", True),
         "config_sha256": hashlib.sha256(args.config.read_bytes()).hexdigest(),
         "resolved_base_config": effective["base_config"],

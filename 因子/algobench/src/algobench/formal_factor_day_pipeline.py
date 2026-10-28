@@ -44,11 +44,15 @@ def collect_factor_days(args, identity, manifest, store, dates, *, admit, counte
         with factory(max_workers=settings.streaming_compute_workers_after_extraction) as executor:
             from snapshot.resource_ledger import ResourceLedger
             shard_config = identity['resource_configs'].get('production_pair_sharding', {})
+            from .formal_factor_native_execution import native_factor_settings, NativeFactorCompute
+            native, parent_bytes = native_factor_settings(identity['resource_configs'])
             ledger = (ResourceLedger(str(args.hot_root/'pair-resource-ledger'/uuid.uuid4().hex),
                 settings.streaming_compute_workers_after_extraction, settings.streaming_memory_budget_bytes)
-                if shard_config.get('enabled', False) else None)
-            shared = SharedCompute(executor, workers=settings.streaming_compute_workers_after_extraction,
-                memory_bytes=settings.streaming_memory_budget_bytes, resource_ledger=ledger)
+                if shard_config.get('enabled', False) or native.enabled else None)
+            compute_type = NativeFactorCompute if native.enabled else SharedCompute
+            shared = compute_type(executor, workers=settings.streaming_compute_workers_after_extraction,
+                memory_bytes=settings.streaming_memory_budget_bytes, resource_ledger=ledger,
+                **(dict(native_parent_bytes=parent_bytes) if native.enabled else {}))
             pipeline = CanonicalFactorPipeline(max_days=overlap_days, admission=shared)
             def collect(day, tail):
                 admit(day)

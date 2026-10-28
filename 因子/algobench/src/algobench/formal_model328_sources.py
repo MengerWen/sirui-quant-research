@@ -57,6 +57,8 @@ def resource_settings(resources):
     from .formal_workload_priority import HeavyStockPriority
     HeavyStockPriority(**resources.get('heavy_stock_priority', {}))
     shards = PairShardExecution(**resources.get('production_pair_sharding', {}))
+    from .formal_factor_native_execution import native_factor_settings
+    native_factor_settings(resources)
     if shards.enabled and pair_workers != 1:
         raise ValueError('production pair sharding and pair batch threads cannot share the same CPU reservation')
     if type(pair_workers) is not int or pair_workers not in (1, 3):
@@ -378,7 +380,12 @@ class ModelSources:
                         ledger=getattr(shared, 'resource_ledger', None))
                     if shards.enabled and shards.ledger is None:
                         raise ValueError('production pair sharding requires the shared day compute ledger')
-                    with pair_shard_execution(shards):
+                    from .formal_factor_native_execution import native_factor_settings
+                    from .formal_pair_native import pair_native_execution
+                    native, _ = native_factor_settings(self.resources, ledger=getattr(shared, 'resource_ledger', None))
+                    if native.enabled and native.ledger is None:
+                        raise ValueError('native factors require the shared day compute ledger')
+                    with pair_shard_execution(shards), pair_native_execution(native):
                         old_runner.main(argv, scheduler_factory=scheduler_factory, day_finalizer=finalize_auxiliary,
                             day_manifest_ready=start_order_audit, day_manifest_validated=validated_manifest)
                 except Exception as runner_error:
