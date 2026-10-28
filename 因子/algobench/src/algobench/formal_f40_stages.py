@@ -512,7 +512,7 @@ def _extract_f40_archive(manifest_path, manifest, root):
         raise ValueError("F40 source archive is incomplete")
 
 
-def write_f40_source(path: Path, replay: object, *, date: str, code: str, gap_supports_out=None) -> dict[str, object]:
+def write_f40_source(path: Path, replay: object, *, date: str, code: str, gap_supports_out=None, use_dictionary=True) -> dict[str, object]:
     lifecycle = replay.lifecycle
     canonical = getattr(replay, "canonical_events", None)
     trades = (_f40_passive_trade_frame(lifecycle, canonical) if canonical is not None
@@ -534,7 +534,7 @@ def write_f40_source(path: Path, replay: object, *, date: str, code: str, gap_su
     table = table.replace_schema_metadata({b"f40_source": json.dumps(identity, sort_keys=True).encode()})
     path.parent.mkdir(parents=True, exist_ok=True)
     staging = path.with_suffix(".pending")
-    pq.write_table(table, staging, compression="zstd", use_dictionary=True)
+    pq.write_table(table, staging, compression="zstd", use_dictionary=use_dictionary)
     staging.replace(path)
     return {**identity, "file": path.name, "sha256": file_sha256(path), "bytes": path.stat().st_size,
             "orders": len(orders), "passive_trades": len(trades)}

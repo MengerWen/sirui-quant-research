@@ -305,7 +305,7 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
     source = None
     mark=time.process_time()
     if f40_source_path is not None:
-        source = write_f40_source(Path(f40_source_path), artifacts, date=quote.date, code=quote.code)
+        source = write_f40_source(Path(f40_source_path), artifacts, date=quote.date, code=quote.code, use_dictionary=False)
     component_cpu['f40_source']=time.process_time()-mark
     mark=time.process_time()
     lineage = observed_replay_lineage(artifacts.event_prestate,

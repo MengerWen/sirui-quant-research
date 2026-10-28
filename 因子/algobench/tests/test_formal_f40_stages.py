@@ -31,8 +31,9 @@ def write_source(root):
     return path, receipt
 
 
+@pytest.mark.parametrize('use_dictionary',[False,True])
 @pytest.mark.parametrize('empty_trades', [False, True])
-def test_fact_and_prepared_readers_preserve_sparse_column_types(tmp_path, empty_trades):
+def test_fact_and_prepared_readers_preserve_sparse_column_types(tmp_path, empty_trades,use_dictionary):
     import algobench.formal_f40_stages as module
     lifecycle = lifecycle_case()
     if empty_trades:
@@ -40,7 +41,7 @@ def test_fact_and_prepared_readers_preserve_sparse_column_types(tmp_path, empty_
     replay = SimpleNamespace(lifecycle=lifecycle, canonical_events=None,
         quote_tick_metadata=SimpleNamespace(raw_units_per_tick=1.))
     source_path = tmp_path/'source.parquet'
-    source = module.write_f40_source(source_path, replay, date='2026-04-22', code='000001')
+    source = module.write_f40_source(source_path, replay, date='2026-04-22', code='000001',use_dictionary=use_dictionary)
     parameters = StructuralCalibrationParameters()
     prepared_path = tmp_path/'prepared.parquet'
     prepared = module.prepare_f40_source((source_path, source, parameters, prepared_path))
