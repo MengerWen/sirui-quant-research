@@ -586,6 +586,22 @@ class RawDaySlice:
 
         return self._parent_retained_bytes_current
 
+    def _take_table_day(self,table,raw):
+        """Transfer a measured single-table owner without rescanning its rows."""
+        if (raw is self or raw.plan.date!=self.plan.date or raw.plan.codes!=self.plan.codes
+                or raw.plan.tables!=(table,) or raw._taken_codes or self._taken_codes
+                or self.table_frames.get(table) or any(frames for name,frames in raw.table_frames.items() if name!=table)):
+            raise ValueError('table-day transfer requires independent untouched owners of the same stock universe')
+        self.table_frames[table]=raw.table_frames.pop(table,{})
+        for code,value in raw._retained_bytes_by_code.items():
+            self._retained_bytes_by_code[code]=self._retained_bytes_by_code.get(code,0)+value
+        self._parent_retained_bytes_current+=raw._parent_retained_bytes_current
+        self._retained_accounting_measured_frame_count+=raw._retained_accounting_measured_frame_count
+        self._retained_accounting_seconds+=raw._retained_accounting_seconds
+        raw._retained_bytes_by_code={}
+        raw._parent_retained_bytes_current=raw._retained_accounting_measured_frame_count=0
+        raw._retained_accounting_seconds=0.
+
     def debug_recompute_parent_retained_bytes(self) -> int:
         """Fully rescan retained frames for tests and explicit diagnostics only."""
 
@@ -644,13 +660,16 @@ def load_raw_day(
                 with callback_lock:observations.append(value)
             raw=load_raw_day(single,backend=backend,popen_factory=popen_factory,
                 arrow_threads=arrow_threads,telemetry_sink=record,peak_rss_reader=peak_rss_reader)
-            return table,raw.table_frames[table]
+            return table,raw
         with ThreadPoolExecutor(max_workers=min(3,len(plan.tables)),thread_name_prefix='table-pages') as executor:
-            for table,frames in executor.map(collect,plan.tables):tables[table]=frames
+            loaded=list(executor.map(collect,plan.tables))
+        combined=loaded[0][1]
+        combined.plan=plan
+        for table,raw in loaded[1:]:combined._take_table_day(table,raw)
         if telemetry_sink is not None:
             for value in sorted(observations,key=lambda row:plan.tables.index(row.table)):
                 telemetry_sink(value)
-        return RawDaySlice(plan=plan,table_frames=tables)
+        return combined
     if plan.code_range_page_size is not None:
         if retries:
             raise ValueError("code-range plans do not retry partial days")

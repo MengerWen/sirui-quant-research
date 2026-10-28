@@ -1042,11 +1042,14 @@ def test_independent_table_pages_keep_complete_stock_rows_and_publish_only_compl
     raw=load_raw_day(plan,telemetry_sink=telemetry.append)
     assert raw.codes==codes and [row.table for row in telemetry]==['order','trade','cancel']
     assert raw.parent_retained_bytes()==raw.debug_recompute_parent_retained_bytes()
+    assert raw.retained_accounting_measured_frame_count==len(codes)*len(plan.tables)
     for table in plan.tables:
         covered=[code for name,page in calls if name==table for code in page]
         assert covered==list(codes)
         for code in codes:assert raw.table_frames[table][code].seq.tolist()==[2**54+3,2**54+1]
     assert sum(name=='order' for name,_ in calls)>sum(name=='trade' for name,_ in calls)
+    raw.take_code(codes[0])
+    assert raw.parent_retained_bytes()==raw.debug_recompute_parent_retained_bytes()
     with pytest.raises(ValueError,match='in-memory'):list(iter_raw_day_by_code(plan))
 
 
