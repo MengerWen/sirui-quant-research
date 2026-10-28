@@ -277,6 +277,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     if birth_pre.empty:
         birth_pre = pd.DataFrame(columns=pre.columns)
     birth_post = None if kernel_projection else birth_pre.copy()
+    if kernel_projection:
+        pre = pre.loc[pre.event_leg.isin(('order', 'cancel'))].reset_index(drop=True)
     residual=initial.loc[initial.has_add]
     residual_ids=set(residual.order_id.to_numpy(np.int64))
     residual_post_sequences=dict(zip(residual.last_initial_seq.to_numpy(np.int64),
@@ -384,8 +386,6 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         lifecycle['submit_ts']=to_datetime(aligned.first_time.to_numpy())
         lifecycle['fill_ratio'] = lifecycle.traded_qty/lifecycle.submit_qty
         lifecycle['cancel_ratio'] = lifecycle.cancelled_qty/lifecycle.submit_qty
-        if kernel_projection:
-            public_pre = public_pre.loc[public_pre.event_leg.isin(('order', 'cancel'))].reset_index(drop=True)
         public_pre['price_tick'] = public_pre.price_tick.astype(float)
         locations=mapped_facts.index.get_indexer(public_pre.action_order_id)
         if np.any(locations<0):
