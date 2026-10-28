@@ -12,6 +12,26 @@ import run_sse_public340_calibration as job
 from algobench.formal_calibration_quantiles import reduce_stock_day
 
 
+@pytest.mark.parametrize('native', [False, True])
+def test_anchor_uses_formal_native_budget_and_preserves_reference_configuration(tmp_path, monkeypatch, native):
+    import benchmark_sse_h2_h3_speed as benchmark
+    for name in ('OUTPUT', 'CONTROL', 'HOT'):
+        monkeypatch.setattr(benchmark, name, tmp_path/name)
+    args=SimpleNamespace(expected_revision='revision',pair_native_build=Path('BUILD.json') if native else None,
+        pair_native_threads=4)
+    settings=benchmark.anchor_configuration(args,'anchor','2026-06-30',tmp_path/'engineering','a'*64)
+    assert settings.timing_only and settings.dates==['2026-06-30']
+    assert settings.engineering_kernel_sha256=='a'*64
+    if native:
+        assert settings.overlap_days==3 and settings.batch_input_identities and settings.sql_limit==3
+        assert settings.pair_native_build==Path('BUILD.json') and settings.pair_native_threads==4
+        assert settings.resource_ledger.workers==16 and settings.resource_ledger.memory_bytes==64*1024**3
+        assert settings.resource_ledger.snapshot()['active_slots']==0
+    else:
+        assert settings.overlap_days==1 and settings.pair_native_build is None
+        assert not hasattr(settings,'resource_ledger')
+
+
 def test_native_three_day_schedule_keeps_explicit_shared_configuration():
     base=['--output','output','--control','control','--hot','hot','--expected-revision','revision',
         '--pair-native-build','BUILD.json']

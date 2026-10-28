@@ -329,6 +329,20 @@ def proportional_backtest(proxies,observed):
         maximum_absolute_relative_error=max(abs(value) for value in errors))
 
 
+def anchor_configuration(args, target, day, engineering, research_sha):
+    options=['--output',str(OUTPUT/target),'--control',str(CONTROL/target),
+        '--hot',str(HOT/target),'--expected-revision',args.expected_revision,'--timing-only','--dates',day,
+        '--engineering-kernel',str(engineering/'summary.json'),'--engineering-kernel-sha256',research_sha]
+    if args.pair_native_build is not None:
+        options.extend(['--pair-native-build',str(args.pair_native_build),'--pair-native-threads',str(args.pair_native_threads),
+            '--overlap-days','3','--batch-input-identities','--sql-limit','3'])
+    settings=calibration_args(options)
+    if args.pair_native_build is not None:
+        from snapshot.resource_ledger import ResourceLedger
+        settings.resource_ledger=ResourceLedger(str(settings.hot/'anchor-resource-ledger'),16,64*1024**3)
+    return settings
+
+
 def anchor(args):
     import gc
     import run_sse_public340_calibration as job
@@ -352,9 +366,7 @@ def anchor(args):
         raise ValueError('independent public-order reference identity differs')
     target=args.candidate or 'anchor-r01'
     day='2026-06-30'
-    settings=calibration_args(['--output',str(OUTPUT/target),'--control',str(CONTROL/target),
-        '--hot',str(HOT/target),'--expected-revision',args.expected_revision,'--timing-only','--dates',day,
-        '--engineering-kernel',str(engineering/'summary.json'),'--engineering-kernel-sha256',research_sha])
+    settings=anchor_configuration(args,target,day,engineering,research_sha)
     campaign=Calibration(settings)
     dates,members,catalog=campaign.references()
     campaign.publish('admission.json',campaign.capacity())
@@ -438,18 +450,25 @@ def anchor(args):
         heavy=sorted(codes,key=lambda code:(-weights[code],code))[:7]
         job.STATE.update(phase='structural',scales=research['pilot_scales'],hot=settings.hot/'heavy-baseline')
         job.STATE['hot'].mkdir(parents=True,exist_ok=True)
-        rows,timing=job.adapter.pool_run(job.measured_stock_worker,heavy,budget=600,max_workers=16)
+        ledger=getattr(settings,'resource_ledger',None)
+        if ledger is None:
+            rows,timing=job.adapter.pool_run(job.measured_stock_worker,heavy,budget=600,max_workers=16)
+        else:
+            with job.ProcessPoolExecutor(max_workers=16,mp_context=job.multiprocessing.get_context('fork')) as pool:
+                rows,timing=job.adapter.pool_run(job.measured_stock_worker,heavy,budget=600,max_workers=16,
+                    executor=job.StockExecutor(pool,ledger))
         job.validate_stock_rows(rows,heavy)
         fields=('code','status','rows','input_identity','events','orders','support_identity','variant_identity','censoring','special_positive_gap_edges','f40_source')
         science=[{key:row[key] for key in fields if key in row} for row in sorted(rows,key=lambda row:row['code'])]
         records=[dict(workers=16,order=heavy,science=science,timing=timing,
             worker_profile={name:sum(row.get(name,0) for row in rows) for name in
                 ('cpu_seconds','normalize_seconds','public_input_seconds','structural_collect_seconds','d9_seconds')})]
-        proof=job.check_day_determinism(heavy,rows)
+        proof=job.check_day_determinism(heavy,rows,ledger)
         records.extend(proof['checks'])
         evidence=signed(dict(passed=True,date=day,revision=args.expected_revision,stocks=2296,
             five_kernel_reference_sha256=original_sha,independent_order_reference_sha256=research_sha,
             all_physical_order_supports_compared=True,heavy_codes=heavy,heavy_checks=records,
+            pair_native_execution=campaign.native_identity(),resource_ledger=None if ledger is None else ledger.snapshot(),
             raw_persistent_files=0,intended_use='correctness_and_component_timing_only'))
         campaign.publish('ANCHOR.json',evidence)
         print(json.dumps({key:value for key,value in evidence.items() if key!='heavy_checks'}),flush=True)
@@ -646,9 +665,13 @@ def main(argv=None):
     parser.add_argument('--dates',nargs='+')
     parser.add_argument('--baseline')
     parser.add_argument('--candidate')
+    parser.add_argument('--pair-native-build',type=Path)
+    parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)
     parser.add_argument('--response-block-size',type=int,choices=(1024,8192,65536),default=65536)
     parser.add_argument('--response-time-bucket-ns',type=int,choices=(250_000_000,1_000_000_000,3_110_000_000),default=250_000_000)
     args=parser.parse_args(argv)
+    if args.pair_native_build is not None and args.mode!='anchor':
+        parser.error('native build selection is restricted to the correctness anchor')
     if args.sql_series is not None and (not args.sql_series or any(c not in 'abcdefghijklmnopqrstuvwxyz0123456789-' for c in args.sql_series)):
         parser.error('SQL series must use lowercase letters, digits and hyphens')
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=args.expected_revision:
