@@ -1,0 +1,250 @@
+{
+  "status": "unaccepted",
+  "error": null,
+  "bytes": 7006032,
+  "revision": "8084f15c108c844115b44e960d1082d83dcd8788",
+  "modes": {
+    "python": {
+      "timing": {
+        "wall_seconds": 30.37165672890842,
+        "cpu_seconds": 30.394739473,
+        "scope_cpu_seconds": 30.396613000000002,
+        "memory_peak_bytes": 4086214656,
+        "memory_current_bytes": 3819245568
+      },
+      "pair_timing": {
+        "wall_seconds": 11.864198645576835,
+        "cpu_seconds": 11.863314106,
+        "scope_cpu_seconds": 11.863115999999998,
+        "memory_peak_bytes": 3832958976,
+        "memory_current_bytes": 2814210048
+      },
+      "factors": 346,
+      "derived_bytes": 22083382
+    },
+    "native": {
+      "timing": {
+        "wall_seconds": 32.5977977514267,
+        "cpu_seconds": 32.640240155,
+        "scope_cpu_seconds": 32.642359000000006,
+        "memory_peak_bytes": 6470688768,
+        "memory_current_bytes": 5887250432
+      },
+      "pair_timing": {
+        "wall_seconds": 14.067119151353836,
+        "cpu_seconds": 14.065755383000003,
+        "scope_cpu_seconds": 14.065640000000002,
+        "memory_peak_bytes": 6470688768,
+        "memory_current_bytes": 5519253504
+      },
+      "factors": 346,
+      "derived_bytes": 44629064
+    }
+  },
+  "comparisons": [
+    {
+      "name": "scientific_candidate_counts",
+      "passed": true,
+      "status": "passed",
+      "rows": 1,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 0,
+      "max_relative": 0.0
+    },
+    {
+      "name": "formal_output",
+      "passed": false,
+      "status": "defect",
+      "rows": 1,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 131,
+      "max_relative": 0.005666310872200266
+    }
+  ],
+  "derived": [
+    {
+      "name": "response_template_winners",
+      "passed": true,
+      "status": "passed",
+      "rows": 364487,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 0,
+      "max_relative": 0.0
+    },
+    {
+      "name": "raw_consensus_orders",
+      "passed": false,
+      "status": "defect",
+      "rows": 407345,
+      "schema": 0,
+      "discrete": 1202,
+      "floats": 1204,
+      "max_relative": 1.0
+    },
+    {
+      "name": "f40_matching_edges",
+      "passed": true,
+      "status": "passed",
+      "rows": 25345,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 0,
+      "max_relative": 1.3591309351978395e-16
+    },
+    {
+      "name": "f63_scale_comparison",
+      "passed": false,
+      "status": "defect",
+      "rows": 81469,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 263,
+      "max_relative": 0.9703992956060893
+    },
+    {
+      "name": "order_audit_summary",
+      "sample_readback_passed": true,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 0,
+      "max_relative": 0
+    }
+  ],
+  "counterfactual_derived": [],
+  "counterfactual_passed": null,
+  "counterfactual_error": "'PreparedRawBankAudit' object has no attribute 'copy'",
+  "auxiliary": [
+    {
+      "name": "auxiliary/cancel_buy",
+      "passed": true,
+      "rows": 1,
+      "columns": 26
+    },
+    {
+      "name": "auxiliary/cancel_sell",
+      "passed": true,
+      "rows": 1,
+      "columns": 26
+    },
+    {
+      "name": "auxiliary/depth",
+      "passed": true,
+      "rows": 1,
+      "columns": 26
+    },
+    {
+      "name": "auxiliary_audits/cancel_buy",
+      "passed": true,
+      "rows": 1,
+      "columns": 16
+    },
+    {
+      "name": "auxiliary_audits/cancel_sell",
+      "passed": true,
+      "rows": 1,
+      "columns": 16
+    },
+    {
+      "name": "auxiliary_audits/depth",
+      "passed": true,
+      "rows": 1,
+      "columns": 107
+    }
+  ],
+  "ledger": {
+    "workers": 16,
+    "memory_budget_bytes": 85899345920,
+    "leases": {},
+    "peak_slots": 1,
+    "peak_reserved_bytes": 19032385536,
+    "active_slots": 0,
+    "reserved_bytes": 0
+  },
+  "boundaries": {
+    "downstream_formal": [
+      "name",
+      "schema_version",
+      "rtol",
+      "median_policy",
+      "passed",
+      "status",
+      "rows",
+      "columns",
+      "schema_differences",
+      "discrete_differences",
+      "boundary_flips",
+      "float_differences",
+      "discrete_identities"
+    ],
+    "response": [
+      "schema_version",
+      "boundary_flips",
+      "defects",
+      "review_required",
+      "all_cross_scores_near_ties"
+    ],
+    "bbo": [
+      "schema_version",
+      "graphs",
+      "diagnostic_capture",
+      "boundary_flips",
+      "defects",
+      "review_required",
+      "source_cross_score_pending",
+      "all_objective_margins_near_ties"
+    ],
+    "counterfactual_error": "<class 'str'>"
+  },
+  "guard": {
+    "exit_code": 1,
+    "guard_error": null,
+    "business_command_timing": {
+      "active_wall_seconds": 94.03233010321856,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wangly/src/sirui-quant-research/scripts/benchmark_szse_native_integration.py",
+        "--runtime",
+        "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+        "--resource-config",
+        "/home/wangly/src/sirui-quant-research/因子/algobench/configs/szse_model328_resources_native_candidate_v1.json",
+        "--expected-revision",
+        "8084f15c108c844115b44e960d1082d83dcd8788",
+        "--date",
+        "2026-03-19",
+        "--code",
+        "300164",
+        "--output",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r03/receipt.json",
+        "--hot",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r03",
+        "--native-threads",
+        "1"
+      ],
+      "end_epoch": 1793154569.6537483,
+      "exit_code": 1,
+      "raw_wall_seconds": 94.03231131285429,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1793154475.6214347
+    },
+    "resource_usage": {
+      "average_effective_cores": 0.9981265663204155,
+      "cpu_system_seconds": 5.211863,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 93.983195,
+      "cpu_user_seconds": 88.771333,
+      "io_read_bytes": 44638208,
+      "io_read_operations": 21398,
+      "io_write_bytes": 8192,
+      "io_write_operations": 15002,
+      "memory_current_end_bytes": 74170368,
+      "memory_peak_bytes": 6470688768,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 94.15959675982594
+    }
+  },
+  "native_same_version_bits_equal_1_vs_16": true
+}

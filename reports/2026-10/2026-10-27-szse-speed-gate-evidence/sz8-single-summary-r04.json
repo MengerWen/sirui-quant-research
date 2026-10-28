@@ -1,0 +1,298 @@
+{
+  "status": "unaccepted",
+  "error": null,
+  "bytes": 9819040,
+  "revision": "a3bbe9a6de94899fd5624d4ccc93f56bd8b70099",
+  "modes": {
+    "python": {
+      "timing": {
+        "wall_seconds": 30.09718549437821,
+        "cpu_seconds": 30.109558469000003,
+        "scope_cpu_seconds": 30.110999999999997,
+        "memory_peak_bytes": 4111249408,
+        "memory_current_bytes": 3798511616
+      },
+      "pair_timing": {
+        "wall_seconds": 11.77006976865232,
+        "cpu_seconds": 11.769088775999998,
+        "scope_cpu_seconds": 11.769015000000001,
+        "memory_peak_bytes": 3827007488,
+        "memory_current_bytes": 2788798464
+      },
+      "factors": 346,
+      "derived_bytes": 22083388
+    },
+    "native": {
+      "timing": {
+        "wall_seconds": 27.131193855777383,
+        "cpu_seconds": 35.016686091,
+        "scope_cpu_seconds": 35.019484000000006,
+        "memory_peak_bytes": 7552184320,
+        "memory_current_bytes": 6979993600
+      },
+      "pair_timing": {
+        "wall_seconds": 8.681541671976447,
+        "cpu_seconds": 16.526786539999996,
+        "scope_cpu_seconds": 16.527364999999996,
+        "memory_peak_bytes": 7552184320,
+        "memory_current_bytes": 6658879488
+      },
+      "factors": 346,
+      "derived_bytes": 44629029
+    }
+  },
+  "comparisons": [
+    {
+      "name": "scientific_candidate_counts",
+      "passed": true,
+      "status": "passed",
+      "rows": 1,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 0,
+      "max_relative": 0.0
+    },
+    {
+      "name": "formal_output",
+      "passed": false,
+      "status": "defect",
+      "rows": 1,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 131,
+      "max_relative": 0.005666310872200266
+    }
+  ],
+  "derived": [
+    {
+      "name": "response_template_winners",
+      "passed": true,
+      "status": "passed",
+      "rows": 364487,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 0,
+      "max_relative": 0.0
+    },
+    {
+      "name": "raw_consensus_orders",
+      "passed": false,
+      "status": "defect",
+      "rows": 407345,
+      "schema": 0,
+      "discrete": 1202,
+      "floats": 1204,
+      "max_relative": 1.0
+    },
+    {
+      "name": "f40_matching_edges",
+      "passed": true,
+      "status": "passed",
+      "rows": 25345,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 0,
+      "max_relative": 1.3591309351978395e-16
+    },
+    {
+      "name": "f63_scale_comparison",
+      "passed": false,
+      "status": "defect",
+      "rows": 81469,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 263,
+      "max_relative": 0.9703992956060893
+    },
+    {
+      "name": "order_audit_summary",
+      "sample_readback_passed": true,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 0,
+      "max_relative": 0
+    }
+  ],
+  "counterfactual_derived": [
+    {
+      "name": "response_template_winners",
+      "passed": true,
+      "status": "passed",
+      "rows": 364487,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 0,
+      "max_relative": 0.0,
+      "boundary_flips": 0
+    },
+    {
+      "name": "raw_consensus_orders",
+      "passed": false,
+      "status": "review_required",
+      "rows": 407345,
+      "schema": 0,
+      "discrete": 788,
+      "floats": 0,
+      "max_relative": 2.7886422556076733e-16,
+      "boundary_flips": 788
+    },
+    {
+      "name": "f40_matching_edges",
+      "passed": true,
+      "status": "passed",
+      "rows": 25345,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 0,
+      "max_relative": 1.3591309351978395e-16,
+      "boundary_flips": 0
+    },
+    {
+      "name": "f63_scale_comparison",
+      "passed": true,
+      "status": "passed",
+      "rows": 81469,
+      "schema": 0,
+      "discrete": 0,
+      "floats": 0,
+      "max_relative": 2.553384718694862e-16,
+      "boundary_flips": 0
+    }
+  ],
+  "counterfactual_passed": true,
+  "counterfactual_error": null,
+  "auxiliary": [
+    {
+      "name": "auxiliary/cancel_buy",
+      "passed": true,
+      "rows": 1,
+      "columns": 26
+    },
+    {
+      "name": "auxiliary/cancel_sell",
+      "passed": true,
+      "rows": 1,
+      "columns": 26
+    },
+    {
+      "name": "auxiliary/depth",
+      "passed": true,
+      "rows": 1,
+      "columns": 26
+    },
+    {
+      "name": "auxiliary_audits/cancel_buy",
+      "passed": true,
+      "rows": 1,
+      "columns": 16
+    },
+    {
+      "name": "auxiliary_audits/cancel_sell",
+      "passed": true,
+      "rows": 1,
+      "columns": 16
+    },
+    {
+      "name": "auxiliary_audits/depth",
+      "passed": true,
+      "rows": 1,
+      "columns": 107
+    }
+  ],
+  "ledger": {
+    "workers": 16,
+    "memory_budget_bytes": 85899345920,
+    "leases": {},
+    "peak_slots": 16,
+    "peak_reserved_bytes": 35138512896,
+    "active_slots": 0,
+    "reserved_bytes": 0
+  },
+  "boundaries": {
+    "downstream_formal": [
+      "name",
+      "schema_version",
+      "rtol",
+      "median_policy",
+      "passed",
+      "status",
+      "rows",
+      "columns",
+      "schema_differences",
+      "discrete_differences",
+      "boundary_flips",
+      "float_differences",
+      "discrete_identities"
+    ],
+    "response": [
+      "schema_version",
+      "boundary_flips",
+      "defects",
+      "review_required",
+      "all_cross_scores_near_ties"
+    ],
+    "bbo": [
+      "schema_version",
+      "graphs",
+      "diagnostic_capture",
+      "boundary_flips",
+      "defects",
+      "review_required",
+      "source_cross_score_pending",
+      "all_objective_margins_near_ties"
+    ],
+    "counterfactual": [
+      "timing",
+      "comparison"
+    ]
+  },
+  "guard": {
+    "exit_code": 1,
+    "guard_error": null,
+    "business_command_timing": {
+      "active_wall_seconds": 91.49080965481699,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wangly/src/sirui-quant-research/scripts/benchmark_szse_native_integration.py",
+        "--runtime",
+        "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+        "--resource-config",
+        "/home/wangly/src/sirui-quant-research/因子/algobench/configs/szse_model328_resources_native_candidate_v1.json",
+        "--expected-revision",
+        "a3bbe9a6de94899fd5624d4ccc93f56bd8b70099",
+        "--date",
+        "2026-03-19",
+        "--code",
+        "300164",
+        "--output",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r04/receipt.json",
+        "--hot",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r04",
+        "--native-threads",
+        "16"
+      ],
+      "end_epoch": 1793154874.374138,
+      "exit_code": 1,
+      "raw_wall_seconds": 91.4907911028713,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1793154782.883345
+    },
+    "resource_usage": {
+      "average_effective_cores": 1.083336222131288,
+      "cpu_system_seconds": 4.938728,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 99.282063,
+      "cpu_user_seconds": 94.343335,
+      "io_read_bytes": 44679168,
+      "io_read_operations": 21426,
+      "io_write_bytes": 8192,
+      "io_write_operations": 19506,
+      "memory_current_end_bytes": 102072320,
+      "memory_peak_bytes": 7552184320,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 91.64473685249686
+    }
+  },
+  "native_same_version_bits_equal_1_vs_16": true
+}

@@ -1,0 +1,203 @@
+{
+  "cost": {
+    "schema_version": "szse-sz8-stage-cost-v1",
+    "guards": [
+      {
+        "label": "sz8-native-build-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-native-build-r01_20261028T015719Z_23a751b5be11414aa10da69b92140a9d.json",
+        "sha256": "a2bed2a49de290126b2819983cd4d6516f439c1b008fecb79be41e4c8fc7fada",
+        "exit_code": 0,
+        "active_wall_seconds": 4.241380218416452,
+        "cpu_seconds": 4.22906,
+        "peak_bytes": 346152960,
+        "revision": "f67d643dd642b95b9a077f2303c549a921d0bc27"
+      },
+      {
+        "label": "sz8-linux-unit-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-linux-unit-r01_20261028T021025Z_200acd71da724b6dbf64075fcaef43f0.json",
+        "sha256": "003828c7a5f99c643bd7ed2cde0f32a07885e278914dc95d04d142190c86bb2c",
+        "exit_code": 0,
+        "active_wall_seconds": 17.484411047771573,
+        "cpu_seconds": 17.579857,
+        "peak_bytes": 460861440,
+        "revision": "adcaae70f928db4e9d4b3ee302a25bfb8c65753c"
+      },
+      {
+        "label": "sz8-reader-unit-r02",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-reader-unit-r02_20261028T021948Z_e761119fc1154485aa04b2582c534ab7.json",
+        "sha256": "e3e6250d02af133b72a70144eef2cac42beacdb79b3b2a74d6f188c49460e159",
+        "exit_code": 0,
+        "active_wall_seconds": 7.25633049942553,
+        "cpu_seconds": 7.410488,
+        "peak_bytes": 213553152,
+        "revision": "fbf1c2a1c054d4e2685a8bc24bbe41f12473f820"
+      },
+      {
+        "label": "sz8-audit-unit-r03",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-audit-unit-r03_20261028T022754Z_1a048b5c551441d8ad05623ff0d3b451.json",
+        "sha256": "9795c37767f920eb9833332d289f5d82e8985097dadf5149b42538e82eb1c1bd",
+        "exit_code": 0,
+        "active_wall_seconds": 0.8691907934844494,
+        "cpu_seconds": 0.869117,
+        "peak_bytes": 140390400,
+        "revision": "8084f15c108c844115b44e960d1082d83dcd8788"
+      },
+      {
+        "label": "sz8-audit-unit-r04",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-audit-unit-r04_20261028T023301Z_a8bc58d5ef924ce0bcb23c61275c91a4.json",
+        "sha256": "fb3d7f7da8b21bf3e1b7e69b606505656d90b5685da2cb8ad670fabfa8d9a689",
+        "exit_code": 0,
+        "active_wall_seconds": 0.9416527040302753,
+        "cpu_seconds": 0.941718,
+        "peak_bytes": 140124160,
+        "revision": "a3bbe9a6de94899fd5624d4ccc93f56bd8b70099"
+      },
+      {
+        "label": "sz8-single-300164-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-single-300164-r01_20261028T021043Z_6a3a6896b97d47da9327381004415763.json",
+        "sha256": "884018a265f1a3763ec43a49f6483411c150df62a9948a9896114f0f8746aaea",
+        "exit_code": 1,
+        "active_wall_seconds": 86.21236908435822,
+        "cpu_seconds": 93.934972,
+        "peak_bytes": 7621734400,
+        "revision": "adcaae70f928db4e9d4b3ee302a25bfb8c65753c"
+      },
+      {
+        "label": "sz8-single-300164-r02",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-single-300164-r02_20261028T021956Z_2dc8cc59e2884891a71d7996c127708c.json",
+        "sha256": "9048e212d6165d9bca300128f0e82f84fcdfdb0273b928dfc4295633078361a8",
+        "exit_code": 1,
+        "active_wall_seconds": 86.41914264671504,
+        "cpu_seconds": 93.723042,
+        "peak_bytes": 7572180992,
+        "revision": "fbf1c2a1c054d4e2685a8bc24bbe41f12473f820"
+      },
+      {
+        "label": "sz8-single-300164-r03",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-single-300164-r03_20261028T022755Z_f320df8998884513972fb0cd826db312.json",
+        "sha256": "70d5c78ccad87f21234fd6c72959eef4510b4b59aad7ed445f97734c9549e893",
+        "exit_code": 1,
+        "active_wall_seconds": 94.03233010321856,
+        "cpu_seconds": 93.983195,
+        "peak_bytes": 6470688768,
+        "revision": "8084f15c108c844115b44e960d1082d83dcd8788"
+      },
+      {
+        "label": "sz8-single-300164-r04",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-single-300164-r04_20261028T023302Z_eb38b78b958c488dbd6d4200635265f5.json",
+        "sha256": "d419a51f14706e61e29f78c153a04d39ccd8a6442b4e14d199591d6e5bfabe4a",
+        "exit_code": 1,
+        "active_wall_seconds": 91.49080965481699,
+        "cpu_seconds": 99.282063,
+        "peak_bytes": 7552184320,
+        "revision": "a3bbe9a6de94899fd5624d4ccc93f56bd8b70099"
+      },
+      {
+        "label": "sz8-review-archive-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-review-archive-r01_20261028T023847Z_f54e3f95bf8a4b08ab05ff46526f5ac0.json",
+        "sha256": "9a34fd67f79a656e388bad470545724693e61b72da270aec0ae3bd536467e65c",
+        "exit_code": 0,
+        "active_wall_seconds": 16.962675727903843,
+        "cpu_seconds": 3.965274,
+        "peak_bytes": 668409856,
+        "revision": "a3bbe9a6de94899fd5624d4ccc93f56bd8b70099"
+      }
+    ],
+    "active_wall_seconds": 405.9102924801409,
+    "cpu_seconds": 415.918786,
+    "nonzero_exit_guards": 4,
+    "boundary": "all stage guarded active command time, including incomplete and unaccepted comparisons; excludes queue and unguarded launcher admission failures"
+  },
+  "cleanup": {
+    "schema_version": "szse-sz8-duplicate-release-v1",
+    "removed_files": 24,
+    "logical_bytes": 132339408,
+    "allocated_bytes": 132390912,
+    "all_absent": true,
+    "references_preserved": true,
+    "archive": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/sz8-integration-review-r01",
+    "proof_sha256": "099e54e3a705c9c524156efd8e251e2c33fff691e02c2fb6463467dd9adfbdea"
+  },
+  "storage": {
+    "prefix": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/sz8-integration-review-r01/",
+    "objects": 64,
+    "files": 44,
+    "directory_markers": 20,
+    "bytes": 70579981,
+    "inventory_sha256": "428ccee572affb846ac9fc8d1bdc61279d1a13d9b57740e62a675ad9bdcc3cc2",
+    "all_uploads_readback_verified": true,
+    "capacity": {
+      "account": {
+        "name": "wangly",
+        "size": 277440977400,
+        "objects": 276587,
+        "objectHistogram": {
+          "BETWEEN_1024B_AND_1_MB": 114685,
+          "BETWEEN_1024_B_AND_64_KB": 81369,
+          "BETWEEN_10_MB_AND_64_MB": 5191,
+          "BETWEEN_128_MB_AND_512_MB": 130,
+          "BETWEEN_1_MB_AND_10_MB": 26794,
+          "BETWEEN_256_KB_AND_512_KB": 2609,
+          "BETWEEN_512_KB_AND_1_MB": 13222,
+          "BETWEEN_64_KB_AND_256_KB": 17485,
+          "BETWEEN_64_MB_AND_128_MB": 187,
+          "GREATER_THAN_512_MB": 3,
+          "LESS_THAN_1024_B": 129597
+        },
+        "objectsVersionsHistogram": {
+          "BETWEEN_1000_AND_10000": 0,
+          "BETWEEN_100_AND_1000": 0,
+          "BETWEEN_10_AND_100": 0,
+          "BETWEEN_2_AND_10": 0,
+          "GREATER_THAN_10000": 0,
+          "SINGLE_VERSION": 0,
+          "UNVERSIONED": 276587
+        },
+        "details": {
+          "versioning": false,
+          "versioningSuspended": false,
+          "locking": false,
+          "replication": false,
+          "tags": null,
+          "quota": {
+            "quota": 500000000000,
+            "size": 0,
+            "rate": 0,
+            "requests": 0,
+            "quotatype": "hard"
+          }
+        },
+        "prefixUsage": {
+          ".venvs": 5701454722,
+          ".venvs/": 0,
+          "_write_test": 0,
+          "build_snapshot_100ms.py": 16623,
+          "home": 0,
+          "home/": 0,
+          "outputs": 271721715642,
+          "outputs/": 0,
+          "read_day_parquet.py": 5896,
+          "scratch": 17784517,
+          "scratch/": 0
+        },
+        "created": "2026-07-13T10:39:32.326832512Z",
+        "access": {
+          "read": true,
+          "write": true
+        }
+      },
+      "reference": {
+        "path": "/home/wangly/src/sirui-quant-research/reports/2026-10/2026-10-26-factor-computation-evidence/z2-final-delivery-audit.json",
+        "sha256": "e6b88456f7e9b81bd9e0cce1c6cc7d611f621cb8977598a5ef064b9947e65fe1"
+      },
+      "conservative_bytes": 438388839695,
+      "quota_bytes": 500000000000,
+      "planned_peak_bytes": 487863676175,
+      "retained_envelope_bytes": 21474836480,
+      "control_bytes": 36391190,
+      "hot_bytes": 289504301,
+      "system_available_bytes": 3519836160
+    }
+  },
+  "server_revision": "a3bbe9a6de94899fd5624d4ccc93f56bd8b70099"
+}

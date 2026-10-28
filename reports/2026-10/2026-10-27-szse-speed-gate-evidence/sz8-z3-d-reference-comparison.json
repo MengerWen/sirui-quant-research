@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "rows": 1,
+  "columns": 346,
+  "differences": [],
+  "sample": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/z3-d-r04/complete_process_sample.json",
+  "sample_sha256": "b95589a192e28eaec18331c1669e8ca82d50378c7f8e4b9fdfdfd9c6eef62982",
+  "code": "300164",
+  "date": "2026-03-19",
+  "reference_rows": 2884,
+  "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb"
+}
