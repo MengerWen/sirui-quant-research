@@ -457,6 +457,11 @@ def build_aggressive_clusters(
     node_lifecycle = lifecycle.loc[:, [name for name in lifecycle.columns if name in {
         "date", "code", "order_id", "submit_seq", "submit_ts", "side", "submit_qty", "trade_events",
     }]]
+    if isinstance(lifecycle.order_id.dtype, np.dtype) and lifecycle.order_id.dtype.kind in "iu":
+        selected = np.fromiter((isinstance(value, list) and bool(value)
+            for value in lifecycle.trade_events), dtype=bool, count=len(lifecycle))
+        if not selected.all():
+            node_lifecycle = node_lifecycle.loc[selected]
     for row in node_lifecycle.itertuples(index=False):
         order_id = int(row.order_id)
         active_trades = [
