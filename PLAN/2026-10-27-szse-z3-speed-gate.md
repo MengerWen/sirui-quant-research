@@ -16,6 +16,10 @@
 
 ## 顺序与验收
 
+2026-10-29 的单股剖析将回放计划定位为后续候选：正式 matrix 消费者中两次 `ReplayPlan.from_tables` 占约 0.205/2.023 插桩墙钟秒，namedtuple 构造 60,333 次、时间迭代 105,416 次。候选复用 `szse_initial_processing`、`szse_visible_tables` 和全部原诊断，只把内部订单/分类映射的行对象改为按需物化；热路径的 `validate_replay_plan`、`observable_projection`、`_prepare_episodes`、`queue_evidence` 直接读取同一已生成列。旧按订单读取、迭代、items/values/get 仍通过唯一行物化入口取得原 pandas namedtuple，不另写分类、撮合或回放算法。整批 ndarray/时间列只驻内存，映射持有自有列快照，不把原始行或可还原输入落盘。
+
+技能清单已按全局、项目和插件位置核对；本次采用 architecture-designer 的成本/失败评核、codebase-design 的单一 interface 与真实调用点差分原则。视觉、文档排版和原型技能的输出流程不适用于这项内存数据表示调整。保留现行领域名词和 CONTEXT/decisions 布局；这是可回退的实现选择，不改变领域模型。先与强制物化的原记录路径比较全部计划字段、校验、投影、片段端点、价格与队列证据，再做当前三日及最终 B/C/D。若没有实测收益，保留原记录实现。
+
 1. 读取 Z2、Z3、取数与调度、生产配对分片原始报告及规约。核对本机共享 main、未提交修改、远端。检查 wangly 全部账户进程的 cmdline、父子关系、cwd、映射及 fd；无运行依赖后快进到已发布 main。记录默认环境和三个入口文件 SHA。
 2. 复用 `benchmark_corrected344_factors` 的 prepare/run/accept，分别生成 B（旧包/v1）、C（旧包/v3 显式对照）、D（T1 新包/v3）。全部完整四来源、发布和回读。使用当前默认资源；A 使用已核验的 r08 留存。用 `compare_factor_computation_panels.compare_abcd` 签收三条不变量。
 3. 在 r05 的 307 日记录与 601 日日包体积、Z2 输入行数上回测工作量代理。按分层选择最小日期集，包含 2026-03-19 和高分层；不计算 2024-12-30。区分总 CPU 预测误差与跨日调度利用率。长尾来自原始股票记录，小型确定性任务验证后日越过前日长尾。

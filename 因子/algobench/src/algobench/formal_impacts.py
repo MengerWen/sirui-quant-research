@@ -22,8 +22,16 @@ def queue_evidence(frame, replay_plan):
     """Project verified initial matching evidence at the factor boundary."""
     if replay_plan is None:
         return frame
-    initial = {oid: int(row.initial_quantity) for oid, row in replay_plan.orders.items()}
-    displayed = {oid: bool(row.has_visible_add) for oid, row in replay_plan.classifications.items()}
+    orders = getattr(replay_plan.orders, '_columnar_frame', None)
+    classes = getattr(replay_plan.classifications, '_columnar_frame', None)
+    if orders is not None and (orders.initial_quantity.dtype.kind not in 'iu' or orders.initial_quantity.isna().any()):
+        orders = None
+    if classes is not None and classes.has_visible_add.dtype != bool:
+        classes = None
+    initial = (dict(zip(orders.order_id.tolist(), orders.initial_quantity.tolist(), strict=True))
+        if orders is not None else {oid: int(row.initial_quantity) for oid, row in replay_plan.orders.items()})
+    displayed = (dict(zip(classes.order_id.tolist(), classes.has_visible_add.tolist(), strict=True))
+        if classes is not None else {oid: bool(row.has_visible_add) for oid, row in replay_plan.classifications.items()})
     result = frame.copy(deep=False)
     result.attrs = dict(frame.attrs)
     result['queue_initial_quantity'] = frame.action_order_id.map(initial).fillna(0).to_numpy(float)

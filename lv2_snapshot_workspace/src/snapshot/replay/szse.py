@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict, deque
+from collections.abc import Mapping, MutableMapping
 from dataclasses import dataclass, field
 from concurrent.futures import ThreadPoolExecutor
 
@@ -16,6 +17,73 @@ from ..events import datetime_series
 
 REPLAY_VERSION = 'szse-matching-episodes-v1'
 TEMPORAL_STATE_CONTRACT = 'post-event-hold-grid-lag-v1'
+
+
+class _PlanRows(MutableMapping):
+    """保留列快照；按订单读取时统一物化原 pandas 行记录。"""
+    def __init__(self, frame):
+        from threading import RLock
+        self._columnar_frame = pd.DataFrame(frame, copy=True)
+        self._records = None
+        self._lock = RLock()
+
+    def _materialize(self):
+        if self._records is not None:
+            return self._records
+        with self._lock:
+            if self._records is None:
+                self._records = {int(row.order_id): row
+                    for row in self._columnar_frame.itertuples(index=False)}
+            return self._records
+
+    def __getitem__(self, key):
+        return self._materialize()[key]
+
+    def __iter__(self):
+        return iter(self._materialize())
+
+    def __len__(self):
+        return len(self._records) if self._columnar_frame is None else len(self._columnar_frame)
+
+    def __setitem__(self, key, value):
+        with self._lock:
+            self._materialize()[key] = value
+            self._columnar_frame = None
+
+    def __delitem__(self, key):
+        with self._lock:
+            del self._materialize()[key]
+            self._columnar_frame = None
+
+    def keys(self):
+        return self._materialize().keys()
+
+    def values(self):
+        return self._materialize().values()
+
+    def items(self):
+        return self._materialize().items()
+
+    def copy(self):
+        return self._materialize().copy()
+
+    def popitem(self):
+        with self._lock:
+            value = self._materialize().popitem()
+            self._columnar_frame = None
+            return value
+
+    def __getstate__(self):
+        return (self._columnar_frame,
+            self._records if self._columnar_frame is None else None)
+
+    def __setstate__(self, state):
+        frame, records = state
+        if frame is not None:
+            self.__init__(frame)
+        else:
+            from threading import RLock
+            self._columnar_frame, self._records, self._lock = None, records, RLock()
 
 
 def replay_source_identity(events):
@@ -46,8 +114,8 @@ def replay_source_identity(events):
 
 @dataclass
 class ReplayPlan:
-    orders: dict
-    classifications: dict
+    orders: Mapping
+    classifications: Mapping
     diagnostics: dict
     market_prices: dict = field(default_factory=dict)
     closure_proofs: dict = field(default_factory=dict)
@@ -120,7 +188,7 @@ class ReplayPlan:
         initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
         unknown = initial.attrs['trade_messages_with_unknown_order_reference']
         if unknown:
-            return cls({int(r.order_id):r for r in initial.itertuples(index=False)}, {},
+            return cls(_PlanRows(initial), {},
                        dict(unknown_trade_references=unknown), source_identity=identity,
                        source_day=day, cutoff_exclusive=boundary)
         visible = szse_visible_tables(order, trade, cancel, day=day,
@@ -172,13 +240,14 @@ class ReplayPlan:
             & visible.classifications.order_id.isin(market_ids), ['order_id', 'resting_price_tick']]
         visible.diagnostics['resting_market_price_inference_mismatches']=sum(
             market_prices.get(int(oid),0)!=int(price) for oid,price in resting.itertuples(index=False,name=None))
-        result = cls({int(r.order_id):r for r in initial.itertuples(index=False)},
-            {int(r.order_id):r for r in visible.classifications.itertuples(index=False)},
+        result = cls(_PlanRows(initial), _PlanRows(visible.classifications),
             visible.diagnostics,market_prices, source_identity=identity,
             source_day=day, cutoff_exclusive=boundary, terminal_price_proofs=visible.terminal_price_proofs)
         if result.terminal_price_proofs:
-            released = sum(int(result.orders[oid].qty - result.orders[oid].initial_quantity)
-                for oid in result.terminal_price_proofs)
+            terminal_orders = initial.set_index('order_id').loc[list(result.terminal_price_proofs),
+                ['qty', 'initial_quantity']]
+            released = sum(int(quantity - initial_quantity) for quantity, initial_quantity
+                in terminal_orders.itertuples(index=False, name=None))
             result.closure_diagnostics = dict(terminal_price_closed=len(result.terminal_price_proofs),
                 terminal_released_quantity=released)
         return result

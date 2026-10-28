@@ -16,10 +16,21 @@ def observable_projection(plan, *, include_cutoff=False):
     """从已核验计划取得同一公开定义的稀疏投影，不改变原生事件身份。"""
     if plan is None or plan.diagnostics.get('cancel_classification') != OBSERVABLE_IMMEDIATE_RESIDUAL:
         return None
-    selected = [row for row in plan.classifications.values() if row.label == 'immediate_no_residual']
-    if include_cutoff:
-        selected.extend(row for row in plan.classifications.values()
-            if row.terminal_incomplete and row.label != 'immediate_no_residual')
+    frame = getattr(plan.classifications, '_columnar_frame', None)
+    if frame is not None and (frame.label.isna().any()
+            or include_cutoff and frame.terminal_incomplete.dtype != bool):
+        frame = None
+    if frame is not None:
+        immediate = frame.label.eq('immediate_no_residual')
+        parts = [frame.loc[immediate]]
+        if include_cutoff:
+            parts.append(frame.loc[frame.terminal_incomplete & ~immediate])
+        selected = list(pd.concat(parts, ignore_index=True).itertuples(index=False))
+    else:
+        selected = [row for row in plan.classifications.values() if row.label == 'immediate_no_residual']
+        if include_cutoff:
+            selected.extend(row for row in plan.classifications.values()
+                if row.terminal_incomplete and row.label != 'immediate_no_residual')
     if not selected:
         return None
     return dict(contract=OBSERVABLE_IMMEDIATE_RESIDUAL, source_identity=plan.source_identity,

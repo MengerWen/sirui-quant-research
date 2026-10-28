@@ -150,14 +150,28 @@ def validate_replay_plan(options, plan, *, events=None):
         raise ValueError("corrected replay has unknown order references")
     if plan.diagnostics.get('limit_price_violations', 0):
         raise ValueError('corrected replay has source limit_price violations')
-    if any(int(row.initial_quantity) > 0 and not row.initial_block_contiguous for row in plan.orders.values()):
+    orders = getattr(plan.orders, '_columnar_frame', None)
+    classes = getattr(plan.classifications, '_columnar_frame', None)
+    if orders is not None and (orders.initial_quantity.dtype.kind not in 'iu'
+            or orders.initial_quantity.isna().any() or orders.initial_block_contiguous.dtype != bool):
+        orders = None
+    if classes is not None and any(classes[name].dtype != bool
+            for name in ('uncertain', 'ambiguous', 'terminal_incomplete')):
+        classes = None
+    noncontiguous = (bool(((orders.initial_quantity > 0) & ~orders.initial_block_contiguous).any())
+        if orders is not None else
+        any(int(row.initial_quantity) > 0 and not row.initial_block_contiguous for row in plan.orders.values()))
+    if noncontiguous:
         raise ValueError("corrected replay has noncontiguous initial matching blocks")
-    unresolved = [row for row in plan.classifications.values() if row.uncertain or row.ambiguous]
+    unresolved = (bool((classes.uncertain | classes.ambiguous).any()) if classes is not None else
+        any(row.uncertain or row.ambiguous for row in plan.classifications.values()))
     if unresolved:
         raise ValueError("corrected replay has uncertain or ambiguous order types")
     if plan.diagnostics.get('resting_market_price_inference_mismatches', 0):
         raise ValueError("corrected replay has conflicting market-order resting prices")
-    if options.cutoff_truncation is None and any(row.terminal_incomplete for row in plan.classifications.values()):
+    incomplete = (bool(classes.terminal_incomplete.any()) if classes is not None else
+        any(row.terminal_incomplete for row in plan.classifications.values()))
+    if options.cutoff_truncation is None and incomplete:
         raise ValueError('corrected replay requires closure of every terminal matching block')
     if events is not None:
         from .szse import replay_source_identity
@@ -238,7 +252,12 @@ def attach_replay_metadata(frame, options, *, accelerated, plan=None):
             if options.cutoff_truncation is not None:
                 terminal_count = plan.closure_diagnostics.get('terminal_unclosed',
                     plan.diagnostics.get('terminal_incomplete'))
+                classes = getattr(plan.classifications, '_columnar_frame', None)
+                if classes is not None and classes.terminal_incomplete.dtype != bool:
+                    classes = None
                 rows = ([] if terminal_count == 0 else
+                    list(classes.loc[classes.terminal_incomplete].itertuples(index=False))
+                    if classes is not None else
                     [row for row in plan.classifications.values() if row.terminal_incomplete])
                 frame.attrs['cutoff_truncation_diagnostics'] = dict(
                     contract=options.cutoff_truncation, blocks=len(rows),

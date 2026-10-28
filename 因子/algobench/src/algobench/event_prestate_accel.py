@@ -914,15 +914,41 @@ def _prepare_episodes(events, order_ids, prices, options, plan, *, cutoff=None):
     validate_replay_plan(options, plan, events=events)
     sequence = events.seq.to_numpy(np.int64)
     opening_time = pd.Timestamp("09:30:00").time()
-    identities = tuple(plan.classifications)
+    classes = getattr(plan.classifications, '_columnar_frame', None)
+    orders = getattr(plan.orders, '_columnar_frame', None)
+    if orders is not None and (orders.initial_quantity.dtype.kind not in 'iu'
+            or orders.initial_quantity.isna().any()):
+        orders = None
+    if classes is not None and any(classes[name].dtype != bool
+            for name in ('terminal_incomplete', 'automatic')):
+        classes = None
+    identities = (classes.order_id.to_numpy(np.int64) if classes is not None else tuple(plan.classifications))
     try:
         slots = np.searchsorted(order_ids, np.asarray(identities, dtype=np.int64))
     except (TypeError, ValueError, OverflowError):
         slots = None
     identities_match = (slots is not None and np.all(slots < len(order_ids))
         and np.array_equal(order_ids[slots], np.asarray(identities, dtype=np.int64)))
-    for ordinal, (oid, classification) in enumerate(plan.classifications.items()):
-        order = plan.orders[oid]
+    if classes is not None and orders is not None:
+        order_positions = pd.Index(orders.order_id).get_indexer(identities)
+        if np.any(order_positions < 0):
+            raise KeyError(int(identities[np.flatnonzero(order_positions < 0)[0]]))
+        types = orders.ord_type.to_numpy()[order_positions]
+        quantities = orders.initial_quantity.to_numpy()[order_positions]
+        needs = ((types == 'L') & (quantities > 0)
+            | (types == 'M') & options.fix_c
+            | classes.terminal_incomplete.to_numpy() & (options.cutoff_truncation is not None))
+        from snapshot.events import datetime_series
+        times = datetime_series(orders.data_time).iloc[order_positions]
+        before_open = (times.dt.hour < 9) | ((times.dt.hour == 9) & (times.dt.minute < 30))
+        selected = np.flatnonzero(~before_open.to_numpy() & (needs if identities_match else True))
+        rows = zip(selected, identities[selected],
+            classes.iloc[selected].itertuples(index=False),
+            orders.iloc[order_positions[selected]].itertuples(index=False), strict=True)
+    else:
+        rows = ((ordinal, oid, classification, plan.orders[oid])
+            for ordinal, (oid, classification) in enumerate(plan.classifications.items()))
+    for ordinal, oid, classification, order in rows:
         cutoff_deferred = options.cutoff_truncation is not None and classification.terminal_incomplete
         limit_deferred = order.ord_type == "L" and int(order.initial_quantity) > 0
         market_deferred = order.ord_type == "M" and options.fix_c
