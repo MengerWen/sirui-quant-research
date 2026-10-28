@@ -70,6 +70,8 @@ SZ6 依据完整 P75 剖析实施：`build_order_context_matrix` 539.888 CPU 秒
 
 ## 容量与保留
 
+控制目录收尾日志按已结束轮次归档：只处理 `/home/wangly/.local/state/sirui/szse-z3-speed-20261027/` 中 `speed-columnar-r01`、`speed-early-extract-r01`、`speed-queue-reuse-r01` 各自的 `.log` 和 `-launcher.log` 六个普通文件，共 6,713,460 字节。三轮均已完成三日比较、签收和完整回读；其他运行、恢复输入、pstats、Linux 回归日志和结果保留。复用 `portable_snapshot`、`verify_archive`、`canonical`、`no_references` 与 `ObjectPublication`，先核对属主、无链接路径、guard 终态、当前引用及文件未增长，生成自包含的 manifest/RESTORE/tar.gz，再完成 S3 全字节回读和独立目录恢复。持久新增上限 4 MiB、热暂存 16 MiB、控制元数据 32 KiB，计入原 20 GiB / 8 GiB / 64 MiB 包络。原文件移除单独执行，执行前重查同一清单和引用；移除结果与归档回读凭证另存，未通过验证的文件继续保留。
+
 暖态单股测得：`_capture_exactness` 0.191 秒，其中 prestate/lifecycle 的已生成列哈希在 `adopt_observable_windows` 更换事件视图时被丢弃，随后重复规范编码。前态加速器在可见投影时按源行身份筛选已生成哈希，数量字段回到通用哈希；生命周期哈希已经基于投影构建。随后保留两份哈希，并逐次与无缓存身份核对。`_aggressive_cluster_statistics` 0.056 秒，单节点簇仍创建多个 NumPy 数组并求标准差；增加同一统计合同的单节点计算，边界、缺失、符号零对 NumPy 定义逐位核对。两项共享函数也覆盖沪市，验收保留原字段和身份，不修改分组或评分公式。
 
 热点诊断复用 `FormalPanelConsumer` 的 `_cached_engine` 和现有单股 cProfile 入口。选中的诊断股先加载同一只读引擎，再采样暖态计算，避免一次性 601 日冻结收据校验遮住日常热点；完整 guard 时钟仍包含准备工作。普通生产未开启 profile 时不调用准备钩子，沪深两市原计算路径保持相同。科学审计逐位比较复用 `frame_exactness_identity`，覆盖嵌套字典、dtype、缺失和浮点位；既有性能门默认身份格式不变，只有本轮速度比较显式选择严格身份。
