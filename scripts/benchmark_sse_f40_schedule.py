@@ -52,7 +52,7 @@ def main():
             progress_path=job.a.control/'f40-progress.json',workers=16,day_concurrency=args.days,
             stage_day_concurrency=dict(anchor=args.anchor_days),component_workers=1,process_context='fork',
             stage_measurements=measurements,resource_sample=scope_sample,
-            initial_parameters=StructuralCalibrationParameters(**prior['parameters']),input_cache_bytes=8*1024**3)
+            initial_parameters=StructuralCalibrationParameters(**prior['stages'][0]['input_parameters']),input_cache_bytes=8*1024**3)
     elapsed=active_monotonic()-start;cpu=scope_sample()['cpu_seconds']-before['cpu_seconds']
     assert same_bits(stages['parameters'],prior['parameters'])
     checks=0
