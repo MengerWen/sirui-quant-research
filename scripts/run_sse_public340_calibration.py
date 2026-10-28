@@ -125,6 +125,32 @@ def resource_lease(ledger, slots, memory_bytes=0):
         lease.release()
 
 
+def raw_day_limit(overlap_days):
+    return 16*1024**3//min(overlap_days,4)
+
+
+@contextmanager
+def raw_day_lease(budget,stop,maximum):
+    if budget is None:
+        yield None
+        return
+    while not budget.reserve(maximum):
+        if stop.is_set():raise RuntimeError('D7 stopped raw-memory admission')
+        time.sleep(.01)
+    reserved=maximum
+    def shrink(size):
+        nonlocal reserved
+        if type(size) is not int or not 0<=size<=reserved:
+            raise ValueError('retained raw bytes exceed their admitted maximum')
+        budget.release(reserved-size)
+        reserved=size
+    try:
+        if stop.is_set():raise RuntimeError('D7 stopped raw-memory admission')
+        yield shrink
+    finally:
+        budget.release(reserved)
+
+
 def ledger_channel_worker(channel):
     enabled=gc.isenabled()
     gc.disable()
@@ -159,10 +185,10 @@ class StockExecutor:
         self.pool.terminate_workers()
 
 
-def initialize_day_process(args,identity,catalog,scales,ledger_path,stop):
+def initialize_day_process(args,identity,catalog,scales,ledger_path,stop,raw_budget=None):
     global DAY_CONTEXT
     DAY_CONTEXT=dict(args=args,identity=identity,catalog=catalog,scales=scales,
-        ledger_path=ledger_path,stop=stop)
+        ledger_path=ledger_path,stop=stop,raw_budget=raw_budget)
 
 
 def ready_day_process():
@@ -202,7 +228,9 @@ def collect_day_process(task):
         budget=Budget(args.control/'query-budget'/phase/day)
         budget.value['XSHG'].update(max_queries=300,max_bytes=8_000_000_000)
         budget.install('sse-public340-'+phase+'-day')
-        return campaign.collect_day(phase,day,codes,ctx['catalog'],ctx['scales'])
+        with raw_day_lease(ctx.get('raw_budget'),ctx['stop'],raw_day_limit(args.overlap_days)) as resize:
+            args.raw_day_resize=resize
+            return campaign.collect_day(phase,day,codes,ctx['catalog'],ctx['scales'])
     except BaseException:
         ctx['stop'].set()
         raise
@@ -601,7 +629,8 @@ class Calibration:
                 f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency,borrow_sides=getattr(self.a,'f40_borrow_sides',False)),
                 structural_reduction_workers=self.a.structural_reduction_workers,
                 daily_schedule=dict(overlap_days=self.a.overlap_days,raw_memory_budget_bytes=16*1024**3,
-                    clock_gc='disabled_during_channel_task'),
+                    clock_gc='disabled_during_channel_task',raw_admission='shared_actual_bytes_v1',
+                    maximum_raw_day_bytes=raw_day_limit(self.a.overlap_days)),
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
             dict(page_workload=dict(model_sha256=page_model,target=getattr(self.a,'page_workload_target',.8))))
@@ -667,15 +696,17 @@ class Calibration:
         ledger = self.a.control.parent/'cold-read-ledger.json'
         cold = record_day_read(ledger,day)
         with resource_lease(resource_ledger,4):
-            raw, telemetry = load_memory_day(day, maximum_bytes=16*1024**3//self.a.overlap_days if resource_ledger else 16*1024**3,
+            raw, telemetry = load_memory_day(day, maximum_bytes=raw_day_limit(self.a.overlap_days) if resource_ledger else 16*1024**3,
                 page_density_history_path=self.a.control/'paging-density.json',
                 workload_by_code=getattr(self.a,'page_workloads',{}).get(day),workload_target=getattr(self.a,'page_workload_target',.8))
+        resize=getattr(self.a,'raw_day_resize',None)
+        if resize is not None:resize(telemetry['raw_retained_bytes'])
         telemetry['cache_state'] = 'first_recorded_task_read' if cold else 'previously_read_task_date'
         telemetry['cpu_seconds']=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-extraction_cpu
         extraction = adapter.scope_sample()
         hot = self.a.hot / phase / day
         hot.mkdir(parents=True, exist_ok=True)
-        with resource_lease(resource_ledger,1,2*1024**3):
+        with resource_lease(resource_ledger,1,4*1024**3):
             pa.set_cpu_count(1)
             pa.set_io_thread_count(1)
             phases = read_day(self.pub, catalog['days'][day], scratch=hot)
@@ -844,8 +875,10 @@ class Calibration:
         stop=context.Event()
         ledger_path=str(self.a.hot/'resource-ledgers'/phase/str(time.monotonic_ns()))
         pipeline=DayPipeline(max_days=self.a.overlap_days)
+        from algobench.formal_worker_memory import SharedByteBudget
+        raw_budget=SharedByteBudget(16*1024**3,context)
         with ProcessPoolExecutor(max_workers=self.a.overlap_days,mp_context=context,initializer=initialize_day_process,
-                initargs=(self.a,self.identity,catalog,scales,ledger_path,stop)) as pool:
+                initargs=(self.a,self.identity,catalog,scales,ledger_path,stop,raw_budget)) as pool:
             # Create day owners before DayPipeline starts its coordinator threads.
             probes=[pool.submit(ready_day_process) for _ in range(self.a.overlap_days)]
             for probe in probes:
@@ -869,10 +902,12 @@ class Calibration:
                 finally:
                     stop.set()
                     iterator.close()
+            if raw_budget.used.value:raise ValueError('day owners left retained raw-memory reservations')
             self.publish(Path('pipelines')/(phase+'.json'),dict(peak_days=pipeline.peak_days,
                 dispatched=pipeline.dispatched,delivered=pipeline.delivered,unaccepted=pipeline.unaccepted,
                 resource_ledger=ledger_path,raw_memory_limit_bytes=16*1024**3,
-                raw_memory_per_day_bytes=16*1024**3//self.a.overlap_days,
+                raw_memory_per_day_bytes=raw_day_limit(self.a.overlap_days),
+                raw_memory_peak_bytes=raw_budget.peak.value,
                 compute_memory_limit_bytes=64*1024**3,samples=sampler.samples))
 
     def incremental_capacity(self, receipts):
@@ -1261,7 +1296,7 @@ def parse_args(argv=None):
     parser.add_argument('--f40-borrow-sides',action='store_true')
     parser.add_argument('--f40-day-concurrency', type=int, choices=(1,2,3,6), default=1)
     parser.add_argument('--f40-anchor-concurrency', type=int, choices=(1,2,3,6), default=1)
-    parser.add_argument('--overlap-days',type=int,choices=(1,2,3,4),default=1)
+    parser.add_argument('--overlap-days',type=int,choices=(1,2,3,4,6),default=1)
     parser.add_argument('--sql-limit', type=int, default=2)
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)

@@ -166,8 +166,8 @@ class DayResult:
 class DayPipeline:
     """Start the next day at a tail signal; deliver completed days in canonical order."""
     def __init__(self, *, max_days=2, admission=None, item_identity=str):
-        if max_days not in (1, 2, 3, 4):
-            raise ValueError('the day window must be within one through four')
+        if max_days not in (1, 2, 3, 4, 6):
+            raise ValueError('the day window must be one through four or six')
         self.max_days, self.admission = max_days, admission
         self.item_identity = item_identity
         self.stopped = threading.Event()

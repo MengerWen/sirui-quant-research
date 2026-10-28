@@ -456,3 +456,30 @@ def test_channel_task_restores_gc_state_after_completion_or_failure(monkeypatch,
         else:assert job.ledger_channel_worker(3)==3
         assert gc.isenabled()==enabled
     finally:(gc.enable if prior else gc.disable)()
+
+@pytest.mark.parametrize('failed',[False,True])
+def test_raw_memory_leases_release_unused_capacity_and_retain_live_inputs(failed):
+    import multiprocessing
+    from algobench.formal_worker_memory import SharedByteBudget
+    context=multiprocessing.get_context('spawn')
+    budget=SharedByteBudget(8,context);stop=context.Event()
+    with job.raw_day_lease(budget,stop,6) as resize:
+        assert budget.used.value==6
+        resize(3)
+        with job.raw_day_lease(budget,stop,4):assert budget.used.value==7
+        assert budget.used.value==3
+        with pytest.raises(ValueError):resize(4)
+        assert budget.used.value==3
+        if failed:
+            with pytest.raises(RuntimeError):
+                with job.raw_day_lease(budget,stop,4):raise RuntimeError('load failed')
+    assert budget.used.value==0 and budget.peak.value==7
+    stop.set()
+    with pytest.raises(RuntimeError,match='D7'): 
+        with job.raw_day_lease(budget,stop,4):pass
+    assert budget.used.value==0
+
+
+def test_raw_admission_preserves_the_day_limit_while_expanding_the_window():
+    assert job.raw_day_limit(3)==16*1024**3//3
+    assert job.raw_day_limit(4)==job.raw_day_limit(6)==4*1024**3

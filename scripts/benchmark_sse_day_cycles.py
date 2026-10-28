@@ -73,7 +73,7 @@ def main():
     command=guard['business_command_timing']['command']
     index=next(i for i,part in enumerate(command) if Path(part).name=='run_sse_public340_calibration.py')
     settings=job.parse_args(command[index+1:])
-    if (settings.output!=source or settings.expected_revision!=args.expected_revision or settings.overlap_days not in (3,4)
+    if (settings.output!=source or settings.expected_revision!=args.expected_revision or settings.overlap_days not in (3,4,6)
             or settings.pair_native_build is not None or getattr(settings,'retain_day_memory',False) or settings.profile_daily_only):
         raise ValueError('day cycle source must use the formal bounded Python day schedule')
     settings=copy(settings)
@@ -110,13 +110,15 @@ def main():
         context=multiprocessing.get_context('fork')
         stop=context.Event()
         ledger=str(settings.hot/'resource-ledgers'/phase)
+        from algobench.formal_worker_memory import SharedByteBudget
+        raw_budget=SharedByteBudget(16*1024**3,context)
         pipeline=DayPipeline(max_days=concurrency)
         boundaries={};receipts=[];controls=[]
         children=[cycle_campaign(settings,campaign.identity,cycle) for cycle in range(repetitions)]
         before=scope_sample()
         with job.PhaseSampler() as sampler, ProcessPoolExecutor(max_workers=concurrency,mp_context=context,
                 initializer=job.initialize_day_process,
-                initargs=(settings,campaign.identity,catalog,values if phase=='structural' else None,ledger,stop)) as pool:
+                initargs=(settings,campaign.identity,catalog,values if phase=='structural' else None,ledger,stop,raw_budget)) as pool:
             for future in [pool.submit(job.ready_day_process) for _ in range(concurrency)]:future.result()
             def collect(item,tail):
                 cycle,day=item
@@ -140,12 +142,13 @@ def main():
                 child.publish('daily_capacity.json',child.incremental_capacity(selected))
                 controls.append(active_monotonic()-start)
                 boundaries[str(cycle)+'/'+day]['ended_active_seconds']=active_monotonic()
+        if raw_budget.used.value:raise ValueError('day cycle owners left raw-memory reservations')
         after=scope_sample()
         samples=[before,*sampler.samples,after]
         stages[phase]=dict(jobs=boundaries,samples=samples,
             steady=complete_dispatch_cycles(samples,list(boundaries.values()),inflight=concurrency),
             per_date_control_seconds=controls,wall_seconds=after['active_seconds']-before['active_seconds'],
-            cpu_seconds=after['cpu_seconds']-before['cpu_seconds'])
+            cpu_seconds=after['cpu_seconds']-before['cpu_seconds'],raw_memory_peak_bytes=raw_budget.peak.value)
         campaign.publish('progress.json',dict(completed_phases=list(stages)))
     checks=[]
     for cycle in range(repetitions):

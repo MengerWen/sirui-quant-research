@@ -7,7 +7,7 @@ import pytest
 from snapshot.day_pipeline import DayPipeline, SharedCompute, prefetch_days
 
 
-@pytest.mark.parametrize('window',[3,4])
+@pytest.mark.parametrize('window',[3,4,6])
 def test_bounded_day_pipeline_fills_around_a_leading_tail_and_delivers_in_order(window):
     import threading
     third=threading.Event()
@@ -19,9 +19,9 @@ def test_bounded_day_pipeline_fills_around_a_leading_tail_and_delivers_in_order(
         if day==window:
             third.set()
         return day*10
-    results=list(pipeline.map([1,2,3,4],worker))
-    assert [(row.item,row.value,row.error) for row in results]==[(n,n*10,None) for n in (1,2,3,4)]
-    assert pipeline.peak_days==window and pipeline.delivered==[1,2,3,4]
+    results=list(pipeline.map(range(1,window+2),worker))
+    assert [(row.item,row.value,row.error) for row in results]==[(n,n*10,None) for n in range(1,window+2)]
+    assert pipeline.peak_days==window and pipeline.delivered==list(range(1,window+2))
 
 
 def test_three_day_pipeline_stops_new_dates_after_a_worker_error():
