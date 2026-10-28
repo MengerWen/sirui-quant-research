@@ -934,8 +934,8 @@ class Calibration:
         discovery_prefix=prefix if self.capacity_objects is None else current_prefix if self.f40_inventory_pending else None
         if discovery_prefix is not None:
             token=None
-            for _ in range(100):
-                page=storage_read(objects.page,discovery_prefix,token=token)
+            for _ in range(400):
+                page=storage_read(objects.page,discovery_prefix,token=token,limit=250)
                 for row in page['rows']:
                     if not row['key'].endswith('/'):
                         registered.setdefault(str(MOUNT/row['key']),row['bytes'])
