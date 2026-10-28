@@ -57,6 +57,26 @@ class DatasetSchema:
 
 COMMON_COLUMNS = ("source", "provider", "schema_version", "fetched_at")
 SCHEMAS: dict[str, DatasetSchema] = {
+    "minute_price": DatasetSchema(
+        ("rq_code", "date", "timestamp", "open", "high", "low", "close", "volume", "total_turnover")
+        + COMMON_COLUMNS,
+        ("rq_code", "timestamp"),
+        {"volume": "share for stocks; contract for futures", "total_turnover": "CNY"},
+    ),
+    "price_reference": DatasetSchema(
+        ("rq_code", "date", "open", "close", "prev_close", "total_turnover") + COMMON_COLUMNS,
+        ("rq_code", "date"),
+        {"total_turnover": "CNY", "close": "unadjusted"},
+    ),
+    "circulating_market_cap": DatasetSchema(
+        ("rq_code", "date", "circulating_market_cap") + COMMON_COLUMNS,
+        ("rq_code", "date"),
+        {"circulating_market_cap": "CNY; PIT a_share_market_val_in_circulation"},
+    ),
+    "suspension_reference": DatasetSchema(
+        ("rq_code", "date", "is_suspended") + COMMON_COLUMNS, ("rq_code", "date"),
+        {"is_suspended": "RQData daily suspension flag"},
+    ),
     "instruments": DatasetSchema(
         (
             "code",
@@ -308,10 +328,14 @@ class BatchManifest:
         fetcher: Callable[[], pd.DataFrame],
         force: bool,
         provider: str = PROVIDER,
+        compression: str = "snappy",
+        strict_cache: bool = False,
     ) -> BatchRecord:
         output = Path(path)
         existing = self._latest.get((dataset, batch_key))
         if output.exists() and not force:
+            if strict_cache and (existing is None or existing.content_sha256 != _sha256_file(output)):
+                raise RQDataSchemaError(f"unverified or incompatible cached shard: {output}")
             if existing is not None and existing.content_sha256 == _sha256_file(output):
                 item = BatchRecord(**{**asdict(existing), "status": "cached", "fetched_at": _now()})
             else:
@@ -332,7 +356,7 @@ class BatchManifest:
         try:
             frame = fetcher()
             frame = _conform_frame(dataset, frame, provider=provider, schema_version=self.schema_version)
-            _atomic_write_parquet(frame, output)
+            _atomic_write_parquet(frame, output, compression=compression)
             item = _batch_record(
                 dataset,
                 batch_key,
@@ -377,11 +401,11 @@ def _sha256_file(path: str | Path) -> str:
     return digest.hexdigest()
 
 
-def _atomic_write_parquet(frame: pd.DataFrame, path: str | Path) -> None:
+def _atomic_write_parquet(frame: pd.DataFrame, path: str | Path, *, compression: str = "snappy") -> None:
     output = Path(path)
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = output.with_name(output.name + ".tmp")
-    frame.to_parquet(temporary, index=False)
+    frame.to_parquet(temporary, index=False, compression=compression)
     os.replace(temporary, output)
 
 
@@ -470,7 +494,11 @@ def _conform_frame(dataset: str, frame: pd.DataFrame, *, provider: str, schema_v
         "effective_date",
     ]:
         if col in out:
-            out[col] = out[col].map(_normalize_date)
+            if dataset in {"minute_price", "price_reference", "circulating_market_cap", "suspension_reference"}:
+                unique = out[col].drop_duplicates()
+                out[col] = out[col].map({value: _normalize_date(value) for value in unique})
+            else:
+                out[col] = out[col].map(_normalize_date)
     return out[list(schema.columns)].reset_index(drop=True)
 
 
@@ -593,7 +621,7 @@ def normalize_suspension_status(frame: pd.DataFrame | pd.Series) -> pd.DataFrame
                 value_name="is_suspended",
             )
     source["code"] = source["code"].map(_normalize_code)
-    source["date"] = source["date"].map(_normalize_date)
+    source["date"] = source["date"].map({value: _normalize_date(value) for value in source["date"].drop_duplicates()})
     try:
         source["is_suspended"] = source["is_suspended"].astype("boolean")
     except (TypeError, ValueError) as exc:
@@ -1099,6 +1127,86 @@ def _load_rqdata_client() -> Any:
         raise RuntimeError("rqdatac is unavailable; install it in the active Python environment") from exc
     rq.init()
     return rq
+
+
+MINUTE_FIELDS = ("open", "high", "low", "close", "volume", "total_turnover")
+REFERENCE_FIELDS = ("open", "close", "prev_close", "total_turnover")
+CIRCULATING_CAP_FACTOR = "a_share_market_val_in_circulation"
+
+
+def normalize_price_bars(frame: pd.DataFrame, *, frequency: str) -> pd.DataFrame:
+    """保留供应商证券身份和真实分钟键，股票、指数及期货共用。"""
+    dataset = "minute_price" if frequency == "1m" else "price_reference"
+    if frequency not in {"1m", "1d"}:
+        raise ValueError("frequency must be 1m or 1d")
+    fields = MINUTE_FIELDS if frequency == "1m" else REFERENCE_FIELDS
+    if frame is None or frame.empty:
+        return pd.DataFrame(columns=[c for c in SCHEMAS[dataset].columns if c not in COMMON_COLUMNS])
+    work = _reset_index(frame).rename(columns={"order_book_id": "rq_code"})
+    time_key = next((key for key in ("datetime", "timestamp", "date") if key in work), None)
+    if time_key is None:
+        raise RQDataSchemaError("price bars have no timestamp")
+    _require_columns(work, ["rq_code", *fields], dataset)
+    work["rq_code"] = work["rq_code"].astype(str)
+    stamps = pd.to_datetime(work[time_key], errors="raise")
+    if stamps.dt.tz is not None:
+        stamps = stamps.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
+    work["date"] = stamps.dt.strftime("%Y-%m-%d")
+    if frequency == "1m":
+        work["timestamp"] = stamps
+    for field in fields:
+        work[field] = pd.to_numeric(work[field], errors="raise").astype("float64")
+    keys = list(SCHEMAS[dataset].primary_key)
+    if work.duplicated(keys).any():
+        raise RQDataSchemaError(f"{dataset}: duplicate keys")
+    return work[[c for c in SCHEMAS[dataset].columns if c not in COMMON_COLUMNS]].sort_values(keys).reset_index(drop=True)
+
+
+def normalize_circulating_market_cap(frame: pd.DataFrame) -> pd.DataFrame:
+    if frame is None or frame.empty:
+        return pd.DataFrame(columns=["rq_code", "date", "circulating_market_cap"])
+    work = _reset_index(frame).rename(columns={
+        "order_book_id": "rq_code", "tradedate": "date",
+        CIRCULATING_CAP_FACTOR: "circulating_market_cap",
+    })
+    _require_columns(work, ["rq_code", "date", "circulating_market_cap"], "circulating_market_cap")
+    work["date"] = pd.to_datetime(work["date"]).dt.strftime("%Y-%m-%d")
+    if work.duplicated(["rq_code", "date"]).any():
+        raise RQDataSchemaError("circulating_market_cap: duplicate keys")
+    return work[["rq_code", "date", "circulating_market_cap"]].reset_index(drop=True)
+
+
+def fetch_minute_prices(
+    client: Any, *, manifest: BatchManifest, root: Path, codes: Sequence[str],
+    trade_date: str, batch_size: int = 256, before_call: Callable[[int], None] | None = None,
+) -> BatchRecord:
+    """单日单分片；请求有界，已签收分片只在身份一致时复用。"""
+    identity = _code_date_batch_key("minute_price", codes, trade_date, trade_date)
+    output = root / f"{trade_date}.parquet"
+    previous = next((r for r in manifest.records if r.dataset == "minute_price" and r.path == str(output)), None)
+    if output.exists() and (previous is None or previous.batch_key != identity or
+                            previous.content_sha256 != _sha256_file(output)):
+        raise RQDataSchemaError(f"unverified or incompatible minute shard: {output}")
+
+    def fetch() -> pd.DataFrame:
+        pieces = []
+        for batch in _chunks(list(codes), batch_size):
+            if before_call is not None:
+                before_call(len(batch) * 240)
+            raw = client.get_price(batch, trade_date, trade_date, frequency="1m",
+                                   fields=list(MINUTE_FIELDS), adjust_type="none", skip_suspended=True)
+            piece = normalize_price_bars(raw, frequency="1m")
+            if not piece.empty and (not piece["rq_code"].isin(batch).all() or
+                                    not piece["date"].eq(trade_date).all()):
+                raise RQDataSchemaError("minute response exceeds requested date or codes")
+            pieces.append(piece)
+        return pd.concat(pieces, ignore_index=True)
+
+    result = manifest.run(dataset="minute_price", batch_key=identity, path=output,
+                          fetcher=fetch, force=False, compression="zstd", strict_cache=True)
+    if result.status == "failed" or result.duplicate_primary_keys:
+        raise RQDataSchemaError(result.error or "duplicate minute keys")
+    return result
 
 
 def fetch_instruments(
