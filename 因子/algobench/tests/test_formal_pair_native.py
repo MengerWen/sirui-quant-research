@@ -1323,15 +1323,21 @@ def test_fused_bbo_repeated_order_cancellations_preserve_cache_disabled_bits(nat
     config = CandidateGateConfig(pair_horizon_seconds=.003,quantity_gate_fraction=1.)
     os,cs = np.zeros(len(orders),np.int64),np.zeros(len(cancels),np.int64)
     first = None
-    for cache in (0,None):
-        with pair_native_execution(native_settings):
+    for cache,profile in ((0,False),(None,False),(0,True),(None,True)):
+        with pair_native_execution(replace(native_settings,profile_components=profile)):
             collectors = [BboResponseCollector(artifacts,spec.params,support_only=True) for spec in specs.bbo_specs]
             cursor = NativeCandidateCursor(orders,cancels,csr,order_segments=os,cancel_segments=cs,
                 cancel_spreads=spread,tick_projection=projection,config=config)
             bundle = NativeBboBundle(cursor,specs.signatures,specs.bbo_specs,collectors,window_cache_bytes=cache)
             plan = NativePairReducerPlan(cursor,specs.signatures,bbos=bundle)
-            while not cursor.finished: plan.advance(127)
+            while not cursor.finished: counts,_ = plan.advance(127)
             result = plan.bbo_results()[0]
+            if profile:
+                work = result.telemetry['native_fused']['work_counters']
+                assert result.telemetry['native_fused']['work_counters_collected']
+                assert work['requested_candidate_rows'] == counts[13]
+                if result.telemetry['positive_response_candidates']:
+                    assert work['cached_window_entries_visited']+work['uncached_window_entries_visited'] > 0
             current = result.best_positive.tobytes(),result.telemetry['positive_response_candidates']
             if first is None: first = current
             else: assert current == first

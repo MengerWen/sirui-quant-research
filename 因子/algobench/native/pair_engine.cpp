@@ -1182,12 +1182,14 @@ struct BboState {
     OwnedBboGraph graph;
     std::int64_t positive = 0, rejected = 0, sources = 0, generation = -1;
     double maximum[2] = {0, 0};
+    std::int64_t work[8]{};
     std::unordered_map<BboSupportKey,BboSupportMemo,BboSupportHash> support_memos;
     BboSupportMemo* active_memo = nullptr;
     BboState(const BboSpec& spec, BboGeometry& windows) : p(spec), geometry(windows), best(p.events*2, 0) {}
     std::int64_t retained() const { return sizeof(BboState)+best.capacity()*8+graph.retained()
         +support_memos.size()*256+support_memos.bucket_count()*sizeof(void*); }
-    void consume(const CandidateRow& row, const ScoreComponents& components, const CandidateStock& stock) {
+    void consume(const CandidateRow& row, const ScoreComponents& components, const CandidateStock& stock, bool collect_work = false) {
+        if (collect_work) ++work[0];
         const auto old = stock.integer[4][row.cancel];
         if (!(std::isfinite(components.score) && components.score > 0 && p.is_limit[old] && p.old_price[old] > 0)
             || p.submit_timestamps[old] == std::numeric_limits<std::int64_t>::min()) return;
@@ -1195,6 +1197,7 @@ struct BboState {
         const double amplitude[2] = {std::clamp(components.score*profile.values[0], 0.0, 1.0),
             std::clamp(components.score*profile.values[1], 0.0, 1.0)};
         if (!(amplitude[0] > 0 || amplitude[1] > 0)) return;
+        if (collect_work) ++work[1];
         const bool buy = stock.side[old] == 1;
         const auto ts = std::min(stock.integer[6][row.cancel], stock.integer[2][row.replacement]);
         const auto seq = std::min(stock.integer[5][row.cancel], stock.integer[1][row.replacement]);
@@ -1212,6 +1215,7 @@ struct BboState {
                     && (amplitude[kind] > memo->second.maximum[kind]
                         || !(memo->second.minimum[kind]*amplitude[kind] > 0))) unchanged = false;
             if (unchanged) {
+                if (collect_work) ++work[2];
                 for (std::int64_t kind = 0; kind < 2; ++kind)
                     if (std::isfinite(amplitude[kind]) && amplitude[kind] > 0) positive += memo->second.positive[kind];
                 return;
@@ -1250,17 +1254,30 @@ struct BboState {
             for (std::int64_t kind = 0; kind < 2; ++kind) {
                 if (!std::isfinite(amplitude[kind]) || amplitude[kind] <= 0) continue;
                 const bool direct_count = geometry.minimum[kind]*amplitude[kind] > 0;
+                if (collect_work && direct_count) ++work[3];
                 if (direct_count) positive += geometry.positive[kind];
                 const bool update = amplitude[kind] > maximum[kind];
-                if (!direct_count || update) for (const auto& entry : geometry.window)
-                    if (entry.kind == kind) apply(entry, !direct_count, update);
+                if (!direct_count || update) {
+                    if (collect_work) {
+                        work[4] += !direct_count;
+                        work[5] += update;
+                        work[6] += geometry.window.size();
+                    }
+                    for (const auto& entry : geometry.window)
+                        if (entry.kind == kind) apply(entry, !direct_count, update);
+                }
                 maximum[kind] = std::max(maximum[kind], amplitude[kind]);
             }
             if (active_memo) std::copy_n(maximum,2,active_memo->maximum);
-        } else if (geometry.cached) for (const auto& entry : geometry.window) apply(entry, true, true);
-        else for (auto event = geometry.left; event < geometry.right; ++event) {
-            const auto value = geometry.weight(event, buy);
-            if (value.first) apply({event, value.second, (buy ? 1 : -1)*p.delta[event] > 0 ? 0 : 1}, true, true);
+        } else if (geometry.cached) {
+            if (collect_work) work[6] += geometry.window.size();
+            for (const auto& entry : geometry.window) apply(entry, true, true);
+        } else {
+            if (collect_work) work[7] += geometry.right-geometry.left;
+            for (auto event = geometry.left; event < geometry.right; ++event) {
+                const auto value = geometry.weight(event, buy);
+                if (value.first) apply({event, value.second, (buy ? 1 : -1)*p.delta[event] > 0 ? 0 : 1}, true, true);
+            }
         }
     }
 };
@@ -1479,7 +1496,7 @@ struct NativePairPlan {
             if (local.signatures[s].sequence == 0 || local.signatures[s].sequence == sequence) ++source_rows[s];
     }
     void consume_bbo(const CandidateRow& row) {
-        for (auto& state : bbos) state->consume(row, local.components[state->p.signature], local.cursor.p);
+        for (auto& state : bbos) state->consume(row, local.components[state->p.signature], local.cursor.p, profile_components);
     }
     void consume(const CandidateRow& row) {
         local.consume(row);
@@ -1570,6 +1587,7 @@ void merge_pair_plan(NativePairPlan& target, NativePairPlan& part) {
                 graph.at(3,j),graph.at(4,j),graph.at(5,j),graph.at(6,j),graph.at(7,j),graph.at(8,j)+to.sources);
         }
         to.positive += from.positive; to.rejected += from.rejected; to.sources += from.sources;
+        for (std::int64_t j = 0; j < 8; ++j) to.work[j] += from.work[j];
     }
     for (std::size_t i = 0; i < part.bbo_geometries.size(); ++i) if (part.bbo_geometries[i]) {
         target.bbo_geometries[i]->traversals += part.bbo_geometries[i]->traversals;
@@ -2027,6 +2045,15 @@ int pair_plan_bbo_info(const void* handle, std::int64_t index, std::int64_t* out
         const std::int64_t values[] = {state.graph.count, state.positive, state.rejected, state.sources,
             state.geometry.traversals, state.geometry.hits, state.retained(), state.p.events};
         std::copy_n(values, 8, output);
+    });
+}
+int pair_plan_bbo_work(const void* handle, std::int64_t index, std::int64_t* output) noexcept {
+    return checked([&] {
+        const auto& plan = *static_cast<const NativePairPlan*>(handle);
+        if (index < 0 || static_cast<std::size_t>(index) >= plan.bbos.size())
+            throw std::invalid_argument("native BBO index outside pair plan");
+        std::copy_n(plan.bbos[index]->work,8,output);
+        output[8] = plan.profile_components;
     });
 }
 int pair_plan_bbo_best(const void* handle, std::int64_t index, double* output) noexcept {

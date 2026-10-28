@@ -315,6 +315,7 @@ def run_szse(args, settings, ledger, *, context_consumer=None, expected_inputs=N
                 engine.produce_pair_candidate_stream = original
             if len(calls) != 1:
                 raise ValueError('boundary review did not capture one prepared pair context')
+            calls[0]['input_identity'] = input_identity
             with pair_native_execution(settings):
                 diagnostic,timing = measured(lambda:context_consumer(calls[0]))
             return dict(read=read_timing,queries=queries,diagnostic=diagnostic,diagnostic_timing=timing,

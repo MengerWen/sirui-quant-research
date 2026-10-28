@@ -36,3 +36,38 @@ def test_sse_calibration_measurement_constructs_independent_hash_and_histogram_s
     assert not clone._begun and not source._begun
     assert result._evidence_start_ns == 10 and result._evidence_end_exclusive_ns == 30
     assert result._candidate_window_ns == 5
+
+
+def test_partition_budget_failure_preserves_reference_and_measures_other_partition(monkeypatch,tmp_path):
+    import gzip
+    import json
+    from dataclasses import dataclass
+    import benchmark_pair_native_round2 as measurement
+    import algobench.formal_pair_stream as stream
+    from algobench.formal_pair_native import PairNativeExecution,current_pair_native_execution
+    @dataclass
+    class Stats:
+        accepted: int = 4
+    calls = []
+    def produce(*args,**kwargs):
+        active = current_pair_native_execution()
+        calls.append(active.logical_partitions)
+        if active.enabled and active.logical_partitions == 1:
+            raise RuntimeError('native partition audit output exceeds state budget')
+        return SimpleNamespace(stats=Stats(),sink_results=(),telemetry=SimpleNamespace(sinks={}))
+    monkeypatch.setattr(stream,'produce_pair_candidate_stream',produce)
+    monkeypatch.setattr(measurement,'fresh_sinks',lambda call:(object(),))
+    monkeypatch.setattr(measurement,'stream_bit_identity',lambda result:'same')
+    monkeypatch.setattr(measurement,'measured',lambda function:(function(),dict(cpu_seconds=0.,wall_seconds=0.)))
+    monkeypatch.setattr(measurement,'compare_contexts',lambda *args:dict(passed=True))
+    args = SimpleNamespace(hot=tmp_path,code='300059',date='2024-10-10',expected_revision='published',
+        profile_only=True,parallel_tail=False,repetitions=1)
+    result = measurement.evaluate_context(dict(lifecycle=None,prestate=None,kwargs={},input_identity={'verified':True}),
+        PairNativeExecution(enabled=True,build_manifest=str(tmp_path/'BUILD.json')),args)
+    assert calls == [0,1,16]
+    assert result['runs'][1]['status'] == 'resource_limit'
+    assert result['comparisons']['native-p1-profile']['passed'] is False
+    assert result['comparisons']['native-p16-profile']['passed'] is True
+    saved = json.loads(gzip.decompress((tmp_path/'pair-progress-1.json.gz').read_bytes()))
+    assert saved['input_identity'] == {'verified':True}
+    assert saved['runs'][0]['mode'] == 'python' and len(saved['runs']) == 3

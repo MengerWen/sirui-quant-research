@@ -375,6 +375,13 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
                 _pointer(integers), _pointer(scores)))
             yield integers, scores
 
+    def bbo_work(self,index):
+        if not self._release.alive:
+            raise RuntimeError('native pair reducer is closed')
+        output = np.empty(9,np.int64)
+        self.native.check(self.native.library.pair_plan_bbo_work(self._handle,index,_pointer(output)))
+        return output
+
     def bbo_results(self):
         from .formal_bbo_matching import BboEdgeAccumulator
         if self._bbo_results is not None:
@@ -385,6 +392,7 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
         for index, collector in enumerate(self._bbo_bundle.collectors):
             started_wall,started_cpu = time.perf_counter(),time.process_time()
             info = self.bbo_info(index)
+            work = self.bbo_work(index)
             count = int(info[0])
             if len(collector.ts)*16 > current_pair_native_execution().maximum_workspace_bytes:
                 raise MemoryError('native BBO event support export exceeds output workspace')
@@ -413,6 +421,9 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
                 window_traversals=int(info[4]), window_cache_hits=int(info[5]))
             result.telemetry['native_fused'] = dict(window_traversals=int(info[4]), window_cache_hits=int(info[5]),
                 retained_bytes=int(info[6]), component_clock_collected=False,
+                work_counters_collected=bool(work[8]),work_counters=dict(zip(('requested_candidate_rows',
+                    'eligible_candidate_rows','memo_reuses','direct_count_kinds','underflow_count_scans',
+                    'support_maximum_updates','cached_window_entries_visited','uncached_window_entries_visited'),map(int,work[:8]))),
                 graph_export_wall_seconds=export_wall,graph_export_cpu_seconds=export_cpu,
                 matching_wall_seconds=time.perf_counter()-matching_wall,matching_cpu_seconds=time.process_time()-matching_cpu)
             results.append(result)

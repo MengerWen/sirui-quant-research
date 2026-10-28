@@ -119,6 +119,10 @@ def evaluate_context(call,settings,args):
     records,comparisons = [],{}
     before = None
     checkpoint = args.hot/f'pair-progress-{len(list(args.hot.glob("pair-progress-*.json.gz")))+1}.json.gz'
+    def save():
+        checkpoint.write_bytes(gzip.compress(json.dumps(dict(revision=args.expected_revision,code=args.code,
+            date=args.date,input_identity=call.get('input_identity'),runs=records,comparisons=comparisons),
+            ensure_ascii=False,default=json_value).encode()))
     modes = ([('python-cold',PairNativeExecution())] if args.code != '300059' else [])
     modes.append(('python',PairNativeExecution()))
     for partitions in (1,16):
@@ -130,34 +134,50 @@ def evaluate_context(call,settings,args):
     modes = [(name,active,iteration) for name,active in modes
         for iteration in range(1,(1 if name == 'python-cold' else args.repetitions)+1)]
     for name,active,iteration in modes:
-        with pair_native_execution(active):
-            sinks = fresh_sinks(call)
-            arguments = dict(call['kwargs'],sinks=sinks)
-            with dispatcher_clocks() as clocks:
-                result,timing = measured(lambda:produce_pair_candidate_stream(call['lifecycle'],call['prestate'],**arguments))
+        started_cpu,started_wall = time.process_time(),time.perf_counter()
+        try:
+            with pair_native_execution(active):
+                sinks = fresh_sinks(call)
+                arguments = dict(call['kwargs'],sinks=sinks)
+                with dispatcher_clocks() as clocks:
+                    result,timing = measured(lambda:produce_pair_candidate_stream(call['lifecycle'],call['prestate'],**arguments))
+        except (RuntimeError,MemoryError) as error:
+            if not active.enabled or 'budget' not in str(error): raise
+            records.append(dict(mode=name,iteration=iteration,status='resource_limit',error=repr(error),
+                timing=dict(cpu_seconds=time.process_time()-started_cpu,wall_seconds=time.perf_counter()-started_wall)))
+            comparisons[name] = dict(passed=False,comparison='resource_limit',error=repr(error))
+            save()
+            print(json.dumps(dict(phase='pair_resource_limit',mode=name,error=repr(error))),flush=True)
+            del sinks,arguments
+            continue
         details = [dict(value.telemetry_details) for value in result.sink_results if isinstance(value,PairReductionResult)]
         record = dict(mode=name,timing=timing,dispatcher=clocks,stats=asdict(result.stats),details=details,
             iteration=iteration,warmup=args.repetitions > 1 and iteration == 1,
             native_stream=dict(result.telemetry.sinks.get('native_pair_engine',{})),
             pid=os.getpid(),native_threads=active.threads,logical_partitions=active.logical_partitions,
             component_profile=active.profile_components,bits=stream_bit_identity(result))
+        record['bbo'] = [dict(identity=repr(identity),telemetry=dict(bbo.telemetry))
+            for value in result.sink_results if isinstance(value,PairReductionResult)
+            for identity,bbo in value.bbo_results.items()]
         after = dict(call,result=result,kwargs=arguments)
         if hasattr(sinks[-1],'act_bbo_results'):
             after['act_bbo_results'] = sinks[-1].act_bbo_results
+            record['bbo_act'] = [dict(identity=repr(identity),telemetry=dict(bbo.telemetry))
+                for identity,bbo in sinks[-1].act_bbo_results.items()]
         records.append(record)
         print(json.dumps(dict(phase='pair_complete',mode=name,iteration=iteration,code=args.code,cpu_seconds=timing['cpu_seconds'])),flush=True)
         if name == 'python': before = after
         elif name != 'python-cold' and (not active.profile_components or args.profile_only):
             comparisons[name] = compare_contexts(before,after,active)
-        checkpoint.write_bytes(gzip.compress(json.dumps(dict(revision=args.expected_revision,code=args.code,
-            date=args.date,runs=records,comparisons=comparisons),ensure_ascii=False,default=json_value).encode()))
+        save()
         del after,result,sinks,arguments
     # 插桩必须与同分区的原生基线逐位一致；分区数变化另走容差合同。
     for partitions in (1,16):
         a,b = f'native-p{partitions}',f'native-p{partitions}-profile'
         if args.profile_only: continue
-        comparisons[b] = dict(passed=records[[r['mode'] for r in records].index(a)]['bits'] ==
-            records[[r['mode'] for r in records].index(b)]['bits'],comparison='same_partition_output_bytes')
+        selected = [next(r for r in records if r['mode'] == key) for key in (a,b)]
+        if all('bits' in r for r in selected):
+            comparisons[b] = dict(passed=selected[0]['bits'] == selected[1]['bits'],comparison='same_partition_output_bytes')
     return dict(runs=records,comparisons=comparisons)
 
 
