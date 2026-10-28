@@ -29,7 +29,7 @@ def profile_stock(task):
     path,source,parameters=task
     os.environ['SIRUI_F40_CURRENT_STOCK']=source['date']+'/'+source['code']
     rows=[]
-    with pair_native_execution(PairNativeExecution(**NATIVE)):
+    with pair_native_execution(PairNativeExecution(**(NATIVE or {}))):
         for stage in ('cost','match'):
             started=time.process_time()
             result=job.profile_worker_call(stage,collect_f40_stage,(path,source,stage,parameters,1.))
@@ -41,7 +41,7 @@ def profile_stock(task):
 def main():
     global NATIVE
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source',required=True);parser.add_argument('--build',type=Path,required=True)
+    parser.add_argument('--source',required=True);parser.add_argument('--build',type=Path)
     parser.add_argument('--label',default='sh6-f40-stock-profile-r01')
     args=parser.parse_args();assert os.getuid()==1005
     for name in (args.source,args.label):assert re.fullmatch('[a-z0-9-]{1,64}',name)
@@ -53,9 +53,12 @@ def main():
     telemetry=root/'telemetry';telemetry.mkdir()
     os.environ['SIRUI_F40_TELEMETRY_DIR']=str(telemetry)
     revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
-    config=parse_args(['--output',str(OUTPUT/args.label),'--control',str(CONTROL/args.label),
+    options=['--output',str(OUTPUT/args.label),'--control',str(CONTROL/args.label),
         '--hot',str(root),'--expected-revision',revision,'--timing-only',
-        '--overlap-days','3','--pair-native-build',str(args.build)])
+        '--overlap-days','3']
+    if args.build is not None:
+        options.extend(['--pair-native-build',str(args.build)])
+    config=parse_args(options)
     calibration=Calibration(config)
     NATIVE=calibration.native_options(f40=True)
     native_identity=calibration.native_identity()
