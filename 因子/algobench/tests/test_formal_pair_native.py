@@ -1959,10 +1959,11 @@ def test_native_stock_fixed_partitions_preserve_groups_bursts_and_thread_bits(na
         assert ledger.snapshot()['active_slots'] == 0
 
 
-def test_streamed_bbo_partitions_preserve_sources_hashes_groups_and_thread_bits(native_settings,tmp_path):
+def test_streamed_bbo_partitions_preserve_sources_hashes_groups_and_thread_bits(native_settings,tmp_path,monkeypatch):
     import hashlib
     from algobench.formal_pair_native_stock import NativeCandidateCursor,NativePairReducerPlan
     from algobench.formal_pair_native_parallel import run_native_partitions
+    import algobench.formal_pair_native_parallel as parallel
     from algobench.formal_pair_native_audit import NativeCandidateAudit
     from algobench.formal_pair_native_bbo import NativeBboBundle
     from algobench.formal_bbo_matching import BboResponseCollector
@@ -1980,9 +1981,10 @@ def test_streamed_bbo_partitions_preserve_sources_hashes_groups_and_thread_bits(
         candidate_policy_schema_version='fixed_candidate_policy_v1',candidate_policy_hash='policy',
         quantity_gate_fraction=config.quantity_gate_fraction,ordinary_price_hard_gate=False,quote_rule_sha256=quote.source_sha256)
     ledger = ResourceLedger(str(tmp_path/'ledger'),16,16*1024**3)
+    monkeypatch.setattr(parallel,'_CONTINUATION_SCAN_POSITIONS',127)
     first = None
     for threads,graph_limit,profile in ((1,0,False),(1,4096,False),(4,4096,False),(16,4096,False),
-            (1,0,True),(1,4096,True),(16,4096,True)):
+            (1,0,True),(1,4096,True),(16,4096,True),(1,2*1024**2,False),(16,2*1024**2,True)):
         with ledger.acquire(1,2*1024**3,label='stock-parent'),pair_native_execution(replace(native_settings,
                 threads=threads,ledger=ledger,minimum_parallel_rows=1,partition_graph_bytes=graph_limit,
                 profile_components=profile)):
@@ -2012,5 +2014,7 @@ def test_streamed_bbo_partitions_preserve_sources_hashes_groups_and_thread_bits(
             else: assert bits == first
             if graph_limit:
                 assert telemetry['streamed_bbo_graphs'] and calls > telemetry['logical_partitions']
+                if graph_limit == 2*1024**2:
+                    assert telemetry['flush_calls'] < telemetry['scan_calls']
             plan.close();audit.close();bundle.close();cursor.close()
         assert ledger.snapshot()['active_slots'] == 0

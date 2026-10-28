@@ -436,3 +436,5 @@ r11 的长尾响应计数为：62,048,820 条候选、48,325,692 次实际查询
 原文 [r11](2026-10-27-pair-native-engine-evidence/round2-wangly-300059-r11.json.gz)：压缩 7,069,637 字节、解压 84,462,827 字节，SHA `5710016e14328caad2526170cff2b7513f79f9e41a2307b0bf796486d8000fbd`；[guard](2026-10-27-pair-native-engine-evidence/round2-wangly-diagnostic-r11-guard.json)；[逐例清单](2026-10-27-pair-native-engine-evidence/round2-review-300059-native-p16-r11/manifest.json)。基线源码已在本机 main 和 GitHub，报告前一项合入为 `c1b7bd30b14c459bad0d05b55e9c2672555ee939`；本节原文和审阅表同批提交。wenjie 临时检出为 `/tmp/wenjie-pair-engine-r2-20261028`，当前空闲，后续改动仅更新本任务检出。
 
 首项候选复用 `PairPartition` 的原有 `pause_after_row`、`pair_partition_flush_bbo` 和 `_run_streamed_partitions`，只在达到现有图阈值或分区结束时 flush，避免扫描步长到达时提前清空尚未满的图。窗口、分数、完整图唯一键、来源顺序和全部预算保持原合同，收益待实测。现有固定分区与图续接检查已覆盖源码、计数和字节；将补充短扫描步长下的跨步保留检查。连续两项候选无可测收益时停止，科学方法需要变化时停止。
+
+完整诊断快照 `53d781b91869322408d09fb7b95c2ab5d160bde8` 已经 `7ba0d46b20b065917f2c1618b206f3aea14fb950` 合入 main、推送，并核对远端包含。候选一的实现增加只读的续接状态查询，控制器沿用一百万扫描位置的进度边界，图未满时跨步保留；合成检查把步长缩为 127、图阈值设为 2 MiB，要求 flush 少于扫描次数，同时核对完整图、来源、计数、指纹、匹配、group 和 burst 的字节。Python 语法检查通过；服务器编译、这项检查及长尾前后 CPU 尚待执行，当前不记录收益。

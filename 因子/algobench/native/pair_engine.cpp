@@ -1833,6 +1833,11 @@ int pair_partition_advance(void* handle, std::int64_t bound, std::int64_t* info)
         info[3] = part.last_scanned; info[4] = part.last_emitted;
     });
 }
+std::int64_t pair_partition_flush_required(const void* handle) noexcept {
+    const auto& part = *static_cast<const PairPartition*>(handle);
+    return part.cursor.cancel == part.cursor.stop
+        || (part.cursor.pause_after_row && part.cursor.pause_after_row());
+}
 int pair_partition_flush_bbo(void* root, void* handle) noexcept {
     return checked([&] {
         auto& target = *static_cast<NativePairPlan*>(root); auto& part = *static_cast<PairPartition*>(handle);
