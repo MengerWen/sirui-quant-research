@@ -578,6 +578,7 @@ class Calibration:
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
             dict(pair_native_execution=self.native_identity(),
                 f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency),
+                structural_reduction_workers=self.a.structural_reduction_workers,
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
         prior = self.pub.read_json(self.a.output/'run_identity.json', optional=True)
         self.fresh_day_checkpoints=False
@@ -972,12 +973,21 @@ class Calibration:
         from algobench.formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION_CONTRACT
         mark = active_monotonic()
         cpu_mark=adapter.scope_sample()['cpu_seconds']
-        rows = [dict(date=row['date'], pack_path=row['artifacts']['supports']['path']) for row in receipts]
+        rows = [dict(date=row['date'], pack_path=row['artifacts']['supports']['path'],
+            sha256=row['artifacts']['supports']['sha256']) for row in receipts]
         names = ('f16.queue_improvement_ratio','f16.price_priority_ticks','f31.bottleneck_quality',
             'lambda42.best_R','f85.two_sided_best_depth','lambda_RV.v32','p03.depletion', 'lambda42_px','lambda42_act')
         quantiles, qualities = {}, {}
-        for name in names:
-            run, coverage = reducer._global_support(rows, name)
+        def serial_reductions():
+            for name in names:
+                yield name,*reducer._global_support(rows,name)
+        if self.a.structural_reduction_workers>1:
+            from algobench.formal_sse_structural_reduction import parallel_support_quantiles
+            quantiles,qualities,reduction_timing=parallel_support_quantiles(rows,names,
+                ledger_root=self.a.hot/'structural-reduction-ledger'/str(time.monotonic_ns()),
+                workers=self.a.structural_reduction_workers)
+            self.publish('structural_reduction_timing.json',reduction_timing)
+        for name,run,coverage in serial_reductions() if not quantiles else ():
             if not run.eligible_observations:
                 raise ValueError('required full-period structural support empty: '+name)
             probabilities = (.01,.05,.1) if name.startswith('lambda42') else (.5,.75,.9) if name.startswith('f31') else (.1,) if name=='lambda_RV.v32' else (.5,)
@@ -1169,6 +1179,7 @@ def parse_args(argv=None):
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)
     parser.add_argument('--batch-input-identities',action='store_true')
+    parser.add_argument('--structural-reduction-workers',type=int,choices=(1,16),default=16)
     parser.add_argument('--structural-config', type=Path,
         default=REPO/'因子/algobench/configs/formal_real_data_calibration_sse_public_340_v1.yaml')
     args=parser.parse_args(argv)
