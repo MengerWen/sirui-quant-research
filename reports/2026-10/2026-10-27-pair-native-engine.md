@@ -378,3 +378,15 @@ Python 响应评估器原有去重与剪枝确实生效：
 300059 r08 的当前 Python 完整配对为 1,527.693060 CPU 秒、1,528.058253 墙钟秒，派发 1,417.356078、收尾 81.750525 CPU 秒。紧随其后的单分区原生在创建阶段触发 `native partition audit output exceeds state budget`：候选指纹缓冲按 1,532,664,339 个原始位置预分配，约 11.42 GiB，大于沿用的 3 GiB 分区预算，未扫描候选。这组明确失败；不提升保护、不裁剪输入。已保存 Python 检查点和 guard 失败凭证；16 分区尚待完成，不将本次失败当作比较器通过或原生耗时结论。
 
 本项补充分项计数复用 `BboState::consume`、`BboGeometry::prepare`、`merge_pair_plan` 以及 `NativePairReducerPlan.bbo_results` 的已有缓存与收尾，不新增 BBO 算法：仅诊断模式统计有效候选、memo 命中、直接计数、下溢计数扫描、最大值更新和窗口访问量；按循环长度累计访问，不逐事件打时钟。测量入口保留每组预算失败并继续其余组，检查点附输入身份。Windows 三项 sink/故障续测检查已通过；Linux 构建与该扩展实测尚待执行。两临时 worktree 仍在上述 `/tmp` 路径，当前均为 r08 的已发布版本；尚未做性能改动。
+
+分项报告与计数扩展 `7f4142c17c8217379b44e5e1fba3e7f229becb46` 已进入本机 main、推送到 GitHub，并同步两临时检出。wenjie 的 r09 构建成功，六项检查中五项通过；直接 C API 测试未设置诊断开关，计数采集标志断言失败，已补齐测试入口，不能将该次写成全通过。wangly 的 r09 构建仍在共享锁之后等待。进程引用核对中，仅发现本次检查 shell 的 cwd；systemd 用户管理器、sd-pam 和 sshd 的 `/proc` 详情受保护，已按命令身份单列，没有更改其权限。
+
+逐例表使用现有 `export_pair_native_review.export` 增加第二轮模式选择，沿用原 CSV 字段、容差分类和 SHA 清单，未改比较规则。两种分区分别保留：
+
+| 股票 | 单分区清单 | 16 分区清单 | 响应 / BBO 行数 |
+|---|---|---|---:|
+| 300076 | [manifest](2026-10-27-pair-native-engine-evidence/round2-review-300076-native-p1-r08/manifest.json) | [manifest](2026-10-27-pair-native-engine-evidence/round2-review-300076-native-p16-r08/manifest.json) | 0 / 6 |
+| 000629 | [manifest](2026-10-27-pair-native-engine-evidence/round2-review-000629-native-p1-r08/manifest.json) | [manifest](2026-10-27-pair-native-engine-evidence/round2-review-000629-native-p16-r08/manifest.json) | 9 / 1 |
+| 300164 | [manifest](2026-10-27-pair-native-engine-evidence/round2-review-300164-native-p1-r08/manifest.json) | [manifest](2026-10-27-pair-native-engine-evidence/round2-review-300164-native-p16-r08/manifest.json) | 631 / 698 |
+
+六份清单的源压缩身份、各 CSV 字节与 SHA、回读行数已核对；均保留待审状态。尚未进行市场集成、全日计算或正式测速。

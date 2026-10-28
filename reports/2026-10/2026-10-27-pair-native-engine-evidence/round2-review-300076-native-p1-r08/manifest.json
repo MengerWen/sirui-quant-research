@@ -1,0 +1,119 @@
+{
+  "schema_version": "pair-native-boundary-review-tables-v1",
+  "date": "2026-03-19",
+  "code": "300076",
+  "comparison_scope": "full_stock",
+  "bbo_source_supplement": null,
+  "revision": "4ffd542a3f512dc90205aa4b68066ab8b11e1fe8",
+  "source": "reports\\2026-10\\2026-10-27-pair-native-engine-evidence\\round2-wenjie-sz-300076-r08.json.gz",
+  "source_sha256": "43dc307fdef6f3636c6297b57192f346d08fd9345318c45b3dcb9f7d78c0c03c",
+  "packed_sha256": "69d136744671c5fa02f49b338e889bd9dcf53c9b398089ebac4f21af561bc1b2",
+  "review_required": true,
+  "response_output_definitions": {},
+  "counts": {
+    "response": 0,
+    "bbo": 6,
+    "formal": 0
+  },
+  "downstream_attribution": null,
+  "files": [
+    {
+      "file": "bbo.csv",
+      "bytes": 3178,
+      "sha256": "9e243a78c2f6ae9fbf62c33689bafc1d56fb2cec8b025479ef26f095df536665"
+    },
+    {
+      "file": "formal.csv",
+      "bytes": 9,
+      "sha256": "d2c52128a76bf41fecb8ce2539c26a4f4f7ab51574d4ec4707ada5192324f988"
+    },
+    {
+      "file": "response.csv",
+      "bytes": 9,
+      "sha256": "d2c52128a76bf41fecb8ce2539c26a4f4f7ab51574d4ec4707ada5192324f988"
+    }
+  ],
+  "measurement_mode": "native-p1",
+  "input_identity": {
+    "order": {
+      "schema_version": "formal-exactness-identity-v1",
+      "rows": 2243,
+      "columns": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "order_id",
+        "ord_type"
+      ],
+      "dtypes": {
+        "seq": "int64",
+        "channel_no": "int32",
+        "code": "string",
+        "qty": "int64",
+        "price": "float64",
+        "data_time": "datetime64[ns]",
+        "side": "object",
+        "order_id": "int64",
+        "ord_type": "object"
+      },
+      "values_sha256": "608f971915bbc5ee9b51c855bf6beaf082ed69ab382acaafa42b6c64751fef62",
+      "null_mask_sha256": "70e4e3bdd07b1016e171453dd1beab4f1be4871895f668a59fb1b1c0d632dd8d"
+    },
+    "trade": {
+      "schema_version": "formal-exactness-identity-v1",
+      "rows": 1346,
+      "columns": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "bid_id",
+        "ask_id"
+      ],
+      "dtypes": {
+        "seq": "int64",
+        "channel_no": "int32",
+        "code": "string",
+        "qty": "int64",
+        "price": "float64",
+        "data_time": "datetime64[ns]",
+        "side": "object",
+        "bid_id": "int64",
+        "ask_id": "int64"
+      },
+      "values_sha256": "57d3ef2e931280ef253acdc152936ef1a427e68de70fa1ecb2672bfefd141f3c",
+      "null_mask_sha256": "2fecb6cdcbea01d587e585fd77ca6c039e75bec363fe256c6b01e09a9f0f2be1"
+    },
+    "cancel": {
+      "schema_version": "formal-exactness-identity-v1",
+      "rows": 372,
+      "columns": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "data_time",
+        "side",
+        "order_id"
+      ],
+      "dtypes": {
+        "seq": "int64",
+        "channel_no": "int32",
+        "code": "string",
+        "qty": "int64",
+        "data_time": "datetime64[ns]",
+        "side": "object",
+        "order_id": "int64"
+      },
+      "values_sha256": "b56735944972fe6fe6b713b1c78a4398e02a0a0c34c22ef8b6c0bc9adb3aa13d",
+      "null_mask_sha256": "d1d4400fb9d4cc870d8631b4ea8422705bb8c39f47c9def09d2fb4cc3b134a98"
+    }
+  }
+}

@@ -24,13 +24,17 @@ def number(value):
     return value
 
 
-def export(source, output, *, bounded=False, bbo_review=None):
+def export(source, output, *, bounded=False, bbo_review=None, round2_mode=None):
     packed = source.read_bytes()
     data = gzip.decompress(packed) if source.suffix == '.gz' else packed
     result = json.loads(data)
     boundaries = ((result.get('bounded_python') or {}).get('boundaries') if bounded else result.get('boundaries')) or {}
     if bounded and 'cancel_prefix' in (result.get('diagnostic') or {}):
         boundaries = result.get('boundaries') or {}
+    if round2_mode is not None:
+        if bounded or bbo_review is not None:
+            raise ValueError('round two mode requires its own complete comparison evidence')
+        boundaries = result['result']['diagnostic']['comparisons'][round2_mode]['boundaries'] or {}
     supplement = None
     if bbo_review is not None:
         if bounded:
@@ -90,6 +94,9 @@ def export(source, output, *, bounded=False, bbo_review=None):
         downstream_attribution=boundaries.get('counterfactual'),
         files=[dict(file=path.name, bytes=path.stat().st_size, sha256=hashlib.sha256(path.read_bytes()).hexdigest())
             for path in sorted(output.glob('*.csv'))])
+    if round2_mode is not None:
+        manifest['measurement_mode'] = round2_mode
+        manifest['input_identity'] = result['result']['input_identity']
     (output/'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     return manifest
 
@@ -100,6 +107,7 @@ if __name__ == '__main__':
     parser.add_argument('output', type=Path)
     parser.add_argument('--bounded', action='store_true')
     parser.add_argument('--bbo-review', type=Path)
+    parser.add_argument('--round2-mode', choices=('native-p1','native-p16','native-p1-profile','native-p16-profile'))
     args = parser.parse_args()
-    manifest = export(args.source, args.output, bounded=args.bounded, bbo_review=args.bbo_review)
+    manifest = export(args.source, args.output, bounded=args.bounded, bbo_review=args.bbo_review,round2_mode=args.round2_mode)
     print(json.dumps(manifest['counts']))

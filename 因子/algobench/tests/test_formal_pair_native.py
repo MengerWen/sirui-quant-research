@@ -1330,6 +1330,7 @@ def test_fused_bbo_repeated_order_cancellations_preserve_cache_disabled_bits(nat
                 cancel_spreads=spread,tick_projection=projection,config=config)
             bundle = NativeBboBundle(cursor,specs.signatures,specs.bbo_specs,collectors,window_cache_bytes=cache)
             plan = NativePairReducerPlan(cursor,specs.signatures,bbos=bundle)
+            plan.native.check(plan.native.library.pair_plan_profile(plan._handle,int(profile)))
             while not cursor.finished: counts,_ = plan.advance(127)
             result = plan.bbo_results()[0]
             if profile:

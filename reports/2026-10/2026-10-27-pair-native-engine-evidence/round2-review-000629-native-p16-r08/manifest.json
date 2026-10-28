@@ -1,0 +1,123 @@
+{
+  "schema_version": "pair-native-boundary-review-tables-v1",
+  "date": "2026-03-19",
+  "code": "000629",
+  "comparison_scope": "full_stock",
+  "bbo_source_supplement": null,
+  "revision": "4ffd542a3f512dc90205aa4b68066ab8b11e1fe8",
+  "source": "reports\\2026-10\\2026-10-27-pair-native-engine-evidence\\round2-wenjie-sz-000629-r08.json.gz",
+  "source_sha256": "685e29306a74f4f41f30cc21dc0d2f08539348c63367665252a8415d7ba48aff",
+  "packed_sha256": "2b9bf9417701896bbcb3d29ef7a014e1dbf52b8b1aa2c4035210c1a90fad2e52",
+  "review_required": true,
+  "response_output_definitions": {
+    "0aa920551e6fb1dd2ed4ce9f4588cfb86af816dac4ee73bbcd9533e11659e2ef": "('depletion_or_large_trade_response', (('theta_wall_seconds', 1.933211354791211), ('theta_events', 24778.287327267946), ('p', 1.0), ('theta_qty', 0.1069152039165119), ('theta_price', 5.7707801635558535), ('theta_bbo_ticks', 2.8853900817779268), ('theta_marketability_ticks', 2.8853900817779268), ('c_price', 5.7707801635558535), ('display_only', False), ('c_depth_consumption', 1.0), ('c_quantity_reduction', 1.0), ('c_queue_improvement', 1.0), ('c_level_span', 1.0), ('theta_incident_strength', 1.0), ('theta_chain_length', 1.0), ('c_marketability_gain', 1.0), ('c_state_response_ratio', 1.0), ('c_z', 1.0), ('same_level_theta_ticks', 1.0), ('w_t', 1.0), ('w_q', 1.0), ('w_p', 1.0), ('group_max_orders', 6), ('sequence', 'seq_both'), ('matching', 'match_local_best'), ('calibration', 'calib_histmed_stock'), ('registered_logic', 'depletion_or_large_trade_response'), ('contract_version', 2), ('tau_hc', None), ('lambda42', 0.0)))",
+    "eae9220a5ce11b263d41c990fd8e65443c1fb6a6cb6847b9f4640f116893e66a": "('queue_dilution_response', (('theta_wall_seconds', 1.933211354791211), ('theta_events', 24778.287327267946), ('p', 1.0), ('theta_qty', 0.1069152039165119), ('theta_price', 5.7707801635558535), ('theta_bbo_ticks', 2.8853900817779268), ('theta_marketability_ticks', 2.8853900817779268), ('c_price', 5.7707801635558535), ('display_only', False), ('c_depth_consumption', 1.0), ('c_quantity_reduction', 1.0), ('c_queue_improvement', 1.0), ('c_level_span', 1.0), ('theta_incident_strength', 1.0), ('theta_chain_length', 1.0), ('c_marketability_gain', 1.0), ('c_state_response_ratio', 1.0), ('c_z', 1.0), ('same_level_theta_ticks', 1.0), ('w_t', 1.0), ('w_q', 1.0), ('w_p', 1.0), ('group_max_orders', 6), ('sequence', 'seq_both'), ('matching', 'match_local_best'), ('calibration', 'calib_na'), ('registered_logic', 'queue_dilution_response_formal'), ('contract_version', 2), ('tau_hc', None), ('lambda42', 0.0)))",
+    "43de85a43e3fa460e16bf2ead05d08a228a2b9b829d7a0442de82a7496b26bc9": "('spread_regime_response', (('theta_wall_seconds', 1.933211354791211), ('theta_events', 24778.287327267946), ('p', 1.0), ('theta_qty', 0.1069152039165119), ('theta_price', 5.7707801635558535), ('theta_bbo_ticks', 2.8853900817779268), ('theta_marketability_ticks', 2.8853900817779268), ('c_price', 5.7707801635558535), ('display_only', False), ('c_depth_consumption', 1.0), ('c_quantity_reduction', 1.0), ('c_queue_improvement', 1.0), ('c_level_span', 1.0), ('theta_incident_strength', 1.0), ('theta_chain_length', 1.0), ('c_marketability_gain', 1.0), ('c_state_response_ratio', 1.0), ('c_z', 1.0), ('same_level_theta_ticks', 1.0), ('w_t', 1.0), ('w_q', 1.0), ('w_p', 1.0), ('group_max_orders', 6), ('sequence', 'seq_both'), ('matching', 'match_local_best'), ('calibration', 'calib_na'), ('registered_logic', 'spread_narrowing_response'), ('contract_version', 2), ('tau_hc', None), ('lambda42', 0.0)))"
+  },
+  "counts": {
+    "response": 9,
+    "bbo": 1,
+    "formal": 0
+  },
+  "downstream_attribution": null,
+  "files": [
+    {
+      "file": "bbo.csv",
+      "bytes": 1367,
+      "sha256": "8d7ba2d64d4123ddeb2f8d9d53f1d0770f21bb4472a061c480f6458262fe593e"
+    },
+    {
+      "file": "formal.csv",
+      "bytes": 9,
+      "sha256": "d2c52128a76bf41fecb8ce2539c26a4f4f7ab51574d4ec4707ada5192324f988"
+    },
+    {
+      "file": "response.csv",
+      "bytes": 5728,
+      "sha256": "f068ef612be4f3ae7bd7a3ba262050d665d3aee5f9cb89d7502b4153ce0ede6a"
+    }
+  ],
+  "measurement_mode": "native-p16",
+  "input_identity": {
+    "order": {
+      "schema_version": "formal-exactness-identity-v1",
+      "rows": 11164,
+      "columns": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "order_id",
+        "ord_type"
+      ],
+      "dtypes": {
+        "seq": "int64",
+        "channel_no": "int32",
+        "code": "string",
+        "qty": "int64",
+        "price": "float64",
+        "data_time": "datetime64[ns]",
+        "side": "object",
+        "order_id": "int64",
+        "ord_type": "object"
+      },
+      "values_sha256": "5590a2fe59faf768724c8dd113b5ad7e2e1e9a032fdf844a95e404751595aedb",
+      "null_mask_sha256": "34cdb66d393f091afdd80684ecd287c58c3dd57fdb109a200abdef56eaec0c27"
+    },
+    "trade": {
+      "schema_version": "formal-exactness-identity-v1",
+      "rows": 5576,
+      "columns": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "bid_id",
+        "ask_id"
+      ],
+      "dtypes": {
+        "seq": "int64",
+        "channel_no": "int32",
+        "code": "string",
+        "qty": "int64",
+        "price": "float64",
+        "data_time": "datetime64[ns]",
+        "side": "object",
+        "bid_id": "int64",
+        "ask_id": "int64"
+      },
+      "values_sha256": "c55249f559fa61ca351de98eb7dcf6d0f7863410f19a619640dacbc2a4aa39b3",
+      "null_mask_sha256": "0e7fabcdc986ae5df70759ff04aa1188cebaf1977b4caa96a5c7a13a1c736a56"
+    },
+    "cancel": {
+      "schema_version": "formal-exactness-identity-v1",
+      "rows": 1460,
+      "columns": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "data_time",
+        "side",
+        "order_id"
+      ],
+      "dtypes": {
+        "seq": "int64",
+        "channel_no": "int32",
+        "code": "string",
+        "qty": "int64",
+        "data_time": "datetime64[ns]",
+        "side": "object",
+        "order_id": "int64"
+      },
+      "values_sha256": "a9976f8c26557d4244390dea911d92ae33f973d80e80ee8355f2d78c575d9dc7",
+      "null_mask_sha256": "9f9cdb2b75005f8715bbcb7f3198d34a5087978507628a30bc5b5ecea93520a3"
+    }
+  }
+}
