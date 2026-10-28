@@ -577,6 +577,7 @@ class Calibration:
             coordinator_scientific_sha256=coordinator_scientific_sha()))
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
             dict(pair_native_execution=self.native_identity(),
+                f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency),
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
         prior = self.pub.read_json(self.a.output/'run_identity.json', optional=True)
         self.fresh_day_checkpoints=False
@@ -1113,6 +1114,7 @@ class Calibration:
                 progress_path=self.a.control/'f40-progress.json',
                 dates_sha256=hashlib.sha256(('\n'.join(dates)+'\n').encode()).hexdigest(),
                 workers=16,day_concurrency=self.a.f40_day_concurrency,component_workers=1,
+                stage_day_concurrency=dict(anchor=self.a.f40_anchor_concurrency),
                 process_context='fork',stage_measurements=stage_measurements,resource_sample=adapter.scope_sample,
                 initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3)
         self.publish('f40_timing.json',dict(seconds=active_monotonic()-stage_start,
@@ -1160,7 +1162,8 @@ def parse_args(argv=None):
     parser.add_argument('--engineering-kernel-sha256')
     parser.add_argument('--workers', type=int, choices=(1,4,8,16), default=16)
     parser.add_argument('--day-timeout-seconds', type=int, default=1800)
-    parser.add_argument('--f40-day-concurrency', type=int, choices=(1,2), default=1)
+    parser.add_argument('--f40-day-concurrency', type=int, choices=(1,2,3), default=1)
+    parser.add_argument('--f40-anchor-concurrency', type=int, choices=(1,2,3), default=1)
     parser.add_argument('--overlap-days',type=int,choices=(1,2),default=1)
     parser.add_argument('--sql-limit', type=int, default=2)
     parser.add_argument('--pair-native-build',type=Path)
@@ -1169,6 +1172,8 @@ def parse_args(argv=None):
     parser.add_argument('--structural-config', type=Path,
         default=REPO/'因子/algobench/configs/formal_real_data_calibration_sse_public_340_v1.yaml')
     args=parser.parse_args(argv)
+    if args.f40_anchor_concurrency>args.f40_day_concurrency:
+        parser.error('F40 anchor concurrency must fit the date budget')
     if args.pair_native_build is not None and args.overlap_days!=2:
         parser.error('native calibration requires the shared two-day resource ledger')
     if args.profile_daily_only and (not args.timing_only or len(args.dates or [])!=1):

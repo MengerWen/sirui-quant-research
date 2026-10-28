@@ -95,3 +95,10 @@ def test_stage_date_schedule_uses_serial_anchor_and_two_date_cost_and_match():
     assert stage_concurrency("anchor", 2, {"anchor": 2}) == 2
     with pytest.raises(ValueError, match="date budget"):
         stage_concurrency("cost", 2, {"cost": 3})
+
+
+def test_anchor_workers_reserve_one_archive_cpu_per_active_date():
+    from calibrate_open5m_f40_stages import stage_workers
+    assert [stage_workers('anchor',16,n) for n in (1,2,3)]==[15,14,13]
+    assert stage_workers('cost',16,3)==16
+    assert stage_workers('anchor',8,3)==8

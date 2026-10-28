@@ -437,8 +437,10 @@ def stage_concurrency(stage, day_concurrency, overrides=None):
     return requested
 
 
-def stage_workers(stage, workers):
-    return min(workers, 15) if stage == 'anchor' else workers
+def stage_workers(stage, workers, date_concurrency=1):
+    if not 1<=date_concurrency<=15:
+        raise ValueError('F40 date concurrency must leave a compute slot')
+    return min(workers,16-date_concurrency) if stage == 'anchor' else workers
 
 
 def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None, process_context=None, stage_measurements=None, resource_sample=None):
@@ -479,7 +481,7 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         # 阶段结束即关闭worker，归约前释放其堆与数值库临时内存。
         pool_options=({} if process_context is None and stage_measurements is None else dict(
             process_context=process_context,startup_measurements=measurement,resource_sample=resource_sample))
-        with _matching_pool(stage_workers(stage, workers), component_workers,**pool_options) as pool:
+        with _matching_pool(stage_workers(stage, workers,min(date_resources[stage],len(dates))), component_workers,**pool_options) as pool:
             def run_day(day, inputs):
                 path, source = inputs
                 return _day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
@@ -519,7 +521,7 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
             "matching_memory_bytes": F40_GRAPH_MEMORY_BYTES,
             "candidate_memory_bytes_per_worker": F40_CANDIDATE_CACHE_BYTES,
             "stage_day_concurrency": date_resources,
-            "stage_workers": {name:stage_workers(name, workers) for name in date_resources},
+            "stage_workers": {name:stage_workers(name, workers,min(date_resources[name],len(dates))) for name in date_resources},
             "input_cache": input_cache.telemetry() if input_cache is not None else None,
             "boundary": "stage entry through all date tasks, pool shutdown, cache preparation, reduction and quantiles"})
         if stage == "episode":
