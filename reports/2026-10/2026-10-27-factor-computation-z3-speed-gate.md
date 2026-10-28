@@ -88,6 +88,8 @@ F51 时间核为 `29c5cc89bf659256c5d10602ae9ba9cc2486d5e5`。至少 128 条边�
 
 当前两只单股 cProfile 均成功完成，输入为 2026-03-19 的 000001 与 300164，原始 pstats SHA 和实际 guard 已保留。普通股插桩墙钟约 1.852 秒，其中身份投影累计 0.176；重股约 34.840 秒，其中配对构造累计 14.639、评分 12.260、身份投影 1.266 秒。各项嵌套，不能相加；默认 cProfile 使用经过时间，不作为 CPU 或速度门测量。原生配对保持关闭。普通股继续关注身份与日期物化，重股较大开销仍在配对/响应链。[函数与调用者证据](2026-10-27-szse-speed-gate-evidence/current-stock-profile-r04.json)。
 
+续批四份已完成轮次日志完成归档与独立删除，原逻辑字节 4,466,914、分配字节 4,489,216；归档包 479,876 字节，SHA `8a57f62b10fff310641ff07eb46477910de871f339bbfe0f16501242065f7613`。S3 全字节回读和六成员独立恢复通过，删除后四个路径均缺失，结果、失败记录、CPU 采样和 pstats 保留。控制区复查 58,265,447 字节，热目录 395,079,128 字节，系统盘可用 2,745,692,160 字节，所需 1,082,585,241 字节，按 1 GiB 规则通过。[归档恢复清单](2026-10-27-szse-speed-gate-evidence/closed-round-log-archive-r02-manifest.json)、[删除及完整回读凭证](2026-10-27-szse-speed-gate-evidence/closed-round-log-archive-r02-release.json)。
+
 ## 版本、输入与执行边界
 
 本轮 `speed-sz1-sz7-r09` 使用 wangly/main `d67d7fcb0b31f16102dd55d16299d5f35362185e`、资源 [v5](../../因子/algobench/configs/szse_model328_resources_speed_v5.json)，资源文件 SHA `3dba7fc3a43fc58d931a50a29d777e5249148a94c84d0cc9debb7e7b80316ff8`。固定 16 核、guard 100G、swap 0；16 个计算 worker、4 个解析线程、内部线程 1、80 GiB 共享流式预算、两日在途和最多四个未签收来源日；解析、发布、审计与签收共用 SharedCompute。发布 16、审计 12，流式目标 512 MiB、64 桶，热暂存上限 8 GiB。资源开关启用整股矩阵、内存审计摘要、主/深度共享回放和逐日来源 CPU；配对引擎、股内配对分片关闭。重股按 L1 工作量动态排序，覆盖历史日期优先项，不按日期固定执行规则。

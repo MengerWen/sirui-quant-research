@@ -1,0 +1,322 @@
+{
+  "schema_version": "szse-speed-round-log-archive-verification-v1",
+  "status": "archive_verified_before_release",
+  "revision": "396b5ed1066c17ec90adf25a2967760245469e23",
+  "sources": [
+    {
+      "path": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-sequence-r01.log",
+      "snapshot": {
+        "path": "",
+        "kind": "f",
+        "bytes": 1113371,
+        "allocated_bytes": 1118208,
+        "uid": 1007,
+        "nlink": 1,
+        "mtime_ns": 1793218587220460883,
+        "inode": 3451566,
+        "device": 2178,
+        "mode": 436,
+        "gid": 1008,
+        "sha256": "b75b80ac9cecfd48b489044621c67f8b516cedda599ea192222d2acd66db6188"
+      },
+      "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sequence-r01_20261028T195647Z_6b31579c7f8e4533b7f79216e909acce.json"
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-sequence-r01-resume-launcher.log",
+      "snapshot": {
+        "path": "",
+        "kind": "f",
+        "bytes": 1119036,
+        "allocated_bytes": 1126400,
+        "uid": 1007,
+        "nlink": 1,
+        "mtime_ns": 1793218590782591953,
+        "inode": 3451556,
+        "device": 2178,
+        "mode": 436,
+        "gid": 1008,
+        "sha256": "82288639650fcf3d0f56785cf41e72053ba0a84687875ab2482bec8b2c90b12b"
+      },
+      "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sequence-r01_20261028T195647Z_6b31579c7f8e4533b7f79216e909acce.json"
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-context-r01.log",
+      "snapshot": {
+        "path": "",
+        "kind": "f",
+        "bytes": 1113362,
+        "allocated_bytes": 1118208,
+        "uid": 1007,
+        "nlink": 1,
+        "mtime_ns": 1793221161617180914,
+        "inode": 3451624,
+        "device": 2178,
+        "mode": 436,
+        "gid": 1008,
+        "sha256": "2c5ef46af77e11699fe18fb050ea29df48f7b18250ac10d2cbd217d43d04643c"
+      },
+      "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-context-r01_20261028T204013Z_745cd3f914bc4388a7c64f9b1ba1cddc.json"
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-context-r02-launcher.log",
+      "snapshot": {
+        "path": "",
+        "kind": "f",
+        "bytes": 1121145,
+        "allocated_bytes": 1126400,
+        "uid": 1007,
+        "nlink": 1,
+        "mtime_ns": 1793221164819298706,
+        "inode": 3451481,
+        "device": 2178,
+        "mode": 436,
+        "gid": 1008,
+        "sha256": "0ed06bae010003acdc431c36704384047fd42e393d43894125ef59976e5d13a0"
+      },
+      "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-context-r01_20261028T204013Z_745cd3f914bc4388a7c64f9b1ba1cddc.json"
+    }
+  ],
+  "archive": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/control-archives/2026-10-29-completed-speed-round-logs-r02/completed-speed-round-logs.tar.gz",
+    "sha256": "8a57f62b10fff310641ff07eb46477910de871f339bbfe0f16501242065f7613",
+    "bytes": 479876
+  },
+  "tar_members": [
+    {
+      "path": "speed-sequence-r01.log",
+      "kind": "f",
+      "bytes": 1113371,
+      "allocated_bytes": 1118208,
+      "uid": 1007,
+      "nlink": 1,
+      "mtime_ns": 1793218587220460883,
+      "inode": 3451566,
+      "device": 2178,
+      "mode": 436,
+      "gid": 1008,
+      "sha256": "b75b80ac9cecfd48b489044621c67f8b516cedda599ea192222d2acd66db6188"
+    },
+    {
+      "path": "speed-sequence-r01-resume-launcher.log",
+      "kind": "f",
+      "bytes": 1119036,
+      "allocated_bytes": 1126400,
+      "uid": 1007,
+      "nlink": 1,
+      "mtime_ns": 1793218590782591953,
+      "inode": 3451556,
+      "device": 2178,
+      "mode": 436,
+      "gid": 1008,
+      "sha256": "82288639650fcf3d0f56785cf41e72053ba0a84687875ab2482bec8b2c90b12b"
+    },
+    {
+      "path": "speed-context-r01.log",
+      "kind": "f",
+      "bytes": 1113362,
+      "allocated_bytes": 1118208,
+      "uid": 1007,
+      "nlink": 1,
+      "mtime_ns": 1793221161617180914,
+      "inode": 3451624,
+      "device": 2178,
+      "mode": 436,
+      "gid": 1008,
+      "sha256": "2c5ef46af77e11699fe18fb050ea29df48f7b18250ac10d2cbd217d43d04643c"
+    },
+    {
+      "path": "speed-context-r02-launcher.log",
+      "kind": "f",
+      "bytes": 1121145,
+      "allocated_bytes": 1126400,
+      "uid": 1007,
+      "nlink": 1,
+      "mtime_ns": 1793221164819298706,
+      "inode": 3451481,
+      "device": 2178,
+      "mode": 436,
+      "gid": 1008,
+      "sha256": "0ed06bae010003acdc431c36704384047fd42e393d43894125ef59976e5d13a0"
+    },
+    {
+      "path": "manifest.json",
+      "kind": "f",
+      "bytes": 2931,
+      "allocated_bytes": 4096,
+      "uid": 1007,
+      "nlink": 1,
+      "mtime_ns": 1793231520931628725,
+      "inode": 78343383,
+      "device": 36,
+      "mode": 436,
+      "gid": 1008,
+      "sha256": "4db80289e7d782d0d1f129c6103336edb618c7bc5c39915eca39a086a1efd0da"
+    },
+    {
+      "path": "RESTORE.md",
+      "kind": "f",
+      "bytes": 239,
+      "allocated_bytes": 4096,
+      "uid": 1007,
+      "nlink": 1,
+      "mtime_ns": 1793231520931702587,
+      "inode": 78343384,
+      "device": 36,
+      "mode": 436,
+      "gid": 1008,
+      "sha256": "6876c75511442bcc178c4ffced804210008aba366ddd5352e60d7a4464a5d5e9"
+    }
+  ],
+  "embedded_manifest_sha256": "4db80289e7d782d0d1f129c6103336edb618c7bc5c39915eca39a086a1efd0da",
+  "restore_verified": true,
+  "originals_verified_before_release": true,
+  "storage_before": {
+    "account": {
+      "name": "wangly",
+      "size": 283406135582,
+      "objects": 279669,
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 115761,
+        "BETWEEN_1024_B_AND_64_KB": 82008,
+        "BETWEEN_10_MB_AND_64_MB": 5244,
+        "BETWEEN_128_MB_AND_512_MB": 131,
+        "BETWEEN_1_MB_AND_10_MB": 27244,
+        "BETWEEN_256_KB_AND_512_KB": 2670,
+        "BETWEEN_512_KB_AND_1_MB": 13391,
+        "BETWEEN_64_KB_AND_256_KB": 17692,
+        "BETWEEN_64_MB_AND_128_MB": 212,
+        "GREATER_THAN_512_MB": 3,
+        "LESS_THAN_1024_B": 131074
+      },
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 279669
+      },
+      "details": {
+        "versioning": false,
+        "versioningSuspended": false,
+        "locking": false,
+        "replication": false,
+        "tags": null,
+        "quota": {
+          "quota": 500000000000,
+          "size": 0,
+          "rate": 0,
+          "requests": 0,
+          "quotatype": "hard"
+        }
+      },
+      "prefixUsage": {
+        ".venvs": 5701454722,
+        ".venvs/": 0,
+        "_write_test": 0,
+        "build_snapshot_100ms.py": 16623,
+        "home": 0,
+        "home/": 0,
+        "outputs": 277405543464,
+        "outputs/": 0,
+        "read_day_parquet.py": 5896,
+        "scratch": 17784517,
+        "scratch/": 0
+      },
+      "created": "2026-07-13T10:39:32.326832512Z",
+      "access": {
+        "read": true,
+        "write": true
+      }
+    },
+    "reference": {
+      "path": "/home/wangly/src/sirui-quant-research/reports/2026-10/2026-10-26-factor-computation-evidence/z2-final-delivery-audit.json",
+      "sha256": "e6b88456f7e9b81bd9e0cce1c6cc7d611f621cb8977598a5ef064b9947e65fe1"
+    },
+    "conservative_bytes": 438388839695,
+    "quota_bytes": 500000000000,
+    "planned_peak_bytes": 487863676175,
+    "retained_envelope_bytes": 21474836480,
+    "control_bytes": 62720386,
+    "hot_bytes": 371005650,
+    "system_available_bytes": 2741223424,
+    "required_system_free_bytes": 1078130302,
+    "system_free_reserve_bytes": 1073741824
+  },
+  "storage_after": {
+    "account": {
+      "name": "wangly",
+      "size": 283406135582,
+      "objects": 279669,
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 115761,
+        "BETWEEN_1024_B_AND_64_KB": 82008,
+        "BETWEEN_10_MB_AND_64_MB": 5244,
+        "BETWEEN_128_MB_AND_512_MB": 131,
+        "BETWEEN_1_MB_AND_10_MB": 27244,
+        "BETWEEN_256_KB_AND_512_KB": 2670,
+        "BETWEEN_512_KB_AND_1_MB": 13391,
+        "BETWEEN_64_KB_AND_256_KB": 17692,
+        "BETWEEN_64_MB_AND_128_MB": 212,
+        "GREATER_THAN_512_MB": 3,
+        "LESS_THAN_1024_B": 131074
+      },
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 279669
+      },
+      "details": {
+        "versioning": false,
+        "versioningSuspended": false,
+        "locking": false,
+        "replication": false,
+        "tags": null,
+        "quota": {
+          "quota": 500000000000,
+          "size": 0,
+          "rate": 0,
+          "requests": 0,
+          "quotatype": "hard"
+        }
+      },
+      "prefixUsage": {
+        ".venvs": 5701454722,
+        ".venvs/": 0,
+        "_write_test": 0,
+        "build_snapshot_100ms.py": 16623,
+        "home": 0,
+        "home/": 0,
+        "outputs": 277405543464,
+        "outputs/": 0,
+        "read_day_parquet.py": 5896,
+        "scratch": 17784517,
+        "scratch/": 0
+      },
+      "created": "2026-07-13T10:39:32.326832512Z",
+      "access": {
+        "read": true,
+        "write": true
+      }
+    },
+    "reference": {
+      "path": "/home/wangly/src/sirui-quant-research/reports/2026-10/2026-10-26-factor-computation-evidence/z2-final-delivery-audit.json",
+      "sha256": "e6b88456f7e9b81bd9e0cce1c6cc7d611f621cb8977598a5ef064b9947e65fe1"
+    },
+    "conservative_bytes": 438388839695,
+    "quota_bytes": 500000000000,
+    "planned_peak_bytes": 487863676175,
+    "retained_envelope_bytes": 21474836480,
+    "control_bytes": 62720386,
+    "hot_bytes": 376438656,
+    "system_available_bytes": 2741223424,
+    "required_system_free_bytes": 1078130302,
+    "system_free_reserve_bytes": 1073741824
+  },
+  "archive_hot_root": "/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v2-r02"
+}
