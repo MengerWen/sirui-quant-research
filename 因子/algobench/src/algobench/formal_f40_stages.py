@@ -106,7 +106,11 @@ class ValidatedF40SourceCache:
         try:
             if created:
                 try:
+                    object_identity=_archive_object_identity(manifest_path,manifest)
                     _extract_f40_archive(manifest_path, manifest, entry["path"])
+                    if object_identity is not None and _archive_object_identity(manifest_path,manifest)!=object_identity:
+                        raise ValueError('F40 source object changed during complete validation')
+                    entry['object_identity']=object_identity
                 except BaseException as exc:
                     with self.lock:
                         shutil.rmtree(entry["path"])
@@ -120,6 +124,12 @@ class ValidatedF40SourceCache:
             else:
                 entry["ready"].result()
                 if verify_archive_on_hit:
+                    identity=entry.get('object_identity')
+                    if identity is not None:
+                        if _archive_object_identity(manifest_path,manifest)!=identity:
+                            raise ValueError('F40 source object identity changed after complete validation')
+                        yield entry['path']
+                        return
                     archive = manifest["archive"]
                     path = manifest_path.parent / archive["file"]
                     from .artifact_io import ObjectPublication
@@ -134,6 +144,19 @@ class ValidatedF40SourceCache:
 
     def telemetry(self):
         return {"max_bytes": self.max_bytes, "retained_bytes": self.bytes, "entries": len(self.entries), "hits": self.hits, "misses": self.misses}
+
+
+def _archive_object_identity(manifest_path,manifest):
+    path=manifest_path.parent/manifest['archive']['file']
+    if not str(path).startswith('/home/wenjie/hdd-store/'):
+        return None
+    from cleanup_s3_retired_trials import client
+    key=path.relative_to('/home/wenjie/hdd-store').as_posix()
+    identity=client('wenjie').head(key)
+    if (identity['key']!=key or identity['bytes']!=manifest['archive']['bytes']
+            or identity.get('uid')!='1005' or not stat.S_ISREG(int(identity.get('mode') or '0'))):
+        raise ValueError('F40 source object ownership, type or size differs')
+    return identity
 
 
 @contextmanager
