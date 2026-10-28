@@ -71,3 +71,41 @@ def test_partition_budget_failure_preserves_reference_and_measures_other_partiti
     saved = json.loads(gzip.decompress((tmp_path/'pair-progress-1.json.gz').read_bytes()))
     assert saved['input_identity'] == {'verified':True}
     assert saved['runs'][0]['mode'] == 'python' and len(saved['runs']) == 3
+
+
+def test_saved_native_reference_requires_scientific_counts_bbo_counts_and_output_bytes():
+    from copy import deepcopy
+    import pytest
+    from benchmark_pair_native_round2 import check_reference_output
+    source = dict(stats=dict(accepted_pair_count=7,batch_count=1,build_seconds=2.),bits={'winner':'abc'},
+        bbo=[dict(identity='own',telemetry=dict(positive_response_candidates=9,penalty_rejected_candidates=2,
+            matching_graph_edges=6,matched_edges=3))])
+    same = deepcopy(source)
+    same['stats'].update(batch_count=16,build_seconds=1.)
+    check_reference_output(same,source)
+    changes = [lambda r:r['stats'].update(accepted_pair_count=8),lambda r:r['bits'].update(winner='different'),
+        lambda r:r['bbo'][0]['telemetry'].update(matching_graph_edges=5)]
+    for change in changes:
+        current = deepcopy(source)
+        change(current)
+        with pytest.raises(ValueError,match='new Python comparison'):
+            check_reference_output(current,source)
+
+
+def test_saved_python_reference_rejects_changed_scientific_source(monkeypatch,tmp_path):
+    import gzip
+    import hashlib
+    import json
+    import pytest
+    import benchmark_pair_native_round2 as measurement
+    runtime = tmp_path/'runtime.json'
+    runtime.write_bytes(b'{}')
+    reference = tmp_path/'reference.json.gz'
+    reference.write_bytes(gzip.compress(json.dumps(dict(market='szse',code='300059',date='2024-10-10',
+        revision='base',result=dict(runtime_sha256=hashlib.sha256(b'{}').hexdigest()))).encode()))
+    monkeypatch.setattr(measurement.subprocess,'check_output',
+        lambda *args,**kwargs:'因子/algobench/src/algobench/formal_pair_stream.py\n')
+    args = SimpleNamespace(market='szse',code='300059',date='2024-10-10',profile_only=True,parallel_tail=False,
+        reuse_reference=reference,runtime=runtime)
+    with pytest.raises(ValueError,match='scientific code differs'):
+        measurement.load_reusable_reference(args)
