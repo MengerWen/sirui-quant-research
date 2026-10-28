@@ -44,6 +44,23 @@ def canonical_hash(value) -> str:
                                      separators=(",", ":")).encode()).hexdigest()
 
 
+def normalize_index_future_instruments(instruments) -> dict:
+    """IC/IM 到期日即最后交易日；同时保留供应商到期和退市日期。"""
+    result = {}
+    for item in instruments:
+        if item.exchange != "CFFEX" or item.underlying_symbol not in {"IC", "IM"}:
+            raise ValueError("only CFFEX IC/IM expiry semantics are supported")
+        maturity = pd.Timestamp(item.maturity_date).date().isoformat()
+        delisted = pd.Timestamp(item.de_listed_date).date().isoformat()
+        if maturity != delisted:
+            raise ValueError(f"index future maturity and delisting dates differ: {item.order_book_id}")
+        result[item.order_book_id] = dict(order_book_id=item.order_book_id,
+            last_trading_date=maturity, maturity_date=maturity, de_listed_date=delisted,
+            last_trading_date_source="CFFEX IC/IM maturity_date, equal to de_listed_date",
+            listed_date=str(item.listed_date), contract_multiplier=float(item.contract_multiplier))
+    return result
+
+
 class MinuteDataset:
     def __init__(self, root: Path, *, client, panel: pd.DataFrame, signal_sha256: str,
                  revision: str, window_check: Callable[[], None], version: str | None = None):
@@ -235,9 +252,7 @@ class MinuteDataset:
         if not info_path.exists():
             raw = self.request("instruments", lambda: self.client.instruments(contracts),
                                parameters=dict(codes=contracts), estimated_rows=len(contracts))
-            durable_json(info_path, {x.order_book_id: dict(order_book_id=x.order_book_id,
-                last_trading_date=str(x.last_trading_date), listed_date=str(x.listed_date),
-                contract_multiplier=float(x.contract_multiplier)) for x in raw})
+            durable_json(info_path, normalize_index_future_instruments(raw))
         for day in self.dates:
             for group, codes in (("indices", ["000905.XSHG", "000852.XSHG"]),
                                  ("futures", [dominant[symbol][day] for symbol in ("IC", "IM")])):

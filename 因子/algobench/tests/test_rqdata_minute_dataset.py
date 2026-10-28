@@ -7,7 +7,19 @@ import pytest
 
 from algobench.anchors.rqdata_fetch import (BatchManifest, RQDataSchemaError, fetch_minute_prices,
                                            normalize_price_bars, normalize_circulating_market_cap)
-from algobench.anchors.rqdata_minute_dataset import MinuteDataset, QuotaWait
+from algobench.anchors.rqdata_minute_dataset import MinuteDataset, QuotaWait, normalize_index_future_instruments
+
+
+def test_index_future_expiry_uses_documented_instrument_dates():
+    item = SimpleNamespace(order_book_id="IM2606", exchange="CFFEX", underlying_symbol="IM",
+                           maturity_date="2026-06-22", de_listed_date="2026-06-22",
+                           listed_date="2025-10-20", contract_multiplier=200.)
+    result = normalize_index_future_instruments([item])["IM2606"]
+    assert result["last_trading_date"] == "2026-06-22"
+    assert result["maturity_date"] == result["de_listed_date"]
+    item.de_listed_date = "2026-06-23"
+    with pytest.raises(ValueError, match="dates differ"):
+        normalize_index_future_instruments([item])
 
 
 class PriceClient:

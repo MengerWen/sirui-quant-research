@@ -21,6 +21,7 @@
 | 同文件 `_fetch_code_date_batches`、`_code_date_batch_key`、`_chunks`、`month_chunks` | 日期与证券有界分批，批键包含代码集合哈希；现有调用链为 `fetch_rqdata → fetch_daily_price/fetch_market_cap → BatchManifest.run` | 旧代码清洗只接受六位股票代码，不能用于 IC/IM 合约；分钟请求需逐日、每批额度与交易窗口检查。扩展独立分钟标准化和分钟批次入口，复用批键、清单、写入能力 |
 | 同文件 `_load_rqdata_client`、`to_rq_code` | 无参初始化，不输出授权配置；深市证券代码转换已有测试 | 直接复用；不复用 Doris 或全数据集 preflight 入口 |
 | 同文件 `fetch_daily_price/normalize_daily_price` | 不复权、停牌处理、日线收高低量额 | schema 不含 `open/prev_close`；原 `market_cap_3` 为总市值，不能替代流通市值。新增本任务参考数据 schema，先核对已有米筐缓存，按缺少的字段和覆盖取数 |
+| 同文件 `normalize_instruments` | 股票上市、退市日期及交易所标准化 | 仅股票字段，不能表达股指期货到期与最后交易日。本任务用正式 Instrument 的 `maturity_date`、`de_listed_date`，限定中金所 IC/IM 且二者相同，再登记最后交易日；不按公历第三个周五自行推算，保留节假日顺延 |
 | `formal/label_specs.py::audit_rqdata_vwap_units` | 成交额为元、成交量为股；范围容差为绝对 `1e-8` 加相对 `1e-4`。函数注释记录既有 4,186,515 行真实核验及成交额分位截断影响 | 日级函数强制要求复权开收盘及停牌字段，不能为分钟核验伪造这些字段。分钟核验沿用相同容差与单位规则，按真实 OHLC 检查并保留缺失/停牌明细 |
 | `ml/open5m_330_data.py::window_trades/window_vwap/compute_day_labels/tradable_mask` | 半开时间窗、零成交无价格、先选股后做方向剔除；测试覆盖 VWAP、时间边界和涨跌停 | 输入是逐笔 `price × volume`，不能对 OHLC 伪造逐笔；旧函数重新生成可交易标记，本任务使用信号原有标记。新增分钟 VWAP 与出场价格表，继承半开窗和先排序后剔除规则 |
 | `ml/open5m_330_evaluation.py::select_quantile_group/_leg/long_short_day` | `ceil(qN)`、多空符号和逐日统计 | 旧函数扩展所有边界同分，且 `_leg` 以选中数为分母包含未成交预算；与本次代码破同分、剔除后取均值不同。保留旧行为；在可复用 `signal_horizon` 模块实现本次合同 |
@@ -38,6 +39,8 @@
 本机实现验收：五个测试文件共 77 通过、2 跳过，pytest 8.34 秒，入口端到端 10.55 秒；授权入口另有 2 项测试通过。三日完整合成流程包含全部出场时点、集中度、状态与个股分组，并通过独立 K3 逐股对照；真实数据 K1–K4 仍须分别执行。取数、评估、传输分别提交为 `0ca6d5011bb479eb4858a1fbce6cdd2f6ce83aeb`、`f1295e6cf4f7c58e3fafaf20556dcb5e55e082ca`、`c4b5f52f1e282dbfcee4063efcc5a92397841c77`，均已推送。
 
 米筐字段核对依据：[通用行情接口](https://www.ricequant.com/doc/rqdata/python/generic-api)、[主力合约接口](https://www.ricequant.com/doc/rqdata/python/futures-mod)、[流通 A 股市值因子定义](https://www.ricequant.com/doc/rqdata/cli/manual)、[第一根分钟线包含开盘集合竞价的说明](https://rqdatad-us2.ricequant.com/doc/quant/pt)。首日观测和 K2 另行记录。
+
+IC、IM 的最后交易日与交割日一致，以供应商到期日及退市日一致性核对，并使用实际自然日间隔；规则依据为中金所 [IC 交易细则第九条](https://www.cffex.com.cn/u/cms/www/202003/27165856gzzt.pdf) 和 [IM 交易细则第九条](https://www.cffex.com.cn/u/cms/www/202207/182020307zry.pdf)。
 
 ## 实现与资源安排
 
