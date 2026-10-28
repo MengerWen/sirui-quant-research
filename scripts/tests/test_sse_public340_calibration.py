@@ -12,6 +12,15 @@ import run_sse_public340_calibration as job
 from algobench.formal_calibration_quantiles import reduce_stock_day
 
 
+def test_native_three_day_schedule_keeps_explicit_shared_configuration():
+    base=['--output','output','--control','control','--hot','hot','--expected-revision','revision',
+        '--pair-native-build','BUILD.json']
+    args=job.parse_args([*base,'--overlap-days','3'])
+    assert args.overlap_days==3 and args.pair_native_threads==4
+    with pytest.raises(SystemExit):
+        job.parse_args([*base,'--overlap-days','1'])
+
+
 def test_native_calibration_binds_library_and_bounded_stock_execution(monkeypatch):
     import algobench.formal_pair_native as native
     campaign=object.__new__(job.Calibration)

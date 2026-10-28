@@ -579,6 +579,7 @@ class Calibration:
             dict(pair_native_execution=self.native_identity(),
                 f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency),
                 structural_reduction_workers=self.a.structural_reduction_workers,
+                daily_schedule=dict(overlap_days=self.a.overlap_days,raw_memory_budget_bytes=16*1024**3),
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
         prior = self.pub.read_json(self.a.output/'run_identity.json', optional=True)
         self.fresh_day_checkpoints=False
@@ -642,7 +643,7 @@ class Calibration:
         ledger = self.a.control.parent/'cold-read-ledger.json'
         cold = record_day_read(ledger,day)
         with resource_lease(resource_ledger,4):
-            raw, telemetry = load_memory_day(day, maximum_bytes=8*1024**3 if resource_ledger else 16*1024**3,
+            raw, telemetry = load_memory_day(day, maximum_bytes=16*1024**3//self.a.overlap_days if resource_ledger else 16*1024**3,
                 page_density_history_path=self.a.control/'paging-density.json')
         telemetry['cache_state'] = 'first_recorded_task_read' if cold else 'previously_read_task_date'
         telemetry['cpu_seconds']=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-extraction_cpu
@@ -817,11 +818,11 @@ class Calibration:
         context=multiprocessing.get_context('fork')
         stop=context.Event()
         ledger_path=str(self.a.hot/'resource-ledgers'/phase/str(time.monotonic_ns()))
-        pipeline=DayPipeline(max_days=2)
-        with ProcessPoolExecutor(max_workers=2,mp_context=context,initializer=initialize_day_process,
+        pipeline=DayPipeline(max_days=self.a.overlap_days)
+        with ProcessPoolExecutor(max_workers=self.a.overlap_days,mp_context=context,initializer=initialize_day_process,
                 initargs=(self.a,self.identity,catalog,scales,ledger_path,stop)) as pool:
-            # Create both day owners before DayPipeline starts its coordinator threads.
-            probes=[pool.submit(ready_day_process) for _ in range(2)]
+            # Create day owners before DayPipeline starts its coordinator threads.
+            probes=[pool.submit(ready_day_process) for _ in range(self.a.overlap_days)]
             for probe in probes:
                 probe.result()
             def collect(day,tail):
@@ -846,6 +847,7 @@ class Calibration:
             self.publish(Path('pipelines')/(phase+'.json'),dict(peak_days=pipeline.peak_days,
                 dispatched=pipeline.dispatched,delivered=pipeline.delivered,unaccepted=pipeline.unaccepted,
                 resource_ledger=ledger_path,raw_memory_limit_bytes=16*1024**3,
+                raw_memory_per_day_bytes=16*1024**3//self.a.overlap_days,
                 compute_memory_limit_bytes=64*1024**3,samples=sampler.samples))
 
     def incremental_capacity(self, receipts):
@@ -1174,7 +1176,7 @@ def parse_args(argv=None):
     parser.add_argument('--day-timeout-seconds', type=int, default=1800)
     parser.add_argument('--f40-day-concurrency', type=int, choices=(1,2,3), default=1)
     parser.add_argument('--f40-anchor-concurrency', type=int, choices=(1,2,3), default=1)
-    parser.add_argument('--overlap-days',type=int,choices=(1,2),default=1)
+    parser.add_argument('--overlap-days',type=int,choices=(1,2,3),default=1)
     parser.add_argument('--sql-limit', type=int, default=2)
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)
@@ -1185,8 +1187,8 @@ def parse_args(argv=None):
     args=parser.parse_args(argv)
     if args.f40_anchor_concurrency>args.f40_day_concurrency:
         parser.error('F40 anchor concurrency must fit the date budget')
-    if args.pair_native_build is not None and args.overlap_days!=2:
-        parser.error('native calibration requires the shared two-day resource ledger')
+    if args.pair_native_build is not None and args.overlap_days<2:
+        parser.error('native calibration requires the shared multi-day resource ledger')
     if args.profile_daily_only and (not args.timing_only or len(args.dates or [])!=1):
         parser.error('daily profiling requires timing-only and exactly one date')
     return args
