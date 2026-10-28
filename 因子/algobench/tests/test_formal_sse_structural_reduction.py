@@ -24,3 +24,18 @@ def test_support_worker_keeps_exact_quantile_and_quality_reducer(monkeypatch):
     assert name=='lambda42.best_R'
     assert quantiles==right_continuous_quantiles([run],(.01,.05,.1))
     assert quality==reference._support_quality(run,coverage)
+
+
+def test_depth_job_reserves_source_groups_and_reuses_the_existing_hierarchy(monkeypatch):
+    import build_open5m_selected_date_calibration_result as reference
+    descriptors=[[dict(name='f85.two_sided_best_depth',kind='support',offset=0,length=4),
+        dict(name='f85.two_sided_best_depth',kind='stock',offset=4,length=7)]]
+    admitted=support_memory_admission(descriptors,('f85.two_sided_best_depth',),include_depth=True)
+    assert admitted['__depth__']==128*7+96*7+512+2*16*11+512*1024**2
+    expected={'stock_metadata':{'600000':{'board':'Main'}},'group_scales':{'global':1.}}
+    def depth(rows,name,*,include_stock_scales):
+        assert name=='f85.two_sided_best_depth' and include_stock_scales is False
+        return expected
+    monkeypatch.setattr(reference,'_depth_statistics',depth)
+    name,quantiles,actual,timing=reduce_support(([],'__depth__',0,None))
+    assert name=='__depth__' and quantiles is None and actual is expected

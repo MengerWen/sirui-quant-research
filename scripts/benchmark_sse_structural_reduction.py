@@ -15,6 +15,7 @@ from run_sse_adapter_acceptance import scope_sample
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--source',required=True)
+    parser.add_argument('--with-depth',action='store_true')
     args=parser.parse_args();assert os.getuid()==1005
     pub=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie');root=OUTPUT/args.source
     complete=check_signed(pub.read_json(root/'COMPLETE.json'))
@@ -26,17 +27,20 @@ def main():
         'lambda42.best_R','f85.two_sided_best_depth','lambda_RV.v32','p03.depletion','lambda42_px','lambda42_act')
     start=time.monotonic();before=scope_sample()['cpu_seconds']
     serial=[reduce_support((rows,name,0,None)) for name in names]
+    if args.with_depth:serial_depth=reduce_support((rows,'__depth__',0,None))[2]
     serial_time=dict(seconds=time.monotonic()-start,cpu_seconds=scope_sample()['cpu_seconds']-before)
     start=time.monotonic();before=scope_sample()['cpu_seconds']
-    quantiles,quality,timing=parallel_support_quantiles(rows,names,
-        ledger_root=HOT/'structural-benchmark-ledger'/str(time.monotonic_ns()))
+    output=parallel_support_quantiles(rows,names,
+        ledger_root=HOT/'structural-benchmark-ledger'/str(time.monotonic_ns()),with_depth=args.with_depth)
+    quantiles,quality,timing=output[:3]
     parallel_time=dict(seconds=time.monotonic()-start,cpu_seconds=scope_sample()['cpu_seconds']-before)
     assert same_bits({name:q for name,q,_,_ in serial},quantiles)
     assert same_bits({name:q for name,_,q,_ in serial},quality)
+    if args.with_depth:assert same_bits(serial_depth,output[3])
     result=signed(dict(source=args.source,source_complete_sha256=complete['content_sha256'],
         revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
-        serial=serial_time,parallel=parallel_time,resource_timing=timing,bitwise_passed=True))
-    persist(args.source+'-structural-reduction-comparison.json',result)
+        serial=serial_time,parallel=parallel_time,resource_timing=timing,with_depth=args.with_depth,bitwise_passed=True))
+    persist(args.source+'-structural-reduction'+('-depth' if args.with_depth else '')+'-comparison.json',result)
     print(json.dumps(result),flush=True)
 
 

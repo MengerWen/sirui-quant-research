@@ -980,14 +980,15 @@ class Calibration:
         names = ('f16.queue_improvement_ratio','f16.price_priority_ticks','f31.bottleneck_quality',
             'lambda42.best_R','f85.two_sided_best_depth','lambda_RV.v32','p03.depletion', 'lambda42_px','lambda42_act')
         quantiles, qualities = {}, {}
+        depth=None
         def serial_reductions():
             for name in names:
                 yield name,*reducer._global_support(rows,name)
         if self.a.structural_reduction_workers>1:
             from algobench.formal_sse_structural_reduction import parallel_support_quantiles
-            quantiles,qualities,reduction_timing=parallel_support_quantiles(rows,names,
+            quantiles,qualities,reduction_timing,depth=parallel_support_quantiles(rows,names,
                 ledger_root=self.a.hot/'structural-reduction-ledger'/str(time.monotonic_ns()),
-                workers=self.a.structural_reduction_workers)
+                workers=self.a.structural_reduction_workers,with_depth=True)
             self.publish('structural_reduction_timing.json',reduction_timing)
         for name,run,coverage in serial_reductions() if not quantiles else ():
             if not run.eligible_observations:
@@ -1011,7 +1012,8 @@ class Calibration:
             ('p03_depletion_scale','p03.depletion','theta_D_p03',.5,'positive_real_depletion_weighted_median_v1')):
             groups[name] = group(name,method,{field:q(support,p)},{support:qualities[support]})
         groups['lambda42']['values']['telemetry_quantiles'] = dict(p01=q('lambda42.best_R',.01),p10=q('lambda42.best_R',.1))
-        depth = reducer._depth_statistics(rows, 'f85.two_sided_best_depth', include_stock_scales=False)
+        if depth is None:
+            depth = reducer._depth_statistics(rows, 'f85.two_sided_best_depth', include_stock_scales=False)
         assignments = {}
         for key, metadata in depth['metadata_by_group'].items():
             level, source, scale = reducer._resolve_group_fallback(metadata,depth)
