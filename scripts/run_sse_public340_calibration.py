@@ -347,7 +347,9 @@ def stock_worker(code):
         rows = {name: 0 if frame is None else len(frame) for name, frame in zip(FIELDS, frames)}
         identity = {}
         for name, frame in zip(FIELDS, frames):
-            if frame is not None:
+            if STATE.get('input_identities') is not None:
+                identity[name]=STATE['input_identities'][name].get(code)
+            elif frame is not None:
                 identity[name] = stock_row_identity(frame, FIELDS[name], frame.dtypes.to_dict())
             else:
                 identity[name] = None
@@ -567,7 +569,8 @@ class Calibration:
             scientific_code=self.scientific_code(), engineering_kernel=self.a.engineering_kernel_sha256,
             coordinator_scientific_sha256=coordinator_scientific_sha()))
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
-            dict(pair_native_execution=self.native_identity()))
+            dict(pair_native_execution=self.native_identity(),
+                batch_input_identities=getattr(self.a,'batch_input_identities',False)))
         prior = self.pub.read_json(self.a.output/'run_identity.json', optional=True)
         self.fresh_day_checkpoints=False
         if prior is None:
@@ -637,7 +640,7 @@ class Calibration:
         extraction = adapter.scope_sample()
         hot = self.a.hot / phase / day
         hot.mkdir(parents=True, exist_ok=True)
-        with resource_lease(resource_ledger,1,2*1024**3):
+        with resource_lease(resource_ledger,1,(8 if getattr(self.a,'batch_input_identities',False) else 2)*1024**3):
             pa.set_cpu_count(1)
             pa.set_io_thread_count(1)
             phases = read_day(self.pub, catalog['days'][day], scratch=hot)
@@ -659,9 +662,19 @@ class Calibration:
             finally:
                 adapter.channel_worker=ORIGINAL_CHANNEL_WORKER
             del tables
+            input_identities=None
+            if getattr(self.a,'batch_input_identities',False):
+                from algobench.formal_sse_inputs import batch_stock_row_identities
+                mark=active_monotonic()
+                cpu_mark=time.process_time()
+                input_identities={name:batch_stock_row_identities({code:frame for code,frame in raw.table_frames[name].items()
+                    if code in statuses},FIELDS[name]) for name in FIELDS}
+                clock_timing['batch_input_identity_seconds']=active_monotonic()-mark
+                clock_timing['batch_input_identity_cpu_seconds']=time.process_time()-cpu_mark
         STATE = dict(raw=raw, templates=templates, phases=statuses, clocks=clocks,
             day=day, phase=phase, scales=scales, config=self.config, hot=hot,
             resource_ledger=resource_ledger,pair_native_options=self.native_options(),
+            input_identities=input_identities,
             function_profile_root=profile_root,
             stop_event=getattr(self.a,'stop_event',None))
         return telemetry,clock_timing,extraction
@@ -1139,6 +1152,7 @@ def parse_args(argv=None):
     parser.add_argument('--sql-limit', type=int, default=2)
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)
+    parser.add_argument('--batch-input-identities',action='store_true')
     parser.add_argument('--structural-config', type=Path,
         default=REPO/'因子/algobench/configs/formal_real_data_calibration_sse_public_340_v1.yaml')
     args=parser.parse_args(argv)

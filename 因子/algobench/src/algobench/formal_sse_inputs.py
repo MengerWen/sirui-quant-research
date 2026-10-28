@@ -10,7 +10,7 @@ from .paths import ensure_reuse_paths
 ensure_reuse_paths(prefer=True)
 from snapshot.io import TABLE_COLUMNS
 from snapshot.query_plan import QueryPlan, load_raw_day
-from .formal_exactness import frame_exactness_identity
+from .formal_exactness import frame_exactness_identity,frame_exactness_identities
 
 TABLES = ('order', 'trade', 'cancel')
 COMPONENTS = ((600000,605999), (688000,689999))
@@ -100,3 +100,18 @@ def normalized_stock_rows(frame, fields, dtypes):
 
 def stock_row_identity(frame, fields, dtypes):
     return frame_exactness_identity(normalized_stock_rows(frame, fields, dtypes))
+
+
+def batch_stock_row_identities(frames, fields):
+    """Hash identical source schemas once, retaining the per-stock v1 identity."""
+    if not frames:
+        return {}
+    schemas={tuple((name,str(frame[name].dtype)) for name in fields) for frame in frames.values()}
+    if len(schemas)!=1:
+        return {code:stock_row_identity(frame,fields,frame.dtypes.to_dict()) for code,frame in frames.items()}
+    source=pd.concat(list(frames.values()),ignore_index=True)
+    normalized=normalized_stock_rows(source,fields,source.dtypes.to_dict())
+    positions={str(code):indices for code,indices in normalized.groupby('code',sort=False,dropna=False).indices.items()}
+    if set(positions)!=set(frames) or any(len(positions[code])!=len(frame) for code,frame in frames.items()):
+        return {code:stock_row_identity(frame,fields,frame.dtypes.to_dict()) for code,frame in frames.items()}
+    return frame_exactness_identities(normalized,{code:fields for code in frames},row_positions=positions)

@@ -4,6 +4,18 @@ import pytest
 from algobench.formal_sse_inputs import context_plan, stock_row_identity, normalized_stock_rows, FIELDS
 
 
+@pytest.mark.parametrize('mixed_schema',[False,True])
+def test_batch_input_identity_matches_each_stock_with_duplicates_and_large_ids(mixed_schema):
+    from algobench.formal_sse_inputs import batch_stock_row_identities
+    a=source().loc[:,['seq','code','quantity','price']]
+    b=a.iloc[::-1].reset_index(drop=True).copy();b['code']=b'600001.SH'
+    if mixed_schema:b['quantity']=b.quantity.astype('int64')
+    frames={'600000':a,'600001':b}
+    fields=tuple(a.columns)
+    expected={code:stock_row_identity(frame,fields,frame.dtypes.to_dict()) for code,frame in frames.items()}
+    assert batch_stock_row_identities(frames,fields)==expected
+
+
 def test_context_plan_keeps_full_certified_ranges_and_exclusive_cutoff():
     plan=context_plan('2024-10-08')
     assert len(plan.codes)==8000
