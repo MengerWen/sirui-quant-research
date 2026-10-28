@@ -141,6 +141,8 @@ def produce_native_pair_stream(orders, cancels, csr, *, child_lookup, order_segm
     from .formal_pair_reducers import PairReducerSink
     from .formal_pairing import PairCandidateBuildStats
     from .formal_factor_input import lookup_column
+    entered_cpu = time.process_time()
+    native_clocks = {}
     sinks = dispatcher._sinks
     scores = [s for s in sinks if isinstance(s, PairReducerSink)]
     summaries = [s for s in sinks if isinstance(s, PairStreamSummarySink)]
@@ -188,10 +190,14 @@ def produce_native_pair_stream(orders, cancels, csr, *, child_lookup, order_segm
             responses=responses, bbos=bbos, order_displayed=visible,
             state_budget=root_budget*3//4-audit.retained_bytes())
         prepare_seconds = time.perf_counter()-started
+        native_clocks['prepare_cpu_seconds'] = time.process_time()-entered_cpu
         compute_started = time.perf_counter()
+        compute_cpu = time.process_time()
         from .formal_pair_native_parallel import run_native_partitions
         counts, calls, maximum_scanned, maximum_emitted, parallel = run_native_partitions(plan, audit, summaries)
         elapsed = time.perf_counter()-compute_started
+        native_clocks['scan_merge_cpu_seconds'] = time.process_time()-compute_cpu
+        finalize_cpu = time.process_time()
         replacements = audit.snapshot()[0]
         for summary in summaries:
             if summary._collect_replacement_order_ids:
@@ -226,16 +232,23 @@ def produce_native_pair_stream(orders, cancels, csr, *, child_lookup, order_segm
         results = tuple(replace(result, stats=stats) if isinstance(result, PairStreamSummary) else result for result in results)
         for summary in summaries:
             summary.result = next(result for owner, result in zip(sinks, results) if owner is summary)
+        sink_telemetry = dict(dispatcher.telemetry())
+        sink_telemetry['native_pair_engine'] = dict(stock_parallel=parallel,stages=native_clocks,
+            component_clock_collected=settings.profile_components)
+        price_telemetry = _price_telemetry(audit, metadata, config, quote, tick_projection)
         telemetry = PairStreamTelemetry(telemetry_enabled,
             dict(pair_stream_prepare=prepare_seconds, pair_dispatch_total=elapsed, pair_sink_finish=finish_seconds),
-            dispatcher.telemetry(), _price_telemetry(audit, metadata, config, quote, tick_projection))
+            sink_telemetry, price_telemetry)
+        native_clocks['finalize_cpu_seconds'] = time.process_time()-finalize_cpu
         return PairCandidateStreamResult(stats, results, telemetry)
     except BaseException as exc:
         dispatcher.abort(exc)
         raise
     finally:
+        teardown_cpu = time.process_time()
         if plan is not None: plan.close()
         if audit is not None: audit.close()
         if responses is not None: responses.close()
         if bbos is not None: bbos.close()
         cursor.close()
+        native_clocks['teardown_cpu_seconds'] = time.process_time()-teardown_cpu

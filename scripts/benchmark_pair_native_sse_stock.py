@@ -67,7 +67,7 @@ def run(args,settings,*,context_consumer=None):
         table(name+'/eligible',pd.DataFrame({'count':[a.eligible_observations]}),
             pd.DataFrame({'count':[b.eligible_observations]}),('count',))
         comparisons.append(dict(name=name,**stock_support_tolerance_comparison(a,b)))
-    for stage in ('kernel','structural'):
+    for stage in getattr(args,'sse_stages',('kernel','structural')):
         value,input_timing = measured(lambda:adapter.build_public_input(events,window_spec=SPEC,channel_index=clock,
             phase=phase,kernel_projection=stage == 'kernel',calibration_projection=stage == 'structural'))
         public,diagnostics = value

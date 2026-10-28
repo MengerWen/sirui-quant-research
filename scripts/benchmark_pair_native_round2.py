@@ -127,7 +127,9 @@ def evaluate_context(call,settings,args):
                 replace(settings,threads=1,logical_partitions=partitions,profile_components=profile)))
     if args.parallel_tail:
         modes.append(('native-p16-t16',replace(settings,threads=16,logical_partitions=16)))
-    for name,active in modes:
+    modes = [(name,active,iteration) for name,active in modes
+        for iteration in range(1,(1 if name == 'python-cold' else args.repetitions)+1)]
+    for name,active,iteration in modes:
         with pair_native_execution(active):
             sinks = fresh_sinks(call)
             arguments = dict(call['kwargs'],sinks=sinks)
@@ -135,13 +137,15 @@ def evaluate_context(call,settings,args):
                 result,timing = measured(lambda:produce_pair_candidate_stream(call['lifecycle'],call['prestate'],**arguments))
         details = [dict(value.telemetry_details) for value in result.sink_results if isinstance(value,PairReductionResult)]
         record = dict(mode=name,timing=timing,dispatcher=clocks,stats=asdict(result.stats),details=details,
+            iteration=iteration,warmup=args.repetitions > 1 and iteration == 1,
+            native_stream=dict(result.telemetry.sinks.get('native_pair_engine',{})),
             pid=os.getpid(),native_threads=active.threads,logical_partitions=active.logical_partitions,
             component_profile=active.profile_components,bits=stream_bit_identity(result))
         after = dict(call,result=result,kwargs=arguments)
         if hasattr(sinks[-1],'act_bbo_results'):
             after['act_bbo_results'] = sinks[-1].act_bbo_results
         records.append(record)
-        print(json.dumps(dict(phase='pair_complete',mode=name,code=args.code,cpu_seconds=timing['cpu_seconds'])),flush=True)
+        print(json.dumps(dict(phase='pair_complete',mode=name,iteration=iteration,code=args.code,cpu_seconds=timing['cpu_seconds'])),flush=True)
         if name == 'python': before = after
         elif name != 'python-cold' and (not active.profile_components or args.profile_only):
             comparisons[name] = compare_contexts(before,after,active)
@@ -206,7 +210,11 @@ def main():
     parser.add_argument('--market',choices=('szse','sse'),required=True)
     parser.add_argument('--parallel-tail',action='store_true')
     parser.add_argument('--profile-only',action='store_true',help='长尾只跑两组分项计时，插桩开销沿用普通股对照')
+    parser.add_argument('--repetitions',type=int,choices=range(1,7),default=1)
+    parser.add_argument('--sse-stages',nargs='+',choices=('kernel','structural'),default=['kernel','structural'])
     args = parser.parse_args()
+    if args.code == '300059' and args.repetitions != 1:
+        raise ValueError('long-tail measurement requires exactly one repetition')
     for name in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','NUMBA_NUM_THREADS'):
         os.environ[name] = '1'
     with ProcessPoolExecutor(max_workers=16,mp_context=multiprocessing.get_context('spawn')) as pool:
