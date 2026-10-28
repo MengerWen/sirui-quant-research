@@ -13,7 +13,7 @@ import subprocess
 
 import _bootstrap
 import run_sse_public340_calibration as job
-from benchmark_sse_h2_h3_speed import OUTPUT,CONTROL,HOT,compare_daily_outputs,complete_dispatch_cycles
+from benchmark_sse_h2_h3_speed import OUTPUT,CONTROL,HOT,compare_daily_outputs,complete_dispatch_cycles,read_day_receipt
 from algobench.formal_factor_resources import observe_scope_resources
 from sirui_trading_window import active_monotonic
 
@@ -73,7 +73,14 @@ def main():
     original_identity=job.check_signed(pub.read_json(source/'run_identity.json'))
     if campaign.identity!=original_identity:
         raise ValueError('day cycle configuration differs from its source')
-    campaign.publish('admission.json',campaign.capacity())
+    admission=campaign.capacity()
+    payload=sum(sum(int(item['bytes']) for item in read_day_receipt(pub,source,phase,day)['artifacts'].values())
+        for phase in ('kernel','structural') for day in dates)
+    future=3*payload+64*1024**2
+    if admission['known_write_bytes']+future>admission['envelope_bytes']:
+        raise ValueError('continuous day payloads exceed the existing timing envelope')
+    campaign.publish('admission.json',{**admission,'planned_cycle_payload_bytes':future,
+        'source_daily_payload_bytes':payload,'metadata_reserve_bytes':64*1024**2})
     from snapshot.account_sql import configure_account_sql
     configure_account_sql(settings.sql_limit)
     from algobench.event_prestate_accel import prepare_event_prestate_kernel
@@ -136,7 +143,8 @@ def main():
     checks=[]
     for cycle in range(3):
         checks.extend(dict(cycle=cycle,**row) for row in compare_daily_outputs(pub,[source,settings.output/('cycle-'+str(cycle))],dates))
-    campaign.capacity(completed=3)
+    campaign.f40_inventory_pending=True
+    campaign.publish('final_capacity.json',campaign.capacity(completed=3))
     result=job.signed(dict(schema_version='sse-complete-day-cycle-probe-v1',revision=args.expected_revision,
         source_root=str(source),source_complete_sha256=complete['content_sha256'],dates=dates,
         repetitions=3,day_concurrency=3,resources=resources,pair_native_enabled=False,
