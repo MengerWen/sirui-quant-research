@@ -1,0 +1,160 @@
+{
+  "schema_version": "pair-native-round2-boundary-continuity-v1",
+  "all_pending": true,
+  "comparisons": [
+    {
+      "code": "300076",
+      "mode": "native-p1",
+      "manifest": "round2-review-300076-native-p1-r08/manifest.json",
+      "historical_manifest": null,
+      "review_required": true,
+      "counts": {
+        "response": {
+          "current": 0,
+          "already_listed": 0,
+          "newly_listed": 0,
+          "historical_only": 0,
+          "table_equal": true
+        },
+        "bbo": {
+          "current": 6,
+          "already_listed": 0,
+          "newly_listed": 6,
+          "historical_only": 0,
+          "table_equal": false
+        }
+      },
+      "manifest_sha256": "f2b030b9f1bcee304e889a0347b4c85e1476d909eade42576e18a53b0c616ef3"
+    },
+    {
+      "code": "300076",
+      "mode": "native-p16",
+      "manifest": "round2-review-300076-native-p16-r08/manifest.json",
+      "historical_manifest": null,
+      "review_required": true,
+      "counts": {
+        "response": {
+          "current": 0,
+          "already_listed": 0,
+          "newly_listed": 0,
+          "historical_only": 0,
+          "table_equal": true
+        },
+        "bbo": {
+          "current": 6,
+          "already_listed": 0,
+          "newly_listed": 6,
+          "historical_only": 0,
+          "table_equal": false
+        }
+      },
+      "manifest_sha256": "c6c5ab03da3b8662d48beec2b03f0fb63e6fae876f76a27341bc7146d53052aa"
+    },
+    {
+      "code": "000629",
+      "mode": "native-p1",
+      "manifest": "round2-review-000629-native-p1-r08/manifest.json",
+      "historical_manifest": null,
+      "review_required": true,
+      "counts": {
+        "response": {
+          "current": 9,
+          "already_listed": 0,
+          "newly_listed": 9,
+          "historical_only": 0,
+          "table_equal": false
+        },
+        "bbo": {
+          "current": 1,
+          "already_listed": 0,
+          "newly_listed": 1,
+          "historical_only": 0,
+          "table_equal": false
+        }
+      },
+      "manifest_sha256": "ed8a008fd7e8ad995cc56b881d78ae4491bafba7b97906486c9727e7d4278246"
+    },
+    {
+      "code": "000629",
+      "mode": "native-p16",
+      "manifest": "round2-review-000629-native-p16-r08/manifest.json",
+      "historical_manifest": null,
+      "review_required": true,
+      "counts": {
+        "response": {
+          "current": 9,
+          "already_listed": 0,
+          "newly_listed": 9,
+          "historical_only": 0,
+          "table_equal": false
+        },
+        "bbo": {
+          "current": 1,
+          "already_listed": 0,
+          "newly_listed": 1,
+          "historical_only": 0,
+          "table_equal": false
+        }
+      },
+      "manifest_sha256": "02d90bd0d4a001bd72ec86cea026a05aa0068fafaab6a939a81ff9eaa8df6bfc"
+    },
+    {
+      "code": "300164",
+      "mode": "native-p1",
+      "manifest": "round2-review-300164-native-p1-r08/manifest.json",
+      "historical_manifest": "review-300164-r51/manifest.json",
+      "review_required": true,
+      "counts": {
+        "response": {
+          "current": 631,
+          "already_listed": 631,
+          "newly_listed": 0,
+          "historical_only": 0,
+          "table_equal": true,
+          "shared_columns_equal": true
+        },
+        "bbo": {
+          "current": 698,
+          "already_listed": 698,
+          "newly_listed": 0,
+          "historical_only": 0,
+          "table_equal": false,
+          "shared_columns_equal": true
+        }
+      },
+      "manifest_sha256": "a254f1ffca3594c948fcdb82aeabb9ec077b30b9b12c098d605aa05f006a6602",
+      "historical_manifest_sha256": "edb6246655412f5c744d53aca8cd0df3489a8bcd984b7c17f827806e32d0298c"
+    },
+    {
+      "code": "300164",
+      "mode": "native-p16",
+      "manifest": "round2-review-300164-native-p16-r08/manifest.json",
+      "historical_manifest": "review-300164-r51/manifest.json",
+      "review_required": true,
+      "counts": {
+        "response": {
+          "current": 631,
+          "already_listed": 631,
+          "newly_listed": 0,
+          "historical_only": 0,
+          "table_equal": true,
+          "shared_columns_equal": true
+        },
+        "bbo": {
+          "current": 698,
+          "already_listed": 698,
+          "newly_listed": 0,
+          "historical_only": 0,
+          "table_equal": false,
+          "shared_columns_equal": true
+        }
+      },
+      "manifest_sha256": "cd8910192758aa1fa0242a6ca4e5b4334f76ec2da3c757e301834bae2cea6a14",
+      "historical_manifest_sha256": "edb6246655412f5c744d53aca8cd0df3489a8bcd984b7c17f827806e32d0298c"
+    }
+  ],
+  "notes": [
+    "逐例分数与来源仍以各清单和 CSV 为准；重复案例保持待审。",
+    "300164 r51 未记录三表完整输入身份；这里只证明所列选择案例的连续性。"
+  ]
+}
