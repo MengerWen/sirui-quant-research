@@ -120,7 +120,8 @@ class ObjectPublication:
 
     @publication_operation
     def readback_sha256(self, path):
-        if self.native_control_reads:
+        control=Path(path).suffix in {'.json','.gz','.jsonl','.log'}
+        if self.native_control_reads and (control or self.prefix!='quota/wenjie'):
             return self._native_reader().readback_sha256(path)
         digest = hashlib.sha256()
         # stderr is discarded here: a client error can include configured
@@ -175,7 +176,7 @@ class ObjectPublication:
         destination.parent.mkdir(parents=True, exist_ok=True)
         digest, size = hashlib.sha256(), 0
         try:
-            if self.native_control_reads:
+            if self.native_control_reads and self.prefix!='quota/wenjie':
                 reader = self._native_reader()
                 identity = reader.objects.head(reader.key(path))
                 size = identity['bytes']
