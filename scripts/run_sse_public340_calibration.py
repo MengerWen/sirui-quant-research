@@ -503,6 +503,9 @@ class Calibration:
         self.receipt_bytes={}
         self.config = kernel_config(method_version=3)
         self.identity = None
+        self.capacity_objects = None
+        self.capacity_registered = {}
+        self.f40_inventory_pending = False
 
     def native_options(self, *, f40=False):
         manifest=getattr(self.a,'pair_native_build',None)
@@ -546,7 +549,9 @@ class Calibration:
     def publish_file(self, local, target):
         digest = sha(local)
         publish_file(local, target, expected_sha256=digest, prepare_parent=False, object_publication=self.pub)
-        return dict(path=str(target), sha256=digest, bytes=local.stat().st_size)
+        reference=dict(path=str(target), sha256=digest, bytes=local.stat().st_size)
+        self.capacity_registered[str(target)]=reference['bytes']
+        return reference
 
     def references(self):
         from algobench.audits.server_inputs import cfg
@@ -893,25 +898,43 @@ class Calibration:
         envelope = 20_000_000_000 if self.a.timing_only else 325_000_000_000
         retained_root=MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027' if self.a.timing_only else self.a.output
         prefix = retained_root.relative_to(MOUNT).as_posix()+'/'
-        known, count, token = 0, 0, None
         current_prefix=self.a.output.relative_to(MOUNT).as_posix()+'/'
         phase_bytes=dict(kernel=0,structural=0)
         kernel_files={'FROZEN_KERNEL_SCALE_BUNDLE.json','date_medians.json','kernel_freeze_timing.json',
             'kernel_phase_timing.json','D8_P75_DATE.json'}
-        for _ in range(100):
-            page = objects.page(prefix, token=token)
-            known += sum(row['bytes'] for row in page['rows'])
-            for row in page['rows']:
-                if row['key'].startswith(current_prefix):
-                    relative=row['key'][len(current_prefix):]
-                    phase='kernel' if relative.startswith('kernel/') or relative in kernel_files else 'structural'
-                    phase_bytes[phase]+=row['bytes']
-            count += len(page['rows'])
-            if page['complete']:
-                break
-            token = page['next_token']
-        else:
-            raise ValueError('bounded calibration inventory did not terminate')
+        registered=dict(self.capacity_registered)
+        for receipt in receipts:
+            for item in receipt['artifacts'].values():
+                registered.setdefault(item['path'],item['bytes'])
+            if receipt['phase']=='structural':
+                sidecar=self.a.output/'daily_supports'/('date='+receipt['date'])
+                registered.setdefault(str(sidecar/'f40_sources.json'),receipt['artifacts']['f40_sources']['bytes'])
+                registered.setdefault(str(sidecar/'receipt.json'),None)
+        discovery_prefix=prefix if self.capacity_objects is None else current_prefix if self.f40_inventory_pending else None
+        if discovery_prefix is not None:
+            token=None
+            for _ in range(100):
+                page=objects.page(discovery_prefix,token=token)
+                for row in page['rows']:
+                    if not row['key'].endswith('/'):
+                        registered.setdefault(str(MOUNT/row['key']),row['bytes'])
+                if page['complete']:
+                    break
+                token=page['next_token']
+            else:
+                raise ValueError('bounded calibration inventory did not terminate')
+        inventory=reconcile_capacity_inventory(objects,retained_root,self.capacity_objects or [],registered,
+            changed=set(self.capacity_registered))
+        self.capacity_objects=inventory
+        self.capacity_registered.clear()
+        self.f40_inventory_pending=False
+        known=sum(row['bytes'] for row in inventory)
+        count=len(inventory)
+        for row in inventory:
+            if row['key'].startswith(current_prefix):
+                relative=row['key'][len(current_prefix):]
+                phase='kernel' if relative.startswith('kernel/') or relative in kernel_files else 'structural'
+                phase_bytes[phase]+=row['bytes']
         if not hasattr(self,'h1_retained_bytes'):
             frozen,digest=self.pub.read_json(PHASE_ROOT/'complete.json',with_sha256=True)
             if (digest!='a3ec954eefd4c72526f3aca9e06c02abcd407aaa4739baf0e95b090468af564e'
@@ -928,6 +951,7 @@ class Calibration:
         required = 3*1024**3 + max(0, future_control_budget-control_bytes)
         peak = account['size']+known+envelope+8_000_000_000+64_000_000_000
         result = dict(account=account, known_write_bytes=known, objects=count, envelope_bytes=envelope,
+            inventory_method='registered-object-head-v1',inventory_identity_sha256=content_hash(inventory),
             conservative_peak_bytes=peak, hard_quota_bytes=644_245_094_400,
             system=system, control_bytes=control_bytes, hot_bytes=hot_bytes,
             control_limit_bytes=control_limit, required_system_free_bytes=required,
@@ -1133,6 +1157,7 @@ class Calibration:
                 initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3)
         self.publish('f40_timing.json',dict(seconds=active_monotonic()-stage_start,
             cpu_seconds=adapter.scope_sample()['cpu_seconds']-stage_cpu,stages=stage_measurements))
+        self.f40_inventory_pending=True
         structural,structural_reference = self.freeze_structural(dates,structural_receipts,kernel_reference,stages,members,values)
         from algobench.formal_sse_runtime import build_sse_runtime,verify_sse_resolvers
         runtime_start,runtime_cpu=active_monotonic(),adapter.scope_sample()['cpu_seconds']
@@ -1160,6 +1185,22 @@ def storage_forecast(payload_bytes,completed,total,fixed_bytes=0):
     if completed<1 or total<completed or min(payload_bytes,fixed_bytes)<0:
         raise ValueError('storage forecast requires positive coverage and nonnegative bytes')
     return fixed_bytes+payload_bytes+payload_bytes/completed*(total-completed)*1.25
+
+
+def reconcile_capacity_inventory(objects,root,prior,registered,*,changed=()):
+    from algobench.formal_object_inventory import measure_registered_artifacts
+    from _storage_reads import storage_read
+    previous={str(MOUNT/row['key']):row for row in prior}
+    sizes={path:row['bytes'] for path,row in previous.items()}
+    sizes.update({path:size for path,size in registered.items() if size is not None})
+    paths={Path(path) for path in (*previous,*registered)}
+    actual=measure_registered_artifacts(objects,root,paths,set(),sizes,
+        mount=MOUNT,uid=1005,read=storage_read,workers=8,include_identity=True)
+    for row in actual:
+        path=str(MOUNT/row['key'])
+        if path in previous and path not in changed and row!=previous[path]:
+            raise ValueError('registered calibration object identity changed: '+row['key'])
+    return actual
 
 
 def parse_args(argv=None):

@@ -277,6 +277,46 @@ def test_followup_projection_counts_resolvers_and_keeps_one_pool_startup():
     assert reserve['extra_wall_seconds']>0 and reserve['extra_cpu_seconds']>0
 
 
+@pytest.mark.parametrize('change',['etag','modified','uid','mode','bytes','absent'])
+def test_registered_capacity_inventory_detects_changed_accepted_objects(change):
+    from copy import deepcopy
+    from cleanup_wangly_s3 import StorageError
+    root=job.MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027'
+    key=(root/'reference/value.json').relative_to(job.MOUNT).as_posix()
+    original=dict(key=key,bytes=7,etag='original',modified='Tue, 27 Oct 2026 04:00:00 GMT',
+        uid='1005',mode=str(0o100600))
+    class Objects:
+        def head(self,requested):
+            assert requested==key
+            if change=='absent':raise StorageError(404,'NoSuchKey')
+            result=deepcopy(original)
+            result[change]=8 if change=='bytes' else '1007' if change=='uid' else '0' if change=='mode' else 'changed'
+            return result
+    with pytest.raises((ValueError,StorageError)):
+        job.reconcile_capacity_inventory(Objects(),root,[original],{})
+
+
+def test_registered_capacity_inventory_measures_new_and_republished_objects_without_listing():
+    root=job.MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027'
+    paths=[root/'reference/value.json',root/'candidate/new.json']
+    def identity(path,etag='original'):
+        return dict(key=path.relative_to(job.MOUNT).as_posix(),bytes=7,etag=etag,
+            modified='Tue, 27 Oct 2026 04:00:00 GMT',uid='1005',mode=str(0o100600))
+    class Objects:
+        def head(self,key):
+            return identity(job.MOUNT/key,'published')
+    registered={str(path):7 for path in paths}
+    result=job.reconcile_capacity_inventory(Objects(),root,[identity(paths[0])],registered,
+        changed={str(paths[0])})
+    assert result==sorted([identity(path,'published') for path in paths],key=lambda row:row['key'])
+
+
+def test_registered_capacity_inventory_rejects_foreign_namespace():
+    root=job.MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027'
+    with pytest.raises(ValueError,match='escapes'):
+        job.reconcile_capacity_inventory(object(),root,[],{str(job.MOUNT/'outputs/sirui/other/value.json'):7})
+
+
 def test_checkpoint_compatibility_preserves_every_consumed_scorer_body():
     source='def score_response_template():\n return 1\ndef score_aggressive_burst():\n return 2\n'
     template=source.replace('return 1','return 3')

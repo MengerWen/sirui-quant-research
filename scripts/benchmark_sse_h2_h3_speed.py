@@ -514,6 +514,20 @@ def inventory_page_reserve(sample_objects,inventory_objects,inventory_seconds,in
         extra_cpu_seconds=extra*inventory_cpu/current_pages)
 
 
+def inventory_head_reserve(sample_objects,inventory_objects,inventory_seconds,inventory_cpu,sample_days,full_days=601):
+    historical=max(0,inventory_objects-sample_objects)
+    projected=historical+int(np.ceil(sample_objects*full_days/sample_days))
+    checks=len({*range(50,full_days+1,50),full_days,*([5] if full_days>=5 else [])})
+    sample_checks=len({*range(50,sample_days+1,50),sample_days,*([5] if sample_days>=5 else [])})
+    required=(2*checks+2)*projected
+    included=(2*sample_checks*full_days/sample_days+2)*inventory_objects
+    extra=max(0.,required-included)
+    return dict(method='registered-object-head-v1',historical_objects=historical,
+        projected_objects=projected,required_peak_head_units=required,included_conservative_head_units=included,
+        extra_wall_seconds=extra*inventory_seconds/max(1,inventory_objects),
+        extra_cpu_seconds=extra*inventory_cpu/max(1,inventory_objects))
+
+
 def project_complete_boundary(args,publication,root,result,phases,workload,prior):
     from run_sse_public340_calibration import check_signed
     from cleanup_s3_retired_trials import client
@@ -555,7 +569,8 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
         token=page['next_token']
     else:
         raise ValueError('projection output inventory was incomplete')
-    inventory=inventory_page_reserve(count,capacity['objects'],capacity['active_wall_seconds'],
+    reserve=inventory_head_reserve if capacity.get('inventory_method')=='registered-object-head-v1' else inventory_page_reserve
+    inventory=reserve(count,capacity['objects'],capacity['active_wall_seconds'],
         capacity.get('cpu_seconds',0.),len(result['dates']))
     anchor=check_signed(publication.read_json(OUTPUT/'anchor-r01/ANCHOR.json'))
     d8_checks=[next(row for row in anchor['heavy_checks'] if row['workers']==1),anchor['heavy_checks'][-1]]
