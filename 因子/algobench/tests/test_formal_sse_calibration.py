@@ -225,7 +225,8 @@ def test_public_limit_candidates_positive_adverse_gap_is_in_bbo_observation_lane
 
 
 @pytest.mark.parametrize('projection',[False,True])
-def test_public_shared_windows_preserve_both_variant_supports_across_batches(monkeypatch,projection):
+@pytest.mark.parametrize('replacement_kind',['visible','mixed','pure'])
+def test_public_shared_windows_preserve_both_variant_supports_across_batches(monkeypatch,projection,replacement_kind):
     pytest.importorskip('numba')
     import numpy as np
     from dataclasses import replace
@@ -238,9 +239,12 @@ def test_public_shared_windows_preserve_both_variant_supports_across_batches(mon
         replace(formal_engine.COUNT_PROXY_PAIR_BATCH_CONFIG,cancel_batch_size=1,max_pairs_per_batch=2))
     initial = book()
     initial[0] = (1,'09:29:58',1,'B',500,9.96)
-    raw = tables(initial+[(4,'09:30:00',10,'B',100,9.97),
+    additions=[(4,'09:30:00',10,'B',100,9.97),
         (5,'09:30:00.2',20,'B',100,9.98),(7,'09:30:01',11,'B',100,9.99),
-        (10,'09:30:02',12,'B',100,9.99)],[],
+        (10,'09:30:02',12,'B',100,9.99)]
+    pure_ids=set() if replacement_kind=='visible' else {20} if replacement_kind=='mixed' else {20,11,12}
+    trades=[(s,t,oid,2,'B',q,10.) for s,t,oid,side,q,p in additions if oid in pure_ids]
+    raw = tables(initial+[row for row in additions if row[2] not in pure_ids],trades,
         [(6,'09:30:00.5',10,'B',50),(9,'09:30:01.5',10,'B',50)])
     value, _ = adapt_tables(raw,calibration_projection=projection)
     full, _ = adapt_tables(raw)
@@ -262,6 +266,28 @@ def test_public_shared_windows_preserve_both_variant_supports_across_batches(mon
             assert a[name].eligible_observations==b[name].eligible_observations
             np.testing.assert_array_equal(a[name].values.view(np.uint64),b[name].values.view(np.uint64))
             np.testing.assert_array_equal(a[name].weights.view(np.uint64),b[name].weights.view(np.uint64))
+
+
+def test_response_partitions_keep_complete_cancel_groups_and_lazy_columns():
+    import numpy as np
+    from types import SimpleNamespace
+    from algobench.formal_response_engine import ScoredPairArrays
+    from algobench.formal_sse_calibration import _PublicDualVariantReducer
+    class Lookup:
+        columns={'visible_has_add':np.array([1.,0.,1.,0.])}
+        def positions(self,ids):
+            return ids
+    source=ScoredPairArrays(dict(replacement_order_id=np.array([0,1,2,2,3,0]),
+        cancel_order_id=np.array([10,10,11,12,13,14]),
+        edge_score=np.array([1.,1.,2.,0.,np.nan,3.]),unused=np.arange(6)),np.arange(6))
+    reducer=object.__new__(_PublicDualVariantReducer)
+    reducer._native_artifacts=SimpleNamespace(pair_stock_context=SimpleNamespace(order_prestate=Lookup()))
+    common,distinct=reducer._response_partitions(source)
+    np.testing.assert_array_equal(common.array('cancel_order_id'),[11,12,13,14])
+    np.testing.assert_array_equal(distinct.array('cancel_order_id'),[10,10])
+    np.testing.assert_array_equal(distinct.cancel_anchor_position,[0,1])
+    assert 'unused' not in common.columns._cache
+    np.testing.assert_array_equal(common.array('unused'),[2,3,4,5])
 
 
 def test_nonmarketability_structural_supports_are_exact_with_a_distinct_sixth_kernel():

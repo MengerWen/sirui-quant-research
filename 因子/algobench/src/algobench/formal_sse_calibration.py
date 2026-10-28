@@ -225,24 +225,77 @@ class _PublicDualVariantReducer(_PublicVariantReducer):
         self.window_features.bind(self.act_inputs)
         self.act_collectors={spec:BboResponseCollector(act,c.params,support_only=True,inputs=self.act_inputs)
             for spec,c in self._bbo_collectors.items()}
+        from .formal_pair_native import current_pair_native_execution
+        self.common_collectors={spec:BboResponseCollector(self._native_artifacts,c.params,
+            support_only=True,inputs=self._bbo_inputs) for spec,c in self._bbo_collectors.items()
+            if not current_pair_native_execution().enabled and c.support_only and c.penalty==0.
+            and not c.whole_day_actions and not c.record_action_diagnostics}
+        self._common_merged=False
+
+    def _response_partitions(self,arrays):
+        from .formal_factor_input import lookup_column
+        from .formal_pair_reducers import _ProjectedPairColumns
+        from .formal_response_engine import ScoredPairArrays
+        context=self._native_artifacts.pair_stock_context
+        positions=context.order_prestate.positions(arrays.array('replacement_order_id'))
+        displayed=lookup_column(context.order_prestate,'visible_has_add',positions,default=1.)>0
+        score=arrays.array('edge_score')
+        distinct=(~displayed)&np.isfinite(score)&(score>0)
+        if not distinct.any():
+            return arrays,None
+        old=arrays.array('cancel_order_id')
+        affected=np.isin(old,np.unique(old[distinct]))
+        def selected(mask):
+            rows=np.flatnonzero(mask)
+            if not len(rows):
+                return None
+            anchor=arrays.cancel_anchor_position
+            return ScoredPairArrays(_ProjectedPairColumns(arrays,arrays.columns,rows),
+                None if anchor is None else anchor[rows])
+        return selected(~affected),arrays if affected.all() else selected(affected)
 
     def _consume_response_sources(self,view,scored_arrays,response_arrays):
         from .formal_bbo_matching import consume_zero_penalty_variants
         try:
             for spec,collector in self._bbo_collectors.items():
                 arrays=scored_arrays[spec.signature]
-                telemetry=consume_zero_penalty_variants((collector,self.act_collectors[spec]),(arrays,arrays))
-                for name,value in telemetry.items():
-                    self.shared_windows[name]=self.shared_windows.get(name,0)+value
+                common=self.common_collectors.get(spec)
+                if common is None:
+                    groups=[((collector,self.act_collectors[spec]),arrays)]
+                else:
+                    same,distinct=self._response_partitions(arrays)
+                    groups=[((common,),same),((collector,self.act_collectors[spec]),distinct)]
+                    for name,batch in (('common_response_rows',same),('variant_response_rows',distinct)):
+                        self.shared_windows[name]=self.shared_windows.get(name,0)+(0 if batch is None else batch.num_rows)
+                for collectors,batch in groups:
+                    if batch is None:
+                        continue
+                    telemetry=consume_zero_penalty_variants(collectors,(batch,)*len(collectors))
+                    for name,value in telemetry.items():
+                        self.shared_windows[name]=self.shared_windows.get(name,0)+value
             return {}
         finally:
             self._bbo_inputs.clear_batch()
             self.act_inputs.clear_batch()
 
     def finish(self,**kwargs):
+        if not self._common_merged:
+            for spec,common in self.common_collectors.items():
+                for collector in (self._bbo_collectors[spec],self.act_collectors[spec]):
+                    np.maximum(collector.best,common.best,out=collector.best)
+                    collector.positive_count+=common.positive_count
+                    collector.rejected_count+=common.rejected_count
+                    collector.elapsed+=common.elapsed/2
+                    for name,value in common.traversal_diagnostics.items():
+                        collector.traversal_diagnostics[name]+=value
+            self._common_merged=True
         result=super().finish(**kwargs)
         self.act_bbo_results={spec.identity:c.finish() for spec,c in self.act_collectors.items()}
         return result
+
+    def retained_bytes(self):
+        return super().retained_bytes()+sum(c.retained_bytes() for c in
+            (*getattr(self,'act_collectors',{}).values(),*getattr(self,'common_collectors',{}).values()))
 
 
 def collect_structural(value, *, window_spec, quote, scales, f40_source_path=None, both_variants=True,
