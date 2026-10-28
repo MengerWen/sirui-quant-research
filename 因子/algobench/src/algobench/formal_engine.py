@@ -3568,7 +3568,8 @@ class _SharedArtifactBuild:
                 from .szse_replay import ReplayPlan
                 plan = self.replay_plan
                 if plan is None:
-                    plan = self.market_impact_replay_plan
+                    from .formal_impacts import reusable_queue_plan
+                    plan = reusable_queue_plan(self.market_impact_replay_plan, self.canonical_events.frame)
                 if plan is None:
                     plan = ReplayPlan.from_events(self.canonical_events.frame)
                 options['replay_plan'] = plan

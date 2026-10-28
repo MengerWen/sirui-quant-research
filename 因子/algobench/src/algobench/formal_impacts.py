@@ -18,6 +18,25 @@ QUEUE_RESIDUAL = "resting_residual_v2"
 QUEUE_HISTORICAL = "historical_submission_v1"
 
 
+def reusable_queue_plan(plan, events):
+    """仅在保留的后继消息足以认证队列余量时复用本股计划。"""
+    if plan is None or events.empty or plan.cutoff_exclusive is None:
+        return None
+    cutoff = pd.Timestamp(plan.source_day) + pd.Timedelta(hours=9, minutes=35)
+    if pd.Timestamp(plan.cutoff_exclusive) != cutoff:
+        return None
+    projection = events.attrs.get('szse_observable_projection')
+    if projection and projection.get('source_identity') != plan.source_identity:
+        return None
+    orders = getattr(plan.orders, '_columnar_frame', None)
+    if orders is None:
+        return None
+    # 可见投影可能移除末尾的闭合见证；此时原分类入口决定是否公开余量。
+    incomplete = ((orders.initial_quantity > 0) & (orders.qty > orders.initial_quantity)
+        & orders.initial_end_seq.eq(events.seq.max()))
+    return None if incomplete.any() else plan
+
+
 def queue_evidence(frame, replay_plan):
     """Project verified initial matching evidence at the factor boundary."""
     if replay_plan is None:

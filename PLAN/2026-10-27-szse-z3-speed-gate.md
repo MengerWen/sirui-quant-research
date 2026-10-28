@@ -16,7 +16,7 @@
 
 ## 顺序与验收
 
-同股计划复用候选：`current-stock-profile-000001-r02` 的 `ReplayPlan.from_events` 两次分别由 `build_event_prestate`（0.1278 插桩墙钟秒）和 `formal_engine.build_impacts`（0.1183 秒）调用。后者只经 `formal_impacts.queue_evidence` 消费 `initial_quantity` 与 `has_visible_add`，不读取回放状态机。现有 `SharedDepthReplay` 的计划绑定完整原事件身份，消费一次后释放；不能把它用作跨调用的通用缓存。拟用 `build_event_prestate` 验证后的一次性回调把本股已验证计划交回同一个 artifact builder，仅供 observable/cutoff 版本的市场冲击使用；不把计划塞进 pandas attrs，不共享到下一股或下一次引擎调用。可见投影会删即时撤余、截短申报量，所以先按 retained order 行对照两列队列证据，覆盖成交完结、即时残余、末尾截断、多档及大整数身份；本机 16 组已逐位通过。继续核对完整市场冲击和三日审计，其他类别仍复用原建计划路径。
+同股计划复用候选：`current-stock-profile-000001-r02` 的 `ReplayPlan.from_events` 两次分别由 `build_event_prestate`（0.1278 插桩墙钟秒）和 `formal_engine.build_impacts`（0.1183 秒）调用。后者只经 `formal_impacts.queue_evidence` 消费 `initial_quantity` 与 `has_visible_add`，不读取回放状态机。现有 `SharedDepthReplay` 的计划绑定完整原事件身份，消费一次后释放；不能把它用作跨调用的通用缓存。拟用 `build_event_prestate` 验证后的一次性回调把本股已验证计划交回同一个 artifact builder，仅供 observable/cutoff 版本的市场冲击使用；不把计划塞进 pandas attrs，不共享到下一股或下一次引擎调用。可见投影会删即时撤余、截短申报量，所以先按 retained order 行对照两列队列证据，覆盖成交完结、即时残余、末尾截断、多档及大整数身份；本机 16 组已逐位通过。复用还要求 09:35 截止和投影来源绑定一致；存在初始成交、残量且初始片段止于投影末尾序号时，队列是否公开仍由原建计划入口决定。完整市场冲击测试覆盖末尾部分成交和投影移除闭合见证，其他类别保持原建计划路径；三日审计继续验收。
 
 日间取数候选复用 `DailyScheduler._consume_code_stream` 的现有 tail 回调、`CanonicalFactorPipeline` 的有界准入和规范签收、`SharedCompute.extraction` 的统一 CPU 预留，以及账户共享 SQL 网关。现有 tail 要等 buffered 为空且 pending 少于计算核数，r09 交接区段因取数出现约 200 秒低利用率；现有 `prefetch_days` 面向调用方自有加载器，不能直接接管正式四来源的日状态、字节准入和失败收据。因此仅扩展调度设置：可在本日取数完成、首批股票提交后发出同一回调，让下一日取数提前，默认保持原时点。保留两日在途和四个未签收日上界，原始行仍只在内存，不新增 SQL 形状、并发额度或持久输入。先用阻塞工作者的小测试确认提前准入、单次回调、默认行为及失败传播，再在同三日重测完整周期、来源 CPU、峰值和逐位结果；不据局部时间估算全期收益。
 

@@ -137,7 +137,38 @@ def test_observable_projection_keeps_the_same_order_queue_evidence(case, include
     pd.testing.assert_frame_equal(queue_evidence(frame, plan), queue_evidence(frame, reference), check_exact=True)
 
 
-@pytest.mark.parametrize('case', ['filled', 'residual', 'cutoff', 'many_levels'])
+def market_impact_events(case):
+    if case not in ('terminal_partial', 'removed_tail_witness'):
+        return source_events(case)
+    from test_depth_match_event_contract import book, event
+    rows = book() + [
+        event(4, '09:30:00', order_id=4, side='B', ord_type='L', price_tick=101, qty=300),
+        event(5, '09:30:00.001', 'trade', bid_id=4, ask_id=2, price_tick=101, qty=200)]
+    if case == 'removed_tail_witness':
+        rows.extend([
+            event(6, '09:30:00.002', order_id=6, side='B', ord_type='M', qty=100),
+            event(7, '09:30:00.002', 'cancel', order_id=6, side='B', qty=100)])
+    return pd.DataFrame(rows)
+
+
+@pytest.mark.parametrize('case', ['terminal_partial', 'removed_tail_witness'])
+def test_projected_queue_plan_requires_retained_terminal_closure_evidence(case):
+    from algobench.formal_impacts import reusable_queue_plan
+    from algobench.replay_options import evidence_cutoff
+    from algobench.event_windows import canonicalize_event_block, split_event_windows
+    from algobench.depth_match_panel import WINDOW
+    from snapshot.replay.visible import project_observable_frame
+    events = market_impact_events(case)
+    options = ReplayOptions.corrected()
+    windows = split_event_windows(canonicalize_event_block(events, window_spec=WINDOW))
+    plan = ReplayPlan.from_events(events, cutoff=evidence_cutoff(windows, events),
+        cancel_classification=options.cancel_classification, terminal_closure=options.terminal_closure)
+    projected = project_observable_frame(events, observable_projection(plan))
+    assert reusable_queue_plan(plan, projected) is None
+
+
+@pytest.mark.parametrize('case', ['filled', 'residual', 'cutoff', 'many_levels',
+    'terminal_partial', 'removed_tail_witness'])
 @pytest.mark.parametrize('mode', ['legacy', 'fused'])
 def test_market_impacts_reuse_the_validated_plan_and_match_the_projected_reference(monkeypatch, case, mode):
     from algobench.event_windows import canonicalize_event_block
@@ -146,7 +177,7 @@ def test_market_impacts_reuse_the_validated_plan_and_match_the_projected_referen
     from algobench.formal_impacts import build_market_impacts
     from algobench.replay_options import CUTOFF_REPLAY
     from algobench.depth_match_panel import WINDOW
-    events = source_events(case)
+    events = market_impact_events(case)
     options = ReplayOptions(CUTOFF_REPLAY, True) if case == 'cutoff' else ReplayOptions.corrected()
     original = ReplayPlan.from_events
     builds = []
@@ -161,7 +192,7 @@ def test_market_impacts_reuse_the_validated_plan_and_match_the_projected_referen
         result = build_shared_artifacts(canonicalize_event_block(events, window_spec=WINDOW),
             window_spec=WINDOW, event_replay_mode=mode, replay_options=options,
             required_artifacts=(Artifact.PRESTATE, Artifact.LIFECYCLE, Artifact.IMPACTS))
-    assert len(builds) == 1
+    assert len(builds) == (2 if case in ('terminal_partial', 'removed_tail_witness') else 1)
     reference = build_market_impacts(result.event_prestate,
         replay_plan=ReplayPlan.from_events(result.canonical_events))
     pd.testing.assert_frame_equal(result.market_impacts, reference, check_exact=True)
