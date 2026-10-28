@@ -60,7 +60,7 @@ def maximum_relative_error(value):
     return 0.
 
 
-def run_comparison(baseline,candidate):
+def run_comparison(baseline,candidate,*,f40_proof=None):
     from build_open5m_selected_date_calibration_result import _selected_runs
     from algobench.formal_f40_stages import local_f40_sources
     import pyarrow as pa
@@ -70,6 +70,11 @@ def run_comparison(baseline,candidate):
     complete=[check_signed(pub.read_json(root/'COMPLETE.json')) for root in roots]
     if complete[0]['dates']!=complete[1]['dates']:
         raise ValueError('comparison calendars differ')
+    if f40_proof is not None:
+        f40_proof=check_signed(json.loads(Path(f40_proof).read_text()))
+        if (not f40_proof['passed'] or f40_proof['baseline']!=baseline or f40_proof['candidate']!=candidate
+                or f40_proof['complete_sha256']!=[row['content_sha256'] for row in complete]):
+            raise ValueError('F40 selected-edge proof does not certify these signed outputs')
     totals=dict(checks=0,bitwise_checks=0,tolerance_checks=0,stock_supports=0,derived_day_supports=0)
     failures=[]
     maximum=0.
@@ -164,10 +169,22 @@ def run_comparison(baseline,candidate):
     exact('resolve_acceptance',complete[0]['acceptance'],complete[1]['acceptance'])
     for field in ('schema_version','scope_sha256','timing_only','execution_policy','parameters'):
         check('runtime/'+field,runtimes[0][field],runtimes[1][field])
+    quality_proofs=[]
+    from build_open5m_selected_date_calibration_result import _global_support,_support_quality
+    for index,(root,runtime) in enumerate(zip(roots,runtimes)):
+        rows=[dict(date=day,pack_path=read_day_receipt(pub,root,'structural',day)['artifacts']['supports']['path'])
+            for day in complete[index]['dates']]
+        for group,name in (('f31_bottleneck_threshold','f31.bottleneck_quality'),('lambda42','lambda42.best_R')):
+            run,coverage=_global_support(rows,name)
+            quality=_support_quality(run,coverage)
+            expected=runtime['structural_calibration']['parameter_groups'][group]['sample_quality'][name]
+            exact('quality_rebuild/'+str(index)+'/'+name,quality,expected)
+            quality_proofs.append(dict(run=index,support=name,quality=quality))
     def science(value):
         if isinstance(value,dict):
             return {key:science(child) for key,child in value.items() if key not in
-                ('stage_evidence','wall_seconds','phase_wall_seconds','daily_receipt_hashes')}
+                ('stage_evidence','wall_seconds','phase_wall_seconds','daily_receipt_hashes')
+                and not ('merged_support_sha256' in value and key in ('merged_support_sha256','support_count'))}
         if isinstance(value,list):return [science(item) for item in value]
         return value
     for field in ('parameter_groups','response_variant_quantiles','kernel_values_used'):
@@ -199,12 +216,22 @@ def run_comparison(baseline,candidate):
                     for name in a.files:
                         if a[name].dtype!=b[name].dtype:
                             raise ValueError('F40 dtype differs: '+name)
+                        if f40_proof is not None and left['stage']=='cost' and name in ('lambda40_values','lambda40_weights'):
+                            # The proof checks every stock distribution and rebuilds both day arrays exactly.
+                            totals['checks']+=1
+                            totals['tolerance_checks']+=1
+                            maximum=max(maximum,f40_proof['max_relative_error'])
+                            continue
                         check('f40/'+left['stage']+'/'+day+'/'+name,a[name].tolist(),b[name].tolist())
+                if f40_proof is not None and left['stage']=='match_1':
+                    audits=[[{key:value for key,value in row.items() if key!='matching_sha256'} for row in records]
+                        for records in audits]
                 check('f40/'+left['stage']+'/'+day+'/scientific_audit',*audits)
     result=signed(dict(schema_version='sse-native-calibration-comparison-v1',baseline=baseline,candidate=candidate,
         passed=not failures,totals=totals,max_relative_error=maximum,failures=failures,boundary_flips=[],
         support_identity_policy='input_identity_exact_float_support_hashes_diagnostic_values_compared',
-        source_revisions=[row['revision'] for row in complete]))
+        source_revisions=[row['revision'] for row in complete],quality_reduction_proofs=quality_proofs,
+        f40_selected_edge_proof_sha256=f40_proof['content_sha256'] if f40_proof is not None else None))
     if len(canonical(result))>8*1024**2:
         raise ValueError('comparison diagnostics exceed the 8 MiB control publication budget')
     persist(candidate+'-native-comparison.json',result)
@@ -215,10 +242,11 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline',required=True)
     parser.add_argument('--candidate',required=True)
+    parser.add_argument('--f40-proof',type=Path)
     args=parser.parse_args()
     for name in (args.baseline,args.candidate):
         if Path(name).name!=name:raise ValueError('comparison requires direct task run names')
-    result=run_comparison(args.baseline,args.candidate)
+    result=run_comparison(args.baseline,args.candidate,f40_proof=args.f40_proof)
     print(json.dumps({key:value for key,value in result.items() if key!='failures'}),flush=True)
     if not result['passed']:raise ValueError('SSE structural comparison requires review or repair')
 
