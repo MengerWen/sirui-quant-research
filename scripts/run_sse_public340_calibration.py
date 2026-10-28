@@ -907,6 +907,7 @@ class Calibration:
         started=active_monotonic()
         cpu_started=time.process_time()
         from cleanup_s3_retired_trials import client
+        from _storage_reads import storage_read
         from release_factor_computation_h0 import quota
         from _open5m_t1_storage import local_bytes
         objects = client('wenjie')
@@ -934,7 +935,7 @@ class Calibration:
         if discovery_prefix is not None:
             token=None
             for _ in range(100):
-                page=objects.page(discovery_prefix,token=token)
+                page=storage_read(objects.page,discovery_prefix,token=token)
                 for row in page['rows']:
                     if not row['key'].endswith('/'):
                         registered.setdefault(str(MOUNT/row['key']),row['bytes'])
