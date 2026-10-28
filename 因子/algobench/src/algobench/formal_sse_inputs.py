@@ -17,39 +17,31 @@ COMPONENTS = ((600000,605999), (688000,689999))
 FIELDS = {name:tuple(c for c in TABLE_COLUMNS[name] if c != 'received_time') for name in TABLES}
 
 
-def context_plan(day, *, page_density_history_path=None,workload_by_code=None,workload_target=.8,workload_by_table=None):
+def context_plan(day, *, page_density_history_path=None,workload_by_code=None,workload_target=.8):
     codes = tuple(f'{code:06}' for lower, upper in COMPONENTS for code in range(lower, upper+1))
     return QueryPlan.for_research(day, codes, tables=TABLES, columns_by_table=FIELDS,
         data_time_upper_bound=day+' 09:35:00',page_density_history_path=page_density_history_path,
-        workload_by_code=workload_by_code,workload_target=workload_target,workload_by_table=workload_by_table)
+        workload_by_code=workload_by_code,workload_target=workload_target)
 
 
-def load_memory_day(day, *, maximum_bytes=None,page_density_history_path=None,workload_by_code=None,workload_target=.8,workload_by_table=None):
+def load_memory_day(day, *, maximum_bytes=None,page_density_history_path=None,workload_by_code=None,workload_target=.8):
     """Keep non-PIT context securities for the native channel sequence clock."""
     telemetry = []
     started = time.perf_counter()
-    reserve=0
-    if workload_by_table:
-        from snapshot.account_sql import account_sql_limit
-        from snapshot.bounded_page_io import MAX_PAGE_BYTES
-        reserve=max(0,min(4,account_sql_limit())-2)*len(TABLES)*MAX_PAGE_BYTES
-        if maximum_bytes is not None and maximum_bytes<=reserve:
-            raise ValueError('SSE raw-input budget cannot admit the bounded table page buffers')
     options={}
     if page_density_history_path is not None:options['page_density_history_path']=page_density_history_path
     if workload_by_code is not None:options.update(workload_by_code=workload_by_code,workload_target=workload_target)
-    if workload_by_table is not None:options.update(workload_by_table=workload_by_table,workload_target=workload_target)
     plan=context_plan(day,**options)
     raw = load_raw_day(plan, arrow_threads=4, telemetry_sink=telemetry.append)
     retained = raw.parent_retained_bytes()
-    if maximum_bytes is not None and retained > maximum_bytes-reserve:
+    if maximum_bytes is not None and retained > maximum_bytes:
         raise ValueError('SSE memory day exceeds its admitted raw-input budget')
     return raw, dict(date=day, elapsed_seconds=time.perf_counter()-started,
         tables=[asdict(row) for row in telemetry], raw_three_table_persisted=False,
-        raw_retained_bytes=retained,extra_page_buffer_reserve_bytes=reserve)
+        raw_retained_bytes=retained)
 
 
-def workload_page_hints(frame,model,*,table=None):
+def workload_page_hints(frame,model):
     """只用已签收的L1代理与非原始行遥测估计完整代码范围的页负载。"""
     proxy=pd.to_numeric(frame.num_trades,errors='raise').to_numpy(float)
     if (model['schema_version']!='sse-code-page-workload-v1' or not np.isfinite(proxy).all()
@@ -57,9 +49,8 @@ def workload_page_hints(frame,model,*,table=None):
         raise ValueError('page workload requires unique certified codes and finite nonnegative proxies')
     codes=frame.code.astype(str).tolist()
     load=np.zeros(len(codes))
-    if table is not None and table not in TABLES:raise ValueError('unknown page workload table')
-    for table_name in TABLES if table is None else (table,):
-        spec=model['tables'][table_name]
+    for table in TABLES:
+        spec=model['tables'][table]
         ratios=np.array([spec['by_code'].get(code,spec['global_ratio']) for code in codes])
         rows=spec['floor_rows']+ratios*proxy
         load=np.maximum(load,rows/min(800_000,(48<<20)/spec['bytes_per_row']))

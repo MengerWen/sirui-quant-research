@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, field
 from bisect import bisect_right
 from itertools import accumulate
 import json
@@ -46,14 +46,6 @@ from .storage_policy import assert_allowed_derived_artifact
 CODE_RANGE_MAX_GAP = 1000
 
 
-def _freeze_workload_hints(values,*,codes,adaptive,target):
-    if values and (not adaptive or codes is None or not set(values).issubset(codes)
-            or not math.isfinite(target) or target<=0
-            or any(not math.isfinite(value) or value<0 for value in values.values())):
-        raise ValueError('page workload hints require finite nonnegative values within an adaptive code universe')
-    return MappingProxyType(dict(values)) if values else {}
-
-
 @dataclass(frozen=True)
 class QueryPlan:
     date: str
@@ -80,12 +72,8 @@ class QueryPlan:
     page_density_history_path: str | None = None
     workload_by_code: Mapping[str, float] = field(default_factory=dict)
     workload_target: float = 1.0
-    workload_by_table: Mapping[TableName,Mapping[str,float]] = field(default_factory=dict)
-    range_prefetch_pages: int = 2
 
     def __post_init__(self) -> None:
-        if type(self.range_prefetch_pages) is not int or not 1<=self.range_prefetch_pages<=4:
-            raise ValueError('range page prefetch must be within one to four pages')
         if not isinstance(self.adaptive_page_size, bool):
             raise TypeError("adaptive_page_size must be a boolean")
         if self.adaptive_page_size and self.code_range_page_size is None:
@@ -93,13 +81,13 @@ class QueryPlan:
         object.__setattr__(self, "date", validate_date(self.date))
         if self.codes is not None:
             object.__setattr__(self, "codes", validate_codes(self.codes))
-        freeze=lambda values:_freeze_workload_hints(values,codes=self.codes,adaptive=self.adaptive_page_size,target=self.workload_target)
-        object.__setattr__(self,'workload_by_code',freeze(self.workload_by_code))
-        if self.workload_by_table:
-            if not set(self.workload_by_table).issubset(self.tables):
-                raise ValueError('table workload hints must belong to selected tables')
-            object.__setattr__(self,'workload_by_table',MappingProxyType({table:freeze(values)
-                for table,values in self.workload_by_table.items()}))
+        if self.workload_by_code:
+            if (not self.adaptive_page_size or self.codes is None
+                    or not set(self.workload_by_code).issubset(self.codes)
+                    or not math.isfinite(self.workload_target) or self.workload_target<=0
+                    or any(not math.isfinite(value) or value<0 for value in self.workload_by_code.values())):
+                raise ValueError('page workload hints require finite nonnegative values within an adaptive code universe')
+            object.__setattr__(self,'workload_by_code',MappingProxyType(dict(self.workload_by_code)))
         priority = validate_codes(self.range_priority_codes) if self.range_priority_codes else ()
         if priority and (self.code_range_page_size is None or self.codes is None or not set(priority).issubset(self.codes)):
             raise ValueError("range priority requires bounded pages and codes in the explicit universe")
@@ -309,7 +297,6 @@ class QueryPlan:
         page_density_history_path: str | Path | None = None,
         workload_by_code: Mapping[str,float] | None = None,
         workload_target: float = 1.,
-        workload_by_table: Mapping[TableName,Mapping[str,float]] | None = None,
     ) -> "QueryPlan":
         """后续研究任务入口：仅取需要的表，单查询范围分页。"""
         return cls(
@@ -320,7 +307,7 @@ class QueryPlan:
             prestart_compute_pool=True, adaptive_page_size=adaptive_page_size,
             range_priority_codes=tuple(range_priority_codes),
             page_density_history_path=None if page_density_history_path is None else str(page_density_history_path),
-            workload_by_code=workload_by_code or {},workload_target=workload_target,workload_by_table=workload_by_table or {},
+            workload_by_code=workload_by_code or {},workload_target=workload_target,
         )
 
     def code_range_blocks(self) -> tuple[tuple[str, ...], ...]:
@@ -589,22 +576,6 @@ class RawDaySlice:
 
         return self._parent_retained_bytes_current
 
-    def _take_table_day(self,table,raw):
-        """Transfer a measured single-table owner without rescanning its rows."""
-        if (raw is self or raw.plan.date!=self.plan.date or raw.plan.codes!=self.plan.codes
-                or raw.plan.tables!=(table,) or raw._taken_codes or self._taken_codes
-                or self.table_frames.get(table) or any(frames for name,frames in raw.table_frames.items() if name!=table)):
-            raise ValueError('table-day transfer requires independent untouched owners of the same stock universe')
-        self.table_frames[table]=raw.table_frames.pop(table,{})
-        for code,value in raw._retained_bytes_by_code.items():
-            self._retained_bytes_by_code[code]=self._retained_bytes_by_code.get(code,0)+value
-        self._parent_retained_bytes_current+=raw._parent_retained_bytes_current
-        self._retained_accounting_measured_frame_count+=raw._retained_accounting_measured_frame_count
-        self._retained_accounting_seconds+=raw._retained_accounting_seconds
-        raw._retained_bytes_by_code={}
-        raw._parent_retained_bytes_current=raw._retained_accounting_measured_frame_count=0
-        raw._retained_accounting_seconds=0.
-
     def debug_recompute_parent_retained_bytes(self) -> int:
         """Fully rescan retained frames for tests and explicit diagnostics only."""
 
@@ -643,37 +614,6 @@ def load_raw_day(
     tables: dict[TableName, dict[str, pd.DataFrame]] = {
         table: {} for table in TABLE_COLUMNS
     }
-    if plan.workload_by_table:
-        if retries:
-            raise ValueError('code-range plans do not retry partial days')
-        callback_lock=threading.Lock()
-        observations=[]
-        def collect(table):
-            history=plan.page_density_history_path
-            if history is not None:
-                path=Path(history)
-                history=str(path.with_name(path.stem+'-'+table+path.suffix))
-            single=replace(plan,tables=(table,),table_parallelism=1,workload_by_table={},
-                range_prefetch_pages=max(2,min(4,account_sql_limit())),
-                workload_by_code=plan.workload_by_table.get(table,plan.workload_by_code),
-                columns_by_table={key:value for key,value in plan.columns_by_table.items() if key==table},
-                data_time_intervals_by_table={key:value for key,value in plan.data_time_intervals_by_table.items() if key==table},
-                stream_query_shards_by_table={key:value for key,value in plan.stream_query_shards_by_table.items() if key==table},
-                page_density_history_path=history)
-            def record(value):
-                with callback_lock:observations.append(value)
-            raw=load_raw_day(single,backend=backend,popen_factory=popen_factory,
-                arrow_threads=arrow_threads,telemetry_sink=record,peak_rss_reader=peak_rss_reader)
-            return table,raw
-        with ThreadPoolExecutor(max_workers=min(3,len(plan.tables)),thread_name_prefix='table-pages') as executor:
-            loaded=list(executor.map(collect,plan.tables))
-        combined=loaded[0][1]
-        combined.plan=plan
-        for table,raw in loaded[1:]:combined._take_table_day(table,raw)
-        if telemetry_sink is not None:
-            for value in sorted(observations,key=lambda row:plan.tables.index(row.table)):
-                telemetry_sink(value)
-        return combined
     if plan.code_range_page_size is not None:
         if retries:
             raise ValueError("code-range plans do not retry partial days")
@@ -741,8 +681,6 @@ def iter_raw_day_by_code(
     parallel.
     """
 
-    if plan.workload_by_table:
-        raise ValueError('table-specific page workloads require the complete in-memory day loader')
     if plan.codes is None:
         raise ValueError("streaming daily extraction requires explicit codes")
     if plan.code_range_page_size is not None:
@@ -1040,7 +978,7 @@ def _iter_code_range_pages(
     tables = plan.tables
     loaded: Queue[tuple[str, object, object, object]] = Queue(maxsize=1)
     stop = threading.Event()
-    admission = threading.Semaphore(plan.range_prefetch_pages)
+    admission = threading.Semaphore(2)
     blocks = plan.code_range_blocks()
     workloads=[list(accumulate((plan.workload_by_code.get(code,0.) for code in block),initial=0.))
         for block in blocks] if plan.workload_by_code else None
@@ -1112,7 +1050,7 @@ def _iter_code_range_pages(
 
         try:
             while not exhausted or inflight:
-                while not exhausted and len(inflight) < (plan.range_prefetch_pages if limit > 1 else 1):
+                while not exhausted and len(inflight) < (2 if limit > 1 else 1):
                     if stop.is_set():
                         return
                     if not admission.acquire(timeout=.1 if not inflight else 0):

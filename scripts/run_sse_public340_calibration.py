@@ -576,11 +576,7 @@ class Calibration:
             universe=load_reference(reference_root(cfg()),dates)
             if universe.attrs['xshg_reference_identity']!=model['reference_identity']:
                 raise ValueError('page workload source differs from accepted L1 reference')
-            if getattr(self.a,'page_workload_per_table',False):
-                self.a.page_workloads_by_table={day:{table:workload_page_hints(frame,model,table=table)
-                    for table in ('order','trade','cancel')} for day,frame in universe.groupby('date')}
-            else:
-                self.a.page_workloads={day:workload_page_hints(frame,model) for day,frame in universe.groupby('date')}
+            self.a.page_workloads={day:workload_page_hints(frame,model) for day,frame in universe.groupby('date')}
             page_model=model['content_sha256']
         else:
             universe=load_formal_universe(cfg(),dates,exchanges=('XSHG',))
@@ -602,8 +598,7 @@ class Calibration:
                 daily_schedule=dict(overlap_days=self.a.overlap_days,raw_memory_budget_bytes=16*1024**3),
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
-            dict(page_workload=dict(model_sha256=page_model,target=getattr(self.a,'page_workload_target',.8),
-                per_table=getattr(self.a,'page_workload_per_table',False))))
+            dict(page_workload=dict(model_sha256=page_model,target=getattr(self.a,'page_workload_target',.8))))
         prior = self.pub.read_json(self.a.output/'run_identity.json', optional=True)
         self.fresh_day_checkpoints=False
         if prior is None:
@@ -668,8 +663,7 @@ class Calibration:
         with resource_lease(resource_ledger,4):
             raw, telemetry = load_memory_day(day, maximum_bytes=16*1024**3//self.a.overlap_days if resource_ledger else 16*1024**3,
                 page_density_history_path=self.a.control/'paging-density.json',
-                workload_by_code=getattr(self.a,'page_workloads',{}).get(day),workload_target=getattr(self.a,'page_workload_target',.8),
-                workload_by_table=getattr(self.a,'page_workloads_by_table',{}).get(day))
+                workload_by_code=getattr(self.a,'page_workloads',{}).get(day),workload_target=getattr(self.a,'page_workload_target',.8))
         telemetry['cache_state'] = 'first_recorded_task_read' if cold else 'previously_read_task_date'
         telemetry['cpu_seconds']=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-extraction_cpu
         extraction = adapter.scope_sample()
@@ -1266,13 +1260,10 @@ def parse_args(argv=None):
     parser.add_argument('--batch-input-identities',action='store_true')
     parser.add_argument('--page-workload-model',type=Path)
     parser.add_argument('--page-workload-target',type=float,default=.8)
-    parser.add_argument('--page-workload-per-table',action='store_true')
     parser.add_argument('--structural-reduction-workers',type=int,choices=(1,16),default=16)
     parser.add_argument('--structural-config', type=Path,
         default=REPO/'因子/algobench/configs/formal_real_data_calibration_sse_public_340_v1.yaml')
     args=parser.parse_args(argv)
-    if args.page_workload_per_table and args.page_workload_model is None:
-        parser.error('table page workloads require a signed page workload model')
     if args.f40_borrow_sides and args.pair_native_build is not None:
         parser.error('F40 side borrowing requires the Python pairing path')
     if args.f40_anchor_concurrency>args.f40_day_concurrency:
