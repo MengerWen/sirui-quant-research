@@ -1,0 +1,61 @@
+from copy import deepcopy
+
+import pytest
+
+from benchmark_sse_h2_h3_speed import project_f40_cycles
+
+
+STAGES=('episode','anchor','cost','match_1')
+
+
+def evidence():
+    dates=['2024-02-22','2025-02-10','2026-06-10']
+    samples=[dict(active_seconds=float(t),cpu_seconds=8.*t) for t in range(25)]
+    jobs={str(i//3)+'/'+dates[i%3]:dict(compute_started_active_seconds=2.+2*i,
+        ended_active_seconds=6.+2*i) for i in range(9)}
+    stages={stage:dict(jobs=deepcopy(jobs),samples=deepcopy(samples),wall_seconds=24.,cpu_seconds=192.,
+        startup=dict(startup_wall_seconds=1.,startup_cpu_seconds=8.)) for stage in STAGES}
+    probe=dict(dates=dates,repetitions=3,input_cache_bytes=0,pair_native_enabled=False,day_concurrency=3,
+        component_workers=1,borrow_sides=True,passed=True,stages=stages,
+        checks=[dict(stage=stage,job=job,passed=True) for stage in STAGES for job in jobs])
+    timing=dict(seconds=50.,cpu_seconds=400.,scope_samples=samples,
+        stages={stage:dict(wall_seconds=12.,cpu_seconds=96.,startup_wall_seconds=1.,startup_cpu_seconds=8.,
+            days={day:dict(compute_started_active_seconds=2.+2*i,ended_active_seconds=6.+2*i)
+                for i,day in enumerate(dates)}) for stage in STAGES})
+    return probe,timing
+
+
+def test_complete_central_cycles_count_global_reduction_and_all_metadata_cpu():
+    probe,timing=evidence()
+    result=project_f40_cycles(probe,timing,full_days=30)
+    stage=result['stages']['match_1']
+    assert stage['steady']['seconds']==8.
+    assert stage['steady']['effective_cores']==8.
+    assert len(stage['steady']['cycles'])==3
+    assert stage['full_period_work_cpu_seconds']==640.
+    assert result['forecast_wall_seconds']==492.
+    assert result['forecast_cpu_seconds']==3808.
+    doubled=project_f40_cycles(probe,timing,full_days=60)
+    assert doubled['forecast_wall_seconds']==2*(492.-32.)+32.
+
+
+def test_handoff_idle_inside_a_complete_cycle_reduces_effective_cores():
+    probe,timing=evidence()
+    for stage in probe['stages'].values():
+        for sample in stage['samples']:
+            sample['cpu_seconds']-=8*min(2.,max(0.,sample['active_seconds']-11.))
+        stage['cpu_seconds']-=16.
+    result=project_f40_cycles(probe,timing,full_days=30)
+    assert result['stages']['match_1']['steady']['effective_cores']==6.
+    assert result['forecast_wall_seconds']>492.
+
+
+@pytest.mark.parametrize('change',['cache','coverage','comparison','failed','native'])
+def test_projection_rejects_cache_bias_or_incomplete_scientific_evidence(change):
+    probe,timing=evidence()
+    if change=='cache':probe['input_cache_bytes']=1
+    elif change=='coverage':del probe['stages']['match_1']['jobs']['1/'+probe['dates'][0]]
+    elif change=='comparison':probe['checks'][0]=deepcopy(probe['checks'][1])
+    elif change=='failed':probe['checks'][0]['passed']=False
+    else:probe['pair_native_enabled']=True
+    with pytest.raises(ValueError):project_f40_cycles(probe,timing)

@@ -1163,7 +1163,8 @@ class Calibration:
             self.publish('DAILY_PROFILE_COMPLETE.json',result)
             return result
         from calibrate_open5m_f40_stages import calibrate_f40_stages
-        stage_start,stage_cpu = active_monotonic(),adapter.scope_sample()['cpu_seconds']
+        stage_before=adapter.scope_sample()
+        stage_start,stage_cpu = stage_before['wall'],stage_before['cpu_seconds']
         stage_measurements={}
         from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
         native=self.native_options(f40=True)
@@ -1176,9 +1177,12 @@ class Calibration:
                 stage_day_concurrency=dict(anchor=self.a.f40_anchor_concurrency),
                 process_context='fork',stage_measurements=stage_measurements,resource_sample=adapter.scope_sample,
                 initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3)
-        self.publish('f40_timing.json',dict(seconds=active_monotonic()-stage_start,
-            cpu_seconds=adapter.scope_sample()['cpu_seconds']-stage_cpu,stages=stage_measurements,
-            scope_samples=f40_sampler.samples))
+        stage_after=adapter.scope_sample()
+        endpoints=[dict(active_seconds=row['wall'],cpu_seconds=row['cpu_seconds'],memory_bytes=row['memory_bytes'])
+            for row in (stage_before,stage_after)]
+        self.publish('f40_timing.json',dict(seconds=stage_after['wall']-stage_start,
+            cpu_seconds=stage_after['cpu_seconds']-stage_cpu,stages=stage_measurements,
+            scope_samples=[endpoints[0],*f40_sampler.samples,endpoints[1]]))
         self.f40_inventory_pending=True
         structural,structural_reference = self.freeze_structural(dates,structural_receipts,kernel_reference,stages,members,values)
         from algobench.formal_sse_runtime import build_sse_runtime,verify_sse_resolvers

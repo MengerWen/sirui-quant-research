@@ -577,6 +577,64 @@ def project_followup(timings,sample_days,full_days=601):
     return rows
 
 
+def project_f40_cycles(probe,source_timing,*,full_days=601):
+    if (probe['repetitions']!=3 or len(probe['dates'])!=3 or len(set(probe['dates']))!=3
+            or probe['input_cache_bytes']!=0 or probe['pair_native_enabled']
+            or probe['day_concurrency']!=3 or probe['component_workers']!=1
+            or not probe['borrow_sides'] or not probe['passed']
+            or len(probe['checks'])!=36 or not all(row['passed'] for row in probe['checks'])):
+        raise ValueError('F40 projection requires complete cold-cache Python cycle evidence')
+    expected_checks={(stage,str(cycle)+'/'+day) for stage in ('episode','anchor','cost','match_1')
+        for cycle in range(3) for day in probe['dates']}
+    if {(row['stage'],row['job']) for row in probe['checks']}!=expected_checks:
+        raise ValueError('F40 cycle scientific comparison coverage differs')
+    stages={}
+    for stage in ('episode','anchor','cost','match_1'):
+        measured=probe['stages'][stage]
+        jobs=measured['jobs']
+        if set(jobs)!={str(cycle)+'/'+day for cycle in range(3) for day in probe['dates']}:
+            raise ValueError('F40 cycle coverage differs')
+        ordered=sorted(jobs.values(),key=lambda row:row['compute_started_active_seconds'])
+        steady=steady_effective_cores(measured['samples'],ordered[2:7],inflight=3)
+        times=np.array([row['active_seconds'] for row in measured['samples']],float)
+        cpus=np.array([row['cpu_seconds'] for row in measured['samples']],float)
+        start=min(row['compute_started_active_seconds'] for row in ordered)
+        end=max(row['ended_active_seconds'] for row in ordered)
+        if start<times[0] or end>times[-1]:raise ValueError('F40 jobs exceed sampled boundary')
+        cpu=float(np.interp(end,times,cpus)-np.interp(start,times,cpus))
+        startup=measured['startup'].get('startup_wall_seconds',0.)
+        startup_cpu=measured['startup'].get('startup_cpu_seconds',0.) or 0.
+        pool_tail=max(0.,measured['wall_seconds']-(end-start)-startup)
+        pool_tail_cpu=max(0.,measured['cpu_seconds']-cpu-startup_cpu)
+        original=source_timing['stages'][stage]
+        original_jobs=original['days'].values()
+        source_start=min(row['compute_started_active_seconds'] for row in original_jobs)
+        source_end=max(row['ended_active_seconds'] for row in original['days'].values())
+        source_startup=original.get('startup_wall_seconds',0.)
+        source_startup_cpu=original.get('startup_cpu_seconds',0.) or 0.
+        source_samples=source_timing['scope_samples']
+        source_cpu=float(np.interp(source_end,[r['active_seconds'] for r in source_samples],[r['cpu_seconds'] for r in source_samples])
+            -np.interp(source_start,[r['active_seconds'] for r in source_samples],[r['cpu_seconds'] for r in source_samples]))
+        reduction_wall=max(0.,original['wall_seconds']-(source_end-source_start)-source_startup)
+        reduction_cpu=max(0.,original['cpu_seconds']-source_cpu-source_startup_cpu)
+        work_cpu=max(cpu*full_days/9,source_cpu*full_days/3)
+        edge=max(0.,end-start-cpu/steady['effective_cores'])
+        edge+=max(row['ended_active_seconds']-row['compute_started_active_seconds'] for row in ordered)
+        stages[stage]=dict(steady=steady,cold_cycle_cpu_seconds=cpu,full_period_work_cpu_seconds=work_cpu,
+            forecast_wall_seconds=work_cpu/steady['effective_cores']+edge+startup+pool_tail+reduction_wall*full_days/3,
+            forecast_cpu_seconds=work_cpu+startup_cpu+pool_tail_cpu+reduction_cpu*full_days/3,
+            fill_and_drain_once_seconds=edge,pool_startup_once_seconds=startup,pool_shutdown_once_seconds=pool_tail,
+            reduction_and_shutdown_allowance_seconds=reduction_wall*full_days/3,
+            reduction_and_shutdown_allowance_cpu_seconds=reduction_cpu*full_days/3)
+    overhead_wall=max(0.,source_timing['seconds']-sum(row['wall_seconds'] for row in source_timing['stages'].values()))*full_days/3
+    overhead_cpu=max(0.,source_timing['cpu_seconds']-sum(row['cpu_seconds'] for row in source_timing['stages'].values()))*full_days/3
+    return dict(method='complete_central_day_cycles_all_archive_misses',stages=stages,
+        metadata_allowance_seconds=overhead_wall,metadata_allowance_cpu_seconds=overhead_cpu,
+        forecast_wall_seconds=sum(row['forecast_wall_seconds'] for row in stages.values())+overhead_wall,
+        forecast_cpu_seconds=sum(row['forecast_cpu_seconds'] for row in stages.values())+overhead_cpu,
+        measured_wall_seconds=source_timing['seconds'],measured_cpu_seconds=source_timing['cpu_seconds'])
+
+
 def inventory_page_reserve(sample_objects,inventory_objects,inventory_seconds,inventory_cpu,sample_days,full_days=601):
     import math
     def checks(days):
@@ -621,6 +679,25 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
         ('kernel_freeze','kernel_freeze_timing.json'),('structural_freeze','structural_freeze_timing.json'),
         ('f40','f40_timing.json'),('runtime_build_and_resolve','runtime_timing.json'))}
     followup=project_followup(timings,len(result['dates']))
+    cycle_proof=None
+    if getattr(args,'projection_version','v1')=='v4':
+        if args.f40_cycle_probe is None or args.f40_cycle_guard is None:
+            raise ValueError('v4 requires an actual F40 cycle probe and its guard')
+        probe=check_signed(publication.read_json(args.f40_cycle_probe))
+        cycle_guard,cycle_guard_sha=publication.read_json(args.f40_cycle_guard,with_sha256=True)
+        command=cycle_guard['business_command_timing']['command']
+        if (probe['revision']!=result['revision'] or probe['source_root']!=str(root)
+                or probe['source_complete_sha256']!=result['content_sha256']
+                or cycle_guard['exit_code']!=0 or cycle_guard['git_revision']!=result['revision']
+                or cycle_guard['cpu_quota']!='1600%' or cycle_guard['memory_max']!='100G'
+                or not any(Path(part).name=='benchmark_sse_f40_cycles.py' for part in command)
+                or '--label' not in command or command[command.index('--label')+1]!=args.f40_cycle_probe.parent.name
+                or '--source' not in command or command[command.index('--source')+1]!=root.name):
+            raise ValueError('cycle projection requires matching run, code and resource evidence')
+        followup['f40']=project_f40_cycles(probe,timings['f40'])
+        cycle_proof=dict(path=str(args.f40_cycle_probe),content_sha256=probe['content_sha256'],
+            guard_path=str(args.f40_cycle_guard),guard_sha256=cycle_guard_sha,
+            cache_policy=probe['cache_policy'],distinct_dates=3,repetitions=3)
     phase_timings=[publication.read_json(root/(phase+'_phase_timing.json')) for phase in phases]
     fixed_wall=max(0.,guard['business_command_timing']['active_wall_seconds']
         -sum(t['active_wall_seconds'] for t in phase_timings)-sum(t['seconds'] for t in timings.values()))
@@ -673,7 +750,7 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
         global_steps=followup,followup_measured_seconds=sum(row['seconds'] for row in timings.values()),
         followup_extrapolated_seconds=post_wall,fixed_seconds=fixed,
         startup_and_shutdown_seconds=fixed_wall,startup_and_shutdown_cpu_seconds=fixed_cpu,
-        capacity_only_tail=probe,inventory_projection=inventory,
+        capacity_only_tail=probe,inventory_projection=inventory,f40_cycle_proof=cycle_proof,
         d8_once=dict(wall_seconds=d8_wall,cpu_seconds=d8_cpu,reference_revision=anchor['revision'],
             reference_sha256=anchor['content_sha256'],status=('final_code_anchor_passed' if anchor_name else
                 'historical_timing_allowance_final_code_anchor_pending')),
@@ -711,7 +788,7 @@ def project(args):
         cold_extract=sum(row['raw_rows'] for row in times)*ratio/cold_throughput
         phase_timing=publication.read_json(root/(phase+'_phase_timing.json'))
         parent_cpu=max(0.,phase_timing['cpu_seconds']-sum(row['day_cpu_seconds'] for row in times))*601/len(dates)
-        if version in {'v2','v3'}:
+        if version in {'v2','v3','v4'}:
             cpu+=parent_cpu
         overlap=phase_timing['overlap_days']
         serial=sum(max(0,row['active_wall_seconds']-row['timing']['extraction']['elapsed_seconds']
@@ -754,11 +831,11 @@ def project(args):
         gap_to_compute_lower_bound_seconds=estimate-lower,
         sql_limit=sql_limit,cold_rows_per_second=cold_throughput,
         passed=estimate<=43200,second_pass_extraction_cache='repeat_read_measured_cold_throughput_applied_to_both_passes'))
-    if version in {'v2','v3'}:
+    if version in {'v2','v3','v4'}:
         out=project_complete_boundary(args,publication,root,result,phases,workload,out)
-    if version=='v3':
+    if version in {'v3','v4'}:
         out=signed({**{key:value for key,value in out.items() if key!='content_sha256'},
-            'schema_version':'sse-h2-h3-speed-projection-v3'})
+            'schema_version':'sse-h2-h3-speed-projection-'+version})
     persist(args.candidate+'-projection'+('-'+version if version!='v1' else '')+'.json',out)
     print(json.dumps(out),flush=True)
 
@@ -769,7 +846,9 @@ def main(argv=None):
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--grade',type=int,default=3)
     parser.add_argument('--sql-series')
-    parser.add_argument('--projection-version',choices=('v1','v2','v3'),default='v1')
+    parser.add_argument('--projection-version',choices=('v1','v2','v3','v4'),default='v1')
+    parser.add_argument('--f40-cycle-probe',type=Path)
+    parser.add_argument('--f40-cycle-guard',type=Path)
     parser.add_argument('--guard-manifest',type=Path)
     parser.add_argument('--capacity-probe',type=Path)
     parser.add_argument('--anchor-candidate')
