@@ -31,6 +31,7 @@
 | `scripts/run_guarded.py`、`scripts/server-env.sh` | 现有 scope 内存控制、早盘冻结、CPU/IO 和退出凭证；锁文件对应默认环境 | 直接复用。任务限定单进程、8 GiB、nice 19、ionice c3；所有米筐网络调用另查交易日 08:50–15:00 禁下载窗口 |
 | `scripts/run_wenjie_with_rqdata.py::main` | 现有本机授权通过 SSH stdin 送至远端进程，既有代码隐藏供应商原始诊断，不落凭据文件 | 原入口固定使用运行检出及另一任务的临时目录，不能用于本任务。扩展显式 checkout、字节码和 guard 路径参数，保留默认调用；测试验证凭据不进命令参数或回执，且本任务路径与既有任务分开 |
 | `formal_sse_calibration_records.py::cleaned`、`durable_control.py::durable_json` | numpy 标量转换、非有限浮点转 JSON null，控制文件 fsync 后逐字节回读 | 直接复用；三日合成完整流程覆盖常数序列产生的缺失 t 值及全部结果提交 |
+| `build_research_report.py::main`、`build_open5m_depth_match_report.py::save/plot_scatter/build_report` | 已有 Agg 静态图、中文字体、紧凑表格及保存后检查方式；本机 matplotlib 3.10.9、微软雅黑可用 | 前者耦合指数选择与成本情景，后者耦合深度匹配注册表、回归及 HTML，不能直接调用来画本任务曲线。沿用标准绘图和表格方式，新增只读取汇总结果的报告渲染脚本，不重算收益或引入成交、成本假设 |
 
 本机基线：`scripts/run_windows_pytest.py` 执行 `test_rqdata_fetch.py` 和 `test_result_transfer_contract.py`，37 通过、2 因 Windows 无符号链接权限跳过，pytest 3.59 秒，入口端到端 5.58 秒。证据：同名 `-evidence/reuse-baseline-r01.log` 及 JSON。该结果只证明既有合成回归，不代表分钟线实测性能。
 
@@ -83,9 +84,9 @@ wenjie 业务运行（北京时间）：初始化检查为 2026-10-29 00:49:59�
 | K2 两种对齐与 L2 标签差异 | 待执行；差异仅报告 |
 | K3 三天独立逐股重算 | 待执行 |
 | K4 wangly 合同和 `_IMPORT_VERIFIED` | 待执行 |
-| 本地提交 / GitHub 推送 | PLAN 已完成；实现待完成 |
-| wenjie / wangly 临时检出 SHA | 尚未创建 |
-| 两账户服务器运行起止（北京时间） | 尚未启动 |
-| 临时检出清理 | 尚未创建 |
+| 本地提交 / GitHub 推送 | PLAN、取数、评估、传输及本机验收均已提交推送；实际完成状态以本报告末次登记为准 |
+| wenjie / wangly 临时检出 SHA | wenjie 取数使用 `36a6765f48d5fbedca6e7b2ac3366b8b80906faa`；wangly 部署使用 `c4b5f52f1e282dbfcee4063efcc5a92397841c77`，均为 detached HEAD |
+| 两账户服务器运行起止（北京时间） | 首日试取已完成，全期取数运行中；wangly 尚未接收数据 |
+| 临时检出清理 | 取数、分析和传输完成后核对引用与未保存成果，再清理 |
 
 市场状态分档阈值使用整个测试期，只用于描述；本次分组格子较多，不根据其中最高值形成交易结论。旧预测基于旧回放和已观察的测试期，仅用于选周期近似。
