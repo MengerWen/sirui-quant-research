@@ -501,7 +501,7 @@ class Calibration:
             return None
         return dict(enabled=True,fused_stock=True,build_manifest=str(manifest),
             threads=1 if f40 else self.a.pair_native_threads,
-            maximum_workspace_bytes=(512 if f40 else 256)*1024**2,
+            maximum_workspace_bytes=(1024 if f40 else 256)*1024**2,
             maximum_state_bytes=2*1024**3,root_state_bytes=512*1024**2,
             partition_state_bytes=64*1024**2,finalization_state_bytes=512*1024**2)
 

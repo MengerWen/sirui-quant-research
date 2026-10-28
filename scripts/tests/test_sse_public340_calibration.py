@@ -21,6 +21,7 @@ def test_native_calibration_binds_library_and_bounded_stock_execution(monkeypatc
     assert identity['library']['library_sha256']=='a'*64
     assert identity['stock_execution']['threads']==4
     assert identity['f40_execution']['threads']==1
+    assert identity['f40_execution']['maximum_workspace_bytes']==1024*1024**2
     assert identity['stock_execution']['maximum_state_bytes']==2*1024**3
     assert identity['parent_stock_reservation_bytes']==4*1024**3
     assert not native.current_pair_native_execution().enabled
