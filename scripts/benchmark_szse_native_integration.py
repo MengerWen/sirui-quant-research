@@ -9,6 +9,7 @@ import subprocess
 from unittest.mock import patch
 
 import _bootstrap
+import numpy as np
 import pandas as pd
 
 import benchmark_pair_native_stock as pair_benchmark
@@ -17,8 +18,8 @@ from algobench.formal_factor_performance_contract import business_code_identity
 from algobench.formal_factor_resources import observe_scope_resources
 from algobench.formal_model328_sources import resource_settings
 from algobench.formal_exactness import frame_input_identities
-from algobench.formal_derived_fragments import read_derived_fragment
-from algobench.formal_tolerance import frame_tolerance_comparison
+from algobench.formal_derived_fragments import read_derived_fragment, prepare_raw_bank_audit
+from algobench.formal_tolerance import DecisionBoundary, frame_tolerance_comparison
 from snapshot.resource_ledger import ResourceLedger
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,6 +62,25 @@ def compare_details(left, right):
     return result
 
 
+def counterfactual_audit_comparison(kind, left, right):
+    boundaries = []
+    if kind == 'raw_consensus_orders' and left.shape == right.shape:
+        values = np.concatenate([left.maximum.to_numpy(),right.maximum.to_numpy()])
+        finite = np.abs(values[np.isfinite(values) & (values != 0)])
+        median = float(np.median(finite)) if len(finite) else 0.
+        changed = np.flatnonzero(left.tied_member_bits.to_numpy() != right.tied_member_bits.to_numpy())
+        for index in changed:
+            a,b = left.iloc[index],right.iloc[index]
+            if not np.isfinite([a.maximum,a.runner_up,b.maximum,b.runner_up]).all():
+                continue
+            boundaries.append(DecisionBoundary('tied_member_bits',int(index),'tie',
+                float(a.maximum),float(a.runner_up),float(b.maximum),float(b.runner_up),median,
+                left_key=dict(order_id=int(a.order_id),mechanism_group=int(a.mechanism_group),mask=int(a.tied_member_bits)),
+                right_key=dict(order_id=int(b.order_id),mechanism_group=int(b.mechanism_group),mask=int(b.tied_member_bits))))
+    discrete = [name for name in left if name.endswith(('_count','_id'))]
+    return dict(name=kind, **frame_tolerance_comparison(left,right,discrete_columns=discrete,boundaries=boundaries))
+
+
 def run(args, settings, ledger):
     from algobench.formal_cancel_source import CancellationConsumer
     from algobench.formal_depth_source import DepthConsumer
@@ -68,6 +88,7 @@ def run(args, settings, ledger):
     original_consumer = public_panel.FormalPanelConsumer
     manifest = json.loads((ROOT/'因子/algobench/configs/open5m_corrected_344_scope_v3.json').read_bytes())
     saved = {}
+    counterfactual_details = []
     class CompleteStock:
         def __init__(self, consumer):
             self.consumer = replace(consumer, stock_scoring_mode='matrix', share_depth_replay=True,
@@ -89,7 +110,27 @@ def run(args, settings, ledger):
             return replace(result, payload={**result.payload,'row':assemble_row(result.payload['row'],auxiliary,manifest)})
     counterfactual = pair_benchmark.counterfactual_pair_choices
     def complete_counterfactual(*a,**kw):
-        row,timing = counterfactual(*a,**kw)
+        from algobench.formal_engine import _StockDayExecution
+        assemble = _StockDayExecution._assemble_result
+        captured = []
+        def capture(execution):
+            result = assemble(execution)
+            captured.append(result.audit_tables)
+            return result
+        with patch.object(_StockDayExecution,'_assemble_result',capture):
+            row,timing = counterfactual(*a,**kw)
+        if len(captured) != 1:
+            raise ValueError('counterfactual audit ownership differs')
+        for fragment in saved['python']['primary']['derived_fragments']:
+            kind = fragment['kind']
+            if kind == 'order_audit_summary':
+                continue
+            table = captured[0].get(kind)
+            if table is None:
+                raise ValueError('counterfactual omitted a scientific audit table')
+            prepared,_,_ = prepare_raw_bank_audit(kind,table,date=args.date,code=args.code)
+            left,right = read_derived_fragment(fragment['path']).to_pandas(),prepared.table.to_pandas()
+            counterfactual_details.append(counterfactual_audit_comparison(kind,left,right))
         return assemble_row(row,saved['python']['auxiliary'],manifest),timing
     def consumer(**kwargs):
         return CompleteStock(original_consumer(**kwargs))
@@ -105,7 +146,8 @@ def run(args, settings, ledger):
             x,y = pd.DataFrame([a[source]]),pd.DataFrame([b[source]])
             pd.testing.assert_frame_equal(x,y,check_exact=True)
             auxiliary.append(dict(name=name+'/'+source,passed=True,rows=len(x),columns=len(x.columns)))
-    result.update(full_344_columns=True, input_multisets=saved['python']['input_multisets'], auxiliary_comparisons=auxiliary)
+    result.update(full_344_columns=True, input_multisets=saved['python']['input_multisets'],
+        auxiliary_comparisons=auxiliary,counterfactual_derived_comparisons=counterfactual_details)
     checkpoint = dict(result=result, fragments={mode:value['primary']['derived_fragments'] for mode,value in saved.items()})
     (args.hot/'integration-comparison-checkpoint.json').write_text(json.dumps(
         checkpoint,ensure_ascii=False,default=pair_benchmark.json_value)+'\n',encoding='utf-8')
@@ -120,6 +162,7 @@ def main():
     for name in ('expected-revision','date','code'):
         parser.add_argument('--'+name,required=True)
     parser.add_argument('--maximum-input-rows',type=int,default=200_000)
+    parser.add_argument('--native-threads',type=int,choices=range(1,17))
     parser.add_argument('--parameter-sources',type=Path)
     args = parser.parse_args()
     if (args.date,args.code) == ('2024-12-30','001391'):
@@ -134,6 +177,8 @@ def main():
     if args.hot.exists() or args.output.exists():
         raise FileExistsError('native integration output roots must be new')
     resources = json.loads(args.resource_config.read_bytes())
+    if args.native_threads is not None:
+        resources['native_pair_engine']['threads'] = args.native_threads
     resource_settings(resources)
     args.hot.mkdir(parents=True)
     ledger = ResourceLedger(str(args.hot/'compute-ledger'),16,resources['scheduler']['streaming_memory_budget_bytes'])
