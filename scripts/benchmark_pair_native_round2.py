@@ -72,9 +72,14 @@ def compare_contexts(before,after,active):
     from algobench.formal_tolerance import frame_tolerance_comparison
     from benchmark_pair_native_boundaries import response_boundaries,bbo_boundaries
     values = compare_streams(before['result'],after['result'])
+    import pandas as pd
+    for number,(a,b) in enumerate(zip(before['result'].sink_results,after['result'].sink_results,strict=True)):
+        if hasattr(a,'summary'):
+            columns = [key for key in a.summary if key.endswith('_count')]
+            values.append(dict(name=f'calibration/{number}',**frame_tolerance_comparison(
+                pd.DataFrame([a.summary]),pd.DataFrame([b.summary]),discrete_columns=columns)))
     for identity,bbo in before.get('act_bbo_results',{}).items():
         other = after['act_bbo_results'][identity]
-        import pandas as pd
         values.append(dict(name='act/'+repr(identity),**frame_tolerance_comparison(
             pd.DataFrame({'value':bbo.best_positive}),pd.DataFrame({'value':other.best_positive}))))
     boundaries = None
@@ -95,6 +100,7 @@ def evaluate_context(call,settings,args):
     from algobench.formal_pair_stream import produce_pair_candidate_stream
     records,comparisons = [],{}
     before = None
+    checkpoint = args.hot/f'pair-progress-{len(list(args.hot.glob("pair-progress-*.json.gz")))+1}.json.gz'
     modes = [('python',PairNativeExecution())]
     for partitions in (1,16):
         for profile in (False,True):
@@ -119,6 +125,8 @@ def evaluate_context(call,settings,args):
         print(json.dumps(dict(phase='pair_complete',mode=name,code=args.code,cpu_seconds=timing['cpu_seconds'])),flush=True)
         if name == 'python': before = after
         elif not active.profile_components: comparisons[name] = compare_contexts(before,after,active)
+        checkpoint.write_bytes(gzip.compress(json.dumps(dict(revision=args.expected_revision,code=args.code,
+            date=args.date,runs=records,comparisons=comparisons),ensure_ascii=False,default=json_value).encode()))
         del after,result,sinks,arguments
     # 插桩必须与同分区的原生基线逐位一致；分区数变化另走容差合同。
     for partitions in (1,16):
@@ -146,7 +154,8 @@ def run_stock(args):
         raise ValueError('round two requires sixteen cores and the 100 GiB guard')
     payload = dict(schema_version='pair-native-round2-profile-v1',revision=revision,date=args.date,code=args.code,
         market=args.market,resources=resources,raw_data_persisted=False,complete_day_receipt=False)
-    stock = SimpleNamespace(**vars(args),reference_only=False,bounded_python=True,profile_pair=False,counterfactual=False)
+    stock = SimpleNamespace(**vars(args),reference_only=False,bounded_python=True,profile_pair=False,counterfactual=False,
+        object_clock_copy=True)
     try:
         with ledger.acquire(1,(48 if heavy else 28)*1024**3,label='pair-round2-parent'):
             if args.market == 'szse':

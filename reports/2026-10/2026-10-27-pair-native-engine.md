@@ -311,3 +311,7 @@ python scripts/build_pair_native.py --output-root "/tmp/$(id -un)-pair-native-$(
 两账户 `perf stat -e task-clock -- true` 均报无可用事件，`perf_event_paranoid=4`；不改权限。S3FS 目录读取报 `Permission denied`，同账户已配置的 MinIO 入口可读原保留凭证，后续逐份核对参数与依赖文件。当前 ext4 已用 wenjie 6,164,712 KiB、wangly 6,567,324 KiB，各自 10,000,000 KiB 配额；`/tmp` 为 tmpfs，代码、构建和有界派生材料预算各 1 GiB，完整输入与候选图只驻 RAM，scope 100 GiB、账户 16 核。拟用 `/tmp/wenjie-pair-engine-r2-20261028` 和 `/tmp/wangly-pair-engine-r2-20261028` 的 detached 稀疏检出，重任务沿用 `heavy_task` 排队；不会更新市场线运行检出。最终派生凭证每账户上限 64 MiB，读取方为本轮诊断和边界审阅，验收持久回读后清理临时检出，最晚复查 2026-11-28。
 
 Windows 初步检查为四项上下文、资源账本和构建合同测试通过、退出码 0，另完成相关 Python 语法检查。Linux 编译、插桩确定性、真实单股测量、比较器与边界清单尚待执行；当前没有第二轮性能结论。源码提交、GitHub 推送及服务器运行状态在后续凭证中逐项登记。
+
+诊断入口 `81c3957ea9c83b3ff4df78b4d65277230c1f1a6b` 已进入本机 main 并推送，`ls-remote` 核对一致。两个预定 `/tmp` detached 稀疏检出均已创建并核对该 SHA，市场线运行检出未更新。wangly 完成 GCC 冻结构建；补齐测试启动的 `PYTHONPATH` 后，两项固定分区/图续接测试通过，覆盖插桩开关及线程数下的输出字节。首次启动的第二项测试因脚本目录未列入导入路径失败，未作为通过记录。wenjie 因沪市任务持有 `heavy_task` 尚未构建，本线等待。
+
+300164 首次预检在查询前发现稀疏检出缺少注册的 `admission-r03/empirical-proof.json`，没有启动评分或形成性能结果；后续将通过 Git 补齐依赖。冻结参数压缩包 SHA `a37471e3299de761a4a88441af4c3d9736c5d1b25a80d991722e92129d413380` 已从 wenjie 的唯一保留源经本机转给 wangly，10 个文件分别按原字节数和 SHA 校验，无行情。沪市 Q_equity 读取复用对象发布接口，在本轮暂存中校验 payload SHA 与完整时钟身份，保持原索引语义。诊断继续补充响应请求/无效组/区间查找/零动作/实际查询计数及逐模式恢复检查点。

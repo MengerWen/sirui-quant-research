@@ -14,10 +14,12 @@ from .formal_pair_native_stock import COUNT_NAMES
 def _component_profile(native, handle):
     if not current_pair_native_execution().profile_components:
         return None
-    values, batches = np.empty(10), np.empty(1,np.int64)
+    values, batches = np.empty(10), np.empty(6,np.int64)
     native.check(native.library.pair_partition_profile(handle,_pointer(values),_pointer(batches)))
     names = ('enumeration_gate_audit','score_local','group_burst_transform','response','bbo')
     return dict(batch_count=int(batches[0]),maximum_raw_positions_per_batch=1024,
+        response_work=dict(zip(('candidate_rows','invalid_groups','bounds_lookups','zero_consistency_rules','queried_rules'),
+            map(int,batches[1:]))),
         stages={name:dict(cpu_seconds=float(values[i]),wall_seconds=float(values[i+5])) for i,name in enumerate(names)})
 
 

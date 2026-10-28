@@ -1280,6 +1280,7 @@ struct NativePairPlan {
     std::vector<std::unique_ptr<BboState>> bbos;
     std::int64_t bbo_budget = 0;
     std::int64_t response_counters[3] = {0, 0, 0};
+    std::int64_t response_work[5]{};
     std::vector<std::int64_t> source_rows;
     NativePairPlan(CandidateCursor& cursor, std::int64_t signatures, const Signature* parameters,
                    const std::uint8_t* displayed, const std::uint8_t* visible,
@@ -1397,6 +1398,7 @@ struct NativePairPlan {
         response_winners.resize(config.groups*local.cursor.p.cancels);
     }
     void consume_responses(const CandidateRow& row) {
+        if (profile_components) ++response_work[0];
         const auto& stock = local.cursor.p;
         const auto old = stock.integer[4][row.cancel];
         const auto side = stock.side[old] == 1 ? 0 : 1;
@@ -1409,16 +1411,24 @@ struct NativePairPlan {
             const auto& p = responses[i];
             auto score = local.components[p.signature];
             if (!std::isfinite(score.score) || !response_profiles[p.profile].cancel_valid[row.cancel]
-                || !response_profiles[p.profile].new_valid[row.replacement]) continue;
+                || !response_profiles[p.profile].new_valid[row.replacement]) {
+                if (profile_components) ++response_work[1];
+                continue;
+            }
             auto& winner = response_winners[i*stock.cancels+row.cancel];
             const auto& profile = action_profiles[p.profile];
             double best = -std::numeric_limits<double>::infinity();
             std::int64_t shock = -1, kind = -1;
             const auto [left, right] = p.index->bounds(ts, seq);
+            if (profile_components) ++response_work[2];
             for (std::int64_t rule = 0; rule < p.rules; ++rule) {
                 const auto* d = p.descriptors+rule*3;
                 const auto consistency = std::clamp(score.score*profile.values[d[1]], 0.0, 1.0);
-                if (consistency == 0) continue;
+                if (consistency == 0) {
+                    if (profile_components) ++response_work[3];
+                    continue;
+                }
+                if (profile_components) ++response_work[4];
                 const auto hit = p.index->query_rule(left, right, ts, seq, side, d[0], old_id, new_id, response_counters);
                 if (hit.first < 0) continue;
                 const auto value = std::clamp(hit.second*consistency, 0.0, 1.0);
@@ -1775,6 +1785,7 @@ int pair_partition_profile(void* handle, double* output, std::int64_t* batches) 
         std::copy_n(part.component_cpu,5,output);
         std::copy_n(part.component_wall,5,output+5);
         *batches = part.profile_batches;
+        std::copy_n(part.plan->response_work,5,batches+1);
     });
 }
 int pair_partition_stream(void* root, void* handle, std::int64_t graph_limit) noexcept {

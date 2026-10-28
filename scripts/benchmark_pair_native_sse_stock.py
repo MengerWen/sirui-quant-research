@@ -52,7 +52,13 @@ def run(args,settings,*,context_consumer=None):
     if events.channel_no.nunique() != 1: raise ValueError('SSE stock requires one certified channel')
     channel = int(events.channel_no.iloc[0])
     clock_path = Path(f'/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/equity-{args.date}-channel-{channel}.npz')
-    clock = ChannelSequenceIndex.load(clock_path,expected_clock=EQUITY_CLOCK)
+    local_clock = clock_path
+    if getattr(args,'object_clock_copy',False):
+        identity = publication.read_json(clock_path.with_suffix('.npz.json'))
+        local_clock = args.hot/clock_path.name
+        publication.stage_verified(clock_path,local_clock,expected_sha256=identity['payload_sha256'],maximum_bytes=64*1024**2)
+        local_clock.with_suffix('.npz.json').write_text(json.dumps(identity),encoding='utf-8')
+    clock = ChannelSequenceIndex.load(local_clock,expected_clock=EQUITY_CLOCK)
     quote = resolve_quote_tick_metadata(date=args.date,code=args.code,exchange='XSHG')
     results,comparisons = {},[]
     def table(name,a,b,discrete=()):
