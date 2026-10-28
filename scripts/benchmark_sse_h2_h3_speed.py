@@ -306,20 +306,27 @@ def compare(args):
 
 
 def steady_effective_cores(samples,times,*,inflight):
-    if not samples or not all('started_active_seconds' in row for row in times):
+    if len(samples)<2 or len(times)<3 or not all('compute_started_active_seconds' in row for row in times):
         raise ValueError('overlap projection requires sampled phase CPU and day boundaries')
-    beginning=min(row['compute_started_active_seconds'] for row in times)
-    seconds=cpu=0.
-    for left,right in zip(samples,samples[1:]):
-        midpoint=(left['active_seconds']+right['active_seconds'])/2
-        if midpoint<beginning or sum(row['started_active_seconds']<=midpoint<row['ended_active_seconds'] for row in times)!=inflight:
-            continue
-        seconds+=right['active_seconds']-left['active_seconds']
-        cpu+=right['cpu_seconds']-left['cpu_seconds']
+    boundaries=sorted(row['compute_started_active_seconds'] for row in times)[1:]
+    sampled_time=np.array([row['active_seconds'] for row in samples],float)
+    sampled_cpu=np.array([row['cpu_seconds'] for row in samples],float)
+    if (not np.isfinite(sampled_time).all() or not np.isfinite(sampled_cpu).all()
+            or np.any(np.diff(sampled_time)<=0) or np.any(np.diff(sampled_cpu)<0)
+            or not all(np.isfinite(boundaries)) or np.any(np.diff(boundaries)<=0)
+            or boundaries[0]<sampled_time[0] or boundaries[-1]>sampled_time[-1]):
+        raise ValueError('day cycle boundaries require monotone samples covering every boundary')
+    cpu_at_boundary=np.interp(boundaries,sampled_time,sampled_cpu)
+    cycles=[dict(start_active_seconds=a,end_active_seconds=b,seconds=b-a,cpu_seconds=d-c,
+        effective_cores=min(16.,(d-c)/(b-a))) for a,b,c,d in
+        zip(boundaries,boundaries[1:],cpu_at_boundary,cpu_at_boundary[1:])]
+    seconds=boundaries[-1]-boundaries[0]
+    cpu=float(cpu_at_boundary[-1]-cpu_at_boundary[0])
     if seconds<1 or cpu<=0:
-        raise ValueError('filled pipeline has insufficient steady-state evidence')
+        raise ValueError('complete day cycles have insufficient sampled evidence')
     return dict(seconds=seconds,cpu_seconds=cpu,effective_cores=min(16.,cpu/seconds),
-        boundary='after_first_compute_start_and_all_day_slots_occupied')
+        boundary='complete_compute_start_cycles_after_initial_cycle_before_final_drain',
+        cycle_boundaries=boundaries,cycles=cycles,configured_inflight_days=inflight)
 
 
 def proportional_backtest(proxies,observed):

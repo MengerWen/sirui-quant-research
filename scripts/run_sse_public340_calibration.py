@@ -890,7 +890,7 @@ class Calibration:
         control_root=Path('/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.control
         hot_root=Path('/tmp/wenjie-sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.hot
         control_bytes, hot_bytes = local_bytes(control_root), local_bytes(hot_root)
-        envelope = 12_000_000_000 if self.a.timing_only else 325_000_000_000
+        envelope = 20_000_000_000 if self.a.timing_only else 325_000_000_000
         retained_root=MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027' if self.a.timing_only else self.a.output
         prefix = retained_root.relative_to(MOUNT).as_posix()+'/'
         known, count, token = 0, 0, None

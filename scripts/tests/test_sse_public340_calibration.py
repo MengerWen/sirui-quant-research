@@ -241,14 +241,26 @@ def test_speed_comparison_rejects_signed_zero_and_changed_value_types():
     assert same_bits({'x':[1,2.]},{'x':[1,2.]})
 
 
-def test_speed_estimate_uses_only_filled_slots_after_initial_supply():
+def test_speed_estimate_counts_complete_day_cycle_and_handoff_idle_time():
     from benchmark_sse_h2_h3_speed import steady_effective_cores,proportional_backtest
-    samples=[dict(active_seconds=float(i),cpu_seconds=float(4*i)) for i in range(11)]
+    samples=[dict(active_seconds=t,cpu_seconds=cpu) for t,cpu in
+        [(0.,0.),(2.,32.),(4.,64.),(6.,68.),(8.,72.),(10.,104.),(12.,136.),(14.,168.)]]
     times=[dict(started_active_seconds=0.,ended_active_seconds=7.,compute_started_active_seconds=2.),
-        dict(started_active_seconds=1.,ended_active_seconds=9.,compute_started_active_seconds=3.)]
-    measured=steady_effective_cores(samples,times,inflight=2)
-    assert measured['seconds']==5. and measured['effective_cores']==4.
+        dict(started_active_seconds=1.,ended_active_seconds=12.,compute_started_active_seconds=4.5),
+        dict(started_active_seconds=8.,ended_active_seconds=14.,compute_started_active_seconds=10.5)]
+    measured=steady_effective_cores(samples,times,inflight=3)
+    assert measured['seconds']==6. and measured['cpu_seconds']==47.
+    assert measured['effective_cores']==47./6.
+    assert measured['cycle_boundaries']==[4.5,10.5]
     assert proportional_backtest([1.,2.,3.],[3.,6.,9.])['maximum_absolute_relative_error']==0.
+
+
+def test_speed_estimate_rejects_unobserved_cycle_boundaries():
+    from benchmark_sse_h2_h3_speed import steady_effective_cores
+    samples=[dict(active_seconds=t,cpu_seconds=t*4) for t in (0.,2.,4.)]
+    times=[dict(compute_started_active_seconds=t) for t in (1.,3.,5.)]
+    with pytest.raises(ValueError,match='sample'):
+        steady_effective_cores(samples,times,inflight=3)
 
 
 def test_followup_projection_counts_resolvers_and_keeps_one_pool_startup():
