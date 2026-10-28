@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from algobench.formal_structural_calibration import complete_v32
 from algobench.formal_open5m_observation import build_open5m_grid
@@ -52,3 +53,39 @@ def test_missing_quote_splits_path_without_using_future_or_preopen_state() -> No
     assert not grid.change_observed[9] and not grid.change_observed[10]
     assert grid.microprice[0] == 101.0
     assert grid.microprice[-1] == 400.0
+
+
+@pytest.mark.parametrize('case',['sorted','reversed','duplicate','missing','tie','nullable'])
+def test_causal_rows_preserve_lexical_order_duplicates_dtypes_and_source(case):
+    from algobench.formal_open5m_observation import causal_quote_rows
+    frame=quote_path(np.array([0,1,1,2]))
+    frame['seq']=np.array([2**54+1,2**54+2,2**54+3,2**54+4],dtype=np.int64)
+    frame.index=[9,8,7,6]
+    if case=='reversed':frame=frame.iloc[::-1]
+    if case=='duplicate':frame=pd.concat([frame,frame.iloc[[1]]])
+    if case=='missing':frame.loc[8,'ts']=pd.NaT
+    if case=='tie':frame.loc[7,'event_pos']=frame.loc[8,'event_pos']
+    if case=='nullable':frame['event_pos']=pd.array(frame.event_pos,dtype='Int64')
+    original=frame.copy(deep=True)
+    expected=frame.sort_values(['ts','event_pos','seq'],kind='stable').drop_duplicates('event_pos',keep='first').reset_index(drop=True)
+    actual=causal_quote_rows(frame)
+    pd.testing.assert_frame_equal(actual,expected,check_exact=True)
+    actual.iloc[0,actual.columns.get_loc('best_bid_tick_pre')]=999.
+    pd.testing.assert_frame_equal(frame,original,check_exact=True)
+
+
+def test_structural_quote_projections_preserve_v32_and_recovery_arrays():
+    pytest.importorskip('numba')
+    from algobench.formal_open5m_observation import complete_rolling_energy
+    from algobench.formal_structural_calibration import p03_depletions,positive_values
+    from algobench.formal_recovery import build_recovery_primitives
+    from test_formal_recovery import recovery_case
+    quotes=quote_path(np.arange(300))
+    quotes['unrelated']=np.arange(300)*17
+    expected=positive_values(complete_rolling_energy(build_open5m_grid(quotes).changes))
+    assert complete_v32(quotes).tobytes()==expected.tobytes()
+    frame,shocks=recovery_case()
+    frame['unrelated']=np.arange(len(frame))*17
+    raw=build_recovery_primitives(frame,shocks)
+    expected=positive_values(raw.depletion[raw.observed])
+    assert p03_depletions(frame,market_impacts=shocks).tobytes()==expected.tobytes()

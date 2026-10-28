@@ -1343,7 +1343,10 @@ def _causal_event_rows(
 
 
 def complete_v32(event_prestate: pd.DataFrame, *, raw_units_per_tick: float = 1.0) -> np.ndarray:
-    grid = build_open5m_grid(event_prestate, raw_units_per_tick=raw_units_per_tick)
+    columns=('ts','event_pos','seq','best_bid_tick_pre','best_ask_tick_pre',
+        'best_bid_qty_pre','best_ask_qty_pre')
+    quotes=event_prestate.loc[:,[name for name in columns if name in event_prestate]]
+    grid = build_open5m_grid(quotes, raw_units_per_tick=raw_units_per_tick)
     return positive_values(complete_rolling_energy(grid.changes))
 
 
@@ -1375,8 +1378,14 @@ def p03_depletions(
     if market_impacts is None:
         from .formal_impacts import build_market_impacts
         market_impacts = build_market_impacts(event_prestate)
+    columns={'ts','seq','event_pos','event_leg','action_order_id','action_side','ord_type','qty',
+        'price_tick','amount_reference_price_tick_pre','bid_depth_topn_pre','ask_depth_topn_pre'}
+    for side in ('bid','ask'):
+        boundary={side+'_topn_count_pre',side+'_topn_boundary_pre'}
+        columns.update(boundary if boundary<=set(event_prestate) else {side+'_prices_topn_pre'})
+    recovery_input=event_prestate.loc[:,[name for name in event_prestate if name in columns]]
     recovery = build_recovery_primitives(
-        event_prestate, market_impacts, max_latency_seconds=max_latency_seconds,
+        recovery_input, market_impacts, max_latency_seconds=max_latency_seconds,
         theta_wall=theta_wall, theta_events=theta_events, reference=reference,
     )
     return positive_values(recovery.depletion[recovery.observed])

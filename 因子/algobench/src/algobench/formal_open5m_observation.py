@@ -34,6 +34,17 @@ def causal_quote_rows(frame: pd.DataFrame) -> pd.DataFrame:
     if frame.empty:
         return frame
     sort = [name for name in ("ts", "event_pos", "seq") if name in frame]
+    arrays=[frame[name].to_numpy(copy=False) for name in sort]
+    if arrays and all(values.dtype.kind in 'iuM' for values in arrays):
+        tied=np.ones(max(0,len(frame)-1),dtype=bool)
+        ordered=all(not np.isnat(values).any() for values in arrays if values.dtype.kind=='M')
+        for values in arrays:
+            ordered=ordered and not np.any(tied & (values[1:]<values[:-1]))
+            tied &= values[1:]==values[:-1]
+        positions=frame.event_pos.to_numpy(copy=False) if 'event_pos' in frame else None
+        unique=(positions is None or np.all(positions[1:]>positions[:-1]))
+        if ordered and unique:
+            return frame.reset_index(drop=True)
     rows = frame.sort_values(sort, kind="stable")
     if "event_pos" in rows:
         rows = rows.drop_duplicates("event_pos", keep="first")
