@@ -126,8 +126,13 @@ def resource_lease(ledger, slots, memory_bytes=0):
 
 
 def ledger_channel_worker(channel):
-    with resource_lease(STATE.get('resource_ledger'),1,2*1024**3):
-        return profile_worker_call('clock',ORIGINAL_CHANNEL_WORKER,channel)
+    enabled=gc.isenabled()
+    gc.disable()
+    try:
+        with resource_lease(STATE.get('resource_ledger'),1,2*1024**3):
+            return profile_worker_call('clock',ORIGINAL_CHANNEL_WORKER,channel)
+    finally:
+        if enabled:gc.enable()
 
 
 def batch_identity_worker(table):
@@ -595,7 +600,8 @@ class Calibration:
             dict(pair_native_execution=self.native_identity(),
                 f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency,borrow_sides=getattr(self.a,'f40_borrow_sides',False)),
                 structural_reduction_workers=self.a.structural_reduction_workers,
-                daily_schedule=dict(overlap_days=self.a.overlap_days,raw_memory_budget_bytes=16*1024**3),
+                daily_schedule=dict(overlap_days=self.a.overlap_days,raw_memory_budget_bytes=16*1024**3,
+                    clock_gc='disabled_during_channel_task'),
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
             dict(page_workload=dict(model_sha256=page_model,target=getattr(self.a,'page_workload_target',.8))))

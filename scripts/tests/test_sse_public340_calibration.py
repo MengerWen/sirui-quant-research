@@ -437,3 +437,22 @@ def test_native_candidate_gap_and_d9_monitor_use_public_v5_input():
     assert telemetry['special_positive_gap_edges']==0
     counts=job.monitor_censoring(value,scales)
     assert job.sum_censoring_counts([counts])['passed']
+
+@pytest.mark.parametrize('enabled',[False,True])
+@pytest.mark.parametrize('failed',[False,True])
+def test_channel_task_restores_gc_state_after_completion_or_failure(monkeypatch,enabled,failed):
+    import gc
+    prior=gc.isenabled()
+    (gc.enable if enabled else gc.disable)()
+    def worker(channel):
+        assert not gc.isenabled()
+        if failed:raise ValueError('clock failed')
+        return channel
+    monkeypatch.setattr(job,'ORIGINAL_CHANNEL_WORKER',worker)
+    monkeypatch.setattr(job,'STATE',{})
+    try:
+        if failed:
+            with pytest.raises(ValueError,match='clock failed'):job.ledger_channel_worker(3)
+        else:assert job.ledger_channel_worker(3)==3
+        assert gc.isenabled()==enabled
+    finally:(gc.enable if prior else gc.disable)()
