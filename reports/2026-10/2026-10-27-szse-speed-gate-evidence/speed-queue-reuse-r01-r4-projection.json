@@ -1,0 +1,392 @@
+{
+  "schema_version": "szse-full601-day-cycle-speed-forecast-v3",
+  "attempt": "speed-queue-reuse-r01",
+  "revision": "7669de179c62c36e2ffd23693c9ac55026605c20",
+  "target_hours": 32.0,
+  "status": "over_target",
+  "forecast_hours": 50.64173754369749,
+  "forecast_upper_hours": 81.11553292059817,
+  "compute_floor_hours": 36.61825500348294,
+  "gap_from_compute_floor_hours": 14.023482540214545,
+  "gap_upper_from_compute_floor_hours": 44.49727791711522,
+  "days": [
+    {
+      "date": "2024-03-20",
+      "stratum": 0,
+      "proxy_bytes": 14342754,
+      "ordinary_dates": 300,
+      "ordinary_bytes": 4519772688,
+      "weight": 315.1258599289927,
+      "worker_cpu_seconds": 2391.972593337008,
+      "worker_cpu_by_consumer": {
+        "cancel_directions": 117.10401341100041,
+        "depth24": 94.48328828299877,
+        "formal_panel_win0930_0935": 2180.385291643009
+      },
+      "workers_used": 16,
+      "new_worker_starts": 16,
+      "allocator_reclaim_attempts": 2841,
+      "allocator_reclaims": 6
+    },
+    {
+      "date": "2026-03-19",
+      "stratum": 1,
+      "proxy_bytes": 21216946,
+      "ordinary_dates": 241,
+      "ordinary_bytes": 5244483730,
+      "weight": 247.18372427398364,
+      "worker_cpu_seconds": 3639.731819635017,
+      "worker_cpu_by_consumer": {
+        "cancel_directions": 160.12443347599836,
+        "depth24": 138.94130163200205,
+        "formal_panel_win0930_0935": 3340.6660845270167
+      },
+      "workers_used": 16,
+      "new_worker_starts": 0,
+      "allocator_reclaim_attempts": 2878,
+      "allocator_reclaims": 29
+    },
+    {
+      "date": "2026-06-15",
+      "stratum": 2,
+      "proxy_bytes": 26828586,
+      "ordinary_dates": 59,
+      "ordinary_bytes": 1608127206,
+      "weight": 59.9408111184093,
+      "worker_cpu_seconds": 4430.775136681,
+      "worker_cpu_by_consumer": {
+        "cancel_directions": 184.53156730199362,
+        "depth24": 164.65181571500227,
+        "formal_panel_win0930_0935": 4081.5917536640036
+      },
+      "workers_used": 16,
+      "new_worker_starts": 0,
+      "allocator_reclaim_attempts": 2882,
+      "allocator_reclaims": 69
+    }
+  ],
+  "measured": {
+    "wall_seconds": 1128.2014427725226,
+    "cpu_seconds": 11637.247065,
+    "effective_cores": 10.314866320682768,
+    "scope_peak_bytes": 64507293696,
+    "day_cycle_seconds": 450.27335066348314,
+    "day_cycle_effective_cores": 13.899661696118166,
+    "day_cycles": [
+      {
+        "date": "2026-03-19",
+        "next_date": "2026-06-15",
+        "start_clock": 9024563.757469673,
+        "end_clock": 9025014.030820336,
+        "wall_seconds": 450.27335066348314,
+        "cpu_seconds": 6258.647245,
+        "effective_cores": 13.899661696118166
+      }
+    ],
+    "cycle_boundary": "相邻来源日首次准入采样；排除首日填充与末日排空，包含周期内全部交接等待",
+    "cycle_boundary_uncertainty": "采用相同采样定义；边界分辨率受归档采样实际间隔限制"
+  },
+  "cpu_accounting": {
+    "attributed_consumer_cpu_seconds": 10462.479549653024,
+    "residual_scope_cpu_seconds": 1174.7675153469754,
+    "comparison_thread_cpu_seconds": 231.67100493299998,
+    "comparison_cpu_is_lower_bound": true,
+    "remaining_residual_cpu_seconds": 943.0965104139755,
+    "ordinary_cpu_interval_seconds": [
+      1975569.1123109094,
+      2216233.2413539905
+    ],
+    "allocation": "point proportional to consumer CPU; upper assigns all unassigned CPU to the largest stratum weight",
+    "floor_boundary": "CPU/16 of the projected sample policy; includes sample-only detail persistence and other unassigned QA CPU, so it is a diagnostic model floor, not a measured physical minimum for summary-only dates"
+  },
+  "components": {
+    "ordinary_cpu_seconds": 2092022.9089396175,
+    "ordinary_cpu_upper_seconds": 2216233.2413539905,
+    "extreme_historical_cpu_seconds": 17188.579261000035,
+    "ordinary_pipeline_hours": 41.80803010966383,
+    "ordinary_pipeline_upper_hours": 72.28182548656451,
+    "sql_service_hours": 8.789811983605128,
+    "sql_two_slot_lower_hours": 4.394905991802564,
+    "serial_callback_and_release_hours": 3.915538618259262,
+    "observed_canonical_interval_upper_hours": 72.28182548656451,
+    "extreme_historical_day_hours": 3.7483549711128905,
+    "ordinary_historical_tail_idle_hours": 4.587652522143981,
+    "initial_inventory_hours": 0.31095179667903317,
+    "periodic_full_reconciliation_hours": 0.08223112602873395,
+    "global_inventory_upper_hours": 0.09963663483038544,
+    "startup_closing_seconds": 17.569379659068108
+  },
+  "comparison_wall_seconds": 297.0854955036193,
+  "comparison_work_included": true,
+  "sample_policy_upper_bound": true,
+  "cold_query_accounting": [
+    {
+      "date": "2024-03-20",
+      "observed_service_seconds": 19.888835141435266,
+      "first_baseline_service_seconds": 54.2745963819325,
+      "used_service_seconds": 54.2745963819325
+    },
+    {
+      "date": "2026-03-19",
+      "observed_service_seconds": 27.876468800008297,
+      "first_baseline_service_seconds": 24.54229592345655,
+      "used_service_seconds": 45.476784843951464
+    },
+    {
+      "date": "2026-06-15",
+      "observed_service_seconds": 53.85001317597926,
+      "first_baseline_service_seconds": 29.801562385633588,
+      "used_service_seconds": 53.85001317597926
+    }
+  ],
+  "full_reconciliation": {
+    "checkpoints": [
+      50,
+      100,
+      150,
+      200,
+      250,
+      300,
+      350,
+      400,
+      450,
+      500,
+      550,
+      600,
+      601
+    ],
+    "date_checks": 4501,
+    "per_date_seconds": 0.06577028520405293
+  },
+  "tail_extrapolation": [
+    {
+      "stratum": 0,
+      "observed_days": 226,
+      "idle_excess_seconds": 410.1465620978587,
+      "workload_multiplier": 1.370245812354881
+    },
+    {
+      "stratum": 1,
+      "observed_days": 70,
+      "idle_excess_seconds": 776.9233899959146,
+      "workload_multiplier": 3.568156819575135
+    },
+    {
+      "stratum": 2,
+      "observed_days": 10,
+      "idle_excess_seconds": 2269.8563042400715,
+      "workload_multiplier": 5.807135435678445
+    }
+  ],
+  "boundaries": [],
+  "equivalence": [
+    {
+      "days": [
+        {
+          "date": "2024-03-20",
+          "outputs": {
+            "f40_matching_edges": {
+              "columns": 8,
+              "differences": [],
+              "passed": true,
+              "rows": 1800359
+            },
+            "f63_scale_comparison": {
+              "columns": 17,
+              "differences": [],
+              "passed": true,
+              "rows": 6440029
+            },
+            "panel": {
+              "columns": 346,
+              "differences": [],
+              "passed": true,
+              "rows": 2844
+            },
+            "raw_consensus_orders": {
+              "columns": 9,
+              "differences": [],
+              "passed": true,
+              "rows": 32200145
+            },
+            "response_template_winners": {
+              "columns": 38,
+              "differences": [],
+              "passed": true,
+              "rows": 14730076
+            }
+          },
+          "passed": true,
+          "science_sha256": [
+            "02f907d0419d0e742e37ccb5aa74b6c51604c88d1bd1fe1ffd90c3ebffb34166",
+            "02f907d0419d0e742e37ccb5aa74b6c51604c88d1bd1fe1ffd90c3ebffb34166"
+          ],
+          "scientific_receipts_equal": true
+        }
+      ],
+      "definitions": [
+        {
+          "file_sha256": "0041e13949d632d22c4020f489b34d713a391b83765f08920abd2c9d98bc0364",
+          "path": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-baseline-r02-definition.json"
+        },
+        {
+          "file_sha256": "b971f7ea999630ff4863a366c5fd47e5f39fc4327f385b64be05a239bf29e6cc",
+          "path": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-queue-reuse-r01-definition.json"
+        }
+      ],
+      "passed": true,
+      "schema_version": "factor-speed-bit-comparison-v1"
+    },
+    {
+      "days": [
+        {
+          "date": "2026-03-19",
+          "outputs": {
+            "f40_matching_edges": {
+              "columns": 8,
+              "differences": [],
+              "passed": true,
+              "rows": 3527548
+            },
+            "f63_scale_comparison": {
+              "columns": 17,
+              "differences": [],
+              "passed": true,
+              "rows": 11476470
+            },
+            "panel": {
+              "columns": 346,
+              "differences": [],
+              "passed": true,
+              "rows": 2884
+            },
+            "raw_consensus_orders": {
+              "columns": 9,
+              "differences": [],
+              "passed": true,
+              "rows": 57382350
+            },
+            "response_template_winners": {
+              "columns": 38,
+              "differences": [],
+              "passed": true,
+              "rows": 33231136
+            }
+          },
+          "passed": true,
+          "science_sha256": [
+            "1177b7c7512062197184ac7e66a6e543974416ff1c1441cf10380041fd83b623",
+            "1177b7c7512062197184ac7e66a6e543974416ff1c1441cf10380041fd83b623"
+          ],
+          "scientific_receipts_equal": true
+        }
+      ],
+      "definitions": [
+        {
+          "file_sha256": "0041e13949d632d22c4020f489b34d713a391b83765f08920abd2c9d98bc0364",
+          "path": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-baseline-r02-definition.json"
+        },
+        {
+          "file_sha256": "b971f7ea999630ff4863a366c5fd47e5f39fc4327f385b64be05a239bf29e6cc",
+          "path": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-queue-reuse-r01-definition.json"
+        }
+      ],
+      "passed": true,
+      "schema_version": "factor-speed-bit-comparison-v1"
+    },
+    {
+      "days": [
+        {
+          "date": "2026-06-15",
+          "outputs": {
+            "f40_matching_edges": {
+              "columns": 8,
+              "differences": [],
+              "passed": true,
+              "rows": 4758292
+            },
+            "f63_scale_comparison": {
+              "columns": 17,
+              "differences": [],
+              "passed": true,
+              "rows": 14788681
+            },
+            "panel": {
+              "columns": 346,
+              "differences": [],
+              "passed": true,
+              "rows": 2893
+            },
+            "raw_consensus_orders": {
+              "columns": 9,
+              "differences": [],
+              "passed": true,
+              "rows": 73943405
+            },
+            "response_template_winners": {
+              "columns": 38,
+              "differences": [],
+              "passed": true,
+              "rows": 46244681
+            }
+          },
+          "passed": true,
+          "science_sha256": [
+            "8383f17462d640f58a40efc3f037e697ba170e2e7ce36950eb7952c503e34ce1",
+            "8383f17462d640f58a40efc3f037e697ba170e2e7ce36950eb7952c503e34ce1"
+          ],
+          "scientific_receipts_equal": true
+        }
+      ],
+      "definitions": [
+        {
+          "file_sha256": "0041e13949d632d22c4020f489b34d713a391b83765f08920abd2c9d98bc0364",
+          "path": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-baseline-r02-definition.json"
+        },
+        {
+          "file_sha256": "b971f7ea999630ff4863a366c5fd47e5f39fc4327f385b64be05a239bf29e6cc",
+          "path": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-queue-reuse-r01-definition.json"
+        }
+      ],
+      "passed": true,
+      "schema_version": "factor-speed-bit-comparison-v1"
+    }
+  ],
+  "uncertainty": {
+    "proxy_cpu_pearson": 0.9453990129140845,
+    "historical_cpu_resampling_p95_absolute_error_percent": 9.285351508429336,
+    "extreme_day_not_recomputed": true,
+    "old_serial_tail_retained_without_claiming_overlap_savings": true,
+    "summary_only_dates": "598 dates retain summaries; observed sample-day detail cost is conservatively transferred to all strata"
+  },
+  "sources": [
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-27-szse-speed-gate-evidence\\speed-queue-reuse-r01-readback.json",
+      "sha256": "238a004e38d3078ec2ad61e86fe1772b80bcacf742eb8c0d0b6c5a2b6ac102c3"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-27-szse-speed-gate-evidence\\baseline-metadata.json",
+      "sha256": "3b750cc22c5a5aa3bea0eb05c66e7fc5e95310a4a548aaefb5bcc8b760e11d04"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-27-szse-speed-gate-evidence\\speed-baseline-r02-readback.json",
+      "sha256": "77df01c6393e51b25b88049694c84cfba5b96463c99a1fa829838e16ef246f8f"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-26-production-pair-sharding-evidence\\r05-longtail.json",
+      "sha256": "aa6e982e57ac1483f9b66ff2723f984372d8285b77e6f4b34193baba81258489"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-26-production-pair-sharding-evidence\\full601-workload.json",
+      "sha256": "c48ca8f3a1598812c99c70720b431d124a4791d73ce1eb4cb9ce8109a58e548e"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-27-szse-speed-gate-evidence\\project_overlap_wall_clock.py",
+      "sha256": "b6ae89c7570fe8484b31467de6edba61232abdf51d24273a41d4faea536cd358"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-27-szse-speed-gate-evidence\\project_day_cycles.py",
+      "sha256": "678735c4a77b246cb242adb37818addbb1bbe8220646dd352e75a76a237f10c7"
+    }
+  ]
+}

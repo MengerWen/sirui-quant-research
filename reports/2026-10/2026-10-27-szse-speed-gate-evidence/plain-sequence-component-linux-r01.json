@@ -1,0 +1,37 @@
+{
+  "rows": 32768,
+  "columns": [
+    "depth",
+    "ids"
+  ],
+  "repetitions_per_mode": 16,
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "pandas": "2.3.3",
+  "numba_available": true,
+  "reference_cpu_seconds": [
+    0.10056950412500001,
+    0.10033410412500002
+  ],
+  "candidate_cpu_seconds": [
+    0.020847647499999983,
+    0.02055251575
+  ],
+  "identity": {
+    "schema_version": "formal-exactness-identity-v1",
+    "rows": 32768,
+    "columns": [
+      "depth",
+      "ids"
+    ],
+    "dtypes": {
+      "depth": "object",
+      "ids": "object"
+    },
+    "values_sha256": "77fd3c0e1c940a41fabc216872c0396db0bf3e3857adca3c8926799bcc5904fa",
+    "null_mask_sha256": "0de6c8a91aad93c7cfc3992acb0a1ada2baae86175d270204075c70e23ca43ad"
+  },
+  "implementation": {
+    "path": "/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_exactness.py",
+    "sha256": "6dfb4649ec4b8aa9196298a8cc43a20c0b8f0d5354468772fa3dab5e711f41cd"
+  }
+}
