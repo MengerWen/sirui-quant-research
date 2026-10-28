@@ -8,6 +8,28 @@
 
 旧“满在途”394.426 秒/9.634 核只作历史诊断。使用相同权重、来源 CPU、冷取数、历史尾部和库存证据重算：点估计 68.482→**58.328 小时**，普通日流水线 50.544、极端历史日 3.748、普通历史尾部 3.664、首次库存 0.282、周期核对 0.0824、全局库存 0.0043 小时，启动收尾 12.624 秒；冷 SQL 双槽下限 4.923、串行回调及释放 4.622 小时均为嵌套项。CPU/16 37.402 小时不变，点估计距它 20.926 小时。上界 70.404 小时仍受含 QA 的规范签收间隔上界 62.620 小时支配，不能称作纯生产串行开销。旧 JSON 保留，修订另存 [R4 证据](2026-10-27-szse-speed-gate-evidence/speed-sz1-sz7-r09-r4-projection.json)，复算入口 [project_day_cycles.py](2026-10-27-szse-speed-gate-evidence/project_day_cycles.py)。
 
+## P75 高调用次数函数的调用链
+
+从原 31 份 pstats 读取并逐份核对原摘要登记的字节数与 SHA；11.1 指定的 11 个函数均唯一定位，完整直接调用者、调用次数及 self/cumulative CPU 见 [调用边证据](2026-10-27-szse-speed-gate-evidence/p75-hot-callers-r4-r03.json)。此次仅分析归档，没有重新执行全日剖析。
+
+| 函数 | 总调用次数 | 累计剖析 CPU 秒 | 主要直接调用者 |
+|---|---:|---:|---|
+| isinstance | 1,943,869,600 | 895.025 | pandas sanitize_array；_frontloaded_vectors；_event_dicts |
+| len | 1,253,641,858 | 319.649 | YAML emitter；namedtuple _make；_hashable_numeric_sequences |
+| dict.get | 606,989,318 | 159.728 | formal_scorers.py:3635 生成器；_build_event_axis；评分入口 |
+| str.upper | 472,776,680 | 98.008 | object_array.py:439 字符串 lambda 421,391,200 次 |
+| math.isfinite | 468,525,110 | 90.916 | formal_primitives._finite；_build_event_axis；评分生成器 |
+| object_array.py:439 lambda | 421,391,200 | 246.525 | pandas _str_map_str_or_object / _str_map |
+| formal_exactness.py:273 生成器 | 905,910,180 | 207.762 | _hashable_series |
+| datetimes.py:647 迭代器 | 255,406,181 | 194.729 | ReplayPlan.from_tables；Index.tolist；pandas should_cache |
+| deepcopy | 214,667,410 | 223.422 | 递归字典复制；pandas __finalize__ 9,004,653 次 |
+| namedtuple _make | 139,131,227 | 190.242 | ReplayPlan.from_tables 85,348,716 次；build_aggressive_clusters；build_cancel_primitives |
+| Series.__init__ | 8,797,534 | 732.143 | pandas _isna、_construct_result、to_numeric、to_datetime |
+
+累计 CPU 包含插桩开销且彼此嵌套，不能相加，也不能按 12,003/4,150 直接等比还原。库包装函数汇总了不同上层操作，pstats 不能把共享 wrapper 的整段累计时间精确分回每个字符串操作；证据中的有限间接项目入口只用于定位候选。当前代码已保留 SZ7 的 _frontloaded_vectors 快路和已解析日期的禁缓存入口，旧剖析的这两项不再按原成本领取收益。
+
+先对剩余逐元素字符串和身份归一开销做有界组件对照。`formal_sse_inputs.normalized_native_codes` 已使用 factorize，但其规则只覆盖代码解码与去后缀，不能直接用于大小写、空白和缺失语义；`dictionary_string_column_hashes` 只输出身份哈希，不能代替值转换。拟增加通用 `formal_text.normalized_text`，只对调用方已完成 astype 的字符串列做唯一值 strip/upper，再恢复原行轴和 dtype。对象空值保留原 pandas 路径，避免混淆 None、NaN、pd.NA；Unicode 仍由原 pandas/Python 规则转换，不改科学规则。先以现有表达式做差分及 CPU 对照，有收益后才进入三日实测。身份归一复用原 _hashable_series/_canonical_cell 合同，候选仅将类型判别从逐元素生成器改为 C 层 map/set，混合类型与非标准字符串继续原分支。
+
 ## 版本、输入与执行边界
 
 本轮 `speed-sz1-sz7-r09` 使用 wangly/main `d67d7fcb0b31f16102dd55d16299d5f35362185e`、资源 [v5](../../因子/algobench/configs/szse_model328_resources_speed_v5.json)，资源文件 SHA `3dba7fc3a43fc58d931a50a29d777e5249148a94c84d0cc9debb7e7b80316ff8`。固定 16 核、guard 100G、swap 0；16 个计算 worker、4 个解析线程、内部线程 1、80 GiB 共享流式预算、两日在途和最多四个未签收来源日；解析、发布、审计与签收共用 SharedCompute。发布 16、审计 12，流式目标 512 MiB、64 桶，热暂存上限 8 GiB。资源开关启用整股矩阵、内存审计摘要、主/深度共享回放和逐日来源 CPU；配对引擎、股内配对分片关闭。重股按 L1 工作量动态排序，覆盖历史日期优先项，不按日期固定执行规则。
