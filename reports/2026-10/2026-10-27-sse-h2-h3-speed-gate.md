@@ -852,3 +852,13 @@ F40 六股、每档三次对照共 54 项回读通过。全部字典的写/读 C
 `r11-raw6-r01` 中日期 2025-02-10 的 H2/H3 时钟进程树 CPU 为 40.5459/43.6865 秒，输入身份批处理另为 11.2421/10.6697 秒；时钟成本包含父进程和已退出的频道子进程，不用单频道 2.2238 秒代替全日成本。两遍重复准备仍是待检验候选。
 
 读写对照复用 `ChannelSequenceIndex` 的完整身份、只读整数轴、NumPy NPZ 编码和 `same_index` 检查。仅取已认证的 2026-06-30 频道 1 派生索引，在内存中交错比较压缩与不压缩各三轮；六次均核对完整索引与计数，原始查询数为零，不持久化索引数组。该历史索引只用于读写成本选择，不能据此声称历史索引覆盖测速三日或全 601 日。输出绑定来源 manifest、payload SHA、版本和当前周期的容量准入，新增元数据至多 1 MiB。本机检查 2 项通过。
+
+### 复用认证公开事件块
+
+函数级核对：共享采集入口已经接受 `DataFrame | CanonicalEventBlock`，但 factor input 会将调用参数替换为其 `events`，因此单独传一个 block 不能省去再次规范化。`FactorInput.events` 的类型与既有入口统一；SSE 包装层仅对带有公开投影证明、整数值域和严格递增序号的已认证输入构造临时 block，再通过同一 factor input 交付。原 factor input 保持原样，候选回放缓存仍绑定原 owner，存在回放缓存时沿用其既有路径。
+
+候选复用 `_certified_source_block` 的 schema、股票、频道、序号和字典值域检查，以及 `_window_position_arrays`、`CanonicalEventBlock` 和 `attach_numeric_events`。浮点存储的整数价格先核对有限性、整数性及 int64 范围，再只转换该列；不满足证明时走原通用规范化。包含非原生 received_ts 类型时也沿用通用入口。没有修改深市引擎文件或任何回放、配对、评分公式。
+
+完整帧、dtype、窗口分区与 source owner 检查已通过；相关本机检查 77 项通过、9 项因缺少 Numba 跳过。共享输入最小回归 7 项通过；`test_act_pruning_preserves_zero_price_move_with_positive_activity` 的既有夹具未提供 `theta_marketability_ticks`，在未改动的 `public_response_profiles` 中失败，其 AST 与 `4eb4dc42` 均为 `83e3519dba40557726320038e41fdff21bfc54ca61e7e058bd09ae7c7aa0c2ff`，不算本候选的通过项。服务器签收仍待指定版本检查。
+
+单股组件先预热，再按原通用入口/认证块入口交错三轮，并单独采集候选 cProfile；同一原始输入只取一次，所有轮次核对支持、两种 BBO 变体、完整 F40 科学列和 lineage。计时只用于选择候选，最终仍以三日逐位和 R4 周期判断。

@@ -45,7 +45,7 @@ def profile_builder(function,records,*,captured=None):
     return collect
 
 
-def profile_collectors(value,local,*,date,code,scales):
+def profile_collectors(value,local,*,date,code,scales,canonical_reference=False):
     from algobench.formal_sse_calibration import collect_structural
     from algobench.formal_price_units import resolve_quote_tick_metadata
     from algobench.formal_exactness import frame_exactness_identity
@@ -54,12 +54,20 @@ def profile_collectors(value,local,*,date,code,scales):
     import pandas as pd
     quote=resolve_quote_tick_metadata(date=date,code=code,exchange='XSHG')
     results=[]
+    modes=[('timing',0),('profile',0)]
+    if canonical_reference:
+        modes=[('warmup',0)]
+        for repeat in range(3):
+            names=['reference','timing'] if repeat%2==0 else ['timing','reference']
+            modes.extend((name,repeat) for name in names)
+        modes.append(('profile',0))
     with pair_native_execution(PairNativeExecution()):
-        for mode in ('timing','profile'):
-            telemetry={};source=local/(mode+'-f40.parquet')
+        for mode,repeat in modes:
+            telemetry={};source=local/(mode+'-'+str(repeat)+'-f40.parquet')
             def collect():
                 return collect_structural(value,window_spec=SPEC,quote=quote,scales=scales,
-                    f40_source_path=source,telemetry_out=telemetry,method_version=3)
+                    f40_source_path=source,telemetry_out=telemetry,method_version=3,
+                    reuse_certified_events=mode!='reference')
             start=time.perf_counter();cpu=time.process_time()
             output,cost=profile_call(collect) if mode=='profile' else (collect(),{})
             measured=dict(wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu)
@@ -67,8 +75,8 @@ def profile_collectors(value,local,*,date,code,scales):
             science=dict(supports={name:support_identity(run) for name,run in result.supports.items()},
                 variants={name:support_identity(run) for name,run in variants.items()},
                 facts=frame_exactness_identity(pd.read_parquet(source)),lineage=lineage)
-            results.append(dict(mode=mode,timing=measured,execution=telemetry,science=science,**cost))
-    if results[0]['science']!=results[1]['science']:
+            results.append(dict(mode=mode,repeat=repeat,timing=measured,execution=telemetry,science=science,**cost))
+    if any(row['science']!=results[0]['science'] for row in results[1:]):
         raise ValueError('collector profiling changes scientific output')
     return dict(passed=True,profile_timer='process_time',runs=results)
 
@@ -80,7 +88,9 @@ def main():
     parser.add_argument('--date',default='2026-06-30')
     parser.add_argument('--codes',nargs='+',default=['600839','603322'])
     parser.add_argument('--collectors',action='store_true')
+    parser.add_argument('--canonical-reference',action='store_true')
     args=parser.parse_args()
+    if args.canonical_reference and not args.collectors:parser.error('canonical reference requires collector comparison')
     if not re.fullmatch('[a-z0-9-]{1,64}',args.label) or not 1<=len(args.codes)<=2:
         parser.error('profile requires one or two stocks and a bounded label')
     if any(not re.fullmatch('(?:60|68)[0-9]{4}',code) for code in args.codes):
@@ -129,7 +139,8 @@ def main():
             settings=SimpleNamespace(date=args.date,code=code,hot=local,object_clock_copy=True)
             if args.collectors:settings.sse_stages=('structural',)
             def consume(context):
-                return (profile_collectors(captured[-1],local,date=args.date,code=code,scales=scales)
+                return (profile_collectors(captured[-1],local,date=args.date,code=code,scales=scales,
+                    canonical_reference=args.canonical_reference)
                     if args.collectors else dict(pairing_skipped=True))
             source=reference.run(settings,PairNativeExecution(),context_consumer=consume)
         finally:

@@ -120,7 +120,7 @@ def bind_marketability(scales, *, source_sha256, marketability_method='public-en
 
 
 def _build(value, *, window_spec, quote, sinks, execution, structural=True, direct_pairs=True,
-           candidate_replay=None, liquidity_impacts=False):
+           candidate_replay=None, liquidity_impacts=False,reuse_certified_events=True):
     from .formal_artifact_graph import Artifact
     from .formal_engine import build_shared_artifacts, COUNT_PROXY_PAIR_BATCH_CONFIG
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
@@ -151,7 +151,12 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
         if not structural:
             columns=tuple(dict.fromkeys((*columns,*candidate_replay.columns)))
             sinks=(*sinks,candidate_replay)
-    return build_shared_artifacts(value.events, factor_input=value,
+    prepared=value
+    if reuse_certified_events and candidate_replay is None:
+        from .sse_public_adapter import certified_public_event_block
+        block=certified_public_event_block(value,window_spec)
+        if block is not None:prepared=replace(value,events=block)
+    return build_shared_artifacts(prepared.events, factor_input=prepared,
         replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True),
         window_spec=window_spec, quote_tick_metadata=quote, prestate_top_n=5,
         pair_candidate_window_seconds=3.11, pair_candidate_window_events=None,
@@ -168,7 +173,7 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
 
 
 def collect_kernels(value, *, window_spec, quote, config, direct_pairs=True,candidate_replay=None,
-                    marketability_out=None,diagnostic_sinks=()):
+                    marketability_out=None,diagnostic_sinks=(),reuse_certified_events=True):
     from run_open5m_kernel_calibration_szse_history import _StreamingCalibrationSummarySink, PAIR_EXECUTION
     entry = config.source_kind('theta_marketability_ticks') == 'public_order' if 'theta_marketability_ticks' in config.scale_names else False
     candidate_config = replace(config, scale_contract={name: spec for name, spec in config.scale_contract.items()
@@ -176,7 +181,8 @@ def collect_kernels(value, *, window_spec, quote, config, direct_pairs=True,cand
     sink = _StreamingCalibrationSummarySink('.', run_id='sse-public', date=quote.date,
         code=quote.code, config=candidate_config)
     artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(sink,*diagnostic_sinks),
-        execution=PAIR_EXECUTION, structural=False, direct_pairs=direct_pairs,candidate_replay=candidate_replay)
+        execution=PAIR_EXECUTION, structural=False, direct_pairs=direct_pairs,candidate_replay=candidate_replay,
+        reuse_certified_events=reuse_certified_events)
     summary = dict(sink.result.summary)
     if entry:
         from .formal_public_marketability_calibration import collect_public_marketability
@@ -251,7 +257,7 @@ class _PublicDualVariantReducer(_PublicVariantReducer):
 
 def collect_structural(value, *, window_spec, quote, scales, f40_source_path=None, both_variants=True,
                        direct_pairs=True, share_window_features=True, telemetry_out=None,candidate_replay=None,
-                       method_version=1, liquidity_impacts=True):
+                       method_version=1, liquidity_impacts=True,reuse_certified_events=True):
     from .formal_real_data_calibration import _structural_pair_reducer_sink, _structural_pair_execution_plan
     from .formal_f40_stages import write_f40_source
     from .formal_calibration_lineage import observed_replay_lineage
@@ -277,7 +283,8 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
     mark=time.process_time()
     artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=sinks,
                        execution=_structural_pair_execution_plan(), direct_pairs=direct_pairs,
-                       candidate_replay=candidate_replay,liquidity_impacts=liquidity_impacts)
+                       candidate_replay=candidate_replay,liquidity_impacts=liquidity_impacts,
+                       reuse_certified_events=reuse_certified_events)
     if liquidity_impacts:
         from .formal_impacts import build_market_impacts
         artifacts=replace(artifacts,market_impacts=build_market_impacts(artifacts.event_prestate,

@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
+from .event_windows import CanonicalEventBlock
 
 
 @dataclass(frozen=True)
@@ -29,7 +30,7 @@ DEFAULT_FACTOR_INPUT_OPTIONS = FactorInputOptions()
 
 @dataclass(frozen=True)
 class FactorInput:
-    events: pd.DataFrame
+    events: pd.DataFrame | CanonicalEventBlock
     lifecycle: pd.DataFrame
     event_prestate: pd.DataFrame
     options: FactorInputOptions = DEFAULT_FACTOR_INPUT_OPTIONS
