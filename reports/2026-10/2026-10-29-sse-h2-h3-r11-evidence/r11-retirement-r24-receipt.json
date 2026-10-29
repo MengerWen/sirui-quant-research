@@ -1,0 +1,659 @@
+{
+  "plan_sha256": "25d6638e6db3edf79d52ce155fdbb19624a8529e9c029d7b28643ef57781ffdc",
+  "started_utc": "2026-10-29T04:54:49.742471+00:00",
+  "removed": [
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "bcabf712c38eb1e2c50c1648d6a44f11774db41e3b6fa863bda378f435f3dca0",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "6ad7e7dc89cedcc1317c24a5bf634d65de9742db3381c0f7d1b8a58c06b4f4ea",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "b0e5099da7a3919f723e7081cf5ecc22366d88c3e9f875bc9f8f4f2950d7511f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "68ea6929a8bc2694debec7c77d44f2133e8b248037e7c75b877c11048420f232",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "b4f353165f262a872ad70b45c83216f2144f760ce6b87efb50aab6dfbc225727",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "6da662781f29856d0312705e106aea1d75bd24fe7868bd0ea6079189502283b9",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "bcabf712c38eb1e2c50c1648d6a44f11774db41e3b6fa863bda378f435f3dca0",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "6ad7e7dc89cedcc1317c24a5bf634d65de9742db3381c0f7d1b8a58c06b4f4ea",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "b0e5099da7a3919f723e7081cf5ecc22366d88c3e9f875bc9f8f4f2950d7511f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "68ea6929a8bc2694debec7c77d44f2133e8b248037e7c75b877c11048420f232",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "b4f353165f262a872ad70b45c83216f2144f760ce6b87efb50aab6dfbc225727",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "6da662781f29856d0312705e106aea1d75bd24fe7868bd0ea6079189502283b9",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "bcabf712c38eb1e2c50c1648d6a44f11774db41e3b6fa863bda378f435f3dca0",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "6ad7e7dc89cedcc1317c24a5bf634d65de9742db3381c0f7d1b8a58c06b4f4ea",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "b0e5099da7a3919f723e7081cf5ecc22366d88c3e9f875bc9f8f4f2950d7511f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "68ea6929a8bc2694debec7c77d44f2133e8b248037e7c75b877c11048420f232",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "b4f353165f262a872ad70b45c83216f2144f760ce6b87efb50aab6dfbc225727",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "6da662781f29856d0312705e106aea1d75bd24fe7868bd0ea6079189502283b9",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "bcabf712c38eb1e2c50c1648d6a44f11774db41e3b6fa863bda378f435f3dca0",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "6ad7e7dc89cedcc1317c24a5bf634d65de9742db3381c0f7d1b8a58c06b4f4ea",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "b0e5099da7a3919f723e7081cf5ecc22366d88c3e9f875bc9f8f4f2950d7511f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "68ea6929a8bc2694debec7c77d44f2133e8b248037e7c75b877c11048420f232",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "b4f353165f262a872ad70b45c83216f2144f760ce6b87efb50aab6dfbc225727",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "6da662781f29856d0312705e106aea1d75bd24fe7868bd0ea6079189502283b9",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "bcabf712c38eb1e2c50c1648d6a44f11774db41e3b6fa863bda378f435f3dca0",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "6ad7e7dc89cedcc1317c24a5bf634d65de9742db3381c0f7d1b8a58c06b4f4ea",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "b0e5099da7a3919f723e7081cf5ecc22366d88c3e9f875bc9f8f4f2950d7511f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "68ea6929a8bc2694debec7c77d44f2133e8b248037e7c75b877c11048420f232",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "b4f353165f262a872ad70b45c83216f2144f760ce6b87efb50aab6dfbc225727",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "6da662781f29856d0312705e106aea1d75bd24fe7868bd0ea6079189502283b9",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "bcabf712c38eb1e2c50c1648d6a44f11774db41e3b6fa863bda378f435f3dca0",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "6ad7e7dc89cedcc1317c24a5bf634d65de9742db3381c0f7d1b8a58c06b4f4ea",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "b0e5099da7a3919f723e7081cf5ecc22366d88c3e9f875bc9f8f4f2950d7511f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "68ea6929a8bc2694debec7c77d44f2133e8b248037e7c75b877c11048420f232",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "b4f353165f262a872ad70b45c83216f2144f760ce6b87efb50aab6dfbc225727",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "6da662781f29856d0312705e106aea1d75bd24fe7868bd0ea6079189502283b9",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    }
+  ],
+  "prepared": null,
+  "complete": true,
+  "removed_bytes": 3269325648,
+  "completed_utc": "2026-10-29T04:55:26.700813+00:00",
+  "retained_verified_utc": "2026-10-29T04:55:27.009275+00:00"
+}

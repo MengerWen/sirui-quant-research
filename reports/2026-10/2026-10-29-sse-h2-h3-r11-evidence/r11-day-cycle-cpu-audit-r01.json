@@ -1,0 +1,619 @@
+{
+  "schema_version": "sse-day-cycle-cpu-audit-v1",
+  "tool_source_sha256": "c8400e677c09b4763466785fda98364efa396444d0429a9b7c2b86460d469729",
+  "method": "max_source_and_same_configuration_cycles",
+  "records": [
+    {
+      "source": "r11-parser-one-r02",
+      "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+      "phase": "kernel",
+      "source_projection_sha256": "970baa03484d1e249450c6f74b04c740f133cef0966d4b98daa53e157459b9b4",
+      "cycle_result_sha256": "b0263892bea6469c7068677a9fe795aaa0c23d796bc6afe5b93a7626535150ad",
+      "source_forecast_cpu_seconds": 180469.40307779296,
+      "cycle_workload": {
+        "method": "proxy_scaled_day_process_trees_and_date_scaled_parent_CPU",
+        "repetitions": 6,
+        "dates": [
+          "2024-02-22",
+          "2025-02-10",
+          "2026-06-10"
+        ],
+        "receipts": [
+          {
+            "cycle": 0,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-0",
+            "canonical_receipt_sha256": "e6be0739c08f179eb5e48adf069b6cfd69d90061fcab913c10febbd0bf2ade9b",
+            "day_cpu_seconds": 230.367454936
+          },
+          {
+            "cycle": 0,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-0",
+            "canonical_receipt_sha256": "9869c8512c967f719c8a13cd0ba94ff0129cbccb096ed71b4b43b4ae82db4cf0",
+            "day_cpu_seconds": 281.973599031
+          },
+          {
+            "cycle": 0,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-0",
+            "canonical_receipt_sha256": "75d5e65276b449bc0ba1163535f7bb0b9a1577f287f5f59947be78d052e894b8",
+            "day_cpu_seconds": 356.47387736900004
+          },
+          {
+            "cycle": 1,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-1",
+            "canonical_receipt_sha256": "842f5f30b3f13a84df79d20fb0390e320b617c3033e354ea9241380e0ee9fb0f",
+            "day_cpu_seconds": 238.16690459900002
+          },
+          {
+            "cycle": 1,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-1",
+            "canonical_receipt_sha256": "b551b58e480b607daf86eab6a1bb83b12829ca4492e8aa5da6c42bab5a9e5eeb",
+            "day_cpu_seconds": 269.419318266
+          },
+          {
+            "cycle": 1,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-1",
+            "canonical_receipt_sha256": "cf8c2d2552149d65ec201c8dec4971360029884763a462dd015195990f5bffe6",
+            "day_cpu_seconds": 365.984324108
+          },
+          {
+            "cycle": 2,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-2",
+            "canonical_receipt_sha256": "b711e822c5b88699dbebadedb67a65c8ec93fa5f367f076620c251ef602d2ff8",
+            "day_cpu_seconds": 232.84016028399998
+          },
+          {
+            "cycle": 2,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-2",
+            "canonical_receipt_sha256": "e895cea30790a6ed9483ecfe9565d8df5eb2a9c072ab2a31758f36ecb180761a",
+            "day_cpu_seconds": 288.765981811
+          },
+          {
+            "cycle": 2,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-2",
+            "canonical_receipt_sha256": "b2d13135277e2d6fe493995d0d1c398cb9dd268114cafd2e70fe4bea1492b287",
+            "day_cpu_seconds": 378.83264523699995
+          },
+          {
+            "cycle": 3,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-3",
+            "canonical_receipt_sha256": "415f4e60146f6e5b0d4455b4b4ebb6e89cfbf6cc2bf53382b411223e3ab689c1",
+            "day_cpu_seconds": 223.79288227799998
+          },
+          {
+            "cycle": 3,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-3",
+            "canonical_receipt_sha256": "cc2f70a64470dae2210a125e28bb7ee8a22ee3746390e8cbac627bcdf36e23cb",
+            "day_cpu_seconds": 286.176125462
+          },
+          {
+            "cycle": 3,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-3",
+            "canonical_receipt_sha256": "0a56dcc9a555ca716835a0118ad95a515f0c1c94e51d141b13f14dff7e37aaae",
+            "day_cpu_seconds": 363.95056781700004
+          },
+          {
+            "cycle": 4,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-4",
+            "canonical_receipt_sha256": "c91bc4621813e419ef642796deb17c74a014c4c561f966fbfca2bb7815761c6d",
+            "day_cpu_seconds": 260.2308676139999
+          },
+          {
+            "cycle": 4,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-4",
+            "canonical_receipt_sha256": "ff106399cceac542636147e00b94ecc82f959d5a9f23c82569176d26e948e68a",
+            "day_cpu_seconds": 293.55708328499986
+          },
+          {
+            "cycle": 4,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-4",
+            "canonical_receipt_sha256": "377fe8f52a6a6bb21f409686cd4af1c6b65cbe75000a0754828fc052e25c1d29",
+            "day_cpu_seconds": 384.2615528120001
+          },
+          {
+            "cycle": 5,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-5",
+            "canonical_receipt_sha256": "b616fb7a1e1c91da40804ee0be126c53890347c3ec1f6d8492a2cf0c69ccde52",
+            "day_cpu_seconds": 227.2754031060001
+          },
+          {
+            "cycle": 5,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-5",
+            "canonical_receipt_sha256": "063c1096f18e6464f70d465382af9855eb49303084cae1a84b2f904744f1e296",
+            "day_cpu_seconds": 295.16574072900005
+          },
+          {
+            "cycle": 5,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-5",
+            "canonical_receipt_sha256": "7e35a46785dcd2930ced7e16b02b53b6a7b6d6d15ddd2b48a7d2c16b9f0dea01",
+            "day_cpu_seconds": 405.96006154200006
+          }
+        ],
+        "proxy_scale": 194.46184781037388,
+        "measured_day_cpu_seconds": 5383.194550286,
+        "measured_scope_cpu_seconds": 5392.37111,
+        "measured_parent_cpu_seconds": 9.176559714000177,
+        "parent_forecast_cpu_seconds": 306.39513267300595,
+        "forecast_cpu_seconds": 174777.38836123137
+      },
+      "selected_forecast_cpu_seconds": 180469.40307779296,
+      "inflation": -0.03154005398969484
+    },
+    {
+      "source": "r11-parser-one-r02",
+      "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+      "phase": "structural",
+      "source_projection_sha256": "970baa03484d1e249450c6f74b04c740f133cef0966d4b98daa53e157459b9b4",
+      "cycle_result_sha256": "b0263892bea6469c7068677a9fe795aaa0c23d796bc6afe5b93a7626535150ad",
+      "source_forecast_cpu_seconds": 281992.80162091844,
+      "cycle_workload": {
+        "method": "proxy_scaled_day_process_trees_and_date_scaled_parent_CPU",
+        "repetitions": 6,
+        "dates": [
+          "2024-02-22",
+          "2025-02-10",
+          "2026-06-10"
+        ],
+        "receipts": [
+          {
+            "cycle": 0,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-0",
+            "canonical_receipt_sha256": "bb436da4159b367a266d261abe404d1aa39f3061923e4d76767da918e6429f59",
+            "day_cpu_seconds": 369.17074692700004
+          },
+          {
+            "cycle": 0,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-0",
+            "canonical_receipt_sha256": "50d5bd260be6825df7a30505d8de817f2c34ef4be5535589a913b5198062603c",
+            "day_cpu_seconds": 442.40945976
+          },
+          {
+            "cycle": 0,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-0",
+            "canonical_receipt_sha256": "f28eb8fdf38a8a60eb1332eba949115965f07bccf38517e8c33eaad3394a02a0",
+            "day_cpu_seconds": 592.4105444109999
+          },
+          {
+            "cycle": 1,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-1",
+            "canonical_receipt_sha256": "8394ebe9bef80c9c7203f8f5b87892e7a7919abbfc3a8ef52b2095c7561ee6f7",
+            "day_cpu_seconds": 359.727976022
+          },
+          {
+            "cycle": 1,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-1",
+            "canonical_receipt_sha256": "01b533cc64fecbc44a38f6a6227d3d28be64e57d39d66d0d892a1858cd69b5b9",
+            "day_cpu_seconds": 445.952924994
+          },
+          {
+            "cycle": 1,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-1",
+            "canonical_receipt_sha256": "1ad2e3e3079688359b1c59b6bcb14e944a1dec929bcc037b2f8b305db2ed2be7",
+            "day_cpu_seconds": 595.911593082
+          },
+          {
+            "cycle": 2,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-2",
+            "canonical_receipt_sha256": "7df3ad150172bbc2088fe4592853572f3e68064af07cb44eead7139318f6ca8f",
+            "day_cpu_seconds": 402.311782998
+          },
+          {
+            "cycle": 2,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-2",
+            "canonical_receipt_sha256": "5dd97f4c25e3f6176ae8961e96fae65f51fc9c0055d0e2ffb094d2e20fa88974",
+            "day_cpu_seconds": 438.2944889970001
+          },
+          {
+            "cycle": 2,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-2",
+            "canonical_receipt_sha256": "f0cf8e6c039d72e823a63a3788c3874a5facda7971338ac0eeaa60f5951b1433",
+            "day_cpu_seconds": 585.4336275010003
+          },
+          {
+            "cycle": 3,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-3",
+            "canonical_receipt_sha256": "be741c634be5ec991c78ba4ed01b2beeca89301f51cff580d9563f1ba917945e",
+            "day_cpu_seconds": 348.7322507670001
+          },
+          {
+            "cycle": 3,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-3",
+            "canonical_receipt_sha256": "482a2c06b45af4b7dd8d113a6a68df58e713abef07f73386adf4993e3ba7781e",
+            "day_cpu_seconds": 447.96912944999997
+          },
+          {
+            "cycle": 3,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-3",
+            "canonical_receipt_sha256": "4f5058b6ecde1f3451bcbe865d883f51ff52596fd82169092bd22cacde3fddbc",
+            "day_cpu_seconds": 614.9405799909999
+          },
+          {
+            "cycle": 4,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-4",
+            "canonical_receipt_sha256": "7bbc083fd834d1982d932985c7f7741dbccd8a440c86a6cd15f4ad765f9ed3c1",
+            "day_cpu_seconds": 366.92090949400006
+          },
+          {
+            "cycle": 4,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-4",
+            "canonical_receipt_sha256": "01c93ee8673542010bc3c6899c3f167992c872072c84888d06a0dd4179a4c52b",
+            "day_cpu_seconds": 431.7837083610001
+          },
+          {
+            "cycle": 4,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-4",
+            "canonical_receipt_sha256": "650760d09c88a46a9624a8acc4f96f5a853e43023eceea8a4a97b78176aec6ed",
+            "day_cpu_seconds": 603.243955338
+          },
+          {
+            "cycle": 5,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-5",
+            "canonical_receipt_sha256": "b901d6d9f55d4bf96dccd91e1e432c3491654a3d29360c9afd0eb46cfb4778a9",
+            "day_cpu_seconds": 369.90315455100017
+          },
+          {
+            "cycle": 5,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-5",
+            "canonical_receipt_sha256": "fc03f8386abd6df346a465ca082b6edce2e210e137412b7193bfd95720612c6d",
+            "day_cpu_seconds": 457.25223783
+          },
+          {
+            "cycle": 5,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-5",
+            "canonical_receipt_sha256": "bbf3962bcf64d26ddae728dd61a9ba16cc838f6132d6e598ff3f0bccbb4aeb8b",
+            "day_cpu_seconds": 594.4712095280001
+          }
+        ],
+        "proxy_scale": 194.46184781037388,
+        "measured_day_cpu_seconds": 8466.840280002001,
+        "measured_scope_cpu_seconds": 8473.833798,
+        "measured_parent_cpu_seconds": 6.993517997998424,
+        "parent_forecast_cpu_seconds": 233.50579537761405,
+        "forecast_cpu_seconds": 274646.4067894597
+      },
+      "selected_forecast_cpu_seconds": 281992.80162091844,
+      "inflation": -0.026051710501938552
+    },
+    {
+      "source": "r11-identity-lease-r01",
+      "revision": "06f76cead245cc512979538ef2c78ef31dd3b519",
+      "phase": "kernel",
+      "source_projection_sha256": "3d1d594d252b1f0cb3d470f739370e1a874541810ac33d1f2f793932711b73a3",
+      "cycle_result_sha256": "a1532a6fbf4eb9c70c1c7414a230bede11f285ace0d606af6977271782d6d645",
+      "source_forecast_cpu_seconds": 182603.4309620903,
+      "cycle_workload": {
+        "method": "proxy_scaled_day_process_trees_and_date_scaled_parent_CPU",
+        "repetitions": 6,
+        "dates": [
+          "2024-02-22",
+          "2025-02-10",
+          "2026-06-10"
+        ],
+        "receipts": [
+          {
+            "cycle": 0,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0",
+            "canonical_receipt_sha256": "6977181243ffa39c8ae724d58feec0b921af1dc616dee8c7d57b29c4ee085a39",
+            "day_cpu_seconds": 237.605897298
+          },
+          {
+            "cycle": 0,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0",
+            "canonical_receipt_sha256": "a9c914091801865ed89d44ff26096bbd0d12427ad818f9504065d474c4516428",
+            "day_cpu_seconds": 284.33061286
+          },
+          {
+            "cycle": 0,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0",
+            "canonical_receipt_sha256": "4465a83ea28f5f4e69cfc271fb55a4125f13e5e56267a821037ddfc96ead4527",
+            "day_cpu_seconds": 379.220678538
+          },
+          {
+            "cycle": 1,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1",
+            "canonical_receipt_sha256": "e27676be6ca96fa44edf41fdd569ba2abb354ef3a59350d3569a690b72302e4c",
+            "day_cpu_seconds": 243.657960809
+          },
+          {
+            "cycle": 1,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1",
+            "canonical_receipt_sha256": "fa6fa3ddb1bdeb7c1f3fedbdd02329162f3f0ac97109286ff3c7d2e478116174",
+            "day_cpu_seconds": 298.061585252
+          },
+          {
+            "cycle": 1,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1",
+            "canonical_receipt_sha256": "08658def3b5ddf2e8290b414cfa76448fd4f69887eed2487bd9ed8042b2f8f4e",
+            "day_cpu_seconds": 365.683930216
+          },
+          {
+            "cycle": 2,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2",
+            "canonical_receipt_sha256": "11b64f89963df3abb7c4020138ed76866e5eeb893cb7e86081033ea672de231d",
+            "day_cpu_seconds": 237.45130802100002
+          },
+          {
+            "cycle": 2,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2",
+            "canonical_receipt_sha256": "1dbd9cf23e4c689d6d387255ac4a4b6512aeff050c0eb4e4a6ccbf850bc58933",
+            "day_cpu_seconds": 270.14518263
+          },
+          {
+            "cycle": 2,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2",
+            "canonical_receipt_sha256": "70dcce674ed50dfb4668746382cad3f0ee9990604e6dec2705d62d3755530d51",
+            "day_cpu_seconds": 419.0390035750001
+          },
+          {
+            "cycle": 3,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3",
+            "canonical_receipt_sha256": "0edc2be7c50eae445fadf659ed9ffcf018dbcd5352728f47a386816d47e02024",
+            "day_cpu_seconds": 238.63409934399996
+          },
+          {
+            "cycle": 3,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3",
+            "canonical_receipt_sha256": "a64b77eaf55806d66e062fa05bcb5b876a04fa8f12dea9e318830fdd5dbf2f29",
+            "day_cpu_seconds": 323.60863680599994
+          },
+          {
+            "cycle": 3,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3",
+            "canonical_receipt_sha256": "228b10404db1042371183bd9736a38ac9c8f399dbcf5021a95cb4b3fade63622",
+            "day_cpu_seconds": 484.5318106189999
+          },
+          {
+            "cycle": 4,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4",
+            "canonical_receipt_sha256": "312cc2103f809c7e6249b59d227cd17e091314c1c5d76a69e5298cd9b7507054",
+            "day_cpu_seconds": 231.05017807800004
+          },
+          {
+            "cycle": 4,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4",
+            "canonical_receipt_sha256": "aca5277728d324733ffcf17d96dd02a085347570bded1c7d0880bf92864d70ce",
+            "day_cpu_seconds": 295.9040508890001
+          },
+          {
+            "cycle": 4,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4",
+            "canonical_receipt_sha256": "dd87d18e6a1eef741f715b7e23d70238c0cc9c45eb647926be1b253e65dee8bd",
+            "day_cpu_seconds": 560.7773672029998
+          },
+          {
+            "cycle": 5,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5",
+            "canonical_receipt_sha256": "a7b8b9e4e0583696f3a384dcd744f6084da0868d3898a9aa143c2af687a43be7",
+            "day_cpu_seconds": 223.95784082
+          },
+          {
+            "cycle": 5,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5",
+            "canonical_receipt_sha256": "b3697fab13d9f33ac472e5761de92977659530ab8fd3dccb6c0f3da42d7046ba",
+            "day_cpu_seconds": 323.7587665599999
+          },
+          {
+            "cycle": 5,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5",
+            "canonical_receipt_sha256": "381055036d9d5702ae6767d37c092822498295730d5be889240ac292a0201b13",
+            "day_cpu_seconds": 516.0046890259999
+          }
+        ],
+        "proxy_scale": 194.46184781037388,
+        "measured_day_cpu_seconds": 5933.423598544,
+        "measured_scope_cpu_seconds": 5943.238993,
+        "measured_parent_cpu_seconds": 9.815394455999922,
+        "parent_forecast_cpu_seconds": 327.7251148919974,
+        "forecast_cpu_seconds": 192631.8112506494
+      },
+      "selected_forecast_cpu_seconds": 192631.8112506494,
+      "inflation": 0.0549189039643021
+    },
+    {
+      "source": "r11-identity-lease-r01",
+      "revision": "06f76cead245cc512979538ef2c78ef31dd3b519",
+      "phase": "structural",
+      "source_projection_sha256": "3d1d594d252b1f0cb3d470f739370e1a874541810ac33d1f2f793932711b73a3",
+      "cycle_result_sha256": "a1532a6fbf4eb9c70c1c7414a230bede11f285ace0d606af6977271782d6d645",
+      "source_forecast_cpu_seconds": 281689.61182073725,
+      "cycle_workload": {
+        "method": "proxy_scaled_day_process_trees_and_date_scaled_parent_CPU",
+        "repetitions": 6,
+        "dates": [
+          "2024-02-22",
+          "2025-02-10",
+          "2026-06-10"
+        ],
+        "receipts": [
+          {
+            "cycle": 0,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0",
+            "canonical_receipt_sha256": "9f52a96996c3783500096a6b754d0b05f9355f1a3d37cc8bc32185c11bb06add",
+            "day_cpu_seconds": 407.180797811
+          },
+          {
+            "cycle": 0,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0",
+            "canonical_receipt_sha256": "bdff49ec6014ee090800a20c86699881c4c58c79223829e6643cce051591d902",
+            "day_cpu_seconds": 477.174403774
+          },
+          {
+            "cycle": 0,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0",
+            "canonical_receipt_sha256": "eb168bd5f27aeb1fa2977d8f63031c26751be12bce7db1b5cf3cc55b88bd9e46",
+            "day_cpu_seconds": 654.167112331
+          },
+          {
+            "cycle": 1,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1",
+            "canonical_receipt_sha256": "25a2670fa0e8b0eca943583d6fa2c6f26cbe0c999a7107ce8d2ca802e94245dd",
+            "day_cpu_seconds": 355.68717004399997
+          },
+          {
+            "cycle": 1,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1",
+            "canonical_receipt_sha256": "512b06c2cca7619fc1b2188051b2d65189e2033bd6990c9e53660582f13247cf",
+            "day_cpu_seconds": 468.6012817
+          },
+          {
+            "cycle": 1,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1",
+            "canonical_receipt_sha256": "dff1e1855a85d718d10928ea382d0344c5ae6e05a3ca7c4901fe4bca0d7cd7da",
+            "day_cpu_seconds": 721.6742278569999
+          },
+          {
+            "cycle": 2,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2",
+            "canonical_receipt_sha256": "d571d20dc3b38dcb879aa051ee9a9f1a844eb0c1f987890959dd96c811cd7bd0",
+            "day_cpu_seconds": 378.707888529
+          },
+          {
+            "cycle": 2,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2",
+            "canonical_receipt_sha256": "c0bba96e0fa1f90437eca69a4c1731dbdf476378db823470176d353201307f58",
+            "day_cpu_seconds": 474.267376986
+          },
+          {
+            "cycle": 2,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2",
+            "canonical_receipt_sha256": "eb819f6ea02281a79e18978219913cebbf7b5e29c15d8cdf0d22c58c10863dc9",
+            "day_cpu_seconds": 720.1327499239999
+          },
+          {
+            "cycle": 3,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3",
+            "canonical_receipt_sha256": "dfab55f25eff224af14188730a14ff0e1f56d00a1dfeaf521f54a5f57d92764a",
+            "day_cpu_seconds": 391.66950875500004
+          },
+          {
+            "cycle": 3,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3",
+            "canonical_receipt_sha256": "61429ccd8fa06404efb192c068fad2688f21f195ce7dc6964bf39512dd29d87f",
+            "day_cpu_seconds": 508.327234917
+          },
+          {
+            "cycle": 3,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3",
+            "canonical_receipt_sha256": "0db86bfc9fa50a428b05e0e3033c1f6ed04fc39c4d3fdc78082bf0285f5101fd",
+            "day_cpu_seconds": 747.5994099149998
+          },
+          {
+            "cycle": 4,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4",
+            "canonical_receipt_sha256": "5b9be6216382533817bf76a7383b46d659d04c6273ecee15f33cd6b96d37a8a6",
+            "day_cpu_seconds": 392.58632844300007
+          },
+          {
+            "cycle": 4,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4",
+            "canonical_receipt_sha256": "f950627a36359a913cbcecebcb5ac99606d5c5331e46fea8c99ce9d8be40c8a0",
+            "day_cpu_seconds": 431.7942474920003
+          },
+          {
+            "cycle": 4,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4",
+            "canonical_receipt_sha256": "63ed3012e4ab1fae68b4cc929db95c291c86ba526fc46b7918461e295375e813",
+            "day_cpu_seconds": 606.2073870980003
+          },
+          {
+            "cycle": 5,
+            "date": "2024-02-22",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5",
+            "canonical_receipt_sha256": "3db7f824b046c1b2eb160a9d45180f67a6d27d34a1b495612743380545448d74",
+            "day_cpu_seconds": 375.5571291079998
+          },
+          {
+            "cycle": 5,
+            "date": "2025-02-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5",
+            "canonical_receipt_sha256": "8e76bf13929972d20cd446c360ad04386c258f2c7d8a55021b06f14cfe1b9a82",
+            "day_cpu_seconds": 451.44003726200003
+          },
+          {
+            "cycle": 5,
+            "date": "2026-06-10",
+            "root": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5",
+            "canonical_receipt_sha256": "8a636d0d3e00bbd59532dc245209f92231e38a6b1d3270c00ac2b25dc4ae652c",
+            "day_cpu_seconds": 620.7526676069999
+          }
+        ],
+        "proxy_scale": 194.46184781037388,
+        "measured_day_cpu_seconds": 9183.526959553,
+        "measured_scope_cpu_seconds": 9191.162563000002,
+        "measured_parent_cpu_seconds": 7.6356034470009035,
+        "parent_forecast_cpu_seconds": 254.94431509153017,
+        "forecast_cpu_seconds": 297895.88131026836
+      },
+      "selected_forecast_cpu_seconds": 297895.88131026836,
+      "inflation": 0.05753236473570955
+    }
+  ]
+}

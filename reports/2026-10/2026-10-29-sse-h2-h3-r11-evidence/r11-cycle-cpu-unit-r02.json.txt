@@ -1,0 +1,9 @@
+....................................................................     [100%]
+============================== warnings summary ===============================
+scripts/tests/test_sse_day_cycle_cpu.py::test_projection_keeps_the_larger_source_or_cycle_cpu_and_preserves_legacy_values[v5-60.0-0.0]
+scripts/tests/test_sse_day_cycle_cpu.py::test_projection_keeps_the_larger_source_or_cycle_cpu_and_preserves_legacy_values[v6-120.0-10.0]
+  D:\miniconda\Lib\site-packages\numpy\lib\_function_base_impl.py:3023: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[:, None]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+68 passed, 2 warnings in 5.06s

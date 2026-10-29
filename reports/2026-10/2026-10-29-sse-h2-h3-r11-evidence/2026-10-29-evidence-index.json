@@ -1,6 +1,6 @@
 {
   "schema_version": "sse-r11-local-evidence-index-v1",
-  "created_utc": "2026-10-29T04:29:56.722850+00:00",
+  "created_utc": "2026-10-29T05:09:12.191217+00:00",
   "scope": [
     "Python参照与已完成候选的逐位门和外推",
     "组件剖析与冷SQL",
@@ -510,6 +510,21 @@
       "sha256": "8fe0694a3654dd00d9297567438e9f425751763536e81288db38264d5b95c5c4"
     },
     {
+      "path": "r11-cycle-cpu-unit-r01.json.txt",
+      "bytes": 3649,
+      "sha256": "ced8e5a30766bb8bf5f1eca5200bd9631f3eb879970f1c561d7859d884eb09c7"
+    },
+    {
+      "path": "r11-cycle-cpu-unit-r02.json.txt",
+      "bytes": 694,
+      "sha256": "11e538860c0a346ef7c4fe4742bd85d44f9bf4c7f296a2c8bffde3d5ccb2f5d5"
+    },
+    {
+      "path": "r11-cycle-cpu-unit-r03.json.txt",
+      "bytes": 101,
+      "sha256": "95d06750b6112a10b5a443012c57de3d5ff7f98052b354ac7a4a89a7f9defa3e"
+    },
+    {
       "path": "r11-cycle-identity-unit-r01.log.json",
       "bytes": 198,
       "sha256": "f7750a40abd25277b8eb2cb1ae31c252b185dd5650df84de277ba2e23a98090d"
@@ -598,6 +613,11 @@
       "path": "r11-day-buffer-unit-r03.json.txt",
       "bytes": 291,
       "sha256": "a2f5efe7c38d8bf01d1772fda508d09f8646cb1c71a08c759058024041e1b998"
+    },
+    {
+      "path": "r11-day-cycle-cpu-audit-r01.json",
+      "bytes": 30596,
+      "sha256": "5be045f73a477f526351b12cf351c796d9ab08fc5b32fb2bbeae490f85e6d207"
     },
     {
       "path": "r11-day-dispatch-r01--result.json",
@@ -1020,6 +1040,251 @@
       "sha256": "b40a265c1a7c3c28335057a42019088f16e4052a9d652e618ec858fb1e0a8648"
     },
     {
+      "path": "r11-identity-lease-dispatch-r02--cycle-0--kernel--2024-02-22--receipt.json.gz",
+      "bytes": 311369,
+      "sha256": "30f18cf7e0bbbb9d8d5ee28b8682f403ed0372db8b5b51b7a3c50998940fbc44"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-0--kernel--2025-02-10--receipt.json.gz",
+      "bytes": 316452,
+      "sha256": "f92413fbd52bb446525649b621c6417ae8e01144edbc8408d69eda60e4dfbdb9"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-0--kernel--2026-06-10--receipt.json.gz",
+      "bytes": 333221,
+      "sha256": "4e07c53277505e755c0aef4b210c0c69778dc3c54f9645817c9ff236ec428752"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-0--run_identity.json",
+      "bytes": 52110,
+      "sha256": "e2c49d21131fe12237cb7307b7850362dd2c862151e868241102f70b3eb8247e"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-0--structural--2024-02-22--receipt.json.gz",
+      "bytes": 3206,
+      "sha256": "7d9fe2bf1e50cb76384e7bbeae490425929b6bb9cf5f7e934bd7ceefe1c5930a"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-0--structural--2025-02-10--receipt.json.gz",
+      "bytes": 3240,
+      "sha256": "aab415e2f812f494b609c867fc698cc3a4d4574f21b039c5b68f32221d05a953"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-0--structural--2026-06-10--receipt.json.gz",
+      "bytes": 3254,
+      "sha256": "fcd95ec8a69201f6a90086141a51d196e14e71c1662865e68d4f37e856335065"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-1--kernel--2024-02-22--receipt.json.gz",
+      "bytes": 311366,
+      "sha256": "b1c74531b37b0883f01912412acbb5944de890e03835d04e099e36eabaed5011"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-1--kernel--2025-02-10--receipt.json.gz",
+      "bytes": 316396,
+      "sha256": "175cc90ebb6d33610045f5f405b485a8151ae656145b720e7b3b4bcd2417be04"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-1--kernel--2026-06-10--receipt.json.gz",
+      "bytes": 333574,
+      "sha256": "f0995193728ff7e5289c11eeeece235af9a631922c255a61e71eb62770b23fe1"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-1--run_identity.json",
+      "bytes": 52110,
+      "sha256": "e2c49d21131fe12237cb7307b7850362dd2c862151e868241102f70b3eb8247e"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-1--structural--2024-02-22--receipt.json.gz",
+      "bytes": 3215,
+      "sha256": "1eb5410af9406b755767584591780a6f27fc1175cfee3346283dbd2beb5151e5"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-1--structural--2025-02-10--receipt.json.gz",
+      "bytes": 2897,
+      "sha256": "5c1265be5077a168d748b49bc01bcd06ea544fe60c72f2051fa9040660ba6e66"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-1--structural--2026-06-10--receipt.json.gz",
+      "bytes": 3255,
+      "sha256": "2e424f807f48d01ce798c6685178337252e04c028f60f4ccfc12d0d995f0ca50"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-2--kernel--2024-02-22--receipt.json.gz",
+      "bytes": 311369,
+      "sha256": "bb9a0981e68339c982a2662e7dcb05139d3ebbfd2da72feefa485fc36ab61fcd"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-2--kernel--2025-02-10--receipt.json.gz",
+      "bytes": 316440,
+      "sha256": "6f2adfa313313dcdf66e275e88249362578eee1297ae0d8195135b47050d0408"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-2--kernel--2026-06-10--receipt.json.gz",
+      "bytes": 333585,
+      "sha256": "85c8d2513e1240b42eb298bed88851c78f48865239d6267f580028d545a8955a"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-2--run_identity.json",
+      "bytes": 52110,
+      "sha256": "e2c49d21131fe12237cb7307b7850362dd2c862151e868241102f70b3eb8247e"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-2--structural--2024-02-22--receipt.json.gz",
+      "bytes": 3222,
+      "sha256": "8f0d268d630213cee0a0c135a9c9a3e1b8947639618d78c5f3e696ee4dce2dd4"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-2--structural--2025-02-10--receipt.json.gz",
+      "bytes": 3239,
+      "sha256": "3a622dc18a2efa782e16c269d7415f208e2c93bc8dd47e45bfd0278accc93016"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-2--structural--2026-06-10--receipt.json.gz",
+      "bytes": 3256,
+      "sha256": "37b1bd28f8ff1c9a6a8cae6e61150e59fe24672f8e21acdb10848fef129c08b2"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-3--kernel--2024-02-22--receipt.json.gz",
+      "bytes": 311399,
+      "sha256": "892630a7405aad2bf60455b9e6a6d8cb02401a75c7a1a9a23660c5ef1f4eb5d1"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-3--kernel--2025-02-10--receipt.json.gz",
+      "bytes": 316440,
+      "sha256": "9fc4ea9c6c8ffe08afcc6f035e96c132c8c1a1714f09c755c5bbf0776fa3848c"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-3--kernel--2026-06-10--receipt.json.gz",
+      "bytes": 333225,
+      "sha256": "a31b87e72c8cc4d2bc1d263d1642df4e15364d2c39114fd0c443b722aeecd49b"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-3--run_identity.json",
+      "bytes": 52110,
+      "sha256": "e2c49d21131fe12237cb7307b7850362dd2c862151e868241102f70b3eb8247e"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-3--structural--2024-02-22--receipt.json.gz",
+      "bytes": 3227,
+      "sha256": "2007bbc7850d3e210b69ecd759a494658c366e62e86972b8024078b707842af5"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-3--structural--2025-02-10--receipt.json.gz",
+      "bytes": 3222,
+      "sha256": "508bc3bdb007f5ce58e256cfd5c03ad30dd58f6f15e3710c3008e295cb6c3644"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-3--structural--2026-06-10--receipt.json.gz",
+      "bytes": 3216,
+      "sha256": "638aea6ab9a41797f86f384cfd146cbf56649566dd847f51f1720e485986d359"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-4--kernel--2024-02-22--receipt.json.gz",
+      "bytes": 311358,
+      "sha256": "07bda44579ddcb4ae59d95fa62816b03fec39fd110a4d69c5ac0ccda46dd3563"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-4--kernel--2025-02-10--receipt.json.gz",
+      "bytes": 316411,
+      "sha256": "5badd5c178ce3f8e0dffb4fbc10d92953c1d56e2dafb6e90e98899e123e52f59"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-4--kernel--2026-06-10--receipt.json.gz",
+      "bytes": 333517,
+      "sha256": "4947590baf38fa7cd6293cc97fe1b9007fc53946048e127552838543df3b0e66"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-4--run_identity.json",
+      "bytes": 52110,
+      "sha256": "e2c49d21131fe12237cb7307b7850362dd2c862151e868241102f70b3eb8247e"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-4--structural--2024-02-22--receipt.json.gz",
+      "bytes": 2900,
+      "sha256": "565feaeccf86cd3d942673fe002740c25ec02e35aea55d6f8358a002377165b6"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-4--structural--2025-02-10--receipt.json.gz",
+      "bytes": 3222,
+      "sha256": "469e1f67567a5938533ebeb28e698be21a737bd6a09529adebff0ef5f42322e8"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-4--structural--2026-06-10--receipt.json.gz",
+      "bytes": 3199,
+      "sha256": "200a9f6adb5f01cde50af485e689324ec04a84d6af398800c4cde9ffeaf357d3"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-5--kernel--2024-02-22--receipt.json.gz",
+      "bytes": 311343,
+      "sha256": "eb2b7d57908be7b89ca8a3349547f7bbbf868cc10c57ae8c022fabdc1d9d23eb"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-5--kernel--2025-02-10--receipt.json.gz",
+      "bytes": 316399,
+      "sha256": "279e7313b2f86c4e52b33fea36c975429a3c12c67cec65c46a51f0a5c70d01fe"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-5--kernel--2026-06-10--receipt.json.gz",
+      "bytes": 333135,
+      "sha256": "7650c506eb45f756c8423b120301db3330aa3fd61f46ca5b29eab498fc5c412c"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-5--run_identity.json",
+      "bytes": 52110,
+      "sha256": "e2c49d21131fe12237cb7307b7850362dd2c862151e868241102f70b3eb8247e"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-5--structural--2024-02-22--receipt.json.gz",
+      "bytes": 3239,
+      "sha256": "903ca896df987280c96eb29a821a9af084104a8a54c9f679ab017a998dce9e1d"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-5--structural--2025-02-10--receipt.json.gz",
+      "bytes": 2886,
+      "sha256": "d80aeadd1e530b8d0b5591034544f9482876eb6caa37b471eec25260ffbcba63"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--cycle-5--structural--2026-06-10--receipt.json.gz",
+      "bytes": 3222,
+      "sha256": "a05c17deebc09b14b9931c764790b2c3dfe34214b2539f624038dcc8acac484a"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02--result.json",
+      "bytes": 627332,
+      "sha256": "a32a51f3a1a5d1b662b607c6b2189eca8cbdc5f43f1fd22e5365551e3d1199b7"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02-guard.json",
+      "bytes": 6805,
+      "sha256": "fc092339508aef333b1dfc38eb7156c0588d1f7bf98209a0171f864de545fef3"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02-live-scope.json",
+      "bytes": 1298,
+      "sha256": "47a6c36ce247267755e7f3c6d2f8086f02d29f64b0d37c375d3790c54eec0d06"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r02.log.txt",
+      "bytes": 807234,
+      "sha256": "2328167d07720b782de9284a24bc2ce38d2db585fb176d36389c128781e7209e"
+    },
+    {
+      "path": "r11-identity-lease-f40-dispatch-r01--result.json",
+      "bytes": 193324,
+      "sha256": "154bb6e5701bfd761e5fa42d7f5f5f54d166bff049ba90bbc6be0edf223ae853"
+    },
+    {
+      "path": "r11-identity-lease-f40-dispatch-r01-guard.json",
+      "bytes": 6543,
+      "sha256": "bb6c3d517226e04271c9680bec6f12761592b8a928bed1dba91739448334aaec"
+    },
+    {
+      "path": "r11-identity-lease-f40-dispatch-r01.log.txt",
+      "bytes": 804473,
+      "sha256": "f2cf5a2bbb0be5d64c8603ff67674621aa38acbd6a0a154641f307bb65d55712"
+    },
+    {
       "path": "r11-identity-lease-r01--COMPLETE.json",
       "bytes": 998,
       "sha256": "e3ca1f28d0a4d26061630b8a5349677058f78f237f43e44e7fc652dbef1b1c2c"
@@ -1085,6 +1350,11 @@
       "sha256": "b576bbe8cf9c87787346f46a80edc67adff1e967a53cebfade2a36e79d43bdda"
     },
     {
+      "path": "r11-identity-lease-r01-projection-v5.json",
+      "bytes": 25725,
+      "sha256": "38cf6f209817a596aa10b7cbaf64d51f2d3e6394ecd8542bc0ff4e03c67c59f3"
+    },
+    {
       "path": "r11-identity-lease-r01.log.txt",
       "bytes": 727588,
       "sha256": "59495d073e4ed3825b82a5ea54df1dbf696ad04e943b6b1211c96d8ef84c4102"
@@ -1113,6 +1383,16 @@
       "path": "r11-identity-lease-unit-r02.json.txt",
       "bytes": 193,
       "sha256": "e4cfd001e5030d7303aedd91864a41759e64a75ba0046537f0ace518e77257d3"
+    },
+    {
+      "path": "r11-identity-lease-v5-review-r01-guard.json",
+      "bytes": 8200,
+      "sha256": "2c040838bc4fc9fd764d1d66cf59ea309a99cf8b39467ece8e158663ea8da16b"
+    },
+    {
+      "path": "r11-identity-lease-v5-review-r01.log.txt",
+      "bytes": 18097,
+      "sha256": "4da914882b93683811c535c143fbe638ffd19501de388e9d3c38686d5d85ecd5"
     },
     {
       "path": "r11-identity-local-pytest-retirement-plan.json",
@@ -1363,6 +1643,216 @@
       "path": "r11-parser-one-cold-r01.log.txt",
       "bytes": 668726,
       "sha256": "5d6d67b438b98ede38f07c148f4fba3233435c2aae9e6ee89b109b6561e46762"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-0--kernel--2024-02-22--receipt.json.gz",
+      "bytes": 311403,
+      "sha256": "74ca532ea731944a0435931af9a9c014682963d781566d903fba2c35c6833389"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-0--kernel--2025-02-10--receipt.json.gz",
+      "bytes": 316082,
+      "sha256": "651c384b1ab8a8b404b9a1eb375745442d79f125a5eb7e778a59c7002be97b8e"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-0--kernel--2026-06-10--receipt.json.gz",
+      "bytes": 333590,
+      "sha256": "6121425e13c5e03532ca21468da4f730f0b9ce19909eb11ffac509ce5ed7b7d1"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-0--run_identity.json",
+      "bytes": 51832,
+      "sha256": "de6852640cd5538f30b78d7c7286e234d7bfa9c9ba7048ed723ce8efed25262e"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-0--structural--2024-02-22--receipt.json.gz",
+      "bytes": 3214,
+      "sha256": "7d513c41b615bfc2456c2cc76e464ed8f4ae505d81b8bf56808e266a680d11e4"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-0--structural--2025-02-10--receipt.json.gz",
+      "bytes": 3237,
+      "sha256": "910a06d3b483cf0308c28f819e426d9d668d663098b53f1c69f8831a7e4643d1"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-0--structural--2026-06-10--receipt.json.gz",
+      "bytes": 3251,
+      "sha256": "e2b28a623fcd7e3bf4756d4a2e5825cd7a52703adfc3ec0e621d5b05aa2bd9da"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-1--kernel--2024-02-22--receipt.json.gz",
+      "bytes": 311374,
+      "sha256": "68ac78af73b874d39b085195f06ea09d3336c288be160e4c65cdda91787e8581"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-1--kernel--2025-02-10--receipt.json.gz",
+      "bytes": 316420,
+      "sha256": "0949829b686589ca585fe4ed2568fb7f2f76c1ecf2bcdd32980db496d83deae7"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-1--kernel--2026-06-10--receipt.json.gz",
+      "bytes": 333589,
+      "sha256": "c26cafd4d6777f4679900dca2cb537fd0c0221522981603f33123abc6a907959"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-1--run_identity.json",
+      "bytes": 51832,
+      "sha256": "de6852640cd5538f30b78d7c7286e234d7bfa9c9ba7048ed723ce8efed25262e"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-1--structural--2024-02-22--receipt.json.gz",
+      "bytes": 3251,
+      "sha256": "68fa77e949626248cc5fa140e4bbba6271e99fbb62a4951fd0a4632ae4a9364a"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-1--structural--2025-02-10--receipt.json.gz",
+      "bytes": 2960,
+      "sha256": "d6a5f992202c03644d4bf052ed34e4868db7a93882ed082072972afc099eba50"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-1--structural--2026-06-10--receipt.json.gz",
+      "bytes": 3258,
+      "sha256": "5bc8fe7bfd7ba665bef5c72ccee6f14389aa3eeb1a33248ff0467e9e653bbd2c"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-2--kernel--2024-02-22--receipt.json.gz",
+      "bytes": 311373,
+      "sha256": "311bdc3992b98a5c67e623e96d6cf2b475b525e30af718a6189c5f22aa57729f"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-2--kernel--2025-02-10--receipt.json.gz",
+      "bytes": 316479,
+      "sha256": "65290c7afd8765e13b1de5c0a83bdf2346c29cb16a4a94d58a5255cd10d87bee"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-2--kernel--2026-06-10--receipt.json.gz",
+      "bytes": 333559,
+      "sha256": "d37212439e942b151b473e3f81f7239222b0bfe800ebae77f59d7f633e1baf98"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-2--run_identity.json",
+      "bytes": 51832,
+      "sha256": "de6852640cd5538f30b78d7c7286e234d7bfa9c9ba7048ed723ce8efed25262e"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-2--structural--2024-02-22--receipt.json.gz",
+      "bytes": 2924,
+      "sha256": "3ae8a3ea7e0e79775c3c5d22fb751f5e3758585a3b8254a5c465db4ac61e34cd"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-2--structural--2025-02-10--receipt.json.gz",
+      "bytes": 3263,
+      "sha256": "276bc39519a1308b454189868c21e64650994f2245db2625fdb0ebb0e2d0fadc"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-2--structural--2026-06-10--receipt.json.gz",
+      "bytes": 3256,
+      "sha256": "43312a04b9b46aa0d1f82216f76fe8246305cbe52fafab857a5ad9692f145edf"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-3--kernel--2024-02-22--receipt.json.gz",
+      "bytes": 311426,
+      "sha256": "c6ade3db2a7c9bed03bd1dd5bdd899b91a4152fd58b1831197a2ae5a65725ff7"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-3--kernel--2025-02-10--receipt.json.gz",
+      "bytes": 316436,
+      "sha256": "931d53b4d0493cf5428bad251f97de49c8f71cfe14c8acbb58be6c1f494d392b"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-3--kernel--2026-06-10--receipt.json.gz",
+      "bytes": 333585,
+      "sha256": "f4fcd535460b121ed812e0dd042740e8ef05fa5996033364530fadfa347ba25b"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-3--run_identity.json",
+      "bytes": 51832,
+      "sha256": "de6852640cd5538f30b78d7c7286e234d7bfa9c9ba7048ed723ce8efed25262e"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-3--structural--2024-02-22--receipt.json.gz",
+      "bytes": 3230,
+      "sha256": "a6db5698b3606c49d9285a9463aac99e450a907c46df81d02390d5e26deb2a2a"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-3--structural--2025-02-10--receipt.json.gz",
+      "bytes": 3242,
+      "sha256": "4bbdb52072e0d276a601f73ff12d6a48774037e46be336e3c0b867141f629614"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-3--structural--2026-06-10--receipt.json.gz",
+      "bytes": 2971,
+      "sha256": "dab037369ea44d7030e797e78e5488a9ffa92e3d1e34cd6241d21bcc0cb37439"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-4--kernel--2024-02-22--receipt.json.gz",
+      "bytes": 311032,
+      "sha256": "2360edc9688cea5a98b88e9e59fc63dfdc394e51ed798a262b41146adfc30a76"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-4--kernel--2025-02-10--receipt.json.gz",
+      "bytes": 316413,
+      "sha256": "a9eb4954b07037b335b8899f4728376ab46e9030fec196caf50cd2c1062858d8"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-4--kernel--2026-06-10--receipt.json.gz",
+      "bytes": 333563,
+      "sha256": "88dbdcec313747723d51cfa617a15cfa6809def364998e6ca9bf9e43d89b2142"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-4--run_identity.json",
+      "bytes": 51832,
+      "sha256": "de6852640cd5538f30b78d7c7286e234d7bfa9c9ba7048ed723ce8efed25262e"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-4--structural--2024-02-22--receipt.json.gz",
+      "bytes": 3236,
+      "sha256": "8b1415c57cd05aa97fe7b95f14395623c423e7ffef3709f6bd03e673a4a5803b"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-4--structural--2025-02-10--receipt.json.gz",
+      "bytes": 3218,
+      "sha256": "e15c2957e753401177048eb8cde43cfcfc5a18a7f5d2807ea4134b366808d4da"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-4--structural--2026-06-10--receipt.json.gz",
+      "bytes": 3233,
+      "sha256": "b36061b80e608e525cf9ccf32c890ef45f0550ad84ca3431ffe822a5b5746d77"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-5--kernel--2024-02-22--receipt.json.gz",
+      "bytes": 311373,
+      "sha256": "ae1917d22c8e7171e4f0b49334521868d95204c3247e8d8b427bc4d31595333a"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-5--kernel--2025-02-10--receipt.json.gz",
+      "bytes": 316415,
+      "sha256": "93f6ed3a35d549eb070da9c2b03973444b4d050495e38162896805ae77f9af3b"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-5--kernel--2026-06-10--receipt.json.gz",
+      "bytes": 333191,
+      "sha256": "99847ba13065c393643a3f021c7f431f08586e17e9ac3c3a0d6b2cb06d2b6045"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-5--run_identity.json",
+      "bytes": 51832,
+      "sha256": "de6852640cd5538f30b78d7c7286e234d7bfa9c9ba7048ed723ce8efed25262e"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-5--structural--2024-02-22--receipt.json.gz",
+      "bytes": 3227,
+      "sha256": "be5606e3d0adebe63d2d99c39eb27a31f009b04834276a730d14ce826d53a5b3"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-5--structural--2025-02-10--receipt.json.gz",
+      "bytes": 2930,
+      "sha256": "af23a2ed19dc52de1e5a9f84cb324128790a0902f2d82b89b822110c767b40d5"
+    },
+    {
+      "path": "r11-parser-one-dispatch-r02--cycle-5--structural--2026-06-10--receipt.json.gz",
+      "bytes": 3236,
+      "sha256": "ce267309580ff862d4cd67f27cd3816ad261d89743873fc49a8f7fd4c461c864"
     },
     {
       "path": "r11-parser-one-dispatch-r02--result.json",
@@ -2095,6 +2585,16 @@
       "sha256": "1098dbc81889ef945d76ae18c4b4a61d072101c1c90d716cdeb157dd1cfaf8b0"
     },
     {
+      "path": "r11-retirement-apply-r24-guard.json",
+      "bytes": 5959,
+      "sha256": "edd0e7317d38994bfa441ae0cc9de128682dc7582b2d689bb8e96828ab1b55ad"
+    },
+    {
+      "path": "r11-retirement-apply-r24.log.txt",
+      "bytes": 13197,
+      "sha256": "db7487792713a12f5211a40549406dad4e32be0ada1ed259e8385c203c1993a6"
+    },
+    {
       "path": "r11-retirement-prepare-r03-guard.json",
       "bytes": 6108,
       "sha256": "51f2bf8bed082c262c4994521f32049143cfa27d2180d3003c0f5970b16496ed"
@@ -2313,6 +2813,16 @@
       "path": "r11-retirement-prepare-r23.log.txt",
       "bytes": 237,
       "sha256": "471ec5841a6e0e55b88d60faa9797289a01eca2751c8e21833572c8c6b9fc88e"
+    },
+    {
+      "path": "r11-retirement-prepare-r24-guard.json",
+      "bytes": 5951,
+      "sha256": "8c7c836c4f7c79f4c93aa6fca1bfbbd5e4a12694d5710145abd57337a2744774"
+    },
+    {
+      "path": "r11-retirement-prepare-r24.log.txt",
+      "bytes": 238,
+      "sha256": "b7a80c10cf09bcb39edcc170eb32ae80dbac337a58c6723db856a2f5e6764b68"
     },
     {
       "path": "r11-retirement-r02-plan.json",
@@ -2538,6 +3048,16 @@
       "path": "r11-retirement-r23-receipt.json",
       "bytes": 41472,
       "sha256": "b2101acc7c50dd414436543f5c2350b25c0566dff9b425196d277479f7850211"
+    },
+    {
+      "path": "r11-retirement-r24-plan.json",
+      "bytes": 134644,
+      "sha256": "25d6638e6db3edf79d52ce155fdbb19624a8529e9c029d7b28643ef57781ffdc"
+    },
+    {
+      "path": "r11-retirement-r24-receipt.json",
+      "bytes": 45145,
+      "sha256": "c21fc1139d070bebd03bfa54eb948aa28062b50def048aebe6727afc75256680"
     },
     {
       "path": "r11-side-borrow-r01.json.gz",

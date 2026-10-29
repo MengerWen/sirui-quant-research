@@ -774,7 +774,7 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
         ('f40','f40_timing.json'),('runtime_build_and_resolve','runtime_timing.json'))}
     followup=project_followup(timings,len(result['dates']))
     cycle_proof=None
-    if getattr(args,'projection_version','v1') in {'v4','v5'}:
+    if getattr(args,'projection_version','v1') in {'v4','v5','v6'}:
         if args.f40_cycle_probe is None or args.f40_cycle_guard is None:
             raise ValueError('v4 requires an actual F40 cycle probe and its guard')
         probe=check_signed(publication.read_json(args.f40_cycle_probe))
@@ -795,7 +795,7 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
                 or '--source' not in command or command[command.index('--source')+1]!=Path(probe['source_root']).name):
             raise ValueError('cycle projection requires matching run, code and resource evidence')
         followup['f40']=project_f40_cycles(probe,timings['f40'],
-            dispatch_cycles=args.projection_version=='v5')
+            dispatch_cycles=args.projection_version in {'v5','v6'})
         cycle_proof=dict(path=str(args.f40_cycle_probe),content_sha256=probe['content_sha256'],
             guard_path=str(args.f40_cycle_guard),guard_sha256=cycle_guard_sha,compatibility=reuse,
             cache_policy=probe['cache_policy'],distinct_dates=3,repetitions=probe['repetitions'],
@@ -862,7 +862,39 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
     return signed(out)
 
 
-def verified_day_cycles(args,publication,root,result):
+def project_day_cycle_cpu(publication,root,phase,probe,identity_sha256,proxy_scale,*,full_days=601):
+    repetitions=probe['repetitions']
+    dates=probe['dates']
+    if (type(repetitions) is not int or repetitions<1 or len(dates)!=3 or len(set(dates))!=3
+            or isinstance(proxy_scale,bool) or not isinstance(proxy_scale,(int,float))
+            or not np.isfinite(proxy_scale) or proxy_scale<=0 or type(full_days) is not int or full_days<1):
+        raise ValueError('cycle CPU projection requires complete repeated proxy dates')
+    receipts=[]
+    for cycle in range(repetitions):
+        cycle_root=Path(root)/('cycle-'+str(cycle))
+        for day in dates:
+            row=read_day_receipt(publication,cycle_root,phase,day)
+            cpu=row['timing']['day_cpu_seconds']
+            if (row['date']!=day or row['phase']!=phase or row['identity_sha256']!=identity_sha256
+                    or isinstance(cpu,bool) or not isinstance(cpu,(int,float)) or not np.isfinite(cpu) or cpu<0):
+                raise ValueError('cycle CPU receipt identity or process-tree timing differs')
+            receipts.append(dict(cycle=cycle,date=day,root=str(cycle_root),
+                canonical_receipt_sha256=content_hash(row),day_cpu_seconds=cpu))
+    day_cpu=sum(row['day_cpu_seconds'] for row in receipts)
+    scope_cpu=probe['stages'][phase]['cpu_seconds']
+    if (isinstance(scope_cpu,bool) or not isinstance(scope_cpu,(int,float))
+            or not np.isfinite(scope_cpu) or scope_cpu<0):
+        raise ValueError('cycle scope CPU requires a finite nonnegative measurement')
+    parent_cpu=max(0.,scope_cpu-day_cpu)
+    parent_forecast=parent_cpu*full_days/len(receipts)
+    return dict(method='proxy_scaled_day_process_trees_and_date_scaled_parent_CPU',
+        repetitions=repetitions,dates=dates,receipts=receipts,proxy_scale=proxy_scale,
+        measured_day_cpu_seconds=day_cpu,measured_scope_cpu_seconds=scope_cpu,
+        measured_parent_cpu_seconds=parent_cpu,parent_forecast_cpu_seconds=parent_forecast,
+        forecast_cpu_seconds=day_cpu/repetitions*proxy_scale+parent_forecast)
+
+
+def verified_day_cycles(args,publication,root,result,*,proxy_scale=None):
     from run_sse_public340_calibration import check_signed
     if args.day_cycle_probe is None or args.day_cycle_guard is None:
         raise ValueError('v5 requires continuous day cycles and their actual guard')
@@ -895,9 +927,13 @@ def verified_day_cycles(args,publication,root,result):
         measured=probe['stages'][phase]
         if set(measured['jobs'])!=keys:raise ValueError('day cycle job coverage differs')
         steady[phase]=complete_dispatch_cycles(measured['samples'],list(measured['jobs'].values()),inflight=concurrency)
-    return steady,dict(path=str(args.day_cycle_probe),content_sha256=probe['content_sha256'],
+    proof=dict(path=str(args.day_cycle_probe),content_sha256=probe['content_sha256'],
         guard_path=str(args.day_cycle_guard),guard_sha256=guard_sha,repetitions=repetitions,day_concurrency=concurrency,
         boundary='complete_middle_dispatch_to_next_dispatch_cycles')
+    if getattr(args,'projection_version','v5')=='v6':
+        proof['workload_cpu']={phase:project_day_cycle_cpu(publication,args.day_cycle_probe.parent,phase,
+            probe,source_identity['content_sha256'],proxy_scale) for phase in steady}
+    return steady,proof
 
 
 def project(args):
@@ -922,7 +958,7 @@ def project(args):
         sql_seconds=sum(row['seconds'] for row in grade['records'])
     cold_throughput=sql_rows/sql_seconds
     version=getattr(args,'projection_version','v1')
-    day_steady,day_proof=(verified_day_cycles(args,publication,root,result) if version=='v5' else ({},None))
+    day_steady,day_proof=(verified_day_cycles(args,publication,root,result,proxy_scale=ratio) if version in {'v5','v6'} else ({},None))
     phases={}
     for phase in ('kernel','structural'):
         rows=[read_day_receipt(publication,root,phase,day) for day in dates]
@@ -932,8 +968,13 @@ def project(args):
         cold_extract=sum(row['raw_rows'] for row in times)*ratio/cold_throughput
         phase_timing=publication.read_json(root/(phase+'_phase_timing.json'))
         parent_cpu=max(0.,phase_timing['cpu_seconds']-sum(row['day_cpu_seconds'] for row in times))*601/len(dates)
-        if version in {'v2','v3','v4','v5'}:
+        if version in {'v2','v3','v4','v5','v6'}:
             cpu+=parent_cpu
+        source_cpu,source_parent_cpu=cpu,parent_cpu
+        cycle_cpu=day_proof['workload_cpu'][phase] if version=='v6' else None
+        if cycle_cpu is not None and cycle_cpu['forecast_cpu_seconds']>cpu:
+            cpu=cycle_cpu['forecast_cpu_seconds']
+            parent_cpu=cycle_cpu['parent_forecast_cpu_seconds']
         overlap=phase_timing['overlap_days']
         serial=sum(max(0,row['active_wall_seconds']-row['timing']['extraction']['elapsed_seconds']
             -row['timing']['clock']['wall_seconds']-row['timing']['compute']['wall_seconds']) for row in rows)*ratio
@@ -945,18 +986,21 @@ def project(args):
             edge=0.
         else:
             pipeline=publication.read_json(root/'pipelines'/(phase+'.json'))
-            steady=(day_steady[phase] if version=='v5' else
+            steady=(day_steady[phase] if version in {'v5','v6'} else
                 steady_effective_cores(pipeline['samples'],times,inflight=overlap))
             edge=max(row['extraction']['elapsed_seconds']+row['clock']['wall_seconds'] for row in times)+longest
-            wall=max(cpu/steady['effective_cores'],cold_extract,serial)+(0. if version=='v5' else control)+edge
+            wall=max(cpu/steady['effective_cores'],cold_extract,serial)+(0. if version in {'v5','v6'} else control)+edge
         measured_cpu=[row['day_cpu_seconds'] for row in times]
         phases[phase]=dict(cpu_seconds=cpu,compute_lower_bound_seconds=cpu/16,
             parent_control_cpu_seconds=parent_cpu,
+            **(dict(source_forecast_cpu_seconds=source_cpu,source_parent_control_cpu_seconds=source_parent_cpu,
+                day_cycle_forecast_cpu_seconds=cycle_cpu['forecast_cpu_seconds'],
+                cpu_workload_basis='max_source_and_same_configuration_cycles') if version=='v6' else {}),
             measured_extraction_wall_seconds=extract,cold_extraction_wall_seconds=cold_extract,
             measured_wall_extrapolation_seconds=wall,overlap_days=overlap,steady=steady,
             cpu_proxy_backtest=proportional_backtest([proxies[day] for day in dates],measured_cpu),
             serial_residual_seconds=serial,per_date_control_seconds=control,fill_and_drain_seconds=edge,
-            per_date_control_in_steady_cycles=version=='v5',
+            per_date_control_in_steady_cycles=version in {'v5','v6'},
             longest_observed_stock_seconds=longest,dates=dates)
     followup=publication.read_json(root/'f40_timing.json')['seconds']
     followup+=publication.read_json(root/'structural_freeze_timing.json')['seconds']
@@ -977,11 +1021,11 @@ def project(args):
         gap_to_compute_lower_bound_seconds=estimate-lower,
         sql_limit=sql_limit,cold_rows_per_second=cold_throughput,
         passed=estimate<=43200,second_pass_extraction_cache='repeat_read_measured_cold_throughput_applied_to_both_passes'))
-    if version in {'v2','v3','v4','v5'}:
+    if version in {'v2','v3','v4','v5','v6'}:
         out=project_complete_boundary(args,publication,root,result,phases,workload,out)
-    if version in {'v3','v4','v5'}:
+    if version in {'v3','v4','v5','v6'}:
         out=signed({**{key:value for key,value in out.items() if key!='content_sha256'},
-            'schema_version':'sse-h2-h3-speed-projection-'+version,**(dict(day_cycle_proof=day_proof) if version=='v5' else {})})
+            'schema_version':'sse-h2-h3-speed-projection-'+version,**(dict(day_cycle_proof=day_proof) if version in {'v5','v6'} else {})})
     persist(args.candidate+'-projection'+('-'+version if version!='v1' else '')+'.json',out)
     print(json.dumps(out),flush=True)
 
@@ -992,7 +1036,7 @@ def main(argv=None):
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--grade',type=int,default=3)
     parser.add_argument('--sql-series')
-    parser.add_argument('--projection-version',choices=('v1','v2','v3','v4','v5'),default='v1')
+    parser.add_argument('--projection-version',choices=('v1','v2','v3','v4','v5','v6'),default='v1')
     parser.add_argument('--f40-cycle-probe',type=Path)
     parser.add_argument('--f40-cycle-guard',type=Path)
     parser.add_argument('--day-cycle-probe',type=Path)

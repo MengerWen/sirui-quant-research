@@ -1,0 +1,48 @@
+{
+  "revision": "06f76cead245cc512979538ef2c78ef31dd3b519",
+  "source": "r11-identity-lease-r01",
+  "probe": "r11-identity-lease-dispatch-r02",
+  "purpose": "Instant cgroup diagnostic; final gate uses complete dispatch intervals",
+  "samples": [
+    {
+      "monotonic": 9057728.956306187,
+      "cpu_seconds": 11907.961186,
+      "memory_bytes": 51860459520,
+      "groups": {
+        "sse_external": {
+          "slots": 1,
+          "memory_bytes": 4294967296,
+          "leases": 1
+        },
+        "stock": {
+          "slots": 15,
+          "memory_bytes": 64424509440,
+          "leases": 15
+        }
+      },
+      "unit": "guard-sse-r11-identity-lease-dispatch-r02-7e971d69.scope"
+    },
+    {
+      "monotonic": 9057775.309038877,
+      "cpu_seconds": 12631.425985,
+      "memory_bytes": 16993140736,
+      "groups": {
+        "sse_external": {
+          "slots": 3,
+          "memory_bytes": 0,
+          "leases": 3
+        },
+        "stock": {
+          "slots": 13,
+          "memory_bytes": 55834574848,
+          "leases": 13
+        }
+      },
+      "unit": "guard-sse-r11-identity-lease-dispatch-r02-7e971d69.scope"
+    }
+  ],
+  "seconds": 46.3527326900512,
+  "cpu_seconds": 723.4647989999994,
+  "effective_cores": 15.60781332651135,
+  "included_in_speed_projection": false
+}
